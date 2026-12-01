@@ -69,6 +69,7 @@ type Manager struct {
 	sameDrive    func(a, b string) bool // whether a rename moves a folder between a and b
 	saveEvery    time.Duration          // how often a download's progress is stored
 	emitEvery    time.Duration          // and sent
+	stallAfter   time.Duration          // a download's wait for its next bytes; zero for stallAfter
 	mu           sync.Mutex
 	jobs         map[string]*job // downloads and checks running, by model ID
 	fetching     string          // the download from the queue that runs; "" for none

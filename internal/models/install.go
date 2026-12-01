@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -208,6 +209,8 @@ func (m *Manager) stopWith(ctx context.Context, id string, e CatalogueEntry, dir
 		m.setState(ctx, id, c.ModelFailed, "sha256:"+bad.name)
 	case isDiskFull(err) || m.roomFor(e, dir) != nil:
 		m.setState(ctx, id, c.ModelPaused, DetailDiskFull)
+	case isFileError(err):
+		m.setState(ctx, id, c.ModelPaused, DetailFolder)
 	default:
 		m.setState(ctx, id, c.ModelPaused, DetailNetwork)
 	}
@@ -217,6 +220,13 @@ func (m *Manager) stopWith(ctx context.Context, id string, e CatalogueEntry, dir
 func isDiskFull(err error) bool {
 	var apiErr *api.APIError
 	return errors.As(err, &apiErr) && apiErr.Reason == api.ReasonModelsDiskFull
+}
+
+// isFileError is an error of the models folder's files, not of the
+// network: a part that cannot be made or written.
+func isFileError(err error) bool {
+	var pathErr *fs.PathError
+	return errors.As(err, &pathErr)
 }
 
 func fileExists(path string) bool {
@@ -230,7 +240,7 @@ func (m *Manager) fetchAll(ctx context.Context, id string, e CatalogueEntry, dir
 	prog := m.newProgress(ctx, id, e.Size())
 	defer prog.flush()
 	for _, f := range e.Files {
-		d := &fetcher{client: m.http, progress: func(n int64) { prog.at(n) }}
+		d := &fetcher{client: m.http, progress: func(n int64) { prog.at(n) }, stall: m.stallAfter}
 		var err error
 		if len(f.Extract) > 0 {
 			err = fetchArchive(ctx, d, f, dir)

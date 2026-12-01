@@ -12,7 +12,9 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
+	"time"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/exchange"
@@ -36,17 +38,27 @@ func (e *hashError) Error() string {
 // errShort is a download that ended before its size.
 var errShort = errors.New("the download ended early")
 
+// errStalled is a download whose server sent nothing for the stall time.
+var errStalled = errors.New("the download stalled")
+
+// stallAfter is how long a download waits for its next bytes, or for the
+// server's answer, before it stops, to be resumed from its part.
+const stallAfter = time.Minute
+
 // newClient is an HTTP client through the system's proxy.
 func newClient(plat c.Platform) *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.Proxy = func(r *http.Request) (*url.URL, error) { return plat.Proxy(r.URL) }
+	tr.ResponseHeaderTimeout = stallAfter
 	return &http.Client{Transport: tr}
 }
 
 // fetcher downloads files; progress is told the bytes of the file so far.
+// A body that sends nothing for stall (stallAfter when zero) stops it.
 type fetcher struct {
 	client   *http.Client
 	progress func(done int64)
+	stall    time.Duration
 }
 
 // fetch makes path the file f, resuming its part, and keeps it.
@@ -63,6 +75,10 @@ func (d *fetcher) fetch(ctx context.Context, f File, path string) error {
 // once more from nothing.
 func (d *fetcher) fetchPart(ctx context.Context, f File, path string) (*exchange.Part, error) {
 	if done, err := whole(f, path); done || err != nil {
+		return nil, err
+	}
+	// A file's name can hold folders ("onnx/model.onnx").
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}
 	p, err := d.once(ctx, f, path)
@@ -137,8 +153,30 @@ func restart(p *exchange.Part, h hash.Hash) int64 {
 	return 0
 }
 
-// get appends the bytes from have on to the part.
+// get appends the bytes from have on to the part. A server that sends
+// nothing for the stall time ends it with errStalled.
 func (d *fetcher) get(ctx context.Context, f File, p *exchange.Part, h hash.Hash, have int64) error {
+	rctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	watch := newStallWatch(d.stallTime(), func() { cancel(errStalled) })
+	defer watch.stop()
+	err := d.request(rctx, f, p, h, have, watch)
+	if err != nil && ctx.Err() == nil && errors.Is(context.Cause(rctx), errStalled) {
+		return fmt.Errorf("%s: %w", f.Name, errStalled)
+	}
+	return err
+}
+
+func (d *fetcher) stallTime() time.Duration {
+	if d.stall > 0 {
+		return d.stall
+	}
+	return stallAfter
+}
+
+// request asks for the bytes from have on and appends them to the part,
+// telling watch of each read.
+func (d *fetcher) request(ctx context.Context, f File, p *exchange.Part, h hash.Hash, have int64, watch *stallWatch) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.URL, nil)
 	if err != nil {
 		return err
@@ -158,7 +196,7 @@ func (d *fetcher) get(ctx context.Context, f File, p *exchange.Part, h hash.Hash
 		return fmt.Errorf("%s: %s", f.Name, resp.Status)
 	}
 	w := &counting{done: have, progress: d.progress}
-	n, err := io.Copy(io.MultiWriter(p.File(), h, w), resp.Body)
+	n, err := io.Copy(io.MultiWriter(p.File(), h, w), watch.reader(resp.Body))
 	if err != nil {
 		return err
 	}
@@ -166,6 +204,35 @@ func (d *fetcher) get(ctx context.Context, f File, p *exchange.Part, h hash.Hash
 		return fmt.Errorf("%s: %w at %d of %d bytes", f.Name, errShort, have+n, f.Size)
 	}
 	return nil
+}
+
+// stallWatch calls its stalled func when no read brought bytes for its
+// time.
+type stallWatch struct {
+	every time.Duration
+	timer *time.Timer
+}
+
+func newStallWatch(every time.Duration, stalled func()) *stallWatch {
+	return &stallWatch{every: every, timer: time.AfterFunc(every, stalled)}
+}
+
+func (s *stallWatch) stop() { s.timer.Stop() }
+
+// reader is r, putting the stall off at every read that brings bytes.
+func (s *stallWatch) reader(r io.Reader) io.Reader { return &watchedReader{r: r, s: s} }
+
+type watchedReader struct {
+	r io.Reader
+	s *stallWatch
+}
+
+func (w *watchedReader) Read(b []byte) (int, error) {
+	n, err := w.r.Read(b)
+	if n > 0 {
+		w.s.timer.Reset(w.s.every)
+	}
+	return n, err
 }
 
 // counting tells progress the bytes so far.
