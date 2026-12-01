@@ -225,7 +225,7 @@ describe("the count for the sidebar", () => {
     const { api, dupes, fake } = await started([exact(1)]);
     vi.useFakeTimers();
     try {
-      dupes.listen();
+      dupes.listen(() => true);
       await vi.waitFor(() => expect(dupes.count.value).toBe(1));
       api.duplicateCount.mockClear();
       fake.duplicates.groups = [];

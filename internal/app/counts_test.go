@@ -120,8 +120,9 @@ func newCountRig(t *testing.T) *countRig {
 // first counts every count once, as the start does, by hand.
 func (r *countRig) first(t *testing.T) {
 	t.Helper()
+	hidden := r.k.hidden()
 	r.k.mu.Lock()
-	r.k.wantAll()
+	r.k.wantAll(hidden)
 	r.k.mu.Unlock()
 	r.k.tick(tctx)
 	if n := r.lib.count(); n != 1 {
@@ -429,5 +430,43 @@ func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
 	}
 	if _, held := heldView(c.Query{WholeLibrary: true, Words: []c.SearchWord{{Text: "a"}}}); held {
 		t.Error("a view with a search is held")
+	}
+}
+
+// The start asks whether hidden files are shown before it takes its lock:
+// the scanner answers under its own lock, and a write it makes under that
+// lock tells the counts, which takes theirs. Run it with -race too.
+func TestTheStartAsksForHiddenFilesOutsideItsLock(t *testing.T) {
+	r := newCountRig(t)
+	var scanMu sync.Mutex
+	asked := make(chan struct{})
+	r.k.hidden = func() bool {
+		close(asked)
+		scanMu.Lock()
+		defer scanMu.Unlock()
+		return false
+	}
+	scanMu.Lock() // the scanner is writing
+	started := make(chan struct{})
+	go func() {
+		r.k.Start()
+		close(started)
+	}()
+	<-asked
+	told := make(chan struct{})
+	go func() {
+		r.mark(1) // a write of the scanner's, its lock held
+		close(told)
+	}()
+	select {
+	case <-told:
+	case <-time.After(5 * time.Second):
+		t.Error("a write under the scanner's lock waited for the start")
+	}
+	scanMu.Unlock()
+	<-told
+	<-started
+	if got := r.k.Seq(); got != 1 {
+		t.Errorf("seq %d, want 1", got)
 	}
 }

@@ -104,7 +104,7 @@ func TestRemovingDuplicatesTakesOnlyPairsOfTheKeptCopy(t *testing.T) {
 func TestRemovingDuplicatesHeedsTheAnswers(t *testing.T) {
 	d := newDupLib(t)
 	allowDelete(t, d.core, true)
-	must(t, d.lib.NotTheSamePicture(int64(d.id["near-a.jpg"]), int64(d.id["near-b.jpg"])))
+	must(t, d.lib.NotADuplicate(int64(d.id["near-a.jpg"])))
 	must(t, d.lib.KeepAllDuplicates(d.ids("keep.png", "copy.png")))
 	res, err := d.lib.RemoveDuplicates(int64(d.id["near-b.jpg"]), d.ids("near-a.jpg"))
 	must(t, err)

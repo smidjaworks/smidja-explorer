@@ -150,11 +150,6 @@ func (s *LibraryService) KeepAllDuplicates(fileIDs []int64) error {
 	return s.answer(fileIDs, c.AnswerKeepAll)
 }
 
-// NotTheSamePicture remembers that two files only look alike.
-func (s *LibraryService) NotTheSamePicture(a, b int64) error {
-	return s.answer([]int64{a, b}, c.AnswerNotSame)
-}
-
 // answer records the owner's answer for every pair of the files.
 func (s *LibraryService) answer(fileIDs []int64, answer c.DuplicateAnswer) error {
 	distinct := map[int64]bool{}

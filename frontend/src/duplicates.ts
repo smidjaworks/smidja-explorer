@@ -19,6 +19,7 @@ import { latest } from "./latest";
 import { listState, type ListState } from "./listview";
 import { allowDelete } from "./settings";
 import * as s from "./state";
+import * as undo from "./undo";
 
 /** How many groups "Show 20 more" adds, and how many are read first. */
 export const PAGE = 20;
@@ -438,11 +439,20 @@ function thumbsStored(): void {
   }, THUMBS_EVERY_MS);
 }
 
-/** Counts the groups now, and again after walks and while thumbnails are stored. */
-export function listen(): void {
+/**
+ * Counts the groups now, and again after walks and while thumbnails are
+ * stored; reads the groups again after an undo or a redo while `shown` says
+ * the screen is open, wherever it ran (board 51): an answer undone or done
+ * again changes them, and only they show it. Not on undo.changed: an answer
+ * reads the groups after its own call, and a second read costs as much.
+ */
+export function listen(shown: () => boolean): void {
   void recount();
   if (listening) return;
   listening = true;
+  undo.onWalked(() => {
+    if (shown()) void load();
+  });
   api.onLibraryScan((status) => {
     if (status.state !== "scanning" && status.state !== "waiting") recountSoon();
   });

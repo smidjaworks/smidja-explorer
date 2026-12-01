@@ -123,8 +123,6 @@ type DuplicatesAPI interface {
 	// KeepAllDuplicates remembers that the owner keeps every one of the
 	// files, so they are not offered together again.
 	KeepAllDuplicates(ids []int64) error
-	// NotTheSamePicture remembers that two files only look alike.
-	NotTheSamePicture(a, b int64) error
 	// KeepCopy remembers that the owner keeps one copy beside the others of
 	// its group as it is found now: every pair it has in the group is
 	// answered "keep all" (board 51). One step of undo.

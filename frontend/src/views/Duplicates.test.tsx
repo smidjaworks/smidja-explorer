@@ -35,7 +35,7 @@ async function started(groups: DuplicateGroup[], allow = true) {
   const dupes = await import("../duplicates");
   const tabs = await import("../tabs");
   tabs.start(app.s.info.value);
-  dupes.listen();
+  dupes.listen(tabs.duplicatesShown);
   const { Sidebar } = await import("./Sidebar");
   const { Duplicates } = await import("./Duplicates");
   const { Notice } = await import("./Notice");
@@ -142,6 +142,22 @@ describe("the duplicates", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keep all" }));
     expect(await screen.findByText("No duplicates in the library folders")).toBeTruthy();
     expect(api.keepAllDuplicates).toHaveBeenCalledWith([11, 12, 13]);
+  });
+});
+
+describe("an undo run elsewhere", () => {
+  it("reads the groups again when the import is undone from its toast in Settings", async () => {
+    const { api, fake } = await started([exact(), chain()]);
+    await open();
+    expect(screen.getAllByRole("table")).toHaveLength(2);
+    const ex = await import("../exchange");
+    fake.exchange.undoable = 9;
+    fake.duplicates.groups = [chain()];
+    api.duplicateGroups.mockClear();
+    await ex.undoImport(9);
+    expect(api.undoStep).toHaveBeenCalledWith(9);
+    await vi.waitFor(() => expect(screen.getAllByRole("table")).toHaveLength(1));
+    expect(api.duplicateGroups).toHaveBeenCalled();
   });
 });
 

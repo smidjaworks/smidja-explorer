@@ -7,6 +7,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { toApiError, type ApiError } from "./api";
 import * as s from "./state";
+import * as undo from "./undo";
 
 /** Where a folder of the export is on this computer, or that it is left out. */
 export interface RootChoice {
@@ -307,7 +308,7 @@ export const reveal = (): void => void api.revealExport().catch(s.report);
 export async function undoImport(step: number): Promise<void> {
   told.value = null;
   try {
-    if (await api.undoStep(step)) toast({ kind: "importUndone" });
+    if (await undo.undoStep(step)) toast({ kind: "importUndone" });
   } catch (err) {
     s.report(err);
   }
