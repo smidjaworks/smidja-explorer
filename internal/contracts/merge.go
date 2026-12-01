@@ -151,8 +151,13 @@ type ReviewCounts struct {
 // ReviewFilter narrows the groups ReviewGroups lists. FromSites keeps the
 // groups of review items whose files came from a known site, as
 // ReviewGroup.Site says: the tag manager's "Names from sites" (ADR 0045 §4).
+// Site keeps the groups of review items with a file from that site (a
+// site's ID); From the groups with a file whose evidence has one of those
+// producers (board 50, "Found from"). Each keeps whole groups.
 type ReviewFilter struct {
 	FromSites bool
+	Site      string
+	From      []string
 }
 
 // Total is everything that waits.

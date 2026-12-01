@@ -12,6 +12,7 @@ import (
 var duplicateTests = map[string]func(*testing.T, Store){
 	"DuplicateHashesAreTheLibrarysReadFiles": testDuplicateHashesAreTheLibrarysReadFiles,
 	"DuplicateAnswersArePerPair":             testDuplicateAnswersArePerPair,
+	"AnswerCopyAnswersOneFilesPairs":         testAnswerCopyAnswersOneFilesPairs,
 	"MergeDuplicateFoldsIntoTheKept":         testMergeDuplicateFoldsIntoTheKept,
 	"PurgeDeletedTakesOnlyOldDeletedRows":    testPurgeDeletedTakesOnlyOldDeletedRows,
 	"UnhashedListsWhatGoReads":               testUnhashedListsWhatGoReads,
@@ -119,13 +120,13 @@ func testMergeDuplicateFoldsIntoTheKept(t *testing.T, l Store) {
 	must(t, l.SetState(ctx, 0, []c.FileID{kept}, tags[2], c.TagConfirmed))
 	must(t, l.MarkDeleted(ctx, []c.FileID{removed}, t0))
 
-	must(t, l.MergeDuplicate(ctx, removed, kept))
+	must(t, l.MergeDuplicate(ctx, 0, removed, kept))
 	checkMergedInto(t, l, kept, stored, tags)
 	checkEmptied(t, l, removed)
-	if err := l.MergeDuplicate(ctx, kept, kept); !errors.Is(err, c.ErrNoRow) {
+	if err := l.MergeDuplicate(ctx, 0, kept, kept); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("onto itself: %v", err)
 	}
-	if err := l.MergeDuplicate(ctx, 9999, kept); !errors.Is(err, c.ErrNoRow) {
+	if err := l.MergeDuplicate(ctx, 0, 9999, kept); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown file: %v", err)
 	}
 }
@@ -209,4 +210,28 @@ func testPurgeDeletedTakesOnlyOldDeletedRows(t *testing.T, l Store) {
 	again, err := l.PurgeDeleted(ctx, cutoff)
 	must(t, err)
 	same(t, "a second purge", again, nil)
+}
+
+// One copy's answer is kept for its pairs with the others, not for theirs
+// among themselves; the answer "" forgets it.
+func testAnswerCopyAnswersOneFilesPairs(t *testing.T, l Store) {
+	a := scanOne(t, l, "/lib", "a.png", 10, "m1")
+	b := scanOne(t, l, "/lib", "b.png", 10, "m1")
+	cc := scanOne(t, l, "/lib", "c.png", 10, "m1")
+	must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{b, cc}, c.AnswerKeepAll))
+	must(t, l.AnswerCopy(ctx, 0, a, []c.FileID{b, cc, a}, c.AnswerNotSame))
+	want := map[c.DuplicatePair]c.DuplicateAnswer{
+		c.PairOf(a, b): c.AnswerNotSame, c.PairOf(a, cc): c.AnswerNotSame, c.PairOf(b, cc): c.AnswerKeepAll,
+	}
+	if got := answers(t, l); !mapsEqual(got, want) {
+		t.Errorf("answers %v, want %v", got, want)
+	}
+	must(t, l.AnswerCopy(ctx, 0, cc, []c.FileID{a, b}, ""))
+	want = map[c.DuplicatePair]c.DuplicateAnswer{c.PairOf(a, b): c.AnswerNotSame}
+	if got := answers(t, l); !mapsEqual(got, want) {
+		t.Errorf("forgotten: %v, want %v", got, want)
+	}
+	if err := l.AnswerCopy(ctx, 0, a, []c.FileID{9999}, c.AnswerKeepAll); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown file: %v", err)
+	}
 }

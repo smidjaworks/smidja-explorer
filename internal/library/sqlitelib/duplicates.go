@@ -64,19 +64,57 @@ func (l *Library) AnswerDuplicates(ctx context.Context, step c.StepID, files []c
 		if err := allExist(ctx, tx, files); err != nil {
 			return err
 		}
-		for len(rows) > 0 {
-			n := min(answerChunk, len(rows))
-			part := rows[:n]
-			if _, err := tx.NewInsert().Model(&part).
-				On("CONFLICT (file_a, file_b) DO UPDATE").
-				Set("answer = EXCLUDED.answer").Set("answered_at = EXCLUDED.answered_at").
-				Exec(ctx); err != nil {
-				return err
-			}
-			rows = rows[n:]
-		}
-		return nil
+		return putAnswers(ctx, tx, rows)
 	})
+}
+
+func (l *Library) AnswerCopy(ctx context.Context, step c.StepID, file c.FileID, others []c.FileID, answer c.DuplicateAnswer) error {
+	at := nanos(l.clock())
+	var rows []duplicateAnswerRow
+	for _, o := range others {
+		if o != file {
+			p := c.PairOf(file, o)
+			rows = append(rows, duplicateAnswerRow{FileA: int64(p.A), FileB: int64(p.B), Answer: string(answer), AnsweredAt: at})
+		}
+	}
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+		if err := allExist(ctx, tx, append([]c.FileID{file}, others...)); err != nil {
+			return err
+		}
+		if answer == "" {
+			return forgetAnswers(ctx, tx, file, others)
+		}
+		return putAnswers(ctx, tx, rows)
+	})
+}
+
+// forgetAnswers drops the answers of a file's pairs with the others.
+func forgetAnswers(ctx context.Context, tx bun.Tx, file c.FileID, others []c.FileID) error {
+	for _, o := range others {
+		p := c.PairOf(file, o)
+		if _, err := tx.NewDelete().Model((*duplicateAnswerRow)(nil)).
+			Where("file_a = ?", int64(p.A)).Where("file_b = ?", int64(p.B)).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// putAnswers writes answer rows, replacing those of the same pairs, a
+// chunk at a time.
+func putAnswers(ctx context.Context, tx bun.Tx, rows []duplicateAnswerRow) error {
+	for len(rows) > 0 {
+		n := min(answerChunk, len(rows))
+		part := rows[:n]
+		if _, err := tx.NewInsert().Model(&part).
+			On("CONFLICT (file_a, file_b) DO UPDATE").
+			Set("answer = EXCLUDED.answer").Set("answered_at = EXCLUDED.answered_at").
+			Exec(ctx); err != nil {
+			return err
+		}
+		rows = rows[n:]
+	}
+	return nil
 }
 
 // answerRows is a row for every pair of the files, each pair once.
@@ -124,8 +162,8 @@ func (l *Library) DuplicateAnswers(ctx context.Context) (map[c.DuplicatePair]c.D
 	return out, nil
 }
 
-func (l *Library) MergeDuplicate(ctx context.Context, removed, kept c.FileID) error {
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+func (l *Library) MergeDuplicate(ctx context.Context, step c.StepID, removed, kept c.FileID) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		from, into, err := twoRows(ctx, tx, int64(removed), int64(kept))
 		if err != nil {
 			return err

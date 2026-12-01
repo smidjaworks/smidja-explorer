@@ -9,20 +9,46 @@ import (
 )
 
 // Group is files offered together as duplicates: every one is linked to
-// another by a pair the owner has not answered, an exact or a near one.
+// another by a pair the owner has not said is "not the same", an exact or
+// a near one, and at least one link is not answered at all.
 type Group struct {
 	Files []c.FileID // by ID
 	Exact bool       // every file has the same size and MD5
 	// Pairs are the links of the group, sorted: two of its files alike
-	// whose pair is not answered. In a chain of near copies, A like B and
-	// B like C, A and C may be no pair.
+	// whose pair is not answered "not the same". In a chain of near
+	// copies, A like B and B like C, A and C may be no pair.
 	Pairs []c.DuplicatePair
+	// Kept are the links the owner answered "keep all", sorted: a subset
+	// of Pairs. A kept link holds the group together but asks nothing.
+	Kept []c.DuplicatePair
 }
 
 // Paired says whether two files of the group are one of its links.
 func (g Group) Paired(a, b c.FileID) bool {
 	_, ok := slices.BinarySearchFunc(g.Pairs, c.PairOf(a, b), comparePairs)
 	return ok
+}
+
+// Open says whether two files of the group are a link not answered.
+func (g Group) Open(a, b c.FileID) bool {
+	_, kept := slices.BinarySearchFunc(g.Kept, c.PairOf(a, b), comparePairs)
+	return !kept && g.Paired(a, b)
+}
+
+// KeptCopy says whether every link of a file is kept: the owner keeps it
+// beside the others (board 51).
+func (g Group) KeptCopy(id c.FileID) bool {
+	linked := false
+	for _, p := range g.Pairs {
+		if p.A != id && p.B != id {
+			continue
+		}
+		if g.Open(p.A, p.B) {
+			return false
+		}
+		linked = true
+	}
+	return linked
 }
 
 // Has says whether a file is in the group.
@@ -40,24 +66,35 @@ func comparePairs(x, y c.DuplicatePair) int {
 
 // Groups finds the groups among the files. Two files are a pair when they
 // have the same size and MD5, or perceptual hashes other than 0 within
-// NearDistance bits; a pair answered is no link. The groups come exact
-// ones first, then by their first file.
-func Groups(files []c.FileHash, answered func(c.DuplicatePair) bool) []Group {
+// NearDistance bits. A pair answered "not the same" is no link, a pair
+// answered "keep all" a kept one; a group with no link left open is not
+// offered. The groups come exact ones first, then by their first file.
+func Groups(files []c.FileHash, answered Answers) []Group {
 	u := newUnion(len(files))
-	var links [][2]int
+	var links []link
 	seen := map[c.DuplicatePair]bool{}
-	link := func(i, j int) {
+	add := func(i, j int) {
 		p := c.PairOf(files[i].ID, files[j].ID)
-		if seen[p] || answered(p) {
+		a := answered(p)
+		if seen[p] || a == c.AnswerNotSame {
 			return
 		}
 		seen[p] = true
 		u.join(i, j)
-		links = append(links, [2]int{i, j})
+		links = append(links, link{i: i, j: j, kept: a == c.AnswerKeepAll})
 	}
-	exactPairs(files, link)
-	nearPairs(files, link)
+	exactPairs(files, add)
+	nearPairs(files, add)
 	return collect(files, u, links)
+}
+
+// Answers is what the owner said of a pair; "" for nothing.
+type Answers func(c.DuplicatePair) c.DuplicateAnswer
+
+// link is two positions alike, and whether the owner keeps both.
+type link struct {
+	i, j int
+	kept bool
 }
 
 // exactKey is what exact copies share.
@@ -98,24 +135,29 @@ func nearPairs(files []c.FileHash, link func(i, j int)) {
 	Near(hashes, NearDistance, func(i, j int) { link(at[i], at[j]) })
 }
 
-// collect makes the groups of two or more files, each with its links.
-func collect(files []c.FileHash, u *union, links [][2]int) []Group {
+// collect makes the groups of two or more files with a link open, each
+// with its links.
+func collect(files []c.FileHash, u *union, links []link) []Group {
 	members := map[int][]int{}
 	for i := range files {
 		r := u.root(i)
 		members[r] = append(members[r], i)
 	}
-	pairs := map[int][]c.DuplicatePair{}
+	pairs, kept := map[int][]c.DuplicatePair{}, map[int][]c.DuplicatePair{}
 	for _, l := range links {
-		r := u.root(l[0])
-		pairs[r] = append(pairs[r], c.PairOf(files[l[0]].ID, files[l[1]].ID))
+		r := u.root(l.i)
+		p := c.PairOf(files[l.i].ID, files[l.j].ID)
+		pairs[r] = append(pairs[r], p)
+		if l.kept {
+			kept[r] = append(kept[r], p)
+		}
 	}
 	out := []Group{}
 	for r, at := range members {
-		if len(at) < 2 {
+		if len(at) < 2 || len(kept[r]) == len(pairs[r]) {
 			continue
 		}
-		g := Group{Exact: true, Pairs: pairs[r]}
+		g := Group{Exact: true, Pairs: pairs[r], Kept: kept[r]}
 		first := files[at[0]]
 		for _, i := range at {
 			f := files[i]
@@ -124,6 +166,7 @@ func collect(files []c.FileHash, u *union, links [][2]int) []Group {
 		}
 		slices.Sort(g.Files)
 		slices.SortFunc(g.Pairs, comparePairs)
+		slices.SortFunc(g.Kept, comparePairs)
 		out = append(out, g)
 	}
 	sortGroups(out)

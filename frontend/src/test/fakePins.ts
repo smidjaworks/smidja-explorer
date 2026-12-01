@@ -2,7 +2,7 @@
 // with pins.changed sent after each change, as the Go side does.
 
 import { vi } from "vitest";
-import type { DirNode, Pin, PinList } from "../api";
+import type { DirNode, ListView, Pin, PinList } from "../api";
 
 /** Where the fake finds what is pinned: a folder's node, a file's folder and name. */
 export interface PinTargets {
@@ -86,6 +86,7 @@ export function fakePins({ dir, file, act, reject }: PinTargets) {
       return () => listeners.delete(fn);
     }),
     saveFolded: vi.fn(async (_folded: readonly string[]): Promise<void> => act()),
+    saveList: vi.fn(async (_name: string, _view: ListView): Promise<void> => act()),
   };
 
   /** Marks a pin's target as gone ("folder") or its drive as away ("drive"), as the Go side finds it. */

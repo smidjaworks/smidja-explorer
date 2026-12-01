@@ -4,7 +4,7 @@
 // set what the recycle bin says of each.
 
 import { vi } from "vitest";
-import type { DuplicateCopy, DuplicateGroup, DuplicatePage, DuplicateRemoval, FileRow } from "../api";
+import type { DuplicateCopy, DuplicateGroup, DuplicatePage, DuplicateQuery, DuplicateRemoval, FileRow } from "../api";
 
 /** What the fake answers, set by a test. */
 export interface DuplicateData {
@@ -43,6 +43,7 @@ export const dupCopy = (row: FileRow, more: Partial<DuplicateCopy> = {}): Duplic
   site: "",
   siteName: "",
   pairs: [],
+  kept: false,
   ...more,
 });
 
@@ -69,19 +70,32 @@ function without(groups: readonly DuplicateGroup[], gone: ReadonlySet<number>): 
 export function fakeDuplicates(act: () => Promise<void>) {
   const data = empty();
   const spies = {
-    duplicateGroups: vi.fn(async (offset: number, limit: number): Promise<DuplicatePage> => ({
-      groups: data.groups.slice(offset, offset + Math.min(limit, 100)),
-      total: data.groups.length,
-    })),
+    duplicateGroups: vi.fn(async (q: DuplicateQuery, offset: number, limit: number): Promise<DuplicatePage> => {
+      const kept = data.groups.filter((g) => q.kind === "" || g.exact === (q.kind === "exact"));
+      return { groups: kept.slice(offset, offset + Math.min(limit, 100)), total: kept.length };
+    }),
     duplicateCount: vi.fn(async (): Promise<number> => data.groups.length),
     keepAllDuplicates: vi.fn(async (ids: readonly number[]): Promise<void> => {
       await act();
       data.groups = data.groups.filter((g) => !g.copies.some((c) => ids.includes(c.id)));
     }),
-    notTheSamePicture: vi.fn(async (a: number, b: number): Promise<void> => {
+    notADuplicate: vi.fn(async (id: number): Promise<void> => {
       await act();
-      const kept = data.groups.find((g) => g.copies.some((c) => c.id === a))?.keep;
-      data.groups = without(data.groups, new Set([a === kept ? b : a])); // the copy answered leaves
+      data.groups = without(data.groups, new Set([id])); // the copy answered leaves
+    }),
+    keepCopy: vi.fn(async (id: number): Promise<void> => {
+      await act();
+      data.groups = data.groups.map((g) => ({
+        ...g,
+        copies: g.copies.map((c) => (c.id === id ? { ...c, kept: true } : c)),
+      }));
+    }),
+    unkeepCopy: vi.fn(async (id: number): Promise<void> => {
+      await act();
+      data.groups = data.groups.map((g) => ({
+        ...g,
+        copies: g.copies.map((c) => (c.id === id ? { ...c, kept: false } : c)),
+      }));
     }),
     removeDuplicates: vi.fn(async (_keep: number, remove: readonly number[]): Promise<DuplicateRemoval[]> => {
       await act();

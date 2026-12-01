@@ -4,12 +4,15 @@
 // (TagManagerDialogs.tsx). The only markup written here is layout.
 
 import type { JSX } from "preact";
+import { useEffect, useRef } from "preact/hooks";
 import type { Tag, TagPair } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
+import { focusChosen, headCells, onListKey, useKeepChosen, type Heading } from "../listview";
 import { Button, EmptyState, GroupHeader, ListRow, type ListCell } from "../ui";
 import { kindName } from "./kindText";
+import { ListFind, NoMatch, type FindFilter } from "./ListFind";
 
 /** The first tag, the second, and their files. */
 const COLUMNS = "minmax(0, 1fr) minmax(0, 1fr) 84px";
@@ -38,32 +41,84 @@ function cells(p: TagPair, shown: pairing.Shown): ListCell[] {
   return [{ text: firstName }, { text: other }, { text: files, mono: true }];
 }
 
-/** Up and Down choose the pair above or below. */
-function onKey(event: KeyboardEvent): void {
-  const by = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-  if (by === 0) return;
-  event.preventDefault();
-  pairing.step(by);
+/** The pairs' headings: the tag, the one it is like, their files. */
+const headings = (): Heading<pairing.PairSort>[] => [
+  { label: t("tagman.pairs.head.tag"), key: "tag" },
+  { label: t("tagman.pairs.head.like"), key: "like" },
+  { label: t("tagman.pairs.head.files"), key: "files", first: "descending", mono: true },
+];
+
+/** The pairs' Kind filter: either tag of that kind. */
+function pairFilters(): FindFilter[] {
+  const kinds = [
+    { value: "", label: t("tagman.pairs.anyKind") },
+    ...tm.KINDS.map((k) => ({ value: k, label: kindName(k) })),
+  ];
+  return [
+    {
+      label: t("tagman.filter.kind"),
+      value: pairing.list.filters.value.kind,
+      options: kinds,
+      onChange: (v) => pairing.list.filter("kind", v),
+    },
+  ];
 }
 
-/** The pairs, grouped by why; a click chooses one. */
+/** The pairs, grouped by why, with the find over them; a click or the arrow keys choose one. */
 export function PairList(): JSX.Element {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => pairing.list.restore(), []);
   const groups = pairing.grouped(pairing.pairs.value);
   const chosen = pairing.current();
+  const rows = groups.flatMap((g) => [...g.pairs]);
+  const at = rows.findIndex((p) => chosen !== undefined && pairing.pairKey(p) === pairing.pairKey(chosen));
+  useKeepChosen(rows, (p) => chosen !== undefined && pairing.pairKey(p) === pairing.pairKey(chosen), pairing.choose, [
+    pairing.list.find.value,
+    pairing.list.filters.value,
+    pairing.list.sort.value,
+  ]);
+  const onKey = (e: KeyboardEvent): void => {
+    if (onListKey(e, rows, at, pairing.choose)) focusChosen(box.current);
+  };
+  const find = pairing.list.find.value;
   return (
     <section class="panel tagman__list" aria-label={t("tagman.dupes")}>
-      {groups.length === 0 ? (
-        <EmptyState plain icon="tag" title={t("tagman.pairs.none")}>
-          {t("tagman.pairs.noneBody")}
-        </EmptyState>
-      ) : (
-        <div class="tagman__table" role="table" tabIndex={0} onKeyDown={onKey}>
-          {groups.map((g) => (
-            <PairGroup key={g.reason} group={g} chosen={chosen} />
-          ))}
-        </div>
-      )}
+      <ListFind
+        label={t("tagman.pairs.find")}
+        text={find}
+        onText={(v) => (pairing.list.find.value = v)}
+        filters={pairFilters()}
+      />
+      <div class="tagman__table" role="table" ref={box} onKeyDown={onKey}>
+        <ListRow header columns={COLUMNS} cells={headCells(headings(), pairing.list)} />
+        {groups.map((g) => (
+          <PairGroup key={g.reason} group={g} chosen={chosen} />
+        ))}
+      </div>
+      {groups.length > 0 ? null : <NoPairs />}
     </section>
+  );
+}
+
+/** No pair at all, or none the find and the filter keep. */
+function NoPairs(): JSX.Element {
+  const find = pairing.list.find.value.trim();
+  if (pairing.pairs.value.length === 0) {
+    return (
+      <EmptyState plain icon="tag" title={t("tagman.pairs.none")}>
+        {t("tagman.pairs.noneBody")}
+      </EmptyState>
+    );
+  }
+  const clear = (): void => void (pairing.list.find.value = "");
+  return (
+    <NoMatch
+      icon="tag"
+      title={find ? t("tagman.pairs.noMatch", { text: find }) : t("tagman.pairs.noneKept")}
+      {...(find ? { onClear: clear } : {})}
+    >
+      {t("tagman.pairs.noMatchBody")}
+    </NoMatch>
   );
 }
 
@@ -82,12 +137,15 @@ function PairGroup({ group, chosen }: PairGroupProps): JSX.Element {
         if (!shown) return null;
         const key = pairing.pairKey(p);
         return (
-          <div key={key} role="none" class="tagman__row" onClick={() => pairing.choose(p)}>
-            <ListRow
-              columns={COLUMNS}
-              cells={cells(p, shown)}
-              selected={chosen !== undefined && pairing.pairKey(chosen) === key}
-            />
+          <div
+            key={key}
+            role="none"
+            class="tagman__row"
+            tabIndex={selectedPair(chosen, key) ? 0 : -1}
+            data-chosen={selectedPair(chosen, key)}
+            onClick={() => pairing.choose(p)}
+          >
+            <ListRow columns={COLUMNS} cells={cells(p, shown)} selected={selectedPair(chosen, key)} />
           </div>
         );
       })}
@@ -170,3 +228,7 @@ export function PairPanel(): JSX.Element {
     </section>
   );
 }
+
+/** Whether the pair of this key is the one chosen. */
+const selectedPair = (chosen: TagPair | undefined, key: string): boolean =>
+  chosen !== undefined && pairing.pairKey(chosen) === key;

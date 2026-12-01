@@ -82,7 +82,8 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
 | Answers in review and in the viewer: confirm, reject, pick, "Confirm all", bulk answers over "All N" | The rows as they were; the files are marked due for the merge, which writes their suggestions and items again |
 | New names: "Create the tag", "Another name for…" (the other name), "Not a tag", "Stop ignoring"; Check again | The tag, alias or ignored name removed or put back, and the files due |
 | Tag manager: rename, kind, series, other names, description, merge, "Change the kind and merge", delete, "Delete them all", "Not the same", "This is a different tag", "It is the same" | Every row the change wrote or deleted, with their IDs, put back |
-| Notes, a batch's label, a duplicate group's "Keep all" and "Not the same picture" | The value as it was |
+| Notes, a batch's label, a duplicate group's "Keep all", and one copy's "Keep" and "Not a duplicate" (board 51) | The value as it was |
+| Removing copies of a duplicate (0043): the whole group's move, or one copy's "To the bin" | Each copy put back from the bin (`Files.Restore`), then, once one is back, the rows its fold wrote put back; redo moves them again and folds again |
 | Collections and saved views: add, remove, reorder, rename, delete | The rows as they were |
 | Rename of a file or folder in the app | Renamed back, if the old name is free and the file is as the app left it |
 | Move in the app (board 23) | Each file moved back to where it was, by the same guards |
@@ -96,7 +97,6 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
 | Action | Why |
 |---|---|
 | "Remove from the library" in the missing files list | The rows go with their evidence, by the owner's choice; nothing is left to put back |
-| Removing the other copies of a duplicate (0043) | Trash and a fold of rows together; the copies are in the bin, and their tags stay with the copy kept |
 | A copy or move that replaced a file | The replaced file is in the bin; the arriving one would have to go first |
 | Settings, pins, folding, tabs | Not the owner's library; changed back the same way |
 | Background work: the merge, the scan, the hasher, file identity attaching a file | Not the owner's action; the owner's answers on top of it are undone |

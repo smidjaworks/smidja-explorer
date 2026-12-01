@@ -1,0 +1,135 @@
+package app
+
+import (
+	"context"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// copyIn is a copy's card in the group that holds the file, and whether
+// there is such a group.
+func copyIn(t *testing.T, d *dupLib, name string) (api.DuplicateCopy, bool) {
+	t.Helper()
+	page, err := d.lib.DuplicateGroups(api.DuplicateQuery{}, 0, 100)
+	must(t, err)
+	for _, g := range page.Groups {
+		for _, cp := range g.Copies {
+			if cp.ID == int64(d.id[name]) {
+				return cp, true
+			}
+		}
+	}
+	return api.DuplicateCopy{}, false
+}
+
+// Keep on one copy keeps it in its group, kept; pressed again it is open;
+// when every copy left but one is kept, the group closes (board 51).
+func TestKeepOneCopyStaysInItsGroupUntilAllAreKept(t *testing.T) {
+	d := newDupLib(t)
+	must(t, d.lib.KeepCopy(int64(d.id["copy.png"])))
+	cp, ok := copyIn(t, d, "copy.png")
+	if !ok || !cp.Kept || len(cp.Pairs) != 0 {
+		t.Fatalf("kept: %+v, %v", cp, ok)
+	}
+	if keep, _ := copyIn(t, d, "keep.png"); keep.Kept || slices.Contains(keep.Pairs, int64(d.id["copy.png"])) {
+		t.Errorf("the others are open, without the kept copy as a pair: %+v", keep)
+	}
+	must(t, d.lib.UnkeepCopy(int64(d.id["copy.png"])))
+	if cp, _ := copyIn(t, d, "copy.png"); cp.Kept || len(cp.Pairs) != 3 {
+		t.Errorf("taken back: %+v", cp)
+	}
+	for _, name := range []string{"copy.png", "refused.png", "changed.png"} {
+		must(t, d.lib.KeepCopy(int64(d.id[name])))
+	}
+	if _, ok := copyIn(t, d, "keep.png"); ok {
+		t.Error("every copy is kept, and the group is still offered")
+	}
+}
+
+// Not a duplicate takes a near copy out for good; it is refused for the
+// same file and for a copy in no group.
+func TestNotADuplicateTakesACopyOutForGood(t *testing.T) {
+	d := newDupLibWith(t, chainFiles, chainHashes)
+	must(t, d.lib.NotADuplicate(int64(d.id["chain-c.jpg"])))
+	if _, ok := copyIn(t, d, "chain-c.jpg"); ok {
+		t.Error("the copy is still offered")
+	}
+	if b, _ := copyIn(t, d, "chain-b.jpg"); !slices.Equal(b.Pairs, d.ids("chain-a.jpg")) {
+		t.Errorf("the rest of the chain: %+v", b)
+	}
+	if err := d.lib.NotADuplicate(int64(d.id["copy.png"])); reason(err) != api.ReasonExactCopy {
+		t.Errorf("the same file: %v", err)
+	}
+	if err := d.lib.NotADuplicate(int64(d.id["alone.png"])); reason(err) != api.ReasonNotInGroup {
+		t.Errorf("a file of its own: %v", err)
+	}
+}
+
+// One copy moved to the bin is a step: undone, the file comes back with
+// its note, and the note leaves the copy kept; done again, it goes again.
+func TestUndoAMovedCopyBringsBackItsNote(t *testing.T) {
+	ctx := context.Background()
+	d := newDupLib(t)
+	d.plat.BinDir = t.TempDir()
+	allowDelete(t, d.core, true)
+	must(t, d.lib.SetNote(int64(d.id["copy.png"]), "a note"))
+	res, err := d.lib.RemoveDuplicates(int64(d.id["keep.png"]), d.ids("copy.png"))
+	if err != nil || !res.Files[0].Recycled || res.Files[0].Reason != "" {
+		t.Fatalf("moved: %+v, %v", res, err)
+	}
+	notes := func() (string, string) {
+		rows, err := d.core.Lib.Files(ctx, []c.FileID{d.id["keep.png"], d.id["copy.png"]})
+		must(t, err)
+		return rows[0].Note, rows[1].Note
+	}
+	if kept, gone := notes(); kept != "a note" || gone != "" {
+		t.Fatalf("folded: %q, %q", kept, gone)
+	}
+	undo := NewUndoService(d.core)
+	mustTurn(t, undo.Undo, api.StepUndone)
+	if kept, back := notes(); kept != "" || back != "a note" || free(filepath.Join(d.root, "copy.png")) {
+		t.Errorf("undone: %q, %q", kept, back)
+	}
+	mustTurn(t, undo.Redo, api.StepDone)
+	if kept, gone := notes(); kept != "a note" || gone != "" || !free(filepath.Join(d.root, "copy.png")) {
+		t.Errorf("done again: %q, %q", kept, gone)
+	}
+}
+
+// The query keeps a kind, the groups with a copy whose name holds the find
+// text, and those with a copy in a folder; it sorts within each kind.
+func TestDuplicateGroupsFollowTheQuery(t *testing.T) {
+	d := newDupLibWith(t, chainFiles, chainHashes)
+	list := func(q api.DuplicateQuery) [][]int64 {
+		page, err := d.lib.DuplicateGroups(q, 0, 100)
+		must(t, err)
+		return mapSlice(page.Groups, groupIDs)
+	}
+	exact := d.ids("keep.png", "copy.png", "refused.png", "changed.png")
+	slices.Sort(exact)
+	if got := list(api.DuplicateQuery{Kind: api.DuplicatesExact}); len(got) != 1 || !slices.Equal(got[0], exact) {
+		t.Errorf("the same file: %v", got)
+	}
+	if got := list(api.DuplicateQuery{Find: "CHAIN-B"}); len(got) != 1 || len(got[0]) != 3 {
+		t.Errorf("found by a copy's name: %v", got)
+	}
+	if got := list(api.DuplicateQuery{Folder: filepath.Join(d.root, "elsewhere")}); len(got) != 0 {
+		t.Errorf("another folder: %v", got)
+	}
+	if got := list(api.DuplicateQuery{Folder: d.root}); len(got) != 3 {
+		t.Errorf("the library folder: %v", got)
+	}
+	near := list(api.DuplicateQuery{Kind: api.DuplicatesNear, Sort: api.DuplicateSortCopies, Desc: true})
+	if len(near) != 2 || len(near[0]) != 3 || len(near[1]) != 2 {
+		t.Errorf("the most copies first: %v", near)
+	}
+	byName := list(api.DuplicateQuery{Sort: api.DuplicateSortName})
+	if len(byName) != 3 || !slices.Equal(byName[0], exact) || byName[1][0] != int64(d.id["chain-a.jpg"]) {
+		t.Errorf("the same file first, then by name: %v", byName)
+	}
+}

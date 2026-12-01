@@ -71,7 +71,7 @@ func testMergeHasTheKeptFileReadAgain(t *testing.T, l Store) {
 	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d.ID, removed)}))
 	must(t, l.MarkDeleted(ctx, []c.FileID{removed}, t0))
 
-	must(t, l.MergeDuplicate(ctx, removed, kept))
+	must(t, l.MergeDuplicate(ctx, 0, removed, kept))
 	unread, err := l.SourcesUnread(ctx, "v1", []c.FileID{kept, removed})
 	must(t, err)
 	if len(unread) != 2 {

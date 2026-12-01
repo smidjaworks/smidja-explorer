@@ -94,13 +94,12 @@ func (s *ReviewService) Counts() (api.ReviewCount, error) {
 	return out, nil
 }
 
-func (s *ReviewService) Groups(kind string, fromSites bool, offset, limit int) (api.ReviewGroupPage, error) {
+func (s *ReviewService) Groups(kind string, q api.ReviewQuery, offset, limit int) (api.ReviewGroupPage, error) {
 	k := c.ReviewKind(kind)
 	if !slices.Contains(reviewKinds, k) {
 		return api.ReviewGroupPage{}, errReviewKind(kind)
 	}
-	f := c.ReviewFilter{FromSites: fromSites && k == c.ReviewUnresolved}
-	groups, total, err := s.core.Lib.ReviewGroups(context.Background(), k, f, max(offset, 0), min(max(limit, 1), reviewPageMax))
+	groups, total, err := s.reviewGroups(context.Background(), k, q, max(offset, 0), min(max(limit, 1), reviewPageMax))
 	if err != nil {
 		return api.ReviewGroupPage{}, storeError(err, errTagUnknown())
 	}

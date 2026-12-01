@@ -101,13 +101,81 @@ describe("the answers", () => {
     expect(dupes.count.value).toBe(1);
   });
 
-  it("not the same picture answers the copy against the one kept, and never on the same file", async () => {
+  it("not a duplicate takes one copy out, never on the same file nor the copy marked to keep", async () => {
     const { api, dupes } = await started([exact(1), chain()]);
     await dupes.load();
-    expect(await dupes.notSame(2)).toBe(false);
+    expect(await dupes.notDuplicate(2)).toBe(false);
     dupes.choose(11);
-    expect(await dupes.notSame(12)).toBe(true);
-    expect(api.notTheSamePicture).toHaveBeenCalledWith(11, 12);
+    expect(await dupes.notDuplicate(11)).toBe(false);
+    expect(await dupes.notDuplicate(13)).toBe(true);
+    expect(api.notADuplicate).toHaveBeenCalledWith(13);
+    expect(dupes.current()?.copies.map((c) => c.id)).toEqual([11, 12]);
+  });
+
+  it("keep on a copy keeps it, and pressed again takes it back", async () => {
+    const { api, dupes } = await started([chain()]);
+    await dupes.load();
+    expect(await dupes.keep(11)).toBe(false);
+    expect(await dupes.keep(12)).toBe(true);
+    expect(api.keepCopy).toHaveBeenCalledWith(12);
+    expect(dupes.current()?.copies.find((c) => c.id === 12)?.kept).toBe(true);
+    expect(await dupes.keep(12)).toBe(true);
+    expect(api.unkeepCopy).toHaveBeenCalledWith(12);
+  });
+
+  it("the arrow keys choose a copy and another group", async () => {
+    const { dupes } = await started([exact(1), chain()]);
+    await dupes.load();
+    dupes.moveCursor(1);
+    expect(dupes.cursor.value).toBe(2);
+    dupes.stepGroup(1);
+    expect(dupes.current()?.keep).toBe(11);
+    expect(dupes.cursor.value).toBe(0);
+  });
+});
+
+describe("one copy to the bin", () => {
+  it("is asked first, then the copy stays greyed until the group is left", async () => {
+    const four = dupGroup(
+      true,
+      [1, 2, 3].map((id) => dupCopy(dupRow(id, `f${id}.png`))),
+    );
+    const { api, dupes } = await started([four, exact(10)]);
+    await dupes.load();
+    dupes.askBin(1);
+    expect(dupes.binning.value).toBe(0);
+    dupes.askBin(2);
+    expect(dupes.binning.value).toBe(2);
+    await dupes.confirmBin();
+    expect(api.removeDuplicates).toHaveBeenCalledWith(1, [2]);
+    const g = dupes.current();
+    expect(g?.copies.map((c) => c.id)).toEqual([1, 3]);
+    expect(g ? dupes.cards(g).map((c) => c.id) : []).toEqual([1, 3, 2]);
+    expect(dupes.isBinned(2)).toBe(true);
+    dupes.choose(10);
+    expect(dupes.binned.value).toEqual([]);
+  });
+
+  it("is not offered while deleting is off", async () => {
+    const { dupes } = await started([exact(1)], false);
+    await dupes.load();
+    dupes.askBin(2);
+    expect(dupes.binning.value).toBe(0);
+  });
+});
+
+describe("the query", () => {
+  it("reads only the kind chosen, and keeps it as the list's filter", async () => {
+    const { api, dupes } = await started([exact(1), chain()]);
+    await dupes.load();
+    await dupes.setFilter("kind", "near");
+    expect(dupes.groups.value?.map(dupes.keyOf)).toEqual([11]);
+    expect(dupes.count.value).toBe(2);
+    expect(api.saveList).toHaveBeenCalledWith("duplicates", {
+      sort: "",
+      desc: false,
+      filters: { kind: "near", folder: "" },
+    });
   });
 });
 
@@ -119,15 +187,14 @@ describe("moving the others", () => {
     expect(dupes.asking.value).toBe(false);
   });
 
-  it("sends the pairs of the copy kept and says so in a toast when all went well", async () => {
-    const { api, dupes, notice } = await started([chain(), exact(1)]);
+  it("sends the pairs of the copy kept, and leaves the toast to the step when all went well", async () => {
+    const { api, dupes } = await started([chain(), exact(1)]);
     await dupes.load();
     dupes.choose(11);
     dupes.ask();
     expect(dupes.asking.value).toBe(true);
     await dupes.confirm();
     expect(api.removeDuplicates).toHaveBeenCalledWith(11, [12]);
-    expect(notice.notice.value).toEqual({ kind: "duplicates", count: 1 });
     expect(dupes.results.value).toBeNull();
     expect(dupes.asking.value).toBe(false);
   });

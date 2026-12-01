@@ -17,7 +17,8 @@ import { latest } from "./latest";
 import * as ticks from "./reviewTicks";
 import * as s from "./state";
 import { tagById } from "./tagging";
-import { KINDS } from "./tagmanager";
+import { isKind, KINDS } from "./kinds";
+import { listState, type ListState } from "./listview";
 
 /** How many groups are read first, and how many "Show more" adds. */
 export const PAGE = 100;
@@ -124,6 +125,8 @@ export function inKindOrder(list: readonly api.ReviewGroup[]): api.ReviewGroup[]
 // ---- reading ----
 
 const groupReads = latest();
+/** Set while the groups are read again for a change of the find, a filter or the sort: the group shown stays if it is still listed, else the first is shown (board 50). */
+let relisting = false;
 const fileReads = latest();
 const reviewReads = latest();
 
@@ -132,19 +135,14 @@ async function readGroups(
   k: api.ReviewKind,
   offset: number,
   want: number,
-  sites: boolean,
+  q: api.ReviewQuery,
   seek = "",
 ): Promise<api.ReviewGroupPage> {
   const out: api.ReviewGroup[] = [];
   let all = 0;
   const found = (): boolean => seek === "" || out.some((g) => g.key === seek);
   for (;;) {
-    const page = await api.reviewGroups(
-      k,
-      offset + out.length,
-      Math.max(1, Math.min(CALL_MAX, want - out.length)),
-      sites,
-    );
+    const page = await api.reviewGroups(k, offset + out.length, Math.max(1, Math.min(CALL_MAX, want - out.length)), q);
     out.push(...page.groups);
     all = page.total;
     if (page.groups.length === 0 || offset + out.length >= all) break;
@@ -163,10 +161,13 @@ function follow(before: string, at: number, list: readonly api.ReviewGroup[]): s
 /** Takes a read of the groups from their start; the group shown stays while it is there. */
 function tookGroups(page: api.ReviewGroupPage): void {
   const before = current()?.key ?? chosen.value; // before the first read, the group asked for
-  const at = Math.max(
-    0,
-    (groups.value ?? []).findIndex((g) => g.key === before),
-  );
+  const at = relisting
+    ? 0
+    : Math.max(
+        0,
+        (groups.value ?? []).findIndex((g) => g.key === before),
+      );
+  relisting = false;
   const list = inKindOrder(page.groups);
   const next = follow(before, at, list);
   const keys = new Set(list.map((g) => g.key));
@@ -183,9 +184,9 @@ function tookGroups(page: api.ReviewGroupPage): void {
 export async function load(): Promise<void> {
   const k = kind.value;
   const want = Math.max(PAGE, groups.value?.length ?? 0);
-  const sites = fromSites.value;
+  const q = query();
   const seek = chosen.value;
-  await groupReads.read(() => readGroups(k, 0, want, sites, seek), tookGroups, s.complain);
+  await groupReads.read(() => readGroups(k, 0, want, q, seek), tookGroups, s.complain);
   await loadFiles();
 }
 
@@ -194,7 +195,7 @@ export function more(): Promise<void> {
   const shownGroups = groups.value ?? [];
   const k = kind.value;
   return groupReads.read(
-    () => readGroups(k, shownGroups.length, PAGE, fromSites.value),
+    () => readGroups(k, shownGroups.length, PAGE, query()),
     (page) => {
       groups.value = inKindOrder([...shownGroups, ...page.groups]);
       total.value = page.total;
@@ -283,6 +284,9 @@ export function kindToOpen(shownKind: api.ReviewKind, c: api.ReviewCounts): api.
 /** The tab was shown: the counts are read afresh, then the groups of the kind shown, or of the first kind with something when it has nothing. */
 export async function open(): Promise<void> {
   shown = true;
+  tagList.restore();
+  nameList.restore();
+  void readSites();
   batch(() => {
     groups.value = null;
     forgetGroup();
@@ -423,4 +427,99 @@ export function listen(): void {
   if (listening) return;
   listening = true;
   api.onReviewCount(countsChanged);
+}
+
+// ---- the find, the filters and the sort (board 50) ----
+
+/** The columns the groups of tags sort by. */
+export type GroupSort = "name" | "score" | "files";
+/** The columns the new names sort by. */
+export type NameSort = "name" | "type" | "site" | "files";
+/** The filters of both lists: a kind of tag, a site, where it was found. */
+export type ReviewFilterName = "type" | "site" | "from";
+const noFilters: Readonly<Record<ReviewFilterName, string>> = { type: "", site: "", from: "" };
+/** The most files first: Go's own order, which needs no sort. */
+const MOST_FILES = { key: "files", dir: "descending" } as const;
+
+/** The groups of tags (suggested, not sure, conflicts, check again): sort, filters, find. */
+export const tagList: ListState<GroupSort, ReviewFilterName> = listState(
+  "review",
+  ["name", "score", "files"],
+  MOST_FILES,
+  noFilters,
+);
+/** The new names: sort, filters, find. */
+export const nameList: ListState<NameSort, ReviewFilterName> = listState(
+  "reviewNames",
+  ["name", "type", "site", "files"],
+  MOST_FILES,
+  noFilters,
+);
+
+/** The list of the kind shown. */
+const listShown = (): ListState<GroupSort, ReviewFilterName> | ListState<NameSort, ReviewFilterName> =>
+  kind.value === "unresolved" ? nameList : tagList;
+
+/** What the groups are read with: the kind shown's find, filters and sort, and "From sites". */
+export function query(): api.ReviewQuery {
+  const list = listShown();
+  const f = list.filters.value;
+  const sort = list.sort.value;
+  const plain = sort.key === "" || (sort.key === MOST_FILES.key && sort.dir === MOST_FILES.dir);
+  return {
+    fromSites: fromSites.value,
+    find: list.find.value.trim(),
+    type: isKind(f.type) ? f.type : "",
+    site: f.site,
+    from: api.FOUND_FROM.find((x) => x === f.from) ?? "",
+    sort: plain ? "" : sort.key,
+    desc: !plain && sort.dir === "descending",
+  };
+}
+
+/** How long the find waits for more typing before the groups are read. */
+const FIND_WAIT_MS = 200;
+let finding: ReturnType<typeof setTimeout> | undefined;
+
+/** The groups are read again from the first, after a change of the sort or a filter. */
+export function relist(): Promise<void> {
+  clearTimeout(finding);
+  relisting = true;
+  return load();
+}
+
+/** The find text changed: the groups are read again once the typing pauses. */
+export function findText(text: string): void {
+  listShown().find.value = text;
+  clearTimeout(finding);
+  finding = setTimeout(() => void relist(), FIND_WAIT_MS);
+}
+
+/** Sets a filter of the kind shown's list and reads the groups again. */
+export function setFilter(which: ReviewFilterName, value: string): Promise<void> {
+  listShown().filter(which, value);
+  return relist();
+}
+
+/** The find of the kind shown. */
+export const findShown = (): string => listShown().find.value;
+/** The filters of the kind shown. */
+export const filtersShown = (): Readonly<Record<ReviewFilterName, string>> => listShown().filters.value;
+
+/** Whether the find or a filter narrows the groups of the kind shown. */
+export function narrowed(): boolean {
+  const f = listShown().filters.value;
+  return listShown().find.value.trim() !== "" || f.type !== "" || f.site !== "" || f.from !== "";
+}
+
+/** The sites files came from, for the Site filter; read when the screen opens. */
+export const sites = signal<readonly api.SiteCount[]>([]);
+
+/** Reads the sites for the Site filter; a failure leaves the filter with the sites it had. */
+async function readSites(): Promise<void> {
+  try {
+    sites.value = await api.sites();
+  } catch {
+    // the filter keeps what it had
+  }
 }

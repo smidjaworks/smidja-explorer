@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/dupes"
@@ -24,10 +25,11 @@ const (
 	duplicatePageMax = 100
 )
 
-// DuplicateGroups lists a page of the groups not answered yet.
-func (s *LibraryService) DuplicateGroups(offset, limit int) (api.DuplicatePage, error) {
+// DuplicateGroups lists a page of the groups not answered yet that the
+// query keeps, in its order.
+func (s *LibraryService) DuplicateGroups(q api.DuplicateQuery, offset, limit int) (api.DuplicatePage, error) {
 	ctx := context.Background()
-	groups, err := s.core.duplicateGroups(ctx)
+	groups, err := s.core.queryGroups(ctx, q)
 	if err != nil {
 		return api.DuplicatePage{}, storeError(err, errFileUnknown())
 	}
@@ -75,7 +77,7 @@ func (k *Core) duplicateGroups(ctx context.Context) ([]dupes.Group, error) {
 	if err != nil {
 		return nil, err
 	}
-	return dupes.Groups(hashes, func(p c.DuplicatePair) bool { _, ok := answered[p]; return ok }), nil
+	return dupes.Groups(hashes, func(p c.DuplicatePair) c.DuplicateAnswer { return answered[p] }), nil
 }
 
 // duplicateGroup is a group with its rows, what each card shows and the
@@ -113,6 +115,7 @@ func (s *LibraryService) duplicateGroup(ctx context.Context, g dupes.Group, wher
 func (k *Core) duplicateCopy(ctx context.Context, g dupes.Group, f c.File, where *places) (api.DuplicateCopy, error) {
 	out := api.DuplicateCopy{
 		ID: int64(f.ID), Place: placeOf(k.pathOf(ctx, where, f.Dir), where.roots), Note: f.Note, Pairs: pairsOf(g, f.ID),
+		Kept: g.KeptCopy(f.ID),
 	}
 	read, ok, err := k.Lib.SiteOf(ctx, f.ID)
 	if err != nil {
@@ -124,10 +127,14 @@ func (k *Core) duplicateCopy(ctx context.Context, g dupes.Group, f c.File, where
 	return out, nil
 }
 
-// pairsOf are the files of the group a file is a pair of.
+// pairsOf are the files of the group a file is a pair of, the pair not
+// answered.
 func pairsOf(g dupes.Group, id c.FileID) []int64 {
 	out := []int64{}
 	for _, p := range g.Pairs {
+		if !g.Open(p.A, p.B) {
+			continue
+		}
 		switch id {
 		case p.A:
 			out = append(out, int64(p.B))
@@ -167,7 +174,8 @@ func (s *LibraryService) answer(fileIDs []int64, answer c.DuplicateAnswer) error
 // recycle bin, one at a time, folding what was stored for each one that
 // went into the file kept. Only a pair of the kept file in its group, as
 // the group is found now, may go: the answers and the library folders are
-// heeded as the list heeds them.
+// heeded as the list heeds them. The copies that went and their folds are
+// one step of undo.
 func (s *LibraryService) RemoveDuplicates(keep int64, remove []int64) (api.RemoveDuplicatesResult, error) {
 	ctx := context.Background()
 	if !s.core.deleteAllowed(ctx) {
@@ -185,18 +193,47 @@ func (s *LibraryService) RemoveDuplicates(keep int64, remove []int64) (api.Remov
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, storeError(err, errFileUnknown())
 	}
+	step, err := s.core.Lib.NewStep(ctx, stepOf(stepDupesRemove, len(remove), "name", kept.Name))
+	if err != nil {
+		return api.RemoveDuplicatesResult{}, storeError(err, errNotBuilt())
+	}
 	byID := keyed(files, func(f c.File) c.FileID { return f.ID })
+	rm := &removal{kept: kept, group: group, step: step, at: time.Now()}
 	out := api.RemoveDuplicatesResult{Files: make([]api.DuplicateRemoval, 0, len(remove))}
-	folded := false
 	for _, id := range remove {
-		r := s.core.removeCopy(ctx, kept, group, byID[c.FileID(id)], id)
-		folded = folded || (r.Recycled && r.Reason == "")
-		out.Files = append(out.Files, r)
+		out.Files = append(out.Files, s.core.removeCopy(ctx, rm, byID[c.FileID(id)], id))
 	}
-	if folded {
-		s.core.folded(ctx, kept.ID)
-	}
+	s.core.removed(ctx, rm)
 	return out, nil
+}
+
+// stepDupesRemove is the action of a step of copies moved to the recycle
+// bin: their paths, and the rows their folds wrote.
+const stepDupesRemove = "duplicates.remove"
+
+// removal is one call of RemoveDuplicates: the file kept and its group,
+// its step, and the copies that went.
+type removal struct {
+	kept    c.File
+	group   dupes.Group
+	step    c.StepID
+	at      time.Time
+	changes []c.PathChange
+	folded  bool
+}
+
+// removed records the paths of the copies that went in the step, and
+// says what changed.
+func (k *Core) removed(ctx context.Context, rm *removal) {
+	if len(rm.changes) > 0 {
+		if err := k.Lib.AddPaths(context.WithoutCancel(ctx), rm.step, rm.changes); err != nil {
+			log.Printf("undo: the step of %s was not kept: %v", stepDupesRemove, err)
+		}
+	}
+	k.undo.send()
+	if rm.folded {
+		k.folded(ctx, rm.kept.ID)
+	}
 }
 
 // duplicateGroupOf is the group a file is in now; an empty group when it
@@ -230,15 +267,15 @@ func (k *Core) onDisk(ctx context.Context, id c.FileID) (c.File, error) {
 }
 
 // removeCopy sends one copy to the recycle bin and, once it is there,
-// folds its row into the kept one's. f is the zero File when the ID asked
-// for has no row; g is the kept file's group. The switch is read again
-// for each copy.
-func (k *Core) removeCopy(ctx context.Context, kept c.File, g dupes.Group, f c.File, asked int64) api.DuplicateRemoval {
+// folds its row into the kept one's, in the removal's step. f is the zero
+// File when the ID asked for has no row. The switch is read again for
+// each copy.
+func (k *Core) removeCopy(ctx context.Context, rm *removal, f c.File, asked int64) api.DuplicateRemoval {
 	out := api.DuplicateRemoval{ID: asked}
 	switch {
 	case f.ID == 0:
 		out.Reason = api.ReasonFileUnknown
-	case f.ID == kept.ID || !g.Paired(kept.ID, f.ID):
+	case f.ID == rm.kept.ID || !rm.group.Paired(rm.kept.ID, f.ID):
 		out.Reason = api.ReasonNotDuplicate
 	case !k.deleteAllowed(ctx):
 		out.Reason = api.ReasonDeleteOff
@@ -258,10 +295,15 @@ func (k *Core) removeCopy(ctx context.Context, kept c.File, g dupes.Group, f c.F
 		return out
 	}
 	out.Recycled = true
-	if err := k.Lib.MergeDuplicate(ctx, f.ID, kept.ID); err != nil {
-		log.Printf("duplicates: moving what %d had onto %d: %v", f.ID, kept.ID, err)
+	rm.changes = append(rm.changes, c.PathChange{
+		Kind: c.PathFile, ID: int64(f.ID), Before: ready[0].path, Size: f.Size, Modified: f.ModifiedAt, At: rm.at,
+	})
+	if err := k.Lib.MergeDuplicate(ctx, rm.step, f.ID, rm.kept.ID); err != nil {
+		log.Printf("duplicates: moving what %d had onto %d: %v", f.ID, rm.kept.ID, err)
 		out.Reason = api.ReasonFoldFailed
+		return out
 	}
+	rm.folded = true
 	return out
 }
 

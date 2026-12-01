@@ -25,7 +25,7 @@ var chainHashes = map[string]uint64{
 // groupWith is the group of the first page that holds the file.
 func groupWith(t *testing.T, d *dupLib, name string) api.DuplicateGroup {
 	t.Helper()
-	page, err := d.lib.DuplicateGroups(0, 100)
+	page, err := d.lib.DuplicateGroups(api.DuplicateQuery{}, 0, 100)
 	must(t, err)
 	for _, g := range page.Groups {
 		for _, f := range g.Files {
@@ -100,7 +100,8 @@ func TestRemovingDuplicatesTakesOnlyPairsOfTheKeptCopy(t *testing.T) {
 	}
 }
 
-// (b) A copy the owner said is not the same picture as the kept one stays.
+// (b) A copy the owner said is not the same picture as the kept one stays;
+// a copy kept beside it is still its pair, and goes when asked (board 51).
 func TestRemovingDuplicatesHeedsTheAnswers(t *testing.T) {
 	d := newDupLib(t)
 	allowDelete(t, d.core, true)
@@ -113,10 +114,10 @@ func TestRemovingDuplicatesHeedsTheAnswers(t *testing.T) {
 	}
 	res, err = d.lib.RemoveDuplicates(int64(d.id["keep.png"]), d.ids("copy.png", "refused.png"))
 	must(t, err)
-	if res.Files[0].Reason != api.ReasonNotDuplicate || !res.Files[1].Recycled {
+	if !res.Files[0].Recycled || !res.Files[1].Recycled {
 		t.Errorf("a pair kept with keep all, then a pair not answered: %+v", res.Files)
 	}
-	if want := []string{filepath.Join(d.root, "refused.png")}; !reflect.DeepEqual(d.plat.Trashed, want) {
+	if want := []string{filepath.Join(d.root, "copy.png"), filepath.Join(d.root, "refused.png")}; !reflect.DeepEqual(d.plat.Trashed, want) {
 		t.Errorf("the bin got %v, want %v", d.plat.Trashed, want)
 	}
 }

@@ -16,7 +16,7 @@
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
-import { say } from "./notice";
+import { listState, type ListState } from "./listview";
 import { allowDelete } from "./settings";
 import * as s from "./state";
 
@@ -109,11 +109,11 @@ export function shows(files: readonly number[], all: boolean): boolean {
 const reads = latest();
 
 /** Reads groups from offset until there are want of them or none is left. */
-async function readGroups(offset: number, want: number): Promise<api.DuplicatePage> {
+async function readGroups(offset: number, want: number, q: api.DuplicateQuery): Promise<api.DuplicatePage> {
   const out: api.DuplicateGroup[] = [];
   let all = 0;
   for (;;) {
-    const page = await api.duplicateGroups(offset + out.length, Math.min(CALL_MAX, want - out.length));
+    const page = await api.duplicateGroups(q, offset + out.length, Math.min(CALL_MAX, want - out.length));
     out.push(...page.groups);
     all = page.total;
     if (page.groups.length === 0 || out.length >= want || offset + out.length >= all) break;
@@ -132,12 +132,14 @@ function follow(before: api.DuplicateGroup | undefined, at: number, list: readon
 /** Takes a read of the list from its start: the groups shown so far, read again. */
 function took(page: api.DuplicatePage): void {
   const before = current();
-  const at = before ? (groups.value ?? []).indexOf(before) : 0;
+  const at = before && !relisting ? (groups.value ?? []).indexOf(before) : 0;
+  relisting = false;
   batch(() => {
     groups.value = page.groups;
     total.value = page.total;
-    count.value = page.total;
+    if (!narrowed()) count.value = page.total; // the sidebar counts every group, not those the find keeps
     chosen.value = follow(before, Math.max(at, 0), page.groups);
+    if (!sameGroup(before, current())) leftGroup();
     if (!current()?.copies.some((c) => c.id === keepChoice.value)) keepChoice.value = 0;
   });
 }
@@ -145,7 +147,8 @@ function took(page: api.DuplicatePage): void {
 /** Reads the groups shown again, at least a page; the group shown stays while it is there. */
 export function load(): Promise<void> {
   const want = Math.max(PAGE, groups.value?.length ?? 0);
-  return reads.read(() => readGroups(0, want), took, s.complain);
+  const q = query();
+  return reads.read(() => readGroups(0, want, q), took, s.complain);
 }
 
 /** Looks for the groups afresh, showing that it looks: on opening and on "Look again". */
@@ -158,11 +161,11 @@ export function lookAgain(): Promise<void> {
 export function more(): Promise<void> {
   const shown = groups.value ?? [];
   return reads.read(
-    () => readGroups(shown.length, PAGE),
+    () => readGroups(shown.length, PAGE, query()),
     (page) => {
       groups.value = [...shown, ...page.groups];
       total.value = page.total;
-      count.value = page.total;
+      if (!narrowed()) count.value = page.total;
     },
     s.complain,
   );
@@ -171,6 +174,7 @@ export function more(): Promise<void> {
 /** Shows a group on the right; what was chosen or asked about the one before is dropped. */
 export function choose(key: number): void {
   batch(() => {
+    if (key !== chosen.value) leftGroup();
     chosen.value = key;
     keepChoice.value = 0;
     asking.value = false;
@@ -206,13 +210,6 @@ export function keepAll(): Promise<boolean> {
   return answer(() => api.keepAllDuplicates(g.copies.map((c) => c.id)));
 }
 
-/** Says a copy is not the same picture as the one kept: it leaves the group unless it looks like another copy. */
-export function notSame(id: number): Promise<boolean> {
-  const g = current();
-  if (!g || g.exact) return Promise.resolve(false);
-  return answer(() => api.notTheSamePicture(keptOf(g), id));
-}
-
 /** Asks whether the others may go to the recycle bin. Nothing happens while deleting is off. */
 export function ask(): void {
   const g = current();
@@ -225,11 +222,10 @@ export function cancel(): void {
   asking.value = false;
 }
 
-/** What a removal did: a toast when every copy went with all it had, else the results of each. */
+/** What a removal did: nothing more when every copy went with all it had (the step's toast says it), else the results of each. */
 function tell(done: readonly api.DuplicateRemoval[], going: readonly api.DuplicateCopy[]): void {
   const named = done.map((r) => ({ ...r, name: going.find((c) => c.id === r.id)?.row.name ?? "" }));
-  if (named.every((r) => r.recycled && r.reason === "")) say({ kind: "duplicates", count: named.length });
-  else results.value = named;
+  if (named.some((r) => !r.recycled || r.reason !== "")) results.value = named; // all well: the step's toast says so, with Undo
 }
 
 /** The answer was yes: the pairs of the copy kept go to the recycle bin, one at a time, and the list is read again. */
@@ -247,6 +243,165 @@ export async function confirm(): Promise<void> {
       ),
       going,
     );
+  } catch (err) {
+    s.complain(err);
+  }
+  await load();
+}
+
+// ---- the find, the kind, the folder and the sort (board 50) ----
+
+/** The columns the groups sort by: the copy suggested to keep, how many copies, the largest. */
+export type DupSort = "name" | "copies" | "size";
+/** The kinds the switch shows: both, the same file, the same picture. */
+export type DupKind = "" | "exact" | "near";
+/** The kinds in the switch's order. */
+export const DUP_KINDS: readonly DupKind[] = ["", "exact", "near"];
+
+/** The list's sort, its kind and folder, and the find, kept as the duplicates list in the settings. */
+export const list: ListState<DupSort, "kind" | "folder"> = listState(
+  "duplicates",
+  ["name", "copies", "size"],
+  { key: "", dir: "ascending" },
+  { kind: "", folder: "" },
+);
+
+/** The kind the switch shows. */
+export const kindShown = (): DupKind => DUP_KINDS.find((k) => k === list.filters.value.kind) ?? "";
+
+/** What the groups are read with. */
+export function query(): api.DuplicateQuery {
+  const sort = list.sort.value;
+  return {
+    find: list.find.value.trim(),
+    kind: kindShown(),
+    folder: list.filters.value.folder,
+    sort: sort.key,
+    desc: sort.key !== "" && sort.dir === "descending",
+  };
+}
+
+/** Whether the find, the kind or the folder narrows the groups. */
+export const narrowed = (): boolean =>
+  list.find.value.trim() !== "" || kindShown() !== "" || list.filters.value.folder !== "";
+
+/** Set while the groups are read again for a change of the find, a filter or the sort: the group shown stays if listed, else the first is shown. */
+let relisting = false;
+/** How long the find waits for more typing before the groups are read. */
+const FIND_WAIT_MS = 200;
+let finding: ReturnType<typeof setTimeout> | undefined;
+
+/** Reads the groups again from the first, after a change of the sort or a filter. */
+export function relist(): Promise<void> {
+  clearTimeout(finding);
+  relisting = true;
+  return load();
+}
+
+/** The find text changed: the groups are read again once the typing pauses. */
+export function findText(text: string): void {
+  list.find.value = text;
+  clearTimeout(finding);
+  finding = setTimeout(() => void relist(), FIND_WAIT_MS);
+}
+
+/** Sets the kind or the folder and reads the groups again. */
+export function setFilter(which: "kind" | "folder", value: string): Promise<void> {
+  list.filter(which, value);
+  return relist();
+}
+
+// ---- one copy at a time (board 51) ----
+
+/** The copy the keys act on in the group shown; 0 for the first. */
+export const cursor = signal(0);
+/** Copies of the group shown moved to the recycle bin one at a time: they stay, greyed, until the group is left. */
+export const binned = signal<readonly api.DuplicateCopy[]>([]);
+/** The copy asked about before it goes to the recycle bin; 0 while none is asked. */
+export const binning = signal(0);
+
+/** Whether two reads of a group are the same group: they share a copy. */
+function sameGroup(a: api.DuplicateGroup | undefined, b: api.DuplicateGroup | undefined): boolean {
+  const ids = new Set(a?.copies.map((c) => c.id) ?? []);
+  return b !== undefined && b.copies.some((c) => ids.has(c.id));
+}
+
+/** The group shown changed: the copies binned and the cursor are dropped. */
+function leftGroup(): void {
+  binned.value = [];
+  cursor.value = 0;
+  binning.value = 0;
+}
+
+/** The cards of a group: its copies, then those binned from it while it is shown. */
+export function cards(g: api.DuplicateGroup): readonly api.DuplicateCopy[] {
+  const ids = new Set(g.copies.map((c) => c.id));
+  return [...g.copies, ...binned.value.filter((c) => !ids.has(c.id))];
+}
+
+/** Whether a card is of a copy binned. */
+export const isBinned = (id: number): boolean => binned.value.some((c) => c.id === id);
+
+/** The copy under the cursor: the one chosen, else the first. */
+export function cursorCopy(g: api.DuplicateGroup): number {
+  return g.copies.some((c) => c.id === cursor.value) ? cursor.value : (g.copies[0]?.id ?? 0);
+}
+
+/** Moves the cursor to the copy before (-1) or after (1); the ends stop it. Copies binned are skipped. */
+export function moveCursor(by: -1 | 1): void {
+  const g = current();
+  if (!g) return;
+  const at = g.copies.findIndex((c) => c.id === cursorCopy(g));
+  const next = g.copies[at + by];
+  if (next) cursor.value = next.id;
+}
+
+/** Shows the group before (-1) or after (1) in the list; the ends stop it. */
+export function stepGroup(by: -1 | 1): void {
+  const list = groups.value ?? [];
+  const g = current();
+  const next = g ? list[list.indexOf(g) + by] : undefined;
+  if (next) choose(keyOf(next));
+}
+
+/** Keeps a copy beside the others, or takes Keep back when it is kept; not the copy marked to keep. One step of undo. */
+export function keep(id: number): Promise<boolean> {
+  const g = current();
+  const copy = g?.copies.find((c) => c.id === id);
+  if (!g || !copy || id === keptOf(g)) return Promise.resolve(false);
+  return answer(() => (copy.kept ? api.unkeepCopy(id) : api.keepCopy(id)));
+}
+
+/** Takes a copy out of its group for good; not for the same file, nor the copy marked to keep. One step of undo. */
+export function notDuplicate(id: number): Promise<boolean> {
+  const g = current();
+  if (!g || g.exact || id === keptOf(g) || !g.copies.some((c) => c.id === id)) return Promise.resolve(false);
+  return answer(() => api.notADuplicate(id));
+}
+
+/** Asks whether one copy may go to the recycle bin; not the copy marked to keep, and nothing while deleting is off. */
+export function askBin(id: number): void {
+  const g = current();
+  if (!g || !allowDelete() || id === keptOf(g) || !g.copies.some((c) => c.id === id)) return;
+  binning.value = id;
+}
+
+/** The answer about one copy was no. */
+export function cancelBin(): void {
+  binning.value = 0;
+}
+
+/** The answer was yes: the copy goes to the recycle bin, its tags to the copy marked to keep, and it stays greyed in its place. */
+export async function confirmBin(): Promise<void> {
+  const g = current();
+  const copy = g?.copies.find((c) => c.id === binning.value);
+  binning.value = 0;
+  if (!g || !copy) return;
+  results.value = null;
+  try {
+    const done = await api.removeDuplicates(keptOf(g), [copy.id]);
+    if (done.some((r) => r.id === copy.id && r.recycled)) binned.value = [...binned.value, copy];
+    tell(done, [copy]);
   } catch (err) {
     s.complain(err);
   }

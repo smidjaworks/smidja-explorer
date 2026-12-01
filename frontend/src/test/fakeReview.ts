@@ -15,9 +15,13 @@ import type {
   ReviewGroupPage,
   ReviewEntry,
   ReviewKind,
+  ReviewQuery,
   Tag,
   TagKind,
 } from "../api";
+
+/** Every group: the query of a read with none (api.ALL_REVIEW, which a fake of the API cannot import). */
+const everyGroup: ReviewQuery = { fromSites: false, find: "", type: "", site: "", from: "", sort: "", desc: false };
 
 /** What the fake answers, set by a test. */
 export interface ReviewData {
@@ -106,8 +110,20 @@ export function fakeReview(act: () => Promise<void>) {
   const spies = {
     reviewCounts: vi.fn(async (): Promise<ReviewCounts> => tally()),
     reviewGroups: vi.fn(
-      async (kind: ReviewKind, offset: number, limit: number, fromSites = false): Promise<ReviewGroupPage> => {
-        const all = (data.groups.get(kind) ?? []).filter((g) => !fromSites || g.site !== "");
+      async (
+        kind: ReviewKind,
+        offset: number,
+        limit: number,
+        q: ReviewQuery = everyGroup,
+      ): Promise<ReviewGroupPage> => {
+        const find = q.find.toLowerCase();
+        const all = (data.groups.get(kind) ?? []).filter(
+          (g) =>
+            (!q.fromSites || g.site !== "") &&
+            (q.type === "" || g.type === q.type) &&
+            (q.site === "" || g.site === q.site) &&
+            (find === "" || g.name.toLowerCase().includes(find)),
+        );
         return { groups: all.slice(offset, offset + limit), total: all.length };
       },
     ),

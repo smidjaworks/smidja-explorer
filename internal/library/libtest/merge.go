@@ -79,7 +79,7 @@ func testEvidenceWritesMarkFilesDue(t *testing.T, l Store) {
 	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("c.png", 99, t0)})) // its content changed
 	same(t, "after a change of content", mergeDueFiles(t, l), ids[2:3])
 	mergeAll(t, l)
-	must(t, l.MergeDuplicate(ctx, ids[3], ids[0]))
+	must(t, l.MergeDuplicate(ctx, 0, ids[3], ids[0]))
 	same(t, "after a duplicate's fold", mergeDueFiles(t, l), ids[:1])
 }
 

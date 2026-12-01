@@ -332,6 +332,10 @@ func (l *Library) ReviewGroups(_ context.Context, kind c.ReviewKind, f c.ReviewF
 	if f.FromSites {
 		groups = slices.DeleteFunc(groups, func(g c.ReviewGroup) bool { return g.Site == "" })
 	}
+	if f.Site != "" || len(f.From) > 0 {
+		kept := l.filteredKeys(kind, f)
+		groups = slices.DeleteFunc(groups, func(g c.ReviewGroup) bool { return !kept[g.Key] })
+	}
 	slices.SortFunc(groups, func(a, b c.ReviewGroup) int {
 		if a.Files != b.Files {
 			return cmp.Compare(b.Files, a.Files)
@@ -552,4 +556,26 @@ func (l *Library) setIgnored(key string, ignored bool) error {
 // sortedProducers is a suggestion's producers, each once, sorted.
 func sortedProducers(producers []string) []string {
 	return c.ItemProducers([]c.TagAssignment{{Producers: producers}})
+}
+
+// filteredKeys are the keys of the groups with a file from the filter's
+// site, and with a file whose producers include one of its own. The lock
+// is held.
+func (l *Library) filteredKeys(kind c.ReviewKind, f c.ReviewFilter) map[string]bool {
+	site, from := map[string]bool{}, map[string]bool{}
+	for _, e := range l.entries(kind, "") {
+		if r, ok := l.reads[e.File]; ok && kind != c.ReviewSuggested && r.Site == f.Site {
+			site[e.key] = true
+		}
+		if slices.ContainsFunc(e.Producers, func(p string) bool { return slices.Contains(f.From, p) }) {
+			from[e.key] = true
+		}
+	}
+	out := map[string]bool{}
+	for _, e := range l.entries(kind, "") {
+		if (f.Site == "" || site[e.key]) && (len(f.From) == 0 || from[e.key]) {
+			out[e.key] = true
+		}
+	}
+	return out
 }

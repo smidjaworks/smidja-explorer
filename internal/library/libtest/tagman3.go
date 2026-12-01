@@ -11,9 +11,10 @@ import (
 // tagman3Tests are the store methods of the tag manager's second half
 // (ADR 0045 §9, board 38); Run runs them with the rest.
 var tagman3Tests = map[string]func(*testing.T, Store){
-	"SuggestedTagsAreCountedAndSpared": testSuggestedTagsAreCountedAndSpared,
-	"NotDuplicatesAreKeptAndDropped":   testNotDuplicatesAreKeptAndDropped,
-	"NewNamesAreFilteredToSites":       testNewNamesAreFilteredToSites,
+	"SuggestedTagsAreCountedAndSpared":     testSuggestedTagsAreCountedAndSpared,
+	"NotDuplicatesAreKeptAndDropped":       testNotDuplicatesAreKeptAndDropped,
+	"NewNamesAreFilteredToSites":           testNewNamesAreFilteredToSites,
+	"ReviewGroupsAreFilteredBySiteAndFrom": testReviewGroupsAreFilteredBySiteAndFrom,
 }
 
 func testSuggestedTagsAreCountedAndSpared(t *testing.T, l Store) {
@@ -96,5 +97,37 @@ func testNewNamesAreFilteredToSites(t *testing.T, l Store) {
 	// The filter is for new names; the other kinds list as before.
 	if _, total, err = l.ReviewGroups(ctx, c.ReviewSuggested, c.ReviewFilter{}, 0, 10); err != nil || total != 1 {
 		t.Errorf("suggestions: %d, %v", total, err)
+	}
+}
+
+// A site keeps the groups with a file from it; From the groups with a file
+// whose evidence has one of the producers, for suggestions and items both.
+func testReviewGroupsAreFilteredBySiteAndFrom(t *testing.T, l Store) {
+	ids, _ := reviewFixture(t, l) // neko on files 0 and 1, inu on file 2
+	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[1], Version: "v1", Site: "danbooru"}))
+	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[2], Version: "v1", Site: "pixiv"}))
+	total := func(kind c.ReviewKind, f c.ReviewFilter) int {
+		t.Helper()
+		_, n, err := l.ReviewGroups(ctx, kind, f, 0, 10)
+		must(t, err)
+		return n
+	}
+	groups, _, err := l.ReviewGroups(ctx, c.ReviewUnresolved, c.ReviewFilter{Site: "danbooru"}, 0, 10)
+	must(t, err)
+	if len(groups) != 1 || groups[0].Key != "neko" || groups[0].Files != 2 {
+		t.Errorf("from danbooru %+v, want neko with both its files", groups)
+	}
+	sidecar, tagger := []string{c.ProducerSidecar}, []string{c.ProducerTagger}
+	if n := total(c.ReviewSuggested, c.ReviewFilter{From: sidecar}); n != 1 {
+		t.Errorf("suggestions from a sidecar: %d", n)
+	}
+	if n := total(c.ReviewSuggested, c.ReviewFilter{From: tagger}); n != 0 {
+		t.Errorf("suggestions from a tagger: %d", n)
+	}
+	if n := total(c.ReviewConflict, c.ReviewFilter{From: sidecar}); n != 1 {
+		t.Errorf("conflicts from a sidecar: %d", n)
+	}
+	if n := total(c.ReviewConflict, c.ReviewFilter{From: tagger}); n != 0 {
+		t.Errorf("conflicts from a tagger: %d", n)
 	}
 }

@@ -180,10 +180,10 @@ type NewTagDTO struct {
 type ReviewAPI interface {
 	// Counts says how much waits.
 	Counts() (ReviewCount, error)
-	// Groups lists the groups of one kind, the most files first, from
-	// offset, at most limit. With fromSites, only the groups of new names
-	// that came with a site.
-	Groups(kind string, fromSites bool, offset, limit int) (ReviewGroupPage, error)
+	// Groups lists the groups of one kind that the query keeps, in its
+	// order (the most files first without one), from offset, at most
+	// limit; Total counts the groups kept.
+	Groups(kind string, q ReviewQuery, offset, limit int) (ReviewGroupPage, error)
 	// GroupFiles lists the files of one group, the most confident first.
 	GroupFiles(kind, key string) ([]ReviewFileDTO, error)
 	// FileReview lists everything waiting on one file, with its evidence.
@@ -226,3 +226,41 @@ type ReviewAPI interface {
 	// ones, each by key. A name is ignored by hand with NotATag.
 	Ignored() ([]IgnoredNameDTO, error)
 }
+
+// ReviewQuery narrows and orders the groups of one kind (board 50).
+// FromSites keeps the new names that came with a site (the tag manager's
+// "Names from sites"); Find matches, folded as search folds, a tag's name
+// or other names, or a new name as found and the series proposed with it;
+// Type keeps one kind of tag; Site the groups with a file from that site;
+// From the groups with a file found from that source (From* codes). Sort
+// is one of the ReviewSort* keys, "" for the most files first. The kinds
+// of tag stay grouped in the kind order, except for new names, which are
+// one table; the sort orders the groups within each kind.
+type ReviewQuery struct {
+	FromSites bool   `json:"fromSites"`
+	Find      string `json:"find"`
+	Type      string `json:"type"`
+	Site      string `json:"site"`
+	From      string `json:"from"`
+	Sort      string `json:"sort"`
+	Desc      bool   `json:"desc"`
+}
+
+// Where a group was found from (ReviewQuery.From).
+const (
+	FromSidecar  = "sidecar"  // a sidecar file
+	FromKeyword  = "keyword"  // the file's embedded keywords
+	FromFilename = "filename" // the file's name
+	FromDownload = "download" // the download record: the recorded origin or the post
+	FromTagger   = "tagger"   // an image tagger
+	FromExamples = "examples" // the owner's examples (the classifier)
+)
+
+// The sort keys of a ReviewQuery.
+const (
+	ReviewSortName  = "name"
+	ReviewSortType  = "type"
+	ReviewSortScore = "score"
+	ReviewSortFiles = "files"
+	ReviewSortSite  = "site"
+)

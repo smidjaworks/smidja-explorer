@@ -182,3 +182,20 @@ func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
 		t.Errorf("an unknown mode and an hour outside a day: %+v", again)
 	}
 }
+
+// Each list keeps its sort and filters under its name; saving one keeps
+// the others (board 50).
+func TestListsKeepTheirSortAndFilters(t *testing.T) {
+	core, _, _ := newCore(t)
+	s := NewSettingsService(core)
+	must(t, s.SaveList("tags", api.ListViewDTO{Sort: "files", Desc: true, Filters: map[string]string{"files": "none"}}))
+	must(t, s.SaveList("pairs", api.ListViewDTO{Sort: "name"}))
+	got, err := s.Get()
+	must(t, err)
+	if v := got.Lists["tags"]; v.Sort != "files" || !v.Desc || v.Filters["files"] != "none" {
+		t.Errorf("tags: %+v", v)
+	}
+	if v := got.Lists["pairs"]; v.Sort != "name" || v.Desc || v.Filters == nil {
+		t.Errorf("pairs: %+v", v)
+	}
+}

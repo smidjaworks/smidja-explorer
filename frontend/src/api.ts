@@ -130,6 +130,7 @@ import type {
   StartupChoice,
   StartupProblem,
   SettingsDTO,
+  ListViewDTO as ListView,
   SiteCount,
   TagCount,
   TagDTO,
@@ -233,6 +234,9 @@ export type Panel = PanelDTO;
 export const savePanel = (panel: Panel): Promise<void> => SettingsService.SavePanel(panel);
 /** Stores which headings of the sidebar are folded; they come back in the settings' `folded`. */
 export const saveFolded = (folded: readonly string[]): Promise<void> => SettingsService.SaveFolded([...folded]);
+/** How one list is shown: its sort and filters, by the list's name (board 50); it comes back in the settings' `lists`. */
+export const saveList = (name: string, view: ListView): Promise<void> => SettingsService.SaveList(name, view);
+export type { ListView };
 
 /** Calls back on every worker.state event. Returns the function that stops it. */
 export const onWorkerState = (fn: (state: WorkerState) => void): (() => void) => on(WorkerStateEvent, fn);
@@ -732,17 +736,36 @@ function duplicateGroup(g: DuplicateGroupDTO): DuplicateGroup {
   return { exact: g.exact, keep: g.keep, keepReason: keepReasonOf(g.keepReason), copies };
 }
 
-/** The groups not answered yet, the same file first, from offset, at most limit (100 at most). */
-export async function duplicateGroups(offset: number, limit: number): Promise<DuplicatePage> {
-  const page = await LibraryService.DuplicateGroups(offset, limit);
+/** How the list of groups is narrowed and ordered (board 50): a copy's name, the kind, a library folder, the sort within each kind. */
+export interface DuplicateQuery {
+  find: string;
+  /** "exact", "near", or "" for both. */
+  kind: "" | "exact" | "near";
+  /** The path of a library folder; "" for every one. */
+  folder: string;
+  /** "name" (the copy suggested to keep), "copies", "size" (the largest), or "" for the order found. */
+  sort: "" | "name" | "copies" | "size";
+  desc: boolean;
+}
+/** Every group, in the order found. */
+export const ALL_DUPLICATES: DuplicateQuery = { find: "", kind: "", folder: "", sort: "", desc: false };
+
+/** The groups not answered yet that the query keeps, the same file first, from offset, at most limit (100 at most). */
+export async function duplicateGroups(q: DuplicateQuery, offset: number, limit: number): Promise<DuplicatePage> {
+  const page = await LibraryService.DuplicateGroups(q, offset, limit);
   return { groups: (page.groups ?? []).map(duplicateGroup), total: page.total };
 }
+/** Keeps one copy beside the others of its group (board 51); one step of undo. */
+export const keepCopy = (id: number): Promise<void> => LibraryService.KeepCopy(id);
+/** Takes Keep on one copy back; one step of undo. */
+export const unkeepCopy = (id: number): Promise<void> => LibraryService.UnkeepCopy(id);
+/** Takes one copy out of its group for good: not a duplicate (not for the same file); one step of undo. */
+export const notADuplicate = (id: number): Promise<void> => LibraryService.NotADuplicate(id);
 /** How many groups there are. It finds them all: a quarter of a second at 150,000 files. */
 export const duplicateCount = (): Promise<number> => LibraryService.DuplicateCount();
 /** Remembers that every one of the files is kept: they are not offered together again. */
 export const keepAllDuplicates = (ids: readonly number[]): Promise<void> => LibraryService.KeepAllDuplicates([...ids]);
-/** Remembers that two files only look alike. */
-export const notTheSamePicture = (a: number, b: number): Promise<void> => LibraryService.NotTheSamePicture(a, b);
+
 /** Keeps one file and moves each of the others to the recycle bin, one at a time; each gets its own result. */
 export async function removeDuplicates(keep: number, remove: readonly number[]): Promise<DuplicateRemoval[]> {
   const res = await LibraryService.RemoveDuplicates(keep, [...remove]);
@@ -1050,14 +1073,42 @@ const entryOf = (e: ReviewEntryDTO): ReviewEntry => ({
 
 /** How much waits in the review screen. */
 export const reviewCounts = (): Promise<ReviewCounts> => ReviewService.Counts().then(countsOf);
-/** The groups of one kind, the most files first, from offset, at most limit (500 at most); with fromSites, only new names that came with a site. */
+/** Where a group was found from (board 50, "Found from"). */
+export type FoundFrom = "sidecar" | "keyword" | "filename" | "download" | "tagger" | "examples";
+/** Every "found from", in the order the picker lists them. */
+export const FOUND_FROM: readonly FoundFrom[] = ["sidecar", "keyword", "filename", "download", "tagger", "examples"];
+/** How the groups of one kind are narrowed and ordered (board 50). */
+export interface ReviewQuery {
+  /** Only new names that came with a site (the tag manager's "Names from sites"). */
+  fromSites: boolean;
+  find: string;
+  /** A kind of tag; "" for every kind. */
+  type: TagKind | "";
+  /** A site's ID; "" for every site. */
+  site: string;
+  from: FoundFrom | "";
+  /** "name", "type", "score", "files", "site", or "" for the most files first. */
+  sort: "" | "name" | "type" | "score" | "files" | "site";
+  desc: boolean;
+}
+/** Every group, the most files first. */
+export const ALL_REVIEW: ReviewQuery = {
+  fromSites: false,
+  find: "",
+  type: "",
+  site: "",
+  from: "",
+  sort: "",
+  desc: false,
+};
+/** The groups of one kind that the query keeps, in its order, from offset, at most limit (500 at most). */
 export async function reviewGroups(
   kind: ReviewKind,
   offset: number,
   limit: number,
-  fromSites = false,
+  q: ReviewQuery = ALL_REVIEW,
 ): Promise<ReviewGroupPage> {
-  const page = await ReviewService.Groups(kind, fromSites, offset, limit);
+  const page = await ReviewService.Groups(kind, q, offset, limit);
   const groups = (page.groups ?? []).map((g) => ({ ...g, kind: reviewKindOf(g.kind), tags: g.tags ?? [] }));
   return { groups, total: page.total };
 }

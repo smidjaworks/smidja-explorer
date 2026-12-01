@@ -108,6 +108,13 @@ function Body(): JSX.Element {
     );
   }
   const group = review.current();
+  if (!group && review.narrowed()) {
+    return (
+      <div class="tagman__body review__body">
+        <ReviewGroups groups={list} chosen="" />
+      </div>
+    );
+  }
   if (!group) return <Nothing />;
   return (
     <div class="tagman__body review__body">
