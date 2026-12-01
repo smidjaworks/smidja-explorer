@@ -120,6 +120,7 @@ function labelOf(tab: tabs.Tab): string {
   if (tab.kind === "duplicates") return t("dupes.title");
   if (tab.kind === "review") return t("review.title");
   if (tab.kind === "history") return t("history.title");
+  if (tab.kind === "batches") return t("batches.title");
   if (tab.kind === "tagmatch") return t("tagmatch.tab", { name: tagName(tagmatch.tag.value) });
   if (tab.kind === "models") return t("models.title");
   if (tab.kind === "compare") return t("compare.tab");

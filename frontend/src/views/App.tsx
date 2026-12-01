@@ -1,9 +1,10 @@
 // The whole window: the strip at the top, and under it the browser with
 // what lies over it: the viewer while a file is open, the settings, the
-// queue, the tag manager, the history of undo, the question before a delete,
+// queue, the tag manager, the history of undo, the batches, the question before a delete,
 // and those of closing the window and quitting; the toast over every tab.
 
 import type { JSX } from "preact";
+import { Batches } from "./Batches";
 import { Browser } from "./Browser";
 import { NewCollectionDialog, SaveViewDialog } from "./CollectDialogs";
 import { CollectionPicker } from "./CollectionPicker";
@@ -48,6 +49,7 @@ export function App(): JSX.Element {
         <Duplicates />
         <Review />
         <History />
+        <Batches />
         <TagMatch />
         <Models />
         <TaggerCompare />

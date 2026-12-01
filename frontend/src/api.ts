@@ -631,6 +631,44 @@ export async function batches(offset: number, limit: number): Promise<BatchPage>
   const page = await SourceService.Batches(offset, limit);
   return { batches: page.batches ?? [], total: page.total };
 }
+/** When a batch of the Batches tab started (board 52): local time, a week from Monday. */
+export type BatchWhen = "all" | "today" | "week" | "month" | "year";
+/** What the Batches tab is sorted by: the start, the site, the files, the label or folder. */
+export type BatchSort = "date" | "site" | "files" | "name";
+/** What the Batches tab lists: the find, the site (SITE_UNKNOWN for none, empty for every one), When and the sort. */
+export interface BatchListQuery {
+  find: string;
+  site: string;
+  when: BatchWhen;
+  sort: BatchSort;
+  ascending: boolean;
+}
+/** A month the batches of a list by date start in: its first moment, local time, and how many. */
+export interface BatchMonth {
+  startMs: number;
+  batches: number;
+}
+/** A site with how many batches came from it; SITE_UNKNOWN with no name for none. */
+export interface BatchSiteCount {
+  site: string;
+  name: string;
+  batches: number;
+}
+/** What a list of batches counts: those picked, every one, by site, and by month while sorted by date. */
+export interface BatchSummary {
+  total: number;
+  all: number;
+  sites: BatchSiteCount[];
+  months: BatchMonth[];
+}
+/** Counts the batches a query picks (board 52), once per query. */
+export async function batchSummary(q: BatchListQuery): Promise<BatchSummary> {
+  const got = await SourceService.BatchSummary(q);
+  return { total: got.total, all: got.all, sites: got.sites ?? [], months: got.months ?? [] };
+}
+/** The batches a query picks, in its order, from offset, at most limit (500 at most). */
+export const batchList = (q: BatchListQuery, offset: number, limit: number): Promise<Batch[]> =>
+  SourceService.BatchList(q, offset, limit).then((r) => r ?? []);
 /** A batch by its ID, for one shown that the list does not hold. Rejects with REASON_BATCH_UNKNOWN once a grouping replaced it. */
 export const batch = (id: number): Promise<Batch> => SourceService.Batch(id);
 /** The reason of a batch the library no longer has. */

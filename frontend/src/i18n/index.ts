@@ -12,6 +12,7 @@ import {
   dateTimeIn,
   listIn,
   monthIn,
+  monthYearIn,
   numberIn,
   percentIn,
   shortDateTimeIn,
@@ -69,6 +70,7 @@ export const formatNumber = (value: number): string => numberIn(language.value, 
 export const formatDate = (ms: number): string => dateIn(language.value, ms);
 export const formatMonth = (ms: number): string => monthIn(language.value, ms);
 export const formatYear = (ms: number): string => yearIn(language.value, ms);
+export const formatMonthYear = (ms: number): string => monthYearIn(language.value, ms);
 export const formatDateTime = (ms: number): string => dateTimeIn(language.value, ms);
 export const formatList = (items: readonly string[]): string => listIn(language.value, items);
 export const formatChoices = (items: readonly string[]): string => choicesIn(language.value, items);

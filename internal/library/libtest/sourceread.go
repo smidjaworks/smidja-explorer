@@ -20,6 +20,7 @@ var sourceTests = map[string]func(*testing.T, Store){
 	"BatchesAreSavedAndPaged":         testBatchesAreSavedAndPaged,
 	"BatchPagesCountFilesOnDisk":      testBatchPagesCountFilesOnDisk,
 	"BatchItemsReachWholeBatches":     testBatchItemsReachWholeBatches,
+	"BatchListsFindFilterAndSort":     testBatchListsFindFilterAndSort,
 	"LabelledBatchesAreKept":          testLabelledBatchesAreKept,
 	"OnlyLibraryFilesAreShown":        testOnlyLibraryFilesAreShown,
 	"ALibraryFolderTakenOutHides":     testALibraryFolderTakenOutHides,
