@@ -189,6 +189,10 @@ type TagAPI interface {
 	Counts(files []int64) ([]TagCount, error)
 	// Add puts a tag on files by hand: confirmed at once.
 	Add(files []int64, tag int64) error
+	// AddMany puts several tags on files by hand, confirmed at once, as
+	// one step of undo: the tag field taking several tags. No tag does
+	// nothing; an unknown one refuses them all, writing nothing.
+	AddMany(files []int64, tags []int64) error
 	// AddNew puts the tag typed in the tag field on files. A kind prefix
 	// (artist:Name, ADR 0049 §6) finds the tag of that kind by name, then by
 	// an other name, else makes one of that kind; without one, the tag of

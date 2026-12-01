@@ -409,14 +409,7 @@ func (k *Core) putFresh(ctx context.Context, model string, p *lookalike.Points, 
 		return err
 	}
 	for f, views := range got {
-		pick := views[0]
-		for _, v := range views {
-			if v.View.Index == 0 {
-				pick = v
-				break
-			}
-		}
-		p.Put(f, pick.Vec)
+		p.Put(f, wholeView(views).Vec)
 	}
 	return nil
 }

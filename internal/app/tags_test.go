@@ -102,3 +102,60 @@ func TestTheAnsweredFilesAreCountedByTagType(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+func TestSeveralTagsAreAddedAsOneStepOfUndo(t *testing.T) {
+	core, _, root := newCore(t)
+	o := openRoot(t, core, root)
+	tags, undo := NewTagService(core), NewUndoService(core)
+	a, b, other := o.rows[0].ID, o.rows[1].ID, o.rows[2].ID
+	red, _ := tags.AddNew([]int64{other}, "red")
+	blue, _ := tags.AddNew([]int64{other}, "blue")
+	counts := func() []api.TagCount {
+		t.Helper()
+		got, err := tags.Counts([]int64{a, b})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+
+	var e *api.APIError
+	if err := tags.AddMany([]int64{a, b}, []int64{red.ID, 999}); !errors.As(err, &e) || e.Reason != api.ReasonTagUnknown || len(counts()) != 0 {
+		t.Fatalf("an unknown tag among them: %v, then %v", err, counts())
+	}
+	if err := tags.AddMany([]int64{a, b}, []int64{blue.ID, red.ID, blue.ID}); err != nil {
+		t.Fatal(err)
+	}
+	added := []api.TagCount{{Tag: red.ID, Count: 2}, {Tag: blue.ID, Count: 2}}
+	if got := counts(); !reflect.DeepEqual(got, added) {
+		t.Errorf("after adding: %v; want %v", got, added)
+	}
+	hist, err := undo.History(10)
+	if err != nil || hist.Undo.Action != "tags.addMany" || hist.Undo.Files != 2 ||
+		hist.Undo.Args["tag"] != "blue" || hist.Undo.Args["tags"] != "2" {
+		t.Fatalf("the step: %+v, %v", hist.Undo, err)
+	}
+	if res, err := undo.Undo(); err != nil || res.State != api.StepUndone {
+		t.Fatalf("undo: %+v, %v", res, err)
+	}
+	if got := counts(); len(got) != 0 {
+		t.Errorf("one undo left %v", got)
+	}
+	if res, err := undo.Redo(); err != nil || res.State != api.StepDone {
+		t.Fatalf("redo: %+v, %v", res, err)
+	}
+	if got := counts(); !reflect.DeepEqual(got, added) {
+		t.Errorf("after redo: %v; want %v", got, added)
+	}
+
+	green, _ := tags.AddNew([]int64{other}, "green")
+	if err := tags.AddMany([]int64{a}, []int64{green.ID, green.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if hist, _ := undo.History(10); hist.Undo.Action != "tags.add" || hist.Undo.Args["tag"] != "green" || hist.Undo.Files != 1 {
+		t.Errorf("one tag is Add's step: %+v", hist.Undo)
+	}
+	if err := tags.AddMany([]int64{a}, nil); err != nil {
+		t.Errorf("no tag: %v", err)
+	}
+}

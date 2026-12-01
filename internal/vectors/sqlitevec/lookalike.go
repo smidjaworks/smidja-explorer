@@ -1,7 +1,9 @@
 package sqlitevec
 
 import (
+	"cmp"
 	"context"
+	"slices"
 
 	"github.com/uptrace/bun"
 
@@ -41,6 +43,7 @@ type groupRow struct {
 	FileID  int64   `bun:"file_id,pk"`
 	GroupID int64   `bun:"group_id"`
 	Alike   float64 `bun:"alike"` // the group's, on each of its rows
+	Tau     float64 `bun:"tau"`   // the group's, on each of its rows
 }
 
 // replaceAll deletes the model's rows of a table and inserts rows in their
@@ -127,11 +130,36 @@ func (s *Store) EachNeighbours(ctx context.Context, model string, fn func(c.Neig
 	return rows.Err()
 }
 
+// NeighboursOf reads the lists of the files given, a chunk at a time.
+func (s *Store) NeighboursOf(ctx context.Context, model string, files []c.FileID) ([]c.Neighbours, error) {
+	out := []c.Neighbours{}
+	for start := 0; start < len(files); start += insertBatch {
+		var rows []neighbourRow
+		err := s.db.NewSelect().Model(&rows).Where("model_id = ?", model).
+			Where("file_id IN (?)", bun.List(sqlitedb.IDs(files[start:min(start+insertBatch, len(files))]))).
+			Scan(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			list, err := vectors.DecodeNeighbours(row.List)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, c.Neighbours{File: c.FileID(row.FileID), Cell: int(row.Cell), List: list})
+		}
+	}
+	slices.SortFunc(out, func(a, b c.Neighbours) int { return cmp.Compare(a.File, b.File) })
+	return out, nil
+}
+
 func (s *Store) ReplaceGroups(ctx context.Context, model string, groups []c.LookalikeGroup) error {
 	var rows []groupRow
 	for _, g := range groups {
 		for _, f := range g.Members {
-			rows = append(rows, groupRow{ModelID: model, FileID: int64(f), GroupID: int64(g.Medoid), Alike: float64(g.Alike)})
+			rows = append(rows, groupRow{
+				ModelID: model, FileID: int64(f), GroupID: int64(g.Medoid), Alike: float64(g.Alike), Tau: float64(g.Tau),
+			})
 		}
 	}
 	return replaceAll(ctx, s.db, model, rows)
@@ -142,12 +170,13 @@ type groupSize struct {
 	GroupID int64   `bun:"group_id"`
 	Size    int     `bun:"size"`
 	Alike   float64 `bun:"alike"`
+	Tau     float64 `bun:"tau"`
 }
 
 func (s *Store) Groups(ctx context.Context, model string, offset, limit int) ([]c.LookalikeGroup, error) {
 	var sizes []groupSize
 	err := s.db.NewSelect().Model((*groupRow)(nil)).
-		Column("group_id").ColumnExpr("COUNT(*) AS size").ColumnExpr("MAX(alike) AS alike").
+		Column("group_id").ColumnExpr("COUNT(*) AS size").ColumnExpr("MAX(alike) AS alike").ColumnExpr("MAX(tau) AS tau").
 		Where("model_id = ?", model).Group("group_id").
 		OrderExpr("size DESC, group_id").Offset(int64(offset)).Limit(int64(limit)).
 		Scan(ctx, &sizes)
@@ -156,14 +185,14 @@ func (s *Store) Groups(ctx context.Context, model string, offset, limit int) ([]
 	}
 	out := make([]c.LookalikeGroup, len(sizes))
 	for i, g := range sizes {
-		out[i] = c.LookalikeGroup{Medoid: c.FileID(g.GroupID), Size: g.Size, Alike: float32(g.Alike)}
+		out[i] = c.LookalikeGroup{Medoid: c.FileID(g.GroupID), Size: g.Size, Alike: float32(g.Alike), Tau: float32(g.Tau)}
 	}
 	return out, nil
 }
 
 func (s *Store) GroupOf(ctx context.Context, model string, file c.FileID) (c.LookalikeGroup, bool, error) {
 	var place []groupRow
-	err := s.db.NewSelect().Model(&place).Column("group_id", "alike").
+	err := s.db.NewSelect().Model(&place).Column("group_id", "alike", "tau").
 		Where("model_id = ?", model).Where("file_id = ?", int64(file)).
 		Scan(ctx)
 	if err != nil || len(place) == 0 {
@@ -177,5 +206,8 @@ func (s *Store) GroupOf(ctx context.Context, model string, file c.FileID) (c.Loo
 		return c.LookalikeGroup{}, false, err
 	}
 	ids := sqlitedb.Typed[c.FileID](members)
-	return c.LookalikeGroup{Medoid: c.FileID(place[0].GroupID), Size: len(ids), Members: ids, Alike: float32(place[0].Alike)}, true, nil
+	at := place[0]
+	return c.LookalikeGroup{
+		Medoid: c.FileID(at.GroupID), Size: len(ids), Members: ids, Alike: float32(at.Alike), Tau: float32(at.Tau),
+	}, true, nil
 }

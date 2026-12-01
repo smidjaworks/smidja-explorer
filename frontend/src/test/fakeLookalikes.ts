@@ -47,7 +47,7 @@ function shown(g: FakeGroup): LookalikeGroup {
   const medoid = g.rows.find((r) => r.id === g.id) ?? g.rows[0];
   if (!medoid) throw new Error(`group ${g.id} has no files`);
   const others = g.rows.filter((r) => r.id !== medoid.id).slice(0, 2);
-  return { id: g.id, size: g.rows.length, alike: g.alike, show: medoid, others };
+  return { id: g.id, size: g.rows.length, alike: g.alike, show: medoid, others, model: "m", modelName: "M", tau: 0.85 };
 }
 
 /** The groups in an order: the most files first, or the most alike; ties by size, then ID. */

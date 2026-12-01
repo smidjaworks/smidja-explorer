@@ -524,12 +524,14 @@ func (r *rig) groups(_ context.Context) error {
 	}
 	groupOf := map[string]int64{}
 	for _, g := range page.Groups {
-		files, err := svc.LookalikeGroupFiles(g.ID)
+		members, err := svc.LookalikeGroupFiles(g.ID)
 		if err != nil {
 			return err
 		}
-		for _, f := range files {
-			groupOf[f.Name] = g.ID
+		files := make([]api.FileRow, len(members))
+		for i, m := range members {
+			files[i] = m.File
+			groupOf[m.File.Name] = g.ID
 		}
 		printGroup(files)
 	}

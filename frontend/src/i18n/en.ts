@@ -2387,6 +2387,10 @@ export const en = defineMessages({
 
   // What a step did, from its action code (board 42).
   "undo.step.tags.add": { one: 'Added "{tag}" to {count} file', other: 'Added "{tag}" to {count} files' },
+  "undo.step.tags.addMany": {
+    one: 'Added {tags} tags, "{tag}" first, to {count} file',
+    other: 'Added {tags} tags, "{tag}" first, to {count} files',
+  },
   "undo.step.tags.off": { one: 'Took "{tag}" off {count} file', other: 'Took "{tag}" off {count} files' },
   "undo.step.tags.deleteEmpty": "Deleted the tags on no file",
   "undo.step.review.confirm": { one: 'Confirmed "{tag}" on {count} file', other: 'Confirmed "{tag}" on {count} files' },

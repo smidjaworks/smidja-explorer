@@ -493,11 +493,14 @@ type VectorStore interface {
 	PutNeighbours(ctx context.Context, model string, lists []Neighbours) error
 	// EachNeighbours streams every neighbour list of a model, by file ID.
 	EachNeighbours(ctx context.Context, model string, fn func(Neighbours) error) error
+	// NeighboursOf returns the neighbour lists of the files given that
+	// have one, by file ID: the lists of one group, read when it is opened.
+	NeighboursOf(ctx context.Context, model string, files []FileID) ([]Neighbours, error)
 	// ReplaceGroups replaces every group of a model. A group is named by
 	// its medoid, which is one of its members.
 	ReplaceGroups(ctx context.Context, model string, groups []LookalikeGroup) error
 	// Groups pages through a model's groups, largest first, then by
-	// medoid, each with its Alike; Members is left empty.
+	// medoid, each with its Alike and Tau; Members is left empty.
 	Groups(ctx context.Context, model string, offset, limit int) ([]LookalikeGroup, error)
 	// GroupOf returns the group a file is in with its members by ID; ok is
 	// false when it is in none.
@@ -540,6 +543,10 @@ type LookalikeGroup struct {
 	// Alike is the members' mean cosine similarity to the medoid, the
 	// medoid left out: how alike the group is.
 	Alike float32
+	// Tau is the similarity its files were joined at: the owner's τ, or
+	// higher when it was split from a larger set; 0 for a group stored
+	// before it was kept.
+	Tau float32
 }
 
 // SettingsStore holds one value per setting, as JSON. What the keys are and

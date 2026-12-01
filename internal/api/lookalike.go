@@ -57,6 +57,37 @@ type LookalikeGroup struct {
 	Others []FileRow `json:"others"`
 	// Alike is the files' mean cosine similarity to the medoid.
 	Alike float64 `json:"alike"`
+	// Model is the embedding model the group was made with, by its
+	// catalogue ID; ModelName is its name in the catalogue, the ID when
+	// the catalogue does not know it.
+	Model     string `json:"model"`
+	ModelName string `json:"modelName"`
+	// Tau is the similarity the group's files were joined at: the page's
+	// Tau, or higher when the group was split from a larger one.
+	Tau float64 `json:"tau"`
+}
+
+// The reasons a file is in a look-alike group (LookalikeMember.Reason),
+// codes the UI words (ADR 0030).
+const (
+	LookalikeNamed  = "named"  // the file the group is named by, its medoid
+	LookalikeMutual = "mutual" // joined by pairs within each other's 10 nearest at the group's τ or more
+	LookalikeSplit  = "split"  // taken from a larger group that was split, at a higher τ
+)
+
+// LookalikeMember is one file of a look-alike group and why it is there,
+// worked out when the group is opened.
+type LookalikeMember struct {
+	File FileRow `json:"file"`
+	// Similarity is the file's cosine similarity to the medoid, from -1 to
+	// 1, by the stored vectors; 1 for the medoid.
+	Similarity float64 `json:"similarity"`
+	// Mutual says the file and the medoid are within each other's 10
+	// nearest at the group's τ or more; false for the medoid. A file
+	// without it is joined through others of the group.
+	Mutual bool `json:"mutual"`
+	// Reason is LookalikeNamed, LookalikeSplit or LookalikeMutual.
+	Reason string `json:"reason"`
 }
 
 // LookalikePage is one page of the groups, in the order asked, and how
@@ -83,8 +114,9 @@ type LookalikeAPI interface {
 	// LookalikesLargest (also for an empty or unknown one) or
 	// LookalikesAlike; ties by size, then by ID.
 	LookalikeGroups(offset, limit int, order string) (LookalikePage, error)
-	// LookalikeGroupFiles lists a group's files, by ID.
-	LookalikeGroupFiles(id int64) ([]FileRow, error)
+	// LookalikeGroupFiles lists a group's files, by ID, each with its
+	// likeness to the medoid and why it is in the group.
+	LookalikeGroupFiles(id int64) ([]LookalikeMember, error)
 	// LookalikesTighter and LookalikesLooser move τ by one step and make
 	// the groups again from the stored neighbours; they return τ.
 	LookalikesTighter() (float64, error)

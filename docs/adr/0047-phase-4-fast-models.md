@@ -225,9 +225,15 @@ Each gives the same groups as grouping the same lists anew with the same τ and 
 
 **Incremental as files arrive.** A new vector finds its cell (400 products), its 10 neighbours in that cell and the 2 next (about 1,100), and the neighbours whose own 10th is less similar than the new file take it in; the groups are then made again from the lists, which the job holds in memory from then on. Under 5 ms a file. A removed file leaves its groups and its neighbours' lists. The cells are made again when the library has grown by a fifth since they were made, or the model changes, as one heavy background job (0021). The job runs beside the classifier, after the embedder wrote vectors and a minute without more, and waits while the owner paused the work or the governor holds heavy work.
 
-**Stored in `vectors.db`** (they are made again from the vectors, like the vectors, and are tied to a model); **the owner's answers in `library.db`** (section 10).
+**Stored in `vectors.db`** (they are made again from the vectors, like the vectors, and are tied to a model); **the owner's answers in `library.db`** (section 10). Each group keeps how alike it is (its files' mean cosine to the medoid) and the τ it was made at: the owner's, or higher when it was split from a larger set.
 
-**Not decided by the groups**: tags. "Tag all" puts a tag on every file of the group by hand (0034), one step of undo (0046).
+**Why a file is in a group** is worked out when the group is opened, for that group only, from the stored vectors and the neighbour lists of its files (`NeighboursOf`): exact and cheap, with no table of its own. The list names each group's embedding model (its name in the catalogue) and the τ it was made at. Each file of an opened group has its cosine to the medoid, whether it and the medoid are each among the other's 10 nearest at the group's τ or more (mutual; a file that is not is joined through others of the group), and a reason code the UI words (0030):
+
+- `named`: the medoid, the file the group is named by;
+- `split`: taken from a larger group that was split, the group's τ being above the owner's;
+- `mutual`: joined by mutual pairs at τ, directly or through others.
+
+**Not decided by the groups**: tags. "Tag all" puts tags on every file of the group by hand (0034): one tag or several (`TagAPI.AddMany`), one step of undo (0046) either way.
 
 ### 8. The classifier's starting numbers, and where its rules live
 
@@ -379,12 +385,14 @@ CREATE TABLE lookalike_groups (
     model_id TEXT    NOT NULL,
     file_id  INTEGER NOT NULL,
     group_id INTEGER NOT NULL,     -- the medoid's file ID: a group needs no table of its own
+    alike    REAL    NOT NULL DEFAULT 0,  -- the group's mean cosine to its medoid, on each of its rows
+    tau      REAL    NOT NULL DEFAULT 0,  -- the τ the group was made at, on each of its rows
     PRIMARY KEY (model_id, file_id)
 ) STRICT;
 CREATE INDEX lookalike_groups_group ON lookalike_groups (model_id, group_id);
 ```
 
-New `VectorStore` methods: `GetVectors(model, files)` (a selection's mean, a rule's examples), `PutCells`, `Cells`, `PutNeighbours`, `EachNeighbours`, `ReplaceGroups`, `Groups` (paged, largest first, with size and medoid), `GroupOf(file)` (with its members), and `DeleteModelData(model)` (every table, 5,000 rows a step), which takes the place of `DeleteVectors`; `DeleteFileVectors` reaches the new tables. For the repair and the sweep: `Models`, `FilesOf(model, after, limit)`, and `FileIDs`, `Space` and `Compact` as `ThumbStore` has them. `vectors.Loader` holds the active model's vectors in memory as halves, read with `EachVector` on first use; the shell lets them go when it closes the hidden window's webview (section 5).
+New `VectorStore` methods: `GetVectors(model, files)` (a selection's mean, a rule's examples), `PutCells`, `Cells`, `PutNeighbours`, `EachNeighbours`, `NeighboursOf(model, files)` (the lists of one group), `ReplaceGroups`, `Groups` (paged, largest first, with size and medoid), `GroupOf(file)` (with its members), and `DeleteModelData(model)` (every table, 5,000 rows a step), which takes the place of `DeleteVectors`; `DeleteFileVectors` reaches the new tables. For the repair and the sweep: `Models`, `FilesOf(model, after, limit)`, and `FileIDs`, `Space` and `Compact` as `ThumbStore` has them. `vectors.Loader` holds the active model's vectors in memory as halves, read with `EachVector` on first use; the shell lets them go when it closes the hidden window's webview (section 5).
 
 ### 11. Licences shown in the app
 

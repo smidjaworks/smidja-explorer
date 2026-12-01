@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 
 	"reflib/internal/api"
@@ -166,6 +167,52 @@ func (s *TagService) Add(files []int64, tag int64) error {
 	return s.core.inStep(ctx, s.core.tagStep(ctx, "tags.add", len(files), tagArg{"tag", c.TagID(tag)}), func(step c.StepID) error {
 		return s.add(step, files, c.TagID(tag))
 	})
+}
+
+// AddMany puts several tags on files by hand, confirmed at once, as one
+// step of undo. One tag is Add's step; more name the first and count them.
+// An unknown tag refuses them all before anything is written.
+func (s *TagService) AddMany(files []int64, tags []int64) error {
+	ctx := context.Background()
+	tags = firstOfEach(tags)
+	switch len(tags) {
+	case 0:
+		return nil
+	case 1:
+		return s.Add(files, tags[0])
+	}
+	vocab, err := s.core.vocabulary(ctx)
+	if err != nil {
+		return tagError(err)
+	}
+	for _, tag := range tags {
+		if _, ok := vocab[c.TagID(tag)]; !ok {
+			return errTagUnknown()
+		}
+	}
+	info := s.core.tagStep(ctx, "tags.addMany", len(files), tagArg{"tag", c.TagID(tags[0])})
+	info.Args["tags"] = strconv.Itoa(len(tags))
+	return s.core.inStep(ctx, info, func(step c.StepID) error {
+		for _, tag := range tags {
+			if err := s.add(step, files, c.TagID(tag)); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// firstOfEach is a list without the repeats, in its order.
+func firstOfEach[T comparable](in []T) []T {
+	seen := make(map[T]bool, len(in))
+	out := make([]T, 0, len(in))
+	for _, v := range in {
+		if !seen[v] {
+			seen[v] = true
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 // add puts a tag on files as part of a step.
