@@ -15,14 +15,16 @@ import * as similar from "./similar";
 import * as s from "./state";
 import * as v from "./viewer";
 
-/** Review (board 4): the group's files in the group's order; the cursor follows the file shown, and Space ticks it where the group ticks files. */
+/** Review (board 4): the group's files in the group's order as they were when it opened; the cursor follows the file shown, and Space ticks it where the group ticks files. */
 export function lookInReview(id: number): void {
   const group = review.current();
   if (!group) return;
-  const onFile = (_id: number, index: number): void => void review.moveTo(index);
+  // The viewer walks the group as it was when it opened: a list read again under it can neither empty it nor close it.
+  const walked = review.fileIds();
+  const onFile = (id: number): void => void review.moveToFile(id);
   v.openOver(
     {
-      ids: review.fileIds,
+      ids: () => walked,
       mode: "look",
       from: "review",
       name: review.groupName(group),

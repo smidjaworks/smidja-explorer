@@ -56,7 +56,7 @@ export interface VirtualGridProps<T> {
   onScroll?: (top: number) => void;
   /** Told which items are drawn, per section that has any on screen. */
   onRange?: (drawn: readonly DrawnRange[]) => void;
-  /** The item the keyboard is on, kept on screen; -1 for none. */
+  /** The item the keyboard is on, kept on screen when it becomes another item; -1 for none. A list read again that only moves it to another place does not scroll. */
   cursor?: number;
   /**
    * With it the grid takes the keyboard: the arrow keys, Home, End, Page Up
@@ -177,11 +177,28 @@ function SectionRows<T>({
   );
 }
 
+/** The key of the item at a place counted over all the sections; the place itself when there is none. */
+function keyAt<T>(
+  sections: readonly GridSection<T>[],
+  index: number,
+  itemKey: (item: T) => string | number,
+): string | number {
+  let at = index;
+  for (const section of sections) {
+    const item = section.items[at];
+    if (at >= 0 && item !== undefined) return itemKey(item);
+    at -= section.items.length;
+  }
+  return `#${index}`;
+}
+
 /** What of the grid's props its scroll position follows, with the defaults filled in. */
 interface ScrollOptions {
   initialTop: number;
   listKey: string | number | undefined;
   cursor: number;
+  /** The key of the item under the cursor: the cursor is scrolled to when it changes. */
+  cursorKey: string | number;
   onScroll: ((top: number) => void) | undefined;
 }
 
@@ -197,7 +214,7 @@ interface GridScroll {
  */
 function useGridScroll(
   box: RefObject<HTMLDivElement | null>,
-  { initialTop, listKey, cursor, onScroll }: ScrollOptions,
+  { initialTop, listKey, cursor, cursorKey, onScroll }: ScrollOptions,
   layout: GridLayout,
   height: number,
 ): GridScroll {
@@ -208,11 +225,12 @@ function useGridScroll(
   };
   // A new list starts where it is told to: at its top, or where it was left.
   useLayoutEffect(() => scrollTo(initialTop), [listKey]);
-  // The cursor stays on screen. Having a size is a dependency: the first layout has none.
+  // The cursor stays on screen when it goes to another item, not when a list read again only moves it.
+  // Having a size is a dependency: the first layout has none.
   useLayoutEffect(() => {
     const at = box.current?.scrollTop ?? 0;
     if (cursor >= 0 && height > 0) scrollTo(scrollToShow(layout, cursor, at, height));
-  }, [cursor, height > 0]);
+  }, [cursorKey, height > 0]);
   const onScrolled = (event: TargetedEvent<HTMLDivElement>): void => {
     setTop(event.currentTarget.scrollTop);
     onScroll?.(event.currentTarget.scrollTop);
@@ -267,7 +285,13 @@ export function VirtualGrid<T>({
   const box = useRef<HTMLDivElement>(null);
   const size = useBoxSize(box);
   const layout = layoutGrid(measuresOf(sections), size.width);
-  const { top, onScrolled } = useGridScroll(box, { initialTop, listKey, cursor, onScroll }, layout, size.height);
+  const cursorKey = keyAt(sections, cursor, itemKey);
+  const { top, onScrolled } = useGridScroll(
+    box,
+    { initialTop, listKey, cursor, cursorKey, onScroll },
+    layout,
+    size.height,
+  );
   const drawn = drawnRanges(sections, layout, top, size.height, overscan);
   const signature = drawn.map((d) => `${d.section}:${d.start}-${d.end}`).join(" ");
   // The lists are dependencies: a new one with the same range still has to be reported.

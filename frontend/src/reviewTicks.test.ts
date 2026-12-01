@@ -17,14 +17,14 @@ describe("the ticks of a group", () => {
     expect([...before]).toEqual([1, 2]);
   });
 
-  it("keeps a file's tick when the group is read again, and gives a new file its kind's start", () => {
+  it("keeps a file's tick when the group is read again, and leaves a new file unticked: the owner has not seen it", () => {
     const ticks = new Set([1]); // 2 was unticked by the owner
-    expect([...carried("suggested", ticks, [1, 2], [1, 2, 4])]).toEqual([1, 4]);
-    expect([...carried("unsure", new Set([2]), [1, 2], [2, 4])]).toEqual([2]);
+    expect([...carried(ticks, [1, 2, 4])]).toEqual([1]);
+    expect([...carried(new Set([2]), [2, 4])]).toEqual([2]);
   });
 
   it("drops the ticks of files that left the group", () => {
-    expect([...carried("suggested", new Set([1, 2]), [1, 2], [2])]).toEqual([2]);
+    expect([...carried(new Set([1, 2]), [2])]).toEqual([2]);
   });
 
   it("ticks all files or none", () => {

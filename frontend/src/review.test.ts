@@ -112,34 +112,41 @@ describe("the ticks", () => {
     expect(review.tickedFiles()).toEqual([1, 2, 3, 5]);
   });
 
-  it("keeps the owner's ticks and the cursor's file when the group is read again", async () => {
+  it("keeps the owner's ticks and the cursor's file when the group is read again, and leaves a new file unticked", async () => {
     const { review, fake } = await started();
     await review.open();
     review.toggleTick(2);
     await review.moveTo(2);
     fake.review.files.set("suggested:10", reviewFiles([1, 2, 3, 4, 5, 20]));
     await review.load();
-    expect(review.tickedFiles()).toEqual([1, 3, 4, 5, 20]);
+    expect(review.tickedFiles()).toEqual([1, 3, 4, 5]);
     expect(review.cursorFile()).toBe(3);
   });
 });
 
 describe("reading again on events", () => {
-  it("takes the review counts of counts.changed, and reads the groups again while the tab is open", async () => {
+  it("takes the review counts of counts.changed without reading the lists again, and reads them at the next group", async () => {
     const { review, fake, api } = await started();
     review.listen();
     await review.open();
+    const before = review.groups.value?.map((g) => g.key);
     api.reviewGroups.mockClear();
-    fake.review.groups.set("suggested", [suggested(10, "miku", 5)]);
+    api.reviewGroupFiles.mockClear();
+    fake.review.groups.set("suggested", [suggested(10, "miku", 5), suggested(11, "rin", 2)]);
     fake.reviewCount();
-    expect(review.counts.value.suggested).toBe(5);
-    await vi.waitFor(() => expect(review.groups.value?.map((g) => g.key)).toEqual(["10"]));
+    expect(review.counts.value.suggested).toBe(7);
+    await Promise.resolve();
+    expect(api.reviewGroups).not.toHaveBeenCalled();
+    expect(api.reviewGroupFiles).not.toHaveBeenCalled();
+    expect(review.groups.value?.map((g) => g.key)).toEqual(before);
+    await review.choose("11");
     expect(api.reviewGroups).toHaveBeenCalledWith(
       "suggested",
       0,
       100,
       expect.objectContaining({ fromSites: false, find: "" }),
     );
+    expect(review.groups.value?.map((g) => g.key)).toEqual(["10", "11"]);
   });
 
   it("reads the models Found from names when the tab opens, and reads the groups by a tagger or a rule (board 60)", async () => {
@@ -215,6 +222,30 @@ describe("reading again on events", () => {
     expect(api.reviewGroupFiles).not.toHaveBeenCalled();
     fake.tagsChanged([3]);
     await vi.waitFor(() => expect(api.reviewGroupFiles).toHaveBeenCalledWith("suggested", "10"));
+  });
+
+  it("on tags.changed takes out only the files that left the group: nothing added, nothing moved, the cursor on its file", async () => {
+    const { review, fake } = await started();
+    (await import("./app")).listenToChanges();
+    await review.open();
+    await review.moveTo(3); // file 4
+    // The merge took 2 out, added 30 and put 5 first.
+    fake.review.files.set("suggested:10", reviewFiles([5, 30, 1, 3, 4]));
+    fake.tagsChanged([2]);
+    await vi.waitFor(() => expect(review.fileIds()).toEqual([1, 3, 4, 5]));
+    expect(review.cursorFile()).toBe(4);
+    expect(review.tickedFiles()).toEqual([1, 3, 4, 5]);
+  });
+
+  it("keeps the group shown when all its files left, instead of opening another one", async () => {
+    const { review, fake } = await started();
+    (await import("./app")).listenToChanges();
+    await review.open();
+    const shownKey = review.current()?.key;
+    fake.review.files.set("suggested:10", reviewFiles([]));
+    fake.tagsChanged([1, 2, 3, 4, 5]);
+    await vi.waitFor(() => expect(review.fileIds()).toEqual([]));
+    expect(review.current()?.key).toBe(shownKey);
   });
 
   it("reads the counts and the groups again after a missed event", async () => {
