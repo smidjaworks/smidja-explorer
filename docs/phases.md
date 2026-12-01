@@ -17,12 +17,12 @@ The short form of the [plan](plan.md#phases): what each phase delivers, what it 
 | 4c | Hardening: what is built made solid, the owner's list of problems, failure paths, a backup of the library | Medium | Next |
 | 4d | Find similar from every picture and from an outside image; search by a sentence; merging tags | Small to medium | Planned |
 | 4e | Thumbnails and everything else for PSD, Clip Studio Paint and camera raw; colour palettes and search by colour | Medium to large | Planned; starts with research |
-| 5 | Qwen captions | Medium | Postponed |
+| 5 | Descriptions of every image by a local model (MiniCPM-V 4.6 or Qwen3.5-2B), searchable by words and meaning | Medium | Planned; starts with a spike |
 | 6 | Video, documents, browser extension, HEIC, macOS | Not planned in detail | |
 | 7 | The app's own name and icon; a command line (`rl ls`, `rl find`) and an MCP server | Small to medium | Design |
 | 8 | The release: a signed installer, automatic updates, a Linux package, Slovak or Czech | Medium to large | Planned |
 
-Sizes are relative to each other. No dates are set. The order is 4c, 4d, 4e, 7, 8; phase 5 waits for the owner's Qwen server. The phase 0 targets are met on the synthetic library ([measured-targets.md](measured-targets.md)); the run on the real folder and the two targets that need the window are still to do.
+Sizes are relative to each other. No dates are set. The order is 4c, 4d, 4e, 5, 7, 8. The phase 0 targets are met on the synthetic library ([measured-targets.md](measured-targets.md)); the run on the real folder and the two targets that need the window are still to do.
 
 ## Phase 0: prove the risky parts
 
@@ -171,11 +171,13 @@ Checked by an automated test, with a rename of their folder in the app between (
 
 **Done when:** a PSD, a `.clip` and a DNG file behave like a JPEG, and a colour search over 150,000 files answers in search's time.
 
-## Phase 5: captions (postponed)
+## Phase 5: descriptions
 
-**Delivers:** captions from your Qwen server for new files and the backlog; the leftover resolver; Qwen's check of suggested tags; the privacy rules and the sent list, with this first remote producer. Saving from a web address with gallery-dl is dropped ([0032](adr/0032-no-reverse-lookup.md)).
+**Delivers:** a description of every image by MiniCPM-V 4.6 (or Qwen3.5-2B) in a local `llama-server` the app starts and stops; descriptions in the viewer, in search and in `rl info`; description vectors joined with the image vectors when searching by a sentence; later the leftover resolver and the check of suggested tags ([0008](adr/0008-two-tier-image-description.md)). Nothing leaves the machine.
 
-**Needs:** your Qwen API's address, model name and request shape.
+**Needs:** a spike on your card (speed, memory, the prompt, the text embedding model); the models' licences checked; boards agreed first.
+
+**Done when:** a new file gets a description within minutes while you are not gaming, a sentence finds images by their descriptions, and nothing is sent off the machine.
 
 ## Phase 7: command line and MCP server
 

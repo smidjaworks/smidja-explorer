@@ -1,6 +1,6 @@
 # Reference library: implementation plan
 
-Status: phases 1a to 4b are built, with the owner's checks open (measured only when the owner asks); phase 0 has checks still open. Next, in this order: 4c (hardening), 4d, 4e, 7, 8. Phase 5 is postponed and phase 6 is the list for later.
+Status: phases 1a to 4b are built, with the owner's checks open (measured only when the owner asks); phase 0 has checks still open. Next, in this order: 4c (hardening), 4d, 4e, 5, 7, 8. Phase 6 is the list for later.
 
 Companion documents:
 
@@ -720,16 +720,21 @@ Boards first: the swatch picker, the viewer's palette, the palette results, and 
 
 Done when a PSD, a `.clip` and a DNG file get thumbnails, tags and find similar like a JPEG, and a colour search over 150,000 files answers in search's time.
 
-### Phase 5: captions (postponed)
+### Phase 5: descriptions
 
-Postponed by the owner on 2026-12-01, until a Qwen server and its API are settled. Capture by gallery-dl is dropped ([0032](adr/0032-no-reverse-lookup.md)); nothing is sent by default ([0016](adr/0016-privacy-local-and-remote-producers.md)).
+Image descriptions by a local vision-language model, searchable by words and by meaning ([0008](adr/0008-two-tier-image-description.md)). The owner chose the models on 2026-12-01. Nothing leaves the machine: the server runs on a loopback address ([0016](adr/0016-privacy-local-and-remote-producers.md)). Capture by gallery-dl is dropped ([0032](adr/0032-no-reverse-lookup.md)).
 
-- [ ] The privacy rules, their UI and the list of everything sent, built with the first remote producer.
-- [ ] Caption client for the owner's Qwen API ([0008](adr/0008-two-tier-image-description.md)): new files automatically, the backlog as a pausable job.
-- [ ] Leftover resolver with a constrained candidate list.
-- [ ] The check by Qwen for "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)), with a count and estimate, and a fallback to embeddings alone.
+- [ ] A spike first: MiniCPM-V 4.6 and Qwen3.5-2B in `llama-server` on the owner's card, seconds per image, memory beside the taggers, the prompt, and their descriptions compared on a sample; the text embedding model chosen (EmbeddingGemma 2 proposed).
+- [ ] The models in the catalogue (MiniCPM-V 4.6 the default, Qwen3.5-2B beside it), each licence checked on its card and shown before download; `llama-server` for CUDA downloaded like the GPU pack; its licence in the notices.
+- [ ] The app starts and stops `llama-server` on a loopback address, held by the governor like the taggers; an address of the owner's own server as a setting.
+- [ ] Descriptions as a background job, newest first, pausable, with its line in the Queue; on demand for a selection; new files described as they arrive.
+- [ ] Descriptions in `library.db`, in the search index's `caption` column, in the viewer's panel and in `rl info`.
+- [ ] Description vectors in `vectors.db` from the text embedding model in the worker; search by a sentence joins them with SigLIP 2's image vectors.
+- [ ] Later in the phase, on the same server: the leftover resolver with a constrained candidate list, and the check of "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)) with a count and estimate.
 
-To settle first: the Qwen API's address, model name and request shape; whether the server may be on another machine.
+Boards first: the description in the viewer, the models' rows for the server, the Queue line, the search results with both scores.
+
+Done when a new file gets a description within minutes while the owner is not gaming, a sentence finds images by their descriptions that the image vectors alone rank low, and nothing is sent off the machine.
 
 ### Phase 6 and later, not planned in detail
 
@@ -825,6 +830,6 @@ Each is a proposal the owner can overturn.
 | Model input mismatch degrades results silently | Medium | Known-answer test per model family |
 | The tokenizer in Go differs from the reference | Low | `go-sentencepiece` held to golden token IDs; our own reader as the fallback ([0047](adr/0047-phase-4-fast-models.md)) |
 | VRAM contention with other GPU work | Medium | Captioning is opt-in and pausable; models unload when idle |
-| Language model invents names in the leftover resolver (phase 5, postponed) | High if unconstrained | Candidate list only; new names are proposals |
+| Language model invents names in the leftover resolver (phase 5) | High if unconstrained | Candidate list only; new names are proposals |
 | Wails v3 and Preact 11 are both recent releases | Medium | Exact version pins; the Go core does not import Wails; the shell is thin |
 | Scope: this is now a large project | High | Phase 1a is useful alone; every later phase is optional |
