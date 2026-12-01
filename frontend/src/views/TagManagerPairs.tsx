@@ -9,7 +9,7 @@ import type { Tag, TagPair } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
-import { focusChosen, headCells, onListKey, type Heading } from "../listview";
+import { focusChosen, headCells, onListKey, useKeepChosen, type Heading } from "../listview";
 import { Button, EmptyState, GroupHeader, ListRow, type ListCell } from "../ui";
 import { kindName } from "./kindText";
 import { ListFind, NoMatch, type FindFilter } from "./ListFind";
@@ -72,6 +72,11 @@ export function PairList(): JSX.Element {
   const chosen = pairing.current();
   const rows = groups.flatMap((g) => [...g.pairs]);
   const at = rows.findIndex((p) => chosen !== undefined && pairing.pairKey(p) === pairing.pairKey(chosen));
+  useKeepChosen(rows, (p) => chosen !== undefined && pairing.pairKey(p) === pairing.pairKey(chosen), pairing.choose, [
+    pairing.list.find.value,
+    pairing.list.filters.value,
+    pairing.list.sort.value,
+  ]);
   const onKey = (e: KeyboardEvent): void => {
     if (onListKey(e, rows, at, pairing.choose)) focusChosen(box.current);
   };

@@ -170,6 +170,7 @@ describe("the query", () => {
     await dupes.load();
     await dupes.setFilter("kind", "near");
     expect(dupes.groups.value?.map(dupes.keyOf)).toEqual([11]);
+    expect(dupes.count.value).toBe(2);
     expect(api.saveList).toHaveBeenCalledWith("duplicates", {
       sort: "",
       desc: false,

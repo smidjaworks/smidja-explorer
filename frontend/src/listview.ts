@@ -8,6 +8,7 @@
 // is still in the list, else the first is chosen.
 
 import { batch, signal, type Signal } from "@preact/signals";
+import { useEffect, useRef } from "preact/hooks";
 import * as api from "./api";
 import * as s from "./state";
 import type { ListCell } from "./ui";
@@ -221,4 +222,28 @@ export function headCells<K extends string, F extends string>(
       ...(now.key === key ? { sort: now.dir } : {}),
     };
   });
+}
+
+// ---- the row chosen ----
+
+/**
+ * After a change of the find, a filter or the sort (`deps`), keeps the row
+ * chosen while it is listed, else chooses the first (board 50). The first
+ * drawing changes nothing.
+ */
+export function useKeepChosen<T>(
+  rows: readonly T[],
+  isChosen: (row: T) => boolean,
+  choose: (row: T) => void,
+  deps: readonly unknown[],
+): void {
+  const drawn = useRef(false);
+  useEffect(() => {
+    if (!drawn.current) {
+      drawn.current = true;
+      return;
+    }
+    const first = rows[0];
+    if (first !== undefined && !rows.some(isChosen)) choose(first);
+  }, deps);
 }

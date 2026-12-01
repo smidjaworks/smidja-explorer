@@ -94,6 +94,10 @@ export function listenToChanges(): void {
     savedviews.tagsChanged();
   });
   api.onReviewCount(suggestions.countsChanged);
+  // An answer on duplicates undone or done again changes the groups, and only they show it (board 51).
+  api.onUndoChanged(() => {
+    if (tabs.duplicatesShown()) void dupes.load();
+  });
   api.onSourcesChanged(() => {
     void sources.changed();
     filesource.changed();

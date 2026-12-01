@@ -94,3 +94,21 @@ describe("a list's state", () => {
     expect(again.find.value).toBe("");
   });
 });
+
+describe("the row chosen", () => {
+  it("stays while it is listed after a change, else the first is chosen; the first drawing changes nothing", async () => {
+    const { renderHook } = await import("@testing-library/preact");
+    const { useKeepChosen } = await import("./listview");
+    const choose = vi.fn();
+    const { rerender } = renderHook(
+      ({ list, chosen, find }: { list: readonly Row[]; chosen: string; find: string }) =>
+        useKeepChosen(list, (r) => r.name === chosen, choose, [find]),
+      { initialProps: { list: rows, chosen: "", find: "" } },
+    );
+    expect(choose).not.toHaveBeenCalled();
+    rerender({ list: rows.slice(1), chosen: "asuka", find: "a" });
+    expect(choose).not.toHaveBeenCalled();
+    rerender({ list: rows.slice(2), chosen: "asuka", find: "ri" });
+    expect(choose).toHaveBeenCalledWith(rows[2]);
+  });
+});

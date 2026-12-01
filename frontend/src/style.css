@@ -3108,7 +3108,8 @@ textarea {
 }
 
 .tagman__row:focus-visible,
-.dupes__card:focus-visible {
+.dupes__card:focus-visible,
+.dupes__card--under {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }

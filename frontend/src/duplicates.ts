@@ -137,7 +137,7 @@ function took(page: api.DuplicatePage): void {
   batch(() => {
     groups.value = page.groups;
     total.value = page.total;
-    count.value = page.total;
+    if (!narrowed()) count.value = page.total; // the sidebar counts every group, not those the find keeps
     chosen.value = follow(before, Math.max(at, 0), page.groups);
     if (!sameGroup(before, current())) leftGroup();
     if (!current()?.copies.some((c) => c.id === keepChoice.value)) keepChoice.value = 0;
@@ -165,7 +165,7 @@ export function more(): Promise<void> {
     (page) => {
       groups.value = [...shown, ...page.groups];
       total.value = page.total;
-      count.value = page.total;
+      if (!narrowed()) count.value = page.total;
     },
     s.complain,
   );

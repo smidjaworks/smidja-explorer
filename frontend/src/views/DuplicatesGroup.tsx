@@ -86,11 +86,12 @@ export interface CopyCardProps {
 function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
   const gone = dupes.isBinned(copy.id);
   const under = !gone && copy.id === dupes.cursorCopy(group);
+  const cls = `dupes__card${gone ? " dupes__card--gone" : ""}${under ? " dupes__card--under" : ""}`;
   const src = pictureUrl(copy.row);
-  const tile = gone ? "cut" : copy.id === kept ? "selected" : under ? "focus" : "default";
+  const tile = gone ? "cut" : copy.id === kept ? "selected" : "default";
   return (
     <div
-      class={`dupes__card${gone ? " dupes__card--gone" : ""}`}
+      class={cls}
       tabIndex={under ? 0 : -1}
       aria-label={copy.row.name}
       onFocus={() => (gone ? undefined : (dupes.cursor.value = copy.id))}

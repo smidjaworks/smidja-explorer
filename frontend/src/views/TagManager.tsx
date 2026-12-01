@@ -14,7 +14,7 @@ import * as ignoring from "../tagignored";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
 import * as scoring from "../tagscoring";
-import { focusChosen, headCells, onListKey, type Heading } from "../listview";
+import { focusChosen, headCells, onListKey, useKeepChosen, type Heading } from "../listview";
 import { Button, EmptyState, ListRow, SidebarRow, type ListCell } from "../ui";
 import { ListFind, NoMatch, type FilterOption, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
@@ -269,6 +269,12 @@ function Table(): JSX.Element {
   const list = tm.listed(tm.tags.value, tm.shown.value, tm.query.value, tm.filesFilter(), tm.list.sort.value);
   const scored = scoring.shown();
   const cols = columns(scored);
+  useKeepChosen(
+    list,
+    (x) => x.id === tm.chosen.value,
+    (x) => tm.choose(x.id),
+    [tm.query.value, tm.filesFilter(), tm.shown.value, tm.list.sort.value],
+  );
   const at = list.findIndex((x) => x.id === tm.chosen.value);
   const onKey = (e: KeyboardEvent): void => {
     if (onListKey(e, list, at, (tag) => tm.choose(tag.id), focusPanel)) focusChosen(box.current);
