@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New tags and the two ways to join names</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The tag manager (board 38) just after "New tag": the new tag chosen at the right -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Back</x-import>
+<span style="font-weight: 600">Tags</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag or another name" style="flex: 1 1 240px; min-width: 0; margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New tag</x-import>
+</div>
+
+<div style="flex: 1; display: flex; gap: 8px; min-height: 0">
+<div style="flex: 0 0 200px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Kind" style="display: block"></x-import>
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{k.label}}" count="{{k.count}}" current="{{k.current}}" style="display: block"></x-import></sc-for>
+<div style="height: 12px"></div>
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Needs attention" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Possible duplicates" count="9" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="24" style="display: block"></x-import>
+</div>
+
+<div style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" muted="{{r.muted}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+<div style="margin-top: auto; padding-top: 12px; display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Made the character tag &quot;yae miko&quot;</x-import></div>
+</div>
+
+<div style="flex: 0 1 400px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="yae miko" style="display: block"></x-import>
+<span style="color: var(--mute)">On no file yet</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px"><div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Kind</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div><div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Series</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="plus">Add a series</x-import></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Other names</span><x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a name" style="display: block"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" placeholder="Such as the fox priestess with pink hair" style="display: block"></x-import>
+<div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into another tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Show its files</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Delete the tag</x-import></div>
+<span style="color: var(--mute)">Merge when two tags are the same thing. Add an other name when it is only another way to write this one.</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Merge or other name?" summary="What each one does" style="display: block"></x-import>
+</div>
+</div>
+</div>
+
+<!-- States, the inline way, the help, rules -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">New tag: the dialog</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="New tag" confirm="Make the tag" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="artist:mori_k" hint="A kind before a colon sets the kind, as in the tag field." style="display: block"></x-import><div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Kind</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Artist"></x-import></div></span></x-import>
+<span style="color: var(--mute)">Opened by "New tag" beside the find field. The prefix is read as in the tag field (board 26): "artist:mori_k" makes the artist "mori_k", and the picker follows what is typed. Without a prefix the picker starts on the kind chosen at the left; under All tags, General (Q2). Enter makes the tag; Escape closes.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Refused: the name is taken in that kind</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="New tag" confirm="Open &quot;hatsune miku&quot;" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="hatsune miku" error="A character tag has this name already." style="display: block"></x-import><div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Kind</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div></span></x-import>
+<span style="color: var(--mute)">The button says what it does instead: it opens that tag at the right, and nothing is made. Changing the kind or the name brings "Make the tag" back.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Refused: it is another tag's other name</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="New tag" confirm="Open &quot;hatsune miku&quot;" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="初音ミク" error="&quot;初音ミク&quot; is another name of &quot;hatsune miku&quot; (character)." style="display: block"></x-import><div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Kind</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div></span></x-import>
+<span style="color: var(--mute)">One text, one tag (ADR 0049): refused in every kind. To make it a tag of its own, use "This is a different tag…" on the other name (board 38).</span>
+<span style="font-weight: 600">Allowed: the same name in another kind</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="person:mira cos" hint="An artist has this name too. Both are kept, one per kind." style="display: block"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">After: the new tag chosen</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Made the artist tag &quot;mori_k&quot;</x-import></div>
+<span style="color: var(--mute)">The list shows the tag's kind, the new tag is chosen and scrolled to, and its panel opens with the focus in "Add a name", so other names, a series and a description can follow at once. Making the tag is one step of undo (ADR 0046); Undo takes it away again.</span>
+<span style="color: var(--mute)">A new tag is on no file, so it counts under "On no file" until it is put on one (Q3).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Merge into…: a name no tag has</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" label="Merge &quot;raiden&quot; into" value="raiden shogun" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{mergeMenu}}"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Merged &quot;raiden&quot; into the new tag &quot;raiden shogun&quot;: 28 files</x-import></div>
+<span style="color: var(--mute)">Tags that match come first, as today. When no tag of that kind has the very text typed, the last row offers to make it. The new tag has the kind of the tag merged, since a merge stays within one kind. Choosing it makes the tag and merges into it: one step of undo (Q4, Q5).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Review, Another name for…: a name no tag has</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="八重神子" meta="Character · stated by Pixiv" count="41 files" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" label="Another name for" value="yae miko" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{aliasMenu}}"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">&quot;八重神子&quot; is another name of the new tag &quot;yae miko&quot;: suggested on 41 files</x-import></div>
+<span style="color: var(--mute)">In the New names group of board 4. The new tag has the name's kind, stated or guessed, as in the panel's picker; a stated kind is never crossed. Making the tag and mapping the name are one step of undo.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The help, open: in the tag's panel</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into another tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Show its files</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Delete the tag</x-import></div>
+<span style="color: var(--mute)">Merge when two tags are the same thing. Add an other name when it is only another way to write this one.</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Merge or other name?" default-open="{{yes}}" style="display: block"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Merge</span><span>Two tags are the same thing. The files of one move to the other, and its name becomes an other name of the one kept. One tag is left.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{mergeExample}}"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Other name</span><span>Another spelling, script or site name of this tag. No files move. Typing it finds this tag, and a file whose sidecar or site has it gets this tag suggested.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{aliasExample}}"></x-import></div>
+</div></x-import>
+<span style="color: var(--mute)">Closed at first, under the buttons; the line above it is always shown. The words are the same in Review.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The help in Review's New name panel</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="雷電将軍" meta="Character · stated by Pixiv" count="18 files" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="雷電将軍" style="flex: 1 1 140px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Create the tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Another name for…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
+<span style="color: var(--mute)">Another name for… when it is a spelling of a tag you have. Create the tag when it is a thing of its own; two tags found to be one later are merged in the tag manager.</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Merge or other name?" summary="What each one does" style="display: block"></x-import>
+<span style="color: var(--mute)">Opened, it shows the same two parts and examples as in the tag manager.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0049, ADR 0046, board 26)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const kinds = [
+  { label: 'All tags', count: '2,142' },
+  { label: 'Character', count: '313', current: true },
+  { label: 'Series', count: '58' },
+  { label: 'Person', count: '14' },
+  { label: 'Artist', count: '605' },
+  { label: 'Medium', count: '9' },
+  { label: 'Subject', count: '27' },
+  { label: 'General', count: '1,130' },
+  { label: 'Meta', count: '18' },
+];
+const cols = 'minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px';
+const head = ['Tag', 'Kind', 'Other names', 'Files', 'Suggested'];
+const row = (name, aka, files, sugg, selected) => ({ selected: !!selected, muted: files === '0', cells: [name, 'Character', aka, n(files), n(sugg)] });
+const rows = [
+  row('saber', 'artoria pendragon', '64', '3'),
+  row('ganyu', '甘雨', '52', '0'),
+  row('rem', 'レム', '47', '9'),
+  row('makima', 'マキマ', '33', '0'),
+  row('2b', 'yorha no. 2 type b', '31', '5'),
+  row('raiden shogun', '雷電将軍, ei', '28', '0'),
+  row('kafka', '', '17', '14'),
+  row('nahida', 'ナヒーダ', '12', '0'),
+  row('yae miko', '', '0', '0', true),
+  row('lucy', '', '4', '0'),
+  row('aemeth', '', '2', '0'),
+  row('kagamine rin', '鏡音リン', '0', '11'),
+];
+const mergeMenu = [
+  { label: 'raiden mei', hint: 'Character · 12' },
+  '-',
+  { label: 'New character tag "raiden shogun"', hint: 'Then merge', active: true },
+];
+const aliasMenu = [
+  { label: 'yae', hint: 'General · 3' },
+  '-',
+  { label: 'New character tag "yae miko"', hint: 'Then map the name', active: true },
+];
+const mergeExample = [
+  { label: 'Before', value: 'raiden · 28 files; raiden shogun · 212 files' },
+  { label: 'After', value: 'raiden shogun · 240 files, other name raiden' },
+];
+const aliasExample = [
+  { label: 'Before', value: 'raiden shogun · 212 files' },
+  { label: 'After', value: 'raiden shogun · 212 files, other name 雷電将軍' },
+];
+const rules = [
+  { n: '1', text: '"New tag" sits beside the find field of the tag manager and opens a small dialog: a name and a kind.' },
+  { n: '2', text: 'The name takes a kind prefix as the tag field does (board 26): character:, series: (or copyright:), person:, artist:, medium:, subject:, general:, meta:. An unknown prefix is part of the name. The prefix and the picker always agree.' },
+  { n: '3', text: 'Refused, as everywhere: a name a tag of that kind has (the button becomes "Open" that tag), and a name that is another tag\'s other name, in any kind (ADR 0049 D1). The same name in another kind is allowed and said under the field.' },
+  { n: '4', text: 'Afterwards the new tag is chosen in the list, its panel open; the toast has Undo. Making a tag is one step of undo.' },
+  { n: '5', text: 'Where a tag is picked to merge into or to map a name to, the list\'s last row is "New <kind> tag "<text>"" whenever no tag of that kind has the very text. Choosing it makes the tag and does the merge or the mapping, as one step of undo.' },
+  { n: '6', text: 'The new tag\'s kind: the merged tag\'s in Merge into…, the name\'s in Another name for…. Merging stays within one kind; a stated kind is never crossed.' },
+  { n: '7', text: 'Merge: two tags are one thing; the files move and the name merged away becomes an other name of the tag kept. Other name: another way to write a tag; no files move.' },
+  { n: '8', text: 'Where both are offered (the tag\'s panel, Review\'s New name panel) one line under the actions says when to use which, and the Disclosure "Merge or other name?" explains both with an example.' },
+  { n: '9', text: 'Every change sends tags.changed, so every view reads its tags again.' },
+];
+const questions = [
+  { n: 'Q1', text: '"New tag" is a quiet button with a plus at the right of the find field; Ctrl+N opens its dialog while the Tags tab is open.' },
+  { n: 'Q2', text: 'Without a prefix the kind starts as the one chosen at the left; under All tags it starts as General.' },
+  { n: 'Q3', text: 'A new tag on no file is listed under "On no file" like any other, and "Delete them all" takes it too; Undo brings it back.' },
+  { n: 'Q4', text: 'Merging into a new tag is the same as renaming the tag and keeping its old name as an other name. Drawn as asked; or should the last row say "Rename to "raiden shogun" and keep "raiden" as an other name" instead?' },
+  { n: 'Q5', text: 'In the two pickers a kind prefix is not read: the kind is fixed by the merge or by the name, as rule 6 says.' },
+  { n: 'Q6', text: 'The Disclosure "Merge or other name?" is closed at first and stays as the owner last left it, in both places.' },
+];
+return { yes: true, kinds, cols, head, rows, mergeMenu, aliasMenu, mergeExample, aliasExample, rules, questions };
+}
+}
+</script>
+</body>
+</html>

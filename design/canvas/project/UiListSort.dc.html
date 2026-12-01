@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sorting and finding in every list</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The tag manager in full: find, filters, sortable headings, keys -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Back</x-import>
+<span style="font-weight: 600">Tags</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a tag or another name" value="ra" key-hint="Ctrl K" style="flex: 1 1 320px; min-width: 0; margin-left: auto"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Character</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">10 to 99 files</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" label="Kind" value="Character"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" label="Files" value="10 to 99"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New tag</x-import>
+</div>
+
+<div style="flex: 1; display: flex; gap: 8px; min-height: 0">
+<div style="flex: 0 0 200px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Kind" style="display: block"></x-import>
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{k.label}}" count="{{k.count}}" current="{{k.current}}" style="display: block"></x-import></sc-for>
+<div style="height: 12px"></div>
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Needs attention" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Possible duplicates" count="9" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="23" style="display: block"></x-import>
+<span style="color: var(--mute); padding: 8px 10px">A kind here and the Kind picker are one filter: choosing either moves both, and the chip in the field says it.</span>
+</div>
+
+<div style="flex: 1 1 520px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: baseline; gap: 8px; padding: 0 0 8px 10px"><span style="color: var(--mute)">6 of 313 character tags</span></div>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+<div style="margin-top: auto; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)">
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Tab</x-import> Into the list, on the chosen row</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Up</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Down</x-import> Choose the row above or below</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Home</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">End</x-import> First or last</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Enter</x-import> Open the tag in the panel</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl K</x-import> Find</span>
+</div>
+</div>
+
+<div style="flex: 0 1 360px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="raiden shogun" style="display: block"></x-import>
+<span style="color: var(--mute)">On 28 files</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Kind</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Other names</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">雷電将軍</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">ei</x-import></div></div>
+<span style="color: var(--mute)">Down moves the choice and this panel follows. Enter puts the focus in Name here; Escape gives it back to the list, on the same row.</span>
+</div>
+</div>
+</div>
+
+<!-- The other lists, the states, rules -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tag manager: Possible duplicates</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a tag in the pairs" placeholder="Find a tag in the pairs" style="flex: 1 1 200px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Kind" value="Any kind"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{dHead}}" columns="{{dcols}}"></x-import>
+<sc-for list="{{dupes}}" as="g" hint-placeholder-count="2">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="{{g.reason}}" count="{{g.count}}"></x-import>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{dcols}}"></x-import></sc-for>
+</sc-for>
+</div>
+<span style="color: var(--mute)">The groups by reason stay; the sort orders the pairs within each group. The find matches either tag of a pair, by name or other name.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Review: New names</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a name" value="shen" style="flex: 1 1 160px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Pixiv</x-import></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Kind" value="Any kind"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Site" value="Pixiv"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Found from" value="Any"></x-import></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{nHead}}" columns="{{ncols}}"></x-import><sc-for list="{{names}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{ncols}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">The find matches the name as found and the series proposed. "Names from sites" in the tag manager opens this with the Site filter set, as the "From sites" chip does today.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Review: Suggested, Not sure and Conflicts</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a tag" placeholder="Find a tag" style="flex: 1 1 160px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Kind" value="Any kind"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Site" value="Any site"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Found from" value="PixAI tagger"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{gHead}}" columns="{{gcols}}"></x-import>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="{{g.kind}}" count="{{g.count}}"></x-import>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{gcols}}"></x-import></sc-for>
+</sc-for>
+</div>
+<span style="color: var(--mute)">The kind groups stay in the kind order, and J and K still follow them; the sort orders the tags within each kind. Up and Down move within the list; J and K jump a group, as today.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Duplicates (board 12)</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a file name" placeholder="Find a file name" style="flex: 1 1 160px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,The same file,The same picture" default-value="All" aria-label="Which duplicates"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Folder" value="Refs\Unsorted" mono="{{yes}}"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{uHead}}" columns="{{ucols}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="The same file" note="Identical bytes"></x-import>
+<sc-for list="{{exact}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{ucols}}"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="The same picture" note="Look alike"></x-import>
+<sc-for list="{{near}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{ucols}}"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">The find matches the name of any copy in a group. Folder keeps the groups that have a copy in that folder or below it. The same file still comes first.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing matches</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="tag" title="No tag matches &quot;xyz&quot;" action="Clear the find" style="display: block">The find looks at names and other names of character tags on 10 to 99 files.</x-import>
+<span style="color: var(--mute)">In the list's place; the headings stay. The sentence names the filters on; "Clear the find" empties the field and keeps the filters, and each chip's cross takes its filter off. The other lists say the same of their items: "No name matches", "No duplicate matches".</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Files filter</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{filesMenu}}" aria-label="Files"></x-import></div>
+<span style="color: var(--mute)">Counts the confirmed files. "On no file" here and the row under Needs attention are one filter (Q1).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A heading, pressed</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{headA}}" columns="{{cols}}"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{headB}}" columns="{{cols}}"></x-import></div>
+<span style="color: var(--mute)">A first press sorts by that column: names A to Z, counts most first. Pressing it again turns the order. One key at a time; the arrow sits on the column in use. Other names is not a key. Tab reaches the headings; Enter or Space presses one.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1800}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+// A heading cell: a button that sorts; `sort` marks the column in use.
+const h = (text, sort) => ({ text, onClick: () => {}, sort });
+const kinds = [
+  { label: 'All tags', count: '2,140' },
+  { label: 'Character', count: '313', current: true },
+  { label: 'Series', count: '58' },
+  { label: 'Person', count: '14' },
+  { label: 'Artist', count: '604' },
+  { label: 'Medium', count: '9' },
+  { label: 'Subject', count: '27' },
+  { label: 'General', count: '1,130' },
+  { label: 'Meta', count: '18' },
+];
+const cols = 'minmax(0, 1fr) 90px minmax(0, 1fr) 72px 92px';
+const head = [h('Tag'), h('Kind'), 'Other names', h('Files', 'descending'), h('Suggested')];
+const headA = [h('Tag', 'ascending'), h('Kind'), 'Other names', h('Files'), h('Suggested')];
+const headB = [h('Tag', 'descending'), h('Kind'), 'Other names', h('Files'), h('Suggested')];
+const row = (name, aka, files, sugg, selected) => ({ selected: !!selected, cells: [name, 'Character', aka, n(files), n(sugg)] });
+const rows = [
+  row('frieren', 'フリーレン', '88', '6'),
+  row('saber', 'artoria pendragon', '64', '3'),
+  row('ganyu', '甘雨', '52', '0'),
+  row('asuka langley', 'souryuu asuka langley', '39', '2'),
+  row('raiden shogun', '雷電将軍, ei', '28', '0', true),
+  row('kafka', '', '17', '14'),
+];
+const dcols = 'minmax(0, 1fr) minmax(0, 1fr) 80px';
+const dHead = [h('Tag', 'ascending'), h('Like'), h('Files')];
+const pair = (a, b, files, selected) => ({ selected: !!selected, cells: [a, b, n(files)] });
+const dupes = [
+  { reason: 'Names alike', count: '5', rows: [pair('aemeth', 'aemeath', '2 · 96', true), pair('greg rutkowsky', 'greg rutkowski', '1 · 40'), pair('longhair', 'long hair', '14 · 880')] },
+  { reason: 'Same name, another kind', count: '2', rows: [pair('aemeath · General', 'aemeath · Character', '4 · 96'), pair('fate · General', 'fate · Series', '7 · 120')] },
+];
+const ncols = 'minmax(0, 1fr) 120px minmax(0, 1fr) 72px 48px';
+const nHead = [h('Name as found'), h('Kind'), h('Series proposed'), h('Site'), h('Files', 'descending')];
+const names = [
+  { selected: true, cells: ['shenhe (genshin impact)', 'Character, a guess', 'Genshin Impact', 'Pixiv', n('12')] },
+  { cells: ['申鶴', 'Character, stated', 'Genshin Impact', 'Pixiv', n('41')] },
+  { cells: ['シェンヘ', 'Character, a guess', '', 'Pixiv', n('7')] },
+];
+const gcols = 'minmax(0, 1fr) 72px 56px';
+const gHead = [h('Tag'), h('How sure'), h('Files', 'descending')];
+const g = (name, pct, files, selected) => ({ selected: !!selected, cells: [name, n(pct), n(files)] });
+const groups = [
+  { kind: 'Character', count: '3', rows: [g('hatsune miku', '87%', '38', true), g('aemeath', '81%', '24'), g('kagamine rin', '78%', '11')] },
+  { kind: 'General', count: '212', rows: [g('portrait', '91%', '377'), g('rim light', '80%', '96'), g('long hair', '80%', '88')] },
+];
+const ucols = 'minmax(0, 1fr) 64px 72px';
+const uHead = [h('Name'), h('Copies'), h('Size', 'descending')];
+const exact = [
+  { cells: ['128450007_p0.png', n('2'), n('6.8 MB')] },
+  { cells: ['hands_study_12.png', n('2'), n('4.1 MB')] },
+];
+const near = [
+  { selected: true, cells: ['aemeath_fullbody_03.jpg', n('3'), n('2.4 MB')] },
+  { cells: ['rim_light_study.jpg', n('2'), n('1.9 MB')] },
+  { cells: ['pose_run_014.jpg', n('2'), n('1.6 MB')] },
+];
+const filesMenu = [
+  { label: 'Any number' },
+  { label: 'On no file' },
+  { label: '1 to 9' },
+  { label: '10 to 99', active: true },
+  { label: '100 or more' },
+];
+const goCalls = [
+  { label: 'One query per list', value: 'The find text, the filters, the sort key and its direction, and a page: offset and count. Go answers with the page and the total.' },
+  { label: 'Tags', value: 'TagAPI.Managed takes the query; the find matches names and other names through the folded key (tagkey).' },
+  { label: 'Pairs', value: 'TagAPI.Duplicates takes find, kind and sort.' },
+  { label: 'Review', value: 'ReviewAPI.Groups takes find, kind, site, found from and sort.' },
+  { label: 'Duplicates', value: 'The groups call takes find, exact or near, folder and sort.' },
+  { label: 'Remembered', value: 'Sort and filters per list in the settings, read when the list opens.' },
+];
+const rules = [
+  { n: '1', text: 'One pattern for every list: a find field in the search look over it, the filters that fit it as Pickers whose choices show as chips in the field, and headings that sort.' },
+  { n: '2', text: 'A heading press sorts by that column; a second press turns the order. One key at a time, the arrow on the column in use. Ties fall back to the name.' },
+  { n: '3', text: 'The find matches names and other names (tags), the name as found (Review), file names (Duplicates); folded as search folds them (tagkey).' },
+  { n: '4', text: 'Sorting, finding and filtering are done in Go and paged: the UI asks for the rows it shows and keeps no full copy, so 2,000 tags or 9,000 names stay quick.' },
+  { n: '5', text: 'A list that is grouped keeps its groups (Review by kind, pairs by reason, the same file before the same picture); the sort orders the rows within each group.' },
+  { n: '6', text: 'Each list remembers its sort and filters (Q2).' },
+  { n: '7', text: 'Every row is reachable by keyboard: Tab enters the list on the chosen row, Up and Down choose, Home and End jump, Enter opens it as a click does. Ctrl K goes to the find field. The tag manager\'s rows today answer only to a click; that is fixed here.' },
+  { n: '8', text: 'Nothing found shows "No tag matches "xyz"" with "Clear the find", naming the filters still on.' },
+  { n: '9', text: 'Changing the find, a filter or the sort keeps the chosen row when it is still in the list, else chooses the first.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Files counts filter the tag list as a Picker: Any number, On no file, 1 to 9, 10 to 99, 100 or more. "On no file" stays under Needs attention too; both set the same filter.' },
+  { n: 'Q2', text: 'Each list remembers its sort and filters across restarts, stored with the settings; the find text is not kept.' },
+  { n: 'Q3', text: 'A first press sorts names A to Z and counts most first, as drawn.' },
+  { n: 'Q4', text: 'Grouped lists keep their groups and sort within them, as drawn; or should sorting by another column drop the groups?' },
+  { n: 'Q5', text: 'Review\'s reason filter is "Found from": sidecar, keyword, file name, download record, a tagger by name, your examples.' },
+  { n: 'Q6', text: 'Duplicates: the same file and the same picture as a three-way switch (All, The same file, The same picture), and Folder as a picker of the library folders.' },
+];
+return { yes: true, kinds, cols, head, headA, headB, rows, dcols, dHead, dupes, ncols, nHead, names, gcols, gHead, groups, ucols, uHead, exact, near, filesMenu, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>
