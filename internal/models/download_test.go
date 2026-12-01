@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
@@ -250,5 +251,78 @@ func TestAFileInTheWayIsNotReplaced(t *testing.T) {
 	}
 	if data, _ := os.ReadFile(d.file()); string(data) != "the owner's own" {
 		t.Fatal("the file in the way was changed")
+	}
+}
+
+// cdnTest is a manager offering a model whose files sit in a subfolder, as
+// SigLIP's "onnx/vision_model_fp16.onnx", asked of one host that redirects
+// to another, as Hugging Face sends its large files to its CDN, which
+// answers without a Content-Length.
+func cdnTest(t *testing.T) (dl, string) {
+	t.Helper()
+	d := downloadTest(t)
+	cdn := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Range") != "" {
+			d.srv.ServeHTTP(w, r)
+			return
+		}
+		w.WriteHeader(http.StatusOK) // no length: sent in chunks
+		w.(http.Flusher).Flush()
+		_, _ = w.Write(testBody)
+	}))
+	t.Cleanup(cdn.Close)
+	hub := httptest.NewServer(http.RedirectHandler(cdn.URL+"/blob", http.StatusFound))
+	t.Cleanup(hub.Close)
+	e := d.e
+	e.ID = "test-embedder"
+	e.Files = []File{{Name: "onnx/model.onnx", URL: hub.URL + "/resolve/onnx/model.onnx", Size: int64(len(testBody)), SHA256: sha(testBody)}}
+	e.Load = LoadSpec{ImageFile: "onnx/model.onnx"}
+	offer(d.m, e)
+	d.e = e
+	return d, filepath.Join(entryDir(d.m.rootPath(context.Background()), e), "onnx", "model.onnx")
+}
+
+func TestAFileInASubfolderIsFetchedThroughARedirect(t *testing.T) {
+	d, file := cdnTest(t)
+	d.download(t)
+	settle(t, d.m)
+	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelChecking {
+		t.Fatalf("state %s %q", row.State, row.StateDetail)
+	}
+	if data, err := os.ReadFile(file); err != nil || !bytes.Equal(data, testBody) {
+		t.Fatalf("the file: %v", err)
+	}
+}
+
+func TestAFolderThatCannotBeMadeStopsWithTheFolder(t *testing.T) {
+	d, file := cdnTest(t)
+	writeFile(t, filepath.Dir(filepath.Dir(file)), "onnx", "a file where the folder goes")
+	d.download(t)
+	settle(t, d.m)
+	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelPaused || row.StateDetail != DetailFolder {
+		t.Fatalf("state %s %q", row.State, row.StateDetail)
+	}
+}
+
+func TestAStalledDownloadStopsAndResumesFromItsPart(t *testing.T) {
+	d := downloadTest(t)
+	d.m.stallAfter = 50 * time.Millisecond
+	d.srv.hold = make(chan struct{}) // half the file, then nothing
+	d.download(t)
+	settle(t, d.m)
+	row := rowOf(t, d.lib, d.e.ID)
+	if row.State != c.ModelPaused || row.StateDetail != DetailNetwork || partSize(d.file()) != int64(len(testBody)/2) {
+		t.Fatalf("stalled: %s %q, part of %d", row.State, row.StateDetail, partSize(d.file()))
+	}
+	close(d.srv.hold)
+	if err := d.m.Resume(context.Background(), d.e.ID); err != nil {
+		t.Fatal(err)
+	}
+	settle(t, d.m)
+	if row := rowOf(t, d.lib, d.e.ID); row.State != c.ModelChecking {
+		t.Fatalf("resumed: %s", row.State)
+	}
+	if data, _ := os.ReadFile(d.file()); !bytes.Equal(data, testBody) {
+		t.Fatal("the resumed file is not the whole")
 	}
 }
