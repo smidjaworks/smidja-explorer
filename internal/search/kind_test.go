@@ -50,6 +50,7 @@ func TestSplitKind(t *testing.T) {
 		{"series:x", c.TagSeries, "x"},
 		{"person:lee", c.TagPerson, "lee"},
 		{"medium:photo", c.TagMedium, "photo"},
+		{"medium:AI-generated", c.TagMedium, "AI-generated"},
 		{"subject:cosplay", c.TagSubject, "cosplay"},
 		{"general:coat", c.TagGeneral, "coat"},
 		{"meta:scan", c.TagMeta, "scan"},

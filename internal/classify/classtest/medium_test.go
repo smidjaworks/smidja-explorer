@@ -10,8 +10,8 @@ import (
 	"reflib/internal/vectors"
 )
 
-// media is a generated library of six media, each a broad cluster with a
-// phrase, as the seeded medium tags are.
+// media is a generated library of the seeded media, each a broad cluster
+// with a phrase, as the seeded medium tags are.
 type media struct {
 	g       *Gen
 	lib     *vectors.Loaded
@@ -20,16 +20,37 @@ type media struct {
 	rules   []c.ClassifierRule
 }
 
+// mediumNames are the seeded media, tag IDs from 1 in this order.
+var mediumNames = []string{"photo", "illustration", "sketch", "3D render", "screenshot", "pixel art", "AI-generated"}
+
+// AI-generated images are mostly illustrations: their centre is a
+// look-alike of illustration's, at the cosine of two look-alike tags.
+const (
+	illustration = c.TagID(2)
+	aiGenerated  = c.TagID(7)
+	aiTwin       = 0.9
+)
+
 const perMedium = 200
 
 func newMedia(t *testing.T) *media {
 	t.Helper()
+	return newMediaAt(t, aiTwin)
+}
+
+// newMediaAt is the media with AI-generated's centre at cosine twin to
+// illustration's.
+func newMediaAt(t *testing.T, twin float64) *media {
+	t.Helper()
 	g := New(42, 50)
 	m := &media{g: g, lib: &vectors.Loaded{Model: model, Dim: Dim}, of: map[c.FileID]c.TagID{}}
 	file := c.FileID(1)
-	for i := range 6 {
+	for i := range mediumNames {
 		tag := c.TagID(i + 1)
 		centre := g.Centre()
+		if tag == aiGenerated {
+			centre = g.Twin(m.centres[illustration-1], twin)
+		}
 		m.centres = append(m.centres, centre)
 		for _, v := range g.Members(centre, 0.6, perMedium) {
 			Append(m.lib, file, v)
@@ -88,7 +109,7 @@ func TestTheMediaCompeteByASoftmax(t *testing.T) {
 			low++
 		}
 	}
-	if low < 4*perMedium {
+	if low < (len(mediumNames)-2)*perMedium {
 		t.Errorf("only %d low photo scores kept", low)
 	}
 }
@@ -134,5 +155,51 @@ func TestTheBackgroundIsWeakNegatives(t *testing.T) {
 	t.Logf("linear 20+10: precision %.3f with the background, %.3f without", q.precision, bare.precision)
 	if q.precision <= bare.precision {
 		t.Errorf("the background did not help: %.3f against %.3f", q.precision, bare.precision)
+	}
+}
+
+// mediumQuality is each medium's precision and recall where the medium
+// ranked first is the one written.
+func (m *media) mediumQuality(res classify.Result) map[c.TagID]quality {
+	tp, written := map[c.TagID]int{}, map[c.TagID]int{}
+	for file, hits := range res.Hits {
+		for _, h := range hits {
+			written[h.Tag]++
+			if h.Tag == m.of[file] {
+				tp[h.Tag]++
+			}
+		}
+	}
+	out := map[c.TagID]quality{}
+	for i := range mediumNames {
+		tag := c.TagID(i + 1)
+		q := quality{recall: float64(tp[tag]) / perMedium}
+		if written[tag] > 0 {
+			q.precision = float64(tp[tag]) / float64(written[tag])
+		}
+		out[tag] = q
+	}
+	return out
+}
+
+// AI-generated, a look-alike of illustration, is told from it by the
+// phrases alone, and the other media keep their quality. The report goes
+// on to closer twins, where the phrases start to fail and the owner's
+// examples are needed.
+func TestAIGeneratedIsToldFromIllustration(t *testing.T) {
+	for _, twin := range []float64{aiTwin, 0.95, 0.97, 0.98} {
+		m := newMediaAt(t, twin)
+		q := m.mediumQuality(classify.Scan(classify.Held(m.lib), classify.NewSet(m.rules, isMedium), nil))
+		for i, name := range mediumNames {
+			t.Logf("twin %.2f %-13s precision %.3f recall %.3f", twin, name, q[c.TagID(i+1)].precision, q[c.TagID(i+1)].recall)
+		}
+		if twin != aiTwin {
+			continue
+		}
+		for tag, got := range q {
+			if got.precision < 0.9 || got.recall < 0.9 {
+				t.Errorf("%s: %+v", mediumNames[tag-1], got)
+			}
+		}
 	}
 }
