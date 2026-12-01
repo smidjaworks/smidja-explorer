@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"slices"
 	"testing"
 	"time"
@@ -244,7 +243,7 @@ func TestACardThatCannotBeReadHoldsNothing(t *testing.T) {
 }
 
 func TestTheRulesAreStoredMadeSoundAndLoaded(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, _ := newCore(t)
 	if r, err := storedBackgroundRules(ctx, core.Lib); err != nil || !r.equal(DefaultBackgroundRules) {
 		t.Errorf("before any change: %+v, %v", r, err)

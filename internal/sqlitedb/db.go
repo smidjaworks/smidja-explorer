@@ -7,7 +7,9 @@ package sqlitedb
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -135,4 +137,12 @@ func Typed[T ~int64](in []int64) []T {
 		out[i] = T(v)
 	}
 	return out
+}
+
+// Exists reports whether a database file is at path: anything there but a
+// path that is not (an error reading it counts as there, so a database
+// that cannot be read is not taken for none).
+func Exists(path string) bool {
+	_, err := os.Stat(path)
+	return !errors.Is(err, fs.ErrNotExist)
 }

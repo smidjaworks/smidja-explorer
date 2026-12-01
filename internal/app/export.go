@@ -45,23 +45,24 @@ type exportWriter struct {
 
 // startExport checks where the export goes and starts it.
 func (k *Core) startExport(in c.CollectionID, folder, name string) error {
-	path, err := k.exportPath(folder, name)
+	asked := c.Acting(context.Background(), c.ByExport, api.JobExport)
+	path, err := k.exportPath(asked, folder, name)
 	if err != nil {
 		return err
 	}
 	job := exportJob{in: in, path: path}
-	return k.startExchange(api.ExchangeExport, path, func(ctx context.Context) error { return k.runExport(ctx, job) })
+	return k.startExchange(asked, api.ExchangeExport, path, func(ctx context.Context) error { return k.runExport(ctx, job) })
 }
 
 // exportPath is where the export is written: a full path, not in a library
 // folder or the data folder, and not over a file that is there.
-func (k *Core) exportPath(folder, name string) (string, error) {
+func (k *Core) exportPath(ctx context.Context, folder, name string) (string, error) {
 	name = filepath.Base(filepath.Clean(name))
 	if !filepath.IsAbs(folder) || name == "." || name == string(filepath.Separator) {
 		return "", errPathNotFull()
 	}
 	path := filepath.Join(folder, name)
-	dirs, err := k.Lib.LibraryDirs(context.Background())
+	dirs, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
 		return "", storeError(err, errFolderUnknown())
 	}
@@ -70,7 +71,7 @@ func (k *Core) exportPath(folder, name string) (string, error) {
 			return "", fail(api.APIInvalid, api.ReasonExportInLibrary, "The export is not written into a library folder", map[string]string{"path": folder})
 		}
 	}
-	if _, err := os.Lstat(path); err == nil {
+	if _, err := k.Files.Stat(ctx, path); err == nil {
 		return "", fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{"name": name})
 	}
 	return path, nil

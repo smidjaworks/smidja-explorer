@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -23,7 +22,7 @@ type opened struct {
 
 func openRoot(t *testing.T, core *Core, root string) opened {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	o := opened{nav: NewNavService(core), lib: NewLibraryService(core)}
 	var err error
 	if o.loc, err = o.nav.Open(ctx, root); err != nil {

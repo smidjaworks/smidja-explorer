@@ -31,8 +31,10 @@ func startWatch(
 	watcher index.Watcher, path string, tree bool, settle time.Duration,
 	refresh func(context.Context, index.Refresh),
 ) (w watching, ok bool) {
-	ctx, cancel := context.WithCancel(context.Background())
-	watch, err := index.StartWatch(ctx, watcher, path, tree, settle, func(r index.Refresh) { refresh(ctx, r) })
+	ctx, cancel := context.WithCancel(c.Acting(context.Background(), c.ByWatch, api.JobScan))
+	watch, err := index.StartWatch(ctx, watcher, path, tree, settle, func(r index.Refresh) {
+		refresh(c.Acting(ctx, c.ByWatch, api.JobScan), r) // each batch of changes is an action of its own
+	})
 	if err != nil {
 		cancel()
 		if !errors.Is(err, c.ErrWatchNotSupported) {

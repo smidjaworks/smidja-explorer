@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -82,11 +81,11 @@ func leave(r *api.UndoResult, path, why string) {
 
 // movable says why the file or folder at from may not go to to; empty means
 // it may. sameTime asks for the changed time the step recorded too.
-func movable(p c.PathChange, from, to string, sameTime bool) string {
-	if why := asLeft(p, from, sameTime); why != "" {
+func (k *Core) movable(ctx context.Context, p c.PathChange, from, to string, sameTime bool) string {
+	if why := k.asLeft(ctx, p, from, sameTime); why != "" {
 		return why
 	}
-	if c.PathKey(from) != c.PathKey(to) && !free(to) {
+	if c.PathKey(from) != c.PathKey(to) && !k.free(ctx, to) {
 		return api.UndoFileTaken
 	}
 	return ""
@@ -94,26 +93,26 @@ func movable(p c.PathChange, from, to string, sameTime bool) string {
 
 // asLeft says whether the thing at path is as the step left it: a folder,
 // or a plain file of the size, and the time, it recorded.
-func asLeft(p c.PathChange, path string, sameTime bool) string {
-	info, err := os.Lstat(path)
+func (k *Core) asLeft(ctx context.Context, p c.PathChange, path string, sameTime bool) string {
+	e, err := k.Files.Stat(ctx, path)
 	switch {
 	case err != nil:
 		return api.UndoFileChanged
 	case p.Kind == c.PathDir:
-		if !info.IsDir() {
+		if !e.Dir {
 			return api.UndoFileChanged
 		}
-	case !info.Mode().IsRegular() || info.Size() != p.Size:
+	case e.Dir || e.Link || e.Size != p.Size:
 		return api.UndoFileChanged
-	case sameTime && !info.ModTime().Equal(p.Modified):
+	case sameTime && !e.Changed.Equal(p.Modified):
 		return api.UndoFileChanged
 	}
 	return ""
 }
 
 // free says nothing is at path.
-func free(path string) bool {
-	_, err := os.Lstat(path)
+func (k *Core) free(ctx context.Context, path string) bool {
+	_, err := k.Files.Stat(ctx, path)
 	return errors.Is(err, fs.ErrNotExist)
 }
 
@@ -122,7 +121,7 @@ func turnRenames(k *Core, ctx context.Context, paths []c.PathChange, back bool) 
 	var r api.UndoResult
 	for _, p := range paths {
 		from, to := ends(p, back)
-		if why := movable(p, from, to, true); why != "" {
+		if why := k.movable(ctx, p, from, to, true); why != "" {
 			leave(&r, from, why)
 			continue
 		}
@@ -173,7 +172,7 @@ func turnNewFolders(k *Core, ctx context.Context, paths []c.PathChange, back boo
 // did not.
 func (k *Core) newFolder(ctx context.Context, path string, back bool) string {
 	if !back {
-		if !free(path) {
+		if !k.free(ctx, path) {
 			return api.UndoFileTaken
 		}
 		if err := k.Files.MakeDir(ctx, path); err != nil {
@@ -184,7 +183,7 @@ func (k *Core) newFolder(ctx context.Context, path string, back bool) string {
 		}
 		return ""
 	}
-	if entries, err := os.ReadDir(path); err != nil || len(entries) > 0 {
+	if entries, err := k.Files.List(ctx, path); err != nil || len(entries) > 0 {
 		return api.UndoFileChanged
 	}
 	if err := k.Files.RemoveEmptyDir(ctx, path); err != nil {
@@ -196,8 +195,8 @@ func (k *Core) newFolder(ctx context.Context, path string, back bool) string {
 // makeDirs makes the folder at path and every folder missing above it,
 // one at a time through the gateway; a folder there already is kept.
 func makeDirs(ctx context.Context, files c.Files, path string) error {
-	if info, err := os.Stat(path); err == nil {
-		if info.IsDir() {
+	if e, err := files.Stat(ctx, path); err == nil {
+		if e.Dir || e.Link {
 			return nil
 		}
 		return fmt.Errorf("make %s: %w", path, c.ErrNameTaken)
@@ -209,7 +208,7 @@ func makeDirs(ctx context.Context, files c.Files, path string) error {
 	}
 	err := files.MakeDir(ctx, path)
 	if errors.Is(err, c.ErrNameTaken) {
-		if info, serr := os.Stat(path); serr == nil && info.IsDir() {
+		if e, serr := files.Stat(ctx, path); serr == nil && (e.Dir || e.Link) {
 			return nil // made meanwhile
 		}
 	}
@@ -303,7 +302,7 @@ func turnCopy(k *Core, ctx context.Context, paths []c.PathChange, back bool) (ap
 		if p.Kind == c.PathDir {
 			continue
 		}
-		if why := asLeft(p, p.After, true); why != "" {
+		if why := k.asLeft(ctx, p, p.After, true); why != "" {
 			leave(&r, p.After, why)
 			continue
 		}
@@ -348,7 +347,9 @@ func (k *Core) transferBack(ctx context.Context, op transfer.Op, paths []c.PathC
 		return api.UndoResult{}, errNotBuilt()
 	}
 	var r api.UndoResult
-	req := transfer.Request{Op: op, Undoing: true}
+	actor, _ := c.ActorOf(ctx)
+	actor.Job = api.JobTransfer
+	req := transfer.Request{Op: op, Undoing: true, Actor: actor}
 	for _, p := range paths {
 		from, to := ends(p, back)
 		if p.Before == "" {
@@ -357,7 +358,7 @@ func (k *Core) transferBack(ctx context.Context, op transfer.Op, paths []c.PathC
 			}
 			continue
 		}
-		if why := movable(p, from, to, sameTime); why != "" {
+		if why := k.movable(ctx, p, from, to, sameTime); why != "" {
 			leave(&r, from, why)
 			continue
 		}

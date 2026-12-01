@@ -21,15 +21,16 @@ var _ api.ViewAPI = (*ViewService)(nil)
 func NewViewService(core *Core) *ViewService { return &ViewService{core: core} }
 
 func (s *ViewService) Views() ([]api.ViewDTO, error) {
-	views, err := s.core.Lib.Views(context.Background())
+	ctx := browse()
+	views, err := s.core.Lib.Views(ctx)
 	if err != nil {
 		return nil, viewError(err)
 	}
-	return listOut(views, viewOut), nil
+	return listOut(views, func(v c.SavedView) api.ViewDTO { return s.core.viewOut(ctx, v) }), nil
 }
 
 func (s *ViewService) Save(v api.ViewInput) (api.ViewDTO, error) {
-	ctx := context.Background()
+	ctx := browse()
 	in, err := s.core.viewIn(ctx, v)
 	if err != nil {
 		return api.ViewDTO{}, err
@@ -39,7 +40,7 @@ func (s *ViewService) Save(v api.ViewInput) (api.ViewDTO, error) {
 		return saved, viewNameError(err, in.Name)
 	})
 	s.core.views.send()
-	return viewOut(saved), err
+	return s.core.viewOut(ctx, saved), err
 }
 
 func (s *ViewService) Update(id int64, v api.ViewInput) error {
@@ -127,7 +128,7 @@ func (k *Core) libraryFolder(ctx context.Context, path string) error {
 }
 
 // viewOut is a view as the sidebar draws it.
-func viewOut(v c.SavedView) api.ViewDTO {
+func (k *Core) viewOut(ctx context.Context, v c.SavedView) api.ViewDTO {
 	q := v.Query
 	kinds := q.Kinds
 	if kinds == nil {
@@ -137,7 +138,7 @@ func viewOut(v c.SavedView) api.ViewDTO {
 		Text: q.Text, Scope: q.Scope, Kinds: kinds, Order: orderOut(q.Order), View: q.Mode, Size: q.Size,
 	}}
 	if v.Path != "" {
-		out.Away = reach(v.Path)
+		out.Away = reach(ctx, k.Files, v.Path)
 	}
 	return out
 }

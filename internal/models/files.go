@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	c "reflib/internal/contracts"
 )
 
 // The files a model or the pack has in the models folder, and how they
@@ -97,7 +98,7 @@ func (m *Manager) sendToBin(files []ownFile, dir string) (int, []string) {
 	}
 	trashed := 0
 	if len(paths) > 0 {
-		if err := m.files.Trash(context.Background(), paths); err != nil {
+		if err := m.files.Trash(acting(), paths); err != nil {
 			log.Printf("models: to the recycle bin: %v", err)
 		} else {
 			trashed = len(paths)
@@ -122,7 +123,7 @@ func (m *Manager) removeEmptyBelow(dir string) {
 	})
 	slices.SortFunc(dirs, func(a, b string) int { return len(b) - len(a) })
 	for _, d := range dirs {
-		_ = m.files.RemoveEmptyDir(context.Background(), d)
+		_ = m.files.RemoveEmptyDir(acting(), d)
 	}
 }
 
@@ -177,3 +178,7 @@ func relTo(root, path string) string {
 	}
 	return strings.ReplaceAll(rel, `\`, "/")
 }
+
+// acting is the context of a change to the models folder: the app's own,
+// not recorded with the owner's files (ADR 0050 §6), but named all the same.
+func acting() context.Context { return c.Acting(context.Background(), c.ByModels, "") }

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"math"
@@ -19,7 +18,7 @@ import (
 // through the model manager's reader and the registry, exponentiated once:
 // SigLIP 2's logit_scale is 4.699 in the model's file and 109.855 here.
 func TestTheClassifiersScaleIsTheCatalogues(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	lib := memlib.New()
 	mgr, err := models.NewManager(lib, platform.NewFake(), platform.NewFake(), t.TempDir())
 	if err != nil {
@@ -49,7 +48,7 @@ func TestTheClassifiersScaleIsTheCatalogues(t *testing.T) {
 
 // A pending model enters its role only once the manager has it as ready.
 func TestOnlyAReadyModelIsPromoted(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	lib := memlib.New()
 	for _, id := range []string{"old", "new"} {
 		must(t, lib.PutModel(ctx, c.InstalledModel{ID: id, Role: c.RoleEmbedderImage, State: c.ModelReady}))

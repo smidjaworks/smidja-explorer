@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -77,6 +76,9 @@ type Thumbs struct {
 	Store  c.ThumbStore
 	Maker  ThumbMaker
 	Probes ProbeStore // nil reads no probes
+	// Files is the owner's files: each path handed to the worker is noted
+	// there, and a folder that went away is read through it (ADR 0050).
+	Files c.Files
 	// PreviewCap is how many bytes of previews are kept: PreviewCacheBytes
 	// unless a test sets less.
 	PreviewCap int64
@@ -112,9 +114,10 @@ type thumbCall struct {
 	err  error
 }
 
-func NewThumbs(store c.ThumbStore, maker ThumbMaker, probes ProbeStore) *Thumbs {
+func NewThumbs(store c.ThumbStore, maker ThumbMaker, probes ProbeStore, files c.Files) *Thumbs {
 	return &Thumbs{
 		Store:      store,
+		Files:      files,
 		Maker:      maker,
 		Probes:     probes,
 		PreviewCap: PreviewCacheBytes,
@@ -193,13 +196,13 @@ func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, de
 		return nil, errNoThumb
 	}
 	if mine {
-		run := func(life context.Context) { t.run(life, key, call, path, probe) }
+		run := func(life context.Context) { t.run(sameActor(life, ctx), key, call, path, probe) }
 		start := t.runs.Do // on the caller's goroutine, which waits for it anyway
 		if detach {
 			start = t.runs.Go
 		}
 		if !start(run) {
-			t.finish(key, call, path, nil, errThumbsClosed)
+			t.finish(ctx, key, call, path, nil, errThumbsClosed)
 		}
 	}
 	select {
@@ -264,22 +267,22 @@ func (t *Thumbs) probes(f c.File, size c.ThumbSize) bool {
 // life is the thumbnails' own context, which Close ends.
 func (t *Thumbs) run(life context.Context, key thumbKey, call *thumbCall, path string, probe bool) {
 	if err := t.turns.take(life); err != nil {
-		t.finish(key, call, path, nil, err)
+		t.finish(life, key, call, path, nil, err)
 		return
 	}
 	data, err := t.make(life, key, path, probe)
 	t.turns.give()
-	t.finish(key, call, path, data, err)
+	t.finish(life, key, call, path, data, err)
 }
 
 // finish answers everyone who waits for a call. A file is remembered as
 // refused only while its folder is there: one on a drive that went away is
 // asked again when it is back.
-func (t *Thumbs) finish(key thumbKey, call *thumbCall, path string, data []byte, err error) {
+func (t *Thumbs) finish(ctx context.Context, key thumbKey, call *thumbCall, path string, data []byte, err error) {
 	call.data, call.err = data, err
 	// Not under the lock: a folder on a drive that does not answer would
 	// hold up every thumbnail.
-	refuse := errors.Is(err, errNoThumb) && !folderGone(path)
+	refuse := errors.Is(err, errNoThumb) && !t.folderGone(ctx, path)
 	t.mu.Lock()
 	delete(t.making, key)
 	if refuse {
@@ -301,6 +304,7 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 		return data, err
 	}
 	p := c.ThumbnailParams{Path: path, Size: t.pixels(key.size), Quality: t.Settings().Quality, Probe: probe}
+	t.Files.HandOver(ctx, path)
 	res, err := t.Maker.Thumbnail(ctx, p)
 	if err != nil {
 		return nil, thumbError(err)
@@ -387,6 +391,7 @@ func (t *Thumbs) makePreview(ctx context.Context, path string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, thumbDeadline)
 	defer cancel()
 	p := c.ThumbnailParams{Path: path, Size: PreviewSize, Quality: PreviewQuality, Format: "jpeg"}
+	t.Files.HandOver(ctx, path)
 	res, err := t.Maker.Thumbnail(ctx, p)
 	if err != nil {
 		return nil, thumbError(err)
@@ -409,8 +414,8 @@ func (t *Thumbs) keepPreview(id c.FileID, version string, data []byte) {
 
 // folderGone says whether the folder of the file at path cannot be reached:
 // the drive is unplugged, so the file is not refused for good.
-func folderGone(path string) bool {
-	_, err := os.Stat(filepath.Dir(path))
+func (t *Thumbs) folderGone(ctx context.Context, path string) bool {
+	_, err := t.Files.Stat(ctx, filepath.Dir(path))
 	return err != nil
 }
 

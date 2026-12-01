@@ -168,7 +168,7 @@ func (s *Scans) next() (path string, ctx context.Context, ok bool) {
 		return "", nil, false
 	}
 	path, s.waiting = s.waiting[0], s.waiting[1:]
-	ctx, s.cancel = context.WithCancel(context.Background())
+	ctx, s.cancel = context.WithCancel(c.Acting(context.Background(), c.ByScan, api.JobScan)) // a walk is a pass of the job
 	s.running = c.PathKey(path)
 	return path, ctx, true
 }

@@ -3,9 +3,7 @@ package main
 import (
 	"cmp"
 	"context"
-	"errors"
 	"io"
-	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -74,7 +72,7 @@ func databasesFirst(folder app.DataFolder, plat contracts.Platform, files contra
 	updates, newer := updatesOf(dir)
 	lib := filepath.Join(dir, sqlitelib.FileName)
 	reason := ""
-	if newer == "" && exists(lib) {
+	if newer == "" && sqlitedb.Exists(lib) {
 		reason = sessions.Now().CheckReason(plat.ProcessRunning, lastVersion(lib), version, len(updates) > 0)
 	}
 	if newer == "" && reason == "" && len(updates) == 0 {
@@ -89,7 +87,7 @@ func databasesFirst(folder app.DataFolder, plat contracts.Platform, files contra
 		runStartup(dir, func(pick func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewNewerService(folder, newer, sqlitelib.FileName, version, pick, restart, quit)
 		})
-	case reason == "" && !exists(lib):
+	case reason == "" && !sqlitedb.Exists(lib):
 		runStartup(dir, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewUpdatingService(dir, updates, restart, quit)
 		})
@@ -117,15 +115,9 @@ func checkPlan(dir, lib, reason string, plat contracts.Platform, files contracts
 		ReadBytes:  func() (int64, error) { return plat.ProcessReadBytes(os.Getpid()) },
 		LastExport: func() (string, time.Time) { return app.ReadLastExport(dir) },
 		ShowLog: func() error {
-			return files.Reveal(context.Background(), filepath.Join(app.LogDir(dir), app.LogName))
+			return files.Reveal(contracts.Acting(context.Background(), contracts.ByOpen, ""), filepath.Join(app.LogDir(dir), app.LogName))
 		},
 	}
-}
-
-// exists reports whether a file is at path.
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return !errors.Is(err, fs.ErrNotExist)
 }
 
 // lastVersion is the version that last opened the library at path, read

@@ -37,7 +37,7 @@ func (failingNewFile) Write([]byte) (int, error) { return 0, errors.New("disk go
 // putFile writes a file of the owner's into the fake.
 func putFile(t *testing.T, files c.Files, path, body string) {
 	t.Helper()
-	n, err := files.CreateNew(context.Background(), path)
+	n, err := files.CreateNew(tctx, path)
 	must(t, err)
 	_, err = io.WriteString(n, body)
 	must(t, err)
@@ -47,7 +47,7 @@ func putFile(t *testing.T, files c.Files, path, body string) {
 // readFake is what the fake holds at path.
 func readFake(t *testing.T, files c.Files, path string) string {
 	t.Helper()
-	f, err := files.Open(context.Background(), path)
+	f, err := files.Open(tctx, path)
 	must(t, err)
 	defer f.Close()
 	body, err := io.ReadAll(f)
@@ -58,7 +58,7 @@ func readFake(t *testing.T, files c.Files, path string) string {
 // fakeNames lists the names in a folder of the fake.
 func fakeNames(t *testing.T, files c.Files, dir string) []string {
 	t.Helper()
-	entries, err := files.List(context.Background(), dir)
+	entries, err := files.List(tctx, dir)
 	must(t, err)
 	out := make([]string, 0, len(entries))
 	for _, e := range entries {
@@ -94,7 +94,7 @@ func exportedRig(t *testing.T) (*exportRig, *platform.FakeFiles, string) {
 func TestTheExportIsWrittenThroughCreateNew(t *testing.T) {
 	r, files, out := exportedRig(t)
 	path := filepath.Join(out, "export.jsonl")
-	must(t, r.core.runExport(context.Background(), exportJob{path: path}))
+	must(t, r.core.runExport(tctx, exportJob{path: path}))
 	body := readFake(t, files, path)
 	if !strings.HasPrefix(body, `{"type":"header"`) && !strings.Contains(strings.SplitN(body, "\n", 2)[0], `"format"`) {
 		t.Errorf("the export's first line: %.80q", body)
@@ -111,7 +111,7 @@ func TestTheExportRefusesAFileThere(t *testing.T) {
 	r, files, out := exportedRig(t)
 	path := filepath.Join(out, "export.jsonl")
 	putFile(t, files, path, "mine")
-	wantNameTaken(t, r.core.runExport(context.Background(), exportJob{path: path}))
+	wantNameTaken(t, r.core.runExport(tctx, exportJob{path: path}))
 	if body := readFake(t, files, path); body != "mine" {
 		t.Errorf("the owner's file holds %q", body)
 	}
@@ -123,7 +123,7 @@ func TestTheExportRefusesAFileThere(t *testing.T) {
 func TestAFailedExportLeavesNothing(t *testing.T) {
 	r, files, out := exportedRig(t)
 	r.core.Files = failingFiles{files}
-	if err := r.core.runExport(context.Background(), exportJob{path: filepath.Join(out, "export.jsonl")}); err == nil {
+	if err := r.core.runExport(tctx, exportJob{path: filepath.Join(out, "export.jsonl")}); err == nil {
 		t.Fatal("an export that could not be written ended well")
 	}
 	if got := fakeNames(t, files, out); len(got) != 0 {
@@ -154,7 +154,7 @@ func unmatchedRig(t *testing.T) (*exportRig, *platform.FakeFiles, string) {
 	a := newExportRig(t, rootA)
 	a.work(t, rels)
 	export := filepath.Join(base, "export.jsonl")
-	must(t, a.core.runExport(context.Background(), exportJob{path: export}))
+	must(t, a.core.runExport(tctx, exportJob{path: export}))
 	copyTree(t, rootA, rootB, rels, map[string]bool{rels[0]: true})
 	b := newExportRig(t, rootB)
 	b.importInto(t, export)
@@ -168,7 +168,7 @@ func unmatchedRig(t *testing.T) (*exportRig, *platform.FakeFiles, string) {
 func TestTheListIsSavedThroughCreateNew(t *testing.T) {
 	r, files, out := unmatchedRig(t)
 	path := filepath.Join(out, "unmatched.txt")
-	must(t, r.core.saveUnmatched(context.Background(), path))
+	must(t, r.core.saveUnmatched(tctx, path))
 	if body := readFake(t, files, path); !strings.Contains(body, "file_000.jpg") || !strings.HasSuffix(body, "\r\n") {
 		t.Errorf("the list: %q", body)
 	}
@@ -181,7 +181,7 @@ func TestSavingTheListRefusesAFileThere(t *testing.T) {
 	r, files, out := unmatchedRig(t)
 	path := filepath.Join(out, "unmatched.txt")
 	putFile(t, files, path, "mine")
-	wantNameTaken(t, r.core.saveUnmatched(context.Background(), path))
+	wantNameTaken(t, r.core.saveUnmatched(tctx, path))
 	if body := readFake(t, files, path); body != "mine" {
 		t.Errorf("the owner's file holds %q", body)
 	}
@@ -193,7 +193,7 @@ func TestSavingTheListRefusesAFileThere(t *testing.T) {
 func TestAListThatFailsLeavesNothing(t *testing.T) {
 	r, files, out := unmatchedRig(t)
 	r.core.Files = failingFiles{files}
-	if err := r.core.saveUnmatched(context.Background(), filepath.Join(out, "unmatched.txt")); err == nil {
+	if err := r.core.saveUnmatched(tctx, filepath.Join(out, "unmatched.txt")); err == nil {
 		t.Fatal("a list that could not be written was saved")
 	}
 	if got := fakeNames(t, files, out); len(got) != 0 {
@@ -208,7 +208,7 @@ func TestAListThatFailsLeavesNothing(t *testing.T) {
 // when the export ends.
 func TestTheExportsScratchGoes(t *testing.T) {
 	r, _, out := exportedRig(t)
-	must(t, r.core.runExport(context.Background(), exportJob{path: filepath.Join(out, "export.jsonl")}))
+	must(t, r.core.runExport(tctx, exportJob{path: filepath.Join(out, "export.jsonl")}))
 	left, err := filepath.Glob(filepath.Join(r.core.DataDir, "export-*"))
 	must(t, err)
 	if len(left) != 0 {
@@ -222,7 +222,7 @@ func TestTheExportsScratchGoes(t *testing.T) {
 // Undo makes the folders a move back needs one at a time through the
 // gateway, keeping those there and refusing a file in the way.
 func TestMakeDirsMakesTheMissingChain(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	base := t.TempDir()
 	files := platform.NewFake()
 	deep := filepath.Join(base, "a", "b", "c")

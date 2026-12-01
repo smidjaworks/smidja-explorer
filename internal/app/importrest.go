@@ -1,6 +1,7 @@
 package app
 
 import (
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -110,7 +111,7 @@ func (k *Core) unmatched(limit int) ([]api.UnmatchedFile, error) {
 	}
 	names := map[int]string{}
 	out := []api.UnmatchedFile{}
-	err := eachLine(path, func(line exchange.Line) error {
+	err := k.eachLine(browse(), path, func(line exchange.Line) error {
 		if col := line.Collection; col != nil {
 			names[col.ID] = col.Name + col.Builtin
 		}
@@ -144,7 +145,7 @@ func (k *Core) lookAgain() error {
 	if path == "" {
 		return errNoUnmatched()
 	}
-	f, h, _, err := openExport(path)
+	f, h, _, err := k.openExport(browse(), path)
 	if err != nil {
 		return err
 	}
@@ -155,3 +156,6 @@ func (k *Core) lookAgain() error {
 	}
 	return k.startImport(path, roots)
 }
+
+// openDataFile opens a file of the app's own in the data folder to read.
+func openDataFile(path string) (io.ReadCloser, error) { return os.Open(path) }

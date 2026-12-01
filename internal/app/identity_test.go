@@ -32,7 +32,7 @@ func (contentMaker) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.Thumbna
 // thumbAll makes the thumbnail of every file not read yet, with its probe.
 func thumbAll(t *testing.T, k *Core) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	ids, err := k.Lib.QueryIDs(ctx, c.Query{Unprobed: true})
 	must(t, err)
 	files, err := k.Lib.Files(ctx, ids)
@@ -49,13 +49,13 @@ func thumbAll(t *testing.T, k *Core) {
 // A file moved outside the app takes its row back once the thumbnail's
 // probe has read it, and its folder is named as changed.
 func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	root := t.TempDir()
 	was := filepath.Join(root, "inbox", "a.png")
 	must(t, os.MkdirAll(filepath.Dir(was), 0o755))
 	must(t, os.WriteFile(was, []byte("picture"), 0o644))
 	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
-	k.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib)
+	k.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib, k.Files)
 	ev := &events{}
 	k.Scans.Emit = ev.add
 	k.UseEvents(ev.add)

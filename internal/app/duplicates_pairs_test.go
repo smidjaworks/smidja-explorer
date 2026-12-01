@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -53,7 +52,7 @@ func copyOf(t *testing.T, g api.DuplicateGroup, id c.FileID) api.DuplicateCopy {
 // Each card has the file's folder inside its library folder, its note,
 // its site and its pairs; the group says why its copy to keep was chosen.
 func TestDuplicateCopiesSayWhereAndWhy(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	d := newDupLibWith(t, chainFiles, chainHashes)
 	must(t, d.lib.SetNote(int64(d.id["copy.png"]), "a note"))
 	must(t, d.core.Lib.SaveSourceRead(ctx, c.SourceRead{File: d.id["copy.png"], Version: "t", Site: "pixiv", Confidence: 1}))
@@ -125,7 +124,7 @@ func TestRemovingDuplicatesHeedsTheAnswers(t *testing.T) {
 // (c) A file outside the library folders with the same bytes is no copy
 // the screen offered, and stays.
 func TestRemovingDuplicatesStaysInTheLibrary(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	d := newDupLib(t)
 	allowDelete(t, d.core, true)
 	outside := t.TempDir()

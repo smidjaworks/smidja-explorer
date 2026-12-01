@@ -22,7 +22,7 @@ func (f *filesCounter) Files(ctx context.Context, ids []c.FileID) ([]c.File, err
 // copies are left out, read in one go for every group, not a read a group.
 func TestLookalikesLeaveOutTheCopiesNotKept(t *testing.T) {
 	d := newDupLib(t)
-	ctx := context.Background()
+	ctx := tctx
 	must(t, d.lib.SetNote(int64(d.id["refused.png"]), "the one with notes"))
 	counter := &filesCounter{Library: d.core.Lib}
 	d.core.Lib = counter

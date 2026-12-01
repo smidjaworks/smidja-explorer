@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"testing"
 
 	"reflib/internal/models"
@@ -20,7 +19,7 @@ import (
 func photoRig(t *testing.T) (*modelRig, *Classifier, c.TagID) {
 	t.Helper()
 	r := newModelRig(t, 3)
-	ctx := context.Background()
+	ctx := tctx
 	photo, err := r.lib.PutTag(ctx, 0, c.Tag{Type: c.TagMedium, Name: "photo"})
 	must(t, err)
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
@@ -39,7 +38,7 @@ func photoRig(t *testing.T) (*modelRig, *Classifier, c.TagID) {
 
 func TestTheClassifierKicksTheSchedulerWithTheConditionsItWrote(t *testing.T) {
 	r, cl, photo := photoRig(t)
-	ctx := context.Background()
+	ctx := tctx
 	drainWake(r.describe)
 	must(t, cl.putConditions(ctx, siglipID, map[c.TagID]map[c.FileID]float32{photo: {r.files[1]: 0.95}}))
 	select {
@@ -61,7 +60,7 @@ func TestTheClassifierKicksTheSchedulerWithTheConditionsItWrote(t *testing.T) {
 
 func TestAFileThatStopsBeingAPhotoLosesThePhotoTaggersEvidenceAtOnce(t *testing.T) {
 	r, cl, photo := photoRig(t)
-	ctx := context.Background()
+	ctx := tctx
 	r.mergeAll(t)
 	must(t, cl.putConditions(ctx, siglipID, map[c.TagID]map[c.FileID]float32{photo: {r.files[0]: 0.1, r.files[2]: 0.1}}))
 	must(t, r.describe.recheckConditions(ctx, r.roles.Registry().Running(c.KindImage)))
@@ -84,7 +83,7 @@ func TestAFileThatStopsBeingAPhotoLosesThePhotoTaggersEvidenceAtOnce(t *testing.
 
 func TestTheCensusRunsWhenTheTaggersJobsRunOut(t *testing.T) {
 	r := newModelRig(t, 25)
-	ctx := context.Background()
+	ctx := tctx
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
 	census := NewCensus(r.lib, r.roles.Registry)
 	must(t, census.maybeRun(ctx))                               // the first run, for the taggers in their roles

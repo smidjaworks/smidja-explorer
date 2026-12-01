@@ -1,14 +1,13 @@
 package app
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
 func TestMissingFilesAreListedAndRemovedByHand(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	t.Cleanup(core.Scans.Stop)
 	if err := NewSettingsService(core).AddLibraryDir(root); err != nil {

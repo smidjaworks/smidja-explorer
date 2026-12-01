@@ -325,7 +325,7 @@ func (s *SettingsService) LibraryDirs() ([]api.LibraryDir, error) {
 }
 
 func (s *SettingsService) AddLibraryDir(path string) error {
-	return s.core.addLibrary(context.Background(), path)
+	return s.core.addLibrary(browse(), path)
 }
 
 func (s *SettingsService) RemoveLibraryDir(path string) error {

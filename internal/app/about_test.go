@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -71,7 +70,7 @@ func TestWindowsIsNamedByItsBuild(t *testing.T) {
 
 func TestDiagnosticsCountTheLibraryAndListTheProblems(t *testing.T) {
 	core, _, root := newCore(t)
-	ctx := context.Background()
+	ctx := tctx
 	if err := NewSettingsService(core).AddLibraryDir(root); err != nil {
 		t.Fatal(err)
 	}

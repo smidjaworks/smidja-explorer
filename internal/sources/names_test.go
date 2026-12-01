@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
 
 	c "reflib/internal/contracts"
 )
@@ -212,15 +213,9 @@ func TestKnownArtists(t *testing.T) {
 	}
 }
 
-type noOrigins struct{}
-
-func (noOrigins) ReadOrigin(context.Context, string) (c.Origin, bool, error) {
-	return c.Origin{}, false, nil
-}
-
 // A pass reads the library's artists once and splits a collaboration by them.
 func TestPassSplitsByTheLibrarysArtists(t *testing.T) {
-	ctx := context.Background()
+	ctx := c.WithActor(context.Background(), c.Actor{By: "test", Action: "a1-1"})
 	lib := memlib.New()
 	root := t.TempDir()
 	name := "__miku_drawn_by_painter_and_other_artist__" + md5 + ".png"
@@ -239,7 +234,7 @@ func TestPassSplitsByTheLibrarysArtists(t *testing.T) {
 	other, err := lib.PutTag(ctx, 0, c.Tag{Type: c.TagArtist, Name: "o. artist"})
 	must(t, err)
 	must(t, lib.PutAlias(ctx, 0, c.Alias{Text: "other artist", Tag: other, Origin: c.AliasManual}))
-	tally, err := Reader{Lib: lib, Origins: noOrigins{}}.NewPass().Read(ctx, ids)
+	tally, err := Reader{Lib: lib, Files: platform.NewFake()}.NewPass().Read(ctx, ids)
 	must(t, err)
 	if tally.Read != 1 {
 		t.Fatalf("tally %+v", tally)

@@ -1,19 +1,19 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/platform"
 
 	c "reflib/internal/contracts"
 )
 
 func TestALibraryFolderAwayIsShownFromWhatIsStored(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	set, nav, lib := NewSettingsService(core), NewNavService(core), NewLibraryService(core)
 	if err := set.AddLibraryDir(root); err != nil {
@@ -64,16 +64,16 @@ func TestALibraryFolderAwayIsShownFromWhatIsStored(t *testing.T) {
 }
 
 func TestReachNamesTheDriveThatIsAway(t *testing.T) {
-	if got := reach(t.TempDir()); got != "" {
+	if got := reach(tctx, platform.NewFake(), t.TempDir()); got != "" {
 		t.Errorf("a folder that is there: %q", got)
 	}
-	if got := reach(filepath.Join(t.TempDir(), "gone")); got != api.UnreachableFolder {
+	if got := reach(tctx, platform.NewFake(), filepath.Join(t.TempDir(), "gone")); got != api.UnreachableFolder {
 		t.Errorf("a folder that is gone: %q", got)
 	}
 	for letter := 'Z'; letter > 'D'; letter-- {
 		drive := string(letter) + `:\`
 		if _, err := os.Stat(drive); err != nil {
-			if got := reach(drive + `Refs`); got != api.UnreachableDrive {
+			if got := reach(tctx, platform.NewFake(), drive+`Refs`); got != api.UnreachableDrive {
 				t.Errorf("a folder on %s, which is not there: %q", drive, got)
 			}
 			return
@@ -83,7 +83,7 @@ func TestReachNamesTheDriveThatIsAway(t *testing.T) {
 }
 
 func TestOnlyAFolderOutsideTheLibraryMayBeAdded(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, plat, root := newCore(t)
 	nav, set := NewNavService(core), NewSettingsService(core)
 	if loc, err := nav.Open(ctx, root); err != nil || !loc.MayAdd {
@@ -118,7 +118,7 @@ func TestOnlyAFolderOutsideTheLibraryMayBeAdded(t *testing.T) {
 }
 
 func TestARowSaysItsThumbnailFailed(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	nav, lib := NewNavService(core), NewLibraryService(core)
 	loc, err := nav.Open(ctx, root)
@@ -162,7 +162,7 @@ func TestUseListingSendsTheCount(t *testing.T) {
 	if len(got) != 2 || got[1].Files != 4000 || got[1].Path != `C:\big` || got[1].Rev.Rev <= got[0].Rev.Rev {
 		t.Errorf("listing events: %+v", got)
 	}
-	d, err := core.Lib.EnsureDir(context.Background(), `C:\big`)
+	d, err := core.Lib.EnsureDir(tctx, `C:\big`)
 	if err != nil || got[1].Dir != int64(d.ID) {
 		t.Errorf("the folder of the listing: %d, want %d (%v)", got[1].Dir, d.ID, err)
 	}
@@ -171,7 +171,7 @@ func TestUseListingSendsTheCount(t *testing.T) {
 // While a long first listing goes on, the folder as stored so far can be
 // read: its files written until now, without reading the disk again.
 func TestStoredShowsWhatAListingWroteSoFar(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	nav := NewNavService(core)
 	d, err := core.Lib.EnsureDir(ctx, root)

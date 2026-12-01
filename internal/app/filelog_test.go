@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"testing"
 
 	"reflib/internal/audit"
@@ -9,7 +8,7 @@ import (
 )
 
 func TestTheFileLogsReadsAreOffUntilSet(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	lib := memlib.New()
 	if got, err := FileLogReads(ctx, lib); err != nil || got != audit.ReadsOff {
 		t.Errorf("never set: %q %v", got, err)

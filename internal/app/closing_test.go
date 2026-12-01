@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -58,7 +57,7 @@ func TestTheCloseStepFollowsTheSettingAndTheQuestion(t *testing.T) {
 }
 
 func TestTheFirstCloseAsksAndKeepRunningWithDontAskHidesFromThenOn(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, _ := newCore(t)
 	var life lifeLog
 	life.use(core)
@@ -87,7 +86,7 @@ func TestTheFirstCloseAsksAndKeepRunningWithDontAskHidesFromThenOn(t *testing.T)
 }
 
 func TestQuitInsteadStoresQuitAndEndsTheApp(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, _ := newCore(t)
 	var life lifeLog
 	life.use(core)
@@ -112,7 +111,7 @@ func TestACloseWithNoUIListeningHidesTheWindow(t *testing.T) {
 	core, _, _ := newCore(t)
 	var life lifeLog
 	life.use(core)
-	core.WindowClosing(context.Background())
+	core.WindowClosing(tctx)
 	if got := life.take(); !slices.Equal(got, []string{"hide"}) {
 		t.Fatalf("no UI: %v", got)
 	}

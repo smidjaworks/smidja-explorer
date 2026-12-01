@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"database/sql"
 	"os"
 	"path/filepath"
@@ -111,7 +110,7 @@ func TestUndoRefusesAStepChangedSince(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Outside the log: no step, as the scan or the merge would write.
-	if err := core.Lib.TakeOff(context.Background(), 0, []c.FileID{c.FileID(o.rows[0].ID)}, c.TagID(made.ID)); err != nil {
+	if err := core.Lib.TakeOff(tctx, 0, []c.FileID{c.FileID(o.rows[0].ID)}, c.TagID(made.ID)); err != nil {
 		t.Fatal(err)
 	}
 	undo := NewUndoService(core)
@@ -143,7 +142,7 @@ func TestUndoARenameAndANewFolder(t *testing.T) {
 		t.Error("the new folder is still there")
 	}
 	mustTurn(t, undo.Undo, api.StepUndone)
-	if _, path, err := core.fileAndPath(context.Background(), c.FileID(a.ID)); err != nil || path != filepath.Join(root, "a.png") {
+	if _, path, err := core.fileAndPath(tctx, c.FileID(a.ID)); err != nil || path != filepath.Join(root, "a.png") {
 		t.Errorf("after the undo of the rename the row is at %s, %v", path, err)
 	}
 	mustTurn(t, undo.Redo, api.StepDone)
@@ -173,7 +172,7 @@ func TestUndoLeavesAFileWhoseNameWasTaken(t *testing.T) {
 }
 
 func TestUndoADeleteTakesTheFileOutOfTheBin(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, plat, root := newCore(t)
 	plat.BinDir = t.TempDir()
 	o := openRoot(t, core, root)

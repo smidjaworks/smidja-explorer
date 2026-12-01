@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -61,7 +60,7 @@ func newTransferRig(t *testing.T) (*transferRig, func(id int64, phase string) ap
 
 func (r *transferRig) dir(t *testing.T, path string) api.DirNode {
 	t.Helper()
-	d, err := r.core.Lib.EnsureDir(context.Background(), path)
+	d, err := r.core.Lib.EnsureDir(tctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +82,7 @@ func TestMoveKeepsTheRowAndItsNote(t *testing.T) {
 	if tr.Done != 1 || tr.Dest != sub.ID || tr.DestName != "sub" || tr.Op != "move" {
 		t.Fatalf("the transfer: %+v", tr)
 	}
-	f, path, err := r.core.fileAndPath(context.Background(), c.FileID(a.ID))
+	f, path, err := r.core.fileAndPath(tctx, c.FileID(a.ID))
 	if err != nil || f.Note != "keep" || path != filepath.Join(r.root, "sub", "a.png") {
 		t.Errorf("the moved row: %+v at %s, %v", f, path, err)
 	}
@@ -97,10 +96,10 @@ func TestMoveKeepsTheRowAndItsNote(t *testing.T) {
 func TestMoveAFolderKeepsTheRowsBelow(t *testing.T) {
 	r, wait := newTransferRig(t)
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
-	if _, err := r.core.Scan.ScanDir(context.Background(), sub.Path); err != nil {
+	if _, err := r.core.Scan.ScanDir(tctx, sub.Path); err != nil {
 		t.Fatal(err)
 	}
-	rows, err := r.core.rowsIn(context.Background(), sub.Path)
+	rows, err := r.core.rowsIn(tctx, sub.Path)
 	if err != nil || rows["c.jpg"] == 0 {
 		t.Fatalf("rows in sub: %v, %v", rows, err)
 	}
@@ -113,7 +112,7 @@ func TestMoveAFolderKeepsTheRowsBelow(t *testing.T) {
 		t.Fatal(err)
 	}
 	wait(id, "done")
-	path, err := r.core.Lib.Path(context.Background(), rows["c.jpg"])
+	path, err := r.core.Lib.Path(tctx, rows["c.jpg"])
 	if err != nil || path != filepath.Join(r.root, "other", "sub", "c.jpg") || !exists(path) {
 		t.Errorf("c.jpg is at %s (%v)", path, err)
 	}
@@ -139,7 +138,7 @@ func TestReplaceNeedsDeletingOnAndUsesTheBin(t *testing.T) {
 	if err := r.ops.AnswerClash(id, tr.Clash.Seq, "replace", false); reason(err) != api.ReasonDeleteOff {
 		t.Fatalf("replace with deleting off: %v", err)
 	}
-	if err := writeSetting(context.Background(), r.core.Lib, keyAllowDelete, true); err != nil {
+	if err := writeSetting(tctx, r.core.Lib, keyAllowDelete, true); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.ops.AnswerClash(id, tr.Clash.Seq+1, "replace", false); reason(err) != api.ReasonNotAsking {
@@ -182,7 +181,7 @@ func TestDropFromExplorerCopiesAndShiftMoves(t *testing.T) {
 	if err := os.WriteFile(in, []byte("png"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	ctx := context.Background()
+	ctx := tctx
 	id, err := r.core.Dropped(ctx, []string{in}, DropTarget{Dir: strconv.FormatInt(sub.ID, 10)})
 	if err != nil {
 		t.Fatal(err)
@@ -205,7 +204,7 @@ func TestDropFromExplorerCopiesAndShiftMoves(t *testing.T) {
 
 func TestDropOnNoFolderIsRefused(t *testing.T) {
 	r, _ := newTransferRig(t)
-	ctx := context.Background()
+	ctx := tctx
 	for name, at := range map[string]DropTarget{
 		"no target":     {},
 		"relative path": {Path: "sub"},
@@ -225,10 +224,10 @@ func TestDropOnNoFolderIsRefused(t *testing.T) {
 // replaced file's tags, note and thumbnails do not carry over.
 func TestReplaceDoesNotReviveTheReplacedRow(t *testing.T) {
 	r, wait := newTransferRig(t)
-	ctx := context.Background()
+	ctx := tctx
 	r.plat.BinDir = t.TempDir()
 	store := thumbs.NewMemory()
-	r.core.Thumbs = NewThumbs(store, &fakeMaker{}, r.core.Lib)
+	r.core.Thumbs = NewThumbs(store, &fakeMaker{}, r.core.Lib, r.core.Files)
 	if err := writeSetting(ctx, r.core.Lib, keyAllowDelete, true); err != nil {
 		t.Fatal(err)
 	}
@@ -272,7 +271,7 @@ func TestReplaceDoesNotReviveTheReplacedRow(t *testing.T) {
 // thumbnail.
 func (r *transferRig) markedRow(t *testing.T, dir, name string, store c.ThumbStore) c.FileID {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	if _, err := r.core.Scan.ScanDir(ctx, dir); err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +300,7 @@ func (r *transferRig) markedRow(t *testing.T, dir, name string, store c.ThumbSto
 // from the library too: a listing of the folder it was in changes nothing.
 func TestAMergedMoveLeavesNothingForARescan(t *testing.T) {
 	r, wait := newTransferRig(t)
-	ctx := context.Background()
+	ctx := tctx
 	sub := r.dir(t, filepath.Join(r.root, "sub"))
 	if _, err := r.core.Scan.ScanDir(ctx, sub.Path); err != nil {
 		t.Fatal(err)
@@ -330,7 +329,7 @@ func TestAMergedMoveLeavesNothingForARescan(t *testing.T) {
 // childState writes the folders below one, with their missing marks.
 func (r *transferRig) childState(t *testing.T, id int64) string {
 	t.Helper()
-	subs, err := r.core.Lib.ChildDirs(context.Background(), c.DirID(id))
+	subs, err := r.core.Lib.ChildDirs(tctx, c.DirID(id))
 	if err != nil {
 		t.Fatal(err)
 	}

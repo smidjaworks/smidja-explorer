@@ -144,10 +144,10 @@ func (s *changeSpy) SetExcluded(ctx context.Context, id c.DirID, why string) err
 func rescanFindsNothing(t *testing.T, core *Core, root, after string) {
 	t.Helper()
 	spy := &changeSpy{FileStore: core.Lib}
-	scan := &index.Scanner{Store: spy}
+	scan := &index.Scanner{Store: spy, Files: core.Files}
 	scan.SetRules(core.Scan.Rules())
 	scan.SetShowHidden(core.Scan.ShowsHidden())
-	if _, err := scan.ScanTree(context.Background(), root, nil); err != nil {
+	if _, err := scan.ScanTree(tctx, root, nil); err != nil {
 		t.Fatalf("after %s: the rescan: %v", after, err)
 	}
 	if len(spy.changes) > 0 {
@@ -171,7 +171,7 @@ type opsRig struct {
 
 func newOpsRig(t *testing.T) *opsRig {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
 	if err != nil {
 		t.Fatal(err)
@@ -211,7 +211,7 @@ func (r *opsRig) path(rel string) string { return filepath.Join(r.root, filepath
 // file is the row of the file at rel.
 func (r *opsRig) file(t *testing.T, rel string) int64 {
 	t.Helper()
-	rows, err := r.core.rowsIn(context.Background(), filepath.Dir(r.path(rel)))
+	rows, err := r.core.rowsIn(tctx, filepath.Dir(r.path(rel)))
 	id := rows[strings.ToLower(filepath.Base(rel))]
 	if err != nil || id == 0 {
 		t.Fatalf("no row for %s: %v", rel, err)
@@ -222,7 +222,7 @@ func (r *opsRig) file(t *testing.T, rel string) int64 {
 // dir is the row of the folder at rel.
 func (r *opsRig) dir(t *testing.T, rel string) int64 {
 	t.Helper()
-	d, err := r.core.Lib.DirByPath(context.Background(), r.path(rel))
+	d, err := r.core.Lib.DirByPath(tctx, r.path(rel))
 	if err != nil {
 		t.Fatalf("no row for the folder %s: %v", rel, err)
 	}
@@ -383,7 +383,7 @@ func TestTheListOfTransfersDoesNotBringBackAFolder(t *testing.T) {
 	if _, err := r.ops.Transfers(); err != nil {
 		t.Fatal(err)
 	}
-	if d, err := r.core.Lib.DirByPath(context.Background(), r.path("A/sub")); err == nil {
+	if d, err := r.core.Lib.DirByPath(tctx, r.path("A/sub")); err == nil {
 		t.Errorf("the folder the first move went to has a row again: %+v", d)
 	}
 	rescanFindsNothing(t, r.core, r.root, "the list of transfers")

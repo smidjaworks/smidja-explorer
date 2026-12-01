@@ -5,7 +5,6 @@ import (
 	"errors"
 	"io/fs"
 	"log"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -187,7 +186,7 @@ func (f *follower) Finished(ctx context.Context, r transfer.Request, done []tran
 			p.Kind = c.PathDir
 		} else {
 			info.Files++
-			p.Size, p.Modified = statOf(d.To)
+			p.Size, p.Modified = f.k.statOf(ctx, d.To)
 		}
 		if d.Replaced {
 			info.NotUndoable = c.UndoReplaced
@@ -398,6 +397,7 @@ type DropTarget struct {
 // Dropped copies, or moves, files and folders dragged in from Explorer.
 // The paths come from the window's drop event, not from a call of the UI.
 func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int64, error) {
+	ctx = c.Acting(ctx, c.ByDrop, "")
 	if pos, err := strconv.Atoi(at.Pin); err == nil {
 		return 0, k.pinDropped(ctx, paths, pos)
 	}
@@ -431,7 +431,7 @@ func (k *Core) dropDest(ctx context.Context, at DropTarget) (string, error) {
 	if at.Path == "" || !filepath.IsAbs(at.Path) {
 		return "", errFolderUnknown()
 	}
-	if info, err := os.Stat(at.Path); err != nil || !info.IsDir() {
+	if e, err := k.Files.Stat(ctx, at.Path); err != nil || (!e.Dir && !e.Link) {
 		return "", diskError(at.Path, fs.ErrNotExist)
 	}
 	return c.CleanDirPath(at.Path), nil

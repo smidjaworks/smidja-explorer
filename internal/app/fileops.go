@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -33,21 +32,22 @@ func NewFileOpsService(core *Core) *FileOpsService { return &FileOpsService{core
 const maxFreeName = 999
 
 func (s *FileOpsService) CheckName(dir int64, name, current string) (api.NameCheck, error) {
-	d, err := s.core.dir(context.Background(), dir)
+	ctx := browse()
+	d, err := s.core.dir(ctx, dir)
 	if err != nil {
 		return api.NameCheck{}, err
 	}
 	if check := s.core.Plat.CheckName(name); check.Problem != "" {
 		return api.NameCheck{Problem: nameReason(check.Problem), Chars: check.Chars}, nil
 	}
-	if !strings.EqualFold(name, current) && exists(filepath.Join(d.Path, name)) {
+	if !strings.EqualFold(name, current) && s.core.exists(ctx, filepath.Join(d.Path, name)) {
 		return api.NameCheck{Problem: api.ReasonNameTaken}, nil
 	}
 	return api.NameCheck{}, nil
 }
 
 func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, error) {
-	ctx := context.Background()
+	ctx := owner(c.ByNewFolder)
 	d, err := s.core.dir(ctx, parent)
 	if err != nil {
 		return api.DirNode{}, err
@@ -87,7 +87,7 @@ func makeFreeDir(ctx context.Context, files c.Files, parent, name string) (strin
 }
 
 func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
-	ctx := context.Background()
+	ctx := owner(c.ByRename)
 	f, path, err := s.core.fileAndPath(ctx, c.FileID(file))
 	if err != nil || name == f.Name {
 		return s.core.fileRow(f), err
@@ -100,7 +100,7 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 		return api.FileRow{}, err
 	}
 	to := filepath.Join(filepath.Dir(path), name)
-	size, modified := statOf(to)
+	size, modified := s.core.statOf(ctx, to)
 	s.core.fileStep(ctx, stepOf("file.rename", 1, "name", f.Name, "newName", name), []c.PathChange{
 		{Kind: c.PathFile, ID: int64(f.ID), Before: path, After: to, Size: size, Modified: modified, At: at},
 	})
@@ -124,16 +124,16 @@ func (k *Core) renameFile(ctx context.Context, f c.File, path, name string) erro
 
 // statOf is the size and the changed time of the file at path; zero when
 // it cannot be read.
-func statOf(path string) (int64, time.Time) {
-	info, err := os.Lstat(path)
+func (k *Core) statOf(ctx context.Context, path string) (int64, time.Time) {
+	e, err := k.Files.Stat(ctx, path)
 	if err != nil {
 		return 0, time.Time{}
 	}
-	return info.Size(), info.ModTime()
+	return e.Size, e.Changed
 }
 
 func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) {
-	ctx := context.Background()
+	ctx := owner(c.ByRename)
 	d, err := s.core.dir(ctx, dir)
 	switch {
 	case err != nil:
@@ -269,7 +269,7 @@ func renameError(err error, name string) error {
 }
 
 // exists reports whether there is anything at path.
-func exists(path string) bool {
-	_, err := os.Lstat(path)
+func (k *Core) exists(ctx context.Context, path string) bool {
+	_, err := k.Files.Stat(ctx, path)
 	return err == nil
 }

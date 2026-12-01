@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/platform"
 	"reflib/internal/thumbs"
 	"reflib/internal/worker"
 
@@ -61,10 +62,10 @@ func thumbCore(t *testing.T) (http.Handler, *fakeMaker, []api.FileRow) {
 // thumbCoreOf is thumbCore with the core itself.
 func thumbCoreOf(t *testing.T) (*Core, *fakeMaker, []api.FileRow) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	maker := &fakeMaker{}
-	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker, core.Lib)
+	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker, core.Lib, core.Files)
 	loc, err := NewNavService(core).Open(ctx, root)
 	if err != nil {
 		t.Fatal(err)
@@ -191,7 +192,7 @@ func TestRequestsForOneThumbnailShareOneCall(t *testing.T) {
 // take takes a turn that is sure to come.
 func take(t *testing.T, q *turns) {
 	t.Helper()
-	if err := q.take(context.Background()); err != nil {
+	if err := q.take(tctx); err != nil {
 		t.Error(err)
 	}
 }
@@ -228,7 +229,7 @@ func TestTheNewestWaiterGetsTheNextTurn(t *testing.T) {
 func TestAWaiterThatGoesAwayLeavesTheQueue(t *testing.T) {
 	q := newTurns(1)
 	take(t, q)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(tctx)
 	done := make(chan error, 1)
 	go func() { done <- q.take(ctx) }()
 	eventually(t, "the request waits", func() bool {
@@ -253,8 +254,8 @@ func TestAWaiterThatGoesAwayLeavesTheQueue(t *testing.T) {
 
 func TestWithoutThumbnailsTheRouteAnswersNotFound(t *testing.T) {
 	core, _, root := newCore(t)
-	loc, _ := NewNavService(core).Open(context.Background(), root)
-	res, _ := NewLibraryService(core).Query(context.Background(), api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
+	loc, _ := NewNavService(core).Open(tctx, root)
+	res, _ := NewLibraryService(core).Query(tctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
 	h := core.Routes(http.NotFoundHandler())
 	if got := fetch(h, api.RouteThumb+strconv.FormatInt(res.IDs[0], 10)); got.Code != 404 {
 		t.Errorf("got %d, want 404", got.Code)
@@ -297,13 +298,13 @@ func TestChangedThumbnailSettingsKeepThePreview(t *testing.T) {
 // taken, it still goes to the worker at once.
 func TestAPreviewHasItsOwnLane(t *testing.T) {
 	maker := &fakeMaker{}
-	th := NewThumbs(thumbs.NewMemory(), maker, nil)
+	th := NewThumbs(thumbs.NewMemory(), maker, nil, platform.NewFake())
 	for range worker.MaxInFlight - previewPlaces {
 		take(t, th.turns) // a scrolling grid and the backlog hold them
 	}
 	done := make(chan error, 1)
 	go func() {
-		_, err := th.Preview(context.Background(), c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}, "a.png")
+		_, err := th.Preview(tctx, c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}, "a.png")
 		done <- err
 	}()
 	select {
@@ -319,7 +320,7 @@ func TestAPreviewHasItsOwnLane(t *testing.T) {
 // Thumbnails and previews together never ask the worker for more than it
 // holds, so the newest-first order of the turns is the order it works in.
 func TestTheLanesFitTheWorker(t *testing.T) {
-	th := NewThumbs(thumbs.NewMemory(), &fakeMaker{}, nil)
+	th := NewThumbs(thumbs.NewMemory(), &fakeMaker{}, nil, platform.NewFake())
 	if got := th.turns.free + th.previews.free; got != worker.MaxInFlight {
 		t.Errorf("%d places, the worker holds %d", got, worker.MaxInFlight)
 	}
@@ -330,17 +331,17 @@ func TestTheLanesFitTheWorker(t *testing.T) {
 
 func TestOnlyTheLastPreviewsAreKept(t *testing.T) {
 	store := thumbs.NewMemory()
-	th := NewThumbs(store, &bigMaker{}, nil)
+	th := NewThumbs(store, &bigMaker{}, nil, platform.NewFake())
 	th.PreviewCap = 4 * bigPreview
 	n := 7
 	for id := range c.FileID(n) {
-		if _, err := th.Preview(context.Background(), c.File{ID: id + 1, Kind: c.KindImage, Name: "a.png"}, "a.png"); err != nil {
+		if _, err := th.Preview(tctx, c.File{ID: id + 1, Kind: c.KindImage, Name: "a.png"}, "a.png"); err != nil {
 			t.Fatal(err)
 		}
 	}
 	version := c.ThumbVersion(c.File{}, PreviewSize, PreviewQuality)
 	for id := c.FileID(1); id <= c.FileID(n); id++ {
-		_, ok, _ := store.GetPreview(context.Background(), id, version)
+		_, ok, _ := store.GetPreview(tctx, id, version)
 		if want := id > c.FileID(n-4); ok != want {
 			t.Errorf("preview %d kept: %v, want %v; the cap holds the last four", id, ok, want)
 		}
@@ -393,10 +394,10 @@ func TestAThumbnailIsShownWhenOnlyItsProbeWasNotKept(t *testing.T) {
 // whatever order the shutdown stops things in. A Fill after Close makes none.
 func TestCloseWaitsForAFillOnTheCallersGoroutine(t *testing.T) {
 	maker := &fakeMaker{hold: make(chan struct{})}
-	th := NewThumbs(thumbs.NewMemory(), maker, nil)
+	th := NewThumbs(thumbs.NewMemory(), maker, nil, platform.NewFake())
 	f := c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}
 	filled := make(chan error, 1)
-	go func() { filled <- th.Fill(context.Background(), f, "a.png") }()
+	go func() { filled <- th.Fill(tctx, f, "a.png") }()
 	eventually(t, "the worker is asked", func() bool { return maker.calls.Load() == 1 })
 	closed := make(chan struct{})
 	go func() {
@@ -411,7 +412,7 @@ func TestCloseWaitsForAFillOnTheCallersGoroutine(t *testing.T) {
 	close(maker.hold)
 	<-closed
 	<-filled
-	if err := th.Fill(context.Background(), c.File{ID: 2, Kind: c.KindImage, Name: "b.png"}, "b.png"); !errors.Is(err, errThumbsClosed) {
+	if err := th.Fill(tctx, c.File{ID: 2, Kind: c.KindImage, Name: "b.png"}, "b.png"); !errors.Is(err, errThumbsClosed) {
 		t.Errorf("a fill after Close gave %v, want errThumbsClosed", err)
 	}
 }

@@ -43,7 +43,7 @@ func (k *Core) recordExport(path string, at time.Time) {
 	}
 	data, err := json.Marshal(lastExportRecord{Path: path, Ms: at.UnixMilli()})
 	if err == nil {
-		err = os.WriteFile(filepath.Join(k.DataDir, LastExportFile), data, 0o644)
+		err = writeReplace(k.DataDir, filepath.Join(k.DataDir, LastExportFile), data)
 	}
 	if err != nil {
 		log.Printf("export: record the last one: %v", err)

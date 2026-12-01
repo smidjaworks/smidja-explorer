@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -30,7 +29,7 @@ func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
 }
 
 func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	for _, name := range []string{"a.png", "sub"} {
 		if err := platform.MarkHidden(filepath.Join(root, name)); err != nil {
@@ -81,7 +80,7 @@ func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
 }
 
 func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, _ := newCore(t)
 	core.Governor = NewGovernor(platform.NewFake(), nil, nil)
 	set := NewSettingsService(core)
@@ -110,7 +109,7 @@ func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t 
 }
 
 func TestStoredSwitchesThatDoNotParseAreTheDefaults(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, _ := newCore(t)
 	if err := core.Lib.PutSetting(ctx, keyPauses, "not json"); err != nil {
 		t.Fatal(err)
@@ -138,7 +137,7 @@ func TestTheDateGroupsAreOnUntilTurnedOffAndKept(t *testing.T) {
 }
 
 func TestSwitchesStoredBeforeTheCardsKeepItOn(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, _ := newCore(t)
 	must(t, core.Lib.PutSetting(ctx, keyPauses, `{"fullScreen":false,"battery":true}`))
 	p, err := storedPauses(ctx, core.Lib)

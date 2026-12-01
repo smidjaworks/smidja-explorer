@@ -59,7 +59,7 @@ const doneFiles = 500
 
 func newMergeRig(t *testing.T) *mergeRig {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	path := filepath.Join(t.TempDir(), sqlitelib.FileName)
 	lib, err := sqlitelib.Open(ctx, path)
 	if err != nil {
@@ -90,7 +90,7 @@ func (r *mergeRig) vocabulary(t *testing.T) {
 		{Type: c.TagArtist, Name: "beta"},
 		{Type: c.TagArtist, Name: "gamma"},
 	} {
-		id, err := r.lib.PutTag(context.Background(), 0, tag)
+		id, err := r.lib.PutTag(tctx, 0, tag)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -102,7 +102,7 @@ func (r *mergeRig) vocabulary(t *testing.T) {
 // evidence.
 func (r *mergeRig) library(t *testing.T) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	dir, err := r.lib.EnsureDir(ctx, filepath.Join(t.TempDir(), "refs"))
 	if err != nil {
 		t.Fatal(err)
@@ -157,7 +157,7 @@ func (r *mergeRig) evidence(t *testing.T, i int, id c.FileID) {
 	if i%10 == 5 {
 		in.Origin, in.HasOrigin = c.Origin{ReferrerURL: fmt.Sprintf("https://x.com/gamma/status/%d", 1000+i)}, true
 	}
-	if err := r.lib.SaveSourceRead(context.Background(), sources.Derive(in)); err != nil {
+	if err := r.lib.SaveSourceRead(tctx, sources.Derive(in)); err != nil {
 		t.Fatal(err)
 	}
 	switch i % 10 {
@@ -172,7 +172,7 @@ func (r *mergeRig) evidence(t *testing.T, i int, id c.FileID) {
 func (r *mergeRig) probe(t *testing.T, id c.FileID, packet string) {
 	t.Helper()
 	payload, _ := json.Marshal(map[string]string{"xmp.packet": packet})
-	if err := r.lib.PutEvidence(context.Background(), []c.Evidence{{
+	if err := r.lib.PutEvidence(tctx, []c.Evidence{{
 		File: id, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerMetadata, Kind: c.EvidenceMetadata, Payload: payload,
 	}}); err != nil {
 		t.Fatal(err)
@@ -199,10 +199,10 @@ func (r *mergeRig) run(t *testing.T) []c.FileID {
 	t.Helper()
 	var changed []c.FileID
 	r.merge.Changed = func(files []c.FileID) { changed = append(changed, files...) }
-	if err := r.merge.pass(context.Background()); err != nil {
+	if err := r.merge.pass(tctx); err != nil {
 		t.Fatal(err)
 	}
-	due, err := r.lib.MergeDue(context.Background(), 1)
+	due, err := r.lib.MergeDue(tctx, 1)
 	if err != nil || len(due) != 0 {
 		t.Fatalf("still due after a pass: %v %v", due, err)
 	}
@@ -215,11 +215,11 @@ func (r *mergeRig) state(t *testing.T) string {
 	var all []any
 	for g := range 10 {
 		for _, id := range r.files[g] {
-			a, err := r.lib.Assignments(context.Background(), id)
+			a, err := r.lib.Assignments(tctx, id)
 			if err != nil {
 				t.Fatal(err)
 			}
-			items, err := r.lib.ReviewOf(context.Background(), id)
+			items, err := r.lib.ReviewOf(tctx, id)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -266,7 +266,7 @@ func TestMergeAndReviewDoneWhen(t *testing.T) {
 	}
 	r.checkFirstRun(t)
 	first := r.state(t)
-	if err := r.lib.MarkAllMergeDue(context.Background()); err != nil {
+	if err := r.lib.MarkAllMergeDue(tctx); err != nil {
 		t.Fatal(err)
 	}
 	if changed := r.run(t); len(changed) != 0 {
@@ -346,7 +346,7 @@ func (r *mergeRig) checkBulkConfirm(t *testing.T) {
 		t.Errorf("the bulk confirm took %d calls over %d files; want one over 300", r.lib.calls, r.lib.files)
 	}
 	r.run(t)
-	counts, err := r.lib.CountTags(context.Background(), ids[c.FileID](chosen))
+	counts, err := r.lib.CountTags(tctx, ids[c.FileID](chosen))
 	if err != nil || counts[r.tags["portrait"]] != 300 {
 		t.Errorf("portrait confirmed on %d files, %v", counts[r.tags["portrait"]], err)
 	}
@@ -418,7 +418,7 @@ func (r *mergeRig) checkRejection(t *testing.T) {
 	}
 	r.run(t)
 	for _, id := range r.files[9] {
-		a, err := r.lib.Assignments(context.Background(), id)
+		a, err := r.lib.Assignments(tctx, id)
 		if err != nil {
 			t.Fatal(err)
 		}

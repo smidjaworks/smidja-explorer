@@ -53,7 +53,7 @@ var dupFiles = map[string]string{
 // and more perceptual hashes, by name.
 func newDupLibWith(t *testing.T, more map[string]string, hashes map[string]uint64) *dupLib {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	d := &dupLib{root: t.TempDir(), plat: platform.NewFake(), id: map[string]c.FileID{}}
 	files := maps.Clone(dupFiles)
 	maps.Copy(files, more)
@@ -159,7 +159,7 @@ func TestRemovingDuplicatesNeedsTheSwitch(t *testing.T) {
 // only once it is there. A refusal, a changed file, a file that is no copy
 // and an unknown one are each reported and left as they were.
 func TestRemovingDuplicatesRecyclesAndFolds(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	d := newDupLib(t)
 	allowDelete(t, d.core, true)
 	tag, err := d.core.Lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "hands"})
@@ -193,7 +193,7 @@ func TestRemovingDuplicatesRecyclesAndFolds(t *testing.T) {
 // copy's row is hidden and empty, and the refused file is as it was.
 func checkFoldedCopy(t *testing.T, d *dupLib, tag c.TagID) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	rows, err := d.core.Lib.Files(ctx, []c.FileID{d.id["keep.png"], d.id["copy.png"], d.id["refused.png"]})
 	must(t, err)
 	kept, copied, refused := rows[0], rows[1], rows[2]
@@ -242,7 +242,7 @@ func (s switchOffAfterTrash) MarkDeleted(ctx context.Context, ids []c.FileID, wh
 // The purge takes the rows deleted more than 30 days ago, never a missing
 // row, and only rows: nothing reaches the bin.
 func TestThePurgeTakesRowsDeletedAMonthAgo(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	d := newDupLib(t)
 	now := time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)
 	day := 24 * time.Hour

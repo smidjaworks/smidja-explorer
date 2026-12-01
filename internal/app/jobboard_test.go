@@ -26,7 +26,7 @@ func lineIn(lines []api.JobStatus, kind string) (api.JobStatus, bool) {
 // boardStatus is every line of the board, or the test fails.
 func boardStatus(t *testing.T, b *JobBoard) []api.JobStatus {
 	t.Helper()
-	lines, err := b.Status(context.Background())
+	lines, err := b.Status(tctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ func TestTheLastFinishOutlivesARestart(t *testing.T) {
 	b.Line(api.JobPrune, "").End(nil)
 
 	again := NewJobBoard(lib)
-	if err := again.Load(context.Background()); err != nil {
+	if err := again.Load(tctx); err != nil {
 		t.Fatal(err)
 	}
 	again.Models = func(context.Context) ([]api.JobStatus, error) {
@@ -209,7 +209,7 @@ func TestTheJobsWithoutABoardReportToNoOne(t *testing.T) {
 	l.Wait(api.JobWaitQuiet)
 	l.End(nil)
 	var b *JobBoard
-	if st, err := b.Status(context.Background()); err != nil || len(st) != 0 || b.Line(api.JobScan, "") != nil {
+	if st, err := b.Status(tctx); err != nil || len(st) != 0 || b.Line(api.JobScan, "") != nil {
 		t.Errorf("a nil board: %v %v", st, err)
 	}
 }

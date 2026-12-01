@@ -7,6 +7,7 @@ package audit
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +16,8 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
+
+	c "reflib/internal/contracts"
 )
 
 // The file log, in the data folder's logs folder.
@@ -240,4 +243,14 @@ func nameOf(i int) string {
 		return FileName
 	}
 	return fmt.Sprintf("files.%d.jsonl", i)
+}
+
+// Step writes the line that closes the action ctx names with the undo step
+// it was stored as (ADR 0050 §3), so the step's ID and the action's lines
+// meet. It ends the action, so the log is flushed to disk.
+func (l *Log) Step(ctx context.Context, step int64) error {
+	a, _ := c.ActorOf(ctx)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.write(&record{Op: "step", Area: AreaOwner, Step: step, By: a.By, Action: a.Action, Job: a.Job}, true)
 }

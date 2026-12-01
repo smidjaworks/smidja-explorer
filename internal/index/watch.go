@@ -4,13 +4,10 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"sort"
 	"sync"
 	"time"
-
-	"reflib/internal/platform"
 
 	c "reflib/internal/contracts"
 )
@@ -210,7 +207,7 @@ func (s *Scanner) Refresh(ctx context.Context, r Refresh) ([]c.DirID, error) {
 // take reports whether a gathered folder is listed as it is: not passed
 // over, and not taken care of by a change of its exclusion.
 func (s *Scanner) take(ctx context.Context, root, dir string) (bool, error) {
-	if s.passOver(root, dir) {
+	if s.passOver(ctx, root, dir) {
 		return false, nil
 	}
 	done, err := s.markChanged(ctx, root, dir)
@@ -252,14 +249,14 @@ func (s *Scanner) refreshTree(ctx context.Context, root, dir string) error {
 func (s *Scanner) markChanged(ctx context.Context, root, dir string) (bool, error) {
 	rules := s.Rules()
 	for _, at := range below(root, dir) {
-		if !exists(at) {
+		if !s.exists(ctx, at) {
 			return false, nil // gone: the listing of its parent takes care of it
 		}
 		d, err := s.Store.EnsureDir(ctx, at)
 		if err != nil {
 			return false, err
 		}
-		why := rules.Folder(at)
+		why := rules.Folder(ctx, s.Files, at)
 		if why == d.Excluded {
 			if why != "" {
 				return true, nil
@@ -280,8 +277,8 @@ func (s *Scanner) markChanged(ctx context.Context, root, dir string) (bool, erro
 }
 
 // exists reports whether something is at the path.
-func exists(path string) bool {
-	_, err := os.Lstat(path)
+func (s *Scanner) exists(ctx context.Context, path string) bool {
+	_, err := s.Files.Stat(ctx, path)
 	return err == nil
 }
 
@@ -307,7 +304,7 @@ func IsPathError(err error) bool {
 
 // passOver reports whether a folder is outside the root, or below a hidden
 // folder that the scans leave out.
-func (s *Scanner) passOver(root, dir string) bool {
+func (s *Scanner) passOver(ctx context.Context, root, dir string) bool {
 	if !c.Within(dir, root) {
 		return true
 	}
@@ -316,8 +313,8 @@ func (s *Scanner) passOver(root, dir string) bool {
 	}
 	root = c.CleanDirPath(root)
 	for at := c.CleanDirPath(dir); !c.Within(root, at); at = filepath.Dir(at) {
-		info, err := os.Lstat(at)
-		if err == nil && platform.Hidden(info) {
+		e, err := s.Files.Stat(ctx, at)
+		if err == nil && e.Hidden {
 			return true
 		}
 		if filepath.Dir(at) == at {

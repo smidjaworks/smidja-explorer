@@ -9,6 +9,8 @@ package transfer
 import (
 	"context"
 	"time"
+
+	c "reflib/internal/contracts"
 )
 
 type Op string
@@ -64,6 +66,10 @@ type Request struct {
 	// Undoing says the transfer undoes one, or does it again (ADR 0046
 	// §3): it is not a step of undo of its own.
 	Undoing bool
+	// Actor is who asked, for the file log (ADR 0050): its run's changes are
+	// recorded under it. Empty parts are filled with a new action of the
+	// transfer job.
+	Actor c.Actor
 }
 
 // Done is one file or folder a transfer copied or moved, and where to; a

@@ -37,7 +37,7 @@ func (p *countingPlat) DriveKind(path string) (string, error) {
 }
 
 func TestAFolderViewReadsItsSubfoldersAtOnce(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	root := t.TempDir()
 	const n = 12
 	for i := range n {

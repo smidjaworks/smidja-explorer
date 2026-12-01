@@ -87,7 +87,7 @@ func newModelRig(t *testing.T, n int) *modelRig {
 	r.merge = NewMerge(r.lib)
 	r.core.UseMerge(r.merge)
 	r.roles = NewModelRoles(r.lib, r.read, models.Runners{Tagger: r.tagger, Embedder: r.embed})
-	r.describe = NewDescribe(r.lib, r.vecs, r.roles.Registry)
+	r.describe = NewDescribe(r.lib, r.vecs, r.roles.Registry, platform.NewFake())
 	r.describe.UseGovernor(r.gov)
 	r.core.UseModels(r.roles, r.describe, NewCensus(r.lib, r.roles.Registry))
 	r.library(t, n)
@@ -98,7 +98,7 @@ func newModelRig(t *testing.T, n int) *modelRig {
 // claimed.
 func (r *modelRig) library(t *testing.T, n int) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	root := t.TempDir()
 	d, err := r.lib.EnsureDir(ctx, root)
 	must(t, err)
@@ -163,7 +163,7 @@ func (h hookedEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResul
 // install installs a model, ready, with its labels, and puts it in a role.
 func (r *modelRig) install(t *testing.T, info c.ModelInfo, role c.ModelRole) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	labels := []c.Label(nil)
 	if info.Producer == c.ProducerTagger {
 		labels = testLabels
@@ -177,7 +177,7 @@ func (r *modelRig) install(t *testing.T, info c.ModelInfo, role c.ModelRole) {
 // drain fills the jobs and runs them until none is left.
 func (r *modelRig) drain(t *testing.T) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	for range 100 {
 		running := r.roles.Registry().Running(c.KindImage)
 		must(t, r.describe.fill(ctx, running))
@@ -193,7 +193,7 @@ func (r *modelRig) drain(t *testing.T) {
 // evidenceOf is a file's evidence of one model.
 func (r *modelRig) evidenceOf(t *testing.T, file c.FileID, model string) []c.Evidence {
 	t.Helper()
-	ev, err := r.lib.EvidenceFor(context.Background(), file)
+	ev, err := r.lib.EvidenceFor(tctx, file)
 	must(t, err)
 	var out []c.Evidence
 	for _, e := range ev {
@@ -248,7 +248,7 @@ func TestTheBacklogWritesEvidenceUnderEachModelAndView(t *testing.T) {
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
 	r.drain(t)
-	ctx := context.Background()
+	ctx := tctx
 	has, err := r.vecs.HasVectors(ctx, siglipID, r.files)
 	must(t, err)
 	labels := labelIndex(testLabels)
@@ -296,7 +296,7 @@ func producerOf(id string) string {
 // mustTagAnswer is the fake tagger's answer for a file, asked again.
 func mustTagAnswer(t *testing.T, tg *modeltest.FakeTagger, f c.FileID, path string) []c.RawTag {
 	t.Helper()
-	res, err := tg.Tag(context.Background(), []c.Input{{File: f, View: c.View{Ref: c.ViewRef{Kind: c.ViewImage}, ImagePath: path}}})
+	res, err := tg.Tag(tctx, []c.Input{{File: f, View: c.View{Ref: c.ViewRef{Kind: c.ViewImage}, ImagePath: path}}})
 	must(t, err)
 	return res[0].Tags
 }
@@ -324,7 +324,7 @@ func TestAHoldStopsBetweenBatches(t *testing.T) {
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
 	r.onEmbed = r.gov.hold // the governor holds heavy work while the first batch runs
-	ctx := context.Background()
+	ctx := tctx
 	running := r.roles.Registry().Running(c.KindImage)
 	must(t, r.describe.fill(ctx, running))
 	if _, err := r.describe.turn(ctx, running); err != nil {
@@ -355,14 +355,14 @@ func (r *modelRig) labelRows(t *testing.T, model string, files []c.FileID, label
 		payload, _ := json.Marshal(c.LabelScores{Labels: labels, Scores: scores})
 		rows = append(rows, c.Evidence{File: f, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerTagger, Model: model, Kind: c.EvidenceLabelScores, Payload: payload})
 	}
-	must(t, r.lib.PutEvidence(context.Background(), rows))
+	must(t, r.lib.PutEvidence(tctx, rows))
 }
 
 // suggested is the confidence the merge gives a tag on a file now, -1
 // for none.
 func (r *modelRig) suggested(t *testing.T, file c.FileID, tag c.TagID) float64 {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	in, err := r.lib.MergeInputs(ctx, []c.FileID{file})
 	must(t, err)
 	v, err := readVocabulary(ctx, r.lib)
@@ -377,7 +377,7 @@ func (r *modelRig) suggested(t *testing.T, file c.FileID, tag c.TagID) float64 {
 
 func TestTheMergeUsesEachModelsTrust(t *testing.T) {
 	r := newModelRig(t, 1)
-	portrait, err := r.lib.PutTag(context.Background(), 0, c.Tag{Type: c.TagGeneral, Name: "portrait"})
+	portrait, err := r.lib.PutTag(tctx, 0, c.Tag{Type: c.TagGeneral, Name: "portrait"})
 	must(t, err)
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
 	r.install(t, taggerInfo(joyID, 0.6), c.RoleTaggerImagePhoto)
@@ -389,7 +389,7 @@ func TestTheMergeUsesEachModelsTrust(t *testing.T) {
 	}
 	before := r.merge.Rules().Version()
 	r.infos[joyID] = taggerInfo(joyID, 0.7) // a catalogue with another trust
-	must(t, r.roles.Rebuild(context.Background()))
+	must(t, r.roles.Rebuild(tctx))
 	if r.merge.Rules().Version() == before {
 		t.Errorf("the version did not follow the trust")
 	}
@@ -397,7 +397,7 @@ func TestTheMergeUsesEachModelsTrust(t *testing.T) {
 
 func TestSwitchingTheActiveTaggerKeepsTheOldEvidence(t *testing.T) {
 	r := newModelRig(t, 3)
-	ctx := context.Background()
+	ctx := tctx
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
 	r.drain(t)
 	r.infos[wdID] = taggerInfo(wdID, 0.9)
@@ -420,7 +420,7 @@ func TestSwitchingTheActiveTaggerKeepsTheOldEvidence(t *testing.T) {
 
 func TestThePhotoTaggerWaitsForTheScoreThenRuns(t *testing.T) {
 	r := newModelRig(t, 3)
-	ctx := context.Background()
+	ctx := tctx
 	photo, err := r.lib.PutTag(ctx, 0, c.Tag{Type: c.TagMedium, Name: "photo"})
 	must(t, err)
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
@@ -443,7 +443,7 @@ func TestThePhotoTaggerWaitsForTheScoreThenRuns(t *testing.T) {
 
 func TestTheCensusGatesNewNamesEndToEnd(t *testing.T) {
 	r := newModelRig(t, 25)
-	ctx := context.Background()
+	ctx := tctx
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
 	r.labelRows(t, pixaiID, r.files, []int32{4}, []uint16{900})              // new_thing on 25 files
 	r.labelRows(t, pixaiID, r.files[:19], []int32{4, 5}, []uint16{900, 900}) // rare_thing on 19
@@ -465,7 +465,7 @@ func TestTheCensusGatesNewNamesEndToEnd(t *testing.T) {
 // mergeAll merges every file due.
 func (r *modelRig) mergeAll(t *testing.T) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	must(t, r.merge.checkRules(ctx))
 	for range 100 {
 		n, _, err := r.merge.chunk(ctx)
@@ -480,7 +480,7 @@ func (r *modelRig) mergeAll(t *testing.T) {
 func (r *modelRig) hasNewName(t *testing.T, name string) bool {
 	t.Helper()
 	for _, f := range r.files {
-		items, err := r.lib.ReviewOf(context.Background(), f)
+		items, err := r.lib.ReviewOf(tctx, f)
 		must(t, err)
 		for _, it := range items {
 			if it.Kind == c.ReviewUnresolved && it.Proposed != nil && it.Proposed.Name == name {
@@ -521,7 +521,7 @@ func TestABatchTheHoldCutsShortCostsNoAttempt(t *testing.T) {
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
 	r.onEmbed = r.gov.hold // the card is freed while the batch runs
 	r.embedErr = &c.WorkerError{Code: c.ErrNoRuntime, Message: "load_runtime has not succeeded"}
-	ctx := context.Background()
+	ctx := tctx
 	running := r.roles.Registry().Running(c.KindImage)
 	must(t, r.describe.fill(ctx, running))
 	if _, err := r.describe.turn(ctx, running); err != nil {

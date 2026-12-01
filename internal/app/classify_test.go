@@ -38,7 +38,7 @@ const (
 
 func newClassifyRig(t *testing.T) *classifyRig {
 	t.Helper()
-	r := &classifyRig{lib: memlib.New(), vecs: vectors.NewMemory(), gen: classtest.New(5, 20), ctx: context.Background()}
+	r := &classifyRig{lib: memlib.New(), vecs: vectors.NewMemory(), gen: classtest.New(5, 20), ctx: tctx}
 	dir, err := r.lib.EnsureDir(r.ctx, "/lib")
 	must(t, err)
 	must(t, r.lib.SetLibrary(r.ctx, dir.ID, true))

@@ -71,7 +71,7 @@ func TestTheReasonsForTheCheckInTheWindow(t *testing.T) {
 }
 
 func TestTheVersionIsRecordedAndAChangeIsSeen(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	path := filepath.Join(t.TempDir(), sqlitelib.FileName)
 	lib, err := sqlitelib.Open(ctx, path)
 	dbtest.Must(t, err)

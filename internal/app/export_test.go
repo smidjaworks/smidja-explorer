@@ -30,7 +30,7 @@ type exportRig struct {
 
 func newExportRig(t *testing.T, root string) *exportRig {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	data := t.TempDir()
 	lib, err := sqlitelib.Open(ctx, filepath.Join(data, sqlitelib.FileName))
 	must(t, err)
@@ -43,7 +43,7 @@ func newExportRig(t *testing.T, root string) *exportRig {
 	must(t, lib.SetLibrary(ctx, d.ID, true))
 	_, err = r.core.Scan.ScanTree(ctx, root, nil)
 	must(t, err)
-	must(t, NewHasher(lib).pass(ctx))
+	must(t, NewHasher(lib, r.core.Files).pass(ctx))
 	return r
 }
 
@@ -82,7 +82,7 @@ func copyTree(t *testing.T, from, to string, rels []string, leave map[string]boo
 // ids is the file of each path below the root.
 func (r *exportRig) ids(t *testing.T) map[string]c.FileID {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	all, err := r.core.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, ShowHidden: true})
 	must(t, err)
 	out := map[string]c.FileID{}
@@ -101,7 +101,7 @@ func (r *exportRig) ids(t *testing.T) map[string]c.FileID {
 // in an order, two views and a labelled batch.
 func (r *exportRig) work(t *testing.T, rels []string) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	lib, ids := r.core.Lib, r.ids(t)
 	f := func(i int) c.FileID { return ids[rels[i]] }
 	put := func(tag c.Tag) c.TagID {
@@ -156,7 +156,7 @@ type libraryWork struct {
 
 func (r *exportRig) snapshot(t *testing.T) libraryWork {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	lib, ids := r.core.Lib, r.ids(t)
 	tags, err := lib.Tags(ctx, "")
 	must(t, err)
@@ -199,7 +199,7 @@ func (r *exportRig) snapshot(t *testing.T) libraryWork {
 
 func (r *exportRig) fileWork(t *testing.T, id c.FileID, names map[c.TagID]c.Tag) fileWork {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	w := fileWork{Tags: map[string]c.TagState{}}
 	got, err := r.core.Lib.Assignments(ctx, id)
 	must(t, err)
@@ -227,11 +227,11 @@ func (r *exportRig) fileWork(t *testing.T, id c.FileID, names map[c.TagID]c.Tag)
 // folder, as the job does after the folder was read.
 func (r *exportRig) importInto(t *testing.T, path string) {
 	t.Helper()
-	f, h, _, err := openExport(path)
+	f, h, _, err := r.core.openExport(tctx, path)
 	must(t, err)
 	_ = f.Close()
 	job := importJob{path: path, header: h, here: map[int]string{1: r.root}}
-	must(t, r.core.runImport(context.Background(), job))
+	must(t, r.core.runImport(tctx, job))
 }
 
 // The "done when" of phase 3b's export (ADR 0046): a library exported, its
@@ -247,7 +247,7 @@ func TestExportAndImportOnAnotherTreeDoneWhen(t *testing.T) {
 	a.work(t, rels)
 	out := filepath.Join(base, "out", "reflib-export.jsonl")
 	must(t, os.MkdirAll(filepath.Dir(out), 0o755))
-	must(t, a.core.runExport(context.Background(), exportJob{path: out}))
+	must(t, a.core.runExport(tctx, exportJob{path: out}))
 	lost := rels[len(rels)-1]
 	copyTree(t, rootA, rootB, rels, map[string]bool{lost: true})
 	b := newExportRig(t, rootB)
@@ -260,7 +260,7 @@ func TestExportAndImportOnAnotherTreeDoneWhen(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("imported:\n got %+v\nwant %+v", got, want)
 	}
-	exported, err := a.core.Lib.ExportIDs(context.Background(), 0)
+	exported, err := a.core.Lib.ExportIDs(tctx, 0)
 	must(t, err)
 	res := b.core.exchangeNow().Import
 	if res == nil || res.Matched != len(exported)-1 || res.NotFound != 1 || res.Changed+res.Several != 0 {
@@ -303,11 +303,11 @@ func TestImportNeverOverridesTheLibrary(t *testing.T) {
 	a := newExportRig(t, root)
 	a.work(t, rels)
 	out := filepath.Join(base, "e.jsonl")
-	must(t, a.core.runExport(context.Background(), exportJob{path: out}))
+	must(t, a.core.runExport(tctx, exportJob{path: out}))
 
 	copyTree(t, root, filepath.Join(base, "copy"), rels, nil)
 	b := newExportRig(t, filepath.Join(base, "copy"))
-	ctx := context.Background()
+	ctx := tctx
 	ids := b.ids(t)
 	hand, err := b.core.Lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "hand"})
 	must(t, err)
@@ -391,9 +391,9 @@ func TestOneCollectionAlone(t *testing.T) {
 	r := newExportRig(t, root)
 	r.work(t, rels)
 	out := filepath.Join(base, "armor.jsonl")
-	cols, err := r.core.Lib.Collections(context.Background())
+	cols, err := r.core.Lib.Collections(tctx)
 	must(t, err)
-	must(t, r.core.runExport(context.Background(), exportJob{in: cols[1].ID, path: out}))
+	must(t, r.core.runExport(tctx, exportJob{in: cols[1].ID, path: out}))
 	body, err := os.ReadFile(out)
 	must(t, err)
 	_, rd, err := exchange.NewReader(strings.NewReader(string(body)))
@@ -427,7 +427,7 @@ func TestAStoppedExportLeavesNoFile(t *testing.T) {
 	rels := writeFiles(t, filepath.Join(base, "Refs"), 40)
 	r := newExportRig(t, filepath.Join(base, "Refs"))
 	r.work(t, rels)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(tctx)
 	cancel()
 	out := filepath.Join(base, "stopped.jsonl")
 	if err := r.core.runExport(ctx, exportJob{path: out}); err == nil {
@@ -456,7 +456,7 @@ func TestAWatchedFolderIsListed(t *testing.T) {
 // group go out with the export and come back in the import, on the files
 // and folder of the other tree, in the import's one step (ADR 0047 §10).
 func TestRoleRulesAndLookalikeAnswersSurviveTheExport(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	base := t.TempDir()
 	rootA, rootB := filepath.Join(base, "a", "Refs"), filepath.Join(base, "b", "Refs 2")
 	rels := writeFiles(t, rootA, 8)

@@ -28,11 +28,11 @@ type hashLib struct {
 
 func newHashLib(t *testing.T) *hashLib {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	h := &hashLib{root: t.TempDir()}
 	h.core = NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
-	h.core.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, h.core.Lib)
-	h.hash = NewHasher(h.core.Lib)
+	h.core.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, h.core.Lib, h.core.Files)
+	h.hash = NewHasher(h.core.Lib, h.core.Files)
 	h.core.UseHasher(h.hash)
 	lib := filepath.Join(h.root, "lib")
 	must(t, os.MkdirAll(lib, 0o755))
@@ -57,15 +57,15 @@ func (h *hashLib) write(t *testing.T, rel string, size int) string {
 // pass of the hasher.
 func (h *hashLib) scanAndHash(t *testing.T) {
 	t.Helper()
-	_, err := h.core.Scan.ScanTree(context.Background(), h.root, nil)
+	_, err := h.core.Scan.ScanTree(tctx, h.root, nil)
 	must(t, err)
-	must(t, h.hash.pass(context.Background()))
+	must(t, h.hash.pass(tctx))
 }
 
 // row is the file at path; ok is false when the library has none there.
 func (h *hashLib) row(t *testing.T, path string) (c.File, bool) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	d, err := h.core.Lib.DirByPath(ctx, filepath.Dir(path))
 	if errors.Is(err, c.ErrNoRow) {
 		return c.File{}, false
@@ -88,7 +88,7 @@ func (h *hashLib) row(t *testing.T, path string) (c.File, bool) {
 // tags once the scan found it and the hasher read it, even when its row
 // was looked at before it had an MD5.
 func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	h := newHashLib(t)
 	video := h.write(t, "lib/inbox/clip.mp4", 3*hashChunk+17)
 	psd := h.write(t, "lib/inbox/study.psd", 4096)
@@ -139,7 +139,7 @@ func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
 // A library file over the pre-hash limit waits until a missing file with
 // an MD5 has its size; one at the limit is hashed ahead of a move.
 func TestALargeFileIsHashedOnlyOnDemand(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	h := newHashLib(t)
 	h.hash.limit = 1000
 	at := h.write(t, "lib/at.mp4", 1000)
@@ -167,7 +167,7 @@ func TestALargeFileIsHashedOnlyOnDemand(t *testing.T) {
 // A new file outside the library folders is hashed only once a missing
 // file has its size; an image the probe reads is left to the probe.
 func TestAFreshFileIsHashedOnlyForAMissingTwin(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	h := newHashLib(t)
 	away := h.write(t, "visited/x.mp4", 100)
 	img := h.write(t, "lib/a.png", 200)
@@ -193,7 +193,7 @@ func TestAFreshFileIsHashedOnlyForAMissingTwin(t *testing.T) {
 func TestHashingStopsWithinAChunk(t *testing.T) {
 	h := newHashLib(t)
 	path := h.write(t, "lib/big.mp4", 2*hashChunk+1)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(tctx)
 	defer cancel()
 	turns := 0
 	turn := func(ctx context.Context) bool {
@@ -203,10 +203,10 @@ func TestHashingStopsWithinAChunk(t *testing.T) {
 		}
 		return ctx.Err() == nil
 	}
-	if _, err := hashFile(ctx, path, 2*hashChunk+1, never, turn); !errors.Is(err, context.Canceled) || turns != 2 {
+	if _, err := hashFile(ctx, platform.NewFake(), path, 2*hashChunk+1, never, turn); !errors.Is(err, context.Canceled) || turns != 2 {
 		t.Errorf("err %v after %d turns, want cancelled after 2", err, turns)
 	}
-	if _, err := hashFile(context.Background(), path, 5, never, always); !errors.Is(err, errUnread) {
+	if _, err := hashFile(tctx, platform.NewFake(), path, 5, never, always); !errors.Is(err, errUnread) {
 		t.Errorf("a file of another size than its listing: %v", err)
 	}
 }
@@ -231,7 +231,7 @@ func TestHashingClosesTheFileWhileHeld(t *testing.T) {
 		}
 		return true
 	}
-	got, err := hashFile(context.Background(), path, int64(len(body)), held, turn)
+	got, err := hashFile(tctx, platform.NewFake(), path, int64(len(body)), held, turn)
 	if err != nil || got != hex.EncodeToString(want[:]) {
 		t.Errorf("got %q, %v; want %x", got, err, want)
 	}
@@ -249,7 +249,7 @@ func TestHashingGivesUpAFileChangedWhileHeld(t *testing.T) {
 		}
 		return true
 	}
-	if _, err := hashFile(context.Background(), path, 2*hashChunk+1, held, turn); !errors.Is(err, errUnread) {
+	if _, err := hashFile(tctx, platform.NewFake(), path, 2*hashChunk+1, held, turn); !errors.Is(err, errUnread) {
 		t.Errorf("a file changed while held: %v, want errUnread", err)
 	}
 }

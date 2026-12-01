@@ -2,7 +2,6 @@ package app
 
 import (
 	"cmp"
-	"context"
 	"encoding/json"
 	"math/rand/v2"
 	"path/filepath"
@@ -45,7 +44,7 @@ func near(r *rand.Rand, centre []float32, sigma float64) []float32 {
 
 func newLookalikeLib(t *testing.T) *lookalikeLib {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	lib := memlib.New()
 	rootPath := filepath.Join(t.TempDir(), "lib")
 	subPath := filepath.Join(rootPath, "sub")
@@ -78,7 +77,7 @@ func newLookalikeLib(t *testing.T) *lookalikeLib {
 
 func idsIn(t *testing.T, k *Core, dir c.DirID) []c.FileID {
 	t.Helper()
-	out, err := k.Lib.QueryIDs(context.Background(), c.Query{Dirs: []c.DirID{dir}, Order: []c.SortBy{{Key: c.SortName, Ascending: true}}})
+	out, err := k.Lib.QueryIDs(tctx, c.Query{Dirs: []c.DirID{dir}, Order: []c.SortBy{{Key: c.SortName, Ascending: true}}})
 	must(t, err)
 	return out
 }
@@ -103,7 +102,7 @@ func (l *lookalikeLib) fill(t *testing.T, sub, root []c.FileID) {
 
 func (l *lookalikeLib) put(t *testing.T, f c.FileID, vec []float32) {
 	t.Helper()
-	must(t, l.core.Vectors.PutVector(context.Background(), "m", f, c.ViewRef{Kind: c.ViewImage}, vec))
+	must(t, l.core.Vectors.PutVector(tctx, "m", f, c.ViewRef{Kind: c.ViewImage}, vec))
 }
 
 func rowIDs(rows []api.FileRow) []c.FileID {
@@ -159,7 +158,7 @@ func TestFindSimilarCountsTheFilesNotRead(t *testing.T) {
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.core)
 	gone := idsIn(t, l.core, l.root)[27]
-	must(t, l.core.Vectors.DeleteFileVectors(context.Background(), []c.FileID{gone}))
+	must(t, l.core.Vectors.DeleteFileVectors(tctx, []c.FileID{gone}))
 	res, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(l.clusters[1][0])}, Scope: api.ScopeBelow, Dir: int64(l.root)})
 	must(t, err)
 	if res.InScope != 31 || res.Read != 30 || len(res.Files) != 30 {
@@ -214,7 +213,7 @@ func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
 	if page := groupsOf(t, svc); page.Total != 0 || page.Tau != float64(lookalike.DefaultTau) {
 		t.Fatalf("before the job: %+v", page)
 	}
-	must(t, l.core.Lookalikes.Refresh(context.Background()))
+	must(t, l.core.Lookalikes.Refresh(tctx))
 	page := groupsOf(t, svc)
 	if page.Total != 3 || len(page.Groups) != 3 || page.Files != 12 {
 		t.Fatalf("groups: %+v; want the three clusters", page)
@@ -255,7 +254,7 @@ func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
 func TestNotAlikeHidesAGroupAndUndoBringsItBack(t *testing.T) {
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.core)
-	must(t, l.core.Lookalikes.Refresh(context.Background()))
+	must(t, l.core.Lookalikes.Refresh(tctx))
 	first := groupsOf(t, svc).Groups[0]
 	must(t, svc.NotAlike(first.ID))
 	if page := groupsOf(t, svc); page.Total != 2 {
@@ -273,7 +272,7 @@ func TestNotAlikeHidesAGroupAndUndoBringsItBack(t *testing.T) {
 func TestTakeOutLeavesTheRestOfTheGroup(t *testing.T) {
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.core)
-	must(t, l.core.Lookalikes.Refresh(context.Background()))
+	must(t, l.core.Lookalikes.Refresh(tctx))
 	g := groupsOf(t, svc).Groups[0]
 	files, err := svc.LookalikeGroupFiles(g.ID)
 	must(t, err)
@@ -298,7 +297,7 @@ func TestTakeOutLeavesTheRestOfTheGroup(t *testing.T) {
 // A file embedded after the vectors were loaded and the cells made finds
 // its neighbours and joins its group; the cells stay.
 func TestANewFileIsAddedWithoutANewBuild(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	l := newLookalikeLib(t)
 	k := l.core
 	must(t, k.Lookalikes.Refresh(ctx))
@@ -322,7 +321,7 @@ func TestANewFileIsAddedWithoutANewBuild(t *testing.T) {
 // The job runs after the embedder wrote vectors, beside the classifier,
 // and waits while heavy work is held.
 func TestTheJobRunsAfterTheEmbedderAndWaitsWhileHeld(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	r := newModelRig(t, 6)
 	r.core.Held = vectors.NewLoader(r.vecs)
 	r.core.Vectors = r.vecs

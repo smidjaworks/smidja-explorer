@@ -20,7 +20,7 @@ import (
 // sweepLib is a library with three files, the second of them missing.
 func sweepLib(t *testing.T) (*memlib.Library, []c.FileID) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	lib := memlib.New()
 	dir := filepath.Join(t.TempDir(), "lib")
 	at := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
@@ -48,7 +48,7 @@ func sweepLib(t *testing.T) (*memlib.Library, []c.FileID) {
 func putThumbs(t *testing.T, store c.ThumbStore, size int, ids ...c.FileID) {
 	t.Helper()
 	for _, id := range ids {
-		if err := store.Put(context.Background(), id, c.ThumbNormal, "v", make([]byte, size)); err != nil {
+		if err := store.Put(tctx, id, c.ThumbNormal, "v", make([]byte, size)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -56,7 +56,7 @@ func putThumbs(t *testing.T, store c.ThumbStore, size int, ids ...c.FileID) {
 
 func storedIDs(t *testing.T, store c.ThumbStore) []c.FileID {
 	t.Helper()
-	ids, err := store.FileIDs(context.Background(), 0, 1_000_000)
+	ids, err := store.FileIDs(tctx, 0, 1_000_000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func newSweeper(lib c.FileStore, store c.ThumbStore) sweeper {
 }
 
 func TestTheSweepDeletesOrphansAndKeepsMissingFiles(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	lib, ids := sweepLib(t)
 	store := thumbs.NewMemory()
 	putThumbs(t, store, 100, ids...)
@@ -103,7 +103,7 @@ func TestTheSweepPagesThroughMoreThanOneChunk(t *testing.T) {
 	}
 	putThumbs(t, store, 1, orphans...)
 	putThumbs(t, store, 1, ids[0])
-	run, err := newSweeper(lib, store).run(context.Background())
+	run, err := newSweeper(lib, store).run(tctx)
 	if err != nil || run.Files != len(orphans) {
 		t.Fatalf("run: %+v, %v; want %d files", run, err, len(orphans))
 	}
@@ -121,7 +121,7 @@ func TestTheSweepWaitsWhileBackgroundWorkIsHeld(t *testing.T) {
 	s := newSweeper(lib, store)
 	s.turn = func(ctx context.Context) error { return waitWhile(ctx, held.Load) }
 
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	ctx, cancel := context.WithTimeout(tctx, 300*time.Millisecond)
 	defer cancel()
 	if _, err := s.run(ctx); !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("held: %v; want the deadline", err)
@@ -130,13 +130,13 @@ func TestTheSweepWaitsWhileBackgroundWorkIsHeld(t *testing.T) {
 		t.Fatalf("a held sweep deleted: %v", got)
 	}
 	held.Store(false)
-	if run, err := s.run(context.Background()); err != nil || run.Files != 1 {
+	if run, err := s.run(tctx); err != nil || run.Files != 1 {
 		t.Errorf("let go: %+v, %v", run, err)
 	}
 }
 
 func TestTheSweepCompactsThumbsDB(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	lib, ids := sweepLib(t)
 	store, err := sqlitethumbs.Open(ctx, filepath.Join(t.TempDir(), sqlitethumbs.FileName))
 	if err != nil {
@@ -209,7 +209,7 @@ func TestACleanupIsDueOnceTheIntervalHasPassed(t *testing.T) {
 }
 
 func TestRemovingMissingFilesDropsTheirThumbnails(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, _ := thumbCoreOf(t)
 	lib, ids := sweepLib(t)
 	core.Lib = lib
@@ -308,7 +308,7 @@ func TestACompactionThatGivesNothingBackEnds(t *testing.T) {
 	s := newSweeper(memlib.New(), store)
 	s.turn = func(context.Context) error { return nil }
 	done := make(chan error, 1)
-	go func() { done <- s.compact(context.Background()) }()
+	go func() { done <- s.compact(tctx) }()
 	select {
 	case err := <-done:
 		if err != nil || store.steps != 1 {

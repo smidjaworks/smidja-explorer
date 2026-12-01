@@ -206,7 +206,7 @@ func (b *Backlog) loop(ctx context.Context) {
 			b.sleep(ctx, 0) // until a kick
 		default:
 			b.Line.Start(0)
-			b.run(ctx, batch)
+			b.run(c.Acting(ctx, c.ByThumbnail, api.JobThumbnail), batch) // a batch is a pass of the job
 			b.progress(false)
 		}
 	}

@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/sites"
 	"reflib/internal/sources"
 
@@ -62,12 +63,12 @@ type Sources struct {
 	files map[c.FileID]bool // files to read again
 }
 
-func NewSources(lib c.Library, origins c.OriginReader) *Sources {
+func NewSources(lib c.Library, files c.Files) *Sources {
 	s := &Sources{
 		lib: lib, wake: make(chan struct{}, 1), Fault: WriteFault,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{},
 	}
-	s.reader = sources.Reader{Lib: lib, Origins: origins, Fatal: s.fatal}
+	s.reader = sources.Reader{Lib: lib, Files: files, Fatal: s.fatal}
 	return s
 }
 
@@ -138,6 +139,7 @@ func (s *Sources) loop(ctx context.Context) {
 // pass reads every file not read with this version among those to look
 // at, then groups them.
 func (s *Sources) pass(ctx context.Context) error {
+	ctx = c.Acting(ctx, c.BySources, api.JobSources)
 	whole, dirs, files := s.work()
 	ids, err := s.toLook(ctx, whole, dirs, files)
 	if err != nil {

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"testing"
 
@@ -14,7 +13,7 @@ import (
 
 func TestASwitchEndsWhenThePendingModelHasDescribedTheLibrary(t *testing.T) {
 	r := newModelRig(t, 40)
-	ctx := context.Background()
+	ctx := tctx
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
 	r.drain(t)
 	told := 0
@@ -54,7 +53,7 @@ func TestASwitchEndsWhenThePendingModelHasDescribedTheLibrary(t *testing.T) {
 // slot is a role's active and pending model.
 func (r *modelRig) slot(t *testing.T, role c.ModelRole) (active, pending string) {
 	t.Helper()
-	slots, err := r.lib.Roles(context.Background())
+	slots, err := r.lib.Roles(tctx)
 	must(t, err)
 	for _, s := range slots {
 		if s.Role == role {
