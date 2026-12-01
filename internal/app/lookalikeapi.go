@@ -177,17 +177,22 @@ func (s *LookalikeService) LookalikeGroups(offset, limit int, order string) (api
 	if order == api.LookalikesAlike {
 		slices.SortStableFunc(all, func(a, b c.LookalikeGroup) int { return cmp.Compare(b.Alike, a.Alike) })
 	}
-	page := pageOf(all, offset, limit)
-	out := api.LookalikePage{Total: len(all)}
+	tau, err := s.tau(ctx)
+	if err != nil {
+		return api.LookalikePage{}, err
+	}
+	out := api.LookalikePage{Total: len(all), Tau: float64(tau)}
 	for _, g := range all {
 		out.Files += g.Size
 	}
-	if out.Groups, err = s.pageRows(ctx, model, page); err != nil {
+	if out.Groups, err = s.pageRows(ctx, model, pageOf(all, offset, limit)); err != nil {
 		return api.LookalikePage{}, err
 	}
-	tau, err := s.tau(ctx)
-	out.Tau = float64(tau)
-	return out, err
+	made := madeWith{model: model, name: s.core.modelName(model), tau: tau}
+	for i := range out.Groups {
+		made.mark(&out.Groups[i])
+	}
+	return out, nil
 }
 
 // groupOthers is how many files of a group the list shows beside its
@@ -219,7 +224,7 @@ func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.
 	out := make([]api.LookalikeGroup, 0, len(page))
 	for _, g := range page {
 		out = append(out, api.LookalikeGroup{
-			ID: int64(g.Medoid), Size: g.Size, Show: shown[int64(g.Medoid)], Alike: float64(g.Alike),
+			ID: int64(g.Medoid), Size: g.Size, Show: shown[int64(g.Medoid)], Alike: float64(g.Alike), Tau: float64(g.Tau),
 			Others: mapSlice(others[g.Medoid], func(f int64) api.FileRow { return shown[f] }),
 		})
 	}
@@ -235,29 +240,26 @@ func (s *LookalikeService) tau(ctx context.Context) (float32, error) {
 	return tau, storeError(err, errNotBuilt())
 }
 
-// LookalikeGroupFiles lists the files of the group named by its medoid.
-func (s *LookalikeService) LookalikeGroupFiles(id int64) ([]api.FileRow, error) {
-	g, err := s.group(context.Background(), id)
-	if err != nil {
-		return nil, err
-	}
-	return NewLibraryService(s.core).Rows(plain(g.Members))
-}
-
 // group is the group named by its medoid, with its members.
 func (s *LookalikeService) group(ctx context.Context, id int64) (c.LookalikeGroup, error) {
+	_, g, err := s.groupOf(ctx, id)
+	return g, err
+}
+
+// groupOf is the model in use and its group named by the medoid id.
+func (s *LookalikeService) groupOf(ctx context.Context, id int64) (string, c.LookalikeGroup, error) {
 	model, err := s.core.embedderOrFail(ctx)
 	if err != nil {
-		return c.LookalikeGroup{}, err
+		return "", c.LookalikeGroup{}, err
 	}
 	g, ok, err := s.core.Vectors.GroupOf(ctx, model, c.FileID(id))
 	if err != nil {
-		return c.LookalikeGroup{}, storeError(err, errLookalikeGroup())
+		return "", c.LookalikeGroup{}, storeError(err, errLookalikeGroup())
 	}
 	if !ok || g.Medoid != c.FileID(id) {
-		return c.LookalikeGroup{}, errLookalikeGroup()
+		return "", c.LookalikeGroup{}, errLookalikeGroup()
 	}
-	return g, nil
+	return model, g, nil
 }
 
 // LookalikesTighter moves τ up a step and makes the groups again.

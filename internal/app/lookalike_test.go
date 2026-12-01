@@ -109,6 +109,10 @@ func rowIDs(rows []api.FileRow) []c.FileID {
 	return mapSlice(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })
 }
 
+func memberIDs(members []api.LookalikeMember) []c.FileID {
+	return mapSlice(members, func(m api.LookalikeMember) c.FileID { return c.FileID(m.File.ID) })
+}
+
 func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
 	core := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
 	svc := NewLookalikeService(core)
@@ -221,11 +225,11 @@ func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
 	for _, g := range page.Groups {
 		files, err := svc.LookalikeGroupFiles(g.ID)
 		must(t, err)
-		if len(g.Others) != 2 || g.Others[0].ID == g.ID || !slices.Contains(rowIDs(files), c.FileID(g.Others[1].ID)) {
+		if len(g.Others) != 2 || g.Others[0].ID == g.ID || !slices.Contains(memberIDs(files), c.FileID(g.Others[1].ID)) {
 			t.Errorf("group %d shows %+v beside its medoid; want two more of its files", g.ID, g.Others)
 		}
-		if g.Size != 4 || g.Show.ID != g.ID || !slices.ContainsFunc(l.clusters, func(cl []c.FileID) bool { return slices.Equal(cl, rowIDs(files)) }) {
-			t.Errorf("group %d: %d files %v, not a cluster", g.ID, g.Size, rowIDs(files))
+		if g.Size != 4 || g.Show.ID != g.ID || !slices.ContainsFunc(l.clusters, func(cl []c.FileID) bool { return slices.Equal(cl, memberIDs(files)) }) {
+			t.Errorf("group %d: %d files %v, not a cluster", g.ID, g.Size, memberIDs(files))
 		}
 	}
 	alike, err := svc.LookalikeGroups(0, 100, api.LookalikesAlike)
@@ -280,9 +284,9 @@ func TestTakeOutLeavesTheRestOfTheGroup(t *testing.T) {
 		t.Errorf("taking out the medoid itself: %v", err)
 	}
 	var out int64
-	for _, r := range files {
-		if r.ID != g.ID {
-			out = r.ID
+	for _, m := range files {
+		if m.File.ID != g.ID {
+			out = m.File.ID
 			break
 		}
 	}

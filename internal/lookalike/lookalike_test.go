@@ -162,6 +162,9 @@ func TestOnlyMutualPairsJoinSoABridgeMakesNoChain(t *testing.T) {
 		t.Errorf("groups %v; want 1-4 and 11-14 apart, without 99", got)
 	}
 	for _, g := range groups {
+		if g.Tau != lookalike.DefaultTau {
+			t.Errorf("group %d was made at τ %v; want the owner's, %v", g.Medoid, g.Tau, lookalike.DefaultTau)
+		}
 		if g.Alike != 0.95 {
 			t.Errorf("group %d is alike %v; want 0.95, its files' mean to the medoid", g.Medoid, g.Alike)
 		}
@@ -217,6 +220,11 @@ func TestAGroupLargerThan300IsSplitAtAHigherTau(t *testing.T) {
 	groups := lookalike.Groups(lists, lookalike.Options{})
 	if got := memberSets(groups); !reflect.DeepEqual(got, [][]c.FileID{ids(1, 160), ids(161, 320)}) {
 		t.Errorf("%d groups; want the two halves of 160", len(groups))
+	}
+	for _, g := range groups {
+		if want := lookalike.DefaultTau + lookalike.SplitStep; g.Tau != want {
+			t.Errorf("a half was made at τ %v; want %v, one step above", g.Tau, want)
+		}
 	}
 }
 

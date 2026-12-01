@@ -65,7 +65,10 @@ import type {
 // Find similar and the look-alike groups (boards 25 and 11)
 import * as LookalikeService from "../bindings/reflib/internal/app/lookalikeservice";
 import { LookalikesChanged as LookalikesChangedEvent } from "../bindings/events";
-import type { LookalikeGroup as LookalikeGroupDTO } from "../bindings/reflib/internal/api/models";
+import type {
+  LookalikeGroup as LookalikeGroupDTO,
+  LookalikeMember as LookalikeMemberDTO,
+} from "../bindings/reflib/internal/api/models";
 // Tag identity (ADR 0049): other names, their checks and the relations
 import type {
   AliasCheckDTO,
@@ -883,6 +886,9 @@ export const tags = (): Promise<Tag[]> => TagService.Tags().then((t) => t ?? [])
 export const tagCounts = (files: readonly number[]): Promise<TagCount[]> =>
   TagService.Counts([...files]).then((c) => c ?? []);
 export const addTag = (files: readonly number[], tag: number): Promise<void> => TagService.Add([...files], tag);
+/** Puts several tags on the files as one step of undo; an unknown tag refuses them all. */
+export const addTags = (files: readonly number[], tags: readonly number[]): Promise<void> =>
+  TagService.AddMany([...files], [...tags]);
 /** Puts the tag typed on the files: a kind prefix (artist:xyz) finds or makes a tag of that kind; without one, the tag of the name, else a new General tag. */
 export const addNewTag = (files: readonly number[], name: string): Promise<Tag> => TagService.AddNew([...files], name);
 /** What the tag field's list shows for the text typed (ADR 0049 §6): the kind its prefix names ("" for none), the name after it, the tags found, and the one AddNew would put on (0 for a new one). */
@@ -1630,9 +1636,25 @@ export async function lookalikeGroups(offset: number, limit: number, order: Look
   const groups = (page.groups ?? []).map((g) => ({ ...g, others: g.others ?? [] }));
   return { groups, total: page.total, files: page.files, tau: page.tau };
 }
+/** Why a file is in a look-alike group: the file it is named by, joined by mutual nearest pairs, or taken from a larger group that was split. */
+export type LookalikeReason = "named" | "mutual" | "split";
+
+/** A file of a group, its cosine similarity to the medoid (1 for the medoid), whether the two are each among the other's nearest at the group's likeness, and why it is in the group. */
+export interface LookalikeMember extends Omit<LookalikeMemberDTO, "reason"> {
+  reason: LookalikeReason;
+}
+
+/** The narrowing of a reason Go sent; an unknown one reads as mutual. */
+const lookalikeReason = (r: string): LookalikeReason => (r === "named" || r === "split" ? r : "mutual");
+
+/** The files of a group, by its ID, each with its likeness to the medoid and why it is there. */
+export const lookalikeGroupMembers = (id: number): Promise<LookalikeMember[]> =>
+  LookalikeService.LookalikeGroupFiles(id).then((r) =>
+    (r ?? []).map((m) => ({ ...m, reason: lookalikeReason(m.reason) })),
+  );
 /** The files of a group, by its ID. */
 export const lookalikeGroupFiles = (id: number): Promise<FileRow[]> =>
-  LookalikeService.LookalikeGroupFiles(id).then((r) => r ?? []);
+  lookalikeGroupMembers(id).then((ms) => ms.map((m) => m.file));
 /** Raises the likeness two files need by a step and makes the groups again; the new likeness. */
 export const lookalikesTighter = (): Promise<number> => LookalikeService.LookalikesTighter();
 /** Lowers the likeness two files need by a step and makes the groups again; the new likeness. */
