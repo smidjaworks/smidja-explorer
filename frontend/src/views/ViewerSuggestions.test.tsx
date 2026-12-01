@@ -130,6 +130,17 @@ describe("ViewerSuggestions", () => {
     expect(screen.getByText("Together")).toBeTruthy();
   });
 
+  it("follows each suggestion with its sources, and a source opens Why for its tag (board 60)", async () => {
+    await drawn([miku, hair]);
+    const sources = await screen.findByRole("group", { name: "Where long hair was found" });
+    const chip = sources.querySelector(".ap-source");
+    expect(chip?.textContent).toBe("Sidecar .txt80%");
+    expect(chip?.getAttribute("title")).toBe("Sidecar .txt: t11 · 80%");
+    if (!(chip instanceof HTMLElement)) throw new Error("no source chip");
+    fireEvent.click(chip);
+    expect(await screen.findByText("Why long hair")).toBeTruthy();
+  });
+
   it("answers a conflict and a new name in place", async () => {
     const { api } = await drawn([artist, newName]);
     fireEvent.click(await screen.findByRole("button", { name: "It is some-artist" }));

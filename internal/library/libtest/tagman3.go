@@ -1,6 +1,7 @@
 package libtest
 
 import (
+	"encoding/json"
 	"errors"
 	"reflect"
 	"testing"
@@ -11,10 +12,11 @@ import (
 // tagman3Tests are the store methods of the tag manager's second half
 // (ADR 0045 §9, board 38); Run runs them with the rest.
 var tagman3Tests = map[string]func(*testing.T, Store){
-	"SuggestedTagsAreCountedAndSpared":     testSuggestedTagsAreCountedAndSpared,
-	"NotDuplicatesAreKeptAndDropped":       testNotDuplicatesAreKeptAndDropped,
-	"NewNamesAreFilteredToSites":           testNewNamesAreFilteredToSites,
-	"ReviewGroupsAreFilteredBySiteAndFrom": testReviewGroupsAreFilteredBySiteAndFrom,
+	"SuggestedTagsAreCountedAndSpared":      testSuggestedTagsAreCountedAndSpared,
+	"NotDuplicatesAreKeptAndDropped":        testNotDuplicatesAreKeptAndDropped,
+	"NewNamesAreFilteredToSites":            testNewNamesAreFilteredToSites,
+	"ReviewGroupsAreFilteredBySiteAndFrom":  testReviewGroupsAreFilteredBySiteAndFrom,
+	"ReviewGroupsAreFilteredByModelAndRule": testReviewGroupsAreFilteredByModelAndRule,
 }
 
 func testSuggestedTagsAreCountedAndSpared(t *testing.T, l Store) {
@@ -129,5 +131,73 @@ func testReviewGroupsAreFilteredBySiteAndFrom(t *testing.T, l Store) {
 	}
 	if n := total(c.ReviewConflict, c.ReviewFilter{From: tagger}); n != 0 {
 		t.Errorf("conflicts from a tagger: %d", n)
+	}
+}
+
+// fromModels is a suggestion of the tag by producers.
+func fromModels(tag c.TagID, producers ...string) c.TagAssignment {
+	return c.TagAssignment{Tag: tag, Confidence: 0.8, Producers: producers}
+}
+
+// ruleEvidence is the classifier's evidence on a file by a rule, scoring
+// the tags.
+func ruleEvidence(file c.FileID, rule c.RuleKind, tags ...c.TagID) c.Evidence {
+	payload, _ := json.Marshal(c.TagScores{Tags: tags, Scores: make([]uint16, len(tags))})
+	return c.Evidence{File: file, Producer: c.ProducerClassifier, Model: string(rule) + ":siglip", Kind: c.EvidenceTagScores, Payload: payload}
+}
+
+// Models keep the groups with a file a tagger by one of them read; Rules
+// the groups whose tag the classifier scored on a file by one of them
+// (board 60), for suggestions and items both.
+func testReviewGroupsAreFilteredByModelAndRule(t *testing.T, l Store) {
+	ids := libFiles(t, l, 3)
+	tags := makeTags(t, l, "described", "exampled", "tagged", "unsure")
+	must(t, l.PutEvidence(ctx, []c.Evidence{
+		ruleEvidence(ids[0], c.RulePhrase, tags[0]),
+		ruleEvidence(ids[0], c.RuleCentroid, tags[1]),
+		{File: ids[1], Producer: c.ProducerTagger, Model: "tagger-a", Kind: c.EvidenceRawTags, Payload: []byte(`[]`)},
+		ruleEvidence(ids[2], c.RuleLinear, tags[3]),
+	}))
+	unsure := c.ReviewItem{
+		Kind: c.ReviewUnsure, Type: c.TagGeneral, Key: c.ReviewKey(tags[3:4]), Score: 0.5,
+		Candidates: []c.TagAssignment{fromModels(tags[3], c.ProducerClassifier)},
+	}
+	_, err := l.SaveMerges(ctx, []c.MergeOutput{
+		{File: ids[0], Result: c.MergeResult{Assignments: []c.TagAssignment{
+			fromModels(tags[0], c.ProducerClassifier), fromModels(tags[1], c.ProducerClassifier),
+		}}},
+		{File: ids[1], Result: c.MergeResult{Assignments: []c.TagAssignment{fromModels(tags[2], c.ProducerTagger)}}},
+		{File: ids[2], Result: c.MergeResult{Review: []c.ReviewItem{unsure}}},
+	})
+	must(t, err)
+	keys := func(kind c.ReviewKind, f c.ReviewFilter) []string {
+		t.Helper()
+		groups, _, err := l.ReviewGroups(ctx, kind, f, 0, 10)
+		must(t, err)
+		out := []string{}
+		for _, g := range groups {
+			out = append(out, g.Key)
+		}
+		return out
+	}
+	classifier, tagger := []string{c.ProducerClassifier}, []string{c.ProducerTagger}
+	examples := []c.RuleKind{c.RuleCentroid, c.RuleLinear}
+	cases := []struct {
+		name string
+		kind c.ReviewKind
+		f    c.ReviewFilter
+		want []string
+	}{
+		{"description", c.ReviewSuggested, c.ReviewFilter{From: classifier, Rules: []c.RuleKind{c.RulePhrase}}, []string{c.ReviewKey(tags[0:1])}},
+		{"examples", c.ReviewSuggested, c.ReviewFilter{From: classifier, Rules: examples}, []string{c.ReviewKey(tags[1:2])}},
+		{"tagger a", c.ReviewSuggested, c.ReviewFilter{From: tagger, Models: []string{"tagger-a"}}, []string{c.ReviewKey(tags[2:3])}},
+		{"tagger b", c.ReviewSuggested, c.ReviewFilter{From: tagger, Models: []string{"tagger-b"}}, []string{}},
+		{"unsure by examples", c.ReviewUnsure, c.ReviewFilter{From: classifier, Rules: examples}, []string{unsure.Key}},
+		{"unsure by description", c.ReviewUnsure, c.ReviewFilter{From: classifier, Rules: []c.RuleKind{c.RulePhrase}}, []string{}},
+	}
+	for _, tc := range cases {
+		if got := keys(tc.kind, tc.f); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%s: %v, want %v", tc.name, got, tc.want)
+		}
 	}
 }

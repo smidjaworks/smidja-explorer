@@ -7,6 +7,8 @@ import { t } from "../i18n";
 import * as review from "../review";
 import { Checkbox, Chip, Heading } from "../ui";
 import { entryName, entryScore } from "./reviewText";
+import { SourceChips } from "./SourceChips";
+import { evidenceSources } from "./sourceText";
 
 export interface ViewerReviewProps {
   /** The file shown. */
@@ -29,6 +31,10 @@ export function ViewerReview({ id }: ViewerReviewProps): JSX.Element | null {
           <Chip variant="suggested" confidence={entryScore(entry)}>
             {entryName(entry)}
           </Chip>
+          <SourceChips
+            items={evidenceSources(entry.candidates[0]?.evidence ?? [])}
+            aria-label={t("source.of", { name: entryName(entry) })}
+          />
         </div>
       ) : null}
       {ticks ? (

@@ -142,6 +142,27 @@ describe("reading again on events", () => {
     );
   });
 
+  it("reads the models Found from names when the tab opens, and reads the groups by a tagger or a rule (board 60)", async () => {
+    const { review, fake, api } = await started();
+    fake.review.sources = { taggers: ["pixai-v0.9"], embedder: "siglip2-v1" };
+    await review.open();
+    expect(review.sources.value).toEqual({ taggers: ["pixai-v0.9"], embedder: "siglip2-v1" });
+    await review.setFilter("from", "tagger:pixai-v0.9");
+    expect(api.reviewGroups).toHaveBeenLastCalledWith(
+      "suggested",
+      0,
+      100,
+      expect.objectContaining({ from: "tagger:pixai-v0.9" }),
+    );
+    await review.setFilter("from", "description");
+    expect(api.reviewGroups).toHaveBeenLastCalledWith(
+      "suggested",
+      0,
+      100,
+      expect.objectContaining({ from: "description" }),
+    );
+  });
+
   it("reads the groups with the find, a filter and the sort, and keeps the group shown while it is listed (board 50)", async () => {
     const { review, fake, api } = await started();
     fake.review.groups.set("suggested", [suggested(10, "miku", 5), suggested(11, "rin", 3)]);

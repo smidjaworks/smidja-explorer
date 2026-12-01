@@ -1,0 +1,124 @@
+// Where a suggestion came from, in the words of its SourceChip (board 60):
+// the source, the model or the format, its own score and its Why line as
+// the tooltip; and the lines of review's "Found from" filter, a tagger and
+// the image model's two rules each on its own line.
+
+import type { Evidence, ReviewFile, ReviewSources } from "../api";
+import { FOUND_FROM, type FoundFrom } from "../api";
+import { fromTagger, taggerOf } from "../foundfrom";
+import { formatPercent, t, textFor } from "../i18n";
+import { nameOf } from "../modelnames";
+import type { Source } from "../ui";
+import type { FilterOption } from "./ListFind";
+import { evidenceLabel, evidenceValue, fromModel } from "./reviewText";
+
+/** What one SourceChip shows. */
+export interface SourceItem {
+  source: Source;
+  label: string;
+  detail: string;
+  score: string;
+  title: string;
+}
+
+/** The image model by its embedding model's name: "Image model (SigLIP 2)". */
+export const imageModel = (model: string): string =>
+  model ? t("source.imageModel", { model: nameOf(model) }) : t("source.imageModel.plain");
+
+/** A source without a model by its producer's code: the icon, the words and what more. */
+function plainSource(producer: string, from: string): Pick<SourceItem, "source" | "label" | "detail"> {
+  const detail = textFor(`source.detail.${from}`) ?? "";
+  switch (producer) {
+    case "sidecar":
+      return { source: "sidecar", label: t("source.sidecar"), detail: "" };
+    case "embedded_metadata":
+      return { source: "metadata", label: t("source.metadata"), detail };
+    case "filename":
+      return { source: "filename", label: t("source.filename"), detail };
+    case "origin":
+      return { source: "origin", label: t("source.origin"), detail: "" };
+    case "source_post":
+      return { source: "origin", label: t("source.origin"), detail: t("source.detail.post") };
+    case "tagger":
+      return { source: "tagger", label: t("source.tagger"), detail: "" };
+    case "classifier":
+      return { source: "examples", label: imageModel(""), detail: "" };
+    default:
+      return { source: "other", label: t("source.other"), detail: "" };
+  }
+}
+
+/** A model's source: the tagger with its model, or the image model with description or your examples. */
+function modelSource(e: Evidence): Pick<SourceItem, "source" | "label" | "detail"> {
+  const model = e.model ?? "";
+  if (e.producer === "tagger") return { source: "tagger", label: t("source.tagger"), detail: nameOf(model) };
+  const described = e.rule === "phrase";
+  return {
+    source: described ? "description" : "examples",
+    label: imageModel(model),
+    detail: t(described ? "source.description" : "source.examples"),
+  };
+}
+
+/** A piece of evidence as a chip: its source, its own score, its Why line as the tooltip. */
+export function evidenceSource(e: Evidence): SourceItem {
+  const model = fromModel(e);
+  const parts = model ? modelSource(e) : plainSource(e.producer, e.from);
+  if (!model && e.producer === "sidecar" && e.format) parts.label = t("review.from.sidecar", { format: e.format });
+  const score = formatPercent(model ? (e.raw ?? e.score) : e.score);
+  const title = model ? evidenceLabel(e) : t("source.title", { label: evidenceLabel(e), value: evidenceValue(e) });
+  return { ...parts, score, title };
+}
+
+/** The chips of a candidate's evidence, one source once, the surest first. */
+export function evidenceSources(evidence: readonly Evidence[]): SourceItem[] {
+  const out = new Map<string, { item: SourceItem; score: number }>();
+  for (const e of evidence) {
+    const item = evidenceSource(e);
+    const key = `${item.source}\u0000${item.label}\u0000${item.detail}`;
+    const score = e.raw ?? e.score;
+    const had = out.get(key);
+    if (!had || had.score < score) out.set(key, { item, score });
+  }
+  return [...out.values()].sort((a, b) => b.score - a.score).map((x) => x.item);
+}
+
+/** The sources behind a group's files, by producer, the most files first, each with on how many as its tooltip. */
+export function producerSources(files: readonly ReviewFile[]): SourceItem[] {
+  const counts = new Map<string, number>();
+  for (const f of files) for (const p of f.producers) counts.set(p, (counts.get(p) ?? 0) + 1);
+  const sorted = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return sorted.map(([p, count]) => ({ ...plainSource(p, ""), score: "", title: t("source.onFiles", { count }) }));
+}
+
+/** A source without a model as Found from names it. */
+function plainLine(from: FoundFrom): string {
+  if (from === "filename") return t("source.filename");
+  if (from === "keyword") return t("source.metadata");
+  if (from === "sidecar") return t("source.sidecar");
+  return t("source.origin");
+}
+
+/** The lines of Found from (board 60): any source; the sources without a model; a line per tagger; the image model's description and your examples. A tagger chosen that is no longer counted keeps its line. */
+export function foundFromOptions(sources: ReviewSources, chosen: string): FilterOption[] {
+  const taggers = [...sources.taggers];
+  const asked = taggerOf(chosen);
+  if (asked !== "" && !taggers.includes(asked)) taggers.push(asked);
+  const out: FilterOption[] = [
+    { value: "", label: t("review.filter.anyFrom") },
+    ...FOUND_FROM.map((x, i) => ({ value: x, label: plainLine(x), divided: i === 0 })),
+    ...taggers.map((m, i) => ({
+      value: fromTagger(m),
+      label: t("source.line.tagger", { model: nameOf(m) }),
+      divided: i === 0,
+    })),
+  ];
+  if (sources.embedder !== "" || chosen === "description" || chosen === "examples") {
+    const model = imageModel(sources.embedder);
+    out.push(
+      { value: "description", label: t("source.line.rule", { model, rule: t("source.description") }), divided: true },
+      { value: "examples", label: t("source.line.rule", { model, rule: t("source.examples") }) },
+    );
+  }
+  return out;
+}

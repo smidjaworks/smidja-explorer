@@ -20,6 +20,7 @@ import type {
   ReviewEntry,
   ReviewKind,
   ReviewQuery,
+  ReviewSources,
   Tag,
   TagKind,
 } from "../api";
@@ -38,6 +39,8 @@ export interface ReviewData {
   ignored: IgnoredName[];
   /** The general names that wait for 20 files (phase 4). */
   waiting: number;
+  /** The models Found from names (board 60). */
+  sources: ReviewSources;
 }
 
 /** A group as Go sends it, with what a test does not give. */
@@ -65,7 +68,14 @@ export const reviewFiles = (
   producers: readonly string[] = ["sidecar"],
 ): ReviewFile[] => ids.map((file) => ({ file, item: 0, score, producers }));
 
-const empty = (): ReviewData => ({ groups: new Map(), files: new Map(), onFile: new Map(), ignored: [], waiting: 0 });
+const empty = (): ReviewData => ({
+  groups: new Map(),
+  files: new Map(),
+  onFile: new Map(),
+  ignored: [],
+  waiting: 0,
+  sources: { taggers: [], embedder: "" },
+});
 
 export function fakeReview(act: () => Promise<void>) {
   const data = empty();
@@ -117,6 +127,7 @@ export function fakeReview(act: () => Promise<void>) {
   const spies = {
     reviewCounts: vi.fn(async (): Promise<HeldReviewCounts> => ({ counts: tally(), asOf: seq })),
     reviewSeq: vi.fn(async (): Promise<number> => seq),
+    reviewSources: vi.fn(async (): Promise<ReviewSources> => ({ ...data.sources })),
     reviewGroups: vi.fn(
       async (
         kind: ReviewKind,

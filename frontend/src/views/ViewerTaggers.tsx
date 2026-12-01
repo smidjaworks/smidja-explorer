@@ -17,6 +17,8 @@ import { openModels } from "../tabs";
 import { Banner, Disclosure, PropertyList } from "../ui";
 import { evidenceLabel, fromModel } from "./reviewText";
 import { heldText, roleWork } from "./workText";
+import { SourceChips } from "./SourceChips";
+import { evidenceSources } from "./sourceText";
 
 export interface ViewerTaggersProps {
   /** The file shown. */
@@ -143,6 +145,10 @@ export function TaggerName({ entry }: TaggerNameProps): JSX.Element | null {
       onAction={() => void sugg.createTag(entry)}
     >
       {t("viewer.taggers.name.body", { from: evidenceLabel(piece), what })}
+      <SourceChips
+        items={evidenceSources(entry.candidates[0]?.evidence ?? [])}
+        aria-label={t("source.of", { name: entry.name })}
+      />
     </Banner>
   );
 }

@@ -6,7 +6,7 @@
 
 import type { JSX } from "preact";
 import { useRef } from "preact/hooks";
-import { FOUND_FROM, type FoundFrom, type ReviewGroup } from "../api";
+import type { ReviewGroup } from "../api";
 import { KINDS } from "../kinds";
 import { focusChosen, headCells, onListKey, type Heading as Column } from "../listview";
 import { formatNumber, formatPercent, t } from "../i18n";
@@ -14,6 +14,7 @@ import * as review from "../review";
 import { Banner, Heading, ListRow, Button, type ListCell } from "../ui";
 import { kindName } from "./kindText";
 import { ListFind, NoMatch, type FindFilter } from "./ListFind";
+import { foundFromOptions } from "./sourceText";
 
 /** The name, how sure, how many files. */
 const COLUMNS = "minmax(0, 1fr) 44px 44px";
@@ -81,10 +82,7 @@ function ReviewFind(): JSX.Element {
   filters.push({
     label: t("review.filter.from"),
     value: f.from,
-    options: [
-      { value: "", label: t("review.filter.anyFrom") },
-      ...FOUND_FROM.map((x) => ({ value: x, label: foundFromName(x) })),
-    ],
+    options: foundFromOptions(review.sources.value, f.from),
     onChange: (v) => void review.setFilter("from", v),
   });
   return (
@@ -109,16 +107,6 @@ function siteFilter(value: string): FindFilter {
     ],
     onChange: (v) => void review.setFilter("site", v),
   };
-}
-
-/** Where a group was found from, as the Found from filter names it. */
-function foundFromName(from: FoundFrom): string {
-  if (from === "sidecar") return t("review.from.sidecar.plain");
-  if (from === "keyword") return t("review.from.keyword");
-  if (from === "filename") return t("review.from.filename");
-  if (from === "download") return t("review.from.download");
-  if (from === "tagger") return t("review.from.tagger.any");
-  return t("review.from.examples.any");
 }
 
 /** Nothing the find and the filters keep: what was looked for, and "Clear the find". */

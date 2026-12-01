@@ -154,11 +154,17 @@ type ReviewCounts struct {
 // ReviewGroup.Site says: the tag manager's "Names from sites" (ADR 0045 §4).
 // Site keeps the groups of review items with a file from that site (a
 // site's ID); From the groups with a file whose evidence has one of those
-// producers (board 50, "Found from"). Each keeps whole groups.
+// producers (board 50, "Found from"). Models and Rules narrow From to
+// some models' evidence (board 60): Models keeps the files with evidence
+// of one of From's producers whose Model is one of them (a tagger's ID);
+// Rules keeps the files whose classifier evidence by one of these rule
+// kinds scores the group's tag. Each keeps whole groups.
 type ReviewFilter struct {
 	FromSites bool
 	Site      string
 	From      []string
+	Models    []string
+	Rules     []RuleKind
 }
 
 // Total is everything that waits.

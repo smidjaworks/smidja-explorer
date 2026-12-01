@@ -86,8 +86,33 @@ func (l *Library) itemKeys(kind c.ReviewKind, f c.ReviewFilter) *bun.SelectQuery
 		q = q.Where("r.key IN (?)", l.sitedKeys(kind).Where("sr.site = ?", f.Site))
 	}
 	if len(f.From) > 0 {
-		q = q.Where("r.key IN (?)", l.db.NewSelect().TableExpr("review_items AS p").ColumnExpr("p.key").Where("p.kind = ?", kind).
-			Where("EXISTS (SELECT 1 FROM json_each(p.candidates) AS cd, json_each(cd.value, '$.Producers') AS pr WHERE pr.value IN (?))", bun.List(f.From)))
+		from := l.db.NewSelect().TableExpr("review_items AS p").ColumnExpr("p.key").Where("p.kind = ?", kind).
+			Where("EXISTS (SELECT 1 FROM json_each(p.candidates) AS cd, json_each(cd.value, '$.Producers') AS pr WHERE pr.value IN (?))", bun.List(f.From))
+		q = q.Where("r.key IN (?)", byModels(from, f, itemTags))
+	}
+	return q
+}
+
+// The tags of a review row p, as the classifier's evidence names them: a
+// suggestion's tag, or the candidates of a review item.
+const (
+	suggestionTag = "jt.value = p.tag_id"
+	itemTags      = "jt.value IN (SELECT json_extract(ct.value, '$.Tag') FROM json_each(p.candidates) AS ct)"
+)
+
+// byModels narrows a query over the review rows p to the filter's Models
+// and Rules (board 60): a file with evidence of one of its producers by
+// one of the models, and a file whose classifier evidence by one of the
+// rules scores a tag of the row, which tags says (a constant above).
+func byModels(q *bun.SelectQuery, f c.ReviewFilter, tags string) *bun.SelectQuery {
+	if len(f.Models) > 0 {
+		q = q.Where("EXISTS (SELECT 1 FROM evidence AS ev WHERE ev.file_id = p.file_id AND ev.producer IN (?) AND ev.model IN (?))",
+			bun.List(f.From), bun.List(f.Models))
+	}
+	if len(f.Rules) > 0 {
+		q = q.Where("EXISTS (SELECT 1 FROM evidence AS ev, json_each(ev.payload, '$.t') AS jt WHERE ev.file_id = p.file_id"+
+			" AND ev.producer = ? AND ev.kind = ? AND substr(ev.model, 1, instr(ev.model, ':') - 1) IN (?) AND "+tags+")",
+			c.ProducerClassifier, c.EvidenceTagScores, bun.List(f.Rules))
 	}
 	return q
 }
@@ -197,16 +222,21 @@ func (l *Library) groupSites(ctx context.Context, kind c.ReviewKind, groups []c.
 	return err
 }
 
+// suggestions selects the suggestions on the library's files on disk, as
+// a, of the tags the filter keeps.
+func (l *Library) suggestions(f c.ReviewFilter) *bun.SelectQuery {
+	q := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)), "a.file_id").Where("a.state = ?", c.TagSuggested)
+	if len(f.From) > 0 {
+		from := l.db.NewSelect().TableExpr("file_tags AS p").ColumnExpr("p.tag_id").Where("p.state = ?", c.TagSuggested).
+			Where("EXISTS (SELECT 1 FROM json_each(p.producers) AS pr WHERE pr.value IN (?))", bun.List(f.From))
+		q = q.Where("a.tag_id IN (?)", byModels(from, f, suggestionTag))
+	}
+	return q
+}
+
 // suggestedGroups counts the suggestions by tag.
 func (l *Library) suggestedGroups(ctx context.Context, f c.ReviewFilter, offset, limit int) ([]groupRow, int, error) {
-	base := func() *bun.SelectQuery {
-		q := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)), "a.file_id").Where("a.state = ?", c.TagSuggested)
-		if len(f.From) > 0 {
-			q = q.Where("a.tag_id IN (?)", l.db.NewSelect().TableExpr("file_tags AS p").ColumnExpr("p.tag_id").Where("p.state = ?", c.TagSuggested).
-				Where("EXISTS (SELECT 1 FROM json_each(p.producers) AS pr WHERE pr.value IN (?))", bun.List(f.From)))
-		}
-		return q
-	}
+	base := func() *bun.SelectQuery { return l.suggestions(f) }
 	var total int
 	if err := base().ColumnExpr("COUNT(DISTINCT a.tag_id)").Scan(ctx, &total); err != nil {
 		return nil, 0, err
