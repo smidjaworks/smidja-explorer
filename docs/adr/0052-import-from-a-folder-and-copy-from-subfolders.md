@@ -35,7 +35,7 @@ ADR 0050 §9 names two features that copy many of the owner's files at once: **i
 
 ### 4. Limits
 
-- Redo of an import copies again, without the tags: the tags rode on no step of their own. Tagging the copies again is the owner's.
+- Redo of an import copies again, and each copy takes back its row at its path, with its tags, as a file put back from the recycle bin does: the undo keeps the rows, hidden, for as long as the step is kept ([0024](0024-deleted-and-missing-files.md), 30 days). So the tags come back with the one step, though they rode on no step of their own. A copy whose name was taken meanwhile is left, with its tags on the hidden row.
 - The import's result reopens only from its toast's moment: once its dialog and toast are gone, the batches labelled "Imported from …" and the history find it.
 
 ## Alternatives considered
