@@ -10,6 +10,21 @@ Each item below says what exists today, found in the code, and what is to be bui
 - fmt, lint, build and test before the merge
 - a look at `bin/reflib.exe` for every UI change
 
+## Consistency in every part
+
+The owner's rule: every UI element and page is consistent with the rest of the app, and the design system is always up to date. So consistency is part of every step, not only of part 7.
+
+- **Before a board:** draw it only from design-system components. A new pattern, for example the source chip, the medium badge or a queue card, goes into "Atelier Paper" first, with its tokens and its states, before the board uses it.
+- **One pattern, one component.** The same thing looks and behaves the same everywhere:
+  - opening a picture: a double-click opens the viewer
+  - state: one status style
+  - headings: one heading component
+  - menus: one menu button
+  - toasts: one toast host
+- **When a change is done:** the design system artifact, the canvas board and their sources in `design/` match the built UI. This is checked before the merge, next to fmt, lint, build and test.
+- **Drift a change touches is fixed in that change.** For example, a raw `section-label` span in a view being edited is replaced by the component. Part 7 then only sweeps up what no earlier part touched.
+- **Part 7 comes first in the design system.** Its decisions about headings, folding, state and popovers are made in the design system before round A's boards. That way the new boards already use the kept components, and the sweep of the code stays last.
+
 ## Overview
 
 | Part | What | Items | Design needed | Can start |
@@ -226,7 +241,7 @@ These items do not depend on each other and can run in parallel.
 
 ## Part 7: review of the UI components (item 15)
 
-The design system changes first, then the code. Then bring the canvas sources in `design/` into step. Found today:
+The choices below are made in the design system early, before design round A, as the section "Consistency in every part" says. The sweep of the code comes last. Then bring the canvas sources in `design/` into step. Found today:
 
 - **Four kinds of heading:**
   - `Heading` and `SectionLabel`, both an `h2`
