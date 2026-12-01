@@ -603,7 +603,7 @@ Settled in [ADR 0050](adr/0050-one-gateway-for-file-operations.md), from the own
 - [x] 3. The changes that went around: new folders in the transfer, New folder and undo through `MakeDir` (undo's chain of missing folders one at a time); the export and "Save the list" through `CreateNew`, so a file there is never emptied or replaced and a failure leaves nothing (the export's file lines are gathered in a scratch in the data folder); the part file moved to `internal/models`, the models' own; the linter's rules for changes (`forbidigo` with `analyze-types`) and `depguard` for `x/sys/windows` and `go-ole`, with the exclusions of ADR 0050 §7.
 - [ ] 4. Actors on every UI service and job; undo's `step` line; the fake refuses a call without one.
 - [ ] 5. Reads through `Files`, the settings' row (drawn first), the linter's rules for reads and `exec`.
-- [ ] 6. Import from a folder and explode, on their own boards and ADR.
+- [ ] 6. Import from a folder and explode, on their own boards and ADR: boards 54 and 55 drawn, with board 56 for the settings row of step 5, awaiting the owner.
 
 ### Across phases: sorting and finding in lists, duplicates one copy at a time
 
