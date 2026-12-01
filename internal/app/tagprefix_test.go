@@ -69,15 +69,16 @@ func TestAddNewTakesAnUnknownPrefixAndAColonAsText(t *testing.T) {
 	tags := NewTagService(core)
 	noSeededTags(t, tags)
 	a := []int64{o.rows[0].ID}
-	for text, want := range map[string]api.TagDTO{
-		"wip:coat":       {Name: "wip:coat", Type: "general"},
-		"a:alpha":        {Name: "a:alpha", Type: "general"},
-		"Re:Zero":        {Name: "Re:Zero", Type: "general"},
-		"series:Re:Zero": {Name: "Re:Zero", Type: "series"},
+	// In this order: once the series exists, a bare "Re:Zero" is that tag.
+	for _, c := range []struct{ text, name, kind string }{
+		{"wip:coat", "wip:coat", "general"},
+		{"a:alpha", "a:alpha", "general"},
+		{"Re:Zero", "Re:Zero", "general"},
+		{"series:Re:Zero", "Re:Zero", "series"},
 	} {
-		tag, err := tags.AddNew(a, text)
-		if err != nil || tag.Name != want.Name || tag.Type != want.Type {
-			t.Errorf("AddNew(%q) = %+v, %v; want %s %q", text, tag, err, want.Type, want.Name)
+		tag, err := tags.AddNew(a, c.text)
+		if err != nil || tag.Name != c.name || tag.Type != c.kind {
+			t.Errorf("AddNew(%q) = %+v, %v; want %s %q", c.text, tag, err, c.kind, c.name)
 		}
 	}
 	if _, err := tags.AddNew(a, "artist:  "); refusal(err) != api.ReasonTagNameEmpty {
