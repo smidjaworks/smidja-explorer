@@ -159,6 +159,7 @@ describe("import from a folder", () => {
       reason: "",
       createdMs: 0,
       undoneMs: 0,
+      hasResult: false,
     };
     undo.history.value = { rev: 1, steps: [step], undo: step, redo: { ...step, id: 0 } };
     await undo.undo();

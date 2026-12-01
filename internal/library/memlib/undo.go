@@ -31,6 +31,10 @@ type memStep struct {
 	open  bool
 	rows  []memRow
 	paths []c.PathChange
+	// result is what an import from a folder did, as JSON; it goes with
+	// the step (ADR 0052).
+	result    string
+	hasResult bool
 }
 
 func (l *Library) NewStep(_ context.Context, info c.StepInfo) (c.StepID, error) {
@@ -173,7 +177,7 @@ func (l *Library) Steps(_ context.Context, limit int) ([]c.Step, error) {
 		}
 		if !s.open {
 			st := s.Step
-			st.Paths = len(s.paths) > 0
+			st.Paths, st.HasResult = len(s.paths) > 0, s.hasResult
 			out = append(out, st)
 		}
 	}
@@ -330,4 +334,24 @@ func (l *Library) anyGone(files []c.FileID, gone map[c.FileID]bool) bool {
 // tableNamed is the tracked table of the name; every row a step holds is of one.
 func tableNamed(name string) undoTable {
 	return undoTables[slices.IndexFunc(undoTables, func(t undoTable) bool { return t.name() == name })]
+}
+
+func (l *Library) PutImportResult(_ context.Context, step c.StepID, result string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	s := l.step(step)
+	if s == nil {
+		return ErrNotFound
+	}
+	s.result, s.hasResult = result, true
+	return nil
+}
+
+func (l *Library) ImportResult(_ context.Context, step c.StepID) (string, bool, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if s := l.step(step); s != nil && s.hasResult {
+		return s.result, true, nil
+	}
+	return "", false, nil
 }

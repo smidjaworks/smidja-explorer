@@ -33,6 +33,7 @@ const nothing: Step = {
   reason: "",
   createdMs: 0,
   undoneMs: 0,
+  hasResult: false,
 };
 
 export function fakeUndo() {

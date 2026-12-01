@@ -139,6 +139,7 @@ func (s *FolderImportService) TagSkipped() error {
 				f.Result.TaggedSkipped = true
 			}
 		})
+		k.folderImport.keepAgain(ctx, k)
 	}
 	return err
 }

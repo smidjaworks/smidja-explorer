@@ -2021,6 +2021,9 @@ export const tagSkipped = (): Promise<void> => FolderImportService.TagSkipped();
 /** Writes the list of the skipped files where the owner picks; the path, empty when cancelled. */
 export const saveSkipped = (title: string, name: string): Promise<string> =>
   FolderImportService.SaveSkipped(title, name);
+/** What an import did, kept with its step of undo while the step is in the history (Step.hasResult). */
+export const folderImportResult = (step: number): Promise<FolderImportResult> =>
+  FolderImportService.Result(step).then((r) => ({ ...r, newTags: r.newTags ?? [] }));
 /** Calls back on every folderimport.progress. */
 export const onFolderImport = (fn: (now: FolderImport) => void): (() => void) =>
   on(FolderImportEvent, (f) => fn(folderImportOf(f)));

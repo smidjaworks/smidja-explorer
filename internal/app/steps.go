@@ -84,9 +84,9 @@ func (k *Core) inStep(ctx context.Context, info c.StepInfo, do func(step c.StepI
 // fileStep records a file operation the app made on disk as one step: the
 // paths it changed. The operation is done, so a failure here only loses the
 // step, and is logged.
-func (k *Core) fileStep(ctx context.Context, info c.StepInfo, changes []c.PathChange) {
+func (k *Core) fileStep(ctx context.Context, info c.StepInfo, changes []c.PathChange) c.StepID {
 	if len(changes) == 0 {
-		return
+		return 0
 	}
 	ctx = context.WithoutCancel(ctx)
 	step, err := k.Lib.NewStep(ctx, info)
@@ -95,10 +95,12 @@ func (k *Core) fileStep(ctx context.Context, info c.StepInfo, changes []c.PathCh
 	}
 	if err != nil {
 		log.Printf("undo: the step of %s was not kept: %v", info.Action, err)
+		step = 0
 	} else {
 		k.markStep(ctx, step)
 	}
 	k.undo.send()
+	return step
 }
 
 // notUndoable lists an action of the owner's that cannot be undone, with

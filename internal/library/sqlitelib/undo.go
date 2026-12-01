@@ -39,12 +39,13 @@ type undoStepRow struct {
 	CreatedAt int64  `bun:"created_at"`
 	UndoneAt  int64  `bun:"undone_at"`
 	Paths     bool   `bun:"paths,scanonly"`
+	HasResult bool   `bun:"has_result,scanonly"`
 }
 
 func (r undoStepRow) step() c.Step {
 	s := c.Step{
 		ID: c.StepID(r.ID), State: c.StepState(r.State), Reason: r.Reason,
-		Created: fromNanos(r.CreatedAt), Undone: fromNanos(r.UndoneAt), Paths: r.Paths,
+		Created: fromNanos(r.CreatedAt), Undone: fromNanos(r.UndoneAt), Paths: r.Paths, HasResult: r.HasResult,
 		StepInfo: c.StepInfo{Action: r.Action, Args: fromJSON[map[string]string](r.Args), Files: r.Files},
 	}
 	if s.Args == nil {
@@ -213,6 +214,7 @@ func (l *Library) Steps(ctx context.Context, limit int) ([]c.Step, error) {
 	err := l.db.NewSelect().Model(&rows).
 		ColumnExpr("undo_step_row.*").
 		ColumnExpr("EXISTS (SELECT 1 FROM undo_rows AS p WHERE p.step_id = undo_step_row.id AND p.tbl = ?) AS paths", pathTable).
+		ColumnExpr("EXISTS (SELECT 1 FROM import_results AS r WHERE r.step_id = undo_step_row.id) AS has_result").
 		Where("state <> 'open'").Order("id DESC").Limit(int64(max(limit, 1))).Scan(ctx)
 	return mapSlice(rows, undoStepRow.step), err
 }

@@ -117,6 +117,32 @@ func TestImportFromAFolderCopiesTagsAndSkips(t *testing.T) {
 	if tags, _ := r.core.Lib.TagsOf(tctx, []c.FileID{c.FileID(a.ID)}); len(tags[c.FileID(a.ID)]) != 3 {
 		t.Errorf("the skipped file's tags: %v", tags)
 	}
+	keptWithItsStep(t, r, steps[0].ID)
+}
+
+// keptWithItsStep checks the import's result is kept with its step, with
+// "Add the tags to these too" in it, and that a step of no import has none.
+func keptWithItsStep(t *testing.T, r *importRig, step c.StepID) {
+	t.Helper()
+	hist, err := NewUndoService(r.core).History(10)
+	must(t, err)
+	var withResult []int64
+	for _, st := range hist.Steps {
+		if st.HasResult {
+			withResult = append(withResult, st.ID)
+		}
+	}
+	if len(withResult) != 1 || withResult[0] != int64(step) {
+		t.Errorf("the steps with a result: %v, want %d", withResult, step)
+	}
+	kept, err := r.svc.Result(int64(step))
+	must(t, err)
+	if kept.Copied != 3 || kept.Skipped != 2 || len(kept.NewTags) != 3 || !kept.TaggedSkipped || kept.DestPath == "" {
+		t.Errorf("the result kept: %+v", kept)
+	}
+	if _, err := r.svc.Result(int64(step) + 100); reason(err) != api.ReasonStepUnknown {
+		t.Errorf("a step with no result: %v", err)
+	}
 }
 
 func TestImportPlacesAreChecked(t *testing.T) {
