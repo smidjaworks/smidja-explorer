@@ -22,7 +22,8 @@ import (
 // file identity and the exact duplicates cover every kind of file. It
 // hashes the library folders' files once each, smallest first, and before
 // them any new file, wherever it is, whose size a missing file has: the
-// one a move outside the app left behind. It only reads the files, in the
+// one a move outside the app left behind. It keeps its place in the
+// library's files between passes, so a kick goes on from there. It only reads the files, in the
 // background, and waits while the background work is held.
 
 // hashChunk is how much of a file is read between two looks at the pause
@@ -57,6 +58,9 @@ type Hasher struct {
 	// Line is the hashing's line of the Queue. nil reports to no one.
 	Line *JobLine
 
+	// at is where the sweep of the library's files is: past the last one
+	// a pass hashed or could not read. Only the loop reads and sets it.
+	at   c.HashCursor
 	wake chan struct{}
 	life group
 }
@@ -134,38 +138,91 @@ func (h *Hasher) loop(ctx context.Context) {
 	}
 }
 
-// pass hashes the files that lack an MD5. A kick while it runs ends it
-// after the file under way, and the next pass lists the files again, so a
-// new file found meanwhile does not wait behind the library's backlog.
+// hashPage is how many of the library's files a pass lists at a time.
+const hashPage = 1000
+
+// pass hashes the files that lack an MD5: first the new ones with a
+// missing file's size, then the library's, a page at a time from where
+// the last pass stopped. A kick while it runs ends it after the file
+// under way; the next pass lists the new ones again and goes on from the
+// cursor, so a new file found meanwhile does not wait behind the
+// library's backlog, and the library's are not listed again from the
+// first. Once the sweep reaches the end it starts again from the first,
+// once in a pass, for the files found behind the cursor and those that
+// could not be read.
 func (h *Hasher) pass(ctx context.Context) error {
 	ctx = c.Acting(ctx, c.ByHash, api.JobHash)
-	files, err := h.lib.Unhashed(ctx, h.skip, h.limit)
+	run := &hashRun{}
+	defer run.report()
+	twins, err := h.lib.UnhashedTwins(ctx, h.skip)
 	if err != nil {
 		return err
 	}
-	unread := 0
-	h.Line.Begin(len(files))
+	if done, err := h.hashAll(ctx, run, twins, false); !done || err != nil {
+		return err
+	}
+	wrapped := h.at == c.HashCursor{}
+	for {
+		page, err := h.lib.Unhashed(ctx, h.skip, h.limit, h.at, hashPage)
+		if err != nil {
+			return err
+		}
+		if done, err := h.hashAll(ctx, run, page, true); !done || err != nil {
+			return err
+		}
+		if len(page) == hashPage {
+			continue
+		}
+		h.at = c.HashCursor{}
+		if wrapped {
+			return nil
+		}
+		wrapped = true
+	}
+}
+
+// hashRun is what a pass counts: the files done and those not read now.
+type hashRun struct {
+	done, unread int
+}
+
+// report logs the files that could not be read.
+func (r *hashRun) report() {
+	if r.unread > 0 {
+		log.Printf("hashing: %d files could not be read now; they are read again later", r.unread)
+	}
+}
+
+// hashAll hashes the files in their order, moving the cursor past each of
+// the library's when sweep says they are. It says false when the pass is
+// to end: stopped, kicked, or failed.
+func (h *Hasher) hashAll(ctx context.Context, run *hashRun, files []c.File, sweep bool) (bool, error) {
+	if len(files) > 0 {
+		h.Line.Start(0)
+		h.Line.Progress(run.done, run.done+len(files))
+	}
 	for _, f := range files {
 		if !h.turn(ctx) {
-			return ctx.Err()
+			return false, ctx.Err()
 		}
 		if h.kicked() {
-			break
+			return false, nil
 		}
 		err := h.one(ctx, f)
+		run.done++
 		h.Line.Add(1)
 		switch {
 		case errors.Is(err, errUnread):
-			unread++
-			h.Line.Later(unread)
+			run.unread++
+			h.Line.Later(run.unread)
 		case err != nil:
-			return err
+			return false, err
+		}
+		if sweep {
+			h.at = f.HashAfter()
 		}
 	}
-	if unread > 0 {
-		log.Printf("hashing: %d files could not be read now; they are read again later", unread)
-	}
-	return nil
+	return true, nil
 }
 
 // kicked says whether a kick came, and keeps it for the loop.

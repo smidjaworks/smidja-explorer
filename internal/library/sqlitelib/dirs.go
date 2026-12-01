@@ -280,6 +280,28 @@ func (l *Library) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, error
 	return mapSlice(rows, func(r dirRow) c.Dir { return r.dir(inherited) }), nil
 }
 
+func (l *Library) FileNames(ctx context.Context, dir c.DirID) ([]c.FileName, error) {
+	var rows []fileNameRow
+	if err := fileNamesQuery(l.db.NewSelect().Model(&rows), dir).Scan(ctx); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, func(r fileNameRow) c.FileName { return c.FileName{ID: c.FileID(r.ID), Name: r.Name} }), nil
+}
+
+// fileNameRow is the two columns FileNames reads of a file.
+type fileNameRow struct {
+	bun.BaseModel `bun:"table:files,alias:f"`
+	ID            int64  `bun:"id"`
+	Name          string `bun:"name"`
+}
+
+// fileNamesQuery reads the ID and name of the files of one folder on
+// disk, by the index that begins with dir_id.
+func fileNamesQuery(sel *bun.SelectQuery, dir c.DirID) *bun.SelectQuery {
+	return sel.Column("f.id", "f.name").Where("f.dir_id = ?", int64(dir)).
+		Where("NOT f.missing").Where("f.deleted_at = 0").Order("f.id")
+}
+
 func (l *Library) SetLibrary(ctx context.Context, id c.DirID, on bool) (err error) {
 	defer l.changes.Told(c.AreaFiles, &err)
 	return l.setLibraryColumn(ctx, "own_library", on, id)

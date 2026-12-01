@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/uptrace/bun"
+
+	c "reflib/internal/contracts"
 )
 
 // planOf is SQLite's plan for the query, one step a line.
@@ -32,17 +34,38 @@ func planOf(t *testing.T, lib *Library, q *bun.SelectQuery) string {
 	return strings.Join(plan, "\n")
 }
 
-// Unhashed reads the sizes of the missing files once, not once for each
-// file it looks at: no subquery of its plan depends on the row.
-func TestUnhashedPlanHasNoCorrelatedSubquery(t *testing.T) {
+// The twins read the sizes of the missing files once, not once for each
+// file looked at: no subquery of the plan depends on the row. The files
+// of those sizes are found through files_unhashed.
+func TestUnhashedTwinsPlanHasNoCorrelatedSubquery(t *testing.T) {
 	lib := open(t)
-	plan := planOf(t, lib, unhashedQuery(lib.db.NewSelect().Model((*fileRow)(nil)), []string{".png"}, 1<<30))
+	plan := planOf(t, lib, twinsQuery(lib.db.NewSelect().Model((*fileRow)(nil)), []string{"png"}))
 	if strings.Contains(plan, "CORRELATED") {
 		t.Errorf("the plan has a correlated subquery:\n%s", plan)
 	}
-	if !strings.Contains(plan, "files_missing") {
-		t.Errorf("the missing files' sizes are not read through files_missing:\n%s", plan)
+	wantPlan(t, plan, "files_missing", "files_unhashed")
+}
+
+// A page of the sweep reads files_unhashed from the cursor in its order:
+// no sort, no scan of every file.
+func TestUnhashedPagePlanReadsFromTheCursor(t *testing.T) {
+	lib := open(t)
+	q := unhashedQuery(lib.db.NewSelect().Model((*fileRow)(nil)), []string{"png"}, 1<<30, c.HashCursor{Size: 10, ID: 5}, 500)
+	plan := planOf(t, lib, q)
+	wantPlan(t, plan, "SEARCH f USING INDEX files_unhashed")
+	if strings.Contains(plan, "TEMP B-TREE") {
+		t.Errorf("the page is sorted, not read in the index's order:\n%s", plan)
 	}
+}
+
+// The scanner reads a folder's names by the folder, not every file.
+func TestFileNamesPlanReadsOneFolder(t *testing.T) {
+	lib := open(t)
+	plan := planOf(t, lib, fileNamesQuery(lib.db.NewSelect().Model((*fileNameRow)(nil)), 3))
+	if strings.Contains(plan, "SCAN f") {
+		t.Errorf("the names are read by a scan of every file:\n%s", plan)
+	}
+	wantPlan(t, plan, "SEARCH f USING")
 }
 
 // The purge finds the deleted rows through files_deleted, not by a scan

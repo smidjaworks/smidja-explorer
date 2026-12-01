@@ -17,6 +17,7 @@ var duplicateTests = map[string]func(*testing.T, Store){
 	"PurgeDeletedTakesOnlyOldDeletedRows":    testPurgeDeletedTakesOnlyOldDeletedRows,
 	"UnhashedListsWhatGoReads":               testUnhashedListsWhatGoReads,
 	"UnhashedKeepsTheSizeLimit":              testUnhashedKeepsTheSizeLimit,
+	"UnhashedPagesFromTheCursor":             testUnhashedPagesFromTheCursor,
 	"SetMD5StoresUnderTheListing":            testSetMD5StoresUnderTheListing,
 	"DeletedRowsAreNotTaken":                 testDeletedRowsAreNotTaken,
 }

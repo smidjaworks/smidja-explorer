@@ -31,6 +31,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"RescanKeepsProbeUnlessTheFileChanged":         testRescanKeepsProbeUnlessTheFileChanged,
 		"Query":                                        testQuery,
 		"FileCountsAreDirect":                          testFileCountsAreDirect,
+		"FileNamesAreTheFolderOnDisk":                  testFileNamesAreTheFolderOnDisk,
 		"DeletedFilesAreHiddenUntilFoundAgain":         testDeletedFilesAreHiddenUntilFoundAgain,
 		"MissingFilesAreRemovedByHand":                 testMissingFilesAreRemovedByHand,
 		"ExistingFilesAreTheRowsThatAreLeft":           testExistingFilesAreTheRowsThatAreLeft,

@@ -11,34 +11,48 @@ import (
 // Hashing in Go (ADR 0043): the MD5 of the files the worker's probe never
 // reads, for file identity and the exact duplicates.
 
-func (l *Library) Unhashed(ctx context.Context, skip []string, maxSize int64) ([]c.File, error) {
+func (l *Library) UnhashedTwins(_ context.Context, skip []string) ([]c.File, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.File{}
+	for id, f := range l.files {
+		if unhashedOnDisk(f, skip) && l.fresh[id] && l.hasMissingTwin(f) {
+			out = append(out, *f)
+		}
+	}
+	slices.SortFunc(out, compareHashOrder)
+	return out, nil
+}
+
+func (l *Library) Unhashed(ctx context.Context, skip []string, maxSize int64, after c.HashCursor, limit int) ([]c.File, error) {
 	inLib, err := l.libraryFiles(ctx)
 	if err != nil {
 		return nil, err
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	urgent := map[c.FileID]bool{}
 	out := []c.File{}
 	for id, f := range l.files {
-		if f.MD5 != "" || f.Missing || !f.DeletedAt.IsZero() || slices.Contains(skip, c.FileExt(f.Name)) {
-			continue
-		}
-		urgent[id] = l.fresh[id] && l.hasMissingTwin(f)
-		if urgent[id] || (inLib[id] && (maxSize <= 0 || f.Size <= maxSize)) {
+		if unhashedOnDisk(f, skip) && inLib[id] && (maxSize <= 0 || f.Size <= maxSize) && compareHashOrder(*f, c.File{Size: after.Size, ID: after.ID}) > 0 {
 			out = append(out, *f)
 		}
 	}
-	slices.SortFunc(out, func(a, b c.File) int {
-		if urgent[a.ID] != urgent[b.ID] {
-			if urgent[a.ID] {
-				return -1
-			}
-			return 1
-		}
-		return cmp.Or(cmp.Compare(a.Size, b.Size), cmp.Compare(a.ID, b.ID))
-	})
+	slices.SortFunc(out, compareHashOrder)
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
 	return out, nil
+}
+
+// unhashedOnDisk says whether a file has no MD5, is on disk, is not
+// deleted and is not of the extensions skip.
+func unhashedOnDisk(f *c.File, skip []string) bool {
+	return f.MD5 == "" && !f.Missing && f.DeletedAt.IsZero() && !slices.Contains(skip, c.FileExt(f.Name))
+}
+
+// compareHashOrder orders files by size, then by ID.
+func compareHashOrder(a, b c.File) int {
+	return cmp.Or(cmp.Compare(a.Size, b.Size), cmp.Compare(a.ID, b.ID))
 }
 
 // libraryFiles are the files of the library folders, as a recursive query

@@ -20,6 +20,12 @@ const (
 	KindOther    MediaKind = "other"
 )
 
+// FileName is a file's ID and its name in its folder.
+type FileName struct {
+	ID   FileID
+	Name string
+}
+
 // ScanEntry is what a directory listing gives without opening the file. The
 // scanner writes only these columns, so a rescan never wipes probe results.
 type ScanEntry struct {

@@ -8,8 +8,18 @@ import (
 // File identity (ADR 0043): a new file is a missing file that came back
 // when both have the same size and the same MD5. The match runs once the
 // new file's MD5 is known: after the worker's first probe of an image it
-// draws, after Go hashed any other file (Unhashed, SetMD5). A row the owner
+// draws, after Go hashed any other file (UnhashedTwins, Unhashed, SetMD5). A row the owner
 // deleted in the app is never taken: the deletion counts (ADR 0024).
+
+// HashCursor is where a sweep of Unhashed is: the size and the ID of the
+// last file it listed.
+type HashCursor struct {
+	Size int64
+	ID   FileID
+}
+
+// HashAfter is the cursor just past the file.
+func (f File) HashAfter() HashCursor { return HashCursor{Size: f.Size, ID: f.ID} }
 
 // ErrNotMissing says a row is not marked missing, so no file can take it.
 var ErrNotMissing = errors.New("the file is not missing")
@@ -59,16 +69,22 @@ type IdentityStore interface {
 	// keeps a row of its own. ErrNoRow when there is no such choice or
 	// candidate; ErrNotMissing when the candidate came back meanwhile.
 	ResolveIdentityChoice(ctx context.Context, found, chosen FileID) error
-	// Unhashed lists the files with no MD5 that Go reads for one, so that
-	// identity and the exact duplicates cover every kind of file: on disk,
-	// not deleted, with an extension (FileExt) not in skip, the ones the
-	// worker's probe reads; and either in a library folder (as a recursive
-	// Query with InLibrary and ShowHidden) or new with the size of a missing
-	// file, not deleted, that has an MD5. A library file larger than
-	// maxSize is left out unless it is such a new one; maxSize 0 leaves
-	// out none. Those new ones come first, then the rest by size, smallest
-	// first, then by ID.
-	Unhashed(ctx context.Context, skip []string, maxSize int64) ([]File, error)
+	// UnhashedTwins lists the new files with no MD5 that Go reads for one
+	// first, wherever they are and whatever their size: on disk, not
+	// deleted, with an extension (FileExt) not in skip, the ones the
+	// worker's probe reads, and with the size of a missing file, not
+	// deleted, that has an MD5; a move outside the app may have left them.
+	// By size, smallest first, then by ID.
+	UnhashedTwins(ctx context.Context, skip []string) ([]File, error)
+	// Unhashed lists the library's files with no MD5 that Go reads for
+	// one, so that identity and the exact duplicates cover every kind of
+	// file: on disk, not deleted, with an extension not in skip, in a
+	// library folder (as a recursive Query with InLibrary and ShowHidden),
+	// and no larger than maxSize (0 leaves out none). They come by size,
+	// smallest first, then by ID, from after the cursor: of a larger size,
+	// or of its size with a larger ID; the zero HashCursor starts at the
+	// first. At most limit of them; 0 lists all.
+	Unhashed(ctx context.Context, skip []string, maxSize int64, after HashCursor, limit int) ([]File, error)
 	// SetMD5 stores the MD5 Go read from a file, where the probe stores
 	// its own; Probed stays as it is. It writes only while the row has no
 	// MD5 and still has the size and modification time of f, the listing

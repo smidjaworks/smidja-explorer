@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -251,5 +252,61 @@ func TestHashingGivesUpAFileChangedWhileHeld(t *testing.T) {
 	}
 	if _, err := hashFile(tctx, platform.NewFake(), path, 2*hashChunk+1, held, turn); !errors.Is(err, errUnread) {
 		t.Errorf("a file changed while held: %v, want errUnread", err)
+	}
+}
+
+// listedFrom records the cursor of each listing of the library's files.
+type listedFrom struct {
+	c.Library
+	afters []c.HashCursor
+}
+
+func (l *listedFrom) Unhashed(ctx context.Context, skip []string, maxSize int64, after c.HashCursor, limit int) ([]c.File, error) {
+	l.afters = append(l.afters, after)
+	return l.Library.Unhashed(ctx, skip, maxSize, after, limit)
+}
+
+// A kick ends a pass after the file under way; the next pass goes on from
+// there, not from the first file, and comes round once for a file found
+// behind it.
+func TestAKickedPassGoesOnFromItsCursor(t *testing.T) {
+	h := newHashLib(t)
+	listed := &listedFrom{Library: h.core.Lib}
+	h.hash.lib = listed
+	small := h.write(t, "lib/a.mp4", 100)
+	others := []string{h.write(t, "lib/b.mp4", 200), h.write(t, "lib/c.mp4", 300)}
+	_, err := h.core.Scan.ScanTree(tctx, h.root, nil)
+	must(t, err)
+	kicks := 1
+	h.hash.Hashed = func(context.Context, c.FileID) {
+		if kicks > 0 {
+			kicks--
+			h.hash.Kick()
+		}
+	}
+	must(t, h.hash.pass(tctx))
+	first, _ := h.row(t, small)
+	if first.MD5 == "" {
+		t.Fatal("the first file was not hashed")
+	}
+	for _, path := range others {
+		if f, _ := h.row(t, path); f.MD5 != "" {
+			t.Errorf("%s was hashed after the kick", path)
+		}
+	}
+
+	<-h.hash.wake // the loop takes the kick before the next pass
+	behind := h.write(t, "lib/0.mp4", 50)
+	_, err = h.core.Scan.ScanTree(tctx, h.root, nil)
+	must(t, err)
+	must(t, h.hash.pass(tctx))
+	for _, path := range append(others, behind) {
+		if f, _ := h.row(t, path); f.MD5 == "" {
+			t.Errorf("%s was not hashed", path)
+		}
+	}
+	want := []c.HashCursor{{}, first.HashAfter(), {}}
+	if !reflect.DeepEqual(listed.afters, want) {
+		t.Errorf("listed from %+v, want %+v", listed.afters, want)
 	}
 }
