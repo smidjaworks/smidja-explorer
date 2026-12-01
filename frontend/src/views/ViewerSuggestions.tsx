@@ -1,7 +1,9 @@
 // The suggestions in the viewer's panel (design board 39, ADR 0045 §7
 // "Viewer panel"): under the confirmed tags and the field, each part only
 // when it has something: Suggested, Not sure, Why, the taggers on the file
-// (ViewerTaggers.tsx), Conflict, New names, Ignored, then "Review this file". The only markup written here is layout.
+// (ViewerTaggers.tsx), Conflict, New names, Ignored, then "Review this file".
+// Each suggestion is followed by its sources (board 60). The only markup
+// written here is layout.
 
 import type { JSX } from "preact";
 import type { ReviewEntry } from "../api";
@@ -14,6 +16,8 @@ import { candidateRow, foundFrom, fromModel, tagName, whyRows } from "./reviewTe
 import { kindName } from "./kindText";
 import { KindRows } from "./KindRows";
 import { TaggerName, ViewerTaggers } from "./ViewerTaggers";
+import { SourceChips } from "./SourceChips";
+import { evidenceSources } from "./sourceText";
 import { tagById } from "../tagging";
 
 /** A new name: the name as found, the kind proposed, where it was found. */
@@ -97,13 +101,28 @@ function SuggestedChips({ entries }: EntriesProps): JSX.Element {
       typeOf={(e) => tagById(sugg.tagOf(e))?.type ?? e.type}
       nameOf={(e) => tagName(sugg.tagOf(e))}
       keyOf={(e) => e.key}
-      render={(e) => <SuggestedChip entry={e} />}
+      render={(e) => <SuggestedItem entry={e} />}
     />
   );
 }
 
 export interface SuggestedChipProps {
   entry: ReviewEntry;
+}
+
+/** A suggestion followed by its sources on its line; a click on a source opens Why for it (board 60). */
+function SuggestedItem({ entry }: SuggestedChipProps): JSX.Element {
+  const tag = sugg.tagOf(entry);
+  return (
+    <span class="viewer__suggest-item">
+      <SuggestedChip entry={entry} />
+      <SourceChips
+        items={evidenceSources(entry.candidates[0]?.evidence ?? [])}
+        onWhy={() => sugg.explain(tag)}
+        aria-label={t("source.of", { name: tagName(tag) })}
+      />
+    </span>
+  );
 }
 
 /** A suggested tag: a click on the name confirms it, the cross rejects it, a right click opens its menu. Not sure ones are muted. */

@@ -7,7 +7,7 @@ import * as coll from "../collections";
 import { formatNumber, t } from "../i18n";
 import { allowDelete } from "../settings";
 import * as s from "../state";
-import { Button, SegmentedControl, Switch, type IconName, type SegmentOption } from "../ui";
+import { Button, SegmentedControl, Status, Switch, type IconName, type SegmentOption } from "../ui";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import type { ZoomMode } from "../zoom";
@@ -92,19 +92,67 @@ export function FavouriteToggle({ id }: FavouriteToggleProps): JSX.Element {
   );
 }
 
-/** The bar over the stage. */
+/** "12 of 38", or "12 of 38 in hatsune miku" for a list with a name of its own (board 57). */
+export function positionText(index: number): string {
+  const position = { index: formatNumber(index + 1), total: formatNumber(v.ids().length) };
+  const name = v.list.value.name ?? "";
+  return name === "" ? t("viewer.position", position) : t("viewer.position.in", { ...position, list: name });
+}
+
+/** The name of the screen a look-only viewer goes back to. */
+export const fromName = (from: v.ViewerFrom): string => t(`viewer.from.${from}`);
+
+/** The bar over the stage: the full viewer's, or the look-only one's. */
 export function ViewerBar({ id, index }: OpenViewerProps): JSX.Element {
   s.rowsVersion.value; // the name comes with the row
+  const from = v.list.value.from;
+  return from === undefined ? <FullBar id={id} index={index} /> : <LookBar id={id} index={index} from={from} />;
+}
+
+export interface LookBarProps extends OpenViewerProps {
+  from: v.ViewerFrom;
+}
+
+/** The look-only viewer's bar (board 57): back to its screen, which file of the list, Look only, the view's tools, Show in Explorer and Open in its folder. */
+function LookBar({ id, index, from }: LookBarProps): JSX.Element {
+  const screen = fromName(from);
+  return (
+    <div class="panel viewer__bar">
+      <Button icon="chevron-left" title={t("viewer.back", { name: screen })} onClick={v.close}>
+        {screen}
+      </Button>
+      <span class="viewer__name">{v.row(id)?.name}</span>
+      <span class="viewer__position">{positionText(index)}</span>
+      <Status icon="eye" {...(from === "review" ? { detail: t("viewer.look.review") } : {})}>
+        {t("viewer.look")}
+      </Status>
+      <div class="viewer__tools">
+        <ZoomTools />
+        <span class="viewer__rule" />
+        <LookTools />
+        <span class="viewer__rule" />
+        <Button variant="quiet" onClick={() => void s.revealFile(id)}>
+          {t("action.reveal")}
+        </Button>
+        <Button variant="quiet" icon="folder" onClick={v.openInFolder}>
+          {t("viewer.openInFolder")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The full viewer's bar. */
+function FullBar({ id, index }: OpenViewerProps): JSX.Element {
   const shown = coll.shown();
   const folder = shown ? nameOf(shown) : (s.location.value?.dir.name ?? "");
-  const position = { index: formatNumber(index + 1), total: formatNumber(s.ids.value.length) };
   return (
     <div class="panel viewer__bar">
       <Button icon="chevron-left" title={t("viewer.back", { name: folder })} onClick={v.close}>
         {folder}
       </Button>
-      <span class="viewer__name">{s.row(id)?.name}</span>
-      <span class="viewer__position">{t("viewer.position", position)}</span>
+      <span class="viewer__name">{v.row(id)?.name}</span>
+      <span class="viewer__position">{positionText(index)}</span>
       <div class="viewer__tools">
         <FavouriteToggle id={id} />
         <PickerButton label={t("action.addToCollection")} files={() => [id]} size="md" variant="plain" />

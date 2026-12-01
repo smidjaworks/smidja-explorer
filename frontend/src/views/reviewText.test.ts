@@ -7,7 +7,7 @@ import { names } from "../modelnames";
 import { vocabulary } from "../tagging";
 import { reviewFiles, reviewGroup } from "../test/fakeReview";
 import { groupCells } from "./ReviewGroups";
-import { entryKind, entryName, entryScore, evidenceLabel, evidenceValue, foundOn, groupBody } from "./reviewText";
+import { entryKind, entryName, entryScore, evidenceLabel, evidenceValue, groupBody } from "./reviewText";
 
 const ignored: ReviewEntry = {
   kind: "ignored",
@@ -21,19 +21,10 @@ const ignored: ReviewEntry = {
 };
 
 describe("the review screen's text", () => {
-  it("counts the files of each producer, the most first", () => {
-    const files = [
-      ...reviewFiles([1, 2], 0.8, ["embedded_metadata", "sidecar"]),
-      ...reviewFiles([3], 0.8, ["filename"]),
-      ...reviewFiles([4], 0.8, ["sidecar", "source_post"]),
-    ];
-    expect(foundOn(files)).toBe("sidecar on 3, metadata in the file on 2, file name on 1, the post on 1");
-  });
-
-  it("follows the range of a group with where it was found", () => {
+  it("gives the range of a group", () => {
     const g = reviewGroup("suggested", ",30,", { tags: [30] });
     const files = [...reviewFiles([1], 0.94, ["sidecar"]), ...reviewFiles([2], 0.8, ["sidecar"])];
-    expect(groupBody(g, files)).toBe("Suggested for 2 files, 80% to 94%. Found from: sidecar on 2.");
+    expect(groupBody(g, files)).toBe("Suggested for 2 files, 80% to 94%.");
     expect(groupBody(g, reviewFiles([1], 0.8, []))).toBe("Suggested for 1 file, 80%.");
   });
 

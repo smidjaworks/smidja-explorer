@@ -12,6 +12,7 @@ import * as api from "../api";
 import { t } from "../i18n";
 import { isTyping } from "../keymap";
 import * as lk from "../lookalikes";
+import { lookInLookalikes } from "../looks";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as sel from "../selection";
 import { closeLookalikes, lookalikesShown } from "../tabs";
@@ -31,7 +32,7 @@ import { Problem } from "./Problem";
 import { alikeText } from "./similarText";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
-/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files. */
+/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Enter opens the file under the cursor in the look-only viewer (board 57). */
 function onKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen() || isTyping(event.target)) return;
   if (event.key === "Escape") {
@@ -41,7 +42,16 @@ function onKey(event: KeyboardEvent): void {
   } else if (event.key.toLowerCase() === "a" && event.ctrlKey && !event.altKey && !event.shiftKey) {
     event.preventDefault();
     lk.selectAll();
+  } else if (event.key === "Enter" && !event.ctrlKey && !(event.target instanceof HTMLButtonElement) && openCursor()) {
+    event.preventDefault();
   }
+}
+
+/** Opens the file under the cursor of the group's files, when the cursor is on one. */
+function openCursor(): boolean {
+  const at = lk.files.value?.[lk.selection.value.cursor];
+  if (at) lookInLookalikes(at.id);
+  return at !== undefined;
 }
 
 /** The look-alike groups over the browser while their tab is shown, or nothing. */

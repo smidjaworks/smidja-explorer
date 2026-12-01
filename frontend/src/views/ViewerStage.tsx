@@ -100,8 +100,8 @@ function Changes(): JSX.Element | null {
 
 /** The tile of a file of the strip: its thumbnail, turned as kept, its type, or a placeholder until its row is here. */
 function StripPicture({ index, current }: StripTileProps): JSX.Element {
-  const id = s.ids.value[index];
-  const r = id === undefined ? undefined : s.row(id);
+  const id = v.ids()[index];
+  const r = id === undefined ? undefined : v.row(id);
   if (!r) return <GridTile state="loading" height={STRIP} />;
   const state = current ? "selected" : "default";
   const src = pictureUrl(r, failedPictures.value);
@@ -124,7 +124,7 @@ function StripTile({ index, current }: StripTileProps): JSX.Element {
 
 /** The files near the one shown, in the folder's order. */
 function Strip({ index }: StripProps): JSX.Element {
-  const { from, to } = v.stripAround(index, s.ids.value.length);
+  const { from, to } = v.stripAround(index, v.ids().length);
   const positions = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   return (
     <div class="panel viewer__strip" role="group" aria-label={t("viewer.strip.label")}>
@@ -152,8 +152,8 @@ function useStageSize(): RefObject<HTMLDivElement | null> {
 /** The picture under previous and next, the line of changes and the navigator, over the strip. */
 export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
   s.rowsVersion.value; // rows arrive after the viewer opens
-  const last = s.ids.value.length - 1;
-  const row = s.row(id);
+  const last = v.ids().length - 1;
+  const row = v.row(id);
   const measure = useStageSize();
   const pointer = usePointer();
   return (

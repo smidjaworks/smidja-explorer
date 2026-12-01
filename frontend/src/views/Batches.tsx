@@ -3,7 +3,9 @@
 // sorted by date. Only the rows on screen are drawn, and their pages are
 // read from Go as they come; a row not read yet keeps its place, empty. A
 // click or Enter opens a batch in the tab the list was opened from, Ctrl
-// with either in a new tab; F2 renames its label.
+// with either in a new tab; F2 renames its label. Each row ends with the
+// batch's first four pictures; a double-click on one opens the look-only
+// viewer over the batch's files (board 57).
 
 import type { JSX } from "preact";
 import type { Batch, BatchSort } from "../api";
@@ -11,8 +13,21 @@ import * as bl from "../batchlist";
 import { formatMonthYear, formatNumber, formatShortDateTime, t } from "../i18n";
 import { isTyping } from "../keymap";
 import * as src from "../sources";
+import { lookInBatch } from "../looks";
+import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import { batchesShown, closeBatches, openListedBatch } from "../tabs";
-import { Badge, Heading, ListRow, Status, VirtualGrid, type DrawnRange, type GridSection, type ListCell } from "../ui";
+import {
+  Badge,
+  GridTile,
+  Heading,
+  ListRow,
+  Status,
+  VirtualGrid,
+  type DrawnRange,
+  type GridSection,
+  type ListCell,
+} from "../ui";
+import { cx } from "../ui/cx";
 import { BatchesEmpty, BatchesTop } from "./BatchesTop";
 import { BatchMenuAt, type BatchCommand } from "./BatchMenu";
 import { GROUP_HEADING } from "./DateHeader";
@@ -22,6 +37,7 @@ import { escapeCloses, useTakesKeys } from "./takesKeys";
 /** Date, site, files, and the label or where from, as board 52 draws them. */
 const COLUMNS = "150px 110px 64px minmax(0, 1fr)";
 const ROW = 32 + 2; // the `row` token and the space under it
+const PICTURE = 28; // the height of a row's small picture (board 57)
 
 /** Escape goes back. */
 const escape = escapeCloses(closeBatches);
@@ -155,7 +171,7 @@ const cellsOf = (b: Batch): ListCell[] => [
   { text: b.label !== "" ? b.label : b.place },
 ];
 
-/** One row: a click opens the batch, Ctrl with it in a new tab; a right click opens its menu. Empty until read. */
+/** One row: a click opens the batch, Ctrl with it in a new tab; a right click opens its menu; its small pictures at the end. Empty until read. */
 function BatchLine({ place, batch, chosen }: BatchLineProps): JSX.Element {
   if (!batch) return <ListRow columns={COLUMNS} cells={["", "", "", ""]} />;
   const onClick = (e: MouseEvent): void => {
@@ -169,14 +185,58 @@ function BatchLine({ place, batch, chosen }: BatchLineProps): JSX.Element {
   };
   return (
     <div
-      class="batches__row"
+      class={cx("batches__row", chosen && "is-chosen")}
       title={src.batchTitle(batch)}
       aria-label={src.batchName(batch)}
       onClick={onClick}
       onContextMenu={onContextMenu}
     >
-      <ListRow columns={COLUMNS} cells={cellsOf(batch)} selected={chosen} />
+      <span class="batches__cells">
+        <ListRow columns={COLUMNS} cells={cellsOf(batch)} selected={chosen} />
+      </span>
+      <BatchPictures place={place} batch={batch} />
     </div>
+  );
+}
+
+export interface BatchPicturesProps {
+  place: number;
+  batch: Batch;
+}
+
+/** The batch's first pictures, 28 pixels tall. A click chooses the row and stays; a double-click opens the look-only viewer over the batch. */
+function BatchPictures({ place, batch }: BatchPicturesProps): JSX.Element {
+  const onClick = (e: MouseEvent): void => {
+    e.stopPropagation();
+    bl.choose(place);
+  };
+  return (
+    <span class="batches__pictures" onClick={onClick}>
+      {(batch.pictures ?? []).map((id) => (
+        <BatchPicture key={id} id={id} onOpen={() => void lookInBatch(batch, id, src.batchName(batch))} />
+      ))}
+    </span>
+  );
+}
+
+export interface BatchPictureProps {
+  id: number;
+  onOpen: () => void;
+}
+
+/** One small picture, loading until its row is read. */
+function BatchPicture({ id, onOpen }: BatchPictureProps): JSX.Element {
+  const row = bl.pictures.value.get(id);
+  const url = row ? pictureUrl(row, failedPictures.value) : undefined;
+  return (
+    <GridTile
+      height={PICTURE}
+      state={row ? "default" : "loading"}
+      title={row?.name ?? ""}
+      alt={row?.name ?? ""}
+      onDblClick={onOpen}
+      {...(url === undefined ? {} : { src: url, onPictureError: () => pictureFailed(url) })}
+    />
   );
 }
 

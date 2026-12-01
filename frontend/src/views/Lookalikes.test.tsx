@@ -150,3 +150,28 @@ describe("without the model", () => {
     expect(screen.getByText(/They come from the image similarity model/)).toBeTruthy();
   });
 });
+
+describe("the look-only viewer over a group (board 57)", () => {
+  it("opens on Enter on the file under the cursor and comes back with the file ended on selected", async () => {
+    const { lk } = await started([group(100, 4, 0.9)]);
+    const { Viewer } = await import("./Viewer");
+    render(<Viewer />);
+    const v = await import("../viewer");
+    await open();
+    await vi.waitFor(() => expect(lk.files.value).toHaveLength(4));
+    lk.moveTo(1);
+    fireEvent.keyDown(window, { key: "Enter" });
+    await screen.findByText("Look only");
+    expect(v.ids()).toEqual([100, 101, 102, 103]);
+    expect(v.file()).toBe(101);
+    expect(screen.getByRole("button", { name: "Look-alikes" })).toBeTruthy();
+    await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: "ArrowRight" }); // once the viewer listens to the keys
+      expect(v.file()).toBe(102);
+    });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(v.isOpen()).toBe(false);
+    expect(lk.selectedFiles().map((r) => r.id)).toEqual([102]);
+    expect(screen.getByRole("heading", { name: "Look-alike groups" })).toBeTruthy();
+  });
+});

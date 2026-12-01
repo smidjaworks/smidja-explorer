@@ -1,15 +1,20 @@
 // The end of an import from a folder (design board 54, panels 9, 11 and
-// 12): the result, the list of the files skipped as already there with
-// "Add the tags to these too", and the question before the import is
-// undone. The only markup written here is layout.
+// 12): the result with the first pictures of the folder it made, the list
+// of the files skipped as already there with "Add the tags to these too",
+// and the question before the import is undone. A double-click on a
+// picture opens the look-only viewer over the folder's files (board 57).
+// The only markup written here is layout.
 
 import type { JSX } from "preact";
+import { useEffect } from "preact/hooks";
 import { showFileInFolder } from "../actions";
 import type { FolderImport, FolderImportResult } from "../api";
 import * as fi from "../folderimport";
 import { t } from "../i18n";
+import { lookInImport } from "../looks";
+import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as s from "../state";
-import { Button, Dialog, PropertyList } from "../ui";
+import { Button, Dialog, GridTile, PropertyList } from "../ui";
 import * as undo from "../undo";
 import { SameRows } from "./FolderImport";
 
@@ -22,6 +27,7 @@ export interface ImportResultProps {
 export function ImportResult({ now, result }: ImportResultProps): JSX.Element {
   const close = (): void => void (fi.resultOpen.value = false);
   const place = `${now.intoName}\\${now.fromName}`;
+  useEffect(() => void fi.readResultPictures(result.dest), [result.dest]);
   if (result.copied === 0) {
     return (
       <Dialog
@@ -47,7 +53,40 @@ export function ImportResult({ now, result }: ImportResultProps): JSX.Element {
       onCancel={close}
     >
       <PropertyList items={resultItems(now, result, place)} />
+      <ResultPictures dest={result.dest} place={place} />
     </Dialog>
+  );
+}
+
+export interface ResultPicturesProps {
+  /** The folder the import made. */
+  dest: number;
+  /** Its place, for the viewer's counter. */
+  place: string;
+}
+
+/** The first pictures of the folder the import made; a double-click opens one over all of them. Nothing until read. */
+function ResultPictures({ dest, place }: ResultPicturesProps): JSX.Element | null {
+  const got = fi.resultPictures.value;
+  if (!got || got.dest !== dest || got.rows.length === 0) return null;
+  const open = (id: number): void => lookInImport(got.ids, id, place, (file) => (fi.resultChosen.value = file));
+  return (
+    <div class="folder-import__pictures" role="group" aria-label={t("folderImport.result.pictures")}>
+      {got.rows.map((r) => {
+        const url = pictureUrl(r, failedPictures.value);
+        return (
+          <GridTile
+            key={r.id}
+            ratio="3 / 4"
+            state={r.id === fi.resultChosen.value ? "selected" : "default"}
+            title={r.name}
+            alt={r.name}
+            onDblClick={() => open(r.id)}
+            {...(url === undefined ? {} : { src: url, onPictureError: () => pictureFailed(url) })}
+          />
+        );
+      })}
+    </div>
   );
 }
 

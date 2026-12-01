@@ -91,4 +91,7 @@ func TestSourceServiceBatchList(t *testing.T) {
 	if len(rows) != 2 || rows[0].Place != "Refs" || rows[0].StartMs <= rows[1].StartMs {
 		t.Errorf("rows %+v", rows)
 	}
+	if len(rows[0].Pictures) != 1 || rows[0].Pictures[0] != int64(files[1]) {
+		t.Errorf("the small pictures %+v, want %d", rows[0].Pictures, files[1])
+	}
 }

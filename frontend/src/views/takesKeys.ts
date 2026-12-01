@@ -19,6 +19,7 @@ import * as tagging from "../tagging";
 import * as transfers from "../transfers";
 import { useTakeFocus } from "../ui/focus";
 import { useWindowKey } from "../ui/windowKey";
+import { looking } from "../viewer";
 
 /** A transfer's dialog is open: its progress, or the question about a taken name. */
 const transferOpen = (): boolean =>
@@ -70,14 +71,19 @@ export const escapeCloses =
 /**
  * Focuses the element the returned ref is put on and listens to the
  * window's keys with `onKey` while it is mounted; the focus goes back after.
- * `opened` runs once, after the focus moves.
+ * `opened` runs once, after the focus moves. While the look-only viewer
+ * lies over a screen (board 57) the keys are the viewer's: only the one
+ * that says `over` hears them.
  */
 export function useTakesKeys(
   onKey: (event: KeyboardEvent) => void,
   opened?: () => void,
+  over = false,
 ): RefObject<HTMLDivElement | null> {
   const root = useTakeFocus<HTMLDivElement>();
-  useWindowKey(onKey);
+  useWindowKey((event) => {
+    if (over || !looking()) onKey(event);
+  });
   useEffect(() => {
     opened?.();
   }, []);

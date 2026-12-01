@@ -165,6 +165,11 @@ type SourceReadStore interface {
 	// picks, in no order; its order, Offset and Limit are not read. It is
 	// what a list counts: its months and its sites.
 	BatchBriefs(ctx context.Context, q BatchQuery) ([]BatchBrief, error)
+	// BatchPictures returns, for each of the batches, the first per of its
+	// pictures on disk in a library folder, by creation time and then ID: the
+	// small pictures of a row of the Batches tab (design board 57). A batch
+	// with none is left out.
+	BatchPictures(ctx context.Context, ids []BatchID, per int) (map[BatchID][]FileID, error)
 	// BatchOf is the batch a file is in; ok is false when it is in none.
 	BatchOf(ctx context.Context, file FileID) (b Batch, ok bool, err error)
 	// Batch is one batch, counted as BatchPage counts; ok is false when a

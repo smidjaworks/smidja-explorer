@@ -108,3 +108,53 @@ func TestTheGeneralNamesUnderTheGateAreCountedAsWaiting(t *testing.T) {
 		t.Errorf("a name a tag has is not waiting: %d", counts.Waiting)
 	}
 }
+
+// Found from names each tagger and the image model's two rules, and keeps
+// the groups of each (board 60).
+func TestFoundFromSplitsTheTaggersAndTheRules(t *testing.T) {
+	r := newModelRig(t, 2)
+	ctx := tctx
+	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
+	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
+	r.labelRows(t, pixaiID, r.files[1:], []int32{2}, []uint16{800}) // hatsune_miku
+	tag, err := r.lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
+	must(t, err)
+	must(t, r.lib.PutClassifierRule(ctx, c.ClassifierRule{
+		Tag: tag, Model: siglipID, Kind: c.RuleCentroid, Weights: make([]float32, 8), Positives: 12, Version: classify.Version,
+	}))
+	payload, _ := json.Marshal(c.TagScores{Tags: []c.TagID{tag}, Scores: []uint16{900}})
+	must(t, r.lib.PutEvidence(ctx, []c.Evidence{{
+		File: r.files[0], View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerClassifier,
+		Model: classify.EvidenceModel(c.RuleCentroid, siglipID), Kind: c.EvidenceTagScores, Payload: payload,
+	}}))
+	r.mergeAll(t)
+	review := NewReviewService(r.core)
+	if got := review.Sources(); !slices.Equal(got.Taggers, []string{pixaiID}) || got.Embedder != siglipID {
+		t.Errorf("the sources: %+v", got)
+	}
+	groups := func(from string) int {
+		t.Helper()
+		n := 0
+		for _, kind := range []c.ReviewKind{c.ReviewSuggested, c.ReviewUnsure, c.ReviewUnresolved} {
+			page, err := review.Groups(string(kind), api.ReviewQuery{From: from}, 0, 50)
+			must(t, err)
+			n += page.Total
+		}
+		return n
+	}
+	tagged := groups(api.FromTagger)
+	cases := map[string]int{
+		api.FromExamples:                     1,
+		api.FromDescription:                  0,
+		api.FromTaggerModel + pixaiID:        tagged,
+		api.FromTaggerModel + "another-v1.0": 0,
+	}
+	if tagged == 0 {
+		t.Fatal("no group from the tagger")
+	}
+	for from, want := range cases {
+		if got := groups(from); got != want {
+			t.Errorf("found from %q: %d groups, want %d", from, got, want)
+		}
+	}
+}

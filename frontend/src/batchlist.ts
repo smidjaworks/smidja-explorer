@@ -27,6 +27,8 @@ export const summary = signal<api.BatchSummary | null>(null);
 export const rows = signal<ReadonlyMap<number, api.Batch>>(new Map());
 /** The place of the chosen row. */
 export const cursor = signal(0);
+/** The rows of the rows' small pictures (board 57), by file, as they are read. */
+export const pictures = signal<ReadonlyMap<number, api.FileRow>>(new Map());
 /** The open menu of a row, at the pointer; null while none is open. */
 export const menu = signal<{ batch: api.Batch; at: Point } | null>(null);
 /** Goes up when the find field is to take the keys (Ctrl K). */
@@ -105,6 +107,7 @@ export async function load(): Promise<void> {
     summary.value = sum;
     rows.value = placed(new Map(), 0, first);
     cursor.value = chosenAfter(chosen, first);
+    void readPictures(first);
   } catch (err) {
     if (mine === generation) s.report(err);
   }
@@ -116,9 +119,25 @@ async function readPage(page: number): Promise<void> {
   asked.add(page);
   try {
     const list = await api.batchList(query.value, page * PAGE, PAGE);
-    if (mine === generation) rows.value = placed(rows.value, page * PAGE, list);
+    if (mine !== generation) return;
+    rows.value = placed(rows.value, page * PAGE, list);
+    void readPictures(list);
   } catch (err) {
     if (mine === generation) s.report(err);
+  }
+}
+
+/** Reads the rows of a page's small pictures not read yet. A failure leaves them empty: they are read again with the page. */
+async function readPictures(list: readonly api.Batch[]): Promise<void> {
+  const want = list.flatMap((b) => (b.pictures ?? []).filter((id) => !pictures.value.has(id)));
+  if (want.length === 0) return;
+  try {
+    const got = await api.rows(want);
+    const next = new Map(pictures.value);
+    for (const r of got) next.set(r.id, r);
+    pictures.value = next;
+  } catch {
+    // the tiles stay empty
   }
 }
 

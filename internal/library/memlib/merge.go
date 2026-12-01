@@ -425,7 +425,8 @@ func commonSite(counts map[string]int) string {
 // keyedEntry is an entry with the key of its group.
 type keyedEntry struct {
 	c.ReviewEntry
-	key string
+	key  string
+	tags []c.TagID // the suggestion's tag, or the item's candidates
 }
 
 // entries is every entry of one kind on the files the review counts, of
@@ -438,7 +439,7 @@ func (l *Library) entries(kind c.ReviewKind, key string) []keyedEntry {
 				k := c.ReviewKey([]c.TagID{a.Tag})
 				if a.State == c.TagSuggested && l.mergedNow(f) && (key == "" || key == k) {
 					e := c.ReviewEntry{File: f, Score: a.Confidence, Producers: sortedProducers(a.Producers)}
-					out = append(out, keyedEntry{e, k})
+					out = append(out, keyedEntry{e, k, []c.TagID{a.Tag}})
 				}
 			}
 		}
@@ -447,7 +448,7 @@ func (l *Library) entries(kind c.ReviewKind, key string) []keyedEntry {
 	for _, item := range l.reviews {
 		if item.Kind == kind && l.mergedNow(item.File) && (key == "" || key == item.Key) {
 			e := c.ReviewEntry{File: item.File, Item: item.ID, Score: item.Score, Producers: c.ItemProducers(item.Candidates)}
-			out = append(out, keyedEntry{e, item.Key})
+			out = append(out, keyedEntry{e, item.Key, candidateTags(item.Candidates)})
 		}
 	}
 	return out
@@ -559,6 +560,46 @@ func sortedProducers(producers []string) []string {
 	return c.ItemProducers([]c.TagAssignment{{Producers: producers}})
 }
 
+// candidateTags are the tags of an item's candidates.
+func candidateTags(candidates []c.TagAssignment) []c.TagID {
+	out := make([]c.TagID, len(candidates))
+	for i, cand := range candidates {
+		out[i] = cand.Tag
+	}
+	return out
+}
+
+// byModels says whether an entry's file has what the filter's Models and
+// Rules ask (board 60): evidence of one of its producers by one of the
+// models, and classifier evidence by one of the rules scoring a tag of the
+// entry. The lock is held.
+func (l *Library) byModels(e keyedEntry, f c.ReviewFilter) bool {
+	models := len(f.Models) == 0
+	rules := len(f.Rules) == 0
+	for _, ev := range l.evidence {
+		if ev.File != e.File {
+			continue
+		}
+		models = models || slices.Contains(f.From, ev.Producer) && slices.Contains(f.Models, ev.Model)
+		rules = rules || ruleScores(ev, f.Rules, e.tags)
+	}
+	return models && rules
+}
+
+// ruleScores says whether a piece of evidence is the classifier's by one
+// of the rules and scores one of the tags.
+func ruleScores(ev c.Evidence, rules []c.RuleKind, tags []c.TagID) bool {
+	kind, _, ok := strings.Cut(ev.Model, ":")
+	if !ok || ev.Producer != c.ProducerClassifier || ev.Kind != c.EvidenceTagScores || !slices.Contains(rules, c.RuleKind(kind)) {
+		return false
+	}
+	var scores c.TagScores
+	if json.Unmarshal(ev.Payload, &scores) != nil {
+		return false
+	}
+	return slices.ContainsFunc(scores.Tags, func(t c.TagID) bool { return slices.Contains(tags, t) })
+}
+
 // filteredKeys are the keys of the groups with a file from the filter's
 // site, and with a file whose producers include one of its own. The lock
 // is held.
@@ -568,7 +609,7 @@ func (l *Library) filteredKeys(kind c.ReviewKind, f c.ReviewFilter) map[string]b
 		if r, ok := l.reads[e.File]; ok && kind != c.ReviewSuggested && r.Site == f.Site {
 			site[e.key] = true
 		}
-		if slices.ContainsFunc(e.Producers, func(p string) bool { return slices.Contains(f.From, p) }) {
+		if slices.ContainsFunc(e.Producers, func(p string) bool { return slices.Contains(f.From, p) }) && l.byModels(e, f) {
 			from[e.key] = true
 		}
 	}

@@ -8,7 +8,7 @@ import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
 import * as meta from "../metadata";
 import * as s from "../state";
-import { Button, Disclosure, Field, PropertyList, type PropertyItem, Heading } from "../ui";
+import { Badge, Button, Disclosure, Field, PropertyList, type PropertyItem, Heading } from "../ui";
 import * as v from "../viewer";
 import { changes } from "../transform";
 import { kindText } from "./kind";
@@ -18,6 +18,8 @@ import { ViewerSource } from "./ViewerSource";
 import { ViewerSuggestions } from "./ViewerSuggestions";
 import { ViewerTags } from "./TagEditor";
 import { ViewerCollections } from "./ViewerCollections";
+import { fromName } from "./ViewerBar";
+import { ViewerReview } from "./ViewerReview";
 
 export interface ViewerInfoProps {
   /** The file shown. */
@@ -45,10 +47,11 @@ function dimensions(): string {
   return t("viewer.dimensions", { width: formatNumber(size.width), height: formatNumber(size.height) });
 }
 
-/** The folder of the file: from its path once read, since a site or a batch shows files of other folders; the open folder's until then. */
+/** The folder of the file: from its path once read, since a site, a batch or another screen's list shows files of other folders; the open folder's until then in the full viewer. */
 function folderOf(id: number): string | undefined {
   const known = v.filePath.value;
-  return known?.file === id ? s.parentPath(known.path) : s.location.value?.dir.path;
+  if (known?.file === id) return s.parentPath(known.path);
+  return v.list.value.from === undefined ? s.location.value?.dir.path : "";
 }
 
 const time = (ms: number): string => (ms > 0 ? formatDateTime(ms) : "");
@@ -122,10 +125,57 @@ function NoteField({ id }: NoteFieldProps): JSX.Element {
   );
 }
 
-/** The panel of the file. */
+export interface LookInfoProps extends ViewerInfoProps {
+  row: FileRow | undefined;
+  from: v.ViewerFrom;
+}
+
+/** The look-only viewer's panel (board 57): File, Metadata and Source as in the full one; from Review, the group's item; the keys. */
+function LookInfo({ id, row, from }: LookInfoProps): JSX.Element {
+  return (
+    <aside class="panel viewer__info">
+      <FilePart row={row} />
+      {row ? <ViewerMetadata id={id} kind={row.kind} /> : null}
+      <ViewerSource id={id} />
+      {from === "review" ? <ViewerReview id={id} /> : null}
+      <LookKeys from={from} />
+    </aside>
+  );
+}
+
+export interface LookKeysProps {
+  from: v.ViewerFrom;
+}
+
+/** The keys of the look-only viewer: step, tick in Review, and back to the screen. */
+function LookKeys({ from }: LookKeysProps): JSX.Element {
+  return (
+    <div class="viewer__keys">
+      <Heading level={3} title={t("viewer.keys")} />
+      <div class="viewer__look-keys">
+        <span>
+          <Badge variant="key">{t("viewer.key.left")}</Badge> <Badge variant="key">{t("viewer.key.right")}</Badge>{" "}
+          {t("viewer.look.keys.step")}
+        </span>
+        {v.list.value.tick ? (
+          <span>
+            <Badge variant="key">{t("viewer.key.space")}</Badge> {t("viewer.look.keys.tick")}
+          </span>
+        ) : null}
+        <span>
+          <Badge variant="key">{t("viewer.key.esc")}</Badge> {t("viewer.back", { name: fromName(from) })}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The panel of the file: the full viewer's, or the look-only one's. */
 export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
   s.rowsVersion.value; // the facts come with the row
-  const row = s.row(id);
+  const row = v.row(id);
+  const from = v.list.value.from;
+  if (from !== undefined) return <LookInfo id={id} row={row} from={from} />;
   return (
     <aside class="panel viewer__info">
       <FilePart row={row} />

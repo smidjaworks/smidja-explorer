@@ -14,6 +14,7 @@
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
+import { isFoundFrom } from "./foundfrom";
 import { formatChoices } from "./i18n";
 import { latest } from "./latest";
 import * as ticks from "./reviewTicks";
@@ -104,6 +105,10 @@ export function groupName(g: api.ReviewGroup): string {
 
 /** The IDs of the group's files, in order. */
 export const fileIds = (): number[] => (files.value ?? []).map((f) => f.file);
+
+/** Whether a group's files each have a tick: a tag's do, a conflict's and a new name's do not. */
+export const ticksFiles = (g: api.ReviewGroup): boolean =>
+  g.kind === "suggested" || g.kind === "unsure" || g.kind === "recheck";
 
 /** The file under the cursor. */
 export const cursorFile = (): number | undefined => files.value?.[cursor.value]?.file;
@@ -298,6 +303,7 @@ export async function open(): Promise<void> {
   tagList.restore();
   nameList.restore();
   void readSites();
+  void readSources();
   batch(() => {
     groups.value = null;
     forgetGroup();
@@ -489,7 +495,7 @@ export function query(): api.ReviewQuery {
     find: list.find.value.trim(),
     type: isKind(f.type) ? f.type : "",
     site: f.site,
-    from: api.FOUND_FROM.find((x) => x === f.from) ?? "",
+    from: isFoundFrom(f.from) ? f.from : "",
     sort: plain ? "" : sort.key,
     desc: !plain && sort.dir === "descending",
   };
@@ -528,6 +534,18 @@ export const filtersShown = (): Readonly<Record<ReviewFilterName, string>> => li
 export function narrowed(): boolean {
   const f = listShown().filters.value;
   return listShown().find.value.trim() !== "" || f.type !== "" || f.site !== "" || f.from !== "";
+}
+
+/** The models Found from names (board 60); read when the screen opens. */
+export const sources = signal<api.ReviewSources>({ taggers: [], embedder: "" });
+
+/** Reads the models for Found from; a failure leaves the lines it had. */
+async function readSources(): Promise<void> {
+  try {
+    sources.value = await api.reviewSources();
+  } catch {
+    // the filter keeps what it had
+  }
 }
 
 /** The sites files came from, for the Site filter; read when the screen opens. */

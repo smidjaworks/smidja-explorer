@@ -11,7 +11,8 @@ import { t } from "../i18n";
 import { isTyping, reviewCommandFor, type ReviewCommand } from "../keymap";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
-import { closeReview, reviewShown, showFile } from "../tabs";
+import { lookInReview } from "../looks";
+import { closeReview, reviewShown } from "../tabs";
 import { Chip, EmptyState, SegmentedControl, Status, type SegmentOption } from "../ui";
 import { Problem } from "./Problem";
 import { ReviewFile } from "./ReviewFile";
@@ -28,7 +29,7 @@ const commands: Readonly<Record<ReviewCommand, () => void>> = {
   previousGroup: () => void review.step(-1),
   open: () => {
     const id = review.cursorFile();
-    if (id !== undefined) void showFile(id);
+    if (id !== undefined) lookInReview(id);
   },
 };
 

@@ -565,6 +565,18 @@ export async function filesIn(dir: number, listing: Listing): Promise<FileList> 
 }
 
 export const rows = (ids: number[]): Promise<FileRow[]> => LibraryService.Rows(ids).then((r) => r ?? []);
+
+/** The files of a batch across the library, oldest first, as its row's small pictures are: what the look-only viewer walks from the Batches tab (board 57). */
+export async function batchFiles(batch: number): Promise<number[]> {
+  const res = await LibraryService.Query({ ...noFilter, batch, order: [{ key: "created", ascending: true }] });
+  return res.ids ?? [];
+}
+
+/** The files of one folder by name: what the look-only viewer walks from an import's result (board 57). */
+export async function folderFiles(dir: number): Promise<number[]> {
+  const res = await LibraryService.Query({ ...noFilter, dirs: [dir], order: [{ key: "name", ascending: true }] });
+  return res.ids ?? [];
+}
 /** Shows a file in Explorer. */
 export const reveal = (id: number): Promise<void> => LibraryService.Reveal(id);
 /** Opens a file with the program Windows has for its type. */
@@ -1096,10 +1108,19 @@ const entryOf = (e: ReviewEntryDTO): ReviewEntry => ({
 export const reviewCounts = (): Promise<HeldReviewCounts> => ReviewService.Counts().then(heldOf);
 /** The library's write sequence now: what an answer that returns something else is counted by (ADR 0051 §4). */
 export const reviewSeq = (): Promise<number> => ReviewService.Seq();
-/** Where a group was found from (board 50, "Found from"). */
-export type FoundFrom = "sidecar" | "keyword" | "filename" | "download" | "tagger" | "examples";
-/** Every "found from", in the order the picker lists them. */
-export const FOUND_FROM: readonly FoundFrom[] = ["sidecar", "keyword", "filename", "download", "tagger", "examples"];
+/** Where a group was found from (boards 50 and 60, "Found from"): a source without a model, one tagger by its model's ID, the image model's description or your examples. */
+export type FoundFrom =
+  "sidecar" | "keyword" | "filename" | "download" | "tagger" | `tagger:${string}` | "description" | "examples";
+/** The "found from" of the sources without a model, in the order the picker lists them. */
+export const FOUND_FROM: readonly FoundFrom[] = ["filename", "keyword", "sidecar", "download"];
+/** The models "Found from" names (board 60): the taggers the merge counts, by model ID, and the image model, "" when none. */
+export interface ReviewSources {
+  taggers: readonly string[];
+  embedder: string;
+}
+/** The models "Found from" names. */
+export const reviewSources = (): Promise<ReviewSources> =>
+  ReviewService.Sources().then((s) => ({ taggers: s.taggers ?? [], embedder: s.embedder }));
 /** How the groups of one kind are narrowed and ordered (board 50). */
 export interface ReviewQuery {
   /** Only new names that came with a site (the tag manager's "Names from sites"). */

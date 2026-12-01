@@ -17,6 +17,8 @@ export interface FilterOption {
   label: string;
   /** In the chip, when it says more than the label ("10 to 99 files"); the label otherwise. */
   chip?: string;
+  /** Starts a part of the menu: a line above it. */
+  divided?: boolean;
 }
 
 /** One filter of a list: a picker of its choices. */
@@ -101,11 +103,10 @@ function FilterChip({ filter }: FilterProps): JSX.Element | null {
 
 /** A filter's picker: its label and choice, and the menu of its choices under it. */
 function FilterPicker({ filter }: FilterProps): JSX.Element {
-  const items = filter.options.map((o): MenuEntry<string> => ({
-    value: o.value,
-    label: o.label,
-    active: o.value === filter.value,
-  }));
+  const items = filter.options.flatMap((o): MenuEntry<string>[] => {
+    const item: MenuEntry<string> = { value: o.value, label: o.label, active: o.value === filter.value };
+    return o.divided === true ? ["-", item] : [item];
+  });
   return (
     <MenuButton
       label={filter.label}

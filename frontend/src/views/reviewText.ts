@@ -80,27 +80,13 @@ export function groupMeta(g: ReviewGroup): string {
   return series ? t("review.meta.series", { kind, series }) : kind;
 }
 
-/** Each producer behind the files, with on how many, the most first: "sidecar on 30, file name on 21". */
-export function foundOn(files: readonly ReviewFile[]): string {
-  const counts = new Map<string, number>();
-  for (const f of files) for (const p of f.producers) counts.set(p, (counts.get(p) ?? 0) + 1);
-  const sorted = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  return formatList(
-    sorted.map(([p, count]) =>
-      t("review.found.on", { source: textFor(`review.source.${p}`) ?? t("review.source.other"), count }),
-    ),
-  );
-}
-
-/** The line under a tag's heading: on how many files, how sure from the least to the most, and found from where. */
+/** The line under a tag's heading: on how many files, and how sure from the least to the most; where it was found is its own line of chips (board 60). */
 export function groupBody(g: ReviewGroup, files: readonly ReviewFile[]): string {
   if (files.length === 0) return "";
-  const found = foundOn(files);
-  const body = scoreBody(
+  return scoreBody(
     g,
     files.map((f) => f.score),
   );
-  return found ? `${body} ${t("review.found", { list: found })}` : body;
 }
 
 /** On how many files, and how sure, from the least to the most. */
