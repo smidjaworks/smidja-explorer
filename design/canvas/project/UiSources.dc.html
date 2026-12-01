@@ -22,7 +22,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Pinned" open="{{no}}" style="display: block"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Library folders" open="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Refs" count="148,212" style="display: block"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Sites" open="{{yes}}" style="display: block"></x-import><sc-for list="{{sites}}" as="s" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="cloud" label="{{s.label}}" count="{{s.count}}" muted="{{s.muted}}" style="display: block"></x-import></sc-for></div>
-<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Batches" open="{{yes}}" style="display: block"></x-import><sc-for list="{{batches}}" as="b" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="download" label="{{b.label}}" count="{{b.count}}" current="{{b.current}}" title="{{b.title}}" style="display: block"></x-import></sc-for><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="align-self: flex-start; margin-left: 4px">Show 44 more batches</x-import><p style="margin: 0; padding: 4px; color: var(--mute); font: var(--type-body)">1,236 older batches are not listed here</p></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Batches" open="{{yes}}" style="display: block"></x-import><sc-for list="{{batches}}" as="b" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="download" label="{{b.label}}" count="{{b.count}}" current="{{b.current}}" title="{{b.title}}" style="display: block"></x-import></sc-for><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="layers" label="All batches" count="1,286" style="display: block"></x-import></div>
 </div>
 <div style="flex: 999 1 480px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="26 Nov 2026, 14:02 to 14:12" meta="Pixiv · Refs\Armor" count="37 files" style="display: block"></x-import>
@@ -64,7 +64,7 @@ body{margin:0}
 <span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Sites and batches filter the open view like tags; a click opens them across the library.</span>
 <span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> "Not known" collects files with no site, last in the list.</span>
 <span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Sites and Batches show only while a library folder, or a folder in one, is open; a folder outside the library has neither, and its files have no Source in the viewer.</span>
-<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> The site or batch shown is a chip in the filter field, like a tag; its cross shows the folder again. A site and a batch take each other's place; tags, kind and name still narrow them. The newest six batches are listed; "Show more" lists the newest 50, with a line counting the older ones not listed (a library may have thousands), then "Show fewer batches".</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> The site or batch shown is a chip in the filter field, like a tag; its cross shows the folder again. A site and a batch take each other's place; tags, kind and name still narrow them. The latest 8 batches are listed, then "All batches" with the total, which opens the Batches tab (board 52); a library may have thousands.</span>
 </div>
 
 </div>
@@ -88,6 +88,9 @@ const batches = [
   { label: 'Hands, lighting study', count: '58', title: '25 Nov 2026, 21:15 to 21:51 · Danbooru · Refs\\Hands' },
   { label: '25 Nov, 18:03', count: '12', title: '25 Nov 2026, 18:03 to 18:09 · Refs\\Misc' },
   { label: '24 Nov, 22:30 · DeviantArt', count: '21', title: '24 Nov 2026, 22:30 to 22:47 · DeviantArt · Refs\\Env' },
+  { label: '24 Nov, 11:15 · ArtStation', count: '9', title: '24 Nov 2026, 11:15 to 11:22 · ArtStation · Refs\\Env' },
+  { label: '23 Nov, 20:08 · Pinterest', count: '44', title: '23 Nov 2026, 20:08 to 20:30 · Pinterest · Refs\\Moodboards' },
+  { label: '23 Nov, 16:52 · Pixiv', count: '3', title: '23 Nov 2026, 16:52 to 16:53 · Pixiv · Refs\\Faces' },
 ];
 const tones = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b'];
 const files = Array.from({ length: 10 }, (_, i) => ({ bg: tones[i % 5], name: `${128450000 + i * 7}_p0.png` }));

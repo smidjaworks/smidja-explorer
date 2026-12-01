@@ -3,7 +3,16 @@
 // after a label, as the Go side does.
 
 import { vi } from "vitest";
-import type { Batch, BatchPage, FileSource, IdentityChoice, SiteCount } from "../api";
+import type {
+  Batch,
+  BatchListQuery,
+  BatchMonth,
+  BatchPage,
+  BatchSummary,
+  FileSource,
+  IdentityChoice,
+  SiteCount,
+} from "../api";
 
 /** What the fake answers, set by a test. */
 export interface SourceData {
@@ -42,6 +51,38 @@ const notRead: FileSource = {
   batch: null,
 };
 
+/** The batches a query picks, as Go picks them: the find in the label, the folder of one with no label, or the site's name. */
+function picked(all: readonly Batch[], q: BatchListQuery): Batch[] {
+  const find = q.find.trim().toLowerCase();
+  const found = (b: Batch): boolean =>
+    find === "" ||
+    b.label.toLowerCase().includes(find) ||
+    b.siteName.toLowerCase().includes(find) ||
+    (b.label === "" && b.dir.toLowerCase().includes(find));
+  const site = (b: Batch): boolean => q.site === "" || (q.site === "-" ? b.site === "" : b.site === q.site);
+  return all.filter((b) => found(b) && site(b));
+}
+
+/** The batches in a query's order: by date or by files, the rest by date. */
+function sorted(list: Batch[], q: BatchListQuery): Batch[] {
+  const key = (b: Batch): number => (q.sort === "files" ? b.files : b.startMs);
+  const way = q.ascending ? 1 : -1;
+  return list.sort((a, b) => way * (key(a) - key(b) || a.startMs - b.startMs || a.id - b.id));
+}
+
+/** The months of a list by date, in its order. */
+function monthsOf(list: readonly Batch[]): BatchMonth[] {
+  const out: BatchMonth[] = [];
+  for (const b of list) {
+    const d = new Date(b.startMs);
+    const start = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+    const last = out[out.length - 1];
+    if (last?.startMs === start) last.batches++;
+    else out.push({ startMs: start, batches: 1 });
+  }
+  return out;
+}
+
 /** What the fake rejects with: an API error with this code and reason. */
 type Reject = (code: string, reason: string) => Error;
 
@@ -55,6 +96,18 @@ export function fakeSources(act: () => Promise<void>, reject: Reject) {
       batches: data.batches.slice(offset, offset + limit),
       total: data.batches.length,
     })),
+    batchSummary: vi.fn(async (q: BatchListQuery): Promise<BatchSummary> => {
+      const list = sorted(picked(data.batches, q), q);
+      return {
+        total: list.length,
+        all: data.batches.length,
+        sites: [],
+        months: q.sort === "date" ? monthsOf(list) : [],
+      };
+    }),
+    batchList: vi.fn(async (q: BatchListQuery, offset: number, limit: number): Promise<Batch[]> =>
+      sorted(picked(data.batches, q), q).slice(offset, offset + limit),
+    ),
     batch: vi.fn(async (id: number): Promise<Batch> => {
       const found = data.batches.find((b) => b.id === id);
       if (!found) throw reject("not_found", "batch_unknown");

@@ -17,6 +17,7 @@ import type {
   ReviewKind,
   ReviewQuery,
   Tag,
+  TagKind,
 } from "../api";
 
 /** Every group: the query of a read with none (api.ALL_REVIEW, which a fake of the API cannot import). */
@@ -166,6 +167,22 @@ export function fakeReview(act: () => Promise<void>) {
         aliases: [],
         description: "",
       }));
+    }),
+    mapToNewTag: vi.fn(async (key: string, kind: TagKind, name: string): Promise<Tag> => {
+      await act();
+      dropNames([key]);
+      return {
+        id: 950,
+        name,
+        type: kind,
+        series: [],
+        characters: 0,
+        otherNames: [],
+        count: 0,
+        suggested: 0,
+        aliases: [key],
+        description: "",
+      };
     }),
     recheck: vi.fn(async (files: readonly number[], tag: number, _keep: boolean): Promise<void> => {
       await act();

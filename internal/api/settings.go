@@ -78,11 +78,14 @@ type ListViewDTO struct {
 // NavigatorOff is kept with them: the owner hid the navigator with N, which
 // is otherwise shown while the picture is larger than the stage (ADR 0042).
 // Why is the fold under the suggestions, closed at first (board 39).
+// MergeHelp is "Merge or other name?" in the tag manager and Review,
+// closed at first (board 49).
 type PanelDTO struct {
 	File         bool `json:"file"`
 	Metadata     bool `json:"metadata"`
 	NavigatorOff bool `json:"navigatorOff"`
 	Why          bool `json:"why"`
+	MergeHelp    bool `json:"mergeHelp"`
 }
 
 // When the models work on the graphics card (SettingsDTO.BackgroundMode).

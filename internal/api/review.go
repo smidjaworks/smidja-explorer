@@ -209,6 +209,11 @@ type ReviewAPI interface {
 	// that kind has is refused with tag_name_taken, naming it, and nothing
 	// is made (ADR 0049 §3).
 	CreateTags(names []NewTagDTO) ([]TagDTO, error)
+	// MapToNewTag is the last row of "Another name for…" (board 49): a
+	// tag of the kind and name is made and the new name becomes its other
+	// name, in one step. A name a tag of the kind has is refused with
+	// tag_name_taken, as CreateTags refuses it.
+	MapToNewTag(key, kind, name string) (TagDTO, error)
 	// Recheck answers Check again for the tag on files: keep leaves it
 	// confirmed, otherwise it is taken off them; the items go either way.
 	Recheck(files []int64, tag int64, keep bool) error

@@ -13,10 +13,9 @@ import { formatNumber, t } from "../i18n";
 import * as missing from "../missing";
 import * as review from "../review";
 import * as s from "../state";
-import { duplicatesShown, openDuplicates, openReview, openTags, reviewShown } from "../tabs";
+import { duplicatesShown, openDuplicates, openReview, reviewShown } from "../tabs";
 import { lookalikesShown, openLookalikes } from "../tabs";
 import * as lookalikes from "../lookalikes";
-import * as tagging from "../tagging";
 import { SidebarRow, Status } from "../ui";
 import { Collections } from "./Collections";
 import { FolderTree } from "./FolderTree";
@@ -24,7 +23,7 @@ import { Pins } from "./Pins";
 import { SavedViews } from "./SavedViews";
 import { SidebarHeading } from "./SidebarHeading";
 import { SourcesGroups } from "./Sources";
-import { onTagContextMenu } from "./TagMenu";
+import { TagsInView } from "./SidebarTags";
 
 export interface TreeGroupProps {
   heading: folds.Heading;
@@ -134,47 +133,6 @@ function TreeGroup({ heading, title, roots }: TreeGroupProps): JSX.Element | nul
     <section class="sidebar__group">
       <SidebarHeading heading={heading} title={title} />
       {folds.isFolded(heading) ? null : <FolderTree roots={roots} />}
-    </section>
-  );
-}
-
-export interface TagRowProps {
-  tag: number;
-  count: number;
-}
-
-/** One tag of the open folder: a click shows only the files with it, or all again; a right click opens its menu. */
-function TagRow({ tag, count }: TagRowProps): JSX.Element | null {
-  const known = tagging.tagById(tag);
-  if (!known) return null;
-  return (
-    <SidebarRow
-      label={known.name}
-      icon="tag"
-      count={formatNumber(count)}
-      current={s.filter.value.tags.includes(tag)}
-      onClick={() => s.toggleTagFilter(tag)}
-      onContextMenu={onTagContextMenu(tag)}
-    />
-  );
-}
-
-/** The tags of the files the open folder shows, most common first, and "Manage tags" at the foot (board 32); nothing while the library has no tag. While a search is shown, the tags of its results (board 37). */
-function TagsInView(): JSX.Element | null {
-  const counts = tagging.inView.value;
-  if (counts.length === 0 && tagging.vocabulary.value.length === 0) return null;
-  const title = t(s.searched.value.search.active ? "search.tagsInResults" : "sidebar.tagsInView");
-  return (
-    <section class="sidebar__group" aria-label={title}>
-      <SidebarHeading heading="tags" title={title} />
-      {folds.isFolded("tags") ? null : (
-        <>
-          {counts.map((c) => (
-            <TagRow key={c.tag} tag={c.tag} count={c.count} />
-          ))}
-          <SidebarRow label={t("tags.manage")} onClick={() => openTags()} />
-        </>
-      )}
     </section>
   );
 }

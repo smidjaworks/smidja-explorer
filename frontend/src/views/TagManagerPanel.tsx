@@ -16,7 +16,8 @@ import * as scoring from "../tagscoring";
 import { isKind } from "../kinds";
 import { Button, Field, Menu, Picker, PropertyList, type MenuEntry } from "../ui";
 import { kindName } from "./kindText";
-import { TagField } from "./TagField";
+import { JoinHelp } from "./JoinHelp";
+import { TagField, type NewRow } from "./TagField";
 import { OtherNames, Relations, SeriesChips } from "./TagManagerIdentity";
 
 export interface TagPanelProps {
@@ -143,8 +144,16 @@ function Description({ tag }: TagPanelProps): JSX.Element {
   );
 }
 
-/** Merge, show the files, delete; the merge first asks which tag to merge into. */
+/** "Merge into…"'s last row (board 49): the rename that keeps the old name, while no tag of the kind has the very name. */
+const renameRow =
+  (tag: Tag) =>
+  (name: string): NewRow | null =>
+    tm.kindHas(tm.tags.value, tag.type, name) ? null : { label: t("tagman.mergeRename", { name, old: tag.name }) };
+
+/** Merge, show the files, delete; the merge first asks which tag to merge into, or the name to rename to. The help on merge or other name follows. */
 function Actions({ tag }: TagPanelProps): JSX.Element {
+  const into = (target: Tag | string): void =>
+    void (typeof target === "string" ? tm.renameKeeping(target) : tm.merge(target));
   return (
     <div class="tagman__tag-actions">
       <div class="tagman__row-actions">
@@ -166,9 +175,11 @@ function Actions({ tag }: TagPanelProps): JSX.Element {
           on={new Set([tag.id])}
           label={t("tagman.mergeTarget")}
           placeholder={t("tagman.mergeTarget")}
-          onAdd={(into) => typeof into !== "string" && void tm.merge(into)}
+          newRow={renameRow(tag)}
+          onAdd={into}
         />
       ) : null}
+      <JoinHelp hint={t("tagman.join.hint")} />
     </div>
   );
 }

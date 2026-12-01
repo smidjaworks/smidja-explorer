@@ -133,6 +133,36 @@ describe("a new name", () => {
   });
 });
 
+describe("a new name for a tag no one has (board 49)", () => {
+  it("offers a new tag of the name's kind last, which makes it and maps the name in one call", async () => {
+    const { api } = await shown([guessed]);
+    await screen.findByText("Character · a guess");
+    fireEvent.click(screen.getByRole("button", { name: "Another name for…" }));
+    const field = await screen.findByRole("textbox", { name: "Another name for" });
+    fireEvent.input(field, { target: { value: "shenhe" } });
+    await screen.findByRole("menuitem", { name: /Shenhe/ });
+    expect(screen.queryByRole("menuitem", { name: /New character tag/ })).toBeNull();
+    fireEvent.input(field, { target: { value: "  yae   miko " } });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /New character tag "yae miko"/ }));
+    await vi.waitFor(() =>
+      expect(api.mapToNewTag).toHaveBeenCalledWith("shenhe (genshin impact)", "character", "yae miko"),
+    );
+    expect(api.mapName).not.toHaveBeenCalled();
+  });
+
+  it("says when to use which, and keeps the help open as the owner left it", async () => {
+    const { api } = await shown([guessed]);
+    await screen.findByText("Character · a guess");
+    expect(screen.getByText(/Another name for… when it is a spelling of a tag you have/)).toBeTruthy();
+    expect(screen.queryByText(/No files move/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Merge or other name?" }));
+    expect(await screen.findByText(/No files move/)).toBeTruthy();
+    await vi.waitFor(() =>
+      expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ mergeHelp: true })),
+    );
+  });
+});
+
 describe("Check again", () => {
   it("ticks nothing first, and takes the tag off the ticked files", async () => {
     const app = await startedApp();

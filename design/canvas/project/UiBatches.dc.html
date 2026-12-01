@@ -24,8 +24,8 @@ body{margin:0}
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <span style="font-size: 15px; font-weight: 600">Batches</span>
-<span style="color: var(--mute)">2,904 of 6,214 batches in the library folders, the newest first</span>
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a label or a site" placeholder="Find a label or a site" key-hint="Ctrl K" style="flex: 1 1 240px; min-width: 0; margin-left: auto"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">This year</x-import></x-import>
+<span style="color: var(--mute)">2,904 of 6,214 batches in the library folders</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a label, a folder or a site" placeholder="Find a label, a folder or a site" key-hint="Ctrl K" style="flex: 1 1 240px; min-width: 0; margin-left: auto"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">This year</x-import></x-import>
 <x-import component-from-global-scope="AtelierPaper.Picker" label="Site" value="All sites"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Picker" label="When" value="This year"></x-import>
 </div>
@@ -84,7 +84,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing matches</span>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="download" title="No batch matches &quot;armour&quot;" action="Clear the find" style="display: block">The find looks at labels and sites, of batches from Pixiv this month.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="download" title="No batch matches &quot;armour&quot;" action="Clear the find" style="display: block">The find looks at labels, the folders of batches with no label, and sites. Filters still on: Pixiv, This month.</x-import>
 <x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="download" title="No batches yet" style="display: block">Files that come into a library folder together, from a download or a copy, make a batch.</x-import>
 </div>
 

@@ -102,19 +102,42 @@ func (s *TagService) Counts(files []int64) ([]api.TagCount, error) {
 	return countList(counts), nil
 }
 
-// InView counts the tags of the files a filter matches, without its tag filters.
-func (s *TagService) InView(f api.Filter) ([]api.TagCount, error) {
+// InView counts the tags of the files a filter matches, without its tag
+// filters: confirmed and suggested (board 53), by kind in the kind order,
+// then the most files first.
+func (s *TagService) InView(f api.Filter) ([]api.TagInView, error) {
 	ctx := context.Background()
 	q, _, found, err := s.core.filterQuery(ctx, f)
 	if err != nil || !found {
-		return []api.TagCount{}, storeError(err, errFolderUnknown())
+		return []api.TagInView{}, storeError(err, errFolderUnknown())
 	}
-	q.AllTags, q.AnyTags, q.NoTags, q.TagSets, q.Order = nil, nil, nil, nil, nil
-	counts, err := s.core.Lib.CountTagsIn(ctx, q)
+	q.AllTags, q.AnyTags, q.NoTags, q.TagSets, q.SuggestedTags, q.Order = nil, nil, nil, nil, nil, nil
+	uses, err := s.core.Lib.CountTagUsesIn(ctx, q)
 	if err != nil {
 		return nil, storeError(err, errFolderUnknown())
 	}
-	return countList(counts), nil
+	vocab, err := s.vocabulary()
+	if err != nil {
+		return nil, err
+	}
+	return inViewList(uses, vocab), nil
+}
+
+// inViewList is the tags in view with their kinds, in the kind order, then
+// the most files first, confirmed and suggested together, then by ID.
+func inViewList(uses map[c.TagID]c.TagUse, vocab map[c.TagID]c.Tag) []api.TagInView {
+	out := make([]api.TagInView, 0, len(uses))
+	for tag, use := range uses {
+		if t, ok := vocab[tag]; ok {
+			out = append(out, api.TagInView{Tag: int64(tag), Kind: string(t.Type), Count: use.Confirmed, Suggested: use.Suggested})
+		}
+	}
+	rank := func(kind string) int { return slices.Index(c.TagKinds, c.TagType(kind)) }
+	slices.SortFunc(out, func(a, b api.TagInView) int {
+		return cmp.Or(cmp.Compare(rank(a.Kind), rank(b.Kind)),
+			cmp.Compare(b.Count+b.Suggested, a.Count+a.Suggested), cmp.Compare(a.Tag, b.Tag))
+	})
+	return out
 }
 
 // SetDescription stores what an image with the tag shows. Blanks around it go.

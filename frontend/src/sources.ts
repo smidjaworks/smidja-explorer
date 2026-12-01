@@ -1,7 +1,8 @@
 // The sites and the batches of the library (ADR 0043, design board 36): the
 // sidebar lists them while the open folder is in the library, a click
 // filters the view by one across the library, and a batch can be labelled.
-// They are read at the start, when the library folders change and on
+// The sidebar lists the latest 8 batches and the total; every batch is in
+// the Batches tab (board 52, batchlist.ts). They are read at the start, when the library folders change and on
 // sources.changed, which also lists a view across the library again.
 
 import { computed, signal } from "@preact/signals";
@@ -14,12 +15,10 @@ import * as s from "./state";
 
 /** The sites with files, "not known" last. */
 export const sites = signal<readonly api.SiteCount[]>([]);
-/** The batches listed, newest first. */
+/** The latest batches, newest first. */
 export const batches = signal<readonly api.Batch[]>([]);
 /** How many batches there are in all. */
 export const total = signal(0);
-/** The most batches are listed, not only the newest few. */
-export const all = signal(false);
 /** The batches opened, by ID, for their headings while the list does not hold them: each tab may show another. */
 const opened = signal<ReadonlyMap<number, api.Batch>>(new Map());
 /** The label being typed for a batch; null while none is. */
@@ -38,10 +37,8 @@ export function takeLabelFocus(): boolean {
 /** The open menu of a batch, at the pointer; null while none is open. */
 export const menu = signal<{ batch: api.Batch; at: Point } | null>(null);
 
-/** How many batches the sidebar lists until more are asked for. */
-export const FEW = 6;
-/** The most batches the sidebar lists: a library may have thousands, and the older ones stay out of it, counted. */
-export const MANY = 50;
+/** How many batches the sidebar lists: a library may have thousands, and "All batches" opens them all (board 52). */
+export const LATEST = 8;
 
 /** Sites and batches cover the library folders only (ADR 0043): the sidebar shows them while the open folder is one, or in one, and not excluded. */
 export function applies(): boolean {
@@ -51,10 +48,10 @@ export function applies(): boolean {
 
 const reads = latest();
 
-/** Reads the sites and the batches again: the newest few, or the newest MANY once more are asked for. */
+/** Reads the sites and the latest batches again, with how many batches there are. */
 export function load(): Promise<void> {
   const read = async (): Promise<[api.SiteCount[], api.BatchPage]> =>
-    Promise.all([api.sites(), api.batches(0, all.value ? MANY : FEW)]);
+    Promise.all([api.sites(), api.batches(0, LATEST)]);
   const take = ([found, page]: [api.SiteCount[], api.BatchPage]): void => {
     sites.value = found;
     batches.value = page.batches;
@@ -62,25 +59,6 @@ export function load(): Promise<void> {
   };
   return reads.read(read, take, s.report);
 }
-
-/** Lists the newest MANY batches. */
-export function showMore(): Promise<void> {
-  all.value = true;
-  return load();
-}
-
-/** Lists the newest few again; a read of more still under way is dropped. */
-export function showFewer(): void {
-  reads.drop();
-  all.value = false;
-  batches.value = batches.value.slice(0, FEW);
-}
-
-/** How many batches "Show more" would list beyond the few: 0 when every batch is listed already. */
-export const moreToShow = (): number => Math.max(0, Math.min(total.value, MANY) - FEW);
-
-/** How many batches the sidebar leaves out while the most are listed: the older ones. */
-export const notListed = (): number => (all.value ? Math.max(0, total.value - batches.value.length) : 0);
 
 // ---- what a site and a batch are called ----
 

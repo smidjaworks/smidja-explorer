@@ -120,8 +120,23 @@ func (m *matcher) tags(f c.FileID) bool {
 	case len(m.q.AnyTags) > 0 && !anyOf(m.q.AnyTags, has):
 	case !all(m.q.TagSets, func(set []c.TagID) bool { return anyOf(set, has) }):
 	case anyOf(m.q.NoTags, has):
+	case !all(m.q.SuggestedTags, func(t c.TagID) bool { return m.l.suggestedOrConfirmed(f, t) }):
 	default:
 		return true
+	}
+	return false
+}
+
+// suggestedOrConfirmed says the file has the tag confirmed or suggested, or
+// as a Not sure item the owner did not reject.
+func (l *Library) suggestedOrConfirmed(f c.FileID, tag c.TagID) bool {
+	if a, ok := l.assigned[f][tag]; ok {
+		return a.State == c.TagConfirmed || a.State == c.TagSuggested
+	}
+	for _, r := range l.reviews {
+		if t, ok := unsureTag(r); ok && r.File == f && t == tag {
+			return true
+		}
 	}
 	return false
 }

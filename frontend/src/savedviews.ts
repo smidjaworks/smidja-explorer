@@ -141,6 +141,7 @@ export function listingOf(view: api.SavedView): api.Listing {
     text: view.query.text,
     kinds: [...view.query.kinds],
     allTags: [],
+    suggestedTags: [],
     recursive: false,
     site: "",
     batch: 0,

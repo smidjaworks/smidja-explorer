@@ -122,4 +122,57 @@ describe("the tag manager", () => {
     await vi.waitFor(() => expect(api.managedTags).toHaveBeenCalled());
     expect(tabs.parse(tabs.record())?.tabs.map((t) => t.kind)).toEqual(["tags"]);
   });
+
+  it("makes a new tag from the dialog, its kind from a prefix, and opens it with the cursor in Add a name", async () => {
+    const { api } = await opened();
+    fireEvent.click(screen.getByRole("button", { name: /Character/ }));
+    fireEvent.click(screen.getByRole("button", { name: "New tag" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "New tag" }));
+    expect(dialog.getByRole("button", { name: "Character" })).toBeTruthy();
+    type(dialog.getByRole("textbox", { name: "Name" }), "artist:mori_k");
+    await vi.waitFor(() => expect(dialog.getByRole("button", { name: "Artist" })).toBeTruthy());
+    fireEvent.click(dialog.getByRole("button", { name: "Make the tag" }));
+    await vi.waitFor(() => expect(api.createTag).toHaveBeenCalledWith("artist", "artist:mori_k"));
+    await vi.waitFor(() => expect(tableNames()).toEqual(["mori_k"]));
+    expect(screen.queryByRole("dialog", { name: "New tag" })).toBeNull();
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Add a name" })));
+  });
+
+  it("turns Make the tag into Open when the kind has the name or it is another tag's other name", async () => {
+    const { api } = await opened();
+    await api.addTagAlias(1, "rimlight");
+    const tm = await import("../tagmanager");
+    await tm.load();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", ctrlKey: true }));
+    const dialog = within(await screen.findByRole("dialog", { name: "New tag" }));
+    const name = dialog.getByRole("textbox", { name: "Name" });
+    type(name, "Rim Light");
+    expect(await dialog.findByText("A general tag has this name already.")).toBeTruthy();
+    type(name, "rimlight");
+    expect(await dialog.findByText('"rimlight" is another name of "rim light" (general).')).toBeTruthy();
+    type(name, "person:rim light");
+    expect(await dialog.findByText("Also the name of a general tag. Both are kept, one per kind.")).toBeTruthy();
+    type(name, "rimlight");
+    fireEvent.click(await dialog.findByRole("button", { name: 'Open "rim light"' }));
+    expect(api.createTag).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(tm.chosen.value).toBe(1));
+    expect(screen.queryByRole("dialog", { name: "New tag" })).toBeNull();
+  });
+
+  it("offers the rename that keeps the old name in Merge into…, when no tag of the kind has the name", async () => {
+    const { api } = await opened();
+    await (await import("../tagging")).readVocabulary();
+    fireEvent.click(row("tmp"));
+    fireEvent.click(await screen.findByRole("button", { name: "Merge into another tag" }));
+    const field = await screen.findByRole("textbox", { name: "The tag to merge into" });
+    type(field, "rim light");
+    await screen.findByRole("menuitem", { name: /^rim light/ });
+    expect(screen.queryByRole("menuitem", { name: /Rename to/ })).toBeNull();
+    type(field, "artist:temp");
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: 'Rename to "artist:temp" and keep "tmp" as an other name' }),
+    );
+    await vi.waitFor(() => expect(api.renameTagKeeping).toHaveBeenCalledWith(3, "artist:temp"));
+    await vi.waitFor(() => expect(tableNames()).toContain("artist:temp"));
+  });
 });

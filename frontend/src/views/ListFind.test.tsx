@@ -3,11 +3,11 @@
 // with "Clear the find".
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, type Mock } from "vitest";
 import { ListFind, NoMatch, type FindFilter } from "./ListFind";
 
 /** A Kind filter with its value and a spy for its changes. */
-function kindFilter(value: string): FindFilter & { onChange: ReturnType<typeof vi.fn> } {
+function kindFilter(value: string): FindFilter & { onChange: Mock<(value: string) => void> } {
   return {
     label: "Kind",
     value,
@@ -15,7 +15,7 @@ function kindFilter(value: string): FindFilter & { onChange: ReturnType<typeof v
       { value: "", label: "Any kind" },
       { value: "character", label: "Character" },
     ],
-    onChange: vi.fn(),
+    onChange: vi.fn<(value: string) => void>(),
   };
 }
 

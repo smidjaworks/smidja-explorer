@@ -11,18 +11,21 @@ type Filter struct {
 	// Text is the search field, in its syntax (ADR 0045): words, `arm*`,
 	// "phrases", -word, tag:, -tag:, artist:, character:, series:, site:,
 	// batch:, kind:. With Semantic it is a description instead.
-	Text        string   `json:"text"`
-	Semantic    bool     `json:"semantic"`
-	Dirs        []int64  `json:"dirs"`
-	Recursive   bool     `json:"recursive"` // the expanded view
-	AllTags     []int64  `json:"allTags"`
-	AnyTags     []int64  `json:"anyTags"`
-	NoTags      []int64  `json:"noTags"`
-	TagStates   []string `json:"tagStates"`
-	NeedsReview bool     `json:"needsReview"`
-	Kinds       []string `json:"kinds"`
-	Site        string   `json:"site"`
-	Batch       int64    `json:"batch"`
+	Text      string   `json:"text"`
+	Semantic  bool     `json:"semantic"`
+	Dirs      []int64  `json:"dirs"`
+	Recursive bool     `json:"recursive"` // the expanded view
+	AllTags   []int64  `json:"allTags"`
+	AnyTags   []int64  `json:"anyTags"`
+	NoTags    []int64  `json:"noTags"`
+	TagStates []string `json:"tagStates"`
+	// SuggestedTags are tags every file must carry confirmed, suggested or
+	// Not sure, never rejected: a tag clicked in the sidebar (board 53).
+	SuggestedTags []int64  `json:"suggestedTags"`
+	NeedsReview   bool     `json:"needsReview"`
+	Kinds         []string `json:"kinds"`
+	Site          string   `json:"site"`
+	Batch         int64    `json:"batch"`
 	// Collection lists a collection's files from every folder, its missing
 	// ones in their place, in place of Dirs (ADR 0046 §2); 0 for none.
 	Collection int64 `json:"collection"`

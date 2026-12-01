@@ -75,7 +75,13 @@ describe("the metadata part", () => {
     expect(api.copyText).toHaveBeenCalledWith(expect.stringMatching(/^Camera: Canon EOS R6\n/));
     fireEvent.click(screen.getByRole("button", { name: "Metadata" }));
     await vi.waitFor(() => expect(screen.queryByText("Canon EOS R6")).toBeNull());
-    expect(api.savePanel).toHaveBeenCalledWith({ file: false, metadata: false, navigatorOff: false, why: false });
+    expect(api.savePanel).toHaveBeenCalledWith({
+      file: false,
+      metadata: false,
+      navigatorOff: false,
+      why: false,
+      mergeHelp: false,
+    });
   });
 
   it("clamps text in the file to three lines, with Show all and its own Copy", async () => {

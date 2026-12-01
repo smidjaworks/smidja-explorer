@@ -44,8 +44,14 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 1px">
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="To review" count="2,012" style="display: block"></x-import>
 </div>
-<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags in the results" style="display: block"></x-import>
-<sc-for list="{{tags}}" as="s" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="{{s.label}}" count="{{s.count}}" current="{{s.current}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags in the results" open="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{tagHead}}" columns="{{tagCols}}" style="display: block"></x-import>
+<sc-for list="{{tags}}" as="g" hint-placeholder-count="2">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="{{g.kind}}"></x-import>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{tagCols}}" style="display: block"></x-import></sc-for>
+</sc-for>
+<div style="height: 6px"></div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import></div>
 </div>
 
 <div style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -115,13 +121,19 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1100}}'>
 class Component extends DCLogic {
 renderVals() {
+// Tags in the results as board 53 draws them: two counts, Files and Suggested (lighter), grouped by kind.
+const light = (text) => {
+  const R = window.React;
+  if (!R || !text) return { text, mono: true };
+  return { text: R.createElement('span', { style: { color: 'var(--mute)' } }, text), mono: true };
+};
+const num = (text) => ({ text, mono: true });
+const tagCols = 'minmax(0, 1fr) 40px 68px';
+const tagHead = ['Tag', num('Files'), num('Suggested')];
+const tr = (name, files, sugg, selected) => ({ selected: !!selected, cells: [name, num(files), light(sugg)] });
 const tags = [
-  { label: 'rim light', count: '214', current: true },
-  { label: 'armor', count: '198' },
-  { label: 'backlit', count: '61' },
-  { label: 'knight', count: '44' },
-  { label: 'dusk', count: '23' },
-  { label: 'aemeath', count: '9' },
+  { kind: 'Character', rows: [tr('aemeath', '9', '')] },
+  { kind: 'General', rows: [tr('rim light', '214', '12', true), tr('armor', '198', ''), tr('backlit', '61', '55'), tr('knight', '44', '3'), tr('dusk', '23', '')] },
 ];
 const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
 // The words matched, marked with the design system's Marked (ADR 0045, "Where it matched").
@@ -180,7 +192,7 @@ const rules = [
   { n: '7', text: 'The order stays the folder\'s; "Best match" is offered while words are searched, first among the quick keys of the sort, and the folder\'s order comes back when no words are left.' },
   { n: '8', text: 'While the strip shows, it says where the search looks: the toolbar\'s choice of this folder or with subfolders gives way to it.' },
 ];
-return { yes: true, tags, results, typing, syntax, mcols, mHead, matches, rules };
+return { yes: true, tags, tagCols, tagHead, results, typing, syntax, mcols, mHead, matches, rules };
 }
 }
 </script>

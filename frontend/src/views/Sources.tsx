@@ -1,7 +1,8 @@
 // The sites and the batches in the sidebar (design board 36), shown only
 // while the open folder is in the library. A click filters the view by one
 // across the library, a click on the one shown takes it off; a right click
-// on a batch opens its menu.
+// on a batch opens its menu. The latest 8 batches are listed, then "All
+// batches", which opens the Batches tab (board 52).
 
 import type { JSX } from "preact";
 import { SITE_UNKNOWN, type Batch, type SiteCount } from "../api";
@@ -9,7 +10,8 @@ import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as s from "../state";
 import * as src from "../sources";
-import { Button, SidebarRow } from "../ui";
+import { batchesShown, openBatches } from "../tabs";
+import { SidebarRow } from "../ui";
 import { SidebarHeading } from "./SidebarHeading";
 
 export interface SiteRowProps {
@@ -65,23 +67,20 @@ function BatchRow({ batch }: BatchRowProps): JSX.Element {
   );
 }
 
-/** Below the newest batches: the button that lists more, or fewer again, and how many older ones are not listed. */
-function MoreBatches(): JSX.Element | null {
-  const more = src.moreToShow();
-  if (more === 0) return null;
-  const all = src.all.value;
-  const left = src.notListed();
+/** Under the latest batches: "All batches" with the total, which opens the Batches tab and is current while it is shown (board 52). */
+function AllBatches(): JSX.Element {
   return (
-    <div class="sidebar__more">
-      <Button variant="plain" size="sm" onClick={() => (all ? src.showFewer() : void src.showMore())}>
-        {all ? t("sources.batch.showFewer") : t("sources.batch.showMore", { count: more })}
-      </Button>
-      {left > 0 ? <p class="sidebar__note">{t("sources.batch.notListed", { count: left })}</p> : null}
-    </div>
+    <SidebarRow
+      icon="layers"
+      label={t("sources.batch.all")}
+      count={formatNumber(src.total.value)}
+      current={batchesShown()}
+      onClick={openBatches}
+    />
   );
 }
 
-/** The batches, newest first; nothing while there is none. */
+/** The latest batches, newest first, then "All batches"; nothing while there is none. */
 function BatchesGroup(): JSX.Element | null {
   const list = src.batches.value;
   if (list.length === 0) return null;
@@ -93,7 +92,7 @@ function BatchesGroup(): JSX.Element | null {
           {list.map((b) => (
             <BatchRow key={b.id} batch={b} />
           ))}
-          <MoreBatches />
+          <AllBatches />
         </>
       )}
     </section>

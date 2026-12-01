@@ -317,6 +317,48 @@ textarea {
   font: var(--type-body);
 }
 
+/* Tags in this view (board 53): two counts under a small header, the suggested one lighter; a row is one press. */
+.sidebar__tags {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar__tagrow {
+  cursor: default;
+}
+
+.sidebar__tagrow .ap-lrow:hover {
+  background: var(--raised);
+}
+
+.sidebar__tagpress {
+  appearance: none;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.sidebar__tagpress:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.sidebar__tags .ap-lrow .sidebar__conf {
+  color: var(--text);
+}
+
+.sidebar__tags .ap-lrow .sidebar__sugg {
+  color: var(--mute);
+}
+
 /* The pins (board 34): the hint until the first pin, and the line where a drop would go. */
 .pins__rows {
   display: flex;
@@ -2968,6 +3010,81 @@ textarea {
 
 .compare__run > .ap-progress {
   align-self: stretch;
+}
+
+/* ---- "Merge or other name?" (board 49): the line, and the two ways side by side ---- */
+
+.join-help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.join-help__parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.join-help__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.join-help__title {
+  font: var(--type-body-strong);
+}
+
+/* ---- the Batches tab (board 52): laid out as the tag manager ---- */
+
+.batches__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+}
+
+.batches__title {
+  font: var(--type-title);
+}
+
+.batches__lead {
+  color: var(--mute);
+}
+
+.batches__find {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.batches__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4);
+}
+
+.batches__row {
+  cursor: default;
+  border-radius: var(--radius-sm);
+}
+
+.batches__keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+  color: var(--mute);
+}
+
+.batches__line {
+  display: block;
 }
 
 /* ---- Sorting and finding in every list (board 50) ---- */

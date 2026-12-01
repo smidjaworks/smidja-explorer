@@ -37,6 +37,15 @@ func errTagNameTaken(other c.Tag) error {
 		map[string]string{"tag": strconv.FormatInt(int64(other.ID), 10), "name": other.Name, "kind": string(other.Type)})
 }
 
+// errTagNameIsAlias refuses a new tag's name that is another tag's other
+// name, in any kind: one text, one tag (ADR 0049 §3).
+func errTagNameIsAlias(alias string, owner c.Tag) error {
+	return fail(api.APIInvalid, api.ReasonTagNameIsAlias, alias+" is another name of "+owner.Name,
+		map[string]string{
+			"alias": alias, "tag": strconv.FormatInt(int64(owner.ID), 10), "name": owner.Name, "kind": string(owner.Type),
+		})
+}
+
 // errTagNameAmbiguous refuses a name typed without a kind that is an other
 // name of tags of several kinds: the tag field lists them to choose from.
 func errTagNameAmbiguous(name string) error {

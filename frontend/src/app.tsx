@@ -1,6 +1,7 @@
 // The entry of the UI: the window, and what starts its state.
 
 import * as api from "./api";
+import * as batchlist from "./batchlist";
 import * as closing from "./closing";
 import * as collections from "./collections";
 import * as datafolder from "./datafolder";
@@ -96,6 +97,7 @@ export function listenToChanges(): void {
   api.onSourcesChanged(() => {
     void sources.changed();
     filesource.changed();
+    if (tabs.batchesShown()) void batchlist.load();
   });
   api.onMissedEvent(readShownAgain);
 }

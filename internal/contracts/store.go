@@ -84,10 +84,14 @@ type Query struct {
 	NoTags       []TagID
 	TagSets      [][]TagID  // for each set, the file carries one of its tags: a tag: of a search that names several
 	TagStates    []TagState // which assignment states the tag filters match; empty = confirmed only
-	NeedsReview  bool       // only files with suggestions or review items
-	Kinds        []MediaKind
-	Site         string
-	Batch        BatchID // 0 = any
+	// SuggestedTags are tags every file must carry confirmed, suggested or
+	// as a Not sure item, never rejected: the sidebar's "Tags in this view"
+	// (board 53). TagStates does not apply to them.
+	SuggestedTags []TagID
+	NeedsReview   bool // only files with suggestions or review items
+	Kinds         []MediaKind
+	Site          string
+	Batch         BatchID // 0 = any
 	// Collection lists the files of a collection (ADR 0046 §2), from every
 	// folder, in place of Dirs; its missing files are in it too, in their
 	// place. 0 = off.
@@ -409,6 +413,11 @@ type TagStore interface {
 	// CountTagsIn does the same over the files a query matches; its order
 	// does not matter.
 	CountTagsIn(ctx context.Context, q Query) (map[TagID]int, error)
+	// CountTagUsesIn says, for each tag on the files a query matches, on
+	// how many it is confirmed and on how many only suggested or a Not
+	// sure item (board 53); a rejected tag counts on no file. A tag on none
+	// is left out.
+	CountTagUsesIn(ctx context.Context, q Query) (map[TagID]TagUse, error)
 	// CountAnswered says, for each tag type, how many files not deleted
 	// carry a tag of it the owner confirmed or rejected: the answers the
 	// comparison of taggers checks against (ADR 0047 §3).
