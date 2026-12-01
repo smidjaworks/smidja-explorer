@@ -42,10 +42,10 @@ const (
 
 // The names that script it.
 const (
-	Crash     = "crash"
+	Crash      = "crash"
 	CrashOnce  = "crash-once"
 	CrashAgain = "crash-again"
-	Hang      = "hang"
+	Hang       = "hang"
 )
 
 // Main runs the fake and reports true when Env is set; a TestMain calls it

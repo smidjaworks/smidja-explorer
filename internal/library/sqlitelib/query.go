@@ -65,7 +65,7 @@ func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 	if q.Collection == 0 {
 		sel = sel.Where("f.missing = ?", q.Missing) // a collection keeps its missing files in their place
 	}
-	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySource, byWords} {
+	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySuggestedTags, bySource, byWords} {
 		sel = filter(sel, q)
 	}
 	return sel, nil
@@ -132,6 +132,24 @@ func byTags(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	if q.NeedsReview {
 		sel = sel.Where(`(EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.state = ?)
 			OR EXISTS (SELECT 1 FROM review_items AS r WHERE r.file_id = f.id))`, c.TagSuggested)
+	}
+	return sel
+}
+
+// suggestedOrConfirmed tests a file for a tag (?) confirmed or suggested
+// (states ?), or as a Not sure item (kind ?, key ?) the owner did not
+// reject (tag ?, state ?).
+const suggestedOrConfirmed = `(EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.tag_id = ? AND a.state IN (?))
+	OR (EXISTS (SELECT 1 FROM review_items AS r WHERE r.kind = ? AND r.key = ? AND r.file_id = f.id)
+	AND NOT EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.tag_id = ? AND a.state = ?)))`
+
+// bySuggestedTags: tags the file must have confirmed, suggested or Not
+// sure (board 53).
+func bySuggestedTags(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
+	states := bun.List([]c.TagState{c.TagConfirmed, c.TagSuggested})
+	for _, tag := range q.SuggestedTags {
+		sel = sel.Where(suggestedOrConfirmed, int64(tag), states,
+			c.ReviewUnsure, c.ReviewKey([]c.TagID{tag}), int64(tag), c.TagRejected)
 	}
 	return sel
 }

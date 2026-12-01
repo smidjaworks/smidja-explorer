@@ -311,3 +311,70 @@ export async function remove(what: api.Tag | "empty"): Promise<boolean> {
   if (done && chosen.value === what.id) choose(0);
   return done;
 }
+
+// ---- new tags and "Merge into" a name no tag has (board 49) ----
+
+/** "New tag" is open: the dialog of a name and a kind. */
+export const creating = signal(false);
+/** Why Go refused the new tag, when the dialog did not see it coming; null when it did not. */
+export const createRefused = signal<api.ApiError | null>(null);
+/** The tag just made, whose "Add a name" takes the cursor; 0 for none. */
+export const justMade = signal(0);
+
+/** The kind a new tag starts as: the one chosen at the left, General under All tags and the lines of Needs attention (Q2). */
+export const startKind = (which: Shown = shown.value): api.TagKind => (isKind(which) ? which : "general");
+
+/** Opens "New tag" (the button, or Ctrl+N while the Tags tab is open). */
+export function askNew(): void {
+  batch(() => {
+    createRefused.value = null;
+    creating.value = true;
+  });
+}
+
+/** Closes "New tag" without making anything. */
+export function stopNew(): void {
+  creating.value = false;
+}
+
+/** Makes the tag; the list then shows its kind with the tag chosen, and the toast has Undo. */
+export async function create(kind: api.TagKind, text: string): Promise<boolean> {
+  let made: api.Tag;
+  try {
+    made = await api.createTag(kind, text);
+  } catch (err) {
+    createRefused.value = api.toApiError(err);
+    return false;
+  }
+  creating.value = false;
+  await load();
+  openMade(made);
+  return true;
+}
+
+/** Shows a tag at the right, listed under its kind: the one just made, or the one that has the name. */
+export function openMade(tag: api.Tag): void {
+  batch(() => {
+    creating.value = false;
+    shown.value = isKind(tag.type) ? tag.type : "all";
+    query.value = "";
+    choose(tag.id);
+    justMade.value = tag.id;
+  });
+}
+
+/** Whether a tag of the kind has the very name: then no rename row is offered in "Merge into…". */
+export const kindHas = (list: readonly api.Tag[], kind: string, name: string): boolean =>
+  list.some((t) => t.type === kind && normal(t.name) === normal(name));
+
+/** "Merge into" a name no tag has: the chosen tag takes the name and keeps its old one as an other name; one step. */
+export function renameKeeping(name: string): Promise<boolean> {
+  const tag = current();
+  batch(() => {
+    choosingTarget.value = false;
+    nameTaken.value = null;
+  });
+  const clean = name.trim().replace(/\s+/g, " ");
+  if (!tag || clean === "" || clean === tag.name) return Promise.resolve(false);
+  return change(() => api.renameTagKeeping(tag.id, clean), takenBy);
+}

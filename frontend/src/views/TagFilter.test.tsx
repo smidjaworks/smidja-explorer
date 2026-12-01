@@ -26,13 +26,43 @@ describe("the tags of the open folder", () => {
   it("are listed in the sidebar with their counts; a click filters, the chip's cross stops it", async () => {
     const { s } = await drawn();
     const side = within(await screen.findByRole("region", { name: "Tags in this view" }));
-    const dusk = await side.findByRole("button", { name: /dusk/ });
-    expect(dusk.textContent).toContain("2");
+    expect(side.getByRole("row", { name: /Tag\s*Files\s*Suggested/ })).toBeTruthy();
+    const dusk = await side.findByRole("button", { name: "dusk" });
+    expect(dusk.closest("[role=row]")?.textContent).toBe("dusk2");
     fireEvent.click(dusk);
     await vi.waitFor(() => expect(s.ids.value).toEqual([103, 102]));
+    expect(s.filter.value.withSuggested).toEqual([1]);
+    expect(dusk.getAttribute("aria-pressed")).toBe("true");
+    expect(await screen.findByText("dusk, confirmed or suggested")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: 'Stop filtering by "dusk"' }));
     await vi.waitFor(() => expect(s.filter.value.tags).toEqual([]));
     await vi.waitFor(() => expect(s.ids.value.length).toBeGreaterThan(2));
+  });
+
+  it("send a tag clicked as suggested too; the chip's menu narrows it to confirmed only", async () => {
+    const { api, s } = await drawn();
+    const side = within(await screen.findByRole("region", { name: "Tags in this view" }));
+    fireEvent.click(await side.findByRole("button", { name: "pose" }));
+    await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
+    expect(vi.mocked(api.filesIn).mock.lastCall?.[1]).toMatchObject({ allTags: [], suggestedTags: [2] });
+    fireEvent.click(await screen.findByRole("button", { name: "More for pose" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Confirmed only" }));
+    await vi.waitFor(() => expect(s.filter.value.withSuggested).toEqual([]));
+    await vi.waitFor(() =>
+      expect(vi.mocked(api.filesIn).mock.lastCall?.[1]).toMatchObject({ allTags: [2], suggestedTags: [] }),
+    );
+    expect(screen.queryByText("pose, confirmed or suggested")).toBeNull();
+  });
+
+  it("show the first 8 of a kind, then and N more", async () => {
+    const { api, tagging } = await drawn();
+    const many = await Promise.all(Array.from({ length: 10 }, (_, i) => api.addNewTag([102], `tone ${i}`)));
+    await tagging.readVocabulary();
+    tagging.inView.value = many.map((m) => ({ tag: m.id, kind: "general", count: 1, suggested: 0 }));
+    const side = within(await screen.findByRole("region", { name: "Tags in this view" }));
+    await vi.waitFor(() => expect(side.getAllByRole("button", { name: /^tone/ }).length).toBe(8));
+    fireEvent.click(side.getByRole("button", { name: "and 2 more" }));
+    expect(side.getAllByRole("button", { name: /^tone/ }).length).toBe(10);
   });
 
   it("show in the details view's column", async () => {
@@ -49,7 +79,7 @@ describe("the tags of the open folder", () => {
   it("have a menu that edits a description", async () => {
     const { api, tagging } = await drawn();
     const side = within(await screen.findByRole("region", { name: "Tags in this view" }));
-    fireEvent.contextMenu(await side.findByRole("button", { name: /pose/ }), { clientX: 20, clientY: 300 });
+    fireEvent.contextMenu(await side.findByRole("button", { name: "pose" }), { clientX: 20, clientY: 300 });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Edit description" }));
     const dialog = within(await screen.findByRole("dialog", { name: 'Describe "pose"' }));
     fireEvent.input(dialog.getByRole("textbox", { name: "Description" }), {

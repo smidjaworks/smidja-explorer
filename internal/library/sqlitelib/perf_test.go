@@ -180,7 +180,7 @@ func perfCases(t *testing.T, l *Library) []perfCase {
 			_, err := l.QueryDated(ctx, c.Query{Site: site})
 			return err
 		}}, perfCase{"by site " + site + ": tags in view", false, func(l *Library) error {
-			_, err := l.CountTagsIn(ctx, c.Query{Site: site})
+			_, err := l.CountTagUsesIn(ctx, c.Query{Site: site})
 			return err
 		}})
 	}
@@ -230,6 +230,10 @@ func sidebarCases() []perfCase {
 		{"sidebar: 500 batches", false, func(l *Library) error { _, _, err := l.BatchPage(ctx, 0, 500); return err }},
 		{"sidebar: tag uses (tag list)", false, func(l *Library) error {
 			_, err := l.CountTagsIn(ctx, c.Query{})
+			return err
+		}},
+		{"sidebar: tags in view, suggested too (whole library)", false, func(l *Library) error {
+			_, err := l.CountTagUsesIn(ctx, c.Query{WholeLibrary: true})
 			return err
 		}},
 		{"sidebar: review counts", false, func(l *Library) error { _, err := l.ReviewCounts(ctx); return err }},

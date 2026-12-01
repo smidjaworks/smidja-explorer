@@ -69,7 +69,8 @@ func TestTheTagsOfAViewOfRowsAndADescription(t *testing.T) {
 
 	view := api.Filter{Dirs: []int64{o.loc.Dir.ID}, AllTags: []int64{blue.ID}}
 	counts, err := tags.InView(view)
-	if want := []api.TagCount{{Tag: red.ID, Count: 2}, {Tag: blue.ID, Count: 1}}; err != nil || !reflect.DeepEqual(counts, want) {
+	want := []api.TagInView{{Tag: red.ID, Kind: "general", Count: 2}, {Tag: blue.ID, Kind: "general", Count: 1}}
+	if err != nil || !reflect.DeepEqual(counts, want) {
 		t.Errorf("in view, its own tag filter left out: got %v, %v; want %v", counts, err, want)
 	}
 	rows, _ := o.lib.Rows([]int64{a, b, o.rows[2].ID})

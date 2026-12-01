@@ -75,6 +75,7 @@ import type {
   RelatedDTO,
   SkippedAliasDTO,
   TagCompletion as TagCompletionDTO,
+  TagInView,
 } from "../bindings/reflib/internal/api/models";
 import { gapCheck } from "./revs";
 import type {
@@ -191,6 +192,7 @@ export type {
   StartupProblem,
   SiteCount,
   TagCount,
+  TagInView,
   TagOnFile,
   ThumbCleanup,
   TrayText,
@@ -496,6 +498,7 @@ const noFilter: Filter = {
   anyTags: [],
   noTags: [],
   tagStates: [],
+  suggestedTags: [],
   needsReview: false,
   kinds: [],
   site: "",
@@ -511,8 +514,10 @@ export interface Listing {
   /** The search, in its syntax, which Go parses (ADR 0045): a part of a name outside the library. */
   text: string;
   kinds: string[];
-  /** Tags every file must carry. */
+  /** Tags every file must carry, confirmed. */
   allTags: number[];
+  /** Tags every file must carry confirmed, suggested or Not sure: a tag clicked in the sidebar (board 53). */
+  suggestedTags: number[];
   /** The expanded view: the files of every folder below as well. */
   recursive: boolean;
   /** The site the files came from, `-` for not known; "" for any (board 36). */
@@ -829,8 +834,8 @@ export interface TagCompletion extends Omit<TagCompletionDTO, "tags" | "choose">
 export const completeTag = (text: string): Promise<TagCompletion> =>
   TagService.Complete(text).then((c) => ({ ...c, tags: c.tags ?? [], choose: c.choose ?? [] }));
 export const takeOffTag = (files: readonly number[], tag: number): Promise<void> => TagService.TakeOff([...files], tag);
-/** The tags of the files a folder's listing shows, its tag filter left out, most common first. */
-export const tagsInView = (dir: number, listing: Listing): Promise<TagCount[]> =>
+/** The tags of the files a folder's listing shows, its tag filters left out (board 53): confirmed and suggested, by kind in the kind order, then the most files first. */
+export const tagsInView = (dir: number, listing: Listing): Promise<TagInView[]> =>
   TagService.InView(inFolder(dir, listing)).then((c) => c ?? []);
 /** Stores what an image with the tag shows (ADR 0036). */
 export const setTagDescription = (tag: number, text: string): Promise<void> => TagService.SetDescription(tag, text);
@@ -842,6 +847,10 @@ export const setTagDescription = (tag: number, text: string): Promise<void> => T
 export type TagKind = "character" | "series" | "person" | "artist" | "medium" | "subject" | "general" | "meta";
 /** Every tag, those on no file among them, counted over every file, hidden ones too. */
 export const managedTags = (): Promise<Tag[]> => TagService.Managed().then((t) => t ?? []);
+/** "New tag" (board 49): a tag on no file, of the kind a prefix in the text names, else of the kind given; refused with tag_name_taken or tag_name_is_alias. */
+export const createTag = (kind: TagKind, text: string): Promise<Tag> => TagService.Create(kind, text);
+/** "Merge into" a name no tag has (board 49): the tag takes the name and keeps its old one as an other name, in one step. */
+export const renameTagKeeping = (tag: number, name: string): Promise<void> => TagService.RenameKeeping(tag, name);
 /** Renames a tag; a name another tag of its kind has is refused with tag_name_taken, its values naming that tag. */
 export const renameTag = (tag: number, name: string): Promise<void> => TagService.Rename(tag, name);
 /** Changes a tag's kind, refused the same way when the name is taken in that kind. */
@@ -1041,6 +1050,9 @@ export const createTags = (names: readonly NewTag[]): Promise<Tag[]> =>
   ReviewService.CreateTags(
     names.map((n) => ({ ...n, keepKey: n.keepKey ?? false, series: [...(n.series ?? [])] })),
   ).then((t) => t ?? []);
+/** The last row of "Another name for…" (board 49): makes a tag of the kind and name, and the new name its other name, in one step. */
+export const mapToNewTag = (key: string, kind: TagKind, name: string): Promise<Tag> =>
+  ReviewService.MapToNewTag(key, kind, name);
 /** Answers Check again for a tag on files: kept, or taken off. */
 export const recheck = (files: readonly number[], tag: number, keep: boolean): Promise<void> =>
   ReviewService.Recheck([...files], tag, keep);

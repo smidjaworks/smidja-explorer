@@ -200,7 +200,7 @@ const listing = (
   order: ord.listedOrder(by, f.bestMatch && flt.searching(f), f.yourOrder && flt.listsCollection(f)),
   text: flt.searchText(f),
   kinds: flt.kindsOf(f.kind),
-  allTags: [...f.tags],
+  ...flt.tagsSent(f),
   recursive: expanded,
   site: f.site,
   batch: f.batch,
@@ -760,9 +760,16 @@ export function setFilterKind(kind: flt.KindFilter): void {
   if (dir !== undefined) api.setShows(dir, flt.showsOf(kind)).catch(report);
 }
 
-/** Shows only the files with this tag, as well as those of the filter already; or takes the tag out of it. */
-export function toggleTagFilter(tag: number): void {
-  filter.value = flt.toggleTag(filter.value, tag);
+/** Shows only the files with this tag, as well as those of the filter already; or takes the tag out of it. With suggested, files with the tag suggested or Not sure come in too (board 53). */
+export function toggleTagFilter(tag: number, suggested = false): void {
+  filter.value = flt.toggleTag(filter.value, tag, suggested);
+  relist();
+}
+
+/** A tag of the filter takes files with it suggested too, or confirmed only (the chip's menu, board 53). */
+export function setTagSuggested(tag: number, suggested: boolean): void {
+  if (flt.takesSuggested(filter.value, tag) === suggested) return;
+  filter.value = flt.withTagSuggested(filter.value, tag, suggested);
   relist();
 }
 

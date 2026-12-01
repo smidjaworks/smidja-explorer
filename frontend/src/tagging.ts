@@ -117,8 +117,22 @@ export async function takeOff(files: readonly number[], tag: number): Promise<bo
 
 // ---- the tags of the open folder: the sidebar's "Tags in this view" ----
 
-/** The tags of the files the open folder shows, its tag filter left out, most common first. */
-export const inView = signal<readonly api.TagCount[]>([]);
+/** The tags of the files the open folder shows, its tag filters left out (board 53): confirmed and suggested, by kind, the most files first. */
+export const inView = signal<readonly api.TagInView[]>([]);
+
+/** How many tags of one kind "Tags in this view" lists before "and N more" (board 53, Q3). */
+export const IN_VIEW_FIRST = 8;
+
+/** The tags in view in groups of one kind, in the order Go sent them: the kind order. */
+export function inViewGroups(list: readonly api.TagInView[]): { kind: string; tags: api.TagInView[] }[] {
+  const out: { kind: string; tags: api.TagInView[] }[] = [];
+  for (const tag of list) {
+    const last = out[out.length - 1];
+    if (last && last.kind === tag.kind) last.tags.push(tag);
+    else out.push({ kind: tag.kind, tags: [tag] });
+  }
+  return out;
+}
 
 const counting = latest();
 
@@ -127,7 +141,7 @@ export function readInView(): Promise<void> {
   const dir = s.location.value?.dir.id;
   if (dir === undefined) return Promise.resolve();
   const listing = s.currentListing();
-  const take = (got: readonly api.TagCount[]): void => {
+  const take = (got: readonly api.TagInView[]): void => {
     if (s.location.value?.dir.id === dir) inView.value = got;
   };
   return counting.read(() => api.tagsInView(dir, listing), take, s.complain);
@@ -187,6 +201,17 @@ export function openMenu(tag: number, at: { x: number; y: number }): void {
 
 export function closeMenu(): void {
   menu.value = null;
+}
+
+/** The menu of a tag chip of the filter (board 53), at the chip; null while closed. */
+export const filterMenu = signal<OpenTagMenu | null>(null);
+
+export function openFilterMenu(tag: number, at: { x: number; y: number }): void {
+  filterMenu.value = { tag, at };
+}
+
+export function closeFilterMenu(): void {
+  filterMenu.value = null;
 }
 
 // ---- the tag editor on a selection (board 24) ----

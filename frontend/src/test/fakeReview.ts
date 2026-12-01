@@ -16,6 +16,7 @@ import type {
   ReviewEntry,
   ReviewKind,
   Tag,
+  TagKind,
 } from "../api";
 
 /** What the fake answers, set by a test. */
@@ -155,6 +156,22 @@ export function fakeReview(act: () => Promise<void>) {
         aliases: [],
         description: "",
       }));
+    }),
+    mapToNewTag: vi.fn(async (key: string, kind: TagKind, name: string): Promise<Tag> => {
+      await act();
+      dropNames([key]);
+      return {
+        id: 950,
+        name,
+        type: kind,
+        series: [],
+        characters: 0,
+        otherNames: [],
+        count: 0,
+        suggested: 0,
+        aliases: [key],
+        description: "",
+      };
     }),
     recheck: vi.fn(async (files: readonly number[], tag: number, _keep: boolean): Promise<void> => {
       await act();

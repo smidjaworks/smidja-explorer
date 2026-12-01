@@ -18,9 +18,9 @@ import * as pins from "../pins";
 import { inLibrary } from "../searchfield";
 import * as src from "../sources";
 import * as s from "../state";
-import * as tagging from "../tagging";
 import { Button, Chip, Field, SegmentedControl, Switch, type SegmentOption } from "../ui";
 import { SearchField } from "./SearchField";
+import { TagFilterChips, TagFilterMenu } from "./TagFilterChips";
 import { segments } from "./segments";
 import { nameOf } from "./Collections";
 import { keyName, SortMore, withArrow } from "./SortOrder";
@@ -177,6 +177,7 @@ function NameFilter(): JSX.Element {
         <SourceFilterChips />
         <TagFilterChips />
       </SearchField>
+      <TagFilterMenu />
     </div>
   );
 }
@@ -217,29 +218,6 @@ function SourceFilterChips(): JSX.Element | null {
           {batchLabel}
         </Chip>
       )}
-    </>
-  );
-}
-
-/** The tags the folder is filtered by, each with the cross that takes it out of the filter. */
-function TagFilterChips(): JSX.Element | null {
-  const tags = s.filter.value.tags;
-  if (tags.length === 0) return null;
-  return (
-    <>
-      {tags.map((id) => {
-        const name = tagging.tagById(id)?.name ?? "";
-        return (
-          <Chip
-            key={id}
-            variant="filter"
-            onRemove={() => s.toggleTagFilter(id)}
-            removeLabel={t("tags.filter.remove", { name })}
-          >
-            {name}
-          </Chip>
-        );
-      })}
     </>
   );
 }

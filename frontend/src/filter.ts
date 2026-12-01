@@ -21,8 +21,10 @@ export const kindFilters: readonly KindFilter[] = ["all", "media", "image", "vid
 export interface Filter {
   readonly text: string;
   readonly kind: KindFilter;
-  /** Tags every file shown must carry. */
+  /** Tags every file shown must carry, in the order they were added. */
   readonly tags: readonly number[];
+  /** Those of the tags a file may carry suggested or Not sure too, not only confirmed: a click in the sidebar (board 53). */
+  readonly withSuggested: readonly number[];
   /** The site the files came from, `-` for not known; "" for any. */
   readonly site: string;
   /** The batch the files were saved in; 0 for any. */
@@ -45,6 +47,7 @@ export const none: Filter = {
   text: "",
   kind: "all",
   tags: [],
+  withSuggested: [],
   site: "",
   batch: 0,
   terms: [],
@@ -67,11 +70,32 @@ export const showsOf = (kind: KindFilter): string => (kind === "all" ? "" : kind
 /** The filter of another folder: the kind it stored, with no text and no tags, which were for this one. */
 export const forAnotherFolder = (shows: string | undefined): Filter => ({ ...none, kind: kindOf(shows) });
 
-/** The tag added to the filter, or taken out of it when it is there. */
-export function toggleTag(filter: Filter, tag: number): Filter {
-  const tags = filter.tags.includes(tag) ? filter.tags.filter((t) => t !== tag) : [...filter.tags, tag];
-  return { ...filter, tags };
+/** The tag added to the filter, confirmed only or suggested too, or taken out of it when it is there. */
+export function toggleTag(filter: Filter, tag: number, suggested = false): Filter {
+  if (filter.tags.includes(tag))
+    return {
+      ...filter,
+      tags: filter.tags.filter((t) => t !== tag),
+      withSuggested: filter.withSuggested.filter((t) => t !== tag),
+    };
+  return { ...filter, tags: [...filter.tags, tag], withSuggested: suggested ? [...filter.withSuggested, tag] : filter.withSuggested };
 }
+
+/** A tag of the filter matched suggested too, or confirmed only (the chip's menu, board 53). */
+export function withTagSuggested(filter: Filter, tag: number, suggested: boolean): Filter {
+  if (!filter.tags.includes(tag)) return filter;
+  const rest = filter.withSuggested.filter((t) => t !== tag);
+  return { ...filter, withSuggested: suggested ? [...rest, tag] : rest };
+}
+
+/** Whether a tag of the filter takes files with it suggested too. */
+export const takesSuggested = (filter: Filter, tag: number): boolean => filter.withSuggested.includes(tag);
+
+/** The tags of the filter as a listing sends them: those confirmed only, and those suggested too. */
+export const tagsSent = (filter: Filter): { allTags: number[]; suggestedTags: number[] } => ({
+  allTags: filter.tags.filter((t) => !takesSuggested(filter, t)),
+  suggestedTags: filter.tags.filter((t) => takesSuggested(filter, t)),
+});
 
 const kinds: Readonly<Record<KindFilter, readonly string[]>> = {
   all: [],

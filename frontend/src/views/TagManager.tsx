@@ -4,8 +4,8 @@
 // (or the pair, or what the line is) at the right; Back and Escape close it.
 // The only markup written here is layout.
 
-import type { JSX } from "preact";
-import { useEffect } from "preact/hooks";
+import type { JSX, RefObject } from "preact";
+import { useEffect, useRef } from "preact/hooks";
 import type { Tag } from "../api";
 import { formatList, formatNumber, t } from "../i18n";
 import * as review from "../review";
@@ -20,6 +20,7 @@ import { kindName } from "./kindText";
 import { IgnoredAbout, IgnoredList } from "./TagManagerIgnored";
 import { CheckAbout, CheckList } from "./TagManagerChecks";
 import { SplitDialog } from "./TagManagerIdentity";
+import { NewTagDialog } from "./TagManagerNew";
 import { PairList, PairPanel } from "./TagManagerPairs";
 import { scoredText, TagPanel } from "./TagManagerPanel";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
@@ -28,8 +29,20 @@ import { escapeCloses, useTakesKeys } from "./takesKeys";
 const columns = (scored: boolean): string =>
   scored ? "minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px 160px" : "minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px";
 
-/** Escape goes back. */
-const onKey = escapeCloses(closeTags);
+const escapes = escapeCloses(closeTags);
+
+/** Ctrl+N alone: "New tag" (board 49, Q1). */
+const isNewKey = (event: KeyboardEvent): boolean =>
+  event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "n";
+
+/** Escape goes back and Ctrl+N opens "New tag"; while a dialog of the manager is open, the keys are its own. */
+function onKey(event: KeyboardEvent): void {
+  if (tm.creating.value || tm.splitting.value !== null) return;
+  if (isNewKey(event)) {
+    event.preventDefault();
+    tm.askNew();
+  } else escapes(event);
+}
 
 /** The tag manager over the browser while its tab is shown, or nothing. */
 export function TagManager(): JSX.Element | null {
@@ -50,6 +63,7 @@ function OpenManager(): JSX.Element {
         <Chosen />
       </div>
       <SplitDialog />
+      <NewTagDialog />
     </div>
   );
 }
@@ -72,6 +86,9 @@ function Bar(): JSX.Element {
           onChange={(text) => (tm.query.value = text)}
         />
       </div>
+      <Button icon="plus" onClick={tm.askNew}>
+        {t("tagman.new")}
+      </Button>
     </div>
   );
 }
@@ -197,6 +214,16 @@ function onTableKey(event: KeyboardEvent, list: readonly Tag[]): void {
   if (next) tm.choose(next.id);
 }
 
+/** Keeps the chosen tag's row in sight: a tag just made, or one chosen with the arrows. */
+function useChosenInView(): RefObject<HTMLDivElement | null> {
+  const table = useRef<HTMLDivElement>(null);
+  const chosen = tm.chosen.value;
+  useEffect(() => {
+    table.current?.querySelector(".ap-lrow.is-selected")?.scrollIntoView({ block: "nearest" });
+  }, [chosen]);
+  return table;
+}
+
 /** The tags of the line chosen at the left that the search finds; a click chooses one. */
 function Table(): JSX.Element {
   const list = tm.listed(tm.tags.value, tm.shown.value, tm.query.value);
@@ -210,10 +237,11 @@ function Table(): JSX.Element {
     t("tagman.head.suggested"),
     ...(scored ? [t("tagman.head.scored")] : []),
   ];
+  const table = useChosenInView();
   return (
     <section class="panel tagman__list" aria-label={t("tagman.table")}>
       {tm.shown.value === "empty" ? <EmptyActions count={list.length} /> : null}
-      <div class="tagman__table" role="table" tabIndex={0} onKeyDown={(e) => onTableKey(e, list)}>
+      <div class="tagman__table" role="table" tabIndex={0} ref={table} onKeyDown={(e) => onTableKey(e, list)}>
         <ListRow header columns={cols} cells={head} />
         {list.map((tag) => (
           <div key={tag.id} role="none" class="tagman__row" onClick={() => tm.choose(tag.id)}>

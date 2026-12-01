@@ -15,13 +15,13 @@ export interface Shown {
   data: api.FileMetadata;
 }
 
-/** A part of the panel that folds and is remembered: "why" is the fold under the suggestions (board 39). */
-export type PanelPart = "file" | "metadata" | "why";
+/** A part of the panel that folds and is remembered: "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49). */
+export type PanelPart = "file" | "metadata" | "why" | "mergeHelp";
 
 /** The metadata of the file shown; null until it has been read. */
 export const shown = signal<Shown | null>(null);
-/** Which parts of the panel are open. Until the owner changes them: the file folded, the metadata open, Why closed. */
-export const panel = signal<api.Panel>({ file: false, metadata: true, navigatorOff: false, why: false });
+/** Which parts of the panel are open. Until the owner changes them: the file folded, the metadata open, Why and "Merge or other name?" closed. */
+export const panel = signal<api.Panel>({ file: false, metadata: true, navigatorOff: false, why: false, mergeHelp: false });
 /** Whether "Other fields" is open. It is not kept. */
 export const otherOpen = signal(false);
 
@@ -73,7 +73,14 @@ export function startPanel(boot: api.BootInfo | null): void {
 
 /** Takes the folds kept by the last run; none kept leaves the defaults. */
 export function takePanel(kept: api.Panel | undefined): void {
-  if (kept) panel.value = { file: kept.file, metadata: kept.metadata, navigatorOff: kept.navigatorOff, why: kept.why };
+  if (kept)
+    panel.value = {
+      file: kept.file,
+      metadata: kept.metadata,
+      navigatorOff: kept.navigatorOff,
+      why: kept.why,
+      mergeHelp: kept.mergeHelp,
+    };
 }
 
 /** Opens or folds a part, and keeps it. */

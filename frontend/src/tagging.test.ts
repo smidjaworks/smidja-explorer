@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Tag, TagCount } from "./api";
+import type { Tag, TagInView } from "./api";
 import * as tagging from "./tagging";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -68,13 +68,23 @@ describe("the tags in view", () => {
     const s = await import("./state");
     const fresh = await import("./tagging");
     await s.openDir(4);
-    let answerOld: (counts: TagCount[]) => void = () => undefined;
+    let answerOld: (counts: TagInView[]) => void = () => undefined;
     api.tagsInView.mockImplementationOnce(() => new Promise((done) => (answerOld = done)));
-    api.tagsInView.mockImplementationOnce(async () => [{ tag: 4, count: 2 }]);
+    api.tagsInView.mockImplementationOnce(async () => [{ tag: 4, kind: "general", count: 2, suggested: 1 }]);
     const older = fresh.readInView();
     await fresh.readInView();
-    answerOld([{ tag: 3, count: 9 }]);
+    answerOld([{ tag: 3, kind: "general", count: 9, suggested: 0 }]);
     await older;
-    expect(fresh.inView.value).toEqual([{ tag: 4, count: 2 }]);
+    expect(fresh.inView.value).toEqual([{ tag: 4, kind: "general", count: 2, suggested: 1 }]);
+  });
+
+  it("groups the tags by kind in the order they came, the kind order", async () => {
+    const { inViewGroups } = await import("./tagging");
+    const use = (tag: number, kind: string): TagInView => ({ tag, kind, count: 1, suggested: 0 });
+    expect(inViewGroups([use(1, "character"), use(2, "character"), use(3, "general")])).toEqual([
+      { kind: "character", tags: [use(1, "character"), use(2, "character")] },
+      { kind: "general", tags: [use(3, "general")] },
+    ]);
+    expect(inViewGroups([])).toEqual([]);
   });
 });

@@ -7,7 +7,7 @@
 // written here is layout.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { ApiError, OtherName as AliasDTO, Relation, Tag, TagKind } from "../api";
 import { errorText, formatNumber, t, textFor } from "../i18n";
 import { KINDS } from "../kinds";
@@ -101,17 +101,23 @@ function refusalText(e: ApiError): string {
   return errorText(e);
 }
 
-/** "Add a name": a refused one says why under the field; one the sources state as another kind offers "Add it anyway". */
+/** "Add a name": a refused one says why under the field; one the sources state as another kind offers "Add it anyway". It takes the cursor on a tag just made (board 49). */
 function AddName(): JSX.Element {
   const [text, setText] = useState("");
   const problem = tm.aliasProblem.value;
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (tm.justMade.value === 0 || tm.justMade.value !== tm.chosen.value) return;
+    tm.justMade.value = 0;
+    form.current?.querySelector("input")?.focus();
+  }, [tm.justMade.value]);
   const add = (anyway: boolean): void => void tm.addAlias(text, anyway).then((done) => done && setText(""));
   const submit = (event: Event): void => {
     event.preventDefault();
     add(false);
   };
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} ref={form}>
       <Field
         icon="plus"
         aria-label={t("tagman.aliasAdd")}

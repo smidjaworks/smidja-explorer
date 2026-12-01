@@ -5,8 +5,9 @@
 // “shenhe”"). Enter adds and keeps the cursor for the next one. A field
 // that only chooses an existing tag (allowNew off) matches the vocabulary,
 // of one kind (`only`) or with one kind first (`first`), the others under
-// a divider. The viewer's panel, the tag editor, Review and the tag manager
-// use it.
+// a divider; its last line may offer something for a name no tag has
+// (`newRow`, board 49), and choosing it gives onAdd the name typed. The
+// viewer's panel, the tag editor, Review and the tag manager use it.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -38,6 +39,14 @@ export interface TagFieldProps {
   only?: TagKind;
   /** Tags of this kind come first, the others under a divider with their kind (a field that chooses). */
   first?: TagKind;
+  /** A field that chooses: the last line for the name typed, under a divider, or null when none is offered. Choosing it gives onAdd the name. */
+  newRow?: (name: string) => NewRow | null;
+}
+
+/** The last line of a field that chooses, for a name no tag has (board 49). */
+export interface NewRow {
+  label: string;
+  hint?: string;
 }
 
 /** One line for a tag: its name, the other name that found it, its kind and how many files carry it. */
@@ -58,16 +67,20 @@ const newLine = (n: NewTag): MenuEntry<Choice> => ({
   hint: kindName(n.kind || "general"),
 });
 
-/** The list under the field: the tags found, a divider before those of other kinds, then the new tag. */
-function lines(text: string, offer: Offer): MenuEntry<Choice>[] {
+/** The list under the field: the tags found, a divider before those of other kinds, then the new tag or the row of a field that chooses. */
+function lines(text: string, offer: Offer, row: NewRow | null): MenuEntry<Choice>[] {
   const out: MenuEntry<Choice>[] = [];
   offer.tags.forEach((tag, i) => {
     if (i === offer.others && i > 0) out.push("-");
     out.push(tagLine(tag, text));
   });
-  if (!offer.newTag) return out;
-  return [...out, ...(out.length > 0 ? (["-"] as const) : []), newLine(offer.newTag)];
+  const last = offer.newTag ? newLine(offer.newTag) : row ? { value: "new" as const, ...row } : null;
+  if (!last) return out;
+  return [...out, ...(out.length > 0 ? (["-"] as const) : []), last];
 }
+
+/** The name typed in a field that chooses, as the row of a name no tag has takes it: one space between words. */
+const typedName = (text: string): string => text.trim().replace(/\s+/g, " ");
 
 /** What the field offers for the text: Go's answer for a field that adds, the vocabulary for one that chooses. */
 function useOffer(text: string, on: ReadonlySet<number>, props: TagFieldProps): Offer {
@@ -102,16 +115,19 @@ export function TagField(props: TagFieldProps): JSX.Element {
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
   useCursor(input, autoFocus);
   const offer = useOffer(text, on, props);
-  const items = lines(text, offer);
+  const row = !allowNew && props.newRow && typedName(text) !== "" ? props.newRow(typedName(text)) : null;
+  const items = lines(text, offer, row);
   const choose = (pick: Choice, from: Offer = offer, typed: string = text): void => {
-    const tag = pick === "new" ? typed : (from.tags.find((x) => x.id === pick) ?? tagging.tagById(pick));
+    const named = allowNew ? typed : typedName(typed);
+    const tag = pick === "new" ? named : (from.tags.find((x) => x.id === pick) ?? tagging.tagById(pick));
     setText("");
     input()?.focus();
     if (tag !== undefined && tag !== "") onAdd(tag);
   };
   const enter = async (): Promise<void> => {
     if (!allowNew) {
-      if (offer.first !== undefined) choose(offer.first);
+      const first = offer.first ?? (row ? "new" : undefined);
+      if (first !== undefined) choose(first);
       return;
     }
     const typed = text;
