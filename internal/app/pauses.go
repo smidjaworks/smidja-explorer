@@ -89,7 +89,7 @@ func (k *Core) putPauses(ctx context.Context, next api.SettingsDTO) error {
 	return nil
 }
 
-// The modes of the heavy work, the values of contracts.Settings.BackgroundMode.
+// The modes of the heavy work, the values of BackgroundRules.Mode.
 const (
 	ModeAuto      = api.BackgroundAuto      // whenever the card and the programs allow
 	ModeScheduled = api.BackgroundScheduled // set hours: only inside them

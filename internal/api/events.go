@@ -21,7 +21,6 @@ const (
 	EvJobsProgress    = "jobs.progress"     // JobsProgress
 	EvJobsActivity    = "jobs.activity"     // Activity: a pass that ended
 	EvWorkerState     = "worker.state"      // WorkerState
-	EvCaptureProgress = "capture.progress"  // CaptureStatus
 	EvBackgroundState = "background.state"  // BackgroundState
 	EvLibraryScan     = "library.scan"      // ScanStatus
 	EvTransfer        = "transfer.progress" // Transfer

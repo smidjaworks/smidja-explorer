@@ -471,7 +471,7 @@ So a game that uses the card but is not full screen holds the models and leaves 
 
 **The program list** starts empty: launchers such as Steam run all day in the tray, so a list with them would hold the work for ever. Settings › Background work has "Add a program", which offers the programs running now by name (`Platform.RunningPrograms`), and a field for a name, matched in any case with or without `.exe`. A listed program holds heavy work while it runs.
 
-**Set hours**: off by default; when on, 01:00 to 07:00 to begin with, the owner's to change. They are the mode `scheduled` of the setting `backgroundRules` (`auto`, `scheduled`, `manual`: the values of `contracts.Settings.BackgroundMode`), which also holds the hours and the program list; `manual` is "Only when I say", heavy work only after "Run now", built behind the same setting until board 6 is agreed. Outside them, heavy work waits; a full-screen program still holds it inside them.
+**Set hours**: off by default; when on, 01:00 to 07:00 to begin with, the owner's to change. They are the mode `scheduled` of the setting `backgroundRules` (`auto`, `scheduled`, `manual`: `api.BackgroundAuto`, `BackgroundScheduled` and `BackgroundManual`), which also holds the hours and the program list; `manual` is "Only when I say", heavy work only after "Run now", built behind the same setting until board 6 is agreed. Outside them, heavy work waits; a full-screen program still holds it inside them.
 
 **"Run now"** in the status pill ignores the GPU, the program list and the hours (not a full-screen program, not battery) until the queue is empty or for 2 hours, whichever is first. **"Pause for an hour"** holds all background work for an hour.
 

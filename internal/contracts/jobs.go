@@ -15,8 +15,6 @@ const (
 	JobExtract   JobKind = "extract"   // file -> views; trivial for images
 	JobDescribe  JobKind = "describe"  // one model on one file, every view of it
 	JobClassify  JobKind = "classify"  // categories and known characters from the embedding
-	JobEnrich    JobKind = "enrich"    // fetch post metadata for a known post URL
-	JobCapture   JobKind = "capture"   // download a pasted URL; File is 0, Arg is the URL
 	JobMerge     JobKind = "merge"
 	JobResolve   JobKind = "resolve" // leftover resolver
 )
@@ -103,11 +101,11 @@ const MaxJobAttempts = 3
 // is at most one job per identity. Done jobs are deleted.
 type Job struct {
 	ID       JobID
-	File     FileID // 0 for JobCapture
+	File     FileID
 	Kind     JobKind
 	Producer string // for JobDescribe: the model's producer
 	Model    string
-	Arg      string // for JobCapture: the URL
+	Arg      string // an argument of the job; no kind uses it now
 	Priority Priority
 	// Rank orders one file's jobs of a kind, lowest first: for describe,
 	// the embedding 0, then the taggers in role order (ADR 0047 §17).

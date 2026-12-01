@@ -95,7 +95,7 @@ Details in [wails.md](wails.md).
 | Batch labelling, duplicates screen | | 2 |
 | Tag manager's suggestions, review screen, search box | | 3 |
 | Model screens, clusters screen | | 4 |
-| Capture and privacy screens | | 5 |
+| Privacy screen | | 5 |
 
 ## Build, test and release
 

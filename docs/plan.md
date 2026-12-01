@@ -65,7 +65,7 @@ Three long-running processes ([diagram](diagrams/architecture.svg)):
 | `rlworker.exe`, the worker | Zig, with two small C shims | Decoding, thumbnails, hashing, ONNX inference on CUDA |
 | A caption server run by the owner and reached through its API (Qwen VL) | n/a | The caption model |
 
-The UI and the app talk over three channels: calls, change events, and plain image requests ([0019](adr/0019-ui-to-app-communication.md)). The app talks to the worker with JSON lines over stdin and stdout, and to the model server over HTTP. It also runs helper programs on demand: gallery-dl now, ffmpeg later.
+The UI and the app talk over three channels: calls, change events, and plain image requests ([0019](adr/0019-ui-to-app-communication.md)). The app talks to the worker with JSON lines over stdin and stdout, and to the model server over HTTP. It may also run helper programs on demand: ffmpeg later.
 
 ### Components of the Go app
 
@@ -79,7 +79,7 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Job queue and scheduler | Priorities, what is on screen, hand-out, retries, crash isolation | `JobQueue` |
 | Worker client | Starts and supervises the worker, speaks the protocol, enforces deadlines | `Worker` |
 | Pipeline | Extractors, taggers and embedders, classifier, merge, leftover resolver; aggregation over several views from phase 6 | `Extractor`, `Tagger`, `Embedder`, `Merger`, `LeftoverResolver` |
-| Capture | Recorded origin, the site list and its file-name patterns ([`internal/sites`](../internal/sites)), gallery-dl | `OriginReader`, `Fetcher` |
+| Capture | Recorded origin, the site list and its file-name patterns ([`internal/sites`](../internal/sites)), sidecar files | `OriginReader` |
 | Model manager | Catalogues, downloads, the known-answer check, model states, active and pending selection, GPU pack, tools; a struct in `internal/models` ([0047](adr/0047-phase-4-fast-models.md) §16) | `ModelInfo`, `ModelServer` |
 | Caption client | OpenAI-compatible HTTP client; its interface comes with phase 5, in the pattern of `Tagger` | n/a |
 | Matcher | Scores images against the descriptions of tags: stored vectors first, then the caption client for a shortlist. Runs when asked ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)); phase 4 is the vectors' step through the classifier, phase 5 the caption client's | `Embedder` |
@@ -177,12 +177,6 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 7. The owner confirms or rejects in the review screen. Each answer is a new positive or negative example, and the tag's rule is fitted again.
 8. Before any remote producer runs, the policy check decides whether it may see that file.
 
-### Capture
-
-1. The owner pastes a post or artist URL.
-2. The app runs gallery-dl into a chosen folder and reads the metadata it writes. gallery-dl is an option: it has to be downloaded and switched on in settings first ([0032](adr/0032-no-reverse-lookup.md)).
-3. Files are indexed with their source already attached, and the describe flow runs with top priority.
-
 ### Models
 
 1. The model manager shows the catalogue per role, with size, VRAM need and licence; the owner reads and accepts the licence before a download.
@@ -216,7 +210,6 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 | Export and import | One file of the owner's work; import on another machine (board 43) | 3b |
 | Models | Catalogue per role, download progress, the GPU pack (4); the caption server's address and model, and whether it answers (5) | 4 |
 | Clusters | Visually similar groups in the untagged backlog; name once to tag all | 4 |
-| Capture | Paste URL, progress, results | 5 |
 
 ### States every 1a screen must draw
 
@@ -259,7 +252,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 | The Queue with every kind of background work, its state, what it waits for, failures by step and recent activity (board 6, 4), agreed with the owner | |
 | Design round A: the viewer in look-only mode (board 57), the medium filter and badge (board 58), which tags show (board 59), where a suggestion came from (board 60), agreed 2026-12-01 | |
 | Design round B, agreed 2026-12-01: the Queue with one card per kind of work, Resume now and Settings › Background work › Limits (board 61), the File log tab (board 62), an import's result again from History and its toast (board 63), why look-alikes look alike and several tags at once (board 64); the new JobCard and ListRow's tone in the design system. Go adds JobStatus.sinceMs and FileLogAPI.Summary(from, to) for them | |
-| Capture, privacy with the list of what was sent (board 25) (5) | Caption in the viewer (5) |
+| Privacy with the list of what was sent (board 25) (5) | Caption in the viewer (5) |
 
 Shown on the phase 1 boards but built later:
 
@@ -680,7 +673,7 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
 - [ ] A scheduled backup of `library.db`. Today a copy is made only before a schema change (`internal/sqlitedb/backup.go`, the last few kept), and the start-up window already restores the newest sound copy when the quick check fails (board 44). Missing: copies on a schedule (planned in phase 2, never built), how many are kept, and a restore the owner starts from Settings. Moved here from phase 7: it protects the library now.
 - [ ] The Queue's leftovers: the merge's line says what it updates and counts its new suggestions; folder scans count the files the watch adds.
 - [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
-- [ ] The downloader left over from gallery-dl removed: `contracts.Fetcher`, `Settings.Downloader`, `Settings.DownloaderBackground` and the runtime entry for a tool ([0032](adr/0032-no-reverse-lookup.md)). The sidecar reader keeps reading gallery-dl's `.json` files.
+- [x] The downloader left over from gallery-dl removed: `contracts.Fetcher`, `contracts.Settings` with the downloader's settings, `RuntimeManifest`, the jobs `enrich` and `capture`, `api.CaptureAPI` and the event `capture.progress` ([0032](adr/0032-no-reverse-lookup.md)). The sidecar reader keeps reading gallery-dl's `.json` files.
 - [ ] Find similar and look-alike groups seen working end to end on the owner's machine: SigLIP 2 downloaded through the fixed downloader, the library embedded, the results looked at. The download used to get stuck, so the owner may never have seen them.
 - [ ] The diagrams brought in step ([architecture](diagrams/architecture.svg), [dependencies](diagrams/dependencies.svg), [pipeline](diagrams/pipeline.svg) and the diagram page): gallery-dl taken out, the caption server shown as the local `llama-server` of phase 5; the diagram artifact published again.
 - [ ] Left by the round of `next-phase.md` (built and merged at `0a8a28a`; details in its parts 2, 4, 6 and 7):

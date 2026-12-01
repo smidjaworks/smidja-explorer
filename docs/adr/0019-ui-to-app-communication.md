@@ -12,7 +12,7 @@ Use all three, each for one job.
 
 ### 1. Calls for commands and queries
 
-- A few service structs, one per area: `AppAPI`, `NavAPI`, `LibraryAPI`, `FileOpsAPI`, `TagAPI`, `ReviewAPI`, `JobAPI`, `ModelAPI`, `CaptureAPI`, `SettingsAPI`; each method a few lines calling the core.
+- A few service structs, one per area: `AppAPI`, `NavAPI`, `LibraryAPI`, `FileOpsAPI`, `TagAPI`, `ReviewAPI`, `JobAPI`, `ModelAPI`, `SettingsAPI`; each method a few lines calling the core.
 - Inputs and outputs are plain DTOs (times in Unix milliseconds); store types from [internal/contracts](../../internal/contracts) are not exposed. Wails generates the TypeScript types.
 - IDs first ([0017](0017-storage-layout-and-query-strategy.md)): `Query(filter)` returns the ordered IDs and a result token; `Rows(ids)` the rows on screen, kept in a small cache.
 - `SetVisible(ids)`, debounced, tells the scheduler what is on screen.

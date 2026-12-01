@@ -27,5 +27,5 @@ Rejected: the MD5 lookup as a button (one rule without exception is easier to tr
 - Images with no recorded origin keep only what local models and the owner say; their artist and post stay unknown unless the owner adds them or a sidecar file says.
 - MD5 is still computed, for exact duplicates and file names that are a hash.
 - Trust rank 2 of [0012](0012-evidence-and-merge-pipeline.md) is the source post as sidecar files give it.
-- The `Fetcher` contract and the downloader's two settings, made for gallery-dl, are removed (phase 4c).
+- No code for gallery-dl is kept: no fetcher contract, downloader settings, capture jobs or capture API. The producer `source_post` stays reserved for a source post; nothing writes it.
 - Nothing in the plan sends data out; the privacy rules of [0016](0016-privacy-local-and-remote-producers.md) wait for a remote producer.
