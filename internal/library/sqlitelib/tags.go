@@ -300,6 +300,48 @@ func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, 
 	return l.countConfirmed(ctx, "a.file_id IN (?)", sel)
 }
 
+// tagUseCount is one line of a count of tags confirmed and suggested.
+type tagUseCount struct {
+	Tag       int64 `bun:"tag_id"`
+	Confirmed int   `bun:"confirmed"`
+	Suggested int   `bun:"suggested"`
+}
+
+// unsureTag is the tag of a Not sure item, read from its key (",12,").
+const unsureTag = `CAST(substr(r.key, 2, length(r.key) - 2) AS INTEGER)`
+
+// tagUses counts, per tag, the files of the set (?) that have it confirmed,
+// and those that have it suggested or as a Not sure item; a Not sure item
+// of a tag the file has a row of, rejected or not, does not count again.
+const tagUses = `SELECT u.tag_id, SUM(u.state = ?) AS confirmed, SUM(u.state <> ?) AS suggested FROM (
+	SELECT a.tag_id, a.state FROM file_tags AS a WHERE a.state IN (?) AND a.file_id IN (?)
+	UNION ALL
+	SELECT ` + unsureTag + ` AS tag_id, ? AS state FROM review_items AS r
+	WHERE r.kind = ? AND r.file_id IN (?)
+	AND NOT EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = r.file_id AND a.tag_id = ` + unsureTag + `)
+) AS u GROUP BY u.tag_id`
+
+// CountTagUsesIn counts, per tag, the files a query matches that have it
+// confirmed, and those that have it only suggested or Not sure (board 53).
+func (l *Library) CountTagUsesIn(ctx context.Context, q c.Query) (map[c.TagID]c.TagUse, error) {
+	q.Order = nil
+	sel, err := l.matching(q)
+	if err != nil {
+		return nil, err
+	}
+	states := bun.List([]c.TagState{c.TagConfirmed, c.TagSuggested})
+	var rows []tagUseCount
+	if err := l.db.NewRaw(tagUses, c.TagConfirmed, c.TagConfirmed, states, sel,
+		c.TagSuggested, c.ReviewUnsure, sel).Scan(ctx, &rows); err != nil {
+		return nil, err
+	}
+	out := make(map[c.TagID]c.TagUse, len(rows))
+	for _, r := range rows {
+		out[c.TagID(r.Tag)] = c.TagUse{Confirmed: r.Confirmed, Suggested: r.Suggested}
+	}
+	return out, nil
+}
+
 // typeCount is a count per tag type.
 type typeCount struct {
 	Type string `bun:"type"`

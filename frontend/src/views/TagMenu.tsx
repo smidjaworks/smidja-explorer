@@ -35,7 +35,7 @@ function items(tag: number): MenuEntry<TagCommand>[] {
 function choose(tag: number, command: TagCommand): void {
   tagging.closeMenu();
   if (isUndoCommand(command)) runUndo(command);
-  else if (command === "filter") s.toggleTagFilter(tag);
+  else if (command === "filter") s.toggleTagFilter(tag, true);
   else if (command === "manage") openTags(tag);
   else if (command === "find") findImagesFor(tag);
   else {

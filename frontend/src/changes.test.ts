@@ -87,7 +87,9 @@ describe("tags.changed", () => {
     fake.tagsChanged([260, 259]);
     await vi.waitFor(() => expect(s.row(260)?.tags).toEqual([red.id]));
     await vi.waitFor(() => expect(tagging.vocabulary.value.find((t) => t.id === red.id)?.count).toBe(2));
-    await vi.waitFor(() => expect(tagging.inView.value).toEqual([{ tag: red.id, count: 2 }]));
+    await vi.waitFor(() =>
+      expect(tagging.inView.value).toEqual([{ tag: red.id, kind: "general", count: 2, suggested: 0 }]),
+    );
   });
 
   it("reads the viewer's tags again when its file is one of them", async () => {

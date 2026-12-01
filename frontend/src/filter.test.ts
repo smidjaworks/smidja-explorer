@@ -11,6 +11,8 @@ import {
   toggleSite,
   toggleTag,
   forAnotherFolder,
+  tagsSent,
+  withTagSuggested,
 } from "./filter";
 
 const dirs = [{ name: "Art" }, { name: "Poses" }, { name: "art old" }];
@@ -48,6 +50,17 @@ describe("the filter of a folder", () => {
     const one = toggleTag(none, 3);
     expect(toggleTag(one, 5).tags).toEqual([3, 5]);
     expect(toggleTag(toggleTag(one, 5), 3).tags).toEqual([5]);
+  });
+
+  it("sends a tag clicked in the sidebar as suggested too, until its menu narrows it to confirmed only (board 53)", () => {
+    const both = toggleTag(toggleTag(none, 3), 5, true);
+    expect(tagsSent(both)).toEqual({ allTags: [3], suggestedTags: [5] });
+    expect(tagsSent(withTagSuggested(both, 5, false))).toEqual({ allTags: [3, 5], suggestedTags: [] });
+    expect(tagsSent(withTagSuggested(both, 3, true))).toEqual({ allTags: [], suggestedTags: [3, 5] });
+    expect(withTagSuggested(both, 9, true)).toBe(both);
+    const off = toggleTag(both, 5);
+    expect(off.tags).toEqual([3]);
+    expect(off.withSuggested).toEqual([]);
   });
 
   it("gives another folder the kind it stored, and no text or tags", () => {

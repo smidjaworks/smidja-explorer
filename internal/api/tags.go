@@ -104,6 +104,16 @@ type TagCount struct {
 	Count int   `json:"count"`
 }
 
+// TagInView is a tag of the sidebar's "Tags in this view" (board 53): on
+// how many files of the view it is confirmed, and on how many only
+// suggested or Not sure, rejected ones left out; and its kind.
+type TagInView struct {
+	Tag       int64  `json:"tag"`
+	Kind      string `json:"kind"`
+	Count     int    `json:"count"`
+	Suggested int    `json:"suggested"`
+}
+
 // TagPairDTO is two tags that may be the same (ADR 0045 §9), with why:
 // "alike" (names alike), "kind" (the same name in two kinds) or "alias"
 // (A's name is an other name of B). Otherwise A has the lower ID. Across
@@ -191,14 +201,25 @@ type TagAPI interface {
 	// TakeOff takes a tag off files by hand. It is not suggested for them again.
 	TakeOff(files []int64, tag int64) error
 	// InView counts the tags of the files a filter matches, its own tag
-	// filters left out: the sidebar's "Tags in this view".
-	InView(f Filter) ([]TagCount, error)
+	// filters left out: the sidebar's "Tags in this view", confirmed and
+	// suggested (board 53), by kind in the kind order, then the most files
+	// first, confirmed and suggested together.
+	InView(f Filter) ([]TagInView, error)
 	// SetDescription stores what an image with the tag shows (ADR 0036).
 	SetDescription(tag int64, text string) error
 
 	// Managed lists every tag for the tag manager, tags on no file among
 	// them, counted over every file of the library, hidden ones too.
 	Managed() ([]TagDTO, error)
+	// Create makes a tag on no file (board 49): the text takes a kind
+	// prefix as the tag field reads it (ADR 0049 §6), else the kind given.
+	// A name a tag of the kind has is refused with tag_name_taken, a name
+	// that is another tag's other name, in any kind, with
+	// tag_name_is_alias. One step of undo.
+	Create(kind, text string) (TagDTO, error)
+	// RenameKeeping is "Merge into" a name no tag has (board 49): the tag
+	// takes the name and keeps its old one as an other name, in one step.
+	RenameKeeping(tag int64, name string) error
 	// Rename gives a tag another name of the same kind. A name another tag
 	// of the kind has is refused with tag_name_taken, naming that tag.
 	Rename(tag int64, name string) error

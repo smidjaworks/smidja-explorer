@@ -22,7 +22,8 @@ import { tagById, vocabulary } from "../tagging";
 import { Banner, Button, Checkbox, Chip, Field, Heading, Menu, Picker, RelationList, type MenuEntry } from "../ui";
 import { kindA, kindName, kindWord } from "./kindText";
 import { fromWhere, kindSaid, nameMeta, statedSays } from "./newNameText";
-import { TagField } from "./TagField";
+import { JoinHelp } from "./JoinHelp";
+import { TagField, type NewRow } from "./TagField";
 
 export interface ReviewNameProps {
   group: ReviewGroup;
@@ -129,6 +130,7 @@ function OneName({ group }: ReviewNameProps): JSX.Element {
         <SeriesChips series={draft.series} onChange={(series) => change({ series })} />
       ) : null}
       <Answers group={group} draft={draft} taken={taken} onMapping={() => change({ mapping: !draft.mapping })} />
+      <JoinHelp hint={t("review.name.joinHint")} />
       {draft.mapping ? <MapTo group={group} /> : null}
     </div>
   );
@@ -267,11 +269,23 @@ export interface MapToProps {
   group: ReviewGroup;
 }
 
-/** "Another name for…": the field, the name's kind first; then the refusal, the sentence before the button, or the answer at once. */
+/** The last row of "Another name for…" (board 49): a new tag of the name's kind, while no tag of that kind has the very name. */
+const newTagRow =
+  (kind: TagKind) =>
+  (name: string): NewRow | null =>
+    takenBy(name, kind, vocabulary.value)
+      ? null
+      : { label: t("review.name.newTag", { kind: kindWord(kind), name }), hint: t("review.name.newTagHint") };
+
+/** "Another name for…": the field, the name's kind first, a new tag last; then the refusal, the sentence before the button, or the answer at once. */
 function MapTo({ group }: MapToProps): JSX.Element {
   const [chosen, setChosen] = useState<Tag | null>(null);
+  const kind = kindOf(group.type);
   const pick = (tag: Tag | string): void => {
-    if (typeof tag === "string") return;
+    if (typeof tag === "string") {
+      void answers.mapToNew(tag, kind);
+      return;
+    }
     if (!mapRefused(group, tag) && group.kindSource === "stated") void answers.mapTo(tag);
     else setChosen(tag);
   };
@@ -280,10 +294,11 @@ function MapTo({ group }: MapToProps): JSX.Element {
       <TagField
         autoFocus
         allowNew={false}
-        first={kindOf(group.type)}
+        first={kind}
         on={new Set()}
         label={t("review.name.sameField")}
         placeholder={t("review.name.sameField")}
+        newRow={newTagRow(kind)}
         onAdd={pick}
       />
       {chosen && mapRefused(group, chosen) ? <Refused group={group} tag={chosen} /> : null}

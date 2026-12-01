@@ -42,6 +42,8 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"TakingATagOff":                                testTakingATagOff,
 		"CountingTags":                                 testCountingTags,
 		"CountingAnswers":                              testCountingAnswers,
+		"CountingTagUses":                              testCountingTagUses,
+		"FilteringOnSuggestedTags":                     testFilteringOnSuggestedTags,
 		"TagDescriptionAndTagsOf":                      testTagDescriptionAndTagsOf,
 		"RenamingOntoATakenName":                       testRenamingOntoATakenName,
 		"AliasesAreAddedAndRemoved":                    testAliasesAreAddedAndRemoved,

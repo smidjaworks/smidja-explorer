@@ -78,6 +78,13 @@ func (e *AliasTakenError) Error() string {
 
 func (e *AliasTakenError) Is(target error) bool { return target == ErrAliasTaken }
 
+// TagUse is how many files of a set carry a tag confirmed, and how many
+// have it only suggested or as a Not sure item.
+type TagUse struct {
+	Confirmed int
+	Suggested int
+}
+
 // TagCooccurrence is another tag confirmed on files that have a tag
 // confirmed, with how many library files have both (ADR 0049 §4).
 type TagCooccurrence struct {

@@ -91,8 +91,8 @@ type Client struct {
 	writeMu sync.Mutex // one request line at a time
 
 	deadlines  map[string]time.Duration // a copy, for tests to shorten
-	slots      chan struct{}             // one per thumbnail with the worker
-	modelSlots chan struct{}             // one per embed or tag with the worker
+	slots      chan struct{}            // one per thumbnail with the worker
+	modelSlots chan struct{}            // one per embed or tag with the worker
 
 	mu      sync.Mutex
 	nextID  int64

@@ -266,6 +266,63 @@ func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, 
 	return l.countConfirmed(ids), nil
 }
 
+// CountTagUsesIn counts, per tag, the files a query matches that have it
+// confirmed, and those that have it only suggested or Not sure.
+func (l *Library) CountTagUsesIn(ctx context.Context, q c.Query) (map[c.TagID]c.TagUse, error) {
+	q.Order = nil
+	ids, err := l.QueryIDs(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	in := make(map[c.FileID]bool, len(ids))
+	out := map[c.TagID]c.TagUse{}
+	for _, f := range ids {
+		in[f] = true
+		for id, a := range l.assigned[f] {
+			use := out[id]
+			switch a.State {
+			case c.TagConfirmed:
+				use.Confirmed++
+			case c.TagSuggested:
+				use.Suggested++
+			default:
+				continue
+			}
+			out[id] = use
+		}
+	}
+	l.countUnsure(in, out)
+	return out, nil
+}
+
+// countUnsure adds the Not sure items of the files to the suggested
+// counts, but for a tag the file has a row of. The lock is held.
+func (l *Library) countUnsure(in map[c.FileID]bool, out map[c.TagID]c.TagUse) {
+	for _, r := range l.reviews {
+		tag, ok := unsureTag(r)
+		if !ok || !in[r.File] {
+			continue
+		}
+		if _, has := l.assigned[r.File][tag]; has {
+			continue
+		}
+		use := out[tag]
+		use.Suggested++
+		out[tag] = use
+	}
+}
+
+// unsureTag is the tag of a Not sure item.
+func unsureTag(r c.ReviewItem) (c.TagID, bool) {
+	tags := c.ReviewKeyTags(r.Key)
+	if r.Kind != c.ReviewUnsure || len(tags) != 1 {
+		return 0, false
+	}
+	return tags[0], true
+}
+
 // CountAnswered counts, per tag type, the files not deleted with a tag of
 // it confirmed or rejected.
 func (l *Library) CountAnswered(_ context.Context) (map[c.TagType]int, error) {

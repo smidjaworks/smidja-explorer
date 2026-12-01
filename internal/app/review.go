@@ -318,6 +318,28 @@ func (s *ReviewService) CreateTags(names []api.NewTagDTO) ([]api.TagDTO, error) 
 	if len(names) > 0 {
 		info.Args["name"] = tagName(names[0].Name)
 	}
+	return s.createAll(ctx, info, plans)
+}
+
+// MapToNewTag makes a tag of the kind and name and the new name its other
+// name, in one step: the last row of "Another name for…" (board 49).
+func (s *ReviewService) MapToNewTag(key, kind, name string) (api.TagDTO, error) {
+	ctx := context.Background()
+	plans, err := s.plan(ctx, []api.NewTagDTO{{Key: key, Name: name, Kind: kind, KeepKey: true}})
+	if err != nil {
+		return api.TagDTO{}, err
+	}
+	info := stepOf("review.aliasNew", 0, "name", plans[0].key, "tag", plans[0].tag.Name, "tagKind", kind)
+	made, err := s.createAll(ctx, info, plans)
+	if err != nil || len(made) == 0 {
+		return api.TagDTO{}, err
+	}
+	return made[0], nil
+}
+
+// createAll makes the tags planned as one step, then has the files of
+// their names merged again.
+func (s *ReviewService) createAll(ctx context.Context, info c.StepInfo, plans []newTag) ([]api.TagDTO, error) {
 	made, err := asStep(ctx, s.core, info, func(step c.StepID) ([]c.Tag, error) {
 		made := make([]c.Tag, 0, len(plans))
 		for _, p := range plans {

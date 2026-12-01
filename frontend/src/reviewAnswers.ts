@@ -153,6 +153,17 @@ export async function mapTo(tag: api.Tag): Promise<void> {
   if (await created(() => api.mapName(g.key, tag.id))) await offerPair(g, tag);
 }
 
+/** "Another name for…" a tag no one has yet (board 49): the tag of the kind and name is made and the name shown mapped to it, one step. */
+export async function mapToNew(name: string, kind: api.TagKind): Promise<void> {
+  const g = newName();
+  if (!g) return;
+  let made: api.Tag | undefined;
+  const call = async (): Promise<void> => {
+    made = await api.mapToNewTag(g.key, kind, name);
+  };
+  if (await created(call)) await offerPair(g, made);
+}
+
 /** After an answer: the translated name the shown one came with is offered for the same tag, while it waits as a new name. */
 async function offerPair(g: api.ReviewGroup, tag: api.Tag | undefined): Promise<void> {
   pairOffer.value = null;

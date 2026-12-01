@@ -50,6 +50,7 @@ import type {
   TagPair,
   TagKind,
   TagCount,
+  TagInView,
   TagOnFile,
   ThumbCleanup,
   TrayText,
@@ -609,9 +610,9 @@ function tagStore() {
         .filter((t): t is Tag => t !== undefined)
         .map((t) => ({ tagId: t.id, name: t.name, type: t.type, state: "confirmed", score: 1, producers: ["manual"] }))
         .sort((a, b) => a.name.localeCompare(b.name)),
-    /** Whether a file carries every tag a listing asks for. */
+    /** Whether a file carries every tag a listing asks for: the fake has no suggestions, so a tag suggested too is one carried. */
     carriesAll: (id: number, listing: Listing): boolean =>
-      listing.allTags.every((tag) => carried.get(tag)?.has(id) === true),
+      [...listing.allTags, ...(listing.suggestedTags ?? [])].every((tag) => carried.get(tag)?.has(id) === true),
     reset: (): void => {
       vocabulary.clear();
       carried.clear();
@@ -665,8 +666,10 @@ function fakeTags({ act }: Refusals) {
       known(tag);
       files.forEach((f) => carried.get(tag)?.delete(f));
     }),
-    tagsInView: vi.fn(async (dir: number, listing: Listing): Promise<TagCount[]> =>
-      store.counts(await filesIn(dir, { ...listing, allTags: [] }, () => undefined)),
+    tagsInView: vi.fn(async (dir: number, listing: Listing): Promise<TagInView[]> =>
+      (await store.counts(await filesIn(dir, { ...listing, allTags: [], suggestedTags: [] }, () => undefined))).map(
+        (c) => ({ ...c, kind: vocabulary.get(c.tag)?.type ?? "general", suggested: 0 }),
+      ),
     ),
     setTagDescription: vi.fn(async (tag: number, text: string): Promise<void> => {
       await act();
@@ -717,10 +720,41 @@ function nameTaken(store: TagStore, id: number, type: string, name: string): voi
 const aliasOwner = (store: TagStore, text: string): Tag | undefined =>
   [...store.vocabulary.values()].find((t) => (t.aliases ?? []).includes(text));
 
+/** "New tag" (board 49): the prefix read, refused when the kind has the name or it is another tag's other name. */
+function fakeCreateTag(store: TagStore, act: () => Promise<void>) {
+  return vi.fn(async (kind: TagKind, text: string): Promise<Tag> => {
+    await act();
+    const { kind: prefix, name } = splitKind(text);
+    if (name === "") throw rejection("invalid", "tag_name_empty");
+    const type: TagKind = prefix || kind;
+    nameTaken(store, 0, type, name);
+    const owner = aliasOwner(store, normalAlias(name));
+    if (owner)
+      throw rejection("invalid", "tag_name_is_alias", {
+        alias: normalAlias(name),
+        tag: String(owner.id),
+        name: owner.name,
+        kind: owner.type,
+      });
+    const tag = { ...newTag(nextTagId(store), name), type };
+    store.vocabulary.set(tag.id, tag);
+    return tag;
+  });
+}
+
 /** Renaming, kinds, series and aliases, as the tag manager changes them. */
 function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
   const { vocabulary, known } = store;
   return {
+    createTag: fakeCreateTag(store, act),
+    renameTagKeeping: vi.fn(async (tag: number, name: string): Promise<void> => {
+      await act();
+      const clean = name.trim().replace(/\s+/g, " ");
+      if (clean === "") throw rejection("invalid", "tag_name_empty");
+      const was = known(tag);
+      nameTaken(store, tag, was.type, clean);
+      vocabulary.set(tag, { ...was, name: clean, aliases: [...(was.aliases ?? []), normalAlias(was.name)].sort() });
+    }),
     renameTag: vi.fn(async (tag: number, name: string): Promise<void> => {
       await act();
       const clean = name.trim().replace(/\s+/g, " ");
