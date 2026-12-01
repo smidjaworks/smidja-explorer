@@ -24,6 +24,7 @@ export { Menu, type MenuEntry, type MenuItem, type MenuProps, type MenuSubmenu }
 export { Picker, type PickerProps } from "./Picker";
 export { Progress, type ProgressProps } from "./Progress";
 export { PropertyList, type PropertyItem, type PropertyListProps } from "./PropertyList";
+export { RelationList, type RelationItem, type RelationListProps } from "./RelationList";
 export { SectionLabel, type SectionLabelProps } from "./SectionLabel";
 export { SegmentedControl, type SegmentedControlProps, type SegmentOption } from "./SegmentedControl";
 export { SelectionBar, type SelectionBarProps } from "./SelectionBar";

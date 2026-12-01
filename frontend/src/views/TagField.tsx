@@ -1,54 +1,48 @@
-// The field that adds a tag (design board 26): what is typed is looked for
-// in the names and aliases of the tags, most used first, and the last line
-// of the list makes a new tag. Enter adds and keeps the cursor for the next
-// one. The viewer's panel and the tag editor both use it.
+// The field that adds a tag (design boards 24, 26 and 39, ADR 0049 §6):
+// what is typed is read by Go, kind prefix and all (tagfield.ts), and the
+// list shows the tags found, each with its kind, and as its last line the
+// new tag Enter makes, of the kind the prefix names ("New artist tag
+// “shenhe”"). Enter adds and keeps the cursor for the next one. A field
+// that only chooses an existing tag (allowNew off) matches the vocabulary,
+// of one kind (`only`) or with one kind first (`first`), the others under
+// a divider. The viewer's panel, the tag editor, Review and the tag manager
+// use it.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { Tag } from "../api";
+import * as api from "../api";
+import type { Tag, TagKind } from "../api";
 import { formatNumber, t } from "../i18n";
+import { latest } from "../latest";
 import * as tagging from "../tagging";
+import { chooseOffer, fromCompletion, type Choice, type NewTag, type Offer } from "../tagfield";
 import { Field, Menu, type MenuEntry } from "../ui";
+import { kindName, kindWord } from "./kindText";
 
 export interface TagFieldProps {
   /** The tags already on, which the list leaves out. */
   on: ReadonlySet<number>;
-  /** Called with the tag chosen, or with the name of a new one. */
+  /** Called with the tag chosen, or with the text typed for a new one (Go reads its prefix). */
   onAdd: (tag: Tag | string) => void;
   /** Backspace in the empty field. */
   onEmptyBackspace?: () => void;
   /** Takes the cursor when it appears. */
   autoFocus?: boolean;
-  /** The text in the empty field. Default: Add a tag. */
+  /** The text in the empty field. Default: Add a tag, or kind:name. */
   placeholder?: string;
+  /** Names the field. Default: Add a tag. */
+  label?: string;
   /** The last line of the list makes a new tag. Off where only an existing tag can be chosen. */
   allowNew?: boolean;
+  /** Only tags of this kind are offered (a field that chooses). */
+  only?: TagKind;
+  /** Tags of this kind come first, the others under a divider with their kind (a field that chooses). */
+  first?: TagKind;
 }
 
-/** What a line of the list stands for: a tag by its ID, or "new". */
-type Choice = number | "new";
-
-/** The kind of a tag, in words. */
-export const kindName = (type: string): string => {
-  switch (type) {
-    case "character":
-      return t("tags.kind.character");
-    case "series":
-      return t("tags.kind.series");
-    case "artist":
-      return t("tags.kind.artist");
-    case "medium":
-      return t("tags.kind.medium");
-    case "subject":
-      return t("tags.kind.subject");
-    default:
-      return t("tags.kind.general");
-  }
-};
-
-/** One line for a tag: its name, the alias that found it, its kind and how many files carry it. */
+/** One line for a tag: its name, the other name that found it, its kind and how many files carry it. */
 function tagLine(tag: Tag, text: string): MenuEntry<Choice> {
-  const alias = tagging.aliasHolding(tag, text);
+  const alias = tagging.aliasHolding(tag, text.slice(text.indexOf(":") + 1));
   return {
     value: tag.id,
     label: alias ? t("tags.alsoNamed", { name: tag.name, alias }) : tag.name,
@@ -56,47 +50,84 @@ function tagLine(tag: Tag, text: string): MenuEntry<Choice> {
   };
 }
 
-/** The list under the field: the tags found, then the line that makes a new one unless the text names a tag. */
-function lines(text: string, found: readonly Tag[], allowNew: boolean): MenuEntry<Choice>[] {
-  const out = found.map((tag) => tagLine(tag, text));
-  if (!allowNew || tagging.named(text, tagging.vocabulary.value)) return out;
-  const name = text.trim().replace(/\s+/g, " ");
-  const divider: MenuEntry<Choice>[] = out.length > 0 ? ["-"] : [];
-  return [...out, ...divider, { value: "new", label: t("tags.new", { name }), hint: kindName("general") }];
+/** The last line: the new tag Enter makes, of the kind the prefix named or General. */
+const newLine = (n: NewTag): MenuEntry<Choice> => ({
+  value: "new",
+  label:
+    n.kind === "" ? t("tags.new", { name: n.name }) : t("tags.newOfKind", { kind: kindWord(n.kind), name: n.name }),
+  hint: kindName(n.kind || "general"),
+});
+
+/** The list under the field: the tags found, a divider before those of other kinds, then the new tag. */
+function lines(text: string, offer: Offer): MenuEntry<Choice>[] {
+  const out: MenuEntry<Choice>[] = [];
+  offer.tags.forEach((tag, i) => {
+    if (i === offer.others && i > 0) out.push("-");
+    out.push(tagLine(tag, text));
+  });
+  if (!offer.newTag) return out;
+  return [...out, ...(out.length > 0 ? (["-"] as const) : []), newLine(offer.newTag)];
+}
+
+/** What the field offers for the text: Go's answer for a field that adds, the vocabulary for one that chooses. */
+function useOffer(text: string, on: ReadonlySet<number>, props: TagFieldProps): Offer {
+  const typed = props.allowNew !== false;
+  const [answer, setAnswer] = useState<{ text: string; c: api.TagCompletion } | null>(null);
+  const reads = useRef(latest());
+  useEffect(() => {
+    if (!typed || text.trim() === "") return;
+    void reads.current.read(
+      () => api.completeTag(text),
+      (c) => setAnswer({ text, c }),
+      () => undefined,
+    );
+  }, [text, typed]);
+  const vocabulary = tagging.vocabulary.value;
+  if (text.trim() === "") return { tags: [], others: 0, newTag: null, first: undefined };
+  if (!typed)
+    return chooseOffer(text, vocabulary, on, {
+      ...(props.only ? { only: props.only } : {}),
+      ...(props.first ? { first: props.first } : {}),
+    });
+  return answer && answer.text === text
+    ? fromCompletion(answer.c, vocabulary, on)
+    : { tags: [], others: 0, newTag: null, first: undefined };
 }
 
 /** The field and, while something is typed, its list. */
-export function TagField({
-  on,
-  onAdd,
-  onEmptyBackspace,
-  autoFocus = false,
-  placeholder,
-  allowNew = true,
-}: TagFieldProps): JSX.Element {
+export function TagField(props: TagFieldProps): JSX.Element {
+  const { on, onAdd, onEmptyBackspace, autoFocus = false, placeholder, label, allowNew = true } = props;
   const [text, setText] = useState("");
   const box = useRef<HTMLDivElement>(null);
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
   useCursor(input, autoFocus);
-  const found = tagging.offered(text, tagging.vocabulary.value, on);
-  const items = text.trim() === "" ? [] : lines(text, found, allowNew);
-  const choose = (pick: Choice): void => {
-    const tag = pick === "new" ? text : found.find((x) => x.id === pick);
+  const offer = useOffer(text, on, props);
+  const items = lines(text, offer);
+  const choose = (pick: Choice, from: Offer = offer, typed: string = text): void => {
+    const tag = pick === "new" ? typed : (from.tags.find((x) => x.id === pick) ?? tagging.tagById(pick));
     setText("");
     input()?.focus();
     if (tag !== undefined && tag !== "") onAdd(tag);
   };
+  const enter = async (): Promise<void> => {
+    if (!allowNew) {
+      if (offer.first !== undefined) choose(offer.first);
+      return;
+    }
+    const typed = text;
+    const fresh = fromCompletion(await api.completeTag(typed), tagging.vocabulary.value, on);
+    if (fresh.first !== undefined) choose(fresh.first, fresh, typed);
+  };
   const onKey = (event: KeyboardEvent): void => {
     if (!(event.target instanceof HTMLInputElement)) return;
-    const first: Choice | undefined = found[0]?.id ?? (allowNew ? "new" : undefined);
-    keyInField(event, { text, first, choose, clear: () => setText(""), onEmptyBackspace });
+    keyInField(event, { text, enter: () => void enter(), clear: () => setText(""), onEmptyBackspace });
     if (event.key === "ArrowDown") box.current?.querySelector<HTMLElement>('.ap-menu [tabindex="0"]')?.focus();
   };
   return (
     <div class="tag-field" ref={box} onKeyDown={onKey}>
       <Field
-        aria-label={t("tags.add")}
-        placeholder={placeholder ?? t("tags.add")}
+        aria-label={label ?? t("tags.add")}
+        placeholder={placeholder ?? (allowNew ? t("tags.addPlaceholder") : t("tags.add"))}
         icon="plus"
         keyHint={t("key.tag")}
         spellcheck={false}
@@ -104,7 +135,12 @@ export function TagField({
         onChange={setText}
       />
       {items.length > 0 ? (
-        <Menu aria-label={t("tags.add")} items={items} onSelect={choose} onClose={() => input()?.focus()} />
+        <Menu
+          aria-label={label ?? t("tags.add")}
+          items={items}
+          onSelect={(pick) => choose(pick)}
+          onClose={() => input()?.focus()}
+        />
       ) : null}
     </div>
   );
@@ -126,19 +162,18 @@ function useCursor(input: () => HTMLInputElement | null, autoFocus: boolean): vo
 
 interface FieldKeys {
   text: string;
-  /** What Enter adds; nothing when the list is empty. */
-  first: Choice | undefined;
-  choose: (pick: Choice) => void;
+  /** Adds what Enter adds: the tag matched, else the first line, else the new tag. */
+  enter: () => void;
   clear: () => void;
   onEmptyBackspace: (() => void) | undefined;
 }
 
-/** Enter adds the first line; Escape empties the field, and leaves it when it is empty; Backspace in it empty takes a tag off. */
+/** Enter adds; Escape empties the field, and leaves it when it is empty; Backspace in it empty takes a tag off. */
 function keyInField(event: KeyboardEvent, keys: FieldKeys): void {
   const empty = keys.text.trim() === "";
   if (event.key === "Enter" && !empty) {
     event.preventDefault();
-    if (keys.first !== undefined) keys.choose(keys.first);
+    keys.enter();
   } else if (event.key === "Escape" && !empty) {
     event.preventDefault();
     keys.clear();

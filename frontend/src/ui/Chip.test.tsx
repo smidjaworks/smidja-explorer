@@ -66,4 +66,61 @@ describe("Chip", () => {
     render(<Chip onClick={() => undefined}>miku</Chip>);
     expect(fireEvent.keyDown(screen.getByRole("button", { name: "miku" }), { key: "Backspace" })).toBe(true);
   });
+
+  it("puts its kind in words before the name, and a warning mark named by what it means", () => {
+    const { container } = render(
+      <Chip kind="artist" warning warningLabel="Named as an artist on 34 files" title="Answered in Review">
+        xyz
+      </Chip>,
+    );
+    const chip = container.querySelector(".ap-chip");
+    expect(chip?.querySelector(".ap-chip__kind")?.textContent).toBe("artist");
+    expect(chip?.classList.contains("has-warning")).toBe(true);
+    expect(chip?.getAttribute("title")).toBe("Answered in Review");
+    expect(screen.getByRole("img", { name: "Named as an artist on 34 files" })).toBeTruthy();
+    expect(chip?.textContent).toBe("artistxyz");
+  });
+
+  it("has no mark and no kind unless asked", () => {
+    const { container } = render(<Chip>xyz</Chip>);
+    expect(container.querySelector(".ap-chip__kind")).toBeNull();
+    expect(container.querySelector(".ap-chip__warn")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("opens its menu from the chevron, which says whether it is open", () => {
+    const menu = vi.fn<() => void>();
+    const { rerender } = render(
+      <Chip onMenu={menu} menuLabel="More for 申鶴" onRemove={() => undefined} removeLabel="Remove 申鶴">
+        申鶴
+      </Chip>,
+    );
+    const button = screen.getByRole("button", { name: "More for 申鶴" });
+    expect(button.getAttribute("aria-haspopup")).toBe("menu");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.tabIndex).toBe(0);
+    fireEvent.click(button);
+    expect(menu).toHaveBeenCalledTimes(1);
+    rerender(
+      <Chip onMenu={menu} menuLabel="More for 申鶴" menuOpen>
+        申鶴
+      </Chip>,
+    );
+    expect(screen.getByRole("button", { name: "More for 申鶴" }).getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("on a press, opens the menu with Shift+F10 or the menu key and keeps the chevron out of Tab", () => {
+    const menu = vi.fn<() => void>();
+    render(
+      <Chip onClick={() => undefined} onMenu={menu} menuLabel="More for xyz">
+        xyz
+      </Chip>,
+    );
+    expect(screen.getByRole("button", { name: "More for xyz" }).tabIndex).toBe(-1);
+    const press = screen.getByRole("button", { name: "xyz" });
+    expect(fireEvent.keyDown(press, { key: "F10", shiftKey: true })).toBe(false);
+    expect(fireEvent.keyDown(press, { key: "ContextMenu" })).toBe(false);
+    expect(fireEvent.keyDown(press, { key: "F10" })).toBe(true);
+    expect(menu).toHaveBeenCalledTimes(2);
+  });
 });

@@ -122,8 +122,10 @@ describe("new names", () => {
   it("makes a tag of the name shown, with the name and kind settled on", async () => {
     const { review, answers, api } = await started();
     await review.setKind("unresolved");
-    await answers.createTag("hatsune miku", "character");
-    expect(api.createTags).toHaveBeenCalledWith([{ key: "初音ミク", name: "hatsune miku", kind: "character" }]);
+    await answers.createTag({ name: "hatsune miku", kind: "character", keepKey: true, series: [] });
+    expect(api.createTags).toHaveBeenCalledWith([
+      { key: "初音ミク", name: "hatsune miku", kind: "character", keepKey: true, series: [] },
+    ]);
     expect(review.groups.value?.map((g) => g.key)).toEqual(["sitting"]);
   });
 

@@ -70,6 +70,7 @@ function kindOption(kind: ReviewKind): SegmentOption<ReviewKind> {
   if (kind === "suggested") return { value: kind, label: t("review.kind.suggested", { count }) };
   if (kind === "unsure") return { value: kind, label: t("review.kind.unsure", { count }) };
   if (kind === "conflict") return { value: kind, label: t("review.kind.conflict", { count }) };
+  if (kind === "recheck") return { value: kind, label: t("review.kind.recheck", { count }) };
   return { value: kind, label: t("review.kind.unresolved", { count }) };
 }
 

@@ -351,12 +351,17 @@ function homeFolder(): { path: string; name: string } | undefined {
 }
 
 /** Opens a new tab with the files of a tag: the folder with everything below it, filtered by the tag. */
-export async function showTagged(tag: number): Promise<void> {
+export function showTagged(tag: number): Promise<void> {
+  return showTaggedWith([tag]);
+}
+
+/** Opens a new tab with the files that have every one of the tags, such as a character and an artist who drew it (board 38). */
+export async function showTaggedWith(tags: readonly number[]): Promise<void> {
   const home = homeFolder();
   if (!home) return;
   await openFolder(home.path, home.name);
   s.setExpanded(true);
-  if (!s.filter.value.tags.includes(tag)) s.toggleTagFilter(tag);
+  for (const tag of tags) if (!s.filter.value.tags.includes(tag)) s.toggleTagFilter(tag);
 }
 
 /** Opens a new tab on the open folder, a library folder, showing the files of a batch (board 36). */

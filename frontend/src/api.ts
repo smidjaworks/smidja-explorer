@@ -70,9 +70,11 @@ import type { LookalikeGroup as LookalikeGroupDTO } from "../bindings/reflib/int
 import type {
   AliasCheckDTO,
   AliasDTO,
+  NameFromDTO,
   RelationDTO,
   RelatedDTO,
   SkippedAliasDTO,
+  TagCompletion as TagCompletionDTO,
 } from "../bindings/reflib/internal/api/models";
 import { gapCheck } from "./revs";
 import type {
@@ -815,8 +817,17 @@ export const tags = (): Promise<Tag[]> => TagService.Tags().then((t) => t ?? [])
 export const tagCounts = (files: readonly number[]): Promise<TagCount[]> =>
   TagService.Counts([...files]).then((c) => c ?? []);
 export const addTag = (files: readonly number[], tag: number): Promise<void> => TagService.Add([...files], tag);
-/** Puts the tag of that name on the files, making it when there is none. */
+/** Puts the tag typed on the files: a kind prefix (artist:xyz) finds or makes a tag of that kind; without one, the tag of the name, else a new General tag. */
 export const addNewTag = (files: readonly number[], name: string): Promise<Tag> => TagService.AddNew([...files], name);
+/** What the tag field's list shows for the text typed (ADR 0049 §6): the kind its prefix names ("" for none), the name after it, the tags found, and the one AddNew would put on (0 for a new one). */
+export interface TagCompletion extends Omit<TagCompletionDTO, "tags" | "choose"> {
+  tags: readonly number[];
+  /** An other name of tags of several kinds: AddNew makes nothing; the field shows these to choose from. */
+  choose: readonly number[];
+}
+/** Reads the kind prefix of what is typed in the tag field; Go keeps the one table of keys. */
+export const completeTag = (text: string): Promise<TagCompletion> =>
+  TagService.Complete(text).then((c) => ({ ...c, tags: c.tags ?? [], choose: c.choose ?? [] }));
 export const takeOffTag = (files: readonly number[], tag: number): Promise<void> => TagService.TakeOff([...files], tag);
 /** The tags of the files a folder's listing shows, its tag filter left out, most common first. */
 export const tagsInView = (dir: number, listing: Listing): Promise<TagCount[]> =>
@@ -901,9 +912,11 @@ export const notDuplicates = (a: number, b: number): Promise<void> => TagService
 // ---- the review screen (ADR 0045 §7, board 4) ----
 // Every answer is one call over all its files; Go sends tags.changed and review.count after it.
 
-/** What waits: a suggestion (60% and up), an unsure item (30% to 60%), a conflict, or a new name. */
-export type ReviewKind = "suggested" | "unsure" | "conflict" | "unresolved";
-export const REVIEW_KINDS: readonly ReviewKind[] = ["suggested", "unsure", "conflict", "unresolved"];
+/** What waits: a suggestion (60% and up), an unsure item (30% to 60%), a conflict, a new name, or a confirmed tag to check again (ADR 0049 §7). */
+export type ReviewKind = "suggested" | "unsure" | "conflict" | "unresolved" | "recheck";
+export const REVIEW_KINDS: readonly ReviewKind[] = ["suggested", "unsure", "conflict", "unresolved", "recheck"];
+/** Where a new name came from: its producer, the sidecar's format, what of it, and the text as written. */
+export type NameFrom = NameFromDTO;
 /** What waits on a file: a kind of the screen, or a name of its evidence that is ignored. */
 export type EntryKind = ReviewKind | "ignored";
 /** How much waits of each kind, in all, and on how many files. */

@@ -16,8 +16,10 @@ import * as pairing from "../tagpairs";
 import * as scoring from "../tagscoring";
 import { Button, EmptyState, Field, ListRow, SidebarRow, type ListCell } from "../ui";
 import { Problem } from "./Problem";
-import { kindName } from "./TagField";
+import { kindName } from "./kindText";
 import { IgnoredAbout, IgnoredList } from "./TagManagerIgnored";
+import { CheckAbout, CheckList } from "./TagManagerChecks";
+import { SplitDialog } from "./TagManagerIdentity";
 import { PairList, PairPanel } from "./TagManagerPairs";
 import { scoredText, TagPanel } from "./TagManagerPanel";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
@@ -47,6 +49,7 @@ function OpenManager(): JSX.Element {
         <Middle />
         <Chosen />
       </div>
+      <SplitDialog />
     </div>
   );
 }
@@ -117,6 +120,7 @@ function Kinds(): JSX.Element {
       ))}
       <h2 class="section-label">{t("tagman.attention")}</h2>
       <KindRow attention which="dupes" label={t("tagman.dupes")} count={pairing.pairs.value.length} />
+      <KindRow attention which="checks" label={t("tagman.checks")} count={tm.checks.value.length} />
       <KindRow
         attention
         which="sites"
@@ -135,6 +139,7 @@ function Kinds(): JSX.Element {
 function Middle(): JSX.Element {
   const which = tm.shown.value;
   if (which === "dupes") return <PairList />;
+  if (which === "checks") return <CheckList />;
   if (which === "ignored") return <IgnoredList />;
   if (which === "sites") return <SitesNone />;
   return <Table />;
@@ -176,7 +181,7 @@ function suggestedCell(tag: Tag): ListCell {
 const cells = (tag: Tag, scored: boolean): ListCell[] => [
   { text: tag.name },
   { text: kindName(tag.type) },
-  { text: formatList(tag.aliases ?? []) },
+  { text: formatList((tag.otherNames ?? []).map((a) => a.text)) },
   { text: formatNumber(tag.count), mono: true },
   suggestedCell(tag),
   ...(scored ? [{ text: scoredText(scoring.scoredOf(tag)) }] : []),
@@ -257,6 +262,7 @@ function EmptyActions({ count }: EmptyActionsProps): JSX.Element {
 function Chosen(): JSX.Element {
   const which = tm.shown.value;
   if (which === "dupes") return <PairPanel />;
+  if (which === "checks") return <CheckAbout />;
   if (which === "ignored") return <IgnoredAbout />;
   if (which === "sites") {
     return (

@@ -1080,6 +1080,28 @@ textarea {
   gap: var(--space-1);
 }
 
+/* Tags grouped by kind: the kind's label at the left, its chips at the right (boards 26, 39). */
+.kind-rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+}
+
+.kind-rows__row {
+  display: contents;
+}
+
+.kind-rows__label {
+  padding-top: var(--space-1);
+  color: var(--mute);
+  font: var(--type-count);
+  font-family: var(--font-sans);
+}
+
+.kind-rows__item {
+  display: contents;
+}
+
 .tag-field {
   display: flex;
   flex-direction: column;
@@ -2245,6 +2267,27 @@ textarea {
 .review__field {
   flex: 1 1 140px;
   min-width: 0;
+}
+
+/* "Artist — stated by the sidecar", the kind's picker at the end, and what
+   the sidecar says under them when another kind is picked (board 4). */
+.review__kindline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.review__kindname {
+  font-weight: 600;
+}
+
+.review__kindline > .review__kind {
+  margin-left: auto;
+}
+
+.review__says {
+  flex-basis: 100%;
 }
 
 .review__kind {

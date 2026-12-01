@@ -168,7 +168,10 @@ func (s *TagService) AddNew(files []int64, text string) (api.TagDTO, error) {
 		return api.TagDTO{}, err
 	}
 	id, err := asStep(ctx, s.core, stepOf("tags.add", len(files), "tag", name), func(step c.StepID) (c.TagID, error) {
-		id := l.match(kind, name)
+		id, choose := l.match(kind, name)
+		if len(choose) > 1 {
+			return 0, errTagNameAmbiguous(name)
+		}
 		if id == 0 {
 			if id, err = s.core.Lib.PutTag(ctx, step, c.Tag{Type: cmp.Or(kind, c.TagGeneral), Name: name}); err != nil {
 				return 0, storeError(err, errTagUnknown())

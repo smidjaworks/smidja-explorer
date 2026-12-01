@@ -88,9 +88,14 @@ type TagCompletion struct {
 	// names starting with the text, holding it, other names holding it; at
 	// most 50. A kind with no name lists that kind's tags.
 	Tags []int64 `json:"tags"`
-	// Match is the tag AddNew would put on; 0 for a new one, of Kind or
-	// else General.
+	// Match is the tag AddNew would put on: by name, else by an other name;
+	// 0 for a new one, of Kind or else General.
 	Match int64 `json:"match"`
+	// Choose are the tags an other name typed belongs to when they are
+	// several, of several kinds: AddNew makes nothing, it refuses with
+	// tag_name_ambiguous, and the field shows them to choose from. Empty
+	// otherwise.
+	Choose []int64 `json:"choose"`
 }
 
 // TagCount is how many files of a set carry a tag, confirmed.

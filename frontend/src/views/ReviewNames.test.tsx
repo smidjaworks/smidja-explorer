@@ -1,0 +1,150 @@
+// The New name panel and Check again as drawn (board 4, ADR 0049): the kind
+// line stated or guessed, "Create the tag" turned into "Another name for
+// Shenhe (character)?" when the name is taken, the refusal across a stated
+// kind and its "Create xyz as an artist", the sentence before the button of
+// a guessed kind, the key kept and the series, the translated pair offered
+// after an answer, and Keep or Take off on the ticked files.
+
+import { fireEvent, render, screen } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import type { ReviewGroup } from "../api";
+import { startedApp } from "../test/app";
+import { reviewFiles, reviewGroup } from "../test/fakeReview";
+import { layoutEachTest } from "../test/layout";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+layoutEachTest();
+
+const xyz = reviewGroup("unresolved", "xyz", {
+  name: "xyz",
+  type: "artist",
+  files: 34,
+  kindSource: "stated",
+  from: { producer: "sidecar", format: "json", from: "artist_field", text: "xyz" },
+});
+
+const guessed = reviewGroup("unresolved", "shenhe (genshin impact)", {
+  name: "shenhe (genshin impact)",
+  type: "character",
+  files: 12,
+  kindSource: "guessed",
+  kindReason: "name_series",
+  series: ["Genshin Impact"],
+  pair: "申鶴",
+});
+
+/** The review tab, opened and drawn, on the kind given. */
+async function reviewOn(app: Awaited<ReturnType<typeof startedApp>>, kind: "unresolved" | "recheck") {
+  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  const review = await import("../review");
+  const tabs = await import("../tabs");
+  tabs.start(app.s.info.value);
+  review.listen();
+  const { Review } = await import("./Review");
+  render(<Review />);
+  await review.recount();
+  tabs.openReview();
+  await review.setKind(kind);
+  return review;
+}
+
+/** The review screen on New names, with Shenhe (character) in the vocabulary and the groups given. */
+async function shown(list: readonly ReviewGroup[]) {
+  const app = await startedApp(async (api) => {
+    await api.addNewTag([], "character:Shenhe");
+    await api.addNewTag([], "artist:Kuro");
+  });
+  app.fake.review.groups.set("unresolved", [...list]);
+  for (const g of list) app.fake.review.files.set(`unresolved:${g.key}`, reviewFiles([7, 8]));
+  const tagging = await import("../tagging");
+  await tagging.readVocabulary();
+  const review = await reviewOn(app, "unresolved");
+  return { ...app, review };
+}
+
+/** Opens "Another name for…" and picks the line of the tag named. */
+async function mapTo(typed: string, line: RegExp): Promise<void> {
+  fireEvent.click(screen.getByRole("button", { name: "Another name for…" }));
+  const field = await screen.findByRole("textbox", { name: "Another name for" });
+  fireEvent.input(field, { target: { value: typed } });
+  fireEvent.click(await screen.findByRole("menuitem", { name: line }));
+}
+
+describe("a new name", () => {
+  it("says the kind a sidecar stated and where the name came from", async () => {
+    await shown([xyz]);
+    expect(await screen.findByText("Artist · stated")).toBeTruthy();
+    expect(screen.getByText("— stated by the sidecar")).toBeTruthy();
+    expect(screen.getByText("From the artist field of a .json sidecar.")).toBeTruthy();
+    expect(screen.getByText("Its files show")).toBeTruthy();
+  });
+
+  it("refuses another name of a character for a stated artist, and offers to create it as an artist", async () => {
+    const { api } = await shown([xyz]);
+    await screen.findByText("Artist · stated");
+    await mapTo("shen", /Shenhe/);
+    expect(await screen.findByText("xyz is an artist, as its source says.")).toBeTruthy();
+    expect(api.mapName).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Create xyz as an artist" }));
+    await vi.waitFor(() =>
+      expect(api.createTags).toHaveBeenCalledWith([
+        { key: "xyz", name: "xyz", kind: "artist", keepKey: false, series: [] },
+      ]),
+    );
+  });
+
+  it("turns Create the tag into Another name for the tag that has the name, and makes nothing", async () => {
+    const { api } = await shown([guessed]);
+    const field = await screen.findByRole("textbox", { name: "Tag" });
+    fireEvent.input(field, { target: { value: "Shenhe" } });
+    expect(await screen.findByText("Shenhe (character) has this name.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Create the tag" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Another name for Shenhe (character)?" }));
+    await vi.waitFor(() => expect(api.mapName).toHaveBeenCalledWith("shenhe (genshin impact)", expect.any(Number)));
+    expect(api.createTags).not.toHaveBeenCalled();
+  });
+
+  it("says why a kind is a guess, keeps the key when ticked and creates the character with its series", async () => {
+    const { api } = await shown([guessed]);
+    expect(await screen.findByText("— a guess: “genshin impact” in brackets is a series you have")).toBeTruthy();
+    fireEvent.input(screen.getByRole("textbox", { name: "Tag" }), { target: { value: "Yae" } });
+    const keep = screen.getByRole("checkbox", { name: "Keep “shenhe (genshin impact)” as another name" });
+    expect(keep).toHaveProperty("checked", true);
+    expect(screen.getByText("Genshin Impact", { selector: ".ap-chip, .ap-chip *" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Create the tag" }));
+    await vi.waitFor(() => expect(api.createTags).toHaveBeenCalled());
+    expect(api.addNewTag).toHaveBeenCalledWith([], "series:Genshin Impact");
+    const [made] = api.createTags.mock.calls[0]?.[0] ?? [];
+    expect(made).toMatchObject({ name: "Yae", kind: "character", keepKey: true });
+    expect(made?.series).toHaveLength(1);
+  });
+
+  it("says what a guessed name becomes before the button, then offers the translated pair", async () => {
+    const pair = reviewGroup("unresolved", "申鶴", { name: "申鶴", type: "character", files: 41 });
+    const { api } = await shown([guessed, pair]);
+    await screen.findByText("Character · a guess");
+    await mapTo("shen", /Shenhe/);
+    expect(await screen.findByText("shenhe (genshin impact) becomes another name of Shenhe (character).")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Make it another name" }));
+    await screen.findByText("申鶴 came with it on 2 files.");
+    fireEvent.click(screen.getByRole("button", { name: "Another name too" }));
+    await vi.waitFor(() => expect(api.mapName).toHaveBeenLastCalledWith("申鶴", expect.any(Number)));
+  });
+});
+
+describe("Check again", () => {
+  it("ticks nothing first, and takes the tag off the ticked files", async () => {
+    const app = await startedApp();
+    app.fake.review.groups.set("recheck", [
+      reviewGroup("recheck", ",30,", { tags: [30], name: "xyz", type: "character", files: 2 }),
+    ]);
+    app.fake.review.files.set("recheck:,30,", reviewFiles([7, 8]));
+    const review = await reviewOn(app, "recheck");
+    const keep = await screen.findByRole("button", { name: "Keep on 0 ticked" });
+    expect(keep).toHaveProperty("disabled", true);
+    review.toggleTick(8);
+    fireEvent.click(await screen.findByRole("button", { name: "Take off 1 ticked" }));
+    await vi.waitFor(() => expect(app.api.recheck).toHaveBeenCalledWith([8], 30, false));
+  });
+});

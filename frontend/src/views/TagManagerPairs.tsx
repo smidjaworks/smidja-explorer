@@ -9,7 +9,7 @@ import { formatNumber, t } from "../i18n";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
 import { Button, EmptyState, GroupHeader, ListRow, type ListCell } from "../ui";
-import { kindName } from "./TagField";
+import { kindName } from "./kindText";
 
 /** The first tag, the second, and their files. */
 const COLUMNS = "minmax(0, 1fr) minmax(0, 1fr) 84px";
@@ -111,6 +111,43 @@ function PairTag({ tag }: PairTagProps): JSX.Element {
   );
 }
 
+export interface PairActionsProps {
+  pair: pairing.Shown;
+}
+
+/** Two tags of one kind: the merges either way, then "Not the same". */
+function SameKind({ pair }: PairActionsProps): JSX.Element {
+  const { keep, other } = pairing.keeper(pair);
+  return (
+    <div class="tagman__row-actions">
+      <Button size="sm" onClick={() => void tm.merge(keep, other.id)}>
+        {t("tagman.pairs.mergeInto", { name: keep.name })}
+      </Button>
+      <Button size="sm" variant="quiet" onClick={() => void tm.merge(other, keep.id)}>
+        {t("tagman.pairs.mergeInto", { name: other.name })}
+      </Button>
+      <Button size="sm" variant="plain" onClick={() => void pairing.notTheSame()}>
+        {t("tagman.pairs.notSame")}
+      </Button>
+    </div>
+  );
+}
+
+/** Two kinds (ADR 0049 §8): "Not the same" first; the merge only with a change of kind, into the one on more files. No plain merge. */
+function AcrossKinds({ pair }: PairActionsProps): JSX.Element {
+  const { keep, other } = pairing.keeper(pair);
+  return (
+    <div class="tagman__row-actions">
+      <Button size="sm" onClick={() => void pairing.notTheSame()}>
+        {t("tagman.pairs.notSame")}
+      </Button>
+      <Button size="sm" variant="quiet" onClick={() => void tm.changeKindAndMerge(other.id, keep.id)}>
+        {t("tagman.pairs.kindMerge")}
+      </Button>
+    </div>
+  );
+}
+
 /** The pair chosen, with the merges either way and "Not the same"; or what the list is. */
 export function PairPanel(): JSX.Element {
   const p = pairing.current();
@@ -122,23 +159,12 @@ export function PairPanel(): JSX.Element {
       </section>
     );
   }
-  const { keep, other } = pairing.keeper(shown);
   return (
     <section class="panel tagman__panel" aria-label={t("tagman.dupes")}>
       <div class="tagman__tag">
         <PairTag tag={shown.first} />
         <PairTag tag={shown.second} />
-        <div class="tagman__row-actions">
-          <Button size="sm" onClick={() => void tm.merge(keep, other.id)}>
-            {t("tagman.pairs.mergeInto", { name: keep.name })}
-          </Button>
-          <Button size="sm" variant="quiet" onClick={() => void tm.merge(other, keep.id)}>
-            {t("tagman.pairs.mergeInto", { name: other.name })}
-          </Button>
-          <Button size="sm" variant="plain" onClick={() => void pairing.notTheSame()}>
-            {t("tagman.pairs.notSame")}
-          </Button>
-        </div>
+        {shown.first.type === shown.second.type ? <SameKind pair={shown} /> : <AcrossKinds pair={shown} />}
         <span class="tagman__note">{t("tagman.pairs.about")}</span>
       </div>
     </section>

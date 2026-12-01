@@ -50,6 +50,7 @@ const NAMES: readonly IconName[] = [
   "zoom-out",
   "full-screen",
   "exit-full-screen",
+  "alert",
 ];
 
 describe("Icon", () => {

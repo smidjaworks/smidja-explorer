@@ -67,7 +67,7 @@ describe("the tag manager", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await vi.waitFor(() => expect(api.mergeTags).toHaveBeenCalledWith(2, 1));
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "tmp"]));
-    expect(screen.getByRole("button", { name: 'Remove "rim lite"' })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "More for rim lite" })).toBeTruthy();
   });
 
   it("adds another name, shows one that another tag has, and takes one off", async () => {
@@ -76,7 +76,7 @@ describe("the tag manager", () => {
     const field = await screen.findByRole("textbox", { name: "Add a name" });
     type(field, "#Rim_Lighting");
     fireEvent.submit(field);
-    await screen.findByRole("button", { name: 'Remove "rim lighting"' });
+    await screen.findByRole("button", { name: "More for rim lighting" });
     await vi.waitFor(() => expect((field as HTMLInputElement).value).toBe(""));
     fireEvent.click(row("rim lite"));
     const other = await screen.findByRole("textbox", { name: "Add a name" });
@@ -84,8 +84,9 @@ describe("the tag manager", () => {
     fireEvent.submit(other);
     await screen.findByText('"rim lighting" is already another name of "rim light"');
     fireEvent.click(row("rim light"));
-    fireEvent.click(await screen.findByRole("button", { name: 'Remove "rim lighting"' }));
-    await vi.waitFor(() => expect(screen.queryByRole("button", { name: 'Remove "rim lighting"' })).toBeNull());
+    fireEvent.click(await screen.findByRole("button", { name: "More for rim lighting" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "More for rim lighting" })).toBeNull());
     expect(api.removeTagAlias).toHaveBeenCalledWith(1, "rim lighting");
   });
 

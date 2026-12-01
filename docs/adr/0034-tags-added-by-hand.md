@@ -25,9 +25,9 @@ The merge never changes a confirmed or rejected assignment ([0012](0012-evidence
 - On one file: the "Tags" part of the viewer's panel, with the field "Add a tag" (key `T`). It shows confirmed tags only; suggestions are drawn there from phase 3.
 - On a selection: "Tags" on the selection bar and in the file menu, and `T`. It opens the tag editor (board 24), a dialog over the folder titled with the count, field first with the cursor in it: the tags on all of the selection, the tags on some, and the field to add one to all.
 - Counting is one SQL statement: confirmed rows of `file_tags` in the selection, grouped by tag (`CountTags`); the editor splits it into all and some. `CountTagsIn` over a query gives each tag's use in the library, which orders the field's list.
-- The field lists tags containing what was typed, most used first, and finds a tag by its other names (aliases). Its last line makes a new tag ("New tag "rim"", General).
+- The field lists tags containing what was typed, most used first, and finds a tag by its aliases. The vocabulary is read whole into the UI, matched there, and read again after every change. Its last line makes a new tag ("New tag "rim"", General).
 
-**A kind prefix** ([0049](0049-tag-identity-aliases-and-relations.md) §6): the field takes the keys search takes (`character:`, `series:` or `copyright:`, `person:`, `artist:`, `medium:`, `subject:`, `general:`, `meta:`), read without regard to case, the name after it trimmed and maybe quoted. The keys are one table in Go (`search.TagKind`); the field asks Go what was typed (`TagAPI.Complete`), and `TagAPI.AddNew` puts it on. With a prefix: the tag of that kind by name, then by an other name of a tag of that kind, else **a new tag of that kind**, even when another kind has the name. Without one: the tag of the name in any kind, General first, else **a new General tag**. An unknown prefix is part of the name (`wip:coat` is a General tag of that name); a key with nothing after it adds nothing. Name, kind, other names and series are changed in the tag manager.
+**A new tag is of kind "General".** The field offers no kinds; kind, name and aliases are changed in the tag manager.
 
 **Any file can be tagged**, in a library folder or not. A folder holding a tagged file is not pruned.
 
@@ -41,11 +41,11 @@ The merge never changes a confirmed or rejected assignment ([0012](0012-evidence
 
 | Change | Rule |
 |---|---|
-| The list | Every tag with its kind, series, other names (each with where it came from), description and the files that carry it confirmed, counted over every file, hidden ones too; a tag on no file is listed with 0 |
+| The list | Every tag with its kind, series, aliases, description and the files that carry it confirmed, counted over every file, hidden ones too; a tag on no file is listed with 0 |
 | Rename, change of kind | A name is unique within its kind, in any case (`UNIQUE (type, name_key)`). A name another tag of the kind has is refused with `tag_name_taken`, naming that tag, and the screen offers to merge into it instead |
-| A character's series | Only a character has series, any number, each a series tag; `SetSeries` replaces them all. A tag that stops being a character loses its series; a series that stops being one loses its characters |
-| Other names (aliases) | Stored normalised (`tagkey.Alias`: NFKC and lower case, no leading `#`, spaces for `_`, one space between words), with how it was made (typed, Review, a merge, an import, a split). An other name names the same thing as its tag ([0049](0049-tag-identity-aliases-and-relations.md) §3). It belongs to one tag; one of another tag is refused with `alias_taken`, never moved. The name of a tag of another kind is refused with `alias_is_tag` (a person's and an artist's of one name excepted); a text the library's sources state as another kind is refused with `alias_kind_stated` and its count, unless the owner says "Add it anyway" |
-| Merge A into B | Only two tags of one kind (`tag_merge_kind`); Possible duplicates' "Change the kind and merge" does both in one step. One transaction. A's files get B. A file that has both keeps the stronger state, confirmed, then rejected, then suggested, so a choice to keep wins and an owner's choice wins over a suggestion; when equal, B's row stays. A's name and aliases become aliases of B; A's description goes to B only if B has none; two characters keep the series of both; A's characters follow it if B is a series. A is deleted |
+| A character's series | Only a character has one, and it must be a series. A tag that stops being a character loses its series; a series that stops being one loses its characters |
+| Aliases | Stored normalised (`tagkey.Alias`: NFKC and lower case, no leading `#`, spaces for `_`, one space between words). An alias belongs to one tag; one of another tag is refused with `alias_taken` |
+| Merge A into B | One transaction. A's files get B. A file that has both keeps the stronger state, confirmed, then rejected, then suggested, so a choice to keep wins and an owner's choice wins over a suggestion; when equal, B's row stays. A's name and aliases become aliases of B; A's description goes to B only if B has none; A's characters follow it if B is a series. A is deleted |
 | Delete | The tag goes with its aliases and its assignments; the files are not touched; its characters lose their series. "Delete them all" deletes every tag no file carries confirmed |
 
 Every change sends `tags.changed` with `reset`: a tag's name or kind shows wherever the tag does, so every view reads its tags again. A merge or a delete is not asked first: each is one step of undo, and its toast has Undo ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §3).
@@ -55,7 +55,7 @@ Every change sends `tags.changed` with `reset`: a tag's name or kind shows where
 | Add and take off tags on one file and a selection | Merge of evidence, suggestions, the review screen |
 | Tags in the viewer's panel | In the tag manager: suggested counts, possible duplicates, site-tag mapping |
 | Filter by tag; tags in the sidebar | Full-text search (3); saved views, collections (3b) |
-| Tag manager: rename, kind, series, aliases, merge, delete | Undo for tag changes (3b); other names checked, split and related tags (4b, [0049](0049-tag-identity-aliases-and-relations.md)) |
+| Tag manager: rename, kind, series, aliases, merge, delete | Undo for tag changes (3b) |
 
 ## Consequences
 

@@ -69,10 +69,11 @@ export function fakeReview(act: () => Promise<void>) {
       conflicts: countOf("conflict"),
       newNames: (data.groups.get("unresolved") ?? []).length,
       newNamesFromSites: (data.groups.get("unresolved") ?? []).filter((g) => g.site !== "").length,
-      recheck: 0,
+      recheck: countOf("recheck"),
     };
     const files = new Set([...data.files.values()].flat().map((f) => f.file)).size;
-    return { ...c, total: c.suggested + c.unsure + c.conflicts + c.newNames, files, waiting: data.waiting };
+    const total = c.suggested + c.unsure + c.conflicts + c.newNames + c.recheck;
+    return { ...c, total, files, waiting: data.waiting };
   };
   /** Takes answered files out of every group of a kind with that key; a group left empty goes. */
   const answered = (kinds: readonly ReviewKind[], key: string, files: readonly number[]): void => {
@@ -154,6 +155,10 @@ export function fakeReview(act: () => Promise<void>) {
         aliases: [],
         description: "",
       }));
+    }),
+    recheck: vi.fn(async (files: readonly number[], tag: number, _keep: boolean): Promise<void> => {
+      await act();
+      answered(["recheck"], `,${tag},`, files);
     }),
     notATag: vi.fn(async (keys: readonly string[]): Promise<void> => {
       await act();

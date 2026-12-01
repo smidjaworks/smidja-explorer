@@ -26,10 +26,12 @@ func (s *TagService) Complete(text string) (api.TagCompletion, error) {
 	if err != nil {
 		return api.TagCompletion{}, err
 	}
+	match, choose := l.match(kind, name)
 	return api.TagCompletion{
 		Kind: string(kind), Name: name,
-		Tags:  plain(l.found(kind, name)),
-		Match: int64(l.match(kind, name)),
+		Tags:   plain(l.found(kind, name)),
+		Match:  int64(match),
+		Choose: plain(choose),
 	}, nil
 }
 
@@ -55,12 +57,14 @@ func (s *TagService) lookup(ctx context.Context) (tagLookup, error) {
 	return l, nil
 }
 
-// match is the tag a typed name is: with a kind, the tag of that kind by
-// name, then by an other name; without one, the tag of the name in any
-// kind, General first, then in the kind order. 0 for none: a new tag.
-func (l tagLookup) match(kind c.TagType, name string) c.TagID {
+// match is the tag a typed name is: the tag of the name, of the kind if
+// given, else in any kind with General first, then in the kind order;
+// failing that, the tag whose other name it is, of the kind if given. 0
+// for none: a new tag. An other name of tags of several kinds is none of
+// them: choose lists them, and nothing is made (the tag field shows them).
+func (l tagLookup) match(kind c.TagType, name string) (c.TagID, []c.TagID) {
 	if name == "" {
-		return 0
+		return 0, nil
 	}
 	key, alias := tagkey.Fold(name), tagkey.Alias(name)
 	var best c.Tag
@@ -69,15 +73,19 @@ func (l tagLookup) match(kind c.TagType, name string) c.TagID {
 			best = t
 		}
 	}
-	if best.ID != 0 || kind == "" {
-		return best.ID
+	if best.ID != 0 {
+		return best.ID, nil
 	}
+	var owners []c.TagID
 	for _, t := range l.tags {
-		if t.Type == kind && slices.Contains(l.aliases[t.ID], alias) {
-			return t.ID
+		if (kind == "" || t.Type == kind) && slices.Contains(l.aliases[t.ID], alias) {
+			owners = append(owners, t.ID)
 		}
 	}
-	return 0
+	if len(owners) == 1 {
+		return owners[0], nil
+	}
+	return 0, owners
 }
 
 // before says a tag of kind a is taken before one of kind b for a name
@@ -130,7 +138,7 @@ func (l tagLookup) found(kind c.TagType, name string) []c.TagID {
 func (l tagLookup) rank(t c.Tag, key, alias string) int {
 	folded := tagkey.Fold(t.Name)
 	switch {
-	case folded == key:
+	case folded == key, slices.Contains(l.aliases[t.ID], alias):
 		return 0
 	case strings.HasPrefix(folded, key):
 		return 1

@@ -11,7 +11,7 @@ import type { SearchTerm, Suggestion } from "../searchterms";
 import { chipVariant, lastToken } from "../searchterms";
 import * as s from "../state";
 import { Chip, Field, Menu, type MenuEntry } from "../ui";
-import { kindName } from "./TagField";
+import { kindName } from "./kindText";
 
 export interface SearchFieldProps {
   /** The chips of filters picked elsewhere: the missing files, the sidebar's site, batch and tags. */

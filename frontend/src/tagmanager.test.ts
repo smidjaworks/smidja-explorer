@@ -82,9 +82,12 @@ describe("changes to a tag", () => {
     expect(tm.nameTaken.value?.id).toBe(rim.id);
     expect(await tm.setKind("series")).toBe(true);
     tm.choose(rim.id);
-    expect(await tm.setSeries(lite.id)).toBe(true);
+    expect(await tm.addSeries(lite.id)).toBe(true);
+    expect(await tm.addSeries(lite.id)).toBe(false);
     expect(tm.current()?.series).toEqual([lite.id]);
     expect(api.setTagSeries).toHaveBeenCalledWith(rim.id, [lite.id]);
+    expect(await tm.removeSeries(lite.id)).toBe(true);
+    expect(api.setTagSeries).toHaveBeenLastCalledWith(rim.id, []);
   });
 
   it("adds and removes another name, and shows a refused one", async () => {

@@ -9,7 +9,7 @@ import type { ReviewGroup } from "../api";
 import { formatNumber, formatPercent, t } from "../i18n";
 import * as review from "../review";
 import { Banner, GroupHeader, ListRow, Button, type ListCell } from "../ui";
-import { kindName } from "./TagField";
+import { kindName } from "./kindText";
 
 /** The name, how sure, how many files. */
 const COLUMNS = "minmax(0, 1fr) 44px 44px";
@@ -63,7 +63,7 @@ export function groupCells(g: ReviewGroup): readonly (string | ListCell)[] {
   const files: ListCell = { text: formatNumber(g.files), mono: true };
   const name = review.groupName(g);
   if (g.kind === "unresolved")
-    return [name, kindName(g.type), g.series?.[0] ?? "", g.siteName || t("review.site.none"), files];
+    return [name, kindCell(g), g.series?.[0] ?? "", g.siteName || t("review.site.none"), files];
   return [name, { text: formatPercent(g.score), mono: true }, files];
 }
 
@@ -146,3 +146,6 @@ function GroupRow({ group, selected }: GroupRowProps): JSX.Element {
     </div>
   );
 }
+
+/** A new name's kind in the list, as board 4 draws it: the kind alone; who stated or guessed it is in the panel. */
+const kindCell = (g: ReviewGroup): string => kindName(g.type);

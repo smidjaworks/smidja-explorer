@@ -145,11 +145,11 @@ describe("ViewerSuggestions", () => {
     expect(review.current()?.key).toBe(",10,");
   });
 
-  it("hands Same as an existing tag to the review tab on the name", async () => {
+  it("hands Another name for… to the review tab on the name", async () => {
     const { fake, tabs, review } = await drawn([newName]);
     fake.review.groups.set("unresolved", [reviewGroup("unresolved", "x", { name: "x", files: 2 })]);
     fake.review.files.set("unresolved:x", reviewFiles([5, 260]));
-    fireEvent.click(await screen.findByRole("button", { name: "Same as an existing tag" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Another name for…" }));
     expect(tabs.reviewShown()).toBe(true);
     await vi.waitFor(() => expect(review.cursorFile()).toBe(260));
     expect(review.kind.value).toBe("unresolved");
