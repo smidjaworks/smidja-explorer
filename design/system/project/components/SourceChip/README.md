@@ -1,0 +1,20 @@
+Where a suggestion came from, beside it: the source in words, the model or the format, and that source's own score.
+
+- 20px, `raised`, 4px corners, 12px text: the source in `text`, the rest in `mute`, the score in mono. A stroke icon at the left: a page for a file name or a sidecar, a box for metadata, a download for an origin, a sparkle for a tagger, an eye for the image model.
+- Not a tag: it is never filled or dashed, so it never reads as one. It follows the suggestion it explains.
+- One chip per source; a suggestion found three ways has three. The words come from the evidence: the image model is named with the embedding model's name, and says whether it matched the tag's description or the owner's examples.
+- The same words split the Found from filter in Review.
+- The words are the screen's: the chip writes no text of its own.
+
+## Props
+
+| Prop | Type | Notes |
+|---|---|---|
+| `source` | `'filename' \| 'metadata' \| 'sidecar' \| 'origin' \| 'tagger' \| 'description' \| 'examples' \| 'hand' \| 'other'` | Where it came from; sets the icon. |
+| `label` | `string` | The source in words: `File name`, `Metadata`, `Sidecar .txt`, `Download record`, `Tagger`, `Image model (SigLIP)`. |
+| `detail` | `string` | What more it says, in `mute`: the model's name, `description`, `your examples`, the site. |
+| `score` | `string` | Its own score, such as `92%`. |
+| `title` | `string` | Tooltip: the whole evidence in a line. |
+| `onClick` | `() => void` | Makes it a button, such as one that opens Why. |
+
+Mount it as `AtelierPaper.SourceChip`.

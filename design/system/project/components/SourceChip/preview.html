@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=200 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(col(row(h(A.SourceChip,{source:'filename',label:'File name'}),h(A.SourceChip,{source:'metadata',label:'Metadata',detail:'XMP keyword'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'}),h(A.SourceChip,{source:'origin',label:'Download record',detail:'Danbooru'})),row(h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9',score:'92%'}),h(A.SourceChip,{source:'description',label:'Image model (SigLIP)',detail:'description',score:'71%'}),h(A.SourceChip,{source:'examples',label:'Image model (SigLIP)',detail:'your examples',score:'88%'})),row(h(A.Chip,{variant:'suggested',confidence:92},'hatsune miku'),h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'}))));
+})();
+</script>
+</body>
+</html>

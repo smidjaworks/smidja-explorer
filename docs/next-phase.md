@@ -191,14 +191,24 @@ These pieces do not depend on how the screens will look. They can be built and m
 
 ## Part 3: design round A, seeing pictures and tags
 
+The owner agreed all of round A on 2026-12-01; each board ends with an "Agreed 2026-12-01" note:
+
+- **57:** opened from Review or from a list of similar pictures ("Find similar", look-alikes), the viewer does not offer everything the full viewer does when opened from the library or a folder. That is the look-only mode as drawn, and the Find similar tab joins its screens.
+- **58:** variant A, a section in the sidebar; the chip row is not built.
+- **59:** variant 2, one control: `tagDisplay[kind].sidebar` is the one switch, and `sidebarHiddenKinds` goes (ADR 0054).
+- **60:** as drawn: "Image model (SigLIP 2)", each source's score on its chip, sources on every suggestion, one Found from line per tagger model, description and your examples as two lines.
+- **Components board:** agreed.
+
 One round on the design canvas. Each board is agreed before part 4 starts on it. A component the design system lacks is added to "Atelier Paper" first.
+
+Drawn and agreed on 2026-12-01: boards 57 to 60 below, and on the Components page the board "Components: one pattern, one component (round A)". The design system gained MediumBadge, SourceChip, Popover, MenuButton and ToastHost, and merged Heading, Status and Toast patterns (ADR 0023, "One pattern, one component").
 
 | Board | Item | Shows |
 |---|---|---|
-| Viewer, look-only mode | 9 | The viewer opened by a double-click on a picture in Review, Duplicates, Look-alikes, Batches and an import's result, over that screen's own list of pictures. The Batches rows gain a few small pictures. The side panel keeps the file facts, metadata and source. It hides tag editing, collections, the note and the suggestions; in Review it keeps the current item's suggestions, read-only. Shows how to step through the list and how to go back. |
-| Medium filter and badge | 2 | A Photo / Art / AI-generated / Screenshot section in the sidebar, or a chip row over the grid. Shows the small medium badge on tiles: where it sits, and how it differs when the medium is confirmed or only suggested. |
-| Which tags show | 3 + 8 | Settings → Tags: one row per kind with sidebar, tiles and viewer choices. "Applies to" in the tag manager and the tag menu. In the sidebar, pinned tags first, hidden kinds folded away, and a small "Choose tags" entry. |
-| Where a suggestion came from | 12 | On each suggestion in Review and the viewer, a source chip: file name, metadata, sidecar, origin, tagger with the model's name, "image model (SigLIP): description" or "image model (SigLIP): your examples". The "Found from" filter is split the same way. |
+| 57 Viewer: look-only mode (Browse and view) | 9 | The viewer opened by a double-click on a picture in Review, Find similar, Duplicates, Look-alikes, Batches and an import's result, over that screen's own list of pictures. The Batches rows gain a few small pictures. The side panel keeps the file facts, metadata and source. It hides tag editing, collections, the note and the suggestions; in Review it keeps the current item's suggestions, read-only. Shows how to step through the list and how to go back. |
+| 58 Medium filter and badge (Browse and view) | 2 | A Photo / Art / AI-generated / Screenshot section in the sidebar. Shows the small medium badge on tiles: where it sits, and how it differs when the medium is confirmed or only suggested. |
+| 59 Which tags show (Tags and review) | 3 + 8 | Settings → Tags: one row per kind with sidebar, tiles and viewer choices. "Applies to" in the tag manager and the tag menu. In the sidebar, pinned tags first, hidden kinds folded away, and a small "Choose tags" entry; one switch per kind. |
+| 60 Where a suggestion came from (Tags and review) | 12 | On each suggestion in Review and the viewer, a source chip: file name, metadata, sidecar, origin, tagger with the model's name, "image model (SigLIP): description" or "image model (SigLIP): your examples". The "Found from" filter is split the same way. |
 
 Item 12 needs no new data. The evidence already carries producer `classifier`, with `Model = "<rule>:<embedding model>"` and `Rule`. Today `evidenceLabel` (`frontend/src/reviewText.ts:25`) shows "Description" or "Your examples" without saying it was the image model. The fix is mostly labels, plus a new value in `FOUND_FROM` (`api.ts:1085`).
 
@@ -209,7 +219,7 @@ Each item is its own worktree. The order follows what each depends on.
 1. **Item 9, the viewer.**
    - Today `viewer.ts` works on `s.ids`, the browser's list, and `tabs.showFile` opens a folder tab first.
    - Split the viewer's state from the browser: the viewer takes a list source, the ids plus what happens on close, and a mode, `full` or `look`.
-   - The browser passes its own list as before. Review, Duplicates, Look-alikes, Batches and the import's result pass theirs. A double-click on a picture opens the viewer over that screen, without moving to a folder.
+   - The browser passes its own list as before. Review, Find similar, Duplicates, Look-alikes, Batches and the import's result pass theirs. A double-click on a picture opens the viewer over that screen, without moving to a folder.
   - Batches: `BatchListDTO` gains the ids of a few pictures for each batch, for the row's small pictures. Opening the viewer from a batch loads that batch's files.
    - Tests in `viewer.test.ts` cover the list source and the closing.
    - This is the biggest change of the round, so do it first.
@@ -219,6 +229,7 @@ Each item is its own worktree. The order follows what each depends on.
    - Built on parts 2a and 2b.
    - Add the Settings section, then "Applies to" in the tag manager and the tag menu.
    - `SidebarTags.tsx` reads the setting. The tiles and the viewer read it too.
+   - One switch per kind (board 59, variant 2; ADR 0054): remove `sidebarHiddenKinds` and `SaveSidebarHiddenKinds` from `internal/app/tagdisplay.go`, `internal/api/settings.go` and their tests.
 4. **Item 2, the medium filter and badge.**
    - Built on part 3 of this list, because the badge uses the tiles' tag setting.
    - The filter is a fixed tag filter on the medium tags, so the search code only gains a group, for example `medium:art`, which takes the media of that group.

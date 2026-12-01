@@ -245,7 +245,7 @@ All are built and drawn (board 8 unless named).
 The direction is "Atelier" in the Paper palette: a grey ground carrying white panels, no colour in the chrome, so the images are the only colour. Graphite is the dark theme with the same token names.
 
 - Design canvas, all screens: https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M
-- Design system "Atelier Paper", tokens and 35 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
+- Design system "Atelier Paper", tokens and 40 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
 
 The components are React 18 code in the design system. The app uses Preact, so they are ported, not imported; the tokens and the stylesheet carry over unchanged ([0023](adr/0023-ui-foundation-and-design-system.md)). Every screen is built from those components; only layout is drawn by hand. Text is sentence case and comes from the message catalogue; names the owner gave are shown as they are ([0030](adr/0030-interface-languages.md)).
 
@@ -257,6 +257,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 | Saved views, favourites and collections, undo, export and import, the start-up check (boards 40 to 44, 3b), to be agreed | |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
 | The Queue with every kind of background work, its state, what it waits for, failures by step and recent activity (board 6, 4), agreed with the owner | |
+| Design round A: the viewer in look-only mode (board 57), the medium filter and badge (board 58), which tags show (board 59), where a suggestion came from (board 60), agreed 2026-12-01 | |
 | Capture, privacy with the list of what was sent (board 25) (5) | Caption in the viewer (5) |
 
 Shown on the phase 1 boards but built later:
@@ -638,7 +639,7 @@ From the owner's list of 2026-12-01 (item 11), settled in [ADR 0021](adr/0021-ac
 From the owner's items 3 and 8 of 2026-12-01 ([next phase](next-phase.md), part 2); the data first, the boards in design round A.
 
 - [x] Which files a tag is for ([ADR 0053](adr/0053-a-tag-says-which-files-it-is-for.md)): `tags.media` (any, image, video), `TagAPI.SetMedia` as one step of undo, `TagDTO.Media`; the merge drops a tag on a file of the other kind; the export and import carry it.
-- [x] Which tags show where ([ADR 0054](adr/0054-which-tags-show-where.md)): the settings `tagDisplay` (per kind: sidebar, tiles, viewer), `sidebarTags` and `sidebarHiddenKinds` in `SettingsDTO`, checked in Go (`internal/app/tagdisplay.go`), `SaveSidebarTags` and `SaveSidebarHiddenKinds`; the defaults keep what was shown before.
+- [x] Which tags show where ([ADR 0054](adr/0054-which-tags-show-where.md)): the settings `tagDisplay` (per kind: sidebar, tiles, viewer), `sidebarTags` and `sidebarHiddenKinds` in `SettingsDTO`, checked in Go (`internal/app/tagdisplay.go`), `SaveSidebarTags` and `SaveSidebarHiddenKinds`; the defaults keep what was shown before. Round A agreed one switch per kind: `sidebarHiddenKinds` and its save call go when items 3 and 8 are built.
 - [ ] "Applies to" in the tag manager and the tag's menu (board in design round A).
 - [ ] The screens that read them: the sidebar, the tiles, the viewer and Settings (boards in design round A).
 

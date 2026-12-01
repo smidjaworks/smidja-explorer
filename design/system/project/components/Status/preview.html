@@ -1,4 +1,4 @@
-<!-- @dsCard group="Content" height=70 -->
+<!-- @dsCard group="Content" height=170 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(row(h(A.Status,{tone:'ok'},'Up to date'),h(A.Status,{tone:'warn'},'Paused'),h(A.Status,{tone:'danger'},'Failed'),h(A.Status,null,'Waiting')));
+ReactDOM.createRoot(document.getElementById('root')).render(col(row(h(A.Status,{tone:'ok'},'Up to date'),h(A.Status,{tone:'warn'},'Paused'),h(A.Status,{tone:'danger'},'Failed'),h(A.Status,null,'Waiting')),row(h(A.Status,{tone:'warn',icon:'pause',detail:'by you, 14:02',action:'Resume'},'Paused'),h(A.Status,{tone:'ok',detail:'148,212 files'},'Watching')),h('div',{style:{padding:10,borderRadius:8,background:'var(--bg)'}},row(h(A.Status,{shape:'pill',tone:'ok',action:'Pause',onOpen:function(){}},'Tagging 62 of 140'),h(A.Status,{shape:'pill',tone:'warn',icon:'pause',action:'Run now'},'Paused while you work')))));
 })();
 </script>
 </body>

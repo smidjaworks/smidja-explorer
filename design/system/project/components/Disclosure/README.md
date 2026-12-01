@@ -1,15 +1,17 @@
-A section of a panel that folds: a heading that opens and closes it, and its body.
+A section that folds: a folding Heading and its body. The one way to fold a section.
 
-- The heading is one button: a chevron (right when closed, down when open) and the title in the `title` type. It carries `aria-expanded`.
-- At the right, a one-line `summary` in `mute` while closed, and at most one small button.
-- In a narrow panel nothing in the heading is cut short: when the summary and the button do not fit beside the title they go to the line below, and a title wider than the panel wraps.
-- The body is drawn only while open. The panel remembers which sections are open.
+- It is a Heading with a fold, at level 2 (or 3 in a sidebar), and the body under it, drawn only while open. The panel remembers which sections are open.
+- Where the screen draws the group itself, such as a sidebar whose rows are windowed, it uses a folding Heading alone; the fold looks and works the same.
+- Round A: SectionLabel's own fold button is gone; every fold is this one.
 
 ## Props
 
 | Prop | Type | Notes |
 |---|---|---|
-| `title` | `string` | The name of the section, in the `title` type. |
+| `title` | `string` | The name of the section. |
+| `level` | `2 \| 3` | The Heading's level: 2 in a panel (default), 3 in a sidebar. |
+| `meta` | `string` | As Heading. |
+| `count` | `string \| number` | As Heading. |
 | `open` | `boolean` | Leave out to let it keep its own state. |
 | `defaultOpen` | `boolean` | Default closed. |
 | `onToggle` | `(open: boolean) => void` | Called with the new state when the heading is pressed. |

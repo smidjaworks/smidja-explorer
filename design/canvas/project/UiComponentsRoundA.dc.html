@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Components: one pattern, one component</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1560px; box-sizing: border-box; padding: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 8px; align-content: start; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
+
+<section style="grid-column: 1 / -1; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="One pattern, one component" style="display: block">Design round A starts with item 15: where the system had two ways to do one thing, one is kept. The merged names stay as aliases until the code is swept (part 7). ADR 0023, "One pattern, one component".</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{merged}}" style="display: block"></x-import>
+</section>
+
+<section style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Heading: four levels" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Tags" style="display: block">Level 1: the title of a tab's page, such as a section of Settings.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="hatsune miku" meta="Character · vocaloid" count="38 files" style="display: block">Level 2: what a panel shows, with a few words, a count and a line under it.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Library folders" style="display: block"></x-import>
+<span style="color: var(--mute)">Level 3: the label over a group of a sidebar or a panel (was SectionLabel and the raw section-label spans).</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="November 2026" count="212" note="Newest first" style="display: block"></x-import>
+<span style="color: var(--mute)">Level 4: the header over a group of items in a grid or a list (was GroupHeader); sticky, or a button that selects the group.</span>
+</section>
+
+<section style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="One fold at every level" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 2px; width: 260px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Sites" open="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="cloud" label="Pixiv" count="41,208" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="cloud" label="Danbooru" count="12,610" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Batches" open="{{no}}" style="display: block"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPEG · 2.4 MB · 2480 × 3508" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" default-open="{{yes}}" action="Copy all" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{meta}}"></x-import></x-import>
+<span style="color: var(--mute)">The chevron and the title are one button, with aria-expanded, in a sidebar and in a panel alike. Disclosure is a folding Heading with its body; a sidebar that draws its own rows uses the folding Heading alone.</span>
+</section>
+
+<section style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Status: the one state style" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Up to date</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Waiting</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="danger">Failed</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status">Not started</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" icon="pause" detail="by you, 14:02" action="Resume">Paused</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="148,212 files">Watching</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" icon="alert" detail="E:\archive">Folder not found</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border-radius: 8px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Tagging 62 of 140</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" action="Run now">Paused while you work</x-import>
+</div>
+<span style="color: var(--mute)">A dot or an icon in the tone, a word, a detail in mute, one small button. The pill (was StatusPill) is the window's one summary of background work. Queues (round B) is its first big user.</span>
+</section>
+
+<section style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Badge, MediumBadge, SourceChip: three roles" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Badge">12,480</x-import>
+<x-import component-from-global-scope="AtelierPaper.Badge" variant="alert">3</x-import>
+<x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl K</x-import>
+<span style="color: var(--mute)">Badge: how many, or which key. Never a state.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.MediumBadge">Photo</x-import>
+<x-import component-from-global-scope="AtelierPaper.MediumBadge">Art</x-import>
+<x-import component-from-global-scope="AtelierPaper.MediumBadge">AI-generated</x-import>
+<x-import component-from-global-scope="AtelierPaper.MediumBadge">Screenshot</x-import>
+<x-import component-from-global-scope="AtelierPaper.MediumBadge" state="suggested" confidence="84">Art</x-import>
+<span style="color: var(--mute)">MediumBadge: what a file is. Filled confirmed, dashed suggested.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="92">hatsune miku</x-import>
+<x-import component-from-global-scope="AtelierPaper.SourceChip" source="tagger" label="Tagger" detail="PixAI v0.9" score="92%"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SourceChip" source="sidecar" label="Sidecar .txt"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SourceChip" source="examples" label="Image model (SigLIP 2)" detail="your examples" score="88%"></x-import>
+</div>
+<span style="color: var(--mute)">SourceChip: where a suggestion came from. Raised and mute, never filled or dashed, so it never reads as a tag.</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.GridTile" tone="var(--thumb-cool)" medium="Photo" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" tone="var(--thumb-warm)" medium="Art" medium-state="suggested" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" tone="var(--thumb-cool)" medium="AI-generated" badge="GIF" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" tone="var(--thumb-warm)" style="display: block"></x-import>
+</div>
+</section>
+
+<section style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="MenuButton: a menu from a button" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; min-height: 320px">
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Found from" value="Any source" items="{{found}}" default-open="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Sort" size="sm"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" icon="chevron-down" icon-only="{{yes}}" variant="plain" size="xs" aria-label="More for Artists"></x-import>
+</div>
+<span style="color: var(--mute)">With a value it is a Picker; without, a Button with a small chevron, or an icon button. A choice, Escape or a press outside closes it. Replaces a Picker and a Menu opened by hand (Review's names, the Batches bar).</span>
+</section>
+
+<section style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Popover: floats, and is not a menu" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Popover" title="Choose tags" width="300" closable="{{yes}}" style="display: flex">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="hatsune miku"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="armor"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="rim light"></x-import>
+</x-import>
+<span style="color: var(--mute)">A panel with the menu's shadow, a title and a close button. Escape or a press outside closes it; the keys pressed in it stay in it. Was views/Popover.tsx, outside the system.</span>
+</section>
+
+<section style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="ToastHost: one place for every toast" style="display: block"></x-import>
+<div style="padding: 16px; border-radius: 8px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}">
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">hatsune miku confirmed on 36 files</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{importActs}}" closable="{{yes}}">212 files imported from Downloads\refs</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" actions="{{showActs}}" closable="{{yes}}">3 files could not be moved</x-import>
+</x-import>
+</div>
+<span style="color: var(--mute)">Bottom centre, at most three, newest at the bottom. At most two actions, Undo first. A failure keeps its toast until it is closed. Replaces Notice and the export's own toast.</span>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+renderVals() {
+const merged = [
+  { label: 'Heading', value: 'Four levels. Takes SectionLabel (level 3), GroupHeader (level 4), the raw section-label spans and the raw h2s in views.' },
+  { label: 'Fold', value: 'The Heading\'s fold, the same at every level. Disclosure is a folding Heading with its body. SectionLabel\'s own fold button goes.' },
+  { label: 'Status', value: 'Takes StatusPill (shape pill). A Badge never shows a state; coloured words in a view become a Status.' },
+  { label: 'Popover', value: 'New in the system: views/Popover.tsx moves here, with a title, a close button and a footer.' },
+  { label: 'MenuButton', value: 'New: the one way a screen opens a menu from a button. Picker stays as the look of a button that opens something else.' },
+  { label: 'ToastHost', value: 'New: the one host. Toast gains a second action, a close button and a failure tone.' },
+  { label: 'MediumBadge', value: 'New, for item 2: the medium on a tile, filled when confirmed, dashed when suggested. GridTile takes it as medium.' },
+  { label: 'SourceChip', value: 'New, for item 12: where a suggestion came from, beside it.' },
+];
+const meta = [
+  { label: 'Camera', value: 'Canon EOS R6' },
+  { label: 'Lens', value: 'RF 50mm F1.8 STM' },
+];
+const found = [
+  { label: 'Any source', active: true },
+  '-',
+  { label: 'File name', hint: '21' },
+  { label: 'Metadata', hint: '12' },
+  { label: 'Sidecar', hint: '30' },
+  { label: 'Download record', hint: '4' },
+  '-',
+  { label: 'Tagger: PixAI v0.9', hint: '1,204' },
+  { label: 'Image model (SigLIP 2): description', hint: '40' },
+  { label: 'Image model (SigLIP 2): your examples', hint: '312' },
+];
+const importActs = [{ label: 'Undo' }, { label: 'Show the result' }];
+const showActs = [{ label: 'Show' }];
+return { yes: true, no: false, merged, meta, found, importActs, showActs };
+}
+}
+</script>
+</body>
+</html>

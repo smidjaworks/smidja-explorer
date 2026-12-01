@@ -1,8 +1,9 @@
-Counts, key hints and one-word status.
+A number beside a name, a number that needs attention, or a key hint. Never a state.
 
-- **Count:** `count` type in `mute`, beside a name. A count that needs attention is a `radius-pill` badge in `accent`.
-- **Key hint:** `key` type on a `chip` fill, 4px corners.
-- **Status:** an 8px dot in `ok`, `warn`, `danger` or `line`, always followed by a word.
+- `count`: mono 12 in `mute`, beside a name (a folder, a tag, a group).
+- `alert`: the same number on an `accent` pill, when it waits for the owner (Review's count when something is new).
+- `key`: a key or chord on a `chip`, such as `Ctrl K`.
+- Round A roles: a Badge says how many or which key. A state (running, paused, failed, ready) is always a Status, and what a file is (photo, art) a MediumBadge.
 
 ## Props
 

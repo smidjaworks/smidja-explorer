@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Where a suggestion came from</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Review, with the sources on each item and the Found from filter split -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Review" default-value="Review"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Review" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{reviewOpts}}" default-value="Suggested 1,406" aria-label="What to review" style="margin-left: auto"></x-import>
+</div>
+<div style="display: flex; gap: 8px">
+<div style="flex: 0 0 340px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; min-height: 560px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 0 2px"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Found from" value="Image model (SigLIP 2): your examples" items="{{found}}" default-open="{{yes}}"></x-import></div>
+<div style="height: 330px"></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Character" count="2" style="display: block"></x-import>
+<sc-for list="{{groups}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="minmax(0, 1fr) 56px" style="display: block"></x-import></sc-for>
+</div>
+<div style="flex: 1 1 600px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="raiden shogun" meta="Character · genshin impact" count="62 files" style="display: block">Suggested on 62 files, 77% to 96%.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="color: var(--mute)">Found from</span><sc-for list="{{groupSources}}" as="s" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="{{s.source}}" label="{{s.label}}" detail="{{s.detail}}" score="{{s.score}}"></x-import></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px"><sc-for list="{{tiles}}" as="t" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.score}}" style="display: block"></x-import></sc-for></div>
+</div>
+<div style="flex: 1 1 400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="#8a6b6b" name="raiden_court_03.png" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="On this file" count="3" style="display: block"></x-import>
+<sc-for list="{{items}}" as="i" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--raised)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="{{i.score}}" muted="{{i.muted}}">{{i.name}}</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{i.sources}}" as="s" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="{{s.source}}" label="{{s.label}}" detail="{{s.detail}}" score="{{s.score}}" title="{{s.title}}"></x-import></sc-for></div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<!-- The viewer's panel, and the rules -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="In the viewer's panel" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Suggested" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="check">Confirm all 3</x-import></div>
+<sc-for list="{{items}}" as="i" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" removable="{{yes}}" confidence="{{i.score}}" muted="{{i.muted}}">{{i.name}}</x-import><sc-for list="{{i.sources}}" as="s" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="{{s.source}}" label="{{s.label}}" detail="{{s.detail}}" score="{{s.score}}"></x-import></sc-for></div>
+</sc-for>
+<span style="color: var(--mute)">Each suggestion is followed by its sources, on its line, wrapping under it when the panel is narrow. A click on a source opens Why for that tag, as the chip's menu does today (board 39).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The evidence, and its words" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{evHead}}" columns="{{evCols}}" style="display: block"></x-import>
+<sc-for list="{{evidence}}" as="e" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 30px; padding: 0 10px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{e.code}}</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="{{e.source}}" label="{{e.label}}" detail="{{e.detail}}" score="{{e.score}}"></x-import></div></div>
+</sc-for>
+<span style="color: var(--mute)">The classifier's evidence carries Model "&lt;rule&gt;:&lt;embedding model&gt;": the rule picks description (phrase) or your examples (centroid, linear), the embedding model gives the name in brackets, by its catalogue entry.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Why, in full" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Why raiden shogun" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{why}}"></x-import>
+<span style="color: var(--mute)">The chips say where; Why says what each source read and how sure it was, as today. A source's tooltip is its Why line.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Many sources" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="97">armor</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="sidecar" label="Sidecar .txt"></x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="tagger" label="Tagger" detail="PixAI v0.9" score="91%"></x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="tagger" label="Tagger" detail="WD EVA02" score="88%"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">2 more</x-import></div>
+<span style="color: var(--mute)">Three chips at most on a line; the rest behind "2 more", which opens Why.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules (ADR 0045, ADR 0047 §8)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
+<sc-for list="{{agreed}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const found = [
+  { label: 'Any source', hint: '1,406' },
+  '-',
+  { label: 'File name', hint: '21' },
+  { label: 'Metadata', hint: '12' },
+  { label: 'Sidecar', hint: '30' },
+  { label: 'Download record', hint: '4' },
+  '-',
+  { label: 'Tagger: PixAI v0.9', hint: '1,204' },
+  { label: 'Tagger: WD EVA02', hint: '88' },
+  { label: 'Image model (SigLIP 2): description', hint: '40' },
+  { label: 'Image model (SigLIP 2): your examples', hint: '312', active: true },
+];
+const groups = [
+  { cells: ['raiden shogun', { text: '62', mono: true }], selected: true },
+  { cells: ['shenhe', { text: '19', mono: true }], selected: false },
+];
+const S = (source, label, detail, score, title) => ({ source, label, detail: detail || '', score: score || '', title: title || '' });
+const groupSources = [
+  S('examples', 'Image model (SigLIP 2)', 'your examples', '', 'On 62 files'),
+  S('tagger', 'Tagger', 'PixAI v0.9', '', 'On 40 files'),
+  S('sidecar', 'Sidecar .txt', '', '', 'On 9 files'),
+];
+const tones = ['#8a6b6b', '#6b7f93', '#7d8c6b', '#93806b', '#6b7393', '#8c7767'];
+const tiles = Array.from({ length: 12 }, (_, i) => ({ tone: tones[i % 6], state: i === 2 ? 'focus' : 'selected', score: ['96%', '94%', '92%', '91%', '90%', '88%', '86%', '84%', '82%', '80%', '78%', '77%'][i] }));
+const items = [
+  { name: 'raiden shogun', score: '92', muted: false, sources: [S('examples', 'Image model (SigLIP 2)', 'your examples', '88%', 'Like 14 files you confirmed, unlike 3 you rejected: 88%'), S('tagger', 'Tagger', 'PixAI v0.9', '84%', 'PixAI v0.9 read raiden_shogun_(genshin_impact): 84%')] },
+  { name: 'genshin impact', score: '90', muted: false, sources: [S('tagger', 'Tagger', 'PixAI v0.9', '90%'), S('filename', 'File name', '', '50%')] },
+  { name: 'court dress', score: '55', muted: true, sources: [S('description', 'Image model (SigLIP 2)', 'description', '55%', 'Matches the tag\'s description "a long formal dress": 55%')] },
+];
+const evCols = '150px minmax(0, 1fr)';
+const evHead = ['Producer', 'Source chip'];
+const evidence = [
+  { code: 'filename', ...S('filename', 'File name', '', '50%') },
+  { code: 'filename.artist', ...S('filename', 'File name', 'artist', '70%') },
+  { code: 'keyword', ...S('metadata', 'Metadata', 'XMP keyword', '80%') },
+  { code: 'sidecar', ...S('sidecar', 'Sidecar .txt', '', '80%') },
+  { code: 'download', ...S('origin', 'Download record', 'Danbooru', '90%') },
+  { code: 'tagger', ...S('tagger', 'Tagger', 'PixAI v0.9', '84%') },
+  { code: 'classifier phrase', ...S('description', 'Image model (SigLIP 2)', 'description', '55%') },
+  { code: 'classifier centroid', ...S('examples', 'Image model (SigLIP 2)', 'your examples', '88%') },
+];
+const why = [
+  { label: 'Your examples', value: 'Image model (SigLIP 2): like 14 files you confirmed, unlike 3 you rejected · 88%' },
+  { label: 'Tagger', value: 'PixAI v0.9 read raiden_shogun_(genshin_impact) · 84%' },
+  { label: 'Together', value: '92%' },
+];
+const rules = [
+  { n: '1', text: 'Every suggestion, in Review and in the viewer, is followed by a SourceChip per source; one source once.' },
+  { n: '2', text: 'The words come from the evidence: File name, Metadata, Sidecar, Download record, Tagger with the model, Image model with the embedding model and description or your examples.' },
+  { n: '3', text: 'The score on a chip is that source\'s own; the suggestion\'s own percentage stays on its Chip.' },
+  { n: '4', text: 'Found from in Review lists the same sources, a tagger and the image model\'s two rules each on their own line, with counts. It is a MenuButton.' },
+  { n: '5', text: 'A group\'s heading has a line "Found from" with its sources; the file panel shows the sources of each item on it.' },
+  { n: '6', text: 'No new data: today\'s evidence carries the producer, the model and the rule (FOUND_FROM gains description).' },
+];
+const agreed = [
+  { n: '60', text: 'Agreed as drawn.' },
+  { n: 'Q1', text: '"Image model (SigLIP 2)" is the name.' },
+  { n: 'Q2', text: 'Each source shows its own score on its chip.' },
+  { n: 'Q3', text: 'Sources show on every suggestion in the viewer.' },
+  { n: 'Q4', text: 'Found from has one line per tagger model.' },
+  { n: 'Q5', text: 'Description and your examples are two Found from lines.' },
+];
+const reviewOpts = ['Suggested 1,406', 'Not sure 212', 'Conflicts 3', 'New names 380'];
+return { yes: true, no: false, reviewOpts, found, groups, groupSources, tiles, items, evCols, evHead, evidence, why, rules, agreed };
+}
+}
+</script>
+</body>
+</html>

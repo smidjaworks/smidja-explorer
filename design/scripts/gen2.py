@@ -310,6 +310,67 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-iconpick__tint--ink{background:$text}
 .ap-iconpick__tint--cool{background:$cool}
 .ap-iconpick__tint--warm{background:$warm}
+
+/* Round A (item 15): one heading with levels, one fold, one status, Popover, MenuButton, one toast host, MediumBadge, SourceChip. */
+.ap-heading__fold:focus-visible,.ap-heading--button:focus-visible,.ap-toast__close:focus-visible,.ap-toast__action:focus-visible,.ap-source.is-pressable:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-heading--l1 .ap-heading__title{font-size:20px;line-height:28px}
+.ap-heading--l3 .ap-heading__line,.ap-heading--l4 .ap-heading__line,.ap-heading--fold .ap-heading__line{align-items:center}
+.ap-heading--l3 .ap-heading__title{padding:4px 8px;font-size:12px;line-height:16px;color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-heading--l3.ap-heading--fold .ap-heading__title{padding:0}
+.ap-heading--l4{width:100%;padding:10px 2px 4px;border:0;border-bottom:1px solid $line;border-radius:0;background:transparent;color:$text;font:inherit;text-align:left;box-sizing:border-box}
+.ap-heading--l4 .ap-heading__line{gap:8px}
+.ap-heading--l4 .ap-heading__title{font-size:13px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-heading--sticky{position:sticky;top:0;z-index:1;background:$panel}
+.ap-heading--button{border-radius:$rsm $rsm 0 0;cursor:pointer}
+.ap-heading--button:hover{background:$raised}
+.ap-heading__fold{display:inline-flex;align-items:center;gap:6px;min-width:0;min-height:$ctlsm;margin:0 0 0 -6px;padding:0 8px 0 6px;border:0;border-radius:$rsm;background:transparent;color:inherit;font:inherit;font-weight:inherit;text-align:left;cursor:pointer}
+.ap-heading__fold:hover{background:$raised}
+.ap-heading__fold .ap-icon{color:$mute}
+.ap-heading--l3 .ap-heading__fold{min-height:24px;margin:0;padding:4px 8px 4px 4px}
+.ap-heading__end{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto}
+.ap-heading__note,.ap-heading__summary{min-width:0;color:$mute;font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.ap-status__detail{color:$mute}
+.ap-status--icon .ap-icon{color:$mute}
+.ap-status--ok .ap-icon{color:$ok}
+.ap-status--warn .ap-icon{color:$warn}
+.ap-status--danger .ap-icon{color:$danger}
+.ap-status>.ap-btn{margin-left:2px}
+
+.ap-medium{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border-radius:4px;background:$chip;color:$text;font-size:11px;line-height:16px;font-weight:500;white-space:nowrap;box-sizing:border-box}
+.ap-medium--suggested{border:1px dashed $mute;background:$panel;color:$mute;font-weight:400}
+.ap-medium__conf{font-family:$mono;font-size:10px;color:$mute}
+.ap-tile__medium{position:absolute;top:6px;right:6px;display:flex}
+.ap-tile__medium .ap-medium{background:$panel}
+
+.ap-source{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:20px;padding:0 6px;border:0;border-radius:4px;background:$raised;color:$mute;font:inherit;font-size:12px;line-height:16px;white-space:nowrap;box-sizing:border-box}
+.ap-source .ap-icon{flex:none}
+.ap-source__label{color:$text}
+.ap-source__detail{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ap-source__score{font-family:$mono;font-size:11px}
+.ap-source.is-pressable{cursor:pointer}
+.ap-source.is-pressable:hover{background:$chip}
+
+.ap-popover{display:inline-flex;flex-direction:column;gap:8px;min-width:240px;max-width:100%;padding:10px 12px 12px;border-radius:$rmd;background:$panel;color:$text;box-shadow:0 0 0 1px $line,0 8px 24px rgba(0,0,0,.14);box-sizing:border-box}
+.ap-popover__head{display:flex;align-items:center;gap:8px;min-height:24px}
+.ap-popover__title{flex:1;min-width:0;font-weight:600}
+.ap-popover__body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ap-popover__foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:4px}
+
+.ap-menubutton{position:relative;display:inline-flex}
+.ap-menubutton__menu{position:absolute;top:calc(100% + 4px);left:0;z-index:10;display:flex}
+.ap-menubutton--end .ap-menubutton__menu{left:auto;right:0}
+.ap-menubutton .ap-btn .ap-icon:last-child:not(:first-child){color:$mute}
+.ap-menu button>span{white-space:nowrap}
+
+.ap-toast__text{flex:1;min-width:0}
+.ap-toast--danger{box-shadow:inset 3px 0 0 $danger,0 6px 20px rgba(0,0,0,.18)}
+.ap-toast__close{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:-4px;padding:0;border:0;border-radius:4px;background:transparent;color:$on;opacity:.75;cursor:pointer}
+.ap-toast__close:hover{opacity:1}
+.ap-toast__action+.ap-toast__action{margin-left:-6px}
+.ap-toasts{position:fixed;left:50%;bottom:24px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);pointer-events:none}
+.ap-toasts>*{pointer-events:auto}
+.ap-toasts--inline{position:static;transform:none}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -319,7 +380,7 @@ ICON_NAMES = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-rig
               'plus', 'pause', 'lock', 'tag', 'image', 'trash',
               'pin', 'star', 'heart', 'heart-filled', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
               'book', 'flag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers',
-              'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen', 'alert']
+              'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen', 'alert', 'file']
 PIN_ICONS = ['folder', 'star', 'heart', 'bookmark', 'pin', 'image', 'images', 'palette', 'brush', 'pencil', 'user', 'users',
              'camera', 'film', 'book', 'flag', 'tag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers']
 assert all(n in ICON_NAMES for n in PIN_ICONS)
@@ -473,6 +534,9 @@ add("GridTile", "Content", 800, [
     ("state", "'default' | 'hover' | 'selected' | 'focus' | 'loading' | 'error' | 'cut'", ""),
     ("ratio", "string", "CSS aspect ratio of the image. Default `3 / 4`."),
     ("badge", "string", "Format badge, bottom left: GIF, a video length, a page count."),
+    ("medium", "string", "The medium's group as a MediumBadge, top right: `Photo`, `Art`, `AI-generated`, `Screenshot`."),
+    ("mediumState", "'confirmed' | 'suggested'", "Filled when confirmed, dashed when only suggested."),
+    ("mediumStateLabel", "string", "The state in words, for the badge's tooltip."),
     ("label", "string | ReactNode", "Caption under the tile; off in the default grid. A Marked marks the words a search matched."),
     ("tone", "string", "Placeholder colour for mockups."),
     ("height", "number", "Fixed height in px, for justified rows; replaces `ratio`."),
@@ -507,19 +571,6 @@ add("Marked", "Content", 130, [
      "It takes text and ranges, never markup: the text is shown as it is, so nothing in it can become HTML.",
      "Ranges are offsets into the text as the script counts them. Overlapping ranges are joined; ranges out of the text are cut to it; empty ones are dropped."])
 
-add("Badge", "Content", 70, [
-    ("variant", "'count' | 'alert' | 'key'", "Plain count, a count needing attention, or a key hint. Default `count`."),
-    ("children", "ReactNode", "The number or key name."),
-], """row(h(A.Badge,null,'12,480'),h(A.Badge,{variant:'alert'},'3'),h(A.Badge,{variant:'key'},'F2'),h(A.Badge,{variant:'key'},'Ctrl K'))""")
-
-add("Status", "Content", 70, [
-    ("tone", "'ok' | 'warn' | 'danger' | 'idle'", "Default `idle`."),
-    ("children", "ReactNode", "The word. Required: colour never stands alone."),
-], """row(h(A.Status,{tone:'ok'},'Up to date'),h(A.Status,{tone:'warn'},'Paused'),h(A.Status,{tone:'danger'},'Failed'),h(A.Status,null,'Waiting'))""",
-    "A coloured dot and a word for the state of a job, a model or a drive.",
-    ["An 8px dot in `ok`, `warn`, `danger` or `mute`, always followed by a word in `text` colour.",
-     "One or two words: \"Up to date\", \"Paused\", \"Failed\", \"Waiting\"."])
-
 add("Progress", "Content", 120, [
     ("value", "number", "How far, from 0 to `max`."),
     ("max", "number", "Default 100."),
@@ -550,16 +601,11 @@ add("Banner", "Feedback", 180, [
     ("children", "ReactNode", "What happened and what still works."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:520}},h(A.Banner,{action:'Add it'},'This folder is not in the library yet.'),h(A.Banner,{tone:'warn',action:'Look again'},'The drive D: is not connected. Thumbnails still show.'),h(A.Banner,{tone:'danger',action:'Show them'},'3 files could not be moved.'))""")
 
-add("Toast", "Feedback", 90, [
-    ("action", "string", "Optional. `Undo` where the app can undo it."),
-    ("onAction", "() => void", ""),
-    ("children", "ReactNode", "What just happened, in one line."),
-], """h(A.Toast,{action:'Undo'},'4 files moved to the recycle bin')""")
-
 add("Dialog", "Feedback", 190, [
     ("title", "string", "The question."),
     ("children", "ReactNode", "One line on what is kept or lost."),
     ("confirm", "string", "Label of the primary button, named after what it does."),
+    ("confirmDisabled", "boolean", "Greys the primary button while what it does cannot be done yet, such as while a question waits for an answer."),
     ("cancel", "string | 'none'", "Default `Cancel`; `none` hides it."),
     ("onConfirm", "() => void", ""),
     ("onCancel", "() => void", ""),
@@ -588,18 +634,6 @@ add("Slider", "Inputs", 70, [
     "A small slider for a value you set by feel, such as thumbnail size.",
     ["96px wide, in `accent`. The label sits to the left in `mute`.",
      "Use only where the exact number does not matter. For a number that matters, use a Field."])
-
-add("Picker", "Inputs", 120, [
-    ("value", "string", "The current choice."),
-    ("label", "string", "Shown before the value in `mute`, such as `Sort`."),
-    ("fill", "boolean", "Stretch to the width of the container."),
-    ("size", "'md' | 'lg'", "32 or 40px tall."),
-    ("mono", "boolean", "Set the value in mono type, for paths."),
-    ("onClick", "() => void", "Opens the Menu with the choices."),
-], """col(row(h(A.Picker,{value:'Newest first'}),h(A.Picker,{label:'Sort',value:'Name, A to Z'})),h('div',{style:{width:320}},h(A.Picker,{fill:true,value:'WD tagger, large'})))""",
-    "A button that shows the current choice and opens a Menu with the others.",
-    ["A `raised` well, 32px tall, with a chevron at the right.",
-     "It shows the choice in words. Use SegmentedControl when there are four choices or fewer and room to show them all."])
 
 add("IconPicker", "Inputs", 250, [
     ("icons", "IconName[]", "The icons to choose from, six to a row."),
@@ -641,19 +675,6 @@ add("FolderTile", "Content", 100, [
      "Selected is a 2px `accent` ring, the same as an image tile.",
      "With `onClick` it is a button. Without, it is a plain element, like an image tile: in a grid that takes the clicks and the arrow keys itself, the tab key does not stop on every folder."])
 
-add("StatusPill", "Feedback", 130, [
-    ("tone", "'ok' | 'warn' | 'danger' | 'idle'", "Colour of the dot. Default `idle`."),
-    ("icon", "IconName", "Replaces the dot, such as `pause` or `lock`."),
-    ("action", "string", "Label of the one button inside the pill."),
-    ("ground", "'raised'", "Use on a `panel` surface. Default is a `panel` pill for the `bg` strip."),
-    ("onAction", "() => void", ""),
-    ("onOpen", "() => void", "Makes the words a button, which opens the details."),
-    ("children", "ReactNode", "What the background work is doing, in a few words."),
-], """h('div',{style:{padding:12,borderRadius:8,background:'var(--bg)'}},row(h(A.StatusPill,{tone:'ok'},'Up to date'),h(A.StatusPill,{tone:'ok',action:'Pause',onOpen:function(){}},'Tagging 62 of 140'),h(A.StatusPill,{tone:'warn',icon:'pause',action:'Run now'},'Paused while you work'),h(A.StatusPill,{tone:'danger',action:'Show'},'3 files failed'),h(A.StatusPill,null,'Drive D: not connected')))""",
-    "The one place that says what the background work is doing, at the right of the tab strip.",
-    ["30px tall, fully rounded. A dot or an icon, a few words, and at most one button.",
-     "One pill per window. It never blocks: details open in the Queue tool. With `onOpen`, its words are a button that opens it; they underline on hover."])
-
 add("SelectionBar", "Feedback", 90, [
     ("summary", "string", "How many items are selected."),
     ("detail", "string", "Their total size, in mono type."),
@@ -664,34 +685,6 @@ add("SelectionBar", "Feedback", 90, [
     ["`accent` fill with `on-accent` text. Buttons inside are outlined.",
      "It replaces nothing: the grid stays usable above it. Esc clears the selection and hides the bar."])
 
-add("Disclosure", "Content", 200, [
-    ("title", "string", "The name of the section, in the `title` type."),
-    ("open", "boolean", "Leave out to let it keep its own state."),
-    ("defaultOpen", "boolean", "Default closed."),
-    ("onToggle", "(open: boolean) => void", "Called with the new state when the heading is pressed."),
-    ("summary", "string", "One line shown at the right while it is closed, such as kind, size and dimensions."),
-    ("action", "string", "Label of one small button at the right, such as `Copy all`."),
-    ("onAction", "() => void", ""),
-    ("children", "ReactNode", "The body, drawn only while it is open."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Disclosure,{title:'File',summary:'JPEG · 2.4 MB · 2480 × 3508'},'Hidden while closed.'),h(A.Disclosure,{title:'Metadata',defaultOpen:true,action:'Copy all'},h(A.PropertyList,{items:[{label:'Camera',value:'Canon EOS R6'},{label:'Lens',value:'RF 50mm F1.8 STM'}]})))""",
-    "A section of a panel that folds: a heading that opens and closes it, and its body.",
-    ["The heading is one button: a chevron (right when closed, down when open) and the title in the `title` type. It carries `aria-expanded`.",
-     "At the right, a one-line `summary` in `mute` while closed, and at most one small button.",
-     "The body is drawn only while open. The panel remembers which sections are open."])
-
-add("GroupHeader", "Content", 150, [
-    ("name", "string", "The name of the group, in the strong body weight."),
-    ("count", "string | number", "How many items it holds, as a count Badge."),
-    ("note", "string", "Short text at the right, in `mute`."),
-    ("sticky", "boolean", "Stays at the top of the scrolling panel while its group is scrolled; `panel` ground."),
-    ("title", "string", "Tooltip."),
-    ("onClick", "() => void", "Makes the whole header a button, such as one that selects the group's items."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:520}},h(A.GroupHeader,{name:'Today',count:'38',note:'Selected by a click on the header',onClick:function(){}}),h(A.GroupHeader,{name:'October',count:'2,941'}))""",
-    "The heading over a group of items in a grid or a list.",
-    ["The name in the strong body weight, a count Badge, and the `line` divider under them. A note may sit at the right in `mute`.",
-     "With `sticky` it stays at the top of the panel while its group is scrolled. With `onClick` the whole header is a button.",
-     "The same header is a row between the rows of a list."])
-
 add("PropertyList", "Content", 200, [
     ("items", "{label, value, mono?, clamp?}[]", "The rows. `mono` sets the value in mono type, for paths and raw text; `clamp` shows at most that many lines, then a button."),
     ("moreLabel", "string", "Label of the button under a clamped value. Default `Show all`."),
@@ -700,31 +693,6 @@ add("PropertyList", "Content", 200, [
     ["A `dl`. The label column is 96px wide, in `mute`; the value wraps anywhere and can be selected.",
      "A value in mono type is shown as written: paths, text read from a file.",
      "A long value can stop after a few lines, with a plain button under it that shows the rest."])
-
-add("Heading", "Content", 170, [
-    ("title", "string", "What the panel shows, in the `title` type: a group, a batch, a tag."),
-    ("meta", "string", "A few words beside the title, in `mute`, such as the kind and the place."),
-    ("count", "string | number", "How many, beside the title in `count` type, such as `37 files`."),
-    ("children", "ReactNode", "One or two lines under the title, in `mute`: what it is, or what to do."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:16,maxWidth:560}},h(A.Heading,{title:'3 copies of the same picture'},'They look the same but the files differ: another size, format or compression.'),h(A.Heading,{title:'26 Nov 2026, 14:02 to 14:12',meta:'Pixiv · Refs\\\\Armor',count:'37 files'}),h(A.Heading,{title:'hatsune miku',meta:'Character · vocaloid'},'Suggested for 38 files, 80% to 94%.'))""",
-    "The heading of what a panel shows: a group of duplicates, a batch, a tag to review.",
-    ["The title in the `title` type. Beside it, on the same line, a few words in `mute` and a count in `count` type; they wrap under it when the panel is narrow.",
-     "Under it, one or two lines in `mute` that say what it is or what to do.",
-     "The title is a second-level heading. One per panel, at its top; the groups inside take a GroupHeader, the groups of a sidebar a SectionLabel.",
-     "A long name wraps anywhere rather than widening the panel."])
-
-add("SectionLabel", "Content", 110, [
-    ("title", "string", "The name of the group, in the `label` type."),
-    ("open", "boolean", "With it, or with `onToggle` or `defaultOpen`, the label has the button that folds the group. Leave out to let it keep its own state."),
-    ("defaultOpen", "boolean", "Open at first, keeping its own state."),
-    ("onToggle", "(open: boolean) => void", "Called with the new state when the button is pressed."),
-    ("toggleLabel", "string", "Names the button: what a press does, such as `Hide sites`. Default `Hide` or `Show` and the title."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:4,width:248}},h(A.SectionLabel,{title:'Tags in the results'}),h(A.SidebarRow,{icon:'tag',label:'rim light',count:'214'}),h(A.SectionLabel,{title:'Sites',defaultOpen:true}),h(A.SidebarRow,{icon:'cloud',label:'Pixiv',count:'41,208'}),h(A.SectionLabel,{title:'Batches',defaultOpen:false}))""",
-    "The label over a group of a sidebar or a panel; with a fold, the button that hides and shows the group.",
-    ["The title in the `label` type and `mute`. It is a second-level heading.",
-     "With a fold, the smallest plain icon button comes before the title: a chevron down while the group is open, right while it is folded. It carries `aria-expanded` and is named by what a press does.",
-     "The label folds nothing itself: the screen draws the group's rows only while it is open, and keeps the fold.",
-     "Use GroupHeader for the heading of a group of items in a grid or a list, and Disclosure for a section of a panel in the `title` type."])
 
 add("DownloadRow", "Feedback", 300, [
     ("name", "string", "What is downloaded: a model, the GPU pack, a part of it."),
@@ -770,6 +738,227 @@ add("LicenceBlock", "Content", 300, [
      "A licence that is non-commercial or not clear carries a note in `warn`, in words. Once accepted, the date in `ok`.",
      "Plain buttons for the text and the model card. The text opens under the block, in mono on the `panel` ground, scrolling after 200px; it can be focused and read with the keys.",
      "The words are the screen's: the block writes no text of its own."])
+
+# Round A (item 15): the kept components and what was merged into them. Decisions in ADR 0023, "One pattern, one component".
+
+add("Heading", "Content", 420, [
+    ("level", "1 | 2 | 3 | 4", "1: the title of a tab's page (20px). 2: what a panel shows (15px, the default). 3: the label over a group of a sidebar or a panel (12px, `mute`). 4: the header over a group of items in a grid or a list (13px strong, a line under it)."),
+    ("title", "string | ReactNode", "The heading's words."),
+    ("meta", "string", "A few words beside the title, in `mute`, such as the kind and the place."),
+    ("count", "string | number", "How many, beside the title: `count` type at levels 1 to 3, a count Badge at level 4."),
+    ("note", "string", "Short text at the right, in `mute`."),
+    ("open", "boolean", "With it, or with `defaultOpen` or `onToggle`, the heading folds: the chevron and the title are one button. Leave out to let it keep its own state."),
+    ("defaultOpen", "boolean", "Open at first, keeping its own state."),
+    ("onToggle", "(open: boolean) => void", "Called with the new state when the fold is pressed."),
+    ("toggleLabel", "string", "Tooltip of the fold, such as `Hide sites`."),
+    ("summary", "string", "One line at the right while folded, such as kind, size and dimensions."),
+    ("action", "string", "Label of one small button at the right, such as `Copy all`."),
+    ("onAction", "() => void", ""),
+    ("end", "ReactNode", "One control at the right in place of `action`, such as a MenuButton."),
+    ("sticky", "boolean", "Stays at the top of the scrolling panel while its group is scrolled; `panel` ground."),
+    ("onClick", "() => void", "Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold."),
+    ("tooltip", "string", "Tooltip of the heading."),
+    ("children", "ReactNode", "One or two lines under the title, in `mute`: what it is, or what to do. Levels 1 and 2."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:14,maxWidth:560}},h(A.Heading,{level:1,title:'Tags'},'Which tags show in the sidebar, on the tiles and in the viewer.'),h(A.Heading,{title:'hatsune miku',meta:'Character · vocaloid',count:'38 files'},'Suggested for 38 files, 80% to 94%.'),h(A.Heading,{level:3,title:'Library folders'}),h(A.Heading,{level:3,title:'Sites',defaultOpen:true,action:'Choose'}),h(A.Heading,{level:4,title:'November 2026',count:'212',note:'Newest first'}),h(A.Heading,{level:2,title:'File',defaultOpen:false,summary:'JPEG · 2.4 MB · 2480 × 3508'}))""",
+    "One heading, four levels: the title of a page, of a panel, of a group in a sidebar, of a group of items. Any level can fold.",
+    ["Level 1 is the one title of a tab's page, such as a section of Settings: 20/28, 600.",
+     "Level 2 is what a panel shows (a group of duplicates, a batch, a tag): the `title` type, with a few words in `mute` and a count beside it, and one or two lines under it. One per panel, at its top.",
+     "Level 3 is the label over a group of a sidebar or a panel: the `label` type in `mute`, sentence case, no letter spacing. It replaces SectionLabel and the raw `section-label` spans.",
+     "Level 4 is the header over a group of items in a grid or a list: the strong body weight, a count Badge, the `line` divider under it; `sticky` keeps it at the top while its group scrolls, `onClick` makes it a button. It replaces GroupHeader.",
+     "Folding is the same at every level: the chevron (right when folded, down when open) and the title are one button with `aria-expanded`. The heading folds nothing itself; the screen draws the group only while it is open, or uses Disclosure, which does that.",
+     "At the right, at most: a note, the summary while folded, and one small button or control.",
+     "Levels are the heading tags `h1` to `h4`. Never a raw `h2` or a styled span in a view.",
+     "SectionLabel and GroupHeader are kept as names for level 3 and level 4, so the screens that use them keep working until the sweep of part 7."])
+
+add("SectionLabel", "Content", 110, [
+    ("title", "string", "The name of the group."),
+    ("open", "boolean", "As Heading."),
+    ("defaultOpen", "boolean", "As Heading."),
+    ("onToggle", "(open: boolean) => void", "As Heading."),
+    ("toggleLabel", "string", "As Heading."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:4,width:248}},h(A.SectionLabel,{title:'Tags in the results'}),h(A.SidebarRow,{icon:'tag',label:'rim light',count:'214'}),h(A.SectionLabel,{title:'Sites',defaultOpen:true}),h(A.SidebarRow,{icon:'cloud',label:'Pixiv',count:'41,208'}),h(A.SectionLabel,{title:'Batches',defaultOpen:false}))""",
+    "Kept name: a Heading at level 3. New screens use `Heading level={3}`.",
+    ["Merged into Heading (round A, item 15). It draws exactly a level 3 Heading, fold included.",
+     "The fold is now the chevron and the title as one button, the same as every other fold; before, it was a separate icon button."])
+
+add("GroupHeader", "Content", 150, [
+    ("name", "string", "The name of the group: the Heading's title."),
+    ("count", "string | number", "As Heading."),
+    ("note", "string", "As Heading."),
+    ("sticky", "boolean", "As Heading."),
+    ("title", "string", "Tooltip: the Heading's `tooltip`."),
+    ("onClick", "() => void", "As Heading."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:520}},h(A.GroupHeader,{name:'Today',count:'38',note:'Selected by a click on the header',onClick:function(){}}),h(A.GroupHeader,{name:'October',count:'2,941'}))""",
+    "Kept name: a Heading at level 4. New screens use `Heading level={4}`.",
+    ["Merged into Heading (round A, item 15). It draws exactly a level 4 Heading.",
+     "Its `name` is the Heading's `title`, and its `title` the Heading's `tooltip`."])
+
+add("Disclosure", "Content", 200, [
+    ("title", "string", "The name of the section."),
+    ("level", "2 | 3", "The Heading's level: 2 in a panel (default), 3 in a sidebar."),
+    ("meta", "string", "As Heading."),
+    ("count", "string | number", "As Heading."),
+    ("open", "boolean", "Leave out to let it keep its own state."),
+    ("defaultOpen", "boolean", "Default closed."),
+    ("onToggle", "(open: boolean) => void", "Called with the new state when the heading is pressed."),
+    ("summary", "string", "One line shown at the right while it is closed, such as kind, size and dimensions."),
+    ("action", "string", "Label of one small button at the right, such as `Copy all`."),
+    ("onAction", "() => void", ""),
+    ("children", "ReactNode", "The body, drawn only while it is open."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Disclosure,{title:'File',summary:'JPEG · 2.4 MB · 2480 × 3508'},'Hidden while closed.'),h(A.Disclosure,{title:'Metadata',defaultOpen:true,action:'Copy all'},h(A.PropertyList,{items:[{label:'Camera',value:'Canon EOS R6'},{label:'Lens',value:'RF 50mm F1.8 STM'}]})))""",
+    "A section that folds: a folding Heading and its body. The one way to fold a section.",
+    ["It is a Heading with a fold, at level 2 (or 3 in a sidebar), and the body under it, drawn only while open. The panel remembers which sections are open.",
+     "Where the screen draws the group itself, such as a sidebar whose rows are windowed, it uses a folding Heading alone; the fold looks and works the same.",
+     "Round A: SectionLabel's own fold button is gone; every fold is this one."])
+
+add("Badge", "Content", 70, [
+    ("variant", "'count' | 'alert' | 'key'", "Plain count, a count needing attention, or a key hint. Default `count`."),
+    ("children", "ReactNode", "The number or key name."),
+], """row(h(A.Badge,null,'12,480'),h(A.Badge,{variant:'alert'},'3'),h(A.Badge,{variant:'key'},'F2'),h(A.Badge,{variant:'key'},'Ctrl K'))""",
+    "A number beside a name, a number that needs attention, or a key hint. Never a state.",
+    ["`count`: mono 12 in `mute`, beside a name (a folder, a tag, a group).",
+     "`alert`: the same number on an `accent` pill, when it waits for the owner (Review's count when something is new).",
+     "`key`: a key or chord on a `chip`, such as `Ctrl K`.",
+     "Round A roles: a Badge says how many or which key. A state (running, paused, failed, ready) is always a Status, and what a file is (photo, art) a MediumBadge."])
+
+add("Status", "Content", 170, [
+    ("tone", "'ok' | 'warn' | 'danger' | 'idle'", "Default `idle`."),
+    ("icon", "IconName", "Replaces the dot, such as `pause` or `lock`, in the tone's colour."),
+    ("detail", "string", "A few words after the state, in `mute`: why, or since when."),
+    ("action", "string", "Label of one small plain button after it, such as `Resume`."),
+    ("onAction", "() => void", ""),
+    ("shape", "'pill'", "The window's summary of the background work: a 30px pill at the right of the tab strip, `panel` ground, one per window."),
+    ("ground", "'raised'", "Pill only: on a `panel` surface."),
+    ("onOpen", "() => void", "Pill only: makes the words a button that opens the details."),
+    ("children", "ReactNode", "The state in a word or two. Required: colour never stands alone."),
+], """col(row(h(A.Status,{tone:'ok'},'Up to date'),h(A.Status,{tone:'warn'},'Paused'),h(A.Status,{tone:'danger'},'Failed'),h(A.Status,null,'Waiting')),row(h(A.Status,{tone:'warn',icon:'pause',detail:'by you, 14:02',action:'Resume'},'Paused'),h(A.Status,{tone:'ok',detail:'148,212 files'},'Watching')),h('div',{style:{padding:10,borderRadius:8,background:'var(--bg)'}},row(h(A.Status,{shape:'pill',tone:'ok',action:'Pause',onOpen:function(){}},'Tagging 62 of 140'),h(A.Status,{shape:'pill',tone:'warn',icon:'pause',action:'Run now'},'Paused while you work'))))""",
+    "The one way to show a state: a coloured dot (or an icon) and a word, for a job, a model, a drive, a folder, a download.",
+    ["An 8px dot in `ok`, `warn`, `danger` or `mute`, followed by the word in `text` colour; an icon may take the dot's place, in the same colour.",
+     "One or two words: `Up to date`, `Paused`, `Failed`, `Waiting`. A `detail` in `mute` may say why; one small plain button may follow.",
+     "`shape: 'pill'` is the window's one summary of the background work, at the right of the tab strip, with at most one button (what StatusPill was).",
+     "Round A: Status and StatusPill are one component; a Badge never shows a state; raw coloured words (`color: var(--ok)`) in a view become a Status."])
+
+add("StatusPill", "Feedback", 130, [
+    ("tone", "'ok' | 'warn' | 'danger' | 'idle'", "As Status."),
+    ("icon", "IconName", "As Status."),
+    ("action", "string", "As Status."),
+    ("ground", "'raised'", "As Status."),
+    ("onAction", "() => void", ""),
+    ("onOpen", "() => void", "As Status."),
+    ("children", "ReactNode", "What the background work is doing, in a few words."),
+], """h('div',{style:{padding:12,borderRadius:8,background:'var(--bg)'}},row(h(A.StatusPill,{tone:'ok'},'Up to date'),h(A.StatusPill,{tone:'ok',action:'Pause',onOpen:function(){}},'Tagging 62 of 140'),h(A.StatusPill,{tone:'warn',icon:'pause',action:'Run now'},'Paused while you work'),h(A.StatusPill,{tone:'danger',action:'Show'},'3 files failed'),h(A.StatusPill,null,'Drive D: not connected')))""",
+    "Kept name: a Status with `shape: 'pill'`. New screens use `Status shape=\"pill\"`.",
+    ["Merged into Status (round A, item 15). It draws exactly a pill Status.",
+     "30px tall, fully rounded. A dot or an icon, a few words, and at most one button. One per window; details open in the Queue tool."])
+
+add("Toast", "Feedback", 150, [
+    ("children", "ReactNode", "What just happened, in one line."),
+    ("actions", "{label, onClick}[]", "At most two: `Undo` where the app can undo it, and one more such as `Show the result`."),
+    ("action", "string", "One action, as before; `actions` wins."),
+    ("onAction", "() => void", ""),
+    ("tone", "'danger'", "Something failed: a `danger` bar at the left. The words say what failed."),
+    ("onClose", "() => void", "Adds the close button."),
+    ("closable", "boolean", "Draws the close button without `onClose`, for a board."),
+    ("closeLabel", "string", "Names the close button. Default `Close`."),
+], """col(h(A.Toast,{action:'Undo'},'4 files moved to the recycle bin'),h(A.Toast,{actions:[{label:'Undo'},{label:'Show the result'}],onClose:function(){}},'212 files imported from Downloads\\\\refs'),h(A.Toast,{tone:'danger',actions:[{label:'Show'}],onClose:function(){}},'3 files could not be moved'))""",
+    "What just happened, in one line, with at most two actions. Always inside the one ToastHost.",
+    ["`accent` fill, `on-accent` text, `radius-md`, the shadow of things that float. Actions are small `on-accent` buttons.",
+     "At most two actions: Undo first where the app can undo it, then one more (`Show`, `Show the result`). Ctrl+Z does what Undo does.",
+     "It leaves by itself after 6 seconds, or 10 with an action; the pointer over it holds it. The close button takes it away at once.",
+     "A failure keeps its toast until it is closed, with a `danger` bar; the words say what failed.",
+     "Round A: one host for every toast (the app had two, Notice and the export's toast)."])
+
+add("ToastHost", "Feedback", 200, [
+    ("children", "ReactNode", "The Toasts, oldest first; the last three are shown."),
+    ("inline", "boolean", "Draw in place, for a board; in the app it sits at the bottom centre of the window."),
+], """h(A.ToastHost,{inline:true},h(A.Toast,{action:'Undo'},'hatsune miku confirmed on 36 files'),h(A.Toast,{actions:[{label:'Undo'},{label:'Show the result'}],onClose:function(){}},'212 files imported from Downloads\\\\refs'))""",
+    "The one place toasts appear: bottom centre of the window, above the selection bar.",
+    ["One per window. Every toast of the app goes through it: undo, an import's result, an export, a failure.",
+     "At most three at once, newest at the bottom; an older one leaves when a fourth comes.",
+     "It is a polite live region: a screen reader reads a new toast once.",
+     "Round A (item 15): replaces the app's two hosts (Notice and the export's toast)."])
+
+add("Popover", "Feedback", 260, [
+    ("title", "string", "A short heading at the top, with the close button."),
+    ("children", "ReactNode", "What it holds: a list to tick, a short form, a few facts."),
+    ("footer", "ReactNode", "Buttons at the bottom right."),
+    ("width", "number", "Width in px. Default: its content, at least 240."),
+    ("onClose", "() => void", "Escape, a press outside, or the close button."),
+    ("closable", "boolean", "Draws the close button without `onClose`, for a board."),
+    ("closeLabel", "string", "Names the close button. Default `Close`."),
+    ("autoFocus", "boolean", "Move keyboard focus into it when it appears."),
+    ("aria-label", "string", "Names it when it has no title."),
+], """h(A.Popover,{title:'Choose tags',width:280,onClose:function(){},footer:h(A.Button,{size:'sm',variant:'plain'},'Clear the pins')},h(A.Field,{search:true,placeholder:'Find a tag'}),h(A.Checkbox,{defaultChecked:true,label:'hatsune miku'}),h(A.Checkbox,{defaultChecked:true,label:'armor'}),h(A.Checkbox,{label:'rim light'}))""",
+    "What floats over the screen and is not a menu: a list to tick, a short form, a few facts, placed at the pointer or under the control that opened it.",
+    ["A `panel` with `radius-md` and the menu's shadow. A title and a close button when it has a title; buttons at the bottom right when it has any.",
+     "Placed under the control that opened it, or at the pointer for a right click, moved as far as needed to be on screen whole.",
+     "Escape, a press outside, or the close button closes it. Keys pressed in it stay in it: the screen's own keys do not act under it.",
+     "A list of choices is a Menu, not a Popover. A question that blocks is a Dialog.",
+     "Round A (item 15): the app's `views/Popover.tsx` moves into the system under this name."])
+
+add("MenuButton", "Navigation", 330, [
+    ("label", "string", "The button's words, or the Picker's label before the value."),
+    ("value", "string", "With it, the button looks like a Picker: the current choice in a well."),
+    ("items", "Menu items", "The Menu's items."),
+    ("onSelect", "(value: string) => void", "Called with the item chosen; the menu closes."),
+    ("open", "boolean", "Leave out to let it keep its own state; `defaultOpen` draws it open on a board."),
+    ("defaultOpen", "boolean", ""),
+    ("onOpenChange", "(open: boolean) => void", ""),
+    ("variant", "'quiet' | 'plain'", "The Button's look when there is no value. Default `quiet`."),
+    ("size", "'md' | 'sm' | 'xs'", "As Button."),
+    ("icon", "IconName", "Icon before the label."),
+    ("iconOnly", "boolean", "Square icon button, such as a row's `More`; give it an `aria-label`."),
+    ("fill", "boolean", "Picker look: stretch to the container."),
+    ("align", "'start' | 'end'", "Which edge of the button the menu lines up with. Default `start`."),
+    ("aria-label", "string", ""),
+], """h('div',{style:{display:'flex',gap:12,alignItems:'flex-start',minHeight:290}},h(A.MenuButton,{label:'Found from',value:'Any source',items:['Any source','-','File name','Metadata','Sidecar','Download record','-','Tagger: PixAI v0.9','Tagger: WD EVA02','Image model (SigLIP): description','Image model (SigLIP): your examples'],defaultOpen:true}),h(A.MenuButton,{label:'More',icon:'tag',size:'sm',items:['Choose tags','Hide artists','-','Manage tags']}))""",
+    "A button that opens a Menu under itself: the one way a screen opens a menu from a button.",
+    ["With a value it is a Picker (the choice in a `raised` well, a chevron at the right); without, a Button with a small chevron, or an icon button.",
+     "A press opens the Menu under it, lined up with its start (or end); a choice, Escape or a press outside closes it and gives the focus back to the button.",
+     "It carries `aria-haspopup=\"menu\"` and `aria-expanded`. Down or Enter opens it with the focus on the first item.",
+     "Round A (item 15): screens no longer open a Picker and a Menu by hand (Review's names, the Batches bar)."])
+
+add("Picker", "Inputs", 120, [
+    ("value", "string", "The current choice."),
+    ("label", "string", "Shown before the value in `mute`, such as `Sort`."),
+    ("fill", "boolean", "Stretch to the width of the container."),
+    ("size", "'md' | 'lg'", "32 or 40px tall."),
+    ("mono", "boolean", "Set the value in mono type, for paths."),
+    ("onClick", "() => void", "Opens what it chooses from."),
+], """col(row(h(A.Picker,{value:'Newest first'}),h(A.Picker,{label:'Sort',value:'Name, A to Z'})),h('div',{style:{width:320}},h(A.Picker,{fill:true,value:'WD tagger, large'})))""",
+    "The look of a button that shows the current choice. To open a Menu from it, use MenuButton with a `value`.",
+    ["A `raised` well, 32px tall, with a chevron at the right.",
+     "It shows the choice in words. Use SegmentedControl when there are four choices or fewer and room to show them all.",
+     "Round A: a Picker that opens a Menu is a MenuButton; a Picker alone is for what opens something else, such as a folder dialog."])
+
+add("MediumBadge", "Content", 190, [
+    ("children", "ReactNode", "The medium's group in a word: `Photo`, `Art`, `AI-generated`, `Screenshot`."),
+    ("state", "'confirmed' | 'suggested'", "Confirmed by a person (filled) or only suggested by a model (dashed). Default `confirmed`."),
+    ("confidence", "number", "0 to 100; shown on a suggested one."),
+    ("stateLabel", "string", "The state in words, for the tooltip and screen readers: `confirmed`, `suggested`."),
+    ("title", "string", "Tooltip; default the medium and the state."),
+], """col(row(h(A.MediumBadge,null,'Photo'),h(A.MediumBadge,null,'Art'),h(A.MediumBadge,null,'AI-generated'),h(A.MediumBadge,null,'Screenshot')),row(h(A.MediumBadge,{state:'suggested'},'Photo'),h(A.MediumBadge,{state:'suggested',confidence:84},'Art'),h(A.MediumBadge,{state:'suggested'},'AI-generated')),h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,120px)',gap:12}},h(A.GridTile,{tone:'var(--thumb-cool)',medium:'Photo'}),h(A.GridTile,{tone:'var(--thumb-warm)',medium:'Art',mediumState:'suggested'}),h(A.GridTile,{tone:'var(--thumb-cool)',medium:'AI-generated',badge:'GIF'}),h(A.GridTile,{tone:'var(--thumb-warm)'})))""",
+    "What a file is, in one word, on its tile or in its panel: Photo, Art, AI-generated or Screenshot.",
+    ["18px, 11px text, 4px corners: a `chip` fill in a panel, a `panel` fill on a tile so it reads over any picture.",
+     "Confirmed by a person: filled, `text` colour. Only suggested by a model: a dashed `mute` outline, as a suggested Chip is.",
+     "On a GridTile it sits in the top right corner (`medium` prop); the format badge keeps the bottom left and the corner control the bottom right.",
+     "A file with no medium yet shows none. Art covers illustration, sketch, 3D render and pixel art; the badge says the group, the panel says the tag.",
+     "Which tiles show it follows Settings › Tags for the medium kind: none, confirmed only, or suggested too."])
+
+add("SourceChip", "Content", 200, [
+    ("source", "'filename' | 'metadata' | 'sidecar' | 'origin' | 'tagger' | 'description' | 'examples' | 'hand' | 'other'", "Where it came from; sets the icon."),
+    ("label", "string", "The source in words: `File name`, `Metadata`, `Sidecar .txt`, `Download record`, `Tagger`, `Image model (SigLIP)`."),
+    ("detail", "string", "What more it says, in `mute`: the model's name, `description`, `your examples`, the site."),
+    ("score", "string", "Its own score, such as `92%`."),
+    ("title", "string", "Tooltip: the whole evidence in a line."),
+    ("onClick", "() => void", "Makes it a button, such as one that opens Why."),
+], """col(row(h(A.SourceChip,{source:'filename',label:'File name'}),h(A.SourceChip,{source:'metadata',label:'Metadata',detail:'XMP keyword'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'}),h(A.SourceChip,{source:'origin',label:'Download record',detail:'Danbooru'})),row(h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9',score:'92%'}),h(A.SourceChip,{source:'description',label:'Image model (SigLIP)',detail:'description',score:'71%'}),h(A.SourceChip,{source:'examples',label:'Image model (SigLIP)',detail:'your examples',score:'88%'})),row(h(A.Chip,{variant:'suggested',confidence:92},'hatsune miku'),h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'})))""",
+    "Where a suggestion came from, beside it: the source in words, the model or the format, and that source's own score.",
+    ["20px, `raised`, 4px corners, 12px text: the source in `text`, the rest in `mute`, the score in mono. A stroke icon at the left: a page for a file name or a sidecar, a box for metadata, a download for an origin, a sparkle for a tagger, an eye for the image model.",
+     "Not a tag: it is never filled or dashed, so it never reads as one. It follows the suggestion it explains.",
+     "One chip per source; a suggestion found three ways has three. The words come from the evidence: the image model is named with the embedding model's name, and says whether it matched the tag's description or the owner's examples.",
+     "The same words split the Found from filter in Review.",
+     "The words are the screen's: the chip writes no text of its own."])
 
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
@@ -833,15 +1022,17 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Thirty-five coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Forty coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
-| Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
-| Content | GridTile, FolderTile, ListRow, Marked, Heading, SectionLabel, GroupHeader, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, Status, Progress, Icon |
-| Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState, DownloadRow |
+| Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
+| Content | GridTile, FolderTile, ListRow, Marked, Heading (SectionLabel, GroupHeader), PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
+| Feedback | StatusPill, SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, DownloadRow |
+
+In brackets: names kept for the screens that use them, each drawn by the component before it. StatusPill is a Status with `shape: 'pill'` (round A, item 15).
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
 
@@ -854,6 +1045,7 @@ Rules that hold across all of them:
 - Filled chips were confirmed by a person; dashed outlined chips were proposed by a model.
 - Shadows appear only on things that float: menus, dialogs and toasts.
 - Keyboard focus is a 2px `panel` gap and a 2px `accent` ring.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one ToastHost. A view never draws its own copy.
 
 """
 s = s[:a] + new + s[b:]
