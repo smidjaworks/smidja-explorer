@@ -62,6 +62,8 @@ These were agreed with the owner on 2026-12-01.
 
 ## Part 1: groundwork with no design (items 5, 6 and 7)
 
+Done 2026-12-01, merged into `main`. The timing run of 1b.5 waits for the owner.
+
 These items run as three worktrees in parallel. None of them changes what the owner sees.
 
 ### 1a. Cleanup (item 7). Small.
