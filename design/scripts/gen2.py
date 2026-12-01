@@ -371,6 +371,24 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-toasts{position:fixed;left:50%;bottom:24px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);pointer-events:none}
 .ap-toasts>*{pointer-events:auto}
 .ap-toasts--inline{position:static;transform:none}
+
+/* Round B (items 11, 13, 14): JobCard, one card per kind of background work; ListRow's tone for a row that must stand out. */
+.ap-job{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px 12px;border-radius:$rmd;background:$raised;box-sizing:border-box}
+.ap-job--paused{box-shadow:inset 3px 0 0 $warn}
+.ap-job--failed{box-shadow:inset 3px 0 0 $danger}
+.ap-job__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
+.ap-job__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.ap-job__detail{min-width:0;color:$mute}
+.ap-job__actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.ap-job__count{margin-left:auto;color:$mute;font-family:$mono;font-size:12px;line-height:16px;white-space:nowrap}
+.ap-job__now{color:$mute;overflow-wrap:anywhere}
+.ap-job__body{color:$mute;overflow-wrap:anywhere}
+.ap-job--failed .ap-job__body{color:$danger}
+.ap-lrow--warn{box-shadow:inset 3px 0 0 $warn}
+.ap-lrow--danger{box-shadow:inset 3px 0 0 $danger}
+.ap-lrow span.ap-lrow__cell--ok{color:$ok}
+.ap-lrow span.ap-lrow__cell--warn{color:$warn}
+.ap-lrow span.ap-lrow__cell--danger{color:$danger;font-weight:600}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -554,12 +572,13 @@ add("GridTile", "Content", 800, [
 ], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{tone:'var(--thumb-cool)',label:'Heart, hidden',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Heart under the pointer',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'A favourite',cornerShown:true,corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
 
 add("ListRow", "Content", 170, [
-    ("cells", "(string | {text, mono?, onClick?, sort?})[]", "First cell is the name; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by."),
+    ("cells", "(string | {text, mono?, tone?, onClick?, sort?})[]", "First cell is the name; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type; `tone` (`ok`, `warn`, `danger`) colours a cell that says a result in words. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by."),
     ("columns", "string", "CSS grid columns shared by every row of the table."),
     ("header", "boolean", "The header row."),
     ("selected", "boolean", ""),
     ("muted", "boolean", "For files the library does not manage."),
-], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:[{text:'Name, A to Z',sort:'ascending',onClick:function(){}},{text:'Size',onClick:function(){}},{text:'Changed',onClick:function(){}}]}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true},'12 Oct 2026']}))""")
+    ("tone", "'warn' | 'danger'", "A row that must stand out, such as a failed or unfinished entry of a log: a 3px bar at the left in the tone. Its words still say why."),
+], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:[{text:'Name, A to Z',sort:'ascending',onClick:function(){}},{text:'Size',onClick:function(){}},{text:'Changed',onClick:function(){}}]}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true},'12 Oct 2026']}),h(A.ListRow,{tone:'danger',cells:['scan_0412.psd',{text:'Failed',tone:'danger'},'Today']}))""")
 
 add("Marked", "Content", 130, [
     ("text", "string", "The line of text, shown as it is."),
@@ -931,6 +950,27 @@ add("Picker", "Inputs", 120, [
      "It shows the choice in words. Use SegmentedControl when there are four choices or fewer and room to show them all.",
      "Round A: a Picker that opens a Menu is a MenuButton; a Picker alone is for what opens something else, such as a folder dialog."])
 
+add("JobCard", "Feedback", 420, [
+    ("name", "string", "The kind of work in words: `Thumbnails and embedded metadata`, `Tags with PixAI tagger v0.9`."),
+    ("detail", "string", "A few words beside the name, in `mute`, such as the role a model holds."),
+    ("state", "'working' | 'waiting' | 'held' | 'paused' | 'failed' | 'idle'", "Sets the Status's tone and icon and the bar's tone. Default `idle`."),
+    ("status", "string", "The state in words: `Working`, `Waiting for image similarity`, `Held: another program is using the graphics card`, `Paused by you`, `Up to date`."),
+    ("reason", "string", "The Status's detail, in `mute`: since when, or until when."),
+    ("count", "string", "At the right in count type: `380 of 2,410`, `Last finished 12:40`."),
+    ("value", "number", "How far, from 0 to max; the bar is drawn while it has both and is not idle or failed."),
+    ("max", "number", ""),
+    ("now", "string", "What the work is doing now, in `mute`: the folder, the batch."),
+    ("actions", "{label, onClick?, variant?, icon?}[]", "Its own buttons at the right of the name, small: `Pause`, `Resume now`, `9 failed`. At most three; `variant` as Button."),
+    ("children", "ReactNode", "A line under it: what failed, what happens next; on a failed card in `danger`."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:560}},h(A.JobCard,{name:'Thumbnails and embedded metadata',state:'working',status:'Working',count:'380 of 2,410',value:380,max:2410,now:'Files found in D:\\\\Refs\\\\Armor; what is on screen comes first',actions:[{label:'Pause',icon:'pause'},{label:'9 failed',variant:'danger'}]}),h(A.JobCard,{name:'Tags with PixAI tagger v0.9',detail:'Tags',state:'held',status:'Held: another program is using the graphics card',reason:'since 12:31',count:'31,960 of 150,000',value:31960,max:150000,actions:[{label:'Pause',icon:'pause'},{label:'Resume now'}]}),h(A.JobCard,{name:'Look-alike groups',state:'paused',status:'Paused by you',reason:'since 09:40',count:'Last finished 08:55',actions:[{label:'Resume now',variant:'primary'}]}),h(A.JobCard,{name:'Search index',state:'failed',status:'Stopped: library.db cannot be written',actions:[{label:'Try again'}]},'The drive of the data folder is full. Browsing still works.'),h(A.JobCard,{name:'Library check',state:'idle',status:'Passed',count:'Last finished 09:13'}))""",
+    "One kind of background work on the Queue: what it is, its state as a Status, how far, what it does now, and its own buttons.",
+    ["A `raised` card, `radius-md`, like a DownloadRow: the name in the strong body weight, a few words in `mute` beside it, the buttons at the right.",
+     "Under the name the state as a Status: `ok` working, `idle` waiting or up to date, `warn` held by the machine, `warn` with the pause icon when paused by the owner, `danger` with the alert icon when it failed. The Status's detail says since or until when; the count sits at the right in count type.",
+     "A bar while there is a total and the work is not idle or failed: `accent` while it works, `warn` while it waits, is held or is paused.",
+     "Paused by the owner and failed stand out with a 3px bar at the left, `warn` or `danger`; the words still say why.",
+     "At most three small buttons, the card's own: Pause, Resume now, the failed count. The Queue's one primary button is in its summary; a card's button is primary only while it is the one thing to do.",
+     "The words are the screen's: the card writes no text of its own."])
+
 add("MediumBadge", "Content", 190, [
     ("children", "ReactNode", "The medium's group in a word: `Photo`, `Art`, `AI-generated`, `Screenshot`."),
     ("state", "'confirmed' | 'suggested'", "Confirmed by a person (filled) or only suggested by a model (dashed). Default `confirmed`."),
@@ -1022,7 +1062,7 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Forty coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Forty-one coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
@@ -1030,7 +1070,7 @@ Forty coded components, each with a live example, its rules and its props on the
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
 | Content | GridTile, FolderTile, ListRow, Marked, Heading (SectionLabel, GroupHeader), PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
-| Feedback | StatusPill, SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, DownloadRow |
+| Feedback | StatusPill, SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, DownloadRow, JobCard |
 
 In brackets: names kept for the screens that use them, each drawn by the component before it. StatusPill is a Status with `shape: 'pill'` (round A, item 15).
 

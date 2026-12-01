@@ -253,8 +253,8 @@ export interface GridTileProps {
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
 export interface ListRowProps {
-  /** First cell is the name; text is a string or a node, such as a Marked for the words a search matched; mono sets numbers in count type. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by. */
-  cells?: (string | {text, mono?, onClick?, sort?})[];
+  /** First cell is the name; text is a string or a node, such as a Marked for the words a search matched; mono sets numbers in count type; tone (ok, warn, danger) colours a cell that says a result in words. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by. */
+  cells?: (string | {text, mono?, tone?, onClick?, sort?})[];
   /** CSS grid columns shared by every row of the table. */
   columns?: string;
   /** The header row. */
@@ -262,6 +262,8 @@ export interface ListRowProps {
   selected?: boolean;
   /** For files the library does not manage. */
   muted?: boolean;
+  /** A row that must stand out, such as a failed or unfinished entry of a log: a 3px bar at the left in the tone. Its words still say why. */
+  tone?: 'warn' | 'danger';
 }
 export declare function ListRow(props: ListRowProps): JSX.Element;
 
@@ -714,6 +716,31 @@ export interface PickerProps {
   onClick?: () => void;
 }
 export declare function Picker(props: PickerProps): JSX.Element;
+
+export interface JobCardProps {
+  /** The kind of work in words: Thumbnails and embedded metadata, Tags with PixAI tagger v0.9. */
+  name?: string;
+  /** A few words beside the name, in mute, such as the role a model holds. */
+  detail?: string;
+  /** Sets the Status's tone and icon and the bar's tone. Default idle. */
+  state?: 'working' | 'waiting' | 'held' | 'paused' | 'failed' | 'idle';
+  /** The state in words: Working, Waiting for image similarity, Held: another program is using the graphics card, Paused by you, Up to date. */
+  status?: string;
+  /** The Status's detail, in mute: since when, or until when. */
+  reason?: string;
+  /** At the right in count type: 380 of 2,410, Last finished 12:40. */
+  count?: string;
+  /** How far, from 0 to max; the bar is drawn while it has both and is not idle or failed. */
+  value?: number;
+  max?: number;
+  /** What the work is doing now, in mute: the folder, the batch. */
+  now?: string;
+  /** Its own buttons at the right of the name, small: Pause, Resume now, 9 failed. At most three; variant as Button. */
+  actions?: {label, onClick?, variant?, icon?}[];
+  /** A line under it: what failed, what happens next; on a failed card in danger. */
+  children?: ReactNode;
+}
+export declare function JobCard(props: JobCardProps): JSX.Element;
 
 export interface MediumBadgeProps {
   /** The medium's group in a word: Photo, Art, AI-generated, Screenshot. */
