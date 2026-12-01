@@ -164,6 +164,7 @@ func (e *Engine) Retry(id int64) (int64, error) {
 		return 0, ErrUnknown
 	}
 	r := retryOf(j.Op, j.Dest, j.Failed)
+	r.Kind, r.Args, r.Actor.By = j.Kind, j.Args, j.Actor.By
 	e.mu.Unlock()
 	if len(r.Sources) == 0 {
 		return 0, errNothingLeft
@@ -237,10 +238,10 @@ func (e *Engine) update(j *job, change func(s *State)) {
 	e.sending.Lock()
 	defer e.sending.Unlock()
 	e.mu.Lock()
-	was := j.Phase
+	was, held := j.Phase, j.Held
 	change(&j.State)
 	now := time.Now()
-	send := j.Phase != was || now.Sub(j.emitted) >= emitEvery
+	send := j.Phase != was || j.Held != held || now.Sub(j.emitted) >= emitEvery
 	var s State
 	if send {
 		j.emitted = now

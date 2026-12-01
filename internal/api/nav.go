@@ -159,6 +159,44 @@ type FileOpsAPI interface {
 	CancelTransfer(transfer int64) error
 	// RetryTransfer starts a new transfer of what failed in one.
 	RetryTransfer(transfer int64) (int64, error)
+	// CopyUpPlan looks through a folder's subfolders, at every level, for
+	// "Copy files from subfolders here" (board 55): the files, the same
+	// files as one in the folder or as one earlier in the pass (by size and
+	// MD5), and the names taken. Nothing is written. copyup.progress says
+	// how far the reading is; StopCopyUpPlan ends it (ReasonLookStopped).
+	CopyUpPlan(folder int64) (CopyUpPlan, error)
+	// StopCopyUpPlan stops the look that runs, if one does.
+	StopCopyUpPlan() error
+	// CopyUp copies the files of a plan into its folder through the
+	// transfer engine, as one copy: taken is "ask", "keep_both" or "skip",
+	// the answer for every taken name given ahead (Q14). It returns the
+	// transfer's ID; ReasonPlanGone when the plan is not the last one made.
+	CopyUp(plan int64, taken string) (int64, error)
+}
+
+// EvCopyUp says how far a look through subfolders is: LookProgress.
+const EvCopyUp = "copyup.progress"
+
+// LookProgress is how many of the files a look reads it has read.
+type LookProgress struct {
+	Rev
+	Done  int `json:"done"`
+	Total int `json:"total"`
+}
+
+// CopyUpPlan is what copying the files from a folder's subfolders would do
+// (board 55, panel 3).
+type CopyUpPlan struct {
+	ID         int64  `json:"id"`
+	Folder     int64  `json:"folder"`
+	Name       string `json:"name"`
+	Found      int    `json:"found"`      // files in the subfolders, at every level
+	Subfolders int    `json:"subfolders"` // walked
+	Copy       int    `json:"copy"`       // to be copied
+	Bytes      int64  `json:"bytes"`      // of those
+	Same       int    `json:"same"`       // skipped: the same as a file in the folder or earlier in the pass
+	Taken      int    `json:"taken"`      // to be copied under a name taken in the folder
+	LeftOut    int    `json:"leftOut"`    // excluded subfolders
 }
 
 // Transfer is a copy or a move as the UI shows it: the transfer.progress
@@ -182,12 +220,21 @@ type Transfer struct {
 	Failed      []TransferFailure `json:"failed"`
 	StartedMs   int64             `json:"startedMs"`
 	Undoing     bool              `json:"undoing"` // it undoes or redoes a step; the undo toast speaks for it
+	// Kind is "" for a copy or a move, "copyup" for the files copied from
+	// subfolders (board 55), "import" for an import from a folder (board
+	// 54).
+	Kind string `json:"kind"`
+	// Renamed counts the files that arrived under a new name.
+	Renamed int `json:"renamed"`
+	// Held is why it waits: a BackgroundState reason; empty while it runs.
+	Held string `json:"held"`
 }
 
 // TransferClash is a file arriving where one of the same name is.
 type TransferClash struct {
 	Seq          int    `json:"seq"` // which clash of the transfer; AnswerClash names it
 	Name         string `json:"name"`
+	DirName      string `json:"dirName"` // the folder it lands in, which for an import or a copy up is not always Dest
 	HereSize     int64  `json:"hereSize"`
 	HereMs       int64  `json:"hereMs"`
 	ArrivingSize int64  `json:"arrivingSize"`

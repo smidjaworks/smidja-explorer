@@ -76,9 +76,8 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">7 Done</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Copied 1,190 files into Shenhe from 38 subfolders</x-import></div>
-<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{result}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="2 of 1,190 files could not be copied." action="Show them" style="display: block">The other 1,188 are in Shenhe.</x-import>
-<span style="color: var(--mute)">The failures are board 23's list, with Try these again.</span>
+<span style="color: var(--mute)">The toast says it all: no result dialog. The failures are board 23's list, with Try these again.</span>
 </div>
 
 <!-- 8 Nothing to do -->

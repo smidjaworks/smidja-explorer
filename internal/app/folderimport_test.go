@@ -1,0 +1,156 @@
+package app
+
+import (
+	"crypto/md5"
+	"encoding/hex"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// importRig is a library folder with its MD5s read, the engine running,
+// and a folder to import from outside it.
+type importRig struct {
+	*transferRig
+	svc  *FolderImportService
+	from string
+	wait func(id int64, phase string) api.Transfer
+}
+
+func newImportRig(t *testing.T) *importRig {
+	t.Helper()
+	r, wait := newTransferRig(t)
+	must(t, NewSettingsService(r.core).AddLibraryDir(r.root))
+	r.core.Scans.Wait()
+	files, err := r.core.Lib.Unhashed(tctx, nil, 0)
+	must(t, err)
+	for _, f := range files {
+		path, err := r.core.filePath(tctx, int64(f.ID))
+		must(t, err)
+		body, err := os.ReadFile(path)
+		must(t, err)
+		sum := md5.Sum(body)
+		if _, err := r.core.Lib.SetMD5(tctx, f, hex.EncodeToString(sum[:])); err != nil {
+			t.Fatal(err)
+		}
+	}
+	from := filepath.Join(t.TempDir(), "gallery")
+	putFiles(t, from, map[string]string{
+		"ixy/1.png": "png-bytes",                                        // a.png of the library has it
+		"ixy/2.png": "new2", "mori/3.png": "new3", "mori/4.png": "new2", // 4.png is a twin of 2.png
+		"top.png": "top",
+	})
+	return &importRig{transferRig: r, svc: NewFolderImportService(r.core), from: from, wait: wait}
+}
+
+// phase waits until the import is in phase.
+func (r *importRig) phase(t *testing.T, phase string) api.FolderImport {
+	t.Helper()
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+		now, _ := r.svc.State()
+		if now.Phase == phase {
+			return now
+		}
+		if now.Phase == api.FolderImportFailed {
+			t.Fatalf("failed: %+v", now.Failure)
+		}
+	}
+	now, _ := r.svc.State()
+	t.Fatalf("never %s: %+v", phase, now)
+	return now
+}
+
+func TestImportFromAFolderCopiesTagsAndSkips(t *testing.T) {
+	r := newImportRig(t)
+	ixy, err := NewTagService(r.core).Create("artist", "ixy")
+	must(t, err)
+	into := filepath.Join(r.root, "sub")
+	must(t, r.svc.Plan(api.FolderImportOptions{
+		From: r.from, Into: into, Tags: []string{"series:Genshin Impact", "reference"},
+		ByNames: true, Kinds: []string{"artist"},
+	}))
+	plan := r.phase(t, api.FolderImportReady).Plan
+	if plan.Files != 5 || len(plan.Same) != 1 || plan.Same[0].There != "a.png" || plan.Twins != 1 || plan.NewFolders != 3 {
+		t.Fatalf("plan: %+v", plan)
+	}
+	if len(plan.Names) != 2 || plan.Names[0].Becomes != api.BecomesTag || plan.Names[0].Tag != ixy.ID || plan.Names[1].Becomes != api.BecomesNew {
+		t.Fatalf("names: %+v", plan.Names)
+	}
+	if len(plan.Tags) != 2 || plan.Tags[0].Kind != "series" || plan.Tags[0].Tag != 0 {
+		t.Errorf("tags: %+v", plan.Tags)
+	}
+	id, err := r.svc.Start(plan.ID, false, nil, "Imported from gallery")
+	must(t, err)
+	tr := r.wait(id, "done")
+	if tr.Done != 3 || tr.Kind != "import" {
+		t.Errorf("the copy: %+v", tr)
+	}
+	res := r.phase(t, api.FolderImportDone).Result
+	if res.Copied != 3 || res.Skipped != 2 || len(res.NewTags) != 3 || res.Tags != 4 || res.ForAll != 2 {
+		t.Errorf("result: %+v", res)
+	}
+	dest := filepath.Join(into, "gallery")
+	if got := fileNames(t, filepath.Join(dest, "ixy")) + "|" + fileNames(t, filepath.Join(dest, "mori")) + "|" + fileNames(t, dest); got != "2.png|3.png|top.png" {
+		t.Errorf("copied: %s", got)
+	}
+	if got := fileNames(t, filepath.Join(r.from, "mori")); got != "3.png,4.png" {
+		t.Errorf("From changed: %s", got)
+	}
+	rows, err := r.core.rowsIn(tctx, filepath.Join(dest, "ixy"))
+	must(t, err)
+	tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{rows["2.png"]})
+	must(t, err)
+	if got := tags[rows["2.png"]]; len(got) != 3 {
+		t.Errorf("2.png's tags: %v", got)
+	}
+	steps, err := r.core.Lib.Steps(tctx, 5)
+	if err != nil || len(steps) == 0 || steps[0].Action != "file.import" || steps[0].Args["from"] != "gallery" {
+		t.Errorf("the step: %+v, %v", steps, err)
+	}
+	must(t, r.svc.TagSkipped())
+	a := r.o.rows[0] // a.png
+	if tags, _ := r.core.Lib.TagsOf(tctx, []c.FileID{c.FileID(a.ID)}); len(tags[c.FileID(a.ID)]) != 3 {
+		t.Errorf("the skipped file's tags: %v", tags)
+	}
+}
+
+func TestImportPlacesAreChecked(t *testing.T) {
+	r := newImportRig(t)
+	outside := t.TempDir()
+	if err := r.svc.Plan(api.FolderImportOptions{From: r.from, Into: outside}); reason(err) != api.ReasonImportIntoOutside {
+		t.Errorf("into outside: %v", err)
+	}
+	if err := r.svc.Plan(api.FolderImportOptions{From: filepath.Join(r.root, "sub"), Into: r.root}); reason(err) != api.ReasonImportFromInto {
+		t.Errorf("from inside into: %v", err)
+	}
+}
+
+func TestANameOfAnotherKindWaitsForAnAnswer(t *testing.T) {
+	r := newImportRig(t)
+	_, err := NewTagService(r.core).Create("series", "mori")
+	must(t, err)
+	must(t, r.svc.Plan(api.FolderImportOptions{From: r.from, Into: r.root, ByNames: true, Kinds: []string{"artist"}}))
+	plan := r.phase(t, api.FolderImportReady).Plan
+	if plan.Names[1].Becomes != api.BecomesOther || plan.Names[1].TagKind != "series" {
+		t.Fatalf("names: %+v", plan.Names)
+	}
+	if _, err := r.svc.Start(plan.ID, false, nil, ""); reason(err) != api.ReasonImportUnanswered {
+		t.Fatalf("unanswered: %v", err)
+	}
+	answers := []api.FolderNameAnswer{{Level: 1, Name: "mori", Answer: api.AnswerNone}}
+	id, err := r.svc.Start(plan.ID, true, answers, "")
+	must(t, err)
+	if tr := r.wait(id, "done"); tr.Done != 4 {
+		t.Errorf("with the same file too: %+v", tr)
+	}
+	levels, err := r.svc.Levels(r.from)
+	must(t, err)
+	if len(levels.Levels) != 1 || len(levels.Levels[0].Names) != 2 || levels.Levels[0].Kind != "artist" || !levels.ByNames {
+		t.Errorf("levels remembered: %+v", levels)
+	}
+}

@@ -71,6 +71,10 @@ const (
 	ReasonTooLargeForBin     = "too_large_for_bin"     // nothing was deleted
 	ReasonTooLongForBin      = "too_long_for_bin"      // a path too long for the recycle bin; nothing was deleted
 	ReasonDeleteFailed       = "delete_failed"         // values: detail
+	ReasonAuditUnwritten     = "audit_unwritten"       // the file log cannot be written, so the change was refused and nothing changed (ADR 0050 §3)
+	ReasonLookStopped        = "look_stopped"          // the look through a folder before a copy was stopped (boards 54, 55)
+	ReasonLookBusy           = "look_busy"             // a look through a folder runs already
+	ReasonPlanGone           = "plan_gone"             // the plan is not the last one made: look again
 	ReasonTagUnknown         = "tag_unknown"           // a tag the library no longer has
 	ReasonTagNameEmpty       = "tag_name_empty"        // a new tag needs a name
 	ReasonNameEmpty          = "name_empty"            // a name needs more than spaces

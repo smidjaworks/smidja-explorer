@@ -3146,3 +3146,94 @@ textarea {
 .dupes__card-why {
   flex-basis: 100%;
 }
+
+/* Where the file log is, and its size, in Settings › Files (board 7). */
+.settings__where {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* In the column the path takes its own height, not the row's basis. */
+.settings__where > .settings__path {
+  flex: none;
+}
+
+/* ---- import from a folder (board 54) ---- */
+
+.folder-import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* A long From or Into ends in an ellipsis rather than widening the dialog. */
+.folder-import .picker-anchor {
+  display: flex;
+  min-width: 0;
+}
+
+.folder-import .ap-picker {
+  min-width: 0;
+}
+
+.folder-import .ap-picker__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folder-import > .hint,
+.folder-import__text {
+  overflow-wrap: anywhere;
+}
+
+.folder-import__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.folder-import__line > span {
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.folder-import__tags,
+.folder-import__levels,
+.folder-import__tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.folder-import__table {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.folder-import__error {
+  margin: 0;
+  color: var(--danger);
+}
+
+.folder-import__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The answer for taken names in the confirm of a copy from subfolders (board 55). */
+.copy-up__taken {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block: var(--space-3) var(--space-2);
+}

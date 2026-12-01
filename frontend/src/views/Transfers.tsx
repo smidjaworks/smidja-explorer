@@ -5,9 +5,11 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { Transfer } from "../api";
-import { formatDate, formatSize, t } from "../i18n";
+import * as fi from "../folderimport";
+import { formatDate, formatPercent, formatSize, t } from "../i18n";
 import * as tr from "../transfers";
 import { Banner, Button, Checkbox, Dialog, ListRow, Progress, StatusPill } from "../ui";
+import { heldText } from "./Exchange";
 
 /** The progress line: what is done of what, and the time left when it can be told. */
 function bytesLine(now: Transfer): string {
@@ -22,8 +24,10 @@ function bytesLine(now: Transfer): string {
   return t("transfer.bytesLeft", { done, total, left: time });
 }
 
-/** The dialog's title: counting, then how many of how many files. */
+/** The dialog's title: counting, then how many of how many files; an import names where from and where to. */
 function progressTitle(now: Transfer): string {
+  if (now.kind === "import")
+    return t("folderImport.importing", { from: now.destName, into: fi.now.value?.intoName ?? "" });
   const move = now.op === "move";
   if (now.files === 0) return t(move ? "transfer.counting.move" : "transfer.counting.copy", { dest: now.destName });
   const values = { done: now.filesDone, count: now.files, dest: now.destName };
@@ -35,29 +39,44 @@ export function TransferDialog(): JSX.Element | null {
   const now = tr.current.value;
   if (!now || tr.shown.value !== now.id || now.phase === "asking") return null;
   const title = progressTitle(now);
+  const importing = now.kind === "import";
   return (
     <Dialog
       title={title}
-      cancel={t("transfer.cancel")}
+      cancel={t(importing ? "folderImport.stop" : "transfer.cancel")}
       confirm={t("transfer.hide")}
       onCancel={tr.cancel}
       onConfirm={tr.hide}
       onClose={tr.hide}
     >
-      <Progress value={now.filesDone} max={Math.max(now.files, 1)} aria-label={title} />
+      <Progress
+        value={now.filesDone}
+        max={Math.max(now.files, 1)}
+        tone={now.held ? "warn" : "accent"}
+        {...labelOf(now)}
+        aria-label={title}
+      />
       <p class="transfer-bytes">{bytesLine(now)}</p>
+      {importing ? <p class="hint">{t("folderImport.importing.text")}</p> : null}
     </Dialog>
   );
+}
+
+/** Under the bar of an import, or of a transfer held: how many of how many, and why it waits. */
+function labelOf(now: Transfer): { label?: string } {
+  const values = { done: now.filesDone, count: now.files };
+  if (now.held) return { label: t("transfer.held", { why: heldText(now.held), ...values }) };
+  return now.kind === "import" ? { label: t("folderImport.copying", values) } : {};
 }
 
 /** The pill of a transfer whose dialog is closed: how far it is, and Show. */
 export function TransferPill(): JSX.Element | null {
   const now = tr.current.value;
   if (!now || tr.shown.value === now.id) return null;
-  const text = t(now.op === "move" ? "transfer.pill.move" : "transfer.pill.copy", {
-    done: now.filesDone,
-    count: now.files,
-  });
+  const text =
+    now.kind === "import"
+      ? t("folderImport.pill", { percent: formatPercent(now.files > 0 ? now.filesDone / now.files : 0) })
+      : t(now.op === "move" ? "transfer.pill.move" : "transfer.pill.copy", { done: now.filesDone, count: now.files });
   return (
     <StatusPill tone="ok" action={t("transfer.show")} onAction={tr.show} onOpen={tr.show}>
       {text}
@@ -95,7 +114,7 @@ export function ClashQuestion({ now }: ClashQuestionProps): JSX.Element {
   const forAll = same && now.clashesLeft > 0;
   return (
     <Dialog
-      title={t("transfer.clash.title", { name: now.clash?.name ?? "", dest: now.destName })}
+      title={t("transfer.clash.title", { name: now.clash?.name ?? "", dest: now.clash?.dirName || now.destName })}
       cancel={t("transfer.clash.skip")}
       confirm={t("transfer.clash.keepBoth")}
       onCancel={() => tr.answer("skip", forAll)}
@@ -122,7 +141,8 @@ function failedText(now: Transfer): { title: string; rest: string } {
   const failed = (now.failed ?? []).length;
   const count = Math.max(now.files, failed);
   const key = now.op === "move" ? "transfer.failed.move" : "transfer.failed.copy";
-  const rest = now.done > 0 ? t("transfer.failed.rest", { count: now.done, dest: now.destName }) : "";
+  const restKey = now.kind === "import" ? "folderImport.failed.rest" : "transfer.failed.rest";
+  const rest = now.done > 0 ? t(restKey, { count: now.done, dest: now.destName }) : "";
   return { title: t(key, { failed, count }), rest };
 }
 

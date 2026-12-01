@@ -48,8 +48,9 @@ const (
 	CodeTaken       = "name_taken"
 	CodeIntoItself  = "into_itself"
 	CodeGone        = "not_found"
-	CodeNotRecycled = "not_recycled" // Replace could not send the file there to the recycle bin
-	CodeSameFile    = "same_file"    // Replace was asked of the file onto itself, by another path
+	CodeNotRecycled = "not_recycled"    // Replace could not send the file there to the recycle bin
+	CodeSameFile    = "same_file"       // Replace was asked of the file onto itself, by another path
+	CodeUnlogged    = "audit_unwritten" // the file log could not be written, so nothing was changed (ADR 0050 §3)
 	CodeFailed      = "failed"
 )
 
@@ -70,7 +71,26 @@ type Request struct {
 	// recorded under it. Empty parts are filled with a new action of the
 	// transfer job.
 	Actor c.Actor
+	// Kind is what the transfer is for: "" for a copy or a move the owner
+	// asked for, KindCopyUp or KindImport. Its step of undo and its words
+	// on screen follow it; a retry keeps it.
+	Kind string
+	// Dirs are folders made before the first file, parents first: those a
+	// file's To needs that are not there. One there already is used.
+	Dirs []string
+	// Ahead answers every clash before it is asked: Skip or KeepBoth.
+	// Replace is never answered ahead (boards 23, 55); "" asks.
+	Ahead Choice
+	// Args are more names and values for the label of its step of undo.
+	Args map[string]string
 }
+
+// The kinds of a transfer started for something else than a copy or a
+// move the owner asked for.
+const (
+	KindCopyUp = "copyup" // copy files from subfolders (board 55)
+	KindImport = "import" // import from a folder (board 54)
+)
 
 // Done is one file or folder a transfer copied or moved, and where to; a
 // folder it made has no From. Replaced says it took the place of a file,
@@ -91,6 +111,7 @@ type Stat struct {
 type Clash struct {
 	Seq      int // which clash of the transfer this is; Answer names it
 	Name     string
+	Dir      string // the name of the folder the file lands in: Dest's, or its own To's
 	Here     Stat
 	Arriving Stat
 	KeepName string // the name Keep both gives the arriving file
@@ -119,6 +140,12 @@ type State struct {
 	ClashesLeft int    // the clashes counted after this one: "the other 5"
 	Failed      []Failure
 	Started     time.Time
+	// Renamed counts the files that arrived under a free name, by Keep
+	// both or into their own folder.
+	Renamed int
+	// Held is why the work waits between two files (Library.Held); empty
+	// while it runs.
+	Held string
 }
 
 // Library keeps the library in step with what a transfer did on disk.
@@ -149,4 +176,9 @@ type Library interface {
 	// Finished is told what a transfer did, once it ended and Landed was
 	// told, in the order done: the step of undo it is.
 	Finished(ctx context.Context, r Request, done []Done)
+	// Arrived is told of each file as it lands, in the order done.
+	Arrived(ctx context.Context, r Request, d Done)
+	// Held says why a transfer waits before its next file: the pause and
+	// the governor hold an import (board 54); "" lets it go on.
+	Held(r Request) string
 }

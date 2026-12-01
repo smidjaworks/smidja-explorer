@@ -338,6 +338,8 @@ export interface DialogProps {
   children?: ReactNode;
   /** Label of the primary button, named after what it does. */
   confirm?: string;
+  /** Greys the primary button while what it does cannot be done yet, such as while a question waits for an answer. */
+  confirmDisabled?: boolean;
   /** Default Cancel; none hides it. */
   cancel?: string | 'none';
   onConfirm?: () => void;

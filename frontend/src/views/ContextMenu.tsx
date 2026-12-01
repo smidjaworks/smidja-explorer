@@ -24,6 +24,7 @@ import {
   runPhotoPick,
   type PhotoPick,
 } from "./menuParts";
+import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
 import { Popover } from "./Popover";
 
 type MenuCommand =
@@ -47,6 +48,7 @@ type MenuCommand =
   | "removeFromCollection"
   | "recycle"
   | "similar"
+  | FolderCommand
   | UndoCommand
   | CollectionPick
   | PhotoPick;
@@ -56,9 +58,11 @@ function moveItems(): MenuEntry<MenuCommand>[] {
   const into: MenuEntry<MenuCommand>[] = act.canPasteInto()
     ? [{ value: "pasteInto", label: t("action.pasteInto"), hint: t("key.paste") }]
     : [];
+  const dir = act.oneDir();
   return [
     { value: "cut", label: t("action.cut"), hint: t("key.cut") },
     { value: "copy", label: t("action.copy"), hint: t("key.copy") },
+    ...(dir ? folderCommandItems(dir) : []),
     ...into,
   ];
 }
@@ -155,9 +159,17 @@ function folderItems(): MenuEntry<MenuCommand>[] {
     { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyFolderPath"), hint: t("key.copyPath") },
     { value: "newFolder", label: t("action.newFolder"), hint: t("key.newFolder") },
+    ...openFolderItems(),
     "-",
     { value: "refresh", label: t("action.refresh"), hint: t("key.refresh") },
   ];
+}
+
+/** The open folder's own: copying from its subfolders and importing into it. */
+function openFolderItems(): MenuEntry<MenuCommand>[] {
+  const here = s.location.value?.dir;
+  if (!here) return [];
+  return folderCommandItems({ ...here, hasChildren: here.hasChildren || s.dirs().length > 0 });
 }
 
 /** The commands of collections (board 41), which the key map does not name. */
@@ -179,9 +191,12 @@ function chooseCollected(command: Collected): void {
   else if (command === "showInFolder") void act.showInFolder();
 }
 
-function choose(command: MenuCommand): void {
+function choose(command: MenuCommand, onEntry: boolean): void {
   act.closeMenu();
-  if (isUndoCommand(command)) runUndo(command);
+  if (isFolderCommand(command)) {
+    const dir = onEntry ? act.oneDir() : s.location.value?.dir;
+    if (dir) runFolderCommand(command, dir);
+  } else if (isUndoCommand(command)) runUndo(command);
   else if (isPhotoPick(command)) runPhotoPick(command, act.selectedLibraryDirs());
   else if (isCollected(command)) chooseCollected(command);
   else if (command === "open") act.openTarget();
@@ -199,7 +214,7 @@ export function ContextMenu(): JSX.Element | null {
         autoFocus
         aria-label={t(onEntry ? "menu.entry.label" : "menu.folder.label")}
         items={onEntry ? entryItems() : folderItems()}
-        onSelect={choose}
+        onSelect={(command) => choose(command, onEntry)}
         onClose={act.closeMenu}
       />
     </Popover>

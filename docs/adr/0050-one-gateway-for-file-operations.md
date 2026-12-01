@@ -118,13 +118,14 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 - **Counted** writes one `reads` line a minute for each caller that read (its `by` and `job`, not each action: a screen makes an action of every call): how many of each op (`counts`), and the bytes of the files opened (`bytes`). A scan of 150,000 files is a handful of lines. A tally a minute old is written with the next read counted, and every tally when the log closes.
 - **Every read** is for finding a fault, and says so in the settings: a full walk writes some 150,000 lines.
 - **Counted** is one line a minute per actor rather than one per job pass: the screens read too, and they have no pass.
-- **The setting** is Settings › Files › "File log", stored in `library.db`'s settings under `fileLog` (`"off"`, `"counted"`, `"every"`) like the delete switch and checked in Go; it is read when the library opens. Before `library.db` is open (the start-up window), the defaults hold. Its row in the settings comes with step 5, once drawn.
+- **The setting** is Settings › Files › "File log", stored in `library.db`'s settings under `fileLog` (`"off"`, `"counted"`, `"every"`) like the delete switch and checked in Go; it is read when the library opens. Before `library.db` is open (the start-up window), the defaults hold. Its row (boards 7 and 56) is a segmented control "Reads" with the three levels, each explained under it, and a warning with "Turn it off" while Every read is on, which stays on until the owner turns it off, also after a restart.
 
 ### 5. Rotation and limits
 
 - `files.jsonl` becomes `files.1.jsonl` when it passes **10 MB**, the older ones move up a number, and **10 files** are kept (100 MB at most, some 500,000 changes). The oldest past ten is removed: it is the app's own file (`internal/audit/rotate.go`, named in `.golangci.yml`). Each file starts its own `root` lines, so a file read alone names its roots.
 - The app never edits or shortens a log file; it only appends to the newest and renames the older ones.
-- Settings › Files shows "Show the file log", which opens the logs folder in Explorer.
+- Settings › Files shows the newest file's path and size and how many older files there are (`FileLogAPI.Info`, read when the section opens), and "Show the file log", which opens Explorer with `files.jsonl` selected, or the logs folder before the first line (`FileLogAPI.Reveal`; the app's own file, so not recorded, §6). There is no viewer in the app.
+- While the log cannot be written, every change is refused (`audit_unwritten`; the refused action's toast says nothing was changed), and `filelog.state` puts a danger banner across the app with "Show the data folder" until a line is written again.
 
 ### 6. The app's own files
 
@@ -193,7 +194,7 @@ Each step is one change, merged on its own, with the tests passing and the app b
 3. **The changes that went around.** `os.Mkdir` and `os.MkdirAll` in transfer, file operations and undo become `MakeDir` (a chain of missing folders made one at a time); the export and "Save the list" use `CreateNew`, and a name taken is refused as the export refuses it; the part file moves to `internal/models`, and the export's scratch to the data folder. The linter's rules for changes go on, with their exclusions, and `depguard`.
 4. **Actors.** Every UI service and every job puts its actor on the context; undo writes the `step` line. The fake refuses a call without one.
 5. **Reads.** The scanner, the watches, the sources, the hasher, the transfer's plan, the delete's and undo's checks and the worker's hand-overs through `Files`; the setting and the counted reads; the linter's rules for reads and `exec` go on. The settings' row is drawn on the canvas first.
-6. Import from a folder and explode, on their own boards and ADR.
+6. Import from a folder and explode, on their own boards (54, 55) and ADR ([0052](0052-import-from-a-folder-and-copy-from-subfolders.md)).
 
 ## Alternatives considered
 

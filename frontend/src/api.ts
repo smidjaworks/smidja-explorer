@@ -1852,3 +1852,126 @@ export const comparisonReport = (): Promise<TaggerComparison> =>
 /** Calls back with every compare.progress. Returns the function that stops it. */
 export const onComparisonProgress = (fn: (p: ComparisonProgress) => void): (() => void) =>
   on(CompareProgressEvent, (p) => fn(comparisonProgressOf(p)));
+
+// ---- the file log (board 56, ADR 0050 §4, §5) ----
+
+import * as FileLogService from "../bindings/reflib/internal/app/filelogservice";
+import { FilelogState as FileLogEvent } from "../bindings/events";
+import type { FileLogInfo, FileLogState } from "../bindings/reflib/internal/api/models";
+
+export type { FileLogInfo, FileLogState };
+/** How much of the reading of files the file log writes down: the setting fileLog. */
+export type FileLogLevel = "off" | "counted" | "every";
+export const FILE_LOG_LEVELS: readonly FileLogLevel[] = ["off", "counted", "every"];
+
+/** Where the file log is, how large, and how many older files it has. */
+export const fileLogInfo = (): Promise<FileLogInfo> => FileLogService.Info();
+/** Shows files.jsonl in Explorer, selected; the logs folder before the first line. */
+export const revealFileLog = (): Promise<void> => FileLogService.Reveal();
+/** Calls back when the file log can no longer be written, and when it can again. */
+export const onFileLog = (fn: (state: FileLogState) => void): (() => void) => on(FileLogEvent, fn);
+
+// ---- copy files from subfolders (board 55) ----
+
+import { CopyupProgress as CopyUpEvent } from "../bindings/events";
+import type { CopyUpPlan, LookProgress } from "../bindings/reflib/internal/api/models";
+
+export type { CopyUpPlan, LookProgress };
+/** What is done when a name is taken, chosen ahead. */
+export type TakenChoice = "ask" | "keep_both" | "skip";
+
+/** Looks through the folder's subfolders: what would be copied, skipped and asked about. Its progress arrives with onCopyUpLook. */
+export const copyUpPlan = (folder: number): Promise<CopyUpPlan> => FileOpsService.CopyUpPlan(folder);
+/** Stops the look that runs; its copyUpPlan fails with look_stopped. */
+export const stopCopyUpPlan = (): Promise<void> => FileOpsService.StopCopyUpPlan();
+/** Copies the plan through the transfer engine; the transfer's ID. */
+export const copyUp = (plan: number, taken: TakenChoice): Promise<number> => FileOpsService.CopyUp(plan, taken);
+/** Calls back as the look goes on. */
+export const onCopyUpLook = (fn: (p: LookProgress) => void): (() => void) => on(CopyUpEvent, fn);
+
+// ---- import from a folder (board 54) ----
+
+import * as FolderImportService from "../bindings/reflib/internal/app/folderimportservice";
+import { FolderimportProgress as FolderImportEvent } from "../bindings/events";
+import type {
+  FolderImport as FolderImportDTO,
+  FolderImportLevels as FolderImportLevelsDTO,
+  FolderImportOptions,
+  FolderImportPlan as FolderImportPlanDTO,
+  FolderImportResult as FolderImportResultDTO,
+  FolderLevel as FolderLevelDTO,
+  FolderName,
+  FolderNameAnswer,
+  FolderTreeRow,
+  PlannedTag,
+  SameFile,
+} from "../bindings/reflib/internal/api/models";
+
+export type { FolderImportOptions, FolderName, FolderNameAnswer, FolderTreeRow, PlannedTag, SameFile };
+/** The names of From's subfolders at one level, and the kind chosen last. */
+export interface FolderLevel extends Omit<FolderLevelDTO, "names"> {
+  names: string[];
+}
+export interface FolderImportLevels extends Omit<FolderImportLevelsDTO, "levels"> {
+  levels: FolderLevel[];
+}
+/** What an import would do. */
+export interface FolderImportPlan extends Omit<FolderImportPlanDTO, "same" | "tags" | "names" | "tree"> {
+  same: SameFile[];
+  tags: PlannedTag[];
+  names: FolderName[];
+  tree: FolderTreeRow[];
+}
+export interface FolderImportResult extends Omit<FolderImportResultDTO, "newTags"> {
+  newTags: string[];
+}
+/** The import from a folder that runs or ran last. */
+export interface FolderImport extends Omit<FolderImportDTO, "plan" | "result"> {
+  plan: FolderImportPlan | null;
+  result: FolderImportResult | null;
+}
+export type FolderImportPhase = "looking" | "waiting" | "ready" | "copying" | "done" | "stopped" | "failed";
+/** What a subfolder's name becomes. */
+export type Becomes = "tag" | "alias" | "new" | "other_kind" | "none" | "chosen" | "not_a_tag";
+
+const levelsOf = (l: FolderImportLevelsDTO): FolderImportLevels => ({
+  ...l,
+  levels: (l.levels ?? []).map((v) => ({ ...v, names: v.names ?? [] })),
+});
+const planOf = (p: FolderImportPlanDTO): FolderImportPlan => ({
+  ...p,
+  same: p.same ?? [],
+  tags: p.tags ?? [],
+  names: p.names ?? [],
+  tree: p.tree ?? [],
+});
+const folderImportOf = (f: FolderImportDTO): FolderImport => ({
+  ...f,
+  plan: f.plan ? planOf(f.plan) : null,
+  result: f.result ? { ...f.result, newTags: f.result.newTags ?? [] } : null,
+});
+
+/** The names of From's subfolders by level, with the kinds chosen last for it. */
+export const importLevels = (from: string): Promise<FolderImportLevels> =>
+  FolderImportService.Levels(from).then(levelsOf);
+/** Checks the choices and starts the look; onFolderImport tells how far it is, and the plan. */
+export const planFolderImport = (opts: FolderImportOptions): Promise<void> => FolderImportService.Plan(opts);
+/** The import that runs or ran last. */
+export const folderImportState = (): Promise<FolderImport> => FolderImportService.State().then(folderImportOf);
+/** Stops the look, or the copy: what was copied stays as one step. */
+export const stopFolderImport = (): Promise<void> => FolderImportService.Stop();
+/** Copies the plan; the transfer's ID, 0 when nothing is copied. */
+export const startFolderImport = (
+  plan: number,
+  importSame: boolean,
+  answers: readonly FolderNameAnswer[],
+  batchLabel: string,
+): Promise<number> => FolderImportService.Start(plan, importSame, [...answers], batchLabel);
+/** Puts the import's tags on the files it skipped as already there. */
+export const tagSkipped = (): Promise<void> => FolderImportService.TagSkipped();
+/** Writes the list of the skipped files where the owner picks; the path, empty when cancelled. */
+export const saveSkipped = (title: string, name: string): Promise<string> =>
+  FolderImportService.SaveSkipped(title, name);
+/** Calls back on every folderimport.progress. */
+export const onFolderImport = (fn: (now: FolderImport) => void): (() => void) =>
+  on(FolderImportEvent, (f) => fn(folderImportOf(f)));

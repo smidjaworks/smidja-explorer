@@ -5,6 +5,7 @@
 
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
+import { subfoldersOf } from "./copyup";
 import { t } from "./i18n";
 import { say } from "./notice";
 import * as s from "./state";
@@ -93,14 +94,24 @@ function showLater(tr: api.Transfer): void {
   }, wait);
 }
 
-/** The end of a transfer: the toast (not for one that undoes a step: "Undid" says it), or the banner when files failed, and the open folder read again. */
+/** The transfers whose dialog was open when they ended, lately. */
+const watchedToEnd = new Set<number>();
+
+/** Whether the transfer's dialog was open when it ended, or is open now: an import then shows its result in a dialog (board 54). */
+export const wasWatched = (id: number): boolean => shown.value === id || watchedToEnd.has(id);
+
+/** The end of a transfer: the toast (not for one that undoes a step: "Undid" says it; an import says its own), or the banner when files failed, and the open folder read again. */
 function finished(tr: api.Transfer): void {
-  if (shown.value === tr.id) shown.value = null;
+  if (shown.value === tr.id) {
+    shown.value = null;
+    watchedToEnd.add(tr.id);
+    for (const old of watchedToEnd) if (watchedToEnd.size > GONE_KEPT) watchedToEnd.delete(old);
+  }
   if ((tr.failed ?? []).length > 0) {
     failedOf.value = tr.id;
     listOpen.value = false;
   } else if (tr.done > 0 && !tr.undoing) {
-    say({ kind: tr.op === "move" ? "movedTo" : "copiedTo", count: tr.done, dest: tr.destName, dir: tr.dest });
+    sayDone(tr);
   }
   const from = origins.get(tr.id);
   origins.delete(tr.id);
@@ -109,6 +120,17 @@ function finished(tr: api.Transfer): void {
   const open = s.location.value?.dir.id;
   if (open !== undefined && !touched.includes(open)) void s.readOpenAgain();
   prune();
+}
+
+/** The toast of a transfer that ended well: copied, moved, or copied from subfolders. */
+function sayDone(tr: api.Transfer): void {
+  const subfolders = subfoldersOf(tr.id);
+  if (tr.kind === "import") return;
+  if (tr.kind === "copyup" && subfolders !== undefined) {
+    say({ kind: "copiedUp", count: tr.done, dest: tr.destName, subfolders });
+    return;
+  }
+  say({ kind: tr.op === "move" ? "movedTo" : "copiedTo", count: tr.done, dest: tr.destName, dir: tr.dest });
 }
 
 /** What a transfer takes: files and folders, by ID, and the folder they are in. */
@@ -196,6 +218,7 @@ const CODES = [
   "not_found",
   "not_recycled",
   "same_file",
+  "audit_unwritten",
   "failed",
 ] as const;
 export type FailureCode = (typeof CODES)[number];
