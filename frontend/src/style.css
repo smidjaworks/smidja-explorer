@@ -318,12 +318,35 @@ textarea {
 }
 
 /* Tags in this view (board 53): two counts under a small header, the suggested one lighter; a row is one press. */
+/* One grid for the whole table: every row is a subgrid of it, so the two
+   counts are as wide as their widest number or icon and the name has the rest. */
 .sidebar__tags {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: var(--space-2);
+}
+
+.sidebar__tags > *,
+.sidebar__tagrow > .ap-lrow {
+  grid-column: 1 / -1;
+}
+
+.sidebar__tags .ap-lrow {
+  column-gap: var(--space-2);
+}
+
+.sidebar__tags .ap-lrow > :not(:first-child) {
+  text-align: right;
+}
+
+.sidebar__counthead {
+  display: inline-flex;
+  vertical-align: middle;
 }
 
 .sidebar__tagrow {
+  display: grid;
+  grid-template-columns: subgrid;
   cursor: default;
 }
 

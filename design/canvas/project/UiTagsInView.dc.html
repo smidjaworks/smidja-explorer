@@ -120,11 +120,24 @@ renderVals() {
 const light = (text) => {
   const R = window.React;
   if (!R || !text) return { text, mono: true };
-  return { text: R.createElement('span', { style: { color: 'var(--mute)' } }, text), mono: true };
+  return { text: right(text, 'var(--mute)'), mono: true };
 };
-const n = (text) => ({ text, mono: true });
-const cols = 'minmax(0, 1fr) 40px 68px';
-const head = ['Tag', n('Files'), n('Suggested')];
+// A count at the right of its column; the two count columns are as wide as their numbers.
+const right = (text, color) => {
+  const R = window.React;
+  if (!R) return text;
+  return R.createElement('span', { style: { display: 'block', textAlign: 'right', color } }, text);
+};
+const n = (text) => ({ text: right(text), mono: true });
+// A count column's header: an icon, named by its label and with the label as its tooltip.
+const icon = (name, label) => {
+  const R = window.React;
+  const AP = window.AtelierPaper;
+  if (!R || !AP) return label;
+  return R.createElement('span', { title: label, style: { display: 'flex', justifyContent: 'flex-end' } }, R.createElement(AP.Icon, { name, label }));
+};
+const cols = 'minmax(0, 1fr) 36px 36px';
+const head = ['Tag', { text: icon('images', 'Files') }, { text: icon('sparkle', 'Suggested') }];
 const t = (name, files, sugg, selected) => ({ selected: !!selected, cells: [name, n(files), light(sugg)] });
 const onlySugg = [
   { kind: 'Character', rows: [t('raiden shogun', '', '214'), t('shenhe', '', '96'), t('hatsune miku', '', '38')] },
@@ -159,6 +172,7 @@ const rules = [
   { n: '5', text: 'A rejected tag does not count on that file.' },
   { n: '6', text: '"Manage tags" stays at the end of the list.' },
   { n: '7', text: 'The typed search keeps its meaning: tag: finds confirmed tags only (board 37).' },
+  { n: '8', text: 'The two counts are as wide as their numbers, at the right, under an icon each: images for Files, sparkle for Suggested, each named by its tooltip. The name has the rest of the row; a name still cut short shows in full as a tooltip.' },
 ];
 const questions = [
   { n: 'Q1', text: 'Should a click have a way to narrow to confirmed only? Proposed: the chip\'s menu has "Confirmed or suggested" and "Confirmed only"; a click always starts with both.' },

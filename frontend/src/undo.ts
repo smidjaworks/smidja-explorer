@@ -81,6 +81,24 @@ export function tell(r: api.UndoResult, back: boolean): void {
   else say({ kind: back ? "undone" : "redone", step: r.step });
 }
 
+const walkedFns = new Set<() => void>();
+
+/**
+ * Calls `fn` after each undo or redo run from here, done or refused: a
+ * screen that shows what a step changed and hears of it by no other event
+ * reads it again. Not after a step is made: its maker reads after its own
+ * call (ADR 0019). Returns the call that stops it.
+ */
+export function onWalked(fn: () => void): () => void {
+  walkedFns.add(fn);
+  return () => walkedFns.delete(fn);
+}
+
+/** Tells those listening that an undo or a redo ran. */
+function walked(): void {
+  for (const fn of walkedFns) fn();
+}
+
 /** Runs an undo or a redo and says what it did; a failure shows as the window's problem. */
 async function walk(call: () => Promise<api.UndoResult>, back: boolean): Promise<void> {
   try {
@@ -88,6 +106,7 @@ async function walk(call: () => Promise<api.UndoResult>, back: boolean): Promise
   } catch (err) {
     s.complain(err);
   }
+  walked();
 }
 
 /** Ctrl+Z: undoes the newest step that is done. With none, nothing happens and nothing is said. */
@@ -105,6 +124,7 @@ export async function undoTo(step: number): Promise<void> {
   } catch (err) {
     s.complain(err);
   }
+  walked();
 }
 
 /** Whether a step can be taken by "Undo to here": it is done, and can be undone. */

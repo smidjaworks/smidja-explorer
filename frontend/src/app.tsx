@@ -95,7 +95,8 @@ export function listenToChanges(): void {
   });
   api.onReviewCount(suggestions.countsChanged);
   // An answer on duplicates undone or done again changes the groups, and only they show it (board 51).
-  api.onUndoChanged(() => {
+  // Not on undo.changed: an answer reads the groups after its own call, and a second read costs as much.
+  undo.onWalked(() => {
     if (tabs.duplicatesShown()) void dupes.load();
   });
   api.onSourcesChanged(() => {
