@@ -14,8 +14,9 @@ import (
 )
 
 // The list of duplicate groups, found, filtered and sorted (board 50). The
-// groups are found whole on every call (a quarter of a second at 150,000
-// files); what the query needs of their files is read in one call for all
+// groups are kept between calls (duplicateGroups): the pairs are found
+// again only when the hashes changed (a quarter of a second at 150,000
+// files), and an answer groups again only its own part; what the query needs of their files is read in one call for all
 // of them, and only when the query asks for it.
 
 // listedGroup is a group with what the list sorts and finds it by.

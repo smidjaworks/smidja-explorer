@@ -156,6 +156,7 @@ type Core struct {
 	folderImport folderImports
 	life         group      // the core's own background work: refills being queued after the thumbnail settings changed
 	icons        iconCache  // the system's icons the /icon/ route gave
+	dupes        dupeFinder // the duplicate groups kept between calls
 	folderMu     sync.Mutex // guards Folder once the services run
 }
 

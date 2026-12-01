@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"sync"
 	"time"
 
 	"reflib/internal/api"
@@ -12,9 +13,11 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// Duplicates (ADR 0043). The groups are found again on every call from
-// the hashes of the library's files (internal/dupes); what the owner
-// answered is kept by pair in library.db. Removing a copy is a delete
+// Duplicates (ADR 0043). The groups are found from the hashes of the
+// library's files (internal/dupes) and kept in memory: a call finds the
+// pairs again only when the hashes changed, and groups again only the
+// part an answer touched; what the owner answered is kept by pair in
+// library.db. Removing a copy is a delete
 // (ADR 0033): the switch, the checks of delete.go and the recycle bin.
 
 var _ api.DuplicatesAPI = (*LibraryService)(nil)
@@ -77,7 +80,15 @@ func (k *Core) duplicateGroups(ctx context.Context) ([]dupes.Group, error) {
 	if err != nil {
 		return nil, err
 	}
-	return dupes.Groups(hashes, func(p c.DuplicatePair) c.DuplicateAnswer { return answered[p] }), nil
+	k.dupes.mu.Lock()
+	defer k.dupes.mu.Unlock()
+	return k.dupes.find.Groups(hashes, func(p c.DuplicatePair) c.DuplicateAnswer { return answered[p] }), nil
+}
+
+// dupeFinder is the groups kept between calls, one call at a time.
+type dupeFinder struct {
+	mu   sync.Mutex
+	find dupes.Finder
 }
 
 // duplicateGroup is a group with its rows, what each card shows and the

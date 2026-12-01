@@ -69,22 +69,45 @@ func comparePairs(x, y c.DuplicatePair) int {
 // NearDistance bits. A pair answered "not the same" is no link, a pair
 // answered "keep all" a kept one; a group with no link left open is not
 // offered. The groups come exact ones first, then by their first file.
+// Groups finds every group from nothing; Finder keeps them between calls.
 func Groups(files []c.FileHash, answered Answers) []Group {
-	u := newUnion(len(files))
-	var links []link
-	seen := map[c.DuplicatePair]bool{}
+	out := linkGroups(files, alikePairs(files), answered)
+	sortGroups(out)
+	return out
+}
+
+// alike is two positions of files alike, i before j.
+type alike struct{ i, j int }
+
+// alikePairs are every two files alike, exact or near, each pair once.
+func alikePairs(files []c.FileHash) []alike {
+	var out []alike
+	seen := map[alike]bool{}
 	add := func(i, j int) {
-		p := c.PairOf(files[i].ID, files[j].ID)
-		a := answered(p)
-		if seen[p] || a == c.AnswerNotSame {
-			return
+		p := alike{min(i, j), max(i, j)}
+		if !seen[p] {
+			seen[p] = true
+			out = append(out, p)
 		}
-		seen[p] = true
-		u.join(i, j)
-		links = append(links, link{i: i, j: j, kept: a == c.AnswerKeepAll})
 	}
 	exactPairs(files, add)
 	nearPairs(files, add)
+	return out
+}
+
+// linkGroups makes the groups of files from the pairs alike, heeding the
+// answers; not sorted.
+func linkGroups(files []c.FileHash, pairs []alike, answered Answers) []Group {
+	u := newUnion(len(files))
+	links := make([]link, 0, len(pairs))
+	for _, p := range pairs {
+		a := answered(c.PairOf(files[p.i].ID, files[p.j].ID))
+		if a == c.AnswerNotSame {
+			continue
+		}
+		u.join(p.i, p.j)
+		links = append(links, link{i: p.i, j: p.j, kept: a == c.AnswerKeepAll})
+	}
 	return collect(files, u, links)
 }
 
@@ -136,7 +159,7 @@ func nearPairs(files []c.FileHash, link func(i, j int)) {
 }
 
 // collect makes the groups of two or more files with a link open, each
-// with its links.
+// with its links; not sorted.
 func collect(files []c.FileHash, u *union, links []link) []Group {
 	members := map[int][]int{}
 	for i := range files {
@@ -169,7 +192,6 @@ func collect(files []c.FileHash, u *union, links []link) []Group {
 		slices.SortFunc(g.Kept, comparePairs)
 		out = append(out, g)
 	}
-	sortGroups(out)
 	return out
 }
 
