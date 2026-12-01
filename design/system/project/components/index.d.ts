@@ -635,6 +635,8 @@ export interface ToastProps {
   tone?: 'danger';
   /** Adds the close button. */
   onClose?: () => void;
+  /** Called when it leaves by itself: after 6 s, or 10 s with an action, counted again once the pointer leaves it. Never for a danger toast. */
+  onTimeout?: () => void;
   /** Draws the close button without onClose, for a board. */
   closable?: boolean;
   /** Names the close button. Default Close. */
@@ -661,7 +663,7 @@ export interface PopoverProps {
   width?: number;
   /** Escape, a press outside, or the close button. */
   onClose?: () => void;
-  /** Draws the close button without onClose, for a board. */
+  /** Draws the close button without onClose, for a board only: in the app onClose is always given. */
   closable?: boolean;
   /** Names the close button. Default Close. */
   closeLabel?: string;
@@ -683,6 +685,7 @@ export interface MenuButtonProps {
   onSelect?: (value: string) => void;
   /** Leave out to let it keep its own state; defaultOpen draws it open on a board. */
   open?: boolean;
+  /** Open at first, keeping its own state. */
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   /** The Button's look when there is no value. Default quiet. */
@@ -695,9 +698,18 @@ export interface MenuButtonProps {
   iconOnly?: boolean;
   /** Picker look: stretch to the container. */
   fill?: boolean;
+  /** Picker look: the value in mono type, for paths. */
+  mono?: boolean;
+  /** Drawn as a disabled Button or Picker; it does not open. */
+  disabled?: boolean;
   /** Which edge of the button the menu lines up with. Default start. */
   align?: 'start' | 'end';
+  /** Names the button, such as an icon-only More. */
   'aria-label'?: string;
+  /** Names the Menu when it differs from the button: Find similar in. Default the aria-label, else the label. */
+  menuLabel?: string;
+  /** Tooltip. */
+  title?: string;
 }
 export declare function MenuButton(props: MenuButtonProps): JSX.Element;
 

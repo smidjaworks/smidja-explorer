@@ -151,15 +151,6 @@ describe("copying paths", () => {
     expect(act.notice.value).toBeNull();
     expect(s.problem.value?.reason).toBe("copy_failed");
   });
-
-  it("takes the toast away after a while", async () => {
-    const { act } = await started();
-    vi.useFakeTimers();
-    await act.copyPath();
-    expect(act.notice.value).not.toBeNull();
-    await vi.advanceTimersByTimeAsync(act.NOTICE_MS);
-    expect(act.notice.value).toBeNull();
-  });
 });
 
 describe("the context menu", () => {

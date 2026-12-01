@@ -1,12 +1,13 @@
 // The toast: what just happened, for a few seconds, in the one ToastHost at
-// the bottom of the window. A step of undo says what it did and offers Undo;
+// the bottom of the window, leaving by itself after 6 s, 10 s with a button;
+// a failure stays until closed. A step of undo says what it did and offers Undo;
 // an undo offers Redo; an undo that went in part, or not at all, leads to the
 // history (board 42). It lies over every tab, so its button works over the
 // tools too. A failure has the danger bar; the close button takes it away.
 
 import type { JSX } from "preact";
 import { formatDate, formatPercent, inside, t } from "../i18n";
-import { dismiss, notice, type CopiedUp, type Counted, type Notice as Told } from "../notice";
+import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import { openHistory } from "../tabs";
 import { Toast, type ToastAction } from "../ui";
@@ -111,18 +112,22 @@ const undoable: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
   "imported",
 ]);
 
-/** The button a toast has, if any: Undo, Redo, or the way to the history. Files copied or moved somewhere keep Show, which opens that folder (board 23); Ctrl+Z undoes them. */
-export function buttonOf(told: Told): ToastAction | undefined {
+/** Undo, the first button of a step that can be undone. */
+const undoAction = (): ToastAction => ({ label: t("toast.undo"), onClick: () => void undo.undo() });
+
+/** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23). */
+export function actionsOf(told: Told): readonly ToastAction[] {
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     const dir = told.dir;
-    return { label: t("toast.show"), onClick: () => void s.openDir(dir) };
+    return [undoAction(), { label: t("toast.show"), onClick: () => void s.openDir(dir) }];
   }
-  if (undoable.has(told.kind)) return { label: t("toast.undo"), onClick: () => void undo.undo() };
-  if (told.kind === "undone") return { label: t("toast.redo"), onClick: () => void undo.redo() };
-  if (told.kind === "partly") return { label: t("toast.showThem"), onClick: openHistory };
-  if (told.kind === "refused") return { label: t("toast.showHistory"), onClick: openHistory };
-  if (told.kind === "restored") return { label: t("toast.showHistory"), onClick: openHistory };
-  return undefined;
+  if (undoable.has(told.kind)) return [undoAction()];
+  if (told.kind === "undone") return [{ label: t("toast.redo"), onClick: () => void undo.redo() }];
+  if (told.kind === "partly") return [{ label: t("toast.showThem"), onClick: openHistory }];
+  if (told.kind === "refused" || told.kind === "restored") {
+    return [{ label: t("toast.showHistory"), onClick: openHistory }];
+  }
+  return [];
 }
 
 /** The toasts that say something failed: an undo refused, a move of the data folder that did not happen. */
@@ -132,12 +137,13 @@ const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>(["refused", "d
 export function Notice(): JSX.Element | null {
   const now = notice.value;
   if (!now) return null;
-  const button = buttonOf(now);
   return (
     <Toast
-      actions={button ? [button] : []}
+      key={noticeKey()}
+      actions={actionsOf(now)}
       {...(failures.has(now.kind) ? { tone: "danger" as const } : {})}
       onClose={dismiss}
+      onTimeout={dismiss}
       closeLabel={t("toast.close")}
     >
       {sentence(now)}

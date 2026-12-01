@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',gap:12,alignItems:'flex-start',minHeight:290}},h(A.MenuButton,{label:'Found from',value:'Any source',items:['Any source','-','File name','Metadata','Sidecar','Download record','-','Tagger: PixAI v0.9','Tagger: WD EVA02','Image model (SigLIP): description','Image model (SigLIP): your examples'],defaultOpen:true}),h(A.MenuButton,{label:'More',icon:'tag',size:'sm',items:['Choose tags','Hide artists','-','Manage tags']})));
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',gap:12,alignItems:'flex-start',minHeight:290}},h(A.MenuButton,{label:'Found from',value:'Any source',items:['Any source','-','File name','Metadata','Sidecar','Download record','-','Tagger: PixAI v0.9','Tagger: WD EVA02','Image model (SigLIP): description','Image model (SigLIP): your examples'],defaultOpen:true}),h(A.MenuButton,{label:'More',icon:'tag',size:'sm',items:['Choose tags','Hide artists','-','Manage tags']}),h(A.MenuButton,{label:'Folder',value:'D:\\Refs\\Armor',mono:true,items:['D:\\Refs\\Armor']}),h(A.MenuButton,{label:'Sort',value:'Newest first',disabled:true,items:['Newest first']})));
 })();
 </script>
 </body>

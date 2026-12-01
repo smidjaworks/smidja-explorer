@@ -119,4 +119,13 @@ describe("Heading", () => {
     fireEvent.click(screen.getByRole("button", { name: "Metadata" }));
     expect(onToggle).toHaveBeenCalledWith(false);
   });
+
+  it("keeps its own fold with defaultOpen, starting as given", () => {
+    const { container } = render(<Heading title="Sources" defaultOpen={false} />);
+    const fold = screen.getByRole("button", { name: "Sources" });
+    expect(fold.getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelector(".is-closed")).not.toBeNull();
+    fireEvent.click(fold);
+    expect(fold.getAttribute("aria-expanded")).toBe("true");
+  });
 });

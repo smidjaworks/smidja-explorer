@@ -94,4 +94,11 @@ describe("MenuButton", () => {
     fireEvent.click(trigger());
     expect(screen.queryByRole("menu")).toBeNull();
   });
+
+  it("starts open with defaultOpen and keeps its own state", () => {
+    render(<MenuButton label="Kind" items={ITEMS} onSelect={() => undefined} defaultOpen />);
+    expect(screen.getByRole("menu")).not.toBeNull();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Artist" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
 });

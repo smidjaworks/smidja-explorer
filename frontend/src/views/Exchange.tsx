@@ -172,7 +172,13 @@ export function ExchangeToast(): JSX.Element | null {
   const told = ex.told.value;
   if (!told) return null;
   return (
-    <Toast actions={actionsOf(told)} onClose={ex.dismissToast} closeLabel={t("toast.close")}>
+    <Toast
+      key={ex.toastKey()}
+      actions={actionsOf(told)}
+      onClose={ex.dismissToast}
+      onTimeout={ex.dismissToast}
+      closeLabel={t("toast.close")}
+    >
       {sentenceOf(told)}
     </Toast>
   );

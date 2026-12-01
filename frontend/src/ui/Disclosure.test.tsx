@@ -61,4 +61,21 @@ describe("Disclosure", () => {
     fireEvent.click(screen.getByRole("button", { name: "Metadata" }));
     expect(onToggle).toHaveBeenCalledWith(false);
   });
+
+  it("keeps its own state when not given open, closed at first unless defaultOpen", () => {
+    render(
+      <div>
+        <Disclosure title="Closed">
+          <p>Hidden body</p>
+        </Disclosure>
+        <Disclosure title="Open" defaultOpen>
+          <p>Shown body</p>
+        </Disclosure>
+      </div>,
+    );
+    expect(screen.queryByText("Hidden body")).toBeNull();
+    expect(screen.getByText("Shown body")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Closed" }));
+    expect(screen.getByText("Hidden body")).not.toBeNull();
+  });
 });

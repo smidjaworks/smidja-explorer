@@ -17,6 +17,8 @@ export interface MenuButtonProps<V extends string | number> {
   onSelect: (value: V) => void;
   /** Whether the menu is open. Leave out to let it keep its own state. */
   open?: boolean;
+  /** Open at first, keeping its own state; for a board. */
+  defaultOpen?: boolean;
   /** Called with the state a press, a choice, Escape or a press outside asks for. */
   onOpenChange?: (open: boolean) => void;
   /** The Button's look when there is no value. Default quiet. */
@@ -45,9 +47,10 @@ export interface MenuButtonProps<V extends string | number> {
 /** The open state, kept by the parent when it gives open, else here. */
 function useOpen(
   open: boolean | undefined,
+  defaultOpen: boolean,
   onOpenChange: ((open: boolean) => void) | undefined,
 ): [boolean, (v: boolean) => void] {
-  const [own, setOwn] = useState(false);
+  const [own, setOwn] = useState(defaultOpen);
   const now = open ?? own;
   const set = (v: boolean): void => {
     if (open === undefined) setOwn(v);
@@ -132,9 +135,10 @@ function under(el: HTMLElement | null, align: "start" | "end"): Point {
 
 /** A button that opens a Menu under itself; a choice, Escape or a press outside closes it and gives the focus back. */
 export function MenuButton<V extends string | number>(props: MenuButtonProps<V>): JSX.Element {
-  const { label, items, onSelect, open, onOpenChange, align = "start", "aria-label": ariaLabel, menuLabel } = props;
+  const { label, items, onSelect, open, defaultOpen = false, onOpenChange, align = "start" } = props;
+  const { "aria-label": ariaLabel, menuLabel } = props;
   const box = useRef<HTMLSpanElement>(null);
-  const [shown, setShown] = useOpen(open, onOpenChange);
+  const [shown, setShown] = useOpen(open, defaultOpen, onOpenChange);
   const choose = (v: V): void => {
     setShown(false);
     onSelect(v);

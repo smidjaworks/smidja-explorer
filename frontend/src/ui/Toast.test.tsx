@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/preact";
-import { describe, expect, it, vi } from "vitest";
-import { Toast } from "./Toast";
+import { act, fireEvent, render, screen } from "@testing-library/preact";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Toast, TOAST_ACTION_MS, TOAST_MS } from "./Toast";
 import { ToastHost } from "./ToastHost";
 
 describe("Toast", () => {
@@ -40,6 +40,26 @@ describe("Toast", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("takes one action as words and a callback", () => {
+    const onAction = vi.fn<() => void>();
+    render(
+      <Toast action="Undo" onAction={onAction}>
+        Moved 3 files
+      </Toast>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(onAction).toHaveBeenCalledOnce();
+  });
+
+  it("draws the close button for a board with closable", () => {
+    render(
+      <Toast closable closeLabel="Close">
+        Moved 3 files
+      </Toast>,
+    );
+    expect(screen.getByRole("button", { name: "Close" })).not.toBeNull();
+  });
+
   it("is an alert with a danger bar when something failed", () => {
     const { container } = render(<Toast tone="danger">The export failed</Toast>);
     expect(screen.getByRole("alert").textContent).toContain("The export failed");
@@ -61,5 +81,81 @@ describe("ToastHost", () => {
     const host = container.querySelector(".ap-toasts");
     expect(host?.getAttribute("aria-live")).toBe("polite");
     expect([...container.querySelectorAll(".ap-toast")].map((e) => e.textContent)).toEqual(["Two", "Three", "Four"]);
+  });
+
+  it("draws in place for a board with inline", () => {
+    const { container } = render(
+      <ToastHost inline>
+        <Toast>One</Toast>
+      </ToastHost>,
+    );
+    expect(container.querySelector(".ap-toasts--inline")).not.toBeNull();
+  });
+
+  describe("the time a toast stays", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("leaves after 6 seconds, or 10 with an action", () => {
+      vi.useFakeTimers();
+      const plain = vi.fn<() => void>();
+      const acted = vi.fn<() => void>();
+      render(
+        <div>
+          <Toast onTimeout={plain}>Copied</Toast>
+          <Toast actions={[{ label: "Undo", onClick: () => undefined }]} onTimeout={acted}>
+            Moved
+          </Toast>
+        </div>,
+      );
+      act(() => {
+        vi.advanceTimersByTime(TOAST_MS - 1);
+      });
+      expect(plain).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(plain).toHaveBeenCalledOnce();
+      expect(acted).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(TOAST_ACTION_MS - TOAST_MS);
+      });
+      expect(acted).toHaveBeenCalledOnce();
+    });
+
+    it("is held while the pointer is over it, and counts again after it leaves", () => {
+      vi.useFakeTimers();
+      const gone = vi.fn<() => void>();
+      render(<Toast onTimeout={gone}>Copied</Toast>);
+      const toast = screen.getByRole("status");
+      act(() => {
+        vi.advanceTimersByTime(TOAST_MS - 100);
+      });
+      fireEvent.mouseEnter(toast);
+      act(() => {
+        vi.advanceTimersByTime(TOAST_MS * 2);
+      });
+      expect(gone).not.toHaveBeenCalled();
+      fireEvent.mouseLeave(toast);
+      act(() => {
+        vi.advanceTimersByTime(TOAST_MS);
+      });
+      expect(gone).toHaveBeenCalledOnce();
+    });
+
+    it("keeps a failure until it is closed", () => {
+      vi.useFakeTimers();
+      const gone = vi.fn<() => void>();
+      render(
+        <Toast tone="danger" onTimeout={gone}>
+          The export failed
+        </Toast>,
+      );
+      act(() => {
+        vi.advanceTimersByTime(TOAST_ACTION_MS * 10);
+      });
+      expect(gone).not.toHaveBeenCalled();
+    });
   });
 });

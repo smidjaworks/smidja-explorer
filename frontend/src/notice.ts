@@ -174,19 +174,18 @@ export type Notice =
 
 export const notice = signal<Notice | null>(null);
 
-/** How long a toast stays. */
-export const NOTICE_MS = 3000;
-let fading: ReturnType<typeof setTimeout> | undefined;
+let said = 0;
 
-/** Takes the toast away at once: its close button. */
+/** Which toast this is, counted up: a new one, even with the same words, is a new Toast with its own time. */
+export const noticeKey = (): number => said;
+
+/** Takes the toast away: its close button, or its time is up (the Toast keeps the time). */
 export function dismiss(): void {
-  clearTimeout(fading);
   notice.value = null;
 }
 
 /** Shows a toast, in place of the one that is there. */
 export function say(next: Notice): void {
+  said += 1;
   notice.value = next;
-  clearTimeout(fading);
-  fading = setTimeout(() => (notice.value = null), NOTICE_MS);
 }
