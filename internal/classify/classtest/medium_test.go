@@ -114,32 +114,33 @@ func TestTheMediaCompeteByASoftmax(t *testing.T) {
 	}
 }
 
-// A medium with an example rule gives its own calibrated probability in
-// place of its share of the softmax.
-func TestAMediumWithExamplesLeavesTheSoftmax(t *testing.T) {
+// A medium with an example rule stays in the softmax: its logit, its
+// phrase's adjusted by the examples, meets the other media's there, and
+// the probabilities still add up to 1.
+func TestAMediumWithExamplesStaysInTheSoftmax(t *testing.T) {
 	m := newMedia(t)
-	ex := classify.Examples{Positives: m.g.Members(m.centres[0], 0.6, 20)}
-	for _, i := range classify.Background(m.lib.Len(), classify.BackgroundSize, nil, 1) {
-		ex.Background = append(ex.Background, m.lib.Vector(i))
+	l := lesson{name: "photo", tag: photo, twin: aiTwin, pos: 20}
+	rules := m.taught(t, l)
+	if rules[0].Kind != c.RuleCentroid {
+		t.Fatalf("photo is a %s rule", rules[0].Kind)
 	}
-	photo, _ := classify.Fit(classify.Fitting{Tag: 1, Model: model, At: time.Now()}, ex)
-	if photo.Kind != c.RuleCentroid {
-		t.Fatalf("photo is a %s rule", photo.Kind)
-	}
-	rules := append([]c.ClassifierRule{photo}, m.rules[1:]...)
 	set := classify.NewSet(rules, isMedium)
 	p := make([]float64, len(rules))
 	v := m.lib.Vector(0) // a photo
 	set.Probabilities(v, p)
-	if math.Abs(p[0]-classify.Score(photo, v)) > 1e-12 {
-		t.Errorf("photo %v, its rule says %v", p[0], classify.Score(photo, v))
+	sum, rest := 0.0, 0.0
+	for i, x := range p {
+		sum += x
+		if i > 0 {
+			rest += math.Exp(classify.Logit(rules[i], v))
+		}
 	}
-	rest := 0.0
-	for _, x := range p[1:] {
-		rest += x
+	if math.Abs(sum-1) > 1e-9 {
+		t.Errorf("the probabilities add up to %v", sum)
 	}
-	if math.Abs(rest-1) > 1e-9 {
-		t.Errorf("the other media's shares add up to %v", rest)
+	own := math.Exp(classify.Logit(rules[0], v))
+	if want := own / (own + rest); math.Abs(p[0]-want) > 1e-9 {
+		t.Errorf("photo %v, its share of the logits %v", p[0], want)
 	}
 }
 

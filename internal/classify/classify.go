@@ -10,7 +10,8 @@
 // are the phrase's vector and its calibration the embedding model's own
 // logit scale and bias; a centroid's are the positives' normalised mean,
 // calibrated by Platt scaling; a linear rule's are a logistic regression's,
-// calibrated the same way.
+// calibrated the same way. A medium's example rule has its phrase folded
+// in (rivalry): its weights are the examples' and the phrase's together.
 package classify
 
 import (

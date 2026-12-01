@@ -93,15 +93,24 @@ const mediumAI = "20261204000010"
 // mediumAI alone.
 func migrateMediumAI(t *testing.T, before string) *bun.DB {
 	t.Helper()
+	return migrateOne(t, mediumAI, before)
+}
+
+// migrateOne runs the migrations before id with no tag due, then the
+// statements before, then the migration id alone.
+func migrateOne(t *testing.T, id string, before ...string) *bun.DB {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "data", FileName)
 	db, err := sqlitedb.Connect(path)
 	must(t, err)
 	t.Cleanup(func() { _ = db.Close() })
-	_, err = dbtest.Before(t, Schema, mediumAI).Migrate(ctx, db, path)
+	_, err = dbtest.Before(t, Schema, id).Migrate(ctx, db, path)
 	must(t, err)
 	exec(t, db, "DELETE FROM classifier_due")
-	exec(t, db, before)
-	ran, err := dbtest.Before(t, Schema, mediumAI+"_~").Migrate(ctx, db, path)
+	for _, q := range before {
+		exec(t, db, q)
+	}
+	ran, err := dbtest.Before(t, Schema, id+"_~").Migrate(ctx, db, path)
 	if err != nil || len(ran) != 1 {
 		t.Fatalf("ran %v, %v; want the one migration", ran, err)
 	}
@@ -125,4 +134,20 @@ func TestTheOwnersAIGeneratedMediumIsKept(t *testing.T) {
 	wantRows(t, db, "SELECT name || '|' || description FROM tags WHERE type = 'medium' AND name_key = 'ai-generated'",
 		"Ai-Generated|")
 	wantRows(t, db, "SELECT count(*) FROM classifier_due", "0")
+}
+
+// mediaRefit is the migration that has every medium fitted again among
+// the others (ADR 0047 §8).
+const mediaRefit = "20261205000030"
+
+// Every medium, the owner's too, is due once; a medium due already keeps
+// its mark, and a tag of another kind is not made due.
+func TestEveryMediumIsFittedAgain(t *testing.T) {
+	db := migrateOne(t, mediaRefit,
+		"INSERT INTO tags (type, name, name_key) VALUES ('medium', 'watercolour', 'watercolour'), ('character', 'miku', 'miku')",
+		"INSERT INTO classifier_due (tag_id, seq) SELECT id, 41 FROM tags WHERE type = 'medium' AND name_key = 'photo'")
+	// the seven seeded media and the owner's watercolour
+	wantRows(t, db, "SELECT count(*) FROM classifier_due AS d JOIN tags AS t ON t.id = d.tag_id WHERE t.type = 'medium'", "8")
+	wantRows(t, db, "SELECT count(*) FROM classifier_due AS d JOIN tags AS t ON t.id = d.tag_id WHERE t.type <> 'medium'", "0")
+	wantRows(t, db, "SELECT d.seq FROM classifier_due AS d JOIN tags AS t ON t.id = d.tag_id WHERE t.type = 'medium' AND t.name_key = 'photo'", "41")
 }
