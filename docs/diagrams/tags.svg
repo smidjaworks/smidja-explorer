@@ -47,7 +47,7 @@ text{fill:#e7ebf3}
 <!-- UI -->
 <rect x="50" y="100" width="300" height="70" rx="6" class="node inner"/>
 <text x="200" y="131" class="t" text-anchor="middle">Tag manager</text>
-<text x="200" y="149" class="s" text-anchor="middle">rename, kind, other names, series, merge</text>
+<text x="200" y="149" class="s" text-anchor="middle">a tab: rename, kind, aliases, merge, delete</text>
 <rect x="50" y="210" width="300" height="70" rx="6" class="node inner"/>
 <text x="200" y="241" class="t" text-anchor="middle">Viewer panel</text>
 <text x="200" y="259" class="s" text-anchor="middle">Tags: the field (T), × to take off</text>
@@ -73,7 +73,7 @@ text{fill:#e7ebf3}
 <path class="store" d="M1100 106 A110 6 0 0 1 1320 106 V164 A110 6 0 0 1 1100 164 Z"/>
 <path class="lip" d="M1100 106 A110 6 0 0 0 1320 106"/>
 <text x="1210" y="134" class="s strong" text-anchor="middle">library.db</text>
-<text x="1210" y="152" class="s" text-anchor="middle">tags, aliases, series, file_tags</text>
+<text x="1210" y="152" class="s" text-anchor="middle">tags, aliases, file_tags</text>
 <rect x="1100" y="300" width="220" height="50" rx="25" class="ext"/>
 <text x="1210" y="321" class="t" text-anchor="middle">Metadata and models</text>
 <text x="1210" y="339" class="s" text-anchor="middle">phases 2 to 4</text>

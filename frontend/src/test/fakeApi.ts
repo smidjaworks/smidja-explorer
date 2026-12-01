@@ -61,6 +61,7 @@ import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
 import { fakeCollections, fakeViews } from "./fakeCollections";
 import { fakeExchange, type ExchangeData } from "./fakeExchange";
+import { fakeIdentity, matchOf, splitKind, type IdentityData } from "./fakeIdentity";
 import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
 import { fakePins } from "./fakePins";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
@@ -228,6 +229,8 @@ export interface Controls {
   reviewCount: () => void;
   /** Gives a tag suggestions on so many library files, as Managed counts them (board 38). */
   suggest: (tag: number, count: number) => void;
+  /** Tag identity (ADR 0049): the rows of Other names to check and each tag's relations, as a test sets them. */
+  identity: IdentityData;
   /** The models' data: the model manager's screen, licence texts and downloaded licences (boards 9, 17, 45, 46);
    * the card, the programs, the rules, the models on files, the scoring, the images for tags (WP11b). */
   models: ModelsData;
@@ -648,10 +651,11 @@ function fakeTags({ act }: Refusals) {
     ),
     tagCounts: vi.fn(store.counts),
     addTag: vi.fn(add),
-    addNewTag: vi.fn(async (files: readonly number[], name: string): Promise<Tag> => {
-      const clean = name.trim().replace(/\s+/g, " ");
+    addNewTag: vi.fn(async (files: readonly number[], text: string): Promise<Tag> => {
+      const { kind, name: clean } = splitKind(text);
       if (clean === "") throw rejection("invalid", "tag_name_empty");
-      const tag = store.generalNamed(clean) ?? newTag(vocabulary.size + 1, clean);
+      const hit = vocabulary.get(matchOf([...vocabulary.values()], text));
+      const tag = hit ?? { ...newTag(vocabulary.size + 1, clean), type: kind || "general" };
       vocabulary.set(tag.id, tag);
       await add(files, tag.id);
       return { ...tag, count: uses(tag.id) };
@@ -669,17 +673,30 @@ function fakeTags({ act }: Refusals) {
       vocabulary.set(tag, { ...known(tag), description: text.trim() });
     }),
   };
+  const identity = fakeIdentity(store, act, (name) => newTag(nextTagId(store), name));
   return {
-    spies: { ...spies, ...fakeTagManager(store, act), ...fakeTagPairs(store, act) },
+    spies: {
+      ...spies,
+      ...fakeTagManager(store, act, identity.otherNames),
+      ...fakeTagPairs(store, act),
+      ...identity.spies,
+    },
     suggest: (tag: number, count: number) => store.suggested.set(tag, count),
+    identity: identity.data,
     idsOn: store.idsOn,
     on: store.on,
     carriesAll: store.carriesAll,
     /** A tag of the vocabulary has this name, as tag: looks it up. */
     knows: (name: string): boolean => [...vocabulary.values()].some((t) => normalAlias(t.name) === normalAlias(name)),
-    reset: store.reset,
+    reset: (): void => {
+      store.reset();
+      identity.reset();
+    },
   };
 }
+
+/** The ID a new tag gets: one past the highest. */
+const nextTagId = (store: TagStore): number => Math.max(0, ...store.vocabulary.keys()) + 1;
 
 /** An alias as the Go side stores it: lower case, no leading #, spaces for _, one space between words. */
 const normalAlias = (text: string): string =>
@@ -786,7 +803,7 @@ function fakeTagPairs(store: TagStore, act: () => Promise<void>) {
 }
 
 /** Merging and deleting, as the tag manager does them. */
-function fakeTagManager(store: TagStore, act: () => Promise<void>) {
+function fakeTagManager(store: TagStore, act: () => Promise<void>, otherNames: (t: Tag) => Tag["otherNames"]) {
   const { vocabulary, carried, uses, known } = store;
   const drop = (tag: number): void => {
     vocabulary.delete(tag);
@@ -797,7 +814,7 @@ function fakeTagManager(store: TagStore, act: () => Promise<void>) {
     ...fakeTagEdits(store, act),
     managedTags: vi.fn(async (): Promise<Tag[]> =>
       [...vocabulary.values()]
-        .map((t) => ({ ...t, count: uses(t.id), suggested: store.suggested.get(t.id) ?? 0 }))
+        .map((t) => ({ ...t, count: uses(t.id), suggested: store.suggested.get(t.id) ?? 0, otherNames: otherNames(t) }))
         .sort((a, b) => b.count - a.count),
     ),
     mergeTags: vi.fn(async (from: number, into: number): Promise<void> => {
@@ -1632,6 +1649,7 @@ export function fakeApi() {
     exchange: exchange.data,
     exchanged: exchange.send,
     suggest: tags.suggest,
+    identity: tags.identity,
     unlisted,
     made: undo.made,
     answerUndo: undo.answerNext,
@@ -1655,7 +1673,7 @@ export function fakeApi() {
     FAVOURITES: "favourites",
     REASON_BATCH_UNKNOWN: "batch_unknown",
     notSearched: { active: false, words: false, scope: "", unknownTags: [], unknownBatches: [], unknownKinds: [] },
-    REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved"],
+    REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved", "recheck"],
     PAIR_REASONS: ["alike", "kind", "alias"],
     REASON_USER_PAUSE: "user_pause",
     REASON_GAME: "game",

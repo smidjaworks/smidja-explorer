@@ -72,6 +72,7 @@ export function countOf(k: api.ReviewKind, c: api.ReviewCounts = counts.value): 
   if (k === "suggested") return c.suggested;
   if (k === "unsure") return c.unsure;
   if (k === "conflict") return c.conflicts;
+  if (k === "recheck") return c.recheck;
   return fromSites.value ? c.newNamesFromSites : c.newNames;
 }
 

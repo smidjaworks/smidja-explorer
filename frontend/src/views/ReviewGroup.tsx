@@ -1,6 +1,8 @@
 // The group chosen on the review screen (board 4): a tag with its files
 // ticked, Confirm and Reject of the ticked ones; a conflict with its
-// candidates and one answer for every file; or a new name (ReviewNames.tsx).
+// candidates and one answer for every file; a tag to check again, confirmed
+// through an other name since split off (ADR 0049 §7), nothing ticked
+// first; or a new name (ReviewNames.tsx).
 // The files are a grid that draws only the rows on screen, with the
 // confidence on each tile; the arrow keys move the cursor in it.
 
@@ -15,7 +17,7 @@ import { openTags } from "../tabs";
 import { Badge, Button, Checkbox, GridTile, Heading, ListRow, VirtualGrid, type DrawnRange } from "../ui";
 import { ReviewName } from "./ReviewNames";
 import { conflictTitle, foundFrom, groupBody, groupMeta, tagName } from "./reviewText";
-import { kindName } from "./TagField";
+import { kindName } from "./kindText";
 
 /** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
 const TILE = 136;
@@ -26,6 +28,10 @@ export interface ReviewGroupProps {
   group: Group;
 }
 
+/** Whether the group's files each have a tick: a tag's do, a conflict's and a new name's do not. */
+const ticked = (group: Group): boolean =>
+  group.kind === "suggested" || group.kind === "unsure" || group.kind === "recheck";
+
 /** The group chosen, by its kind. */
 export function ReviewGroup({ group }: ReviewGroupProps): JSX.Element {
   return (
@@ -33,7 +39,8 @@ export function ReviewGroup({ group }: ReviewGroupProps): JSX.Element {
       {group.kind === "conflict" ? <Conflict group={group} /> : null}
       {group.kind === "unresolved" ? <ReviewName group={group} /> : null}
       {group.kind === "suggested" || group.kind === "unsure" ? <TagHead group={group} /> : null}
-      <Files group={group} ticks={group.kind === "suggested" || group.kind === "unsure"} />
+      {group.kind === "recheck" ? <Recheck group={group} /> : null}
+      <Files group={group} ticks={ticked(group)} />
       <KeyHints group={group} />
     </section>
   );
@@ -77,6 +84,51 @@ function TagHead({ group }: ReviewGroupProps): JSX.Element {
     </>
   );
 }
+
+/** A tag to check again: Keep on the ticked files, or Take it off them; nothing is ticked first. */
+function Recheck({ group }: ReviewGroupProps): JSX.Element {
+  const ids = review.fileIds();
+  const count = review.tickedFiles().length;
+  return (
+    <>
+      <div class="review__head">
+        <span class="review__heading">
+          <Heading
+            title={review.groupName(group)}
+            meta={kindName(group.type)}
+            count={t("review.name.files", { count: group.files })}
+          >
+            {recheckBody(group)}
+          </Heading>
+        </span>
+      </div>
+      <div class="review__ticks">
+        <Checkbox
+          label={t("review.all", { count: ids.length })}
+          checked={allState(review.ticked.value, ids)}
+          onChange={review.tickAll}
+        />
+      </div>
+      <div class="review__actions">
+        <Button size="sm" disabled={count === 0} onClick={() => void answers.recheck(true)}>
+          {t("review.recheck.keep", { count })}
+        </Button>
+        <Button size="sm" disabled={count === 0} onClick={() => void answers.recheck(false)}>
+          {t("review.recheck.takeOff", { count })}
+        </Button>
+        <Button size="sm" variant="plain" onClick={() => void review.step(1)}>
+          {t("review.later")}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** Why the tag is asked again: the other name it was confirmed through, when known. */
+const recheckBody = (group: Group): string =>
+  group.name !== "" && group.name !== review.groupName(group)
+    ? t("review.recheck.body", { name: review.groupName(group), alias: group.name })
+    : t("review.recheck.bodyPlain", { name: review.groupName(group) });
 
 /** "2 unticked stay suggested", or "stay not sure". */
 const untickedText = (group: Group, count: number): string =>
@@ -192,9 +244,10 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
 /** The keys of the screen, as the board's hints say; Space, A and R only where files are ticked. */
 function KeyHints({ group }: ReviewGroupProps): JSX.Element {
   const tags = group.kind === "suggested" || group.kind === "unsure";
+  const recheck = group.kind === "recheck";
   return (
     <div class="review__keys" aria-label={t("review.keys")}>
-      {tags ? <KeyHint keys={[t("review.key.space")]} text={t("review.keys.tick")} /> : null}
+      {tags || recheck ? <KeyHint keys={[t("review.key.space")]} text={t("review.keys.tick")} /> : null}
       {tags ? <KeyHint keys={[t("review.key.a")]} text={t("review.keys.confirm")} /> : null}
       {tags ? <KeyHint keys={[t("review.key.r")]} text={t("review.keys.reject")} /> : null}
       <KeyHint

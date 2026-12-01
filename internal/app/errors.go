@@ -37,6 +37,13 @@ func errTagNameTaken(other c.Tag) error {
 		map[string]string{"tag": strconv.FormatInt(int64(other.ID), 10), "name": other.Name, "kind": string(other.Type)})
 }
 
+// errTagNameAmbiguous refuses a name typed without a kind that is an other
+// name of tags of several kinds: the tag field lists them to choose from.
+func errTagNameAmbiguous(name string) error {
+	return fail(api.APIInvalid, api.ReasonTagNameAmbiguous, "Several tags have the other name "+name,
+		map[string]string{"name": name})
+}
+
 func errTagKindUnknown(kind string) error {
 	return fail(api.APIInvalid, api.ReasonTagKindUnknown, "There is no kind of tag called "+kind, map[string]string{"kind": kind})
 }

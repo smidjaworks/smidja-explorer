@@ -1,5 +1,6 @@
 // The chosen tag in the tag manager (design boards 32 and 38): its name,
-// its files and suggested files, kind and series, its other names, its description, how it is scored
+// its files and suggested files, kind and series, its other names and
+// relations (TagManagerIdentity.tsx), its description, how it is scored
 // (phase 4) with "Find images for this tag", and what can be done with it.
 // Every change is saved at once: a name on Enter or on leaving the field, a
 // description on leaving it. The only markup written here is layout.
@@ -7,13 +8,16 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { Tag, TagKind } from "../api";
-import { errorText, formatNumber, formatPercent, formatShortDateTime, t } from "../i18n";
+import { formatNumber, formatPercent, formatShortDateTime, t } from "../i18n";
 import { nameOf } from "../modelnames";
 import { findImagesFor, reviewTag, showTagged } from "../tabs";
 import * as tm from "../tagmanager";
 import * as scoring from "../tagscoring";
-import { Button, Chip, Field, Menu, Picker, PropertyList, type MenuEntry } from "../ui";
-import { kindName, TagField } from "./TagField";
+import { isKind } from "../kinds";
+import { Button, Field, Menu, Picker, PropertyList, type MenuEntry } from "../ui";
+import { kindName } from "./kindText";
+import { TagField } from "./TagField";
+import { OtherNames, Relations, SeriesChips } from "./TagManagerIdentity";
 
 export interface TagPanelProps {
   tag: Tag;
@@ -26,8 +30,9 @@ export function TagPanel({ tag }: TagPanelProps): JSX.Element {
       <NameField key={tag.name} tag={tag} />
       <Counts tag={tag} />
       <KindPicker tag={tag} />
-      {tag.type === "character" ? <SeriesPicker tag={tag} /> : null}
-      <Aliases tag={tag} />
+      {tag.type === "character" ? <SeriesChips tag={tag} /> : null}
+      <OtherNames tag={tag} />
+      <Relations tag={tag} />
       <Description key={tag.description} tag={tag} />
       {scoring.shown() ? <Scoring tag={tag} /> : null}
       <Actions tag={tag} />
@@ -128,58 +133,6 @@ function KindPicker({ tag }: TagPanelProps): JSX.Element {
   );
 }
 
-/** A character's series, or none. */
-function SeriesPicker({ tag }: TagPanelProps): JSX.Element {
-  const list = tm.series(tm.tags.value);
-  const first = tm.firstSeries(tag);
-  const items: MenuEntry<number>[] = [
-    { value: 0, label: t("tagman.noSeries"), active: first === 0 },
-    ...list.map((x) => ({ value: x.id, label: x.name, active: x.id === first })),
-  ];
-  const name = list.find((x) => x.id === first)?.name ?? t("tagman.noSeries");
-  return <Choice label={t("tagman.series")} value={name} items={items} onSelect={(id) => void tm.setSeries(id)} />;
-}
-
-/** The other names as chips that come off, and the field that adds one. */
-function Aliases({ tag }: TagPanelProps): JSX.Element {
-  const [text, setText] = useState("");
-  const problem = tm.aliasProblem.value;
-  const submit = (event: Event): void => {
-    event.preventDefault();
-    void tm.addAlias(text).then((done) => done && setText(""));
-  };
-  return (
-    <div class="tagman__aliases">
-      <span class="tagman__note">{t("tagman.aliases")}</span>
-      {(tag.aliases ?? []).length > 0 ? (
-        <div class="tagman__chips">
-          {(tag.aliases ?? []).map((alias) => (
-            <Chip
-              key={alias}
-              onRemove={() => void tm.removeAlias(alias)}
-              removeLabel={t("tagman.aliasRemove", { alias })}
-            >
-              {alias}
-            </Chip>
-          ))}
-        </div>
-      ) : null}
-      <form onSubmit={submit}>
-        <Field
-          icon="plus"
-          aria-label={t("tagman.aliasAdd")}
-          placeholder={t("tagman.aliasAdd")}
-          spellcheck={false}
-          value={text}
-          {...(problem ? { error: errorText(problem) } : {})}
-          hint={t("tagman.aliasHint")}
-          onChange={setText}
-        />
-      </form>
-    </div>
-  );
-}
-
 /** What an image with the tag shows; saved on leaving the field. */
 function Description({ tag }: TagPanelProps): JSX.Element {
   const [text, setText] = useState(tag.description);
@@ -209,7 +162,9 @@ function Actions({ tag }: TagPanelProps): JSX.Element {
         <TagField
           autoFocus
           allowNew={false}
+          {...(isKind(tag.type) ? { only: tag.type } : {})}
           on={new Set([tag.id])}
+          label={t("tagman.mergeTarget")}
           placeholder={t("tagman.mergeTarget")}
           onAdd={(into) => typeof into !== "string" && void tm.merge(into)}
         />

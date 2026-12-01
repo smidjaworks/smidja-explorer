@@ -31,7 +31,7 @@ describe("the tags of the file in the viewer", () => {
     press("t");
     await vi.waitFor(() => expect(document.activeElement).toBe(field));
     type(field, "rim light");
-    expect(screen.getByRole("menuitem", { name: /New tag "rim light"/ })).toBeTruthy();
+    expect(await screen.findByRole("menuitem", { name: /New tag "rim light"/ })).toBeTruthy();
     press("Enter", field);
     await screen.findByText("rim light", { selector: ".ap-chip" });
     expect(api.addNewTag).toHaveBeenCalledWith([260], "rim light");
@@ -45,6 +45,25 @@ describe("the tags of the file in the viewer", () => {
     fireEvent.click(line);
     await screen.findByText("rim light", { selector: ".ap-chip" });
     expect(api.addTag).toHaveBeenCalledWith([259], 1);
+  });
+
+  it("adds the tag an other name belongs to with Enter, and offers the kind a prefix names", async () => {
+    const { api, v, tagging } = await started();
+    const shenhe = await api.addNewTag([], "character:Shenhe");
+    await api.addTagAlias(shenhe.id, "シェンヘ");
+    await tagging.readVocabulary();
+    const { Viewer } = await import("./Viewer");
+    v.open(260);
+    render(<Viewer />);
+    const field = await screen.findByRole("textbox", { name: "Add a tag" });
+    expect(field.getAttribute("placeholder")).toBe("Add a tag, or kind:name");
+    type(field, "artist:shenhe");
+    expect(await screen.findByRole("menuitem", { name: /New artist tag “shenhe”/ })).toBeTruthy();
+    type(field, "シェンヘ");
+    await screen.findByRole("menuitem", { name: /Shenhe/ });
+    press("Enter", field);
+    await vi.waitFor(() => expect(api.addTag).toHaveBeenCalledWith([260], shenhe.id));
+    expect(api.addNewTag).toHaveBeenCalledTimes(1);
   });
 
   it("takes a tag off with its cross, and the last one with Backspace in the empty field", async () => {

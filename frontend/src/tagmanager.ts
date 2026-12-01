@@ -13,24 +13,17 @@ import * as s from "./state";
 import * as ignoring from "./tagignored";
 import { normal } from "./tagging";
 import * as pairing from "./tagpairs";
+import { isKind } from "./kinds";
 
 /** The kinds, in the order the list on the left shows them. */
-export const KINDS: readonly api.TagKind[] = [
-  "character",
-  "series",
-  "person",
-  "artist",
-  "medium",
-  "subject",
-  "general",
-  "meta",
-];
+export { isKind, KINDS } from "./kinds";
 
 /** What the middle lists: every tag, the tags of one kind, the tags on no file, or a line of "Needs attention". */
-export type Shown = "all" | "empty" | "dupes" | "sites" | "ignored" | api.TagKind;
+export type Shown = "all" | "empty" | "dupes" | "checks" | "sites" | "ignored" | api.TagKind;
 
 /** The lines under "Needs attention" that list something other than tags. */
-export const isTagLine = (which: Shown): boolean => which !== "dupes" && which !== "sites" && which !== "ignored";
+export const isTagLine = (which: Shown): boolean =>
+  which !== "dupes" && which !== "checks" && which !== "sites" && which !== "ignored";
 
 /** Every tag, those on no file among them, most used first. */
 export const tags = signal<readonly api.Tag[]>([]);
@@ -54,9 +47,19 @@ export const current = (): api.Tag | undefined => tagById(chosen.value);
 
 const reads = latest();
 
-/** Reads the tags again, with the pairs and the ignored names; an older read that answers late is dropped. */
+/** Other names to check (ADR 0049 §7), by tag and text. */
+export const checks = signal<readonly api.AliasCheck[]>([]);
+
+const checkReads = latest();
+
+/** Reads the tags again, with the pairs, the other names to check and the ignored names; an older read that answers late is dropped. */
 export async function load(): Promise<void> {
-  await Promise.all([reads.read(api.managedTags, took, s.complain), pairing.load(), ignoring.load()]);
+  await Promise.all([
+    reads.read(api.managedTags, took, s.complain),
+    checkReads.read(api.aliasesToCheck, (l) => (checks.value = l), s.complain),
+    pairing.load(),
+    ignoring.load(),
+  ]);
 }
 
 /** The list as read. */
@@ -97,6 +100,7 @@ export function counts(list: readonly api.Tag[]): Record<Shown, number> {
     all: list.length,
     empty: 0,
     dupes: 0,
+    checks: 0,
     sites: 0,
     ignored: 0,
     character: 0,
@@ -117,9 +121,6 @@ export function counts(list: readonly api.Tag[]): Record<Shown, number> {
 
 /** Whether no file has the tag, confirmed or suggested: "On no file" and "Delete them all" spare a tag only suggested. */
 export const onNoFile = (t: api.Tag): boolean => t.count === 0 && t.suggested === 0;
-
-/** Whether a tag's type is one of the kinds. */
-export const isKind = (type: string): type is api.TagKind => KINDS.some((k) => k === type);
 
 /** Whether the tag's name or one of its other names holds the text. */
 export function matches(tag: api.Tag, text: string): boolean {
@@ -183,29 +184,95 @@ export function setKind(kind: api.TagKind): Promise<boolean> {
   return change(() => api.setTagKind(tag.id, kind), takenBy);
 }
 
-/** The first of a character's series; 0 for none. */
-export const firstSeries = (tag: api.Tag): number => tag.series?.[0] ?? 0;
-
-/** Puts the chosen character in one series; 0 takes it out of all. */
-export function setSeries(id: number): Promise<boolean> {
+/** Puts the chosen character in one more series (ADR 0049 §4: a character may have several). */
+export function addSeries(id: number): Promise<boolean> {
   const tag = current();
-  const series = id === 0 ? [] : [id];
   const now = tag?.series ?? [];
-  if (!tag || (now.length === series.length && now.every((s, i) => s === series[i]))) return Promise.resolve(false);
-  return change(() => api.setTagSeries(tag.id, series));
+  if (!tag || now.includes(id)) return Promise.resolve(false);
+  return change(() => api.setTagSeries(tag.id, [...now, id]));
 }
 
-/** Gives the chosen tag another name; one that is refused shows under the field. */
-export function addAlias(text: string): Promise<boolean> {
+/** Takes the chosen character out of one series. */
+export function removeSeries(id: number): Promise<boolean> {
+  const tag = current();
+  const now = tag?.series ?? [];
+  if (!tag || !now.includes(id)) return Promise.resolve(false);
+  return change(() =>
+    api.setTagSeries(
+      tag.id,
+      now.filter((x) => x !== id),
+    ),
+  );
+}
+
+/** Gives the chosen tag another name; one that is refused shows under the field. "Add it anyway" passes over a kind the sources state. */
+export function addAlias(text: string, anyway = false): Promise<boolean> {
   const tag = current();
   aliasProblem.value = null;
   if (!tag || text.trim() === "") return Promise.resolve(false);
   return change(
-    () => api.addTagAlias(tag.id, text),
+    () => api.addTagAlias(tag.id, text, anyway),
     (e) => {
       aliasProblem.value = e;
       return e.code === "invalid";
     },
+  );
+}
+
+// ---- tag identity (ADR 0049 §7): split an other name off, keep one, change the kind and merge ----
+
+/** The dialog of "This is a different tag": the tag, its other name, and the kind preset. */
+export interface Splitting {
+  tag: api.Tag;
+  alias: string;
+  kind: api.TagKind;
+  /** On how many files the sources state the kind preset; 0 when none. */
+  stated: number;
+}
+
+/** "Make “xyz” a separate tag" is open; null when not. */
+export const splitting = signal<Splitting | null>(null);
+
+/** Opens the dialog for an other name of a tag, preset to the kind its check names, else to the tag's. */
+export function askSplit(tag: api.Tag, alias: string): void {
+  const check = checks.value.find((c) => c.tag === tag.id && c.text === alias);
+  const kind = check && isKind(check.kind) ? check.kind : isKind(tag.type) ? tag.type : "general";
+  const stated = check?.reason === "stated_kind" || check?.reason === "legacy" ? check.count : 0;
+  splitting.value = { tag, alias, kind, stated };
+}
+
+/** Makes the other name a tag of its own, of the name and kind settled on; one step, the toast has Undo. */
+export async function split(name: string, kind: api.TagKind): Promise<boolean> {
+  const open = splitting.value;
+  splitting.value = null;
+  if (!open || name.trim() === "") return false;
+  return change(() => api.splitAlias(open.tag.id, open.alias, kind, name.trim()));
+}
+
+/** "It is the same": the other name stays and leaves the list until its count doubles. */
+export function keepAlias(check: api.AliasCheck): Promise<boolean> {
+  return change(() => api.keepAlias(check.tag, check.text));
+}
+
+/** "Change the kind and merge" of a pair across kinds: the tag takes the kind of the one kept and is merged into it. */
+export async function changeKindAndMerge(from: number, into: number): Promise<boolean> {
+  const done = await change(() => api.changeKindAndMerge(from, into));
+  if (done && chosen.value === from) choose(into);
+  return done;
+}
+
+/** The relations of the tag on the right: its series or characters, who drew, shows or appears with it. */
+export const relations = signal<readonly api.Relation[]>([]);
+
+const relationReads = latest();
+
+/** Reads the relations of a tag afresh, as the panel opens on it. */
+export function loadRelations(tag: number): Promise<void> {
+  relations.value = [];
+  return relationReads.read(
+    () => api.relatedTags(tag),
+    (l) => (relations.value = l),
+    s.complain,
   );
 }
 

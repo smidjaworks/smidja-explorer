@@ -227,7 +227,13 @@ func TestDuplicatesAndNotTheSame(t *testing.T) {
 	if err := tags.AddAlias(miku.ID, "ganyu_genshin", false); err != nil {
 		t.Fatal(err)
 	}
-	mikuTag, _ := tags.AddNew(nil, "Ganyu Genshin")
+	// A tag named like another tag's other name, as an import or an older
+	// library leaves it: AddNew would put on the tag of that other name.
+	mikuID, err := core.Lib.PutTag(context.Background(), 0, c.Tag{Type: c.TagGeneral, Name: "Ganyu Genshin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mikuTag := api.TagDTO{ID: int64(mikuID)}
 	got, err := tags.Duplicates()
 	if err != nil {
 		t.Fatal(err)

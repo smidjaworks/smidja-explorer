@@ -54,15 +54,18 @@ describe("the tag manager's second half", () => {
     await screen.findByText("No possible duplicates");
   });
 
-  it("merges tags of two kinds at once too", async () => {
+  it("merges tags of two kinds only with a change of kind, Not the same first (ADR 0049 §8)", async () => {
     const { api } = await opened();
     await api.setTagKind(1, "character");
     await api.renameTag(2, "Hatsune Miku");
     await (await import("../tagmanager")).load();
     fireEvent.click(line(/Possible duplicates/));
     await screen.findByText("Same name, another kind");
-    fireEvent.click(screen.getByRole("button", { name: 'Merge into "Hatsune Miku"' }));
-    await vi.waitFor(() => expect(api.mergeTags).toHaveBeenCalledWith(1, 2));
+    expect(screen.queryByRole("button", { name: 'Merge into "Hatsune Miku"' })).toBeNull();
+    const answers = screen.getAllByRole("button", { name: /Not the same|Change the kind and merge/ });
+    expect(answers.map((b) => b.textContent)).toEqual(["Not the same", "Change the kind and merge"]);
+    fireEvent.click(screen.getByRole("button", { name: "Change the kind and merge" }));
+    await vi.waitFor(() => expect(api.changeKindAndMerge).toHaveBeenCalledWith(2, 1));
   });
 
   it("forgets a pair answered Not the same", async () => {

@@ -1,0 +1,50 @@
+// The kinds of tags (ADR 0049 §1) and their order, which is the order
+// everywhere kinds are listed: the viewer's tags and suggestions, Review's
+// groups, the tag manager's kinds, the kind picker. No kind has a colour: a
+// list across kinds is grouped under each kind's label (byKind), or says the
+// kind in words on each chip.
+
+import type { TagKind } from "./api";
+
+/** The kinds, in the kind order. */
+export const KINDS: readonly TagKind[] = [
+  "character",
+  "series",
+  "person",
+  "artist",
+  "medium",
+  "subject",
+  "general",
+  "meta",
+];
+
+/** Whether a tag's type is one of the kinds. */
+export const isKind = (type: string): type is TagKind => KINDS.some((k) => k === type);
+
+/** A tag's type as a kind; an unknown one is general. */
+export const kindOf = (type: string): TagKind => (isKind(type) ? type : "general");
+
+/** The descriptive kinds: what the image shows or is; one family, unlike the identity kinds. */
+const DESCRIPTIVE: readonly TagKind[] = ["medium", "subject", "general", "meta"];
+
+/** Whether a name a source stated as one kind may be another name of a tag of the other: the same kind, or both descriptive (ADR 0049 §3). */
+export const sameFamily = (stated: string, kind: string): boolean =>
+  stated === kind || (DESCRIPTIVE.some((k) => k === stated) && DESCRIPTIVE.some((k) => k === kind));
+
+/** The items of one kind, under its label. */
+export interface KindGroup<T> {
+  kind: TagKind;
+  items: readonly T[];
+}
+
+/** Items grouped by kind, in the kind order, by name within a kind; a kind with nothing is left out. */
+export function byKind<T>(
+  items: readonly T[],
+  typeOf: (item: T) => string,
+  nameOf: (item: T) => string,
+): KindGroup<T>[] {
+  return KINDS.map((kind) => ({
+    kind,
+    items: items.filter((item) => kindOf(typeOf(item)) === kind).sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
+  })).filter((g) => g.items.length > 0);
+}

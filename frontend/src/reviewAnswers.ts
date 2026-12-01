@@ -10,7 +10,9 @@ import * as api from "./api";
 import { say } from "./notice";
 import * as review from "./review";
 import * as s from "./state";
-import { readVocabulary, withSeries } from "./tagging";
+import { kindOf } from "./kinds";
+import { pairOffer } from "./newname";
+import { normal, readVocabulary, vocabulary } from "./tagging";
 
 /** An answer on files: confirm or reject a tag, or pick one of a conflict's candidates (0: Neither). */
 export interface Answer {
@@ -93,33 +95,92 @@ export async function confirmFile(): Promise<void> {
   if (tags.length > 0) await settle(() => api.confirmFile(r.file, tags));
 }
 
-// ---- new names ----
+// ---- new names (ADR 0049 §3, §9) ----
 
-/** Makes a tag of the new name shown, with the name and kind settled on. */
-export async function createTag(name: string, kind: api.TagKind): Promise<void> {
+/** The new name shown, when the group shown is one. */
+function newName(): api.ReviewGroup | undefined {
   const g = review.current();
-  if (!g || g.kind !== "unresolved") return;
-  await created(() => api.createTags([{ key: g.key, name, kind }]));
+  return g && g.kind === "unresolved" ? g : undefined;
 }
 
-/** Makes a character of the new name shown and gives it the series its tagger proposed, made when new. */
-export async function createWithSeries(name: string, series: string): Promise<void> {
-  const g = review.current();
-  if (!g || g.kind !== "unresolved") return;
-  await created(async () => withSeries(await api.createTags([{ key: g.key, name, kind: "character" }]), series));
+/** The series of these names, each the library's series of that name or a new one (Q2: made with the character). */
+async function seriesIds(names: readonly string[]): Promise<number[]> {
+  const out: number[] = [];
+  for (const name of names) {
+    const there = vocabulary.value.find((t) => t.type === "series" && normal(t.name) === normal(name));
+    out.push(there ? there.id : (await api.addNewTag([], `series:${name}`)).id);
+  }
+  return out;
+}
+
+/** What "Create the tag" makes: the name and kind settled on, the key kept as its other name or not, a character's series by name. */
+export interface Draft {
+  name: string;
+  kind: api.TagKind;
+  keepKey: boolean;
+  series: readonly string[];
+}
+
+/** Makes a tag of the new name shown; Go refuses a name a tag of the kind has (the panel says so before). */
+export async function createTag(d: Draft): Promise<void> {
+  const g = newName();
+  if (!g) return;
+  let made: api.Tag | undefined;
+  const call = async (): Promise<void> => {
+    const series = d.kind === "character" ? await seriesIds(d.series) : [];
+    [made] = await api.createTags([{ key: g.key, name: d.name, kind: d.kind, keepKey: d.keepKey, series }]);
+  };
+  if (await created(call)) await offerPair(g, made);
+}
+
+/** "Create xyz as an artist": the refusal's answer, the name as found and of the kind its source stated. */
+export function createAsStated(): Promise<void> {
+  const g = newName();
+  if (!g) return Promise.resolve();
+  return createTag({ name: g.name, kind: kindOf(g.type), keepKey: false, series: [] });
 }
 
 /** Makes a tag of each new name picked, as found and of its kind. */
-export async function createPicked(kindOf: (type: string) => api.TagKind): Promise<void> {
-  const names = review.pickedGroups().map((g) => ({ key: g.key, name: g.name, kind: kindOf(g.type) }));
+export async function createPicked(kindOfType: (type: string) => api.TagKind): Promise<void> {
+  const names = review.pickedGroups().map((g) => ({ key: g.key, name: g.name, kind: kindOfType(g.type) }));
   if (names.length > 0) await created(() => api.createTags(names));
 }
 
-/** Makes the new name shown another name of a tag. */
+/** Makes the new name shown another name of a tag; a stated name is refused onto another kind. */
 export async function mapTo(tag: api.Tag): Promise<void> {
+  const g = newName();
+  if (!g) return;
+  if (await created(() => api.mapName(g.key, tag.id))) await offerPair(g, tag);
+}
+
+/** After an answer: the translated name the shown one came with is offered for the same tag, while it waits as a new name. */
+async function offerPair(g: api.ReviewGroup, tag: api.Tag | undefined): Promise<void> {
+  pairOffer.value = null;
+  if (!tag || g.pair === "") return;
+  try {
+    const files = await api.reviewGroupFiles("unresolved", g.pair);
+    if (files.length > 0)
+      pairOffer.value = { key: g.pair, name: g.pair, translation: g.name, tag, files: files.length };
+  } catch {
+    // nothing to offer
+  }
+}
+
+/** "Another name too": the pair becomes another name of the tag answered. */
+export async function answerPair(): Promise<void> {
+  const offer = pairOffer.value;
+  pairOffer.value = null;
+  if (offer) await created(() => api.mapName(offer.key, offer.tag.id));
+}
+
+// ---- Check again (ADR 0049 §7) ----
+
+/** Keeps the tag of the group shown on its ticked files, or takes it off them; the items go either way. */
+export async function recheck(keep: boolean): Promise<void> {
   const g = review.current();
-  if (!g || g.kind !== "unresolved") return;
-  await created(() => api.mapName(g.key, tag.id));
+  const files = review.tickedFiles();
+  if (!g || g.kind !== "recheck" || files.length === 0) return;
+  await settle(() => api.recheck(files, g.tags[0] ?? 0, keep));
 }
 
 /** Ignores the new names picked, or the one shown: they are not offered again. */
@@ -128,7 +189,9 @@ export async function notATag(): Promise<void> {
   if (keys.length > 0) await settle(() => api.notATag(keys));
 }
 
-/** Changes the vocabulary, then reads it again with the screen. */
-async function created(call: () => Promise<unknown>): Promise<void> {
-  if (await settle(call)) await readVocabulary();
+/** Changes the vocabulary, then reads it again with the screen; whether it was done. */
+async function created(call: () => Promise<unknown>): Promise<boolean> {
+  const done = await settle(call);
+  if (done) await readVocabulary();
+  return done;
 }

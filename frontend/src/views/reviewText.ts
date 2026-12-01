@@ -8,7 +8,7 @@ import type { PropertyItem } from "../ui";
 import { nameOf } from "../modelnames";
 import { groupName } from "../review";
 import { tagById } from "../tagging";
-import { kindName } from "./TagField";
+import { kindName } from "./kindText";
 
 /** Whether a piece of evidence is a model's: a tagger's, or the classifier's rule (ADR 0047 §3, §8). */
 export const fromModel = (e: Evidence): boolean => e.producer === "tagger" || e.producer === "classifier";

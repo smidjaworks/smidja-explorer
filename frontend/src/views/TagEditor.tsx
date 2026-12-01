@@ -1,5 +1,6 @@
-// Tags by hand (design boards 24 and 26): the "Tags" part of the viewer's
-// panel, for one file, and the tag editor, for a selection. The only markup
+// Tags by hand (design boards 24, 26 and 39): the "Tags" part of the
+// viewer's panel, for one file, grouped by kind; and the tag editor, for a
+// selection, where kinds are mixed and each chip says its kind in words. The only markup
 // written here is layout.
 
 import type { JSX } from "preact";
@@ -8,6 +9,8 @@ import { formatNumber, t } from "../i18n";
 import * as tagging from "../tagging";
 import { Chip, Dialog } from "../ui";
 import * as v from "../viewer";
+import { KindRows } from "./KindRows";
+import { kindWord } from "./kindText";
 import { TagField } from "./TagField";
 import { SuggestionsLine } from "./ViewerSuggestions";
 import { onTagContextMenu } from "./TagMenu";
@@ -36,11 +39,13 @@ export function ViewerTags(): JSX.Element {
     <section class="viewer__tags" aria-label={t("tags.title")}>
       <span class="section-label">{t("tags.title")}</span>
       {tags.length > 0 ? (
-        <div class="tag-list">
-          {tags.map((tag) => (
-            <FileTag key={tag.tagId} tag={tag} />
-          ))}
-        </div>
+        <KindRows
+          items={tags}
+          typeOf={(x) => x.type}
+          nameOf={(x) => x.name}
+          keyOf={(x) => x.tagId}
+          render={(x) => <FileTag tag={x} />}
+        />
       ) : null}
       <TagField
         on={new Set(tags.map((x) => x.tagId))}
@@ -65,13 +70,14 @@ function HeldTag({ held, some = false }: HeldTagProps): JSX.Element {
   const label = t("tags.takeOffAll", { name: tag.name });
   if (!some) {
     return (
-      <Chip onRemove={remove} removeLabel={label}>
+      <Chip kind={kindWord(tag.type)} onRemove={remove} removeLabel={label}>
         {tag.name}
       </Chip>
     );
   }
   return (
     <Chip
+      kind={kindWord(tag.type)}
       count={formatNumber(count)}
       onClick={() => void tagging.addToAll(tag)}
       pressLabel={t("tags.putOnAll", { name: tag.name })}

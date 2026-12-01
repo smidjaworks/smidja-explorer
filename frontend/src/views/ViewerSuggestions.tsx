@@ -12,8 +12,10 @@ import { openTags, reviewGroup } from "../tabs";
 import { Button, Chip, GroupHeader, ListRow, Menu, PropertyList, SectionLabel, type MenuEntry } from "../ui";
 import { Popover } from "./Popover";
 import { candidateRow, foundFrom, fromModel, tagName, whyRows } from "./reviewText";
-import { kindName } from "./TagField";
+import { kindName } from "./kindText";
+import { KindRows } from "./KindRows";
 import { TaggerName, ViewerTaggers } from "./ViewerTaggers";
+import { tagById } from "../tagging";
 
 /** A new name: the name as found, the kind proposed, where it was found. */
 const NAME_COLUMNS = "minmax(0, 1fr) 72px minmax(0, 1fr)";
@@ -88,14 +90,16 @@ function SuggestedPart({ parts }: PartsProps): JSX.Element | null {
   );
 }
 
-/** The chips of suggestions or Not sure items. */
+/** The chips of suggestions or Not sure items, grouped by kind as the tags are (board 39). */
 function SuggestedChips({ entries }: EntriesProps): JSX.Element {
   return (
-    <div class="tag-list">
-      {entries.map((e) => (
-        <SuggestedChip key={e.key} entry={e} />
-      ))}
-    </div>
+    <KindRows
+      items={entries}
+      typeOf={(e) => tagById(sugg.tagOf(e))?.type ?? e.type}
+      nameOf={(e) => tagName(sugg.tagOf(e))}
+      keyOf={(e) => e.key}
+      render={(e) => <SuggestedChip entry={e} />}
+    />
   );
 }
 
@@ -258,7 +262,7 @@ export interface NameActionsProps {
   entry: ReviewEntry;
 }
 
-/** Create the tag and Not a tag in place; Same as an existing tag opens the review tab on the name. */
+/** Create the tag and Not a tag in place; Another name for… opens the review tab on the name, with Review's rules. */
 function NameActions({ id, entry }: NameActionsProps): JSX.Element {
   const banner = entry.candidates[0]?.evidence.some(fromModel) ?? false; // the banner has "Create it"
   return (

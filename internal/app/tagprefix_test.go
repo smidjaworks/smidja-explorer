@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
 )
 
 func TestAddNewReadsEveryKindPrefix(t *testing.T) {
@@ -112,8 +114,45 @@ func TestCompleteAnswersTheKindAndTheTagsFound(t *testing.T) {
 	}
 	for _, tc := range cases {
 		got, err := tags.Complete(tc.text)
+		tc.want.Choose = []int64{}
 		if err != nil || !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("Complete(%q) = %+v, %v; want %+v", tc.text, got, err, tc.want)
 		}
+	}
+}
+
+func TestAddNewFindsAnOtherNameWithoutAPrefix(t *testing.T) {
+	core, _, root := newCore(t)
+	o := openRoot(t, core, root)
+	tags := NewTagService(core)
+	noSeededTags(t, tags)
+	a := []int64{o.rows[0].ID}
+	shenhe, _ := tags.AddNew(a, "character:Shenhe")
+	if err := tags.AddAlias(shenhe.ID, "シェンヘ", false); err != nil {
+		t.Fatal(err)
+	}
+	got, err := tags.Complete("シェンヘ")
+	if err != nil || got.Match != shenhe.ID || len(got.Tags) == 0 || got.Tags[0] != shenhe.ID {
+		t.Errorf("Complete of an other name = %+v, %v; want Shenhe matched and first", got, err)
+	}
+	again, err := tags.AddNew(a, "シェンヘ")
+	if err != nil || again.ID != shenhe.ID {
+		t.Errorf("AddNew of an other name made %+v, %v; want Shenhe", again, err)
+	}
+	if mine, _ := tags.AddNew(a, "artist:シェンヘ"); mine.ID == shenhe.ID || mine.Type != "artist" {
+		t.Errorf("with another kind's prefix, the other name was taken: %+v", mine)
+	}
+}
+
+func TestAnOtherNameOfSeveralKindsIsAChoice(t *testing.T) {
+	l := tagLookup{
+		tags:    []c.Tag{{ID: 1, Type: c.TagCharacter, Name: "Shenhe"}, {ID: 2, Type: c.TagArtist, Name: "xyz"}},
+		aliases: map[c.TagID][]string{1: {"shen"}, 2: {"shen"}},
+	}
+	if id, choose := l.match("", "Shen"); id != 0 || !reflect.DeepEqual(choose, []c.TagID{1, 2}) {
+		t.Errorf("match = %d, %v; want none and both to choose from", id, choose)
+	}
+	if id, choose := l.match(c.TagArtist, "Shen"); id != 2 || choose != nil {
+		t.Errorf("with a kind, match = %d, %v; want the artist", id, choose)
 	}
 }

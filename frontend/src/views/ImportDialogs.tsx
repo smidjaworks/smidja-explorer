@@ -3,9 +3,10 @@
 // and an export refused. The only markup written here is layout.
 
 import type { JSX } from "preact";
-import type { Exchange, ExportHeader, UnmatchedFile } from "../api";
+import type { Exchange, ExportHeader, SkippedAlias, UnmatchedFile } from "../api";
 import * as ex from "../exchange";
-import { errorText, formatDateTime, formatList, formatNumber, formatSize, t } from "../i18n";
+import { errorText, formatDateTime, formatList, formatNumber, formatSize, t, textFor } from "../i18n";
+import { tagById } from "../tagging";
 import {
   Button,
   Checkbox,
@@ -19,6 +20,7 @@ import {
   type PropertyItem,
 } from "../ui";
 import { heldText } from "./Exchange";
+import { kindName } from "./kindText";
 
 const ROOT_COLUMNS = "minmax(0, 1fr) minmax(0, 1fr) 140px";
 const NOT_FOUND_COLUMNS = "minmax(0, 1fr) 90px minmax(0, 1fr)";
@@ -175,6 +177,8 @@ export function resultItems(r: Result): PropertyItem[] {
   add(r.several, t("exchange.result.several"), t("exchange.result.severalValue", { count: r.several }));
   add(r.leftOut, t("exchange.result.leftOut"), t("exchange.result.leftOutValue", { count: r.leftOut }));
   add(r.notesKept, t("exchange.result.notesKept"), t("exchange.result.notesKeptValue", { count: r.notesKept }));
+  const skipped = r.aliasesSkipped;
+  add(skipped, t("exchange.result.aliasesSkipped"), t("exchange.result.aliasesSkippedValue", { count: skipped }));
   return items;
 }
 
@@ -195,8 +199,41 @@ export function ImportResult({ result }: ImportResultProps): JSX.Element {
       onClose={ex.hide}
     >
       <PropertyList items={resultItems(result)} />
+      {(result.skippedAliases ?? []).length > 0 ? <SkippedAliases list={result.skippedAliases ?? []} /> : null}
     </Dialog>
   );
+}
+
+/** The other name, its tag here with its kind, why it was skipped. */
+const SKIPPED_COLUMNS = "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr)";
+
+export interface SkippedAliasesProps {
+  list: readonly SkippedAlias[];
+}
+
+/** "Other names skipped" (board 43, ADR 0049 §3): each would have named a tag of another kind. */
+function SkippedAliases({ list }: SkippedAliasesProps): JSX.Element {
+  const head = [t("exchange.skipped.head.name"), t("exchange.skipped.head.tag"), t("exchange.skipped.head.why")];
+  return (
+    <div class="exchange__skipped">
+      <Heading title={t("exchange.skipped.title")} count={formatNumber(list.length)}>
+        {t("exchange.skipped.text")}
+      </Heading>
+      <div role="table" aria-label={t("exchange.skipped.title")}>
+        <ListRow header columns={SKIPPED_COLUMNS} cells={head} />
+        {list.map((a) => (
+          <ListRow key={`${a.tag}:${a.text}`} columns={SKIPPED_COLUMNS} cells={skippedCells(a)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A skipped other name as a row. */
+function skippedCells(a: SkippedAlias): string[] {
+  const name = tagById(a.tag)?.name ?? "";
+  const why = textFor(`tags.skipped.${a.reason}`) ?? a.reason;
+  return [a.text, t("exchange.skipped.tag", { name, kind: kindName(a.kind) }), why];
 }
 
 /** What a file not found carried: its tags, a note, its collections. */

@@ -1,6 +1,6 @@
 // The stroke icons of the design system: a 16px grid, a 1.5px stroke, in the colour of the text beside them.
 // The interface's own, the icons a pin in the sidebar can take, and the viewer's tools.
-// One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
+// alert is the warning mark beside words. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
 
 import type { JSX } from "preact";
 
@@ -121,6 +121,11 @@ const ICONS = {
   ],
   "full-screen": [["path", { d: "M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" }]],
   "exit-full-screen": [["path", { d: "M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5" }]],
+  // A mark that something waits for an answer, in warn beside its words.
+  alert: [
+    ["path", { d: "M8 2.5 14 13H2z" }],
+    ["path", { d: "M8 6.5v3M8 11.5v.01" }],
+  ],
 } satisfies Record<string, Shape[]>;
 
 export type IconName = keyof typeof ICONS;
