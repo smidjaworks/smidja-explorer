@@ -102,15 +102,17 @@ func pickFolder(wails *application.App, title string) (string, error) {
 		SetTitle(title).PromptForSingleSelection()
 }
 
-// pickFile asks the owner for a file with the dialog of the system: an
-// export to open, its filter named name, or, with save, where to write a
-// file named name. An empty answer means cancelled.
-func pickFile(wails *application.App, title string, save bool, name string) (string, error) {
-	if save {
-		return wails.Dialog.SaveFile().SetMessage(title).SetFilename(name).PromptForSingleSelection()
+// pickFile asks the owner for a file with the dialog of the system,
+// starting in d.Dir: an export to open, its filter named d.Name, or, with
+// d.Save, where to write a file named d.Name. An empty answer means
+// cancelled.
+func pickFile(wails *application.App, d app.FileDialog) (string, error) {
+	if d.Save {
+		return wails.Dialog.SaveFile().SetMessage(d.Title).SetDirectory(d.Dir).SetFilename(d.Name).
+			PromptForSingleSelection()
 	}
-	return wails.Dialog.OpenFile().CanChooseFiles(true).CanChooseDirectories(false).
-		AddFilter(name, "*.jsonl").SetTitle(title).PromptForSingleSelection()
+	return wails.Dialog.OpenFile().CanChooseFiles(true).CanChooseDirectories(false).SetDirectory(d.Dir).
+		AddFilter(d.Name, "*.jsonl").SetTitle(d.Title).PromptForSingleSelection()
 }
 
 // startAgainIfAsked starts a new copy of the app once this one has

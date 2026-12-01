@@ -166,14 +166,16 @@ func (c *checking) failed(err error) {
 		exportPath, exportAt = c.plan.LastExport()
 	}
 	problem := sqlitedb.FirstProblem(err)
+	// The record is written before the state says failed: a choice is taken
+	// only once the state says so, and the record must not overwrite it.
+	c.record(func(s *Session) {
+		s.Damaged, s.Problem, s.OpenAnyway = true, problem, false
+		s.CheckedMs, s.CheckKind, s.CheckOK = time.Now().UnixMilli(), api.CheckQuick, false
+	})
 	c.set(func(p *api.LibraryCheck) {
 		p.State, p.Problem = api.CheckFailed, problem
 		p.CopyPath, p.CopyMs = copyPath, unixMs(copyAt)
 		p.ExportPath, p.ExportMs = exportPath, unixMs(exportAt)
-	})
-	c.record(func(s *Session) {
-		s.Damaged, s.Problem, s.OpenAnyway = true, problem, false
-		s.CheckedMs, s.CheckKind, s.CheckOK = time.Now().UnixMilli(), api.CheckQuick, false
 	})
 }
 
