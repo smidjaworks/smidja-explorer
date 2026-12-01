@@ -10,9 +10,10 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// The governor's timing: how often it looks, and how long a full-screen
-// program must be gone before the work resumes, so a game's loading screens
-// do not start it again.
+// The governor's timing: how often it looks, and by default how long a
+// full-screen program must be gone before the work resumes, so a game's
+// loading screens do not start it again. All but governorEvery are the
+// defaults of limits the owner may change (DefaultLimits).
 const (
 	governorEvery = 2 * time.Second
 	governorQuiet = 2 * time.Minute
@@ -66,6 +67,7 @@ type Governor struct {
 	mu     sync.Mutex
 	pauses Pauses          // the switches of the settings
 	rules  BackgroundRules // the heavy work's mode, hours and programs
+	limits limits          // the numbers of the settings
 
 	state     sync.Mutex
 	sig       signals
@@ -73,6 +75,8 @@ type Governor struct {
 	card      c.GPUUsage // the last reading, MemFreeMB -1 when none
 	readable  bool       // the last look read the card
 	runUntil  time.Time  // "Run now"
+	runKind   string     // the kind "Resume now" started it for; "" for "Run now"
+	pastHolds bool       // "Run now" also runs past a full-screen program and the battery
 	pauseTill time.Time  // "Pause for an hour"
 	light     string     // why light work is held now, or empty
 	heavy     string     // why heavy work is held now, or empty
@@ -96,7 +100,7 @@ type signals struct {
 func NewGovernor(plat c.Platform, own func() []int, hold func(reason string)) *Governor {
 	return &Governor{
 		plat: plat, own: own, hold: hold, clock: time.Now,
-		pauses: DefaultPauses, rules: DefaultBackgroundRules,
+		pauses: DefaultPauses, rules: DefaultBackgroundRules, limits: limits(DefaultLimits),
 		card: c.GPUUsage{MemFreeMB: -1},
 	}
 }
@@ -119,6 +123,31 @@ func (g *Governor) SetRules(r BackgroundRules) bool {
 	changed := !r.equal(g.rules)
 	g.rules = r
 	return changed
+}
+
+// SetLimits changes the governor's numbers; the next look follows them,
+// and a "Run now" in force is held to the new limit at once. It reports
+// whether they changed.
+func (g *Governor) SetLimits(l api.BackgroundLimits) bool {
+	g.mu.Lock()
+	changed := g.limits != limits(l)
+	g.limits = limits(l)
+	g.mu.Unlock()
+	if changed {
+		g.override(func(now time.Time) {
+			if end := now.Add(limits(l).runNow()); g.runUntil.After(end) {
+				g.runUntil = end
+			}
+		})
+	}
+	return changed
+}
+
+// limitsNow are the numbers now.
+func (g *Governor) limitsNow() limits {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.limits
 }
 
 // switches are the switches now.
@@ -185,13 +214,24 @@ func (g *Governor) OnOverride(fn func()) {
 	g.overrides = append(g.overrides, fn)
 }
 
-// RunNow lets heavy work run for d, at most runNowAtMost, whatever the
-// card, the program list, the hours and the mode say; not for a full-screen
-// program or on battery. It ends a pause. d of 0 ends it: the scheduler's
-// call once the queue is empty.
-func (g *Governor) RunNow(d time.Duration) {
+// RunNow lets heavy work run for d, at most the run-now limit, whatever
+// the card, the program list, the hours and the mode say; not for a
+// full-screen program or on battery. It ends a pause.
+func (g *Governor) RunNow(d time.Duration) { g.runNow(d, "", false) }
+
+// ResumeNow is "Run now" for the whole run-now limit, started by "Resume
+// now" for a kind: with pastHolds it also runs past a full-screen program
+// and the battery (ADR 0021). It ends a pause, and ends at the limit.
+func (g *Governor) ResumeNow(kind string, pastHolds bool) {
+	g.runNow(g.limitsNow().runNow(), kind, pastHolds)
+}
+
+// runNow starts "Run now" for d, held to the limit.
+func (g *Governor) runNow(d time.Duration, kind string, pastHolds bool) {
+	most := g.limitsNow().runNow()
 	g.override(func(now time.Time) {
-		g.runUntil = now.Add(min(d, runNowAtMost))
+		g.runUntil = now.Add(min(d, most))
+		g.runKind, g.pastHolds = kind, pastHolds
 		g.pauseTill = time.Time{}
 	})
 }
@@ -201,14 +241,27 @@ func (g *Governor) RunNow(d time.Duration) {
 func (g *Governor) PauseFor(d time.Duration) {
 	g.override(func(now time.Time) {
 		g.pauseTill = now.Add(d)
-		g.runUntil = time.Time{}
+		g.endRun()
 	})
 }
 
-// EndRunNow ends "Run now", leaving a pause as it is: the scheduler's call
-// once the model work ran out.
-func (g *Governor) EndRunNow() {
-	g.override(func(time.Time) { g.runUntil = time.Time{} })
+// EndRunNow ends "Run now", leaving a pause as it is.
+func (g *Governor) EndRunNow() { g.override(func(time.Time) { g.endRun() }) }
+
+// ModelsDrained ends "Run now" once the model work ran out: the
+// scheduler's call. A "Resume now" for a kind that is not model work runs
+// on until its limit.
+func (g *Governor) ModelsDrained() {
+	g.override(func(time.Time) {
+		if g.runKind == "" || heavyKinds[g.runKind] {
+			g.endRun()
+		}
+	})
+}
+
+// endRun ends "Run now". The caller holds state.
+func (g *Governor) endRun() {
+	g.runUntil, g.runKind, g.pastHolds = time.Time{}, "", false
 }
 
 // EndPause ends "Pause for an hour" early (Resume), leaving "Run now" as
@@ -252,6 +305,7 @@ func (g *Governor) Fill(st *api.BackgroundState) {
 	}
 	ov, until := g.overrideAt(now)
 	st.Override, st.UntilMs = ov, 0
+	st.OverrideHolds = ov == api.OverrideRunNow && g.pastHolds
 	if ov != "" {
 		st.UntilMs = until.UnixMilli()
 	}
@@ -272,11 +326,13 @@ func (g *Governor) Reading() api.GPUReading {
 }
 
 // CanLoad says whether a model needing needMB of the card's memory may
-// load: only with modelHeadroomMB more free. Memory not known lets it load.
+// load: only with the headroom limit more free. Memory not known lets it
+// load.
 func (g *Governor) CanLoad(needMB int) (bool, string) {
+	headroom := g.limitsNow().ModelHeadroomMB
 	g.state.Lock()
 	defer g.state.Unlock()
-	if g.card.MemFreeMB < 0 || g.card.MemFreeMB >= needMB+modelHeadroomMB {
+	if g.card.MemFreeMB < 0 || g.card.MemFreeMB >= needMB+headroom {
 		return true, ""
 	}
 	return false, reasonModelMemory
@@ -324,7 +380,7 @@ func (g *Governor) read() (reading, error) {
 // observe turns a reading into the signals. The caller holds state.
 func (g *Governor) observe(r reading, now time.Time) {
 	g.sig.base, _ = g.step(r.act, now)
-	g.sig.gpuBusy, g.sig.checking = g.gpu.step(r.card, r.cardErr, r.busy, now)
+	g.sig.gpuBusy, g.sig.checking = g.gpu.step(r.card, r.cardErr, r.busy, now, g.limitsNow())
 	g.sig.program = g.heavyRules().listed(r.programs)
 	g.card, g.readable = c.GPUUsage{MemFreeMB: -1}, r.cardErr == nil
 	if r.cardErr == nil {
@@ -333,11 +389,11 @@ func (g *Governor) observe(r reading, now time.Time) {
 }
 
 // step decides the hold from what the machine does now. A battery hold ends
-// as soon as the power is back; a full-screen one governorQuiet after the
-// program left. A signal whose switch is off holds nothing, and turning the
-// switch off ends its hold at once.
+// as soon as the power is back; a full-screen one the quiet limit after
+// the program left. A signal whose switch is off holds nothing, and
+// turning the switch off ends its hold at once.
 func (g *Governor) step(a c.Activity, now time.Time) (string, bool) {
-	p := g.switches()
+	p, quiet := g.switches(), g.limitsNow().quiet()
 	a.OnBattery = a.OnBattery && p.Battery
 	a.FullScreenBusy = a.FullScreenBusy && p.FullScreen
 	next := ""
@@ -350,7 +406,7 @@ func (g *Governor) step(a c.Activity, now time.Time) (string, bool) {
 		if g.clear.IsZero() {
 			g.clear = now
 		}
-		if now.Sub(g.clear) < governorQuiet {
+		if now.Sub(g.clear) < quiet {
 			next = api.ReasonGame
 		}
 	}
@@ -375,7 +431,8 @@ type change struct {
 // decide holds or releases each class from the signals and the owner's
 // overrides, and returns what changed. The caller holds state.
 func (g *Governor) decide(now time.Time) []change {
-	light, heavy := g.sig.base, g.heavyReason(now)
+	base := g.baseAt(now)
+	light, heavy := base, g.heavyReason(now, base)
 	if now.Before(g.pauseTill) {
 		light, heavy = api.ReasonUserPause, api.ReasonUserPause
 	}
@@ -395,11 +452,20 @@ func (g *Governor) decide(now time.Time) []change {
 	return out
 }
 
+// baseAt is the full-screen or battery hold at now: none while a "Run
+// now" past them is in force. The caller holds state.
+func (g *Governor) baseAt(now time.Time) string {
+	if g.pastHolds && now.Before(g.runUntil) {
+		return ""
+	}
+	return g.sig.base
+}
+
 // heavyReason is why heavy work is held, apart from a pause: the light
-// work's holds first, then, unless "Run now", the heavy work's own.
-func (g *Governor) heavyReason(now time.Time) string {
-	if g.sig.base != "" {
-		return g.sig.base
+// work's holds (base) first, then, unless "Run now", the heavy work's own.
+func (g *Governor) heavyReason(now time.Time, base string) string {
+	if base != "" {
+		return base
 	}
 	if now.Before(g.runUntil) {
 		return ""

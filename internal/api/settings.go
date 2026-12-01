@@ -191,6 +191,13 @@ type SettingsAPI interface {
 	// SetStartWithWindows has the app start with Windows, in the tray, or
 	// not (ADR 0040).
 	SetStartWithWindows(on bool) error
+	// BackgroundLimits are the governor's limits, their defaults and
+	// bounds; SetBackgroundLimits stores them, refusing a value out of its
+	// bounds, and ResetBackgroundLimits goes back to the defaults. The
+	// governor follows them at once (ADR 0021).
+	BackgroundLimits() (BackgroundLimitsDTO, error)
+	SetBackgroundLimits(l BackgroundLimits) error
+	ResetBackgroundLimits() (BackgroundLimits, error)
 }
 
 // Exclusions is what is left out of the library.

@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
@@ -172,7 +173,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.Thumbs = app.NewThumbs(thumbs, sh.host, lib, sh.gw.files)
 	core.UseEvents(sh.emit)
 	sh.useBackground(plat, core)
-	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.Held)
+	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.HeldFor(api.JobCleanup))
 	core.Cleanup.Emit = sh.emit
 	if err := sh.useVectors(plat, core); err != nil {
 		return err
@@ -258,19 +259,19 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
 // then the Queue's lines, every part being made.
 func (sh *shell) useModels(core *app.Core) {
 	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry, sh.gw.files)
-	d.Held = sh.backlog.Held
+	d.Held = sh.backlog.HeldFor(api.JobDescribe)
 	d.Emit = sh.emit
 	d.UseGovernor(sh.gov)
 	census := app.NewCensus(core.Lib, sh.roles.Registry)
-	census.Held = sh.backlog.Held
+	census.Held = sh.backlog.HeldFor(api.JobCensus)
 	d.Tagged = census.Tagged
 	d.Drained = func() {
 		census.Drained()
-		sh.gov.EndRunNow() // "Run now" lasts until the queue is empty
+		sh.gov.ModelsDrained() // "Run now" lasts until the queue is empty
 	}
 	sh.gov.FreeCard = sh.host.FreeCard
 	core.UseModels(sh.roles, d, census)
-	core.UseComparison(sh.backlog.Held, sh.emit)
+	core.UseComparison(sh.backlog.HeldFor(api.JobCompare), sh.emit)
 	core.Comparison.Unload = func(ctx context.Context, model string) error {
 		if s := sh.host.Supervisor(); s != nil {
 			return s.UnloadModel(ctx, model)
@@ -280,10 +281,12 @@ func (sh *shell) useModels(core *app.Core) {
 	sh.gov.ModelBusy = func() bool { return d.Busy() || core.Comparison.Busy() }
 	cl := app.NewClassifier(core.Lib, core.Vectors, core.Held, sh.gov)
 	heavy := cl.Held
-	cl.Held = func() bool { return sh.backlog.Held() || heavy() }
+	held := sh.backlog.HeldFor(api.JobClassify)
+	cl.Held = func() bool { return held() || heavy() }
 	core.UseClassifier(cl)
 	look := app.NewLookalikes(core, sh.emit)
-	look.Held = func() bool { return sh.backlog.Held() || heavy() } // as the classifier
+	lookHeld := sh.backlog.HeldFor(api.JobLookalike)
+	look.Held = func() bool { return lookHeld() || heavy() } // as the classifier
 	core.UseLookalikes(look)
 	sh.useLines(core)
 }

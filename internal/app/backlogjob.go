@@ -146,7 +146,7 @@ func (b *Backlog) Status(ctx context.Context) (api.JobStatus, error) {
 	}
 	st := api.JobStatus{
 		Kind: string(c.JobThumbnail), Pending: counts.Pending, Running: counts.Running,
-		Failed: counts.Failed, Done: b.finished, Paused: b.pausedLocked(),
+		Failed: counts.Failed, Done: b.finished, Paused: b.pausedLocked() || b.kinds[api.JobThumbnail],
 		Refill: b.refill,
 	}
 	b.mu.Unlock()
@@ -200,7 +200,7 @@ func (b *Backlog) Announce() {
 func (b *Backlog) lightState(rev api.Rev) api.BackgroundState {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	st := api.BackgroundState{Rev: rev, Light: "run", Heavy: "run"}
+	st := api.BackgroundState{Rev: rev, Light: "run", Heavy: "run", PausedKinds: b.pausedKindsLocked()}
 	switch {
 	case b.damaged: // nothing helps in this run
 		st.Light, st.Heavy, st.Reason = "paused", "paused", api.ReasonLibraryDamaged

@@ -35,24 +35,64 @@ func (s *JobService) Background() (api.BackgroundState, error) {
 	if s.core.Backlog != nil {
 		return s.core.Backlog.Background(), nil
 	}
-	st := api.BackgroundState{Light: "run", Heavy: "run"}
+	st := api.BackgroundState{Light: "run", Heavy: "run", PausedKinds: []string{}}
 	if s.core.Governor != nil {
 		s.core.Governor.Fill(&st)
 	}
 	return st, nil
 }
 
-// Pause holds the backlog; kind is "" for all background work, the only
-// pause there is in phase 1a. What is on screen is made all the same.
-func (s *JobService) Pause(string) error { return s.pause(true) }
+// Pause holds all background work for kind "", or one kind. What is on
+// screen is made all the same.
+func (s *JobService) Pause(kind string) error {
+	return s.paused(kind, func(b *Backlog) {
+		if kind == "" {
+			b.Pause(true)
+		} else {
+			b.PauseKind(kind, true)
+		}
+	})
+}
 
-func (s *JobService) Resume(string) error { return s.pause(false) }
+// Resume lets all background work go on for kind "", every kind paused
+// one by one with it; or one kind.
+func (s *JobService) Resume(kind string) error {
+	return s.paused(kind, func(b *Backlog) {
+		if kind == "" {
+			b.ResumeAll()
+		} else {
+			b.ResumeKind(kind)
+		}
+	})
+}
 
-func (s *JobService) pause(on bool) error {
+// ResumeNow ends the kind's pause and a timed pause, and starts "Run now"
+// for the run-now limit; with overrideHolds also past a full-screen
+// program and the battery (ADR 0021).
+func (s *JobService) ResumeNow(kind string, overrideHolds bool) error {
+	if s.core.Governor == nil {
+		return errNotBuilt()
+	}
+	if err := checkKind(kind); err != nil {
+		return err
+	}
+	if s.core.Backlog != nil {
+		_ = s.Resume(kind) // the kind was checked: it cannot fail
+	}
+	log.Printf("jobs: resume %q now, past a full-screen program and the battery %v", kind, overrideHolds)
+	s.core.Governor.ResumeNow(kind, overrideHolds)
+	return nil
+}
+
+// paused checks the kind and changes the backlog's pauses.
+func (s *JobService) paused(kind string, set func(*Backlog)) error {
+	if err := checkKind(kind); err != nil {
+		return err
+	}
 	if s.core.Backlog == nil {
 		return errNotBuilt()
 	}
-	s.core.Backlog.Pause(on)
+	set(s.core.Backlog)
 	return nil
 }
 
@@ -75,7 +115,8 @@ func (s *JobService) TryAgain() error {
 	return nil
 }
 
-// RunNow lets heavy work run for the minutes, at most two hours; 0 ends it.
+// RunNow lets heavy work run for the minutes, at most the run-now limit;
+// 0 ends it.
 func (s *JobService) RunNow(minutes int) error {
 	g := s.core.Governor
 	if g == nil {
@@ -85,7 +126,7 @@ func (s *JobService) RunNow(minutes int) error {
 		g.EndRunNow()
 		return nil
 	}
-	g.RunNow(time.Duration(min(minutes, api.RunNowAtMostMinutes)) * time.Minute)
+	g.RunNow(time.Duration(minutes) * time.Minute) // held to the limit
 	return nil
 }
 

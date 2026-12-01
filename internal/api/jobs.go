@@ -169,7 +169,8 @@ const (
 	OverridePause  = "pause"   // "Pause for an hour": all background work is held
 )
 
-// RunNowAtMostMinutes is the longest "Run now" lasts (ADR 0047 §12).
+// RunNowAtMostMinutes is the longest "Run now" lasts until the owner
+// changes BackgroundLimits.RunNowMinutes (ADR 0047 §12).
 const RunNowAtMostMinutes = 120
 
 // JobFailure is a file a job could not be done for, as the queue screen
@@ -198,6 +199,12 @@ type BackgroundState struct {
 	// Override is the owner's override in force, an Override constant, or
 	// empty; UntilMs is when it ends.
 	Override string `json:"override"`
+	// OverrideHolds says the "Run now" in force, started by ResumeNow, also
+	// runs past a full-screen program and the battery.
+	OverrideHolds bool `json:"overrideHolds"`
+	// PausedKinds are the kinds the owner paused one by one, sorted; never
+	// nil. The pause of all work is Reason ReasonUserPause.
+	PausedKinds []string `json:"pausedKinds"`
 }
 
 // GPUReading is the last reading of the graphics card, for Settings ›
@@ -228,6 +235,7 @@ type JobAPI interface {
 	// RunNowAtMostMinutes, whatever the card, the program list, the hours
 	// and the mode say; not past a full-screen program or the battery. It
 	// ends a pause, and ends itself when the model work runs out. 0 ends it.
+	// The minutes are held to the run-now limit (BackgroundLimits).
 	RunNow(minutes int) error
 	// PauseFor holds all background work for the minutes ("Pause for an
 	// hour"); it ends "Run now". 0 ends the pause (Resume).
@@ -244,10 +252,18 @@ type JobAPI interface {
 	// Activity is the last passes that ended in this run, newest first, at
 	// most limit (ActivityKept at most).
 	Activity(limit int) ([]Activity, error)
-	// Pause and Resume with kind "" act on all background work: the one
-	// button phase 1a has. What is on screen is never paused (ADR 0026).
+	// Pause and Resume with kind "" act on all background work; with a
+	// kind, on that kind alone (a Job kind constant with a pause of its
+	// own, else ReasonKindNotPausable). Resume of a kind while all work is
+	// paused leaves the other kinds paused. What is on screen is never
+	// paused (ADR 0026).
 	Pause(kind string) error
 	Resume(kind string) error
+	// ResumeNow ends the kind's pause ("" all) and a timed pause, and
+	// starts "Run now" for the run-now limit. With overrideHolds it also
+	// runs past a full-screen program and the battery; the UI asks the
+	// owner first. It ends at the run-now limit like any "Run now".
+	ResumeNow(kind string, overrideHolds bool) error
 	// Failures lists up to limit files a job of the kind failed for, the
 	// latest first; kind "" is the thumbnails, "all" every kind, and
 	// "describe:<model>" one model's.

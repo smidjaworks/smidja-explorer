@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"slices"
 	"strings"
@@ -63,8 +64,8 @@ func pausesOut(s *api.SettingsDTO, p Pauses) {
 	s.PauseFullScreen, s.PauseOnBattery, s.PauseGPU = p.FullScreen, p.Battery, p.GPU
 }
 
-// LoadPauses hands the stored switches and rules to the governor. Call it
-// at start, once Governor is set.
+// LoadPauses hands the stored switches, rules and limits to the governor.
+// Call it at start, once Governor is set.
 func (k *Core) LoadPauses(ctx context.Context) error {
 	p, err := storedPauses(ctx, k.Lib)
 	r, rerr := storedBackgroundRules(ctx, k.Lib)
@@ -72,10 +73,7 @@ func (k *Core) LoadPauses(ctx context.Context) error {
 		k.Governor.SetPauses(p)
 		k.Governor.SetRules(r)
 	}
-	if err != nil {
-		return err
-	}
-	return rerr
+	return errors.Join(err, rerr, k.loadLimits(ctx))
 }
 
 // putPauses stores the switches and hands them to the governor, which
