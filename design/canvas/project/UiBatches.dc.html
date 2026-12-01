@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>All batches</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The sidebar's latest batches, and the Batches tab -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Batches" default-value="Batches"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<span style="font-size: 15px; font-weight: 600">Batches</span>
+<span style="color: var(--mute)">2,904 of 6,214 batches in the library folders, the newest first</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a label or a site" placeholder="Find a label or a site" key-hint="Ctrl K" style="flex: 1 1 240px; min-width: 0; margin-left: auto"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">This year</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" label="Site" value="All sites"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" label="When" value="This year"></x-import>
+</div>
+
+<div style="flex: 1; display: flex; gap: 8px; min-height: 0">
+<div style="flex: 0 0 248px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Library folders" open="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Refs" count="148,212" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Sites" open="{{no}}" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Batches" open="{{yes}}" style="display: block"></x-import><sc-for list="{{latest}}" as="b" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="download" label="{{b.label}}" count="{{b.count}}" title="{{b.title}}" style="display: block"></x-import></sc-for><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="layers" label="All batches" count="6,214" current="{{yes}}" style="display: block"></x-import></div>
+<span style="color: var(--mute); padding: 0 10px">The latest 8, as they look today; "All batches" opens the tab. The sidebar never lists more.</span>
+</div>
+
+<div style="flex: 1 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
+<sc-for list="{{months}}" as="m" hint-placeholder-count="2">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="{{m.name}}" count="{{m.count}}" note="{{m.note}}" sticky="{{yes}}"></x-import>
+<sc-for list="{{m.rows}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+<div style="height: 8px"></div>
+</sc-for>
+<div style="margin-top: auto; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)">
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Up</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Down</x-import> Choose a batch</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Enter</x-import> Open it</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl Enter</x-import> Open it in a new tab</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">F2</x-import> Rename the label</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl K</x-import> Find</span>
+</div>
+</div>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A row opens the batch</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" key-hint="Ctrl K" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Armor references</x-import></x-import>
+<span style="color: var(--mute)">A click or Enter opens the batch in the browser tab the list was opened from, as the sidebar row does: a chip in the filter field, across the library (board 36). The Batches tab stays open behind it.</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{batchMenu}}" aria-label="Batch"></x-import>
+<span style="color: var(--mute)">The row's menu is the sidebar row's.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">When</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{whenMenu}}" aria-label="When"></x-import></div>
+<span style="color: var(--mute)">By the batch's start, in local time; weeks start on Monday. All is the default.</span>
+<span style="font-weight: 600">Site</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{siteMenu}}" aria-label="Site"></x-import></div>
+<span style="color: var(--mute)">The sites of the sidebar, with their batch counts; "Not known" last.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Sorted by Files</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{headFiles}}" columns="{{cols2}}"></x-import><sc-for list="{{byFiles}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{cols2}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">The month groups belong to the date order; sorted by anything else the list is flat (Q3).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing matches</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="download" title="No batch matches &quot;armour&quot;" action="Clear the find" style="display: block">The find looks at labels and sites, of batches from Pixiv this month.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="download" title="No batches yet" style="display: block">Files that come into a library folder together, from a download or a copy, make a batch.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A long list, read in pages</span>
+<span style="color: var(--mute)">Only the rows on screen are drawn. The tab asks Go for 200 batches at a time as you scroll; rows not read yet keep their place, empty, until their page comes. The month headers come with the page, with the month's whole count.</span>
+<span style="color: var(--mute)">The sidebar asks only for the latest 8 and the total, after a walk ends and after a batch changes, never for every batch: that is what lagged and crashed with 6,000.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0043, board 36, board 50)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const h = (text, sort) => ({ text, onClick: () => {}, sort });
+const latest = [
+  { label: '1 Dec, 07:12 · Pixiv', count: '14', title: '1 Dec 2026, 07:12 to 07:20 · Pixiv · Refs\\Faces' },
+  { label: '30 Nov, 22:41 · Twitter/X', count: '6', title: '30 Nov 2026, 22:41 to 22:44 · Twitter/X · Refs\\Poses' },
+  { label: 'Armor references', count: '37', title: '30 Nov 2026, 14:02 to 14:12 · Pixiv · Refs\\Armor' },
+  { label: '30 Nov, 09:40 · Danbooru', count: '58', title: '30 Nov 2026, 09:40 to 10:31 · Danbooru · Refs\\Hands' },
+  { label: '29 Nov, 18:03', count: '12', title: '29 Nov 2026, 18:03 to 18:09 · Refs\\Misc' },
+  { label: '29 Nov, 11:15 · ArtStation', count: '9', title: '29 Nov 2026, 11:15 to 11:22 · ArtStation · Refs\\Env' },
+  { label: '28 Nov, 22:30 · DeviantArt', count: '21', title: '28 Nov 2026, 22:30 to 22:47 · DeviantArt · Refs\\Env' },
+  { label: 'Hands, lighting study', count: '58', title: '28 Nov 2026, 21:15 to 21:51 · Danbooru · Refs\\Hands' },
+];
+const cols = '150px 110px 64px minmax(0, 1fr)';
+const head = [h('Date', 'descending'), h('Site'), h('Files'), h('Label or where from')];
+const b = (date, site, files, where, selected) => ({ selected: !!selected, cells: [n(date), site, n(files), where] });
+const months = [
+  { name: 'December 2026', count: '1', rows: [b('1 Dec, 07:12', 'Pixiv', '14', 'Refs\\Faces')] },
+  { name: 'November 2026', count: '212', rows: [
+    b('30 Nov, 22:41', 'Twitter/X', '6', 'Refs\\Poses'),
+    b('30 Nov, 14:02', 'Pixiv', '37', 'Armor references', true),
+    b('30 Nov, 09:40', 'Danbooru', '58', 'Refs\\Hands'),
+    b('29 Nov, 18:03', 'Not known', '12', 'Refs\\Misc'),
+    b('29 Nov, 11:15', 'ArtStation', '9', 'Refs\\Env'),
+    b('28 Nov, 22:30', 'DeviantArt', '21', 'Refs\\Env'),
+    b('28 Nov, 21:15', 'Danbooru', '58', 'Hands, lighting study'),
+    b('27 Nov, 16:52', 'Pixiv', '3', 'Refs\\Faces'),
+    b('26 Nov, 20:08', 'Pinterest', '44', 'Refs\\Moodboards'),
+  ] },
+  { name: 'October 2026', count: '486', rows: [
+    b('31 Oct, 23:58', 'Pixiv', '11', 'Refs\\Armor'),
+    b('31 Oct, 19:20', 'Twitter/X', '2', 'Refs\\Faces'),
+  ] },
+];
+const cols2 = 'minmax(0, 1fr) 90px 56px';
+const headFiles = [h('Date'), h('Site'), h('Files', 'descending')];
+const byFiles = [
+  ['12 Mar, 01:14', 'Danbooru', n('1,840')],
+  ['3 Jan, 22:02', 'Pixiv', n('912')],
+  ['19 Aug, 15:40', 'Not known', n('640')],
+  ['30 Nov, 09:40', 'Danbooru', n('58')],
+  ['28 Nov, 21:15', 'Danbooru', n('58')],
+].map((r) => [n(r[0]), r[1], r[2]]);
+const batchMenu = ['Open', 'Open in a new tab', '-', 'Rename the label', 'Clear the label'];
+const whenMenu = [
+  { label: 'Today' },
+  { label: 'This week' },
+  { label: 'This month' },
+  { label: 'This year', active: true },
+  { label: 'All' },
+];
+const siteMenu = [
+  { label: 'All sites', hint: '6,214' },
+  { label: 'Pixiv', hint: '2,410' },
+  { label: 'Twitter/X', hint: '1,902' },
+  { label: 'Danbooru', hint: '611' },
+  { label: 'Not known', hint: '804' },
+];
+const goCalls = [
+  { label: 'Latest', value: 'New: the sidebar\'s call returns the latest 8 and the total, not every batch' },
+  { label: 'Page', value: 'New: a query with find, site, date range, sort and a page; the answer has the rows, the month counts and the total' },
+  { label: 'Find', value: 'The label and the site\'s name, folded as search folds them' },
+];
+const rules = [
+  { n: '1', text: 'The sidebar lists the latest 8 batches as today, then "All batches" with the total, which opens the Batches tab. "Show all" in the sidebar goes.' },
+  { n: '2', text: 'The tab is a tab of its own, never two of it, like Duplicates and Review.' },
+  { n: '3', text: 'A find field (label, site), Site and When as Pickers, chips in the field for the filters on, sortable headings: board 50\'s pattern.' },
+  { n: '4', text: 'Sorted by date (the default, newest first) the rows are grouped by month under a GroupHeader with the month\'s count.' },
+  { n: '5', text: '"Label or where from" shows the label of a labelled batch, else its folder; a batch without a site shows "Not known".' },
+  { n: '6', text: 'A row opens the batch as the sidebar row does; its menu is the same: Open, Open in a new tab, Rename the label, Clear the label.' },
+  { n: '7', text: 'The list is windowed and paged from Go, so 6,000 or 60,000 batches cost the same to show.' },
+  { n: '8', text: 'The tab remembers its sort and filters (board 50, Q2).' },
+];
+const questions = [
+  { n: 'Q1', text: 'The sidebar shows the latest 8 batches.' },
+  { n: 'Q2', text: 'The "All batches" row has the layers icon and the total; it is current while the tab is open.' },
+  { n: 'Q3', text: 'Sorted by anything but the date, the month groups go and the list is flat.' },
+  { n: 'Q4', text: 'A row opens the batch in the browser tab the list came from; "Open in a new tab" and Ctrl+Enter open it in a new one.' },
+  { n: 'Q5', text: 'When has Today, This week, This month, This year and All, and no range of your own.' },
+  { n: 'Q6', text: 'The find also matches the folder of a batch without a label.' },
+];
+return { yes: true, no: false, latest, cols, head, months, cols2, headFiles, byFiles, batchMenu, whenMenu, siteMenu, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>
