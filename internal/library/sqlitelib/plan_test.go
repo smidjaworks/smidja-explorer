@@ -70,3 +70,14 @@ func TestAPageOfBatchesReadsOnlyTheBatchesItLists(t *testing.T) {
 		t.Errorf("the page groups or sorts every batch:\n%s", plan)
 	}
 }
+
+// The small pictures of a page of batches (board 57) read each batch's
+// members by its index and each file by its key, never every file.
+func TestBatchPicturesReadTheBatchesByTheirIndex(t *testing.T) {
+	l := open(t)
+	plan := planOf(t, l, batchPicturesQuery(l.db, []int64{1, 2, 3}, 4))
+	wantPlan(t, plan, "INDEX batch_files_batch (batch_id=?)", "SEARCH f USING INTEGER PRIMARY KEY")
+	if strings.Contains(plan, "SCAN f") {
+		t.Errorf("the pictures read every file:\n%s", plan)
+	}
+}

@@ -352,3 +352,41 @@ func (l *Library) BatchBriefs(ctx context.Context, q c.BatchQuery) ([]c.BatchBri
 	}
 	return out, err
 }
+
+// batchPicture is one small picture of a row of the Batches tab.
+type batchPicture struct {
+	Batch int64 `bun:"batch_id"`
+	File  int64 `bun:"file_id"`
+}
+
+func (l *Library) BatchPictures(ctx context.Context, ids []c.BatchID, per int) (map[c.BatchID][]c.FileID, error) {
+	out := map[c.BatchID][]c.FileID{}
+	if per <= 0 {
+		return out, nil
+	}
+	err := eachChunk(ids, func(part []int64) error {
+		var rows []batchPicture
+		if err := batchPicturesQuery(l.db, part, per).Scan(ctx, &rows); err != nil {
+			return err
+		}
+		for _, r := range rows {
+			out[c.BatchID(r.Batch)] = append(out[c.BatchID(r.Batch)], c.FileID(r.File))
+		}
+		return nil
+	})
+	return out, err
+}
+
+// batchPicturesQuery numbers the pictures of each batch on disk in a
+// library folder by creation time and ID, and keeps the first per of
+// each: the batch's members by its index, each file by its key.
+func batchPicturesQuery(db bun.IDB, batches []int64, per int) *bun.SelectQuery {
+	ranked := db.NewSelect().TableExpr("batch_files AS bf").Join("JOIN files AS f ON f.id = bf.file_id").
+		ColumnExpr("bf.batch_id, bf.file_id").
+		ColumnExpr("ROW_NUMBER() OVER (PARTITION BY bf.batch_id ORDER BY f.created_at, f.id) AS n").
+		Where("bf.batch_id IN (?)", bun.List(batches)).
+		Where("f.kind = ?", string(c.KindImage)).
+		Where("f.missing = FALSE AND f.deleted_at = 0 AND f.dir_id IN " + inLibraries)
+	return db.NewSelect().TableExpr("(?) AS r", ranked).ColumnExpr("r.batch_id, r.file_id").
+		Where("r.n <= ?", per).OrderExpr("r.batch_id, r.n")
+}

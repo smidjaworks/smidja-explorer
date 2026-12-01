@@ -12,6 +12,7 @@ import { folderImportOf, importPlanOf } from "../test/fakeFileWork";
 import * as undo from "../undo";
 import { FolderImportDialogs } from "./FolderImport";
 import { ImportUndoDialog } from "./ImportResult";
+import { Viewer } from "./Viewer";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -47,6 +48,8 @@ beforeEach(() => {
   fi.planOpen.value = false;
   fi.resultOpen.value = false;
   fi.skippedOpen.value = false;
+  fi.resultPictures.value = null;
+  fi.resultChosen.value = 0;
   fi.typing.value = null;
   fi.listen(() => true);
 });
@@ -145,6 +148,45 @@ describe("import from a folder", () => {
     await vi.waitFor(() => expect(screen.getByText("Already in the library: 1 file")).toBeDefined());
     fireEvent.click(button("Add the tags to these too"));
     await vi.waitFor(() => expect(api.tagSkipped).toHaveBeenCalled());
+  });
+
+  it("shows the first pictures of the folder it made, and a double-click looks at them over the dialog's place", async () => {
+    render(
+      <>
+        <FolderImportDialogs />
+        <Viewer />
+      </>,
+    );
+    const v = await import("../viewer");
+    const plan = importPlanOf({});
+    const result = {
+      copied: 60,
+      skipped: 0,
+      tags: 0,
+      forAll: 0,
+      fromNames: 0,
+      newTags: [],
+      dest: 5,
+      destPath: "C:\Users\me\Pictures\Art",
+      taggedSkipped: false,
+    };
+    fake.folderImported(folderImportOf({ rev: 3, phase: "done", plan, transfer: 42, result }));
+    const pictures = await screen.findByRole("group", { name: "Pictures of the folder it made" });
+    const tiles = pictures.querySelectorAll(".ap-tile");
+    expect(tiles).toHaveLength(6);
+    const second = tiles[1];
+    if (!second) throw new Error("no second picture");
+    fireEvent.dblClick(second);
+    await screen.findByText("Look only");
+    expect(screen.queryByRole("group", { name: "Pictures of the folder it made" })).toBeNull();
+    expect(v.ids()).toHaveLength(60);
+    expect(screen.getByRole("button", { name: "Import result" })).toBeTruthy();
+    await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: "Escape" }); // once the viewer listens to the keys
+      expect(v.isOpen()).toBe(false);
+    });
+    const again = await screen.findByRole("group", { name: "Pictures of the folder it made" });
+    expect(again.querySelectorAll(".ap-tile--selected")).toHaveLength(1);
   });
 
   it("asks before an import is undone", async () => {

@@ -41,6 +41,31 @@ export const answers = signal<ReadonlyMap<string, api.FolderNameAnswer>>(new Map
 export const typing = signal<api.FolderName | null>(null);
 /** The result's dialog, and the list of the files skipped. */
 export const resultOpen = signal(false);
+
+/** The pictures of the folder an import made, for its result (board 57): every file by name, and the rows of the first shown. */
+export interface ResultPictures {
+  dest: number;
+  ids: readonly number[];
+  rows: readonly api.FileRow[];
+}
+/** The result's pictures, once read; null before. */
+export const resultPictures = signal<ResultPictures | null>(null);
+/** The result's picture the look-only viewer ended on: chosen when the dialog comes back. */
+export const resultChosen = signal(0);
+/** How many of the folder's pictures the result shows. */
+export const RESULT_SHOWN = 6;
+
+/** Reads the files of the folder an import made, once for each folder. A failure leaves the result without pictures. */
+export async function readResultPictures(dest: number): Promise<void> {
+  if (dest === 0 || resultPictures.value?.dest === dest) return;
+  try {
+    const ids = await api.folderFiles(dest);
+    const rows = await api.rows(ids.slice(0, RESULT_SHOWN));
+    resultPictures.value = { dest, ids, rows };
+  } catch {
+    // the result is whole without its pictures
+  }
+}
 export const skippedOpen = signal(false);
 
 const empty = (into: string): Choices => ({

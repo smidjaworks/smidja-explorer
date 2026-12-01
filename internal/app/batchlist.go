@@ -57,8 +57,16 @@ func (s *SourceService) BatchList(q api.BatchListQuery, offset, limit int) ([]ap
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
 	}
+	pictures, err := s.core.Lib.BatchPictures(ctx, mapSlice(page, func(b c.Batch) c.BatchID { return b.ID }), api.BatchPictures)
+	if err != nil {
+		return nil, storeError(err, errNotBuilt())
+	}
 	places := s.core.newPlaces(ctx)
-	return mapSlice(page, func(b c.Batch) api.BatchDTO { return s.core.batchDTO(ctx, b, places) }), nil
+	return mapSlice(page, func(b c.Batch) api.BatchDTO {
+		dto := s.core.batchDTO(ctx, b, places)
+		dto.Pictures = plain(pictures[b.ID])
+		return dto
+	}), nil
 }
 
 // batchQuery is the store's query for the tab's: the find folded and the

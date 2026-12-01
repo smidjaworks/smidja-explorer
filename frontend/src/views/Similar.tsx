@@ -14,7 +14,8 @@ import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as sel from "../selection";
 import * as similar from "../similar";
 import { complain } from "../state";
-import { closeActive, openSimilar, showFile, similarShown } from "../tabs";
+import { lookInSimilar } from "../looks";
+import { closeActive, openSimilar, similarShown } from "../tabs";
 import { Floating, Banner, EmptyState, GridTile, Heading, Menu, Status, type MenuEntry, MenuButton } from "../ui";
 import { FoundTiles } from "./FoundTiles";
 import { Problem } from "./Problem";
@@ -32,10 +33,10 @@ export interface SimilarTabProps {
   tab: number;
 }
 
-/** Opens the files a command acts on: the first in the viewer, in a tab on its folder. */
+/** Opens the first of the files a command acts on in the look-only viewer, over the files of the tab (board 57). */
 function openFirst(tab: number): void {
   const first = similar.targets(tab)[0];
-  if (first) void showFile(first.id);
+  if (first) lookInSimilar(tab, first.id);
 }
 
 /** Find similar again, from the files selected here: their own tab. */
@@ -210,7 +211,7 @@ function Body({ tab, search }: BodyProps): JSX.Element {
           aria-label={t("similar.grid")}
           onClick={(i, held) => similar.click(tab, i, held)}
           onMove={(i, extend) => similar.moveTo(tab, i, extend)}
-          onOpen={(r) => void showFile(r.id)}
+          onOpen={(r) => lookInSimilar(tab, r.id)}
           onMenu={(i, at) => similar.openMenu(tab, i, at)}
         />
       )}

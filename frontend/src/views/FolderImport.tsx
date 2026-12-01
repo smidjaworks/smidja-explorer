@@ -25,6 +25,7 @@ import {
 } from "../ui";
 import { AnotherTag, ImportPreview } from "./ImportPreview";
 import { ImportResult, SkippedList } from "./ImportResult";
+import { looking } from "../viewer";
 
 /** Whichever dialog of the import is open, or nothing. */
 export function FolderImportDialogs(): JSX.Element | null {
@@ -41,7 +42,9 @@ export function FolderImportDialogs(): JSX.Element | null {
     }
     return <ImportPreview now={now} plan={now.plan} />;
   }
-  if (now.phase === "done" && now.result && fi.resultOpen.value) return <ImportResult now={now} result={now.result} />;
+  if (now.phase === "done" && now.result && fi.resultOpen.value && !looking()) {
+    return <ImportResult now={now} result={now.result} />; // the look-only viewer over its pictures hides it (board 57)
+  }
   return null;
 }
 

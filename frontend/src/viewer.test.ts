@@ -369,3 +369,121 @@ describe("the tags of the file shown", () => {
     expect(v.fileTags.value?.tags.map((x) => x.name)).toEqual(["rim light"]);
   });
 });
+
+describe("the look-only viewer over a screen's own list (board 57)", () => {
+  /** A screen's list of three files of another folder, with the row of the first, opened on the second. */
+  async function looking(tick?: (id: number) => void) {
+    const ctx = await started();
+    const fake = await import("./test/fakeApi");
+    const closed = vi.fn();
+    const shown = vi.fn();
+    const files = [101, 150, 120];
+    const row = { ...fake.fileRow(101), name: "given by the screen.png" };
+    ctx.v.openOver(
+      {
+        ids: () => files,
+        mode: "look",
+        from: "review",
+        name: "hatsune miku",
+        rows: [row],
+        shown,
+        closed,
+        ...(tick ? { tick } : {}),
+      },
+      150,
+    );
+    return { ...ctx, closed, shown, files };
+  }
+
+  it("walks the screen's list, not the folder, and stops at its ends", async () => {
+    const { v, shown } = await looking();
+    expect(v.looking()).toBe(true);
+    expect(v.file()).toBe(150);
+    expect(v.ids()).toEqual([101, 150, 120]);
+    expect(shown).toHaveBeenLastCalledWith(150, 1);
+    v.step(1);
+    v.step(1);
+    expect(v.file()).toBe(120);
+    expect(shown).toHaveBeenLastCalledWith(120, 2);
+    v.goTo(0);
+    v.step(-1);
+    expect(v.file()).toBe(101);
+  });
+
+  it("takes the rows the screen gave and reads only the others", async () => {
+    const { api, v } = await looking();
+    expect(v.row(101)?.name).toBe("given by the screen.png");
+    await vi.waitFor(() => expect(api.rows).toHaveBeenCalledWith([150, 120]));
+  });
+
+  it("goes back to the screen with the file ended on, and the browser's list is the viewer's again", async () => {
+    const { s, v, closed } = await looking();
+    const selection = s.selection.value;
+    v.step(1);
+    v.run("back");
+    expect(v.isOpen()).toBe(false);
+    expect(closed).toHaveBeenCalledWith(120, 2);
+    expect(s.selection.value).toBe(selection); // the folder underneath is not touched
+    expect(v.list.value.mode).toBe("full");
+    v.open(250);
+    expect(v.ids()).toBe(s.ids.value);
+  });
+
+  it("does nothing on the keys that would change the file", async () => {
+    const { api, v } = await looking();
+    const del = await import("./deleting");
+    const tagging = await import("./tagging");
+    const field = tagging.fieldWanted.value;
+    for (const command of ["delete", "tag", "confirmAll", "favourite", "similar"] as const) v.run(command);
+    expect(del.asking.value).toBeNull();
+    expect(tagging.fieldWanted.value).toBe(field);
+    expect(api.addToCollection).not.toHaveBeenCalled();
+    expect(v.isOpen()).toBe(true);
+    v.run("flipX");
+    expect(v.flipX.value).toBe(true);
+    v.run("flipX");
+  });
+
+  it("ticks the file shown with Space only where the screen ticks files", async () => {
+    const tick = vi.fn();
+    const { v } = await looking(tick);
+    expect(v.tickShown()).toBe(true);
+    expect(tick).toHaveBeenCalledWith(150);
+    v.close();
+    const plain = await looking();
+    expect(plain.v.tickShown()).toBe(false);
+  });
+
+  it("follows the list when the screen's list changes, and closes when it empties", async () => {
+    const ctx = await started();
+    const { signal } = await import("@preact/signals");
+    const list = signal([1, 2, 3]);
+    const closed = vi.fn();
+    ctx.v.openOver({ ids: () => list.value, mode: "look", from: "lookalikes", closed }, 2);
+    list.value = [5, 2, 3];
+    expect(ctx.v.at.value).toBe(1);
+    list.value = [3, 2];
+    expect(ctx.v.at.value).toBe(1);
+    list.value = [];
+    expect(ctx.v.isOpen()).toBe(false);
+  });
+
+  it("stays closed for a file not in the screen's list", async () => {
+    const { v } = await started();
+    v.openOver({ ids: () => [1, 2], mode: "look", from: "similar", closed: () => undefined }, 9);
+    expect(v.isOpen()).toBe(false);
+  });
+
+  it("opens the file in its folder in the full viewer with Open in its folder", async () => {
+    const { v } = await started();
+    const tabs = await import("./tabs");
+    tabs.start(null);
+    const closed = vi.fn();
+    v.openOver({ ids: () => [260, 250], mode: "look", from: "similar", closed }, 250);
+    v.openInFolder();
+    expect(closed).toHaveBeenCalledWith(250, 1);
+    await vi.waitFor(() => expect(v.file()).toBe(250));
+    expect(v.list.value.mode).toBe("full");
+    expect(v.looking()).toBe(false);
+  });
+});

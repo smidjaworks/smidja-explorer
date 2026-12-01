@@ -8,6 +8,7 @@ import * as source from "../filesource";
 import { t } from "../i18n";
 import * as src from "../sources";
 import { Heading, PropertyList, type PropertyItem } from "../ui";
+import { looking } from "../viewer";
 
 export interface ViewerSourceProps {
   /** The file shown: a source read for another file is not drawn. */
@@ -64,10 +65,10 @@ function SourceBody({ data }: SourceBodyProps): JSX.Element {
   );
 }
 
-/** The Source and Batch parts of the panel; nothing until the source is read, nor outside the library, whose files are never read (ADR 0043). */
+/** The Source and Batch parts of the panel; nothing until the source is read, nor outside the library, whose files are never read (ADR 0043). The look-only viewer's lists are of library files, whatever folder the browser shows (board 57). */
 export function ViewerSource({ id }: ViewerSourceProps): JSX.Element | null {
   const now = source.shown.value;
-  if (now?.file !== id || !src.applies()) return null;
+  if (now?.file !== id || !(looking() || src.applies())) return null;
   return (
     <section class="viewer__source" aria-label={t("viewer.source")}>
       <Heading level={4} title={t("viewer.source")} />

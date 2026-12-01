@@ -560,6 +560,18 @@ export async function filesIn(dir: number, listing: Listing): Promise<FileList> 
 }
 
 export const rows = (ids: number[]): Promise<FileRow[]> => LibraryService.Rows(ids).then((r) => r ?? []);
+
+/** The files of a batch across the library, oldest first, as its row's small pictures are: what the look-only viewer walks from the Batches tab (board 57). */
+export async function batchFiles(batch: number): Promise<number[]> {
+  const res = await LibraryService.Query({ ...noFilter, batch, order: [{ key: "created", ascending: true }] });
+  return res.ids ?? [];
+}
+
+/** The files of one folder by name: what the look-only viewer walks from an import's result (board 57). */
+export async function folderFiles(dir: number): Promise<number[]> {
+  const res = await LibraryService.Query({ ...noFilter, dirs: [dir], order: [{ key: "name", ascending: true }] });
+  return res.ids ?? [];
+}
 /** Shows a file in Explorer. */
 export const reveal = (id: number): Promise<void> => LibraryService.Reveal(id);
 /** Opens a file with the program Windows has for its type. */

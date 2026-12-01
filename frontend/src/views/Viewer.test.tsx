@@ -233,3 +233,25 @@ describe("Viewer", () => {
     expect(api.openExternal).toHaveBeenCalledWith(260);
   });
 });
+
+describe("the look-only viewer (board 57)", () => {
+  layoutEachTest();
+  it("names its screen, says Look only, and hides what would change the file", async () => {
+    const { v } = await opened();
+    expect(screen.queryByRole("region", { name: "Source" })).toBeNull(); // the browser's folder is not in the library
+    v.openOver({ ids: () => [260, 259, 258], mode: "look", from: "similar", closed: () => undefined }, 259);
+    await screen.findByText("Look only");
+    expect(screen.getByRole("button", { name: "Find similar" })).toBeTruthy();
+    expect(screen.getByText("2 of 3")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show in Explorer" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open in its folder" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Favourite/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add to a collection/ })).toBeNull();
+    expect(screen.queryByText("Note")).toBeNull();
+    expect(screen.queryByText("Tags")).toBeNull();
+    expect(screen.getByRole("button", { name: "File" })).toBeTruthy();
+    expect(screen.getByText("Back to Find similar")).toBeTruthy();
+    expect(screen.queryByText("Tick or untick")).toBeNull();
+    expect(await screen.findByRole("region", { name: "Source" })).toBeTruthy(); // its list is of library files
+  });
+});

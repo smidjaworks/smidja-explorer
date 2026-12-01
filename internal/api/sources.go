@@ -31,7 +31,14 @@ type BatchDTO struct {
 	StartMs int64  `json:"startMs"`
 	EndMs   int64  `json:"endMs"`
 	Files   int    `json:"files"`
+	// Pictures are the first BatchPictures pictures of the batch by
+	// creation time, for the row's small pictures (design board 57); only
+	// SourceAPI.BatchList fills them.
+	Pictures []int64 `json:"pictures"`
 }
+
+// BatchPictures is how many small pictures a row of the Batches tab shows.
+const BatchPictures = 4
 
 // BatchPage is part of the batches, newest first, with how many there are.
 type BatchPage struct {

@@ -111,3 +111,42 @@ func checkBriefs(t *testing.T, l Store) {
 		t.Errorf("every brief: %+v", all)
 	}
 }
+
+// The small pictures of a row (board 57): the first pictures of each batch
+// by creation time, at most per, without what is not a picture, missing,
+// deleted or outside a library folder; a batch with none is left out.
+func testBatchPicturesAreTheFirstFour(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
+	entries := []c.ScanEntry{}
+	for i := range 6 {
+		entries = append(entries, entry(string(rune('a'+i))+".png", 1, t0.Add(time.Duration(5-i)*time.Minute)))
+	}
+	clip := entry("clip.mp4", 1, t0.Add(-time.Hour))
+	clip.Kind = c.KindVideo
+	must(t, l.UpsertScan(ctx, p("/lib/pics"), append(entries, clip)))
+	d, err := l.DirByPath(ctx, p("/lib/pics"))
+	must(t, err)
+	ids := query(t, l, c.Query{Dirs: []c.DirID{d.ID}, Order: oldestFirst}) // clip, f, e, d, c, b, a
+	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{
+		{Dir: d.ID, StartedAt: t0, Files: ids[0:6]},
+		{Dir: d.ID, StartedAt: t0.Add(time.Hour), Files: ids[6:7]},
+	}))
+	all, err := l.BatchList(ctx, c.BatchQuery{Ascending: true})
+	must(t, err)
+	b := mapIDs(all)
+	if len(b) != 2 {
+		t.Fatalf("batches %+v", all)
+	}
+	must(t, l.MarkDeleted(ctx, []c.FileID{ids[2]}, t0))
+	got, err := l.BatchPictures(ctx, []c.BatchID{b[0], b[1], 999}, 4)
+	must(t, err)
+	if want := []c.FileID{ids[1], ids[3], ids[4], ids[5]}; !slices.Equal(got[b[0]], want) || len(got[b[1]]) != 1 {
+		t.Errorf("pictures %v, want %v first and one of the second", got, want)
+	}
+	if _, ok := got[999]; ok || len(got) != 2 {
+		t.Errorf("a batch with none: %v", got)
+	}
+	if none, err := l.BatchPictures(ctx, nil, 4); err != nil || len(none) != 0 {
+		t.Errorf("no batches: %v %v", none, err)
+	}
+}

@@ -9,7 +9,8 @@ import type { LookalikeGroup } from "../api";
 import { t } from "../i18n";
 import * as lk from "../lookalikes";
 import * as sel from "../selection";
-import { showFile, openGroupView, openSimilar } from "../tabs";
+import { lookInLookalikes } from "../looks";
+import { openGroupView, openSimilar } from "../tabs";
 import { tagById } from "../tagging";
 import { Floating, Button, Chip, Field, Heading, Menu, Status, type MenuEntry } from "../ui";
 import { FoundTiles } from "./FoundTiles";
@@ -106,7 +107,7 @@ function Files({ group }: GroupPanelProps): JSX.Element {
       aria-label={t("lookalikes.grid")}
       onClick={lk.click}
       onMove={lk.moveTo}
-      onOpen={(r) => void showFile(r.id)}
+      onOpen={(r) => lookInLookalikes(r.id)}
       onMenu={lk.openMenu}
     />
   );
@@ -143,7 +144,7 @@ function runFile(command: FileCommand): void {
   const picked = lk.selectedFiles();
   const first = picked[0];
   if (!first) return;
-  if (command === "open") void showFile(first.id);
+  if (command === "open") lookInLookalikes(first.id);
   else if (command === "takeOut") void lk.takeOut(first.id);
   else if (command === "reveal") void reveal(first.id).catch(complain);
   else {
