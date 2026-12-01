@@ -65,16 +65,18 @@ function BatchRow({ batch }: BatchRowProps): JSX.Element {
   );
 }
 
-/** Below the newest batches: the button that lists them all, or fewer again. */
+/** Below the newest batches: the button that lists more, or fewer again, and how many older ones are not listed. */
 function MoreBatches(): JSX.Element | null {
-  const total = src.total.value;
-  if (total <= src.FEW) return null;
+  const more = src.moreToShow();
+  if (more === 0) return null;
   const all = src.all.value;
+  const left = src.notListed();
   return (
     <div class="sidebar__more">
-      <Button variant="plain" size="sm" onClick={() => (all ? src.showFewer() : void src.showAll())}>
-        {all ? t("sources.batch.showFewer") : t("sources.batch.showAll", { count: total })}
+      <Button variant="plain" size="sm" onClick={() => (all ? src.showFewer() : void src.showMore())}>
+        {all ? t("sources.batch.showFewer") : t("sources.batch.showMore", { count: more })}
       </Button>
+      {left > 0 ? <p class="sidebar__note">{t("sources.batch.notListed", { count: left })}</p> : null}
     </div>
   );
 }

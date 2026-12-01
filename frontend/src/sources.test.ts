@@ -1,5 +1,5 @@
 // The sites and batches of the library (board 36) over a fake API: the
-// newest few, every batch a page at a time, the names, and where they apply.
+// newest few, the newest many with the older ones counted, the names, and where they apply.
 
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { freshApi } from "./test/app";
@@ -16,14 +16,18 @@ async function fresh(count: number) {
 }
 
 describe("the batches", () => {
-  it("lists the newest few, then all of them a page at a time, then the few again", async () => {
-    const { api, src } = await fresh(1200);
+  it("lists the newest few, then the newest many with the older ones counted, then the few again", async () => {
+    const { api, src } = await fresh(6200);
     await src.load();
     expect(src.batches.value).toHaveLength(src.FEW);
-    expect(src.total.value).toBe(1200);
-    await src.showAll();
-    expect(src.batches.value).toHaveLength(1200);
-    expect(api.batches).toHaveBeenCalledWith(1000, src.PAGE);
+    expect(src.total.value).toBe(6200);
+    expect(src.moreToShow()).toBe(src.MANY - src.FEW);
+    expect(src.notListed()).toBe(0);
+    await src.showMore();
+    expect(src.batches.value).toHaveLength(src.MANY);
+    expect(api.batches).toHaveBeenLastCalledWith(0, src.MANY);
+    expect(api.batches).not.toHaveBeenCalledWith(src.MANY, expect.anything());
+    expect(src.notListed()).toBe(6200 - src.MANY);
     src.showFewer();
     expect(src.batches.value).toHaveLength(src.FEW);
     expect(src.all.value).toBe(false);
@@ -129,7 +133,7 @@ describe("the batches, as they change", () => {
       await slow.promise;
       return real(offset, limit);
     });
-    const loading = src.showAll();
+    const loading = src.showMore();
     src.showFewer();
     slow.resolve();
     await loading;
@@ -137,19 +141,13 @@ describe("the batches, as they change", () => {
     expect(src.batches.value).toHaveLength(src.FEW);
   });
 
-  it("are listed once each when a new batch arrives between two pages", async () => {
-    const { api, fake, src } = await fresh(600);
-    const real = api.batches.getMockImplementation();
-    if (!real) throw new Error("no fake");
-    onTestFinished(() => void api.batches.mockImplementation(real));
-    api.batches.mockImplementation(async (offset, limit) => {
-      const page = await real(offset, limit);
-      if (offset === 0 && limit > 6) fake.sources.batches = [batchOf({ id: 9999 }), ...fake.sources.batches];
-      return page;
-    });
-    await src.showAll();
-    const ids = src.batches.value.map((b) => b.id);
-    expect(new Set(ids).size).toBe(ids.length);
+  it("offer only as many more as there are, and leave none out when they fit", async () => {
+    const { src } = await fresh(20);
+    await src.load();
+    expect(src.moreToShow()).toBe(20 - src.FEW);
+    await src.showMore();
+    expect(src.batches.value).toHaveLength(20);
+    expect(src.notListed()).toBe(0);
   });
 
   it("keep text typed after Enter while the label is being saved", async () => {

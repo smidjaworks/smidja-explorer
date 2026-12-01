@@ -302,10 +302,19 @@ textarea {
   letter-spacing: var(--type-label-tracking);
 }
 
-/* Below the newest batches (board 36): the button that lists them all. */
+/* Below the newest batches (board 36): the button that lists more, and how many older ones are not listed. */
 .sidebar__more {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   padding-left: var(--space-1);
+}
+
+.sidebar__note {
+  margin: 0;
+  padding: var(--space-1);
+  color: var(--mute);
+  font: var(--type-body);
 }
 
 /* The pins (board 34): the hint until the first pin, and the line where a drop would go. */

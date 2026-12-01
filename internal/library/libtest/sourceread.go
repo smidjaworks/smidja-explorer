@@ -18,6 +18,7 @@ var sourceTests = map[string]func(*testing.T, Store){
 	"SitesAreCounted":                 testSitesAreCounted,
 	"DerivedSourcesAreShared":         testDerivedSourcesAreShared,
 	"BatchesAreSavedAndPaged":         testBatchesAreSavedAndPaged,
+	"BatchPagesCountFilesOnDisk":      testBatchPagesCountFilesOnDisk,
 	"BatchItemsReachWholeBatches":     testBatchItemsReachWholeBatches,
 	"LabelledBatchesAreKept":          testLabelledBatchesAreKept,
 	"OnlyLibraryFilesAreShown":        testOnlyLibraryFilesAreShown,
@@ -309,6 +310,39 @@ func testBatchesAreSavedAndPaged(t *testing.T, l Store) {
 	}
 	if err := l.LabelBatch(ctx, 0, 9999, "x"); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown batch: %v", err)
+	}
+}
+
+// A page of batches counts each batch's files on disk, not deleted; a
+// batch left with none is not listed or counted, and the pages newest
+// first add up to the total.
+func testBatchPagesCountFilesOnDisk(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
+	f, d := timed(t, l, "pixiv", 0, 1, 2, 3, 4)
+	at := func(m int) time.Time { return t0.Add(time.Duration(m) * time.Hour) }
+	groups := []c.BatchGroup{
+		{Site: "pixiv", Dir: d, StartedAt: at(1), Files: f[0:2]},
+		{Site: "pixiv", Dir: d, StartedAt: at(2), Files: f[2:3]},
+		{Site: "pixiv", Dir: d, StartedAt: at(3), Files: f[3:5]},
+	}
+	must(t, l.SaveBatches(ctx, nil, groups))
+	must(t, l.MarkMissing(ctx, f[0:1]))
+	must(t, l.MarkDeleted(ctx, f[2:3], t0))
+	must(t, l.MarkMissing(ctx, f[4:5]))
+	page, total, err := l.BatchPage(ctx, 0, 10)
+	must(t, err)
+	if total != 2 || len(page) != 2 || page[0].FileCount != 1 || page[1].FileCount != 1 || !page[0].StartedAt.Equal(at(3)) || !page[1].StartedAt.Equal(at(1)) {
+		t.Fatalf("page %+v, total %d", page, total)
+	}
+	first, total, err := l.BatchPage(ctx, 0, 1)
+	must(t, err)
+	rest, _, err := l.BatchPage(ctx, 1, 1)
+	must(t, err)
+	if total != 2 || len(first) != 1 || len(rest) != 1 || first[0] != page[0] || rest[0] != page[1] {
+		t.Errorf("pages of one: %+v, %+v, total %d", first, rest, total)
+	}
+	if b, ok, err := l.Batch(ctx, page[1].ID); err != nil || !ok || b.FileCount != 1 {
+		t.Errorf("batch by ID %+v, %v, %v", b, ok, err)
 	}
 }
 

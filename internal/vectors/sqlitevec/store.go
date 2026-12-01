@@ -67,7 +67,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 }
 
 // Close flushes and closes the file.
-func (s *Store) Close() error { return s.db.Close() }
+func (s *Store) Close() error { return sqlitedb.Close(s.db) }
 
 func (s *Store) PutVector(ctx context.Context, model string, file c.FileID, view c.ViewRef, vec []float32) error {
 	row := vectorRow{

@@ -59,3 +59,57 @@ Notes:
 - The synthetic images are simpler than photographs, so `thumbs.db` (2.6 KB a thumbnail) is smaller than the 1.5 to 2 GB estimate of [plan.md](plan.md#sizing-at-150k-images) would give for real images. That estimate is still to be checked on the real folder.
 
 Still to do for the phase 1a "Done when": the same run on the real 150k folder, by the owner only (agents do not touch the owner's folders), and the two targets that need the window.
+
+## Library queries on a large library
+
+2026-12-01, on the owner's request ("it is slow sometimes, we need proper indexes"; "loading per site is terribly slow"; "saving in reviews is slow"; "6k+ batches lag and crash"). Same machine; the data folder on an SSD.
+
+### How to run it
+
+`cmd/perfseed` writes a `library.db` of the synthetic library (150,000 files in 489 folders) through the store, the same for the same seed: the files as a scan records them, the top folder a library folder, a site for each file over 200 site IDs (Pixiv 29,467 files, Twitter/X 13,846, 12,008 with none known, a long tail) with 137,992 posts, 6,495 batches, 3,006 tags with 442,808 confirmed on files, 115,336 suggestions and 35,977 review items (10,538 unsure, 3,063 conflicts, 22,376 new names over 5,000 names), and the full-text index. It took 23 minutes, 9 of them reading the sites.
+
+```
+go run ./cmd/perfseed -tree $REFLIB_PERF/lib150k -data $REFLIB_PERF/runs/seed-2026-12-01
+REFLIB_PERF_DB=$REFLIB_PERF/runs/seed-2026-12-01/library.db REFLIB_PERF_PLANS=1 go test -run TestPerf -v ./internal/library/sqlitelib
+```
+
+The test (`internal/library/sqlitelib/perf_test.go`) copies the file beside itself, times each path on the copy (a read five times, the median; a write once) and, with `REFLIB_PERF_PLANS`, prints the plan of every select before it runs. `REFLIB_PERF_ONLY` and `REFLIB_PERF_SKIP` pick the paths by name, `REFLIB_PERF_RUNS` sets the runs. Without `REFLIB_PERF_DB` it is skipped. In the app, `REFLIB_SLOW_QUERY_MS=<ms>` logs every query slower than that with its SQL.
+
+### What was slow, and why
+
+- **A site in the sidebar** (`Filter.Site`): the test of each file, `EXISTS (file_sources JOIN sources WHERE fs.file_id = f.id AND s.site_key = ?)`, was turned round by SQLite: for each of the 150,000 files it read every post of the site (`SEARCH s USING COVERING INDEX sources_site (site_key=?)`, then `file_sources (file_id=? AND source_id=?)`). 82 s for a site of 1,500 files; Pixiv was stopped after 6 minutes. Now the site's files are read once (`f.id IN (SELECT fs.file_id FROM sources JOIN file_sources ...)`, `sources_site` then `file_sources_source`); the files with no site known the same way from `source_reads_site`.
+- **Reading a file's sources**: the look-up of a stored post, `post_url = ? AND media_url = ?`, could not use the partial index `sources_post` (`WHERE post_url <> ''`), so every read scanned every post: 20 ms a file at 140,000 posts and growing with them. The look-up now carries `post_url <> ''` (`samePost`) and uses the index (`SEARCH s USING COVERING INDEX sources_post (post_url=? AND media_url=?)`).
+- **The batches in the sidebar**: a page grouped every batch's files before it sorted and cut (`SEARCH f USING INDEX files_dir_created`, `bf`, `b`, `TEMP B-TREE FOR GROUP BY`, `FOR ORDER BY`), so the newest six cost as much as all 6,495. A page now walks `batches_started` newest first and counts each batch it lists on its own (`batch_files_batch`), stopping at the limit. The sidebar lists the newest six, then at most 50, with a line counting the older ones not listed; it no longer reads every page.
+- **Saving an answer in the review screen**: the transaction itself took 190 ms for 1,713 files; its `COMMIT` took over a second, because the commit that fills the write-ahead log past a thousand pages copies it into the file and flushes the file. The stores now copy the log in the background every 5 s (`wal_autocheckpoint` 0, a passive checkpoint, `sqlitedb.Close` stops it).
+- **The counts of the review screen and its groups**: driven from every file (`SEARCH f USING INDEX files_dir_created (dir_id=?)` then each file's tags), and with SQLite's own cache of 2 MB a connection read the pages of the 150 MB file again at each count. Now the suggestions have their own index (`file_tags_suggested`, partial, `state = 'suggested'`), the review items one with their file (`review_items_keyed (kind, key, file_id)`, in place of `review_items_group`), the review queries start from those rows (`CROSS JOIN files`), and the files are read through a memory map of up to 1 GiB shared by the connections.
+
+`ANALYZE` was tried and changed no plan that mattered; it is not run.
+
+### Before and after
+
+| Path | Before | After |
+|---|---|---|
+| A site's files, Pixiv (29,467) | five runs not done after 6 min, stopped | 51 ms |
+| A site's files, Civitai (about 1,500) | 82,015 ms | 4 ms |
+| The tags in the view of a site, Civitai | 81,415 ms | 8 ms |
+| The files with no site known (12,008) | 138 ms | 14 ms |
+| Sidebar: the newest 6 batches | 415 ms | 11 ms |
+| Sidebar: 500 batches | 390 ms | 16 ms |
+| Sidebar: the site counts | 161 ms | 160 ms |
+| Sidebar: the tag uses (tag list) | 300 ms | 231 ms |
+| Sidebar and review: the counts of what waits | 1,404 ms | 245 ms |
+| Review: groups of suggestions | 603 ms | 149 ms |
+| Review: groups of new names | 422 ms | 73 ms |
+| Review: groups of unsure items | 201 ms | 36 ms |
+| Review: confirm a group of 1,713 files (store) | 1,570 ms | 204 ms |
+| Review: merge inputs of those files | 12 ms | 7 ms |
+| Review: those files indexed again | 120 ms | 82 ms |
+| Reading one file's sources | 20 ms | 0.5 ms |
+| Grid: the whole library newest first (150,000 IDs) | 150 ms | 142 ms |
+| Grid: 200 rows with their tags | 1 ms | 1 ms |
+| Search: one word | 279 ms | 206 ms |
+| Search: a tag across the library | 122 ms | 99 ms |
+
+An answer in the review screen is the store's write and then the counts it sends (`review.count`): about 3 s before, about 0.45 s after.
+
+Still slow, and why: the site counts, the tag uses and a whole-library listing each read every library file (150,000 rows) at every call. They are 140 to 230 ms; making them cheaper needs counts kept up to date as files, tags and sources change, a change of its own.
