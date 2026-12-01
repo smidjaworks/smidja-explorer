@@ -3146,3 +3146,20 @@ textarea {
 .dupes__card-why {
   flex-basis: 100%;
 }
+
+/* Where the file log is, and its size, in Settings › Files (board 7). */
+.settings__where {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* The answer for taken names in the confirm of a copy from subfolders (board 55). */
+.copy-up__taken {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block: var(--space-3) var(--space-2);
+}

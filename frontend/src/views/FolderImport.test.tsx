@@ -1,0 +1,170 @@
+// Import from a folder as it is drawn (design board 54), over a fake API:
+// the first dialog with the kinds of the levels, a refusal, the files already
+// there asked about once, the preview that waits for every name's answer,
+// the result, and the question before an undo.
+
+import { fireEvent, render, screen } from "@testing-library/preact";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../api";
+import * as fi from "../folderimport";
+import { controlsOf } from "../test/fakeApi";
+import { folderImportOf, importPlanOf } from "../test/fakeFileWork";
+import * as undo from "../undo";
+import { FolderImportDialogs } from "./FolderImport";
+import { ImportUndoDialog } from "./ImportResult";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+const fake = controlsOf(api);
+const button = (name: string): HTMLElement => screen.getByRole("button", { name });
+
+const genshin: api.FolderName = {
+  name: "Genshin",
+  level: 1,
+  kind: "character",
+  files: 120,
+  becomes: "other_kind",
+  tag: 9,
+  tagName: "Genshin",
+  tagKind: "series",
+  byAlias: false,
+};
+const ixy: api.FolderName = { ...genshin, name: "ixy", becomes: "tag", tag: 3, tagName: "ixy", tagKind: "character" };
+
+function draw(): void {
+  render(
+    <>
+      <FolderImportDialogs />
+      <ImportUndoDialog />
+    </>,
+  );
+}
+
+beforeEach(() => {
+  fake.reset();
+  fi.choices.value = null;
+  fi.now.value = null;
+  fi.planOpen.value = false;
+  fi.resultOpen.value = false;
+  fi.skippedOpen.value = false;
+  fi.typing.value = null;
+  fi.listen(() => true);
+});
+
+describe("import from a folder", () => {
+  it("asks for From first, reads its levels, and looks with the kinds chosen", async () => {
+    fake.pick("E:\\Downloads\\gallery-dl");
+    fake.fileWork.levels = {
+      from: "",
+      levels: [{ names: ["ixy", "mori_k", "sakimichan", "a", "b"], kind: "artist" }],
+      byNames: true,
+    };
+    draw();
+    await fi.begin("D:\\Refs\\Artists", "pick");
+    await vi.waitFor(() => expect(screen.getByText("ixy, mori_k, sakimichan and 2 more")).toBeDefined());
+    fireEvent.submit(screen.getByRole("textbox", { name: "Tags for every file" }).closest("form") ?? document.body);
+    fireEvent.input(screen.getByRole("textbox", { name: "Tags for every file" }), {
+      target: { value: "series:Genshin Impact" },
+    });
+    fireEvent.submit(screen.getByRole("textbox", { name: "Tags for every file" }).closest("form") ?? document.body);
+    expect(screen.getByText("Genshin Impact")).toBeDefined();
+    fireEvent.click(button("Look through the folder"));
+    await vi.waitFor(() =>
+      expect(api.planFolderImport).toHaveBeenCalledWith({
+        from: "E:\\Downloads\\gallery-dl",
+        into: "D:\\Refs\\Artists",
+        askSame: false,
+        tags: ["series:Genshin Impact"],
+        byNames: true,
+        kinds: ["artist"],
+      }),
+    );
+    expect(fi.choices.value).toBeNull();
+  });
+
+  it("says why Into was refused, and keeps the dialog", async () => {
+    fake.pick("E:\\Downloads\\gallery-dl");
+    fake.fileWork.planRefusal = "import_into_outside";
+    draw();
+    await fi.begin("E:\\Sorted", "pick");
+    fireEvent.click(button("Look through the folder"));
+    await vi.waitFor(() =>
+      expect(
+        screen.getByText("Choose a folder in the library. Files imported elsewhere would not be tagged."),
+      ).toBeDefined(),
+    );
+    expect(fi.choices.value).not.toBeNull();
+  });
+
+  it("asks once about the files already there, then waits for every name's answer", async () => {
+    draw();
+    const same = [{ path: "ixy\\1.png", there: "Artists\\ixy\\1.png", thereId: 5, size: 2048 }];
+    const plan = importPlanOf({ askSame: true, same, names: [ixy, genshin] });
+    fake.folderImported(folderImportOf({ rev: 2, phase: "ready", plan }));
+    await vi.waitFor(() => expect(screen.getByText("1 of these files is already in D:\\Refs")).toBeDefined());
+    fireEvent.click(button("Import them too"));
+    await vi.waitFor(() => expect(screen.getByText("Import 10 files into Artists?")).toBeDefined());
+    expect(screen.getByText("ixy, a character tag")).toBeDefined();
+    expect(screen.getByText("Needs your answer: a series tag has this name")).toBeDefined();
+    expect(button("Import 10 files").hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button("More for Genshin"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Not a tag" }));
+    await vi.waitFor(() => expect(screen.getByText("Not a tag, as you chose")).toBeDefined());
+    fireEvent.click(button("Import 10 files"));
+    await vi.waitFor(() =>
+      expect(api.startFolderImport).toHaveBeenCalledWith(
+        1,
+        true,
+        [{ level: 1, name: "Genshin", answer: "none", tag: 0, text: "" }],
+        "Imported from gallery-dl",
+      ),
+    );
+  });
+
+  it("shows the result when it was watched, and the files skipped with their tags", async () => {
+    draw();
+    const same = [{ path: "ixy\\1.png", there: "Artists\\ixy\\1.png", thereId: 5, size: 2048 }];
+    const plan = importPlanOf({ same });
+    fake.folderImported(folderImportOf({ rev: 2, phase: "copying", plan, transfer: 42 }));
+    const result = {
+      copied: 9,
+      skipped: 1,
+      tags: 3,
+      forAll: 1,
+      fromNames: 2,
+      newTags: ["mori_k", "x"],
+      dest: 0,
+      destPath: "",
+      taggedSkipped: false,
+    };
+    fake.folderImported(folderImportOf({ rev: 3, phase: "done", plan, transfer: 42, result }));
+    await vi.waitFor(() => expect(screen.getByText("9 files imported into Artists")).toBeDefined());
+    expect(screen.getByText("3 on the files: 1 for all, 2 from folder names")).toBeDefined();
+    expect(screen.getByText("2: mori_k and 1 more")).toBeDefined();
+    fireEvent.click(button("Show them"));
+    await vi.waitFor(() => expect(screen.getByText("Already in the library: 1 file")).toBeDefined());
+    fireEvent.click(button("Add the tags to these too"));
+    await vi.waitFor(() => expect(api.tagSkipped).toHaveBeenCalled());
+  });
+
+  it("asks before an import is undone", async () => {
+    draw();
+    const step: api.Step = {
+      id: 7,
+      action: "file.import",
+      args: { from: "gallery-dl", count: "9" },
+      files: 9,
+      state: "done",
+      undoable: true,
+      reason: "",
+      createdMs: 0,
+      undoneMs: 0,
+    };
+    undo.history.value = { rev: 1, steps: [step], undo: step, redo: { ...step, id: 0 } };
+    await undo.undo();
+    expect(api.undo).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(screen.getByText("Undo the import of 9 files?")).toBeDefined());
+    fireEvent.click(button("Move them to the recycle bin"));
+    await vi.waitFor(() => expect(api.undo).toHaveBeenCalled());
+  });
+});

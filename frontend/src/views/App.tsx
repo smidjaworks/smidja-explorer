@@ -11,8 +11,12 @@ import { CollectionPicker } from "./CollectionPicker";
 import { CloseDialog, QuitDialog } from "./ClosingDialogs";
 import { DeleteDialog } from "./DeleteDialog";
 import { DragHint } from "./DragHint";
+import { FileLogBanner } from "./FileLogSettings";
 import { ExchangeDialogs, ExchangeToast } from "./Exchange";
 import { ImportDialogs } from "./ImportDialogs";
+import { CopyUpDialogs } from "./CopyUp";
+import { FolderImportDialogs } from "./FolderImport";
+import { ImportUndoDialog } from "./ImportResult";
 import { Duplicates } from "./Duplicates";
 import { History } from "./History";
 import { Lookalikes } from "./Lookalikes";
@@ -40,6 +44,7 @@ export function App(): JSX.Element {
     <div class="frame">
       <WindowStrip />
       <DamagedBanner />
+      <FileLogBanner />
       <div class="stage">
         <Browser />
         <Viewer />
@@ -66,6 +71,9 @@ export function App(): JSX.Element {
       <SaveViewDialog />
       <ExchangeDialogs />
       <ImportDialogs />
+      <CopyUpDialogs />
+      <FolderImportDialogs />
+      <ImportUndoDialog />
       <ExchangeToast />
       <DragHint />
       <TagEditor />

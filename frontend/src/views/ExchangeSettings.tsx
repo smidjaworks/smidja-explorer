@@ -5,6 +5,7 @@ import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { LastExport } from "../api";
 import * as ex from "../exchange";
+import * as fi from "../folderimport";
 import { formatDate, t } from "../i18n";
 import { openHistory } from "../tabs";
 import { Banner, Button } from "../ui";
@@ -43,6 +44,15 @@ export function ExchangeCards(): JSX.Element {
           onClick={() => void ex.beginImport(t("exchange.pickExport"), t("exchange.filter"))}
         >
           {t("exchange.settings.import")}
+        </Button>
+      </div>
+      <div class="settings__row">
+        <span class="settings__data">
+          <span>{t("folderImport.settings.title")}</span>
+          <span class="settings__hint">{t("folderImport.settings.text")}</span>
+        </span>
+        <Button size="sm" onClick={() => void fi.begin("", t("folderImport.pickFrom"))}>
+          {t("folderImport.settings.button")}
         </Button>
       </div>
       {last ? (

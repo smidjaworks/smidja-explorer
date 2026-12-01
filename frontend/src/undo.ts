@@ -33,6 +33,8 @@ const saidByCaller: ReadonlySet<string> = new Set([
   "file.rename",
   "file.move",
   "file.copy",
+  "file.copyup",
+  "file.import",
   "review.confirm",
   "review.reject",
   "review.stopIgnoring",
@@ -109,8 +111,31 @@ async function walk(call: () => Promise<api.UndoResult>, back: boolean): Promise
   walked();
 }
 
-/** Ctrl+Z: undoes the newest step that is done. With none, nothing happens and nothing is said. */
-export const undo = (): Promise<void> => walk(api.undo, true);
+/** The steps whose undo is asked about first: an import sends many copies to the recycle bin (board 54, ADR 0033). */
+const askedFirst: ReadonlySet<string> = new Set(["file.import"]);
+/** The step whose undo waits for the owner's answer. */
+export const asking = signal<api.Step | null>(null);
+
+/** Ctrl+Z: undoes the newest step that is done, after asking for an import. With none, nothing happens and nothing is said. */
+export function undo(): Promise<void> {
+  const step = next(history.value, true);
+  if (step && askedFirst.has(step.action)) {
+    asking.value = step;
+    return Promise.resolve();
+  }
+  return walk(api.undo, true);
+}
+
+/** The owner agreed: the step asked about is undone, when it is still the one Ctrl+Z undoes. */
+export async function confirmAsked(): Promise<void> {
+  const step = asking.value;
+  asking.value = null;
+  if (step && next(history.value, true)?.id === step.id) await walk(api.undo, true);
+}
+
+export function dropAsked(): void {
+  asking.value = null;
+}
 
 /** Ctrl+Y and Ctrl+Shift+Z: does the oldest undone step again. */
 export const redo = (): Promise<void> => walk(api.redo, false);

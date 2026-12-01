@@ -3,11 +3,14 @@
 import * as api from "./api";
 import * as batchlist from "./batchlist";
 import * as closing from "./closing";
+import * as copyup from "./copyup";
 import * as collections from "./collections";
 import * as datafolder from "./datafolder";
 import * as dupes from "./duplicates";
 import * as exchange from "./exchange";
+import * as filelog from "./filelog";
 import * as filemodels from "./filemodels";
+import * as folderimport from "./folderimport";
 import * as filesource from "./filesource";
 import * as integrity from "./integrity";
 import * as jobs from "./jobs";
@@ -69,6 +72,9 @@ function listenToWork(): void {
   savedviews.listen();
   undo.listen();
   exchange.listen();
+  filelog.listen();
+  copyup.listen();
+  folderimport.listen(transfers.wasWatched);
   // Phase 4 (WP11b): the models' backlog, the photo tagger's folder rules, how tags are scored
   modelwork.start();
   photorules.listen();

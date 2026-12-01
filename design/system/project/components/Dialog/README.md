@@ -12,6 +12,7 @@ A question that must be answered before going on.
 | `title` | `string` | The question. |
 | `children` | `ReactNode` | One line on what is kept or lost. |
 | `confirm` | `string` | Label of the primary button, named after what it does. |
+| `confirmDisabled` | `boolean` | Greys the primary button while what it does cannot be done yet, such as while a question waits for an answer. |
 | `cancel` | `string \| 'none'` | Default `Cancel`; `none` hides it. |
 | `onConfirm` | `() => void` |  |
 | `onCancel` | `() => void` |  |

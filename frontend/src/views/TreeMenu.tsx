@@ -6,17 +6,19 @@ import { t } from "../i18n";
 import * as tm from "../treemenu";
 import { Menu, type MenuEntry } from "../ui";
 import { isPhotoPick, photoSubmenu, runPhotoPick, type PhotoPick } from "./menuParts";
+import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
 import { Popover } from "./Popover";
 
 /** The menu's entries; leaving out and taking off the list are greyed where they do not apply. */
-function items(node: tm.OpenTreeMenu["node"]): MenuEntry<tm.TreeCommand | PhotoPick>[] {
-  const photo: MenuEntry<tm.TreeCommand | PhotoPick>[] =
+function items(node: tm.OpenTreeMenu["node"]): MenuEntry<tm.TreeCommand | PhotoPick | FolderCommand>[] {
+  const photo: MenuEntry<tm.TreeCommand | PhotoPick | FolderCommand>[] =
     node.library && !node.excluded ? ["-", photoSubmenu<tm.TreeCommand>([node.path])] : [];
   return [
     { value: "newTab", label: t("tree.newTab"), active: true },
     { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyPath") },
     { value: "pin", label: t(tm.isPinned(node) ? "pins.menu.unpinSelected" : "pins.menu.pin") },
+    ...folderCommandItems(node),
     "-",
     { value: "exclude", label: t("tree.exclude"), disabled: !tm.canExclude(node) },
     { value: "remove", label: t("tree.remove"), disabled: !tm.isLibraryRoot(node) },
@@ -27,7 +29,12 @@ function items(node: tm.OpenTreeMenu["node"]): MenuEntry<tm.TreeCommand | PhotoP
 }
 
 /** Runs a command of the menu; a photo rule is set on the folder. */
-function choose(command: tm.TreeCommand | PhotoPick, node: tm.OpenTreeMenu["node"]): void {
+function choose(command: tm.TreeCommand | PhotoPick | FolderCommand, node: tm.OpenTreeMenu["node"]): void {
+  if (isFolderCommand(command)) {
+    tm.close();
+    runFolderCommand(command, node);
+    return;
+  }
   if (!isPhotoPick(command)) {
     void tm.run(command);
     return;

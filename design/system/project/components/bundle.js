@@ -432,7 +432,7 @@
       p.children ? h('div', { className: 'ap-dialog__body' }, p.children) : null,
       h('div', { className: 'ap-dialog__actions' },
         p.cancel === false || p.cancel === 'none' ? null : h(Button, { onClick: p.onCancel }, p.cancel || 'Cancel'),
-        p.confirm ? h(Button, { variant: 'primary', onClick: p.onConfirm }, p.confirm) : null));
+        p.confirm ? h(Button, { variant: 'primary', disabled: p.confirmDisabled, onClick: p.onConfirm }, p.confirm) : null));
   }
 
   function EmptyState(p) {
