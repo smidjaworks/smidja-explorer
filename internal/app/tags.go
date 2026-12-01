@@ -34,7 +34,7 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.TagDTO, e
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
-	uses, err := s.core.Lib.CountTagsIn(ctx, c.Query{ShowHidden: hidden})
+	uses, err := s.core.Counts.TagUses(ctx, hidden)
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
@@ -112,7 +112,7 @@ func (s *TagService) InView(f api.Filter) ([]api.TagInView, error) {
 		return []api.TagInView{}, storeError(err, errFolderUnknown())
 	}
 	q.AllTags, q.AnyTags, q.NoTags, q.TagSets, q.SuggestedTags, q.Order = nil, nil, nil, nil, nil, nil
-	uses, err := s.core.Lib.CountTagUsesIn(ctx, q)
+	uses, err := s.core.Counts.InView(ctx, q)
 	if err != nil {
 		return nil, storeError(err, errFolderUnknown())
 	}
@@ -219,10 +219,22 @@ func (s *TagService) tag(id c.TagID) (api.TagDTO, error) {
 	}
 	for _, t := range tags {
 		if t.ID == int64(id) {
-			return t, nil
+			return s.counted(t)
 		}
 	}
 	return api.TagDTO{}, errTagUnknown()
+}
+
+// counted is a tag just written with its uses counted now: the uses the
+// count service holds follow the write a moment later (ADR 0051).
+func (s *TagService) counted(t api.TagDTO) (api.TagDTO, error) {
+	id := c.TagID(t.ID)
+	uses, err := s.core.Lib.CountTagsIn(context.Background(), c.Query{ShowHidden: s.core.showsHidden(), AllTags: []c.TagID{id}})
+	if err != nil {
+		return api.TagDTO{}, storeError(err, errTagUnknown())
+	}
+	t.Count = uses[id]
+	return t, nil
 }
 
 // TakeOff takes a tag off files by hand.

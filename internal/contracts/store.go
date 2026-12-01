@@ -547,8 +547,9 @@ type SettingsStore interface {
 }
 
 // Library is everything in library.db. It is the only component that opens
-// that file.
+// that file. Each write tells the areas it changed (ChangeStore, ADR 0051).
 type Library interface {
+	ChangeStore
 	FileStore
 	IdentityStore
 	SourceStore

@@ -1,6 +1,6 @@
 // The review screen's state (board 4) over a fake API: the kinds and their
 // groups, the files of a group with their ticks and "All N", the cursor, and
-// reading again on review.count, tags.changed and a missed event.
+// reading again on counts.changed, tags.changed and a missed event.
 
 import { describe, expect, it, vi } from "vitest";
 import type { ReviewGroup } from "./api";
@@ -125,7 +125,7 @@ describe("the ticks", () => {
 });
 
 describe("reading again on events", () => {
-  it("takes the counts of review.count, and reads the groups again while the tab is open", async () => {
+  it("takes the review counts of counts.changed, and reads the groups again while the tab is open", async () => {
     const { review, fake, api } = await started();
     review.listen();
     await review.open();

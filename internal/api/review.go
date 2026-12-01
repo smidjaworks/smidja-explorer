@@ -7,14 +7,15 @@ package api
 
 // ReviewCount is how much waits in the review screen: suggestions, unsure
 // items, conflicts, and new names (each name once), and Files, how many
-// files have any of them, each once. It is the payload of review.count,
-// sent when it changes, and what Counts returns.
+// files have any of them, each once. It comes in counts.changed when it
+// changes, and is what Counts returns (ADR 0051).
 type ReviewCount struct {
-	Rev
-	Suggested int `json:"suggested"`
-	Unsure    int `json:"unsure"`
-	Conflicts int `json:"conflicts"`
-	NewNames  int `json:"newNames"`
+	// AsOf is the library's write sequence the counts include.
+	AsOf      int64 `json:"asOf"`
+	Suggested int   `json:"suggested"`
+	Unsure    int   `json:"unsure"`
+	Conflicts int   `json:"conflicts"`
+	NewNames  int   `json:"newNames"`
 	// NewNamesFromSites are the new names that came with a site: the tag
 	// manager's "Names from sites".
 	NewNamesFromSites int `json:"newNamesFromSites"`
@@ -176,10 +177,16 @@ type NewTagDTO struct {
 // ReviewAPI is the review screen. Every answer is one call and one
 // transaction, however many files it covers; the UI asks before one of
 // more than 100 files until undo (phase 3b). An answer sends tags.changed
-// for its files and review.count; the files are merged again at once.
+// for its files; the files are merged again at once, and counts.changed
+// brings the review counts. An answer returns the sequence of its write:
+// the review screen keeps its own number until counts.changed brings the
+// counts as of it (ADR 0051 §4).
 type ReviewAPI interface {
-	// Counts says how much waits.
+	// Counts says how much waits: the counts held, at once.
 	Counts() (ReviewCount, error)
+	// Seq is the library's write sequence now, for an answer that returns
+	// something else (CreateTags, MapToNewTag).
+	Seq() int64
 	// Groups lists the groups of one kind that the query keeps, in its
 	// order (the most files first without one), from offset, at most
 	// limit; Total counts the groups kept.
@@ -190,20 +197,20 @@ type ReviewAPI interface {
 	FileReview(file int64) (FileReviewDTO, error)
 	// Confirm confirms a tag on files; Reject rejects it, and it is never
 	// suggested for them again.
-	Confirm(files []int64, tag int64) error
-	Reject(files []int64, tag int64) error
+	Confirm(files []int64, tag int64) (int64, error)
+	Reject(files []int64, tag int64) (int64, error)
 	// ConfirmFile confirms tags on one file, in one call: the viewer's
 	// "Confirm all" and the review pane's "Confirm N suggested".
-	ConfirmFile(file int64, tags []int64) error
+	ConfirmFile(file int64, tags []int64) (int64, error)
 	// Pick answers a conflict on files: chosen, one of the key's
 	// candidates, is confirmed and the others rejected; 0 rejects them all
 	// (Neither).
-	Pick(files []int64, key string, chosen int64) error
+	Pick(files []int64, key string, chosen int64) (int64, error)
 	// MapName makes a new name another name of a tag (an alias); every
 	// file that has it then gets the tag suggested. A name whose kind a
 	// source stated is refused for a tag of another kind with
 	// alias_kind_mismatch (ADR 0049 §3); a guessed kind is no obstacle.
-	MapName(key string, tag int64) error
+	MapName(key string, tag int64) (int64, error)
 	// CreateTags makes a tag of each new name, of its kind, and returns
 	// them, in one step. It never takes an existing tag: a name a tag of
 	// that kind has is refused with tag_name_taken, naming it, and nothing
@@ -216,9 +223,9 @@ type ReviewAPI interface {
 	MapToNewTag(key, kind, name string) (TagDTO, error)
 	// Recheck answers Check again for the tag on files: keep leaves it
 	// confirmed, otherwise it is taken off them; the items go either way.
-	Recheck(files []int64, tag int64, keep bool) error
+	Recheck(files []int64, tag int64, keep bool) (int64, error)
 	// NotATag ignores names: the merge drops them from then on.
-	NotATag(keys []string) error
+	NotATag(keys []string) (int64, error)
 	// StopIgnoring takes a name off the ignored names; every library file
 	// is merged again.
 	StopIgnoring(key string) error

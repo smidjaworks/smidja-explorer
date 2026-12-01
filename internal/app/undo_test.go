@@ -23,7 +23,7 @@ func TestUndoOfATaggingOf500FilesDoneWhen(t *testing.T) {
 		all = append(all, plain(r.files[g])...)
 	}
 	before := tableRows(t, r.path, "file_tags")
-	if err := r.review.Confirm(all, int64(r.tags["portrait"])); err != nil {
+	if _, err := r.review.Confirm(all, int64(r.tags["portrait"])); err != nil {
 		t.Fatal(err)
 	}
 	after := tableRows(t, r.path, "file_tags")

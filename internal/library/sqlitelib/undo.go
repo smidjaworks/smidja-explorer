@@ -256,11 +256,13 @@ func dropSteps(ctx context.Context, tx bun.Tx, before time.Time, keep int, newes
 	return int(n), err
 }
 
-func (l *Library) UndoStep(ctx context.Context, step c.StepID) (c.UndoResult, error) {
+func (l *Library) UndoStep(ctx context.Context, step c.StepID) (_ c.UndoResult, err error) {
+	defer l.changes.Told(c.AreaAll, &err)
 	return l.turnStep(ctx, step, turn{from: c.StepDone, to: c.StepUndone, back: true})
 }
 
-func (l *Library) RedoStep(ctx context.Context, step c.StepID) (c.UndoResult, error) {
+func (l *Library) RedoStep(ctx context.Context, step c.StepID) (_ c.UndoResult, err error) {
+	defer l.changes.Told(c.AreaAll, &err)
 	return l.turnStep(ctx, step, turn{from: c.StepUndone, to: c.StepDone})
 }
 

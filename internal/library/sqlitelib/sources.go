@@ -76,7 +76,8 @@ func (l *Library) PutSource(ctx context.Context, s c.Source) (c.SourceID, error)
 	return c.SourceID(row.ID), err
 }
 
-func (l *Library) LinkSource(ctx context.Context, file c.FileID, source c.SourceID) error {
+func (l *Library) LinkSource(ctx context.Context, file c.FileID, source c.SourceID) (err error) {
+	defer l.changes.Told(c.AreaSites, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "files", int64(file)); err != nil {
 			return err
@@ -132,9 +133,10 @@ func (l *Library) FilesToEnrich(ctx context.Context, limit int) ([]c.FileID, err
 
 // CreateBatch stores the batch and puts the files in it. Files that are not
 // stored are left out; a file already in a batch moves to this one.
-func (l *Library) CreateBatch(ctx context.Context, b c.Batch, files []c.FileID) (c.BatchID, error) {
+func (l *Library) CreateBatch(ctx context.Context, b c.Batch, files []c.FileID) (_ c.BatchID, err error) {
+	defer l.changes.Told(c.AreaBatches, &err)
 	row := batchRow{Site: b.Site, DirID: int64(b.Dir), Label: b.Label, StartedAt: nanos(b.StartedAt), EndedAt: nanos(b.EndedAt)}
-	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+	err = l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
 			return err
 		}
@@ -163,7 +165,8 @@ func (l *Library) Batches(ctx context.Context) ([]c.Batch, error) {
 	return mapSlice(rows, batchRow.batch), nil
 }
 
-func (l *Library) LabelBatch(ctx context.Context, step c.StepID, id c.BatchID, label string) error {
+func (l *Library) LabelBatch(ctx context.Context, step c.StepID, id c.BatchID, label string) (err error) {
+	defer l.changes.Told(c.AreaBatches, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		return setColumn[batchRow](ctx, tx, "label", label, int64(id))
 	})

@@ -1,0 +1,653 @@
+package libtest
+
+import (
+	"fmt"
+	"reflect"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// The marks of the library's writes (ADR 0051 §1, §2, §6): every write
+// method is in writeAreas with the areas it must tell, every other method
+// is in reads, and each write is called in turn on a seeded library.
+
+var changeTests = map[string]func(*testing.T, Store){
+	"EveryMethodIsAWriteOrARead":   testEveryMethodIsAWriteOrARead,
+	"EachWriteMarksItsAreas":       testEachWriteMarksItsAreas,
+	"NoCountChangesWithoutItsMark": testNoCountChangesWithoutItsMark,
+	"AFailedWriteTellsNothing":     testAFailedWriteTellsNothing,
+	"ChangesAreToldInOrder":        testChangesAreToldInOrder,
+}
+
+const (
+	aF = c.AreaFiles
+	aT = c.AreaTags
+	aS = c.AreaSuggestions
+	aR = c.AreaReview
+	aI = c.AreaSites
+	aB = c.AreaBatches
+)
+
+// writeAreas is every write of contracts.Library with the areas it must
+// tell (ADR 0051 §1); 0 for a write that changes no count. A new write
+// method is not done until it is here.
+var writeAreas = map[string]c.Area{
+	// files
+	"UpsertScan": aF, "MarkMissing": aF, "RemoveMissing": aF, "MarkDeleted": aF, "MoveFile": aF,
+	"SetFileAside": aF, "MoveDir": aF, "SetLibrary": aF, "SetExcluded": aF, "SetDirHidden": aF,
+	"MarkDirsMissing": aF, "MarkGone": aF, "PruneVisited": aF, "ClaimNew": aF, "AttachFile": aF,
+	"PurgeDeleted": aF,
+	// tags, suggestions, review
+	"SetState": aT | aS, "TakeOff": aT | aS, "SettleTags": aT | aS | aR, "MergeTags": aT | aS | aR,
+	"DeleteTag": aT | aS | aR, "DeleteEmptyTags": aT,
+	"ReplaceSuggestions": aS, "SaveMerges": aS | aR, "ResolveReview": aR, "PutRecheck": aR,
+	"ResolveRecheck": aR,
+	// sites and batches
+	"SaveSourceRead": aI, "LinkSource": aI, "ResetSourceReads": aI, "SaveBatches": aB, "CreateBatch": aB, "LabelBatch": aB,
+	// every area
+	"MergeDuplicate": c.AreaAll, "UndoStep": c.AreaAll, "RedoStep": c.AreaAll, "ImportFiles": c.AreaAll,
+	// no count changes
+	"AcceptLicence": 0, "AddIdentityChoice": 0, "AddPaths": 0, "AddPin": 0, "AddToCollection": 0,
+	"AnswerCopy": 0, "AnswerDuplicates": 0, "ClearClassifierDue": 0, "Complete": 0, "CountCrash": 0,
+	"CreateCollection": 0, "DeleteAlias": 0, "DeleteClassifierRule": 0, "DeleteCollection": 0,
+	"DeleteEvidence": 0, "DeleteEvidenceOf": 0, "DeleteModel": 0, "DeleteView": 0, "DismissLookalikes": 0,
+	"DropSteps": 0, "Ensure": 0, "EnsureDir": 0, "EnsureDirs": 0, "Fail": 0,
+	"MarkAllMergeDue": 0, "MarkClassifierDue": 0, "MarkMergeDue": 0, "MarkMergeDueFor": 0,
+	"MoveCollection": 0, "MovePin": 0, "MoveView": 0, "NewStep": 0, "PromotePending": 0, "PutAlias": 0,
+	"PutClassifierRule": 0, "PutConditionScores": 0, "PutEvidence": 0, "PutModel": 0, "PutNameKinds": 0,
+	"PutSetting": 0, "PutSource": 0, "PutTag": 0, "RecordSent": 0, "Release": 0, "RemoveFromCollection": 0,
+	"RemovePin": 0, "RenameCollection": 0, "ReorderCollection": 0, "ReplaceCensus": 0,
+	"RequeueAfterCrash": 0, "ResetRunning": 0, "ResetSearch": 0, "ResolveIdentityChoice": 0, "Retry": 0,
+	"RetryFailed": 0, "SaveSearch": 0, "SaveView": 0, "SetActive": 0, "SetDirOrder": 0, "SetDirShows": 0,
+	"SetDownload": 0, "SetIgnored": 0, "SetMD5": 0, "SetModelState": 0, "SetNotDuplicate": 0, "SetNote": 0,
+	"SetOrigin": 0, "SetPending": 0, "SetProbe": 0, "SetRoleRule": 0, "SetSeries": 0, "SetStepState": 0,
+	"SetTagDescription": 0, "SetTurn": 0, "SetVisible": 0, "Take": 0, "UpdatePin": 0, "UpdateView": 0,
+	"VisitDir": 0, "CheckAlias": 0,
+}
+
+// reads are the methods that change nothing stored, and OnChange.
+var reads = []string{
+	"OnChange",
+	"Aliases", "Assignments", "Batch", "BatchBriefs", "BatchItems", "BatchList", "BatchOf", "BatchPage",
+	"Batches", "CensusCounts", "Characters", "ChildDirs", "ClassifierDue", "ClassifierRules",
+	"CollectionFiles", "Collections", "CollectionsOf", "ConditionScores", "CountAnswered", "CountJobs",
+	"CountMarkers", "CountMergeDue", "CountModelJobs", "CountTagUsesIn", "CountTags", "CountTagsIn",
+	"DescribeDue", "Dir", "DirByPath", "DuplicateAnswers", "DuplicateHashes", "EvidenceAfter", "EvidenceFor",
+	"ExcludedDirs", "ExistingFiles", "ExportFiles", "ExportIDs", "FailedJobs", "FailedOf", "FileCounts",
+	"Files", "FilesAnswered", "FilesAt", "FilesByContent", "FilesMatching", "FilesToEnrich",
+	"FilesWithEvidence", "HasChildren", "HashCounts", "IdentityChoices", "IgnoredNames", "IsMergeDue",
+	"LibraryDirs", "LookalikeDismissed", "MarkedFiles", "MarkerModels", "MergeDue", "MergeInputs", "Model",
+	"Models", "NameKinds", "NotDuplicates", "OriginOf", "Path", "Pins", "QueryDated", "QueryIDs", "Related",
+	"ReviewCounts", "ReviewGroupFiles", "ReviewGroups", "ReviewItems", "ReviewOf", "RoleRules", "Roles",
+	"SearchCoverage", "SearchDue", "SentFor", "Series", "Setting", "SiteCounts", "SiteOf", "SourceAuthors",
+	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "Tags", "TagsOf", "Unhashed",
+	"Views",
+}
+
+// A new method of the Library is a write in the table or a read, so a new
+// write cannot skip marking; and each write that marks is called below.
+func testEveryMethodIsAWriteOrARead(t *testing.T, _ Store) {
+	lib := reflect.TypeFor[c.Library]()
+	for i := range lib.NumMethod() {
+		name := lib.Method(i).Name
+		_, write := writeAreas[name]
+		if write == slices.Contains(reads, name) {
+			t.Errorf("%s: in both lists or in neither; a write goes in writeAreas with its areas (ADR 0051 §6)", name)
+		}
+	}
+	called := map[string]bool{}
+	for _, w := range markedWrites {
+		called[w.name] = true
+	}
+	for name, areas := range writeAreas {
+		if _, ok := lib.MethodByName(name); !ok {
+			t.Errorf("%s is listed but not a method of the Library", name)
+		}
+		if areas != 0 && !called[name] {
+			t.Errorf("%s marks %v but is not called in markedWrites", name, areas)
+		}
+	}
+}
+
+// told gathers what the library tells.
+type told struct {
+	mu      sync.Mutex
+	areas   c.Area
+	changes []c.Change
+}
+
+func listen(l Store) *told {
+	r := &told{}
+	l.OnChange(func(ch c.Change) {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.areas |= ch.Areas
+		r.changes = append(r.changes, ch)
+	})
+	return r
+}
+
+// take returns the areas told since the last take, and forgets them.
+func (r *told) take() c.Area {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	a := r.areas
+	r.areas, r.changes = 0, nil
+	return a
+}
+
+// marksSeed is the seeded library the writes run on: a library folder with
+// rich files (a confirmed tag, a suggestion, a Not sure item and a new name
+// each, read as from a site), tags, a batch, and the counts read before
+// each write.
+type marksSeed struct {
+	lib   c.DirID
+	tags  []c.TagID
+	batch c.BatchID
+	m     c.DirID  // /lib/m, where file makes its files
+	first c.FileID // the file of the batch
+	n     int
+	told  *told
+	// start is called by each write just before the write it tests.
+	start func()
+}
+
+// file makes a new file in /lib/m with everything a count reads.
+func (s *marksSeed) file(t *testing.T, l Store) c.FileID {
+	t.Helper()
+	s.n++
+	id := scanOne(t, l, "/lib/m", fmt.Sprintf("f%03d.png", s.n), int64(s.n), fmt.Sprintf("md5-%d", s.n))
+	unsure := c.ReviewItem{
+		Kind: c.ReviewUnsure, Type: c.TagGeneral, Key: c.ReviewKey(s.tags[2:3]), Score: 0.5,
+		Candidates: []c.TagAssignment{suggestion(s.tags[2], 0.5)},
+	}
+	name := c.ReviewItem{
+		Kind: c.ReviewUnresolved, Type: c.TagGeneral, Key: "neko", Score: 0.8,
+		Proposed: &c.Tag{Type: c.TagGeneral, Name: "neko"},
+	}
+	_, err := l.SaveMerges(ctx, []c.MergeOutput{{File: id, Result: c.MergeResult{
+		Assignments: []c.TagAssignment{suggestion(s.tags[1], 0.8)}, Review: []c.ReviewItem{unsure, name},
+	}}})
+	must(t, err)
+	must(t, l.SetState(ctx, 0, []c.FileID{id}, s.tags[0], c.TagConfirmed))
+	read(t, l, id, "v1", "pixiv", fmt.Sprintf("https://pixiv.net/%d", s.n))
+	return id
+}
+
+// dir makes a new folder in /lib with a rich file.
+func (s *marksSeed) dir(t *testing.T, l Store) (c.DirID, c.FileID) {
+	t.Helper()
+	s.n++
+	path := fmt.Sprintf("/lib/d%03d", s.n)
+	id := scanOne(t, l, path, "x.png", 1, "")
+	must(t, l.SetState(ctx, 0, []c.FileID{id}, s.tags[0], c.TagConfirmed))
+	read(t, l, id, "v1", "pixiv", "")
+	d, err := l.DirByPath(ctx, p(path))
+	must(t, err)
+	return d.ID, id
+}
+
+func seedMarks(t *testing.T, l Store) *marksSeed {
+	t.Helper()
+	s := &marksSeed{lib: markLibrary(t, l, "/lib"), tags: makeTags(t, l, "a", "b", "c", "d")}
+	first := s.file(t, l)
+	m, err := l.DirByPath(ctx, p("/lib/m"))
+	must(t, err)
+	s.m = m.ID
+	b, err := l.CreateBatch(ctx, c.Batch{Site: "pixiv", Dir: s.lib, StartedAt: t0}, []c.FileID{first})
+	must(t, err)
+	s.batch, s.first = b, first
+	s.told = listen(l)
+	s.start = func() { s.told.take() }
+	return s
+}
+
+// markedWrite calls one write after making what it needs; it calls
+// s.start just before the write it tests.
+type markedWrite struct {
+	name string
+	call func(t *testing.T, l Store, s *marksSeed) error
+}
+
+// one is a file ID as a list.
+func one(id c.FileID) []c.FileID { return []c.FileID{id} }
+
+// fileWrites are the writes that change which files count.
+var fileWrites = []markedWrite{
+	{"UpsertScan", func(t *testing.T, l Store, s *marksSeed) error {
+		s.start()
+		return l.UpsertScan(ctx, p("/lib/m"), []c.ScanEntry{entry("new.png", 1, t0)})
+	}},
+	{"MarkMissing", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.MarkMissing(ctx, one(id))
+	}},
+	{"MarkGone", func(t *testing.T, l Store, s *marksSeed) error {
+		d, _ := s.dir(t, l)
+		id := s.file(t, l)
+		s.start()
+		return l.MarkGone(ctx, []c.DirID{d}, one(id))
+	}},
+	{"MarkDirsMissing", func(t *testing.T, l Store, s *marksSeed) error {
+		d, _ := s.dir(t, l)
+		s.start()
+		return l.MarkDirsMissing(ctx, []c.DirID{d})
+	}},
+	{"RemoveMissing", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		gone(t, l, id)
+		s.start()
+		_, err := l.RemoveMissing(ctx, one(id))
+		return err
+	}},
+	{"MarkDeleted", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.MarkDeleted(ctx, one(id), t0)
+	}},
+	{"PurgeDeleted", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		must(t, l.MarkDeleted(ctx, one(id), t0))
+		s.start()
+		_, err := l.PurgeDeleted(ctx, t0.Add(time.Hour))
+		return err
+	}},
+	{"MoveFile", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		out, err := l.EnsureDir(ctx, p("/elsewhere/moved"))
+		must(t, err)
+		s.start()
+		return l.MoveFile(ctx, id, out.ID, "moved.png", c.KindImage)
+	}},
+	{"SetFileAside", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		gone(t, l, id)
+		s.start()
+		return l.SetFileAside(ctx, id)
+	}},
+	{"MoveDir", func(t *testing.T, l Store, s *marksSeed) error {
+		d, _ := s.dir(t, l)
+		out, err := l.EnsureDir(ctx, p("/elsewhere"))
+		must(t, err)
+		s.start()
+		return l.MoveDir(ctx, d, out.ID, fmt.Sprintf("out%03d", s.n))
+	}},
+	{"SetExcluded", func(t *testing.T, l Store, s *marksSeed) error {
+		d, _ := s.dir(t, l)
+		s.start()
+		return l.SetExcluded(ctx, d, "not wanted")
+	}},
+	{"SetDirHidden", func(t *testing.T, l Store, s *marksSeed) error {
+		d, _ := s.dir(t, l)
+		s.start()
+		return l.SetDirHidden(ctx, d, true)
+	}},
+	{"ClaimNew", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		_, err := l.ClaimNew(ctx, id)
+		return err
+	}},
+	{"AttachFile", func(t *testing.T, l Store, s *marksSeed) error {
+		old := s.file(t, l)
+		gone(t, l, old)
+		moved := scanOne(t, l, "/lib/attached", fmt.Sprintf("a%03d.png", s.n), int64(s.n), "")
+		s.start()
+		return l.AttachFile(ctx, moved, old)
+	}},
+	{"SetLibrary", func(t *testing.T, l Store, s *marksSeed) error {
+		id := scanOne(t, l, "/outside", "o.png", 1, "")
+		must(t, l.SetState(ctx, 0, one(id), s.tags[0], c.TagConfirmed))
+		read(t, l, id, "v1", "pixiv", "")
+		d, err := l.DirByPath(ctx, p("/outside"))
+		must(t, err)
+		s.start()
+		return l.SetLibrary(ctx, d.ID, true)
+	}},
+	{"PruneVisited", func(t *testing.T, l Store, s *marksSeed) error {
+		scanOne(t, l, "/visited", "v.png", 1, "")
+		s.start()
+		_, err := l.PruneVisited(ctx, time.Now().AddDate(100, 0, 0), nil)
+		return err
+	}},
+}
+
+// tagWrites are the writes of tags, suggestions and review items.
+var tagWrites = []markedWrite{
+	{"SetState", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.SetState(ctx, 0, one(id), s.tags[1], c.TagConfirmed)
+	}},
+	{"TakeOff", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.TakeOff(ctx, 0, []c.FileID{id, s.first}, s.tags[0])
+	}},
+	{"SettleTags", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.SettleTags(ctx, 0, one(id), []c.TagDecision{{Tag: s.tags[2], State: c.TagConfirmed}})
+	}},
+	{"ReplaceSuggestions", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.ReplaceSuggestions(ctx, id, c.MergeResult{Assignments: []c.TagAssignment{suggestion(s.tags[3], 0.9)}})
+	}},
+	{"SaveMerges", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		_, err := l.SaveMerges(ctx, []c.MergeOutput{{File: id, Result: c.MergeResult{}}})
+		return err
+	}},
+	{"ResolveReview", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		items, err := l.ReviewOf(ctx, id)
+		must(t, err)
+		s.start()
+		return l.ResolveReview(ctx, items[0].ID)
+	}},
+	{"PutRecheck", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.PutRecheck(ctx, []c.ReviewItem{recheck(id, s.tags[0])})
+	}},
+	{"ResolveRecheck", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		must(t, l.PutRecheck(ctx, []c.ReviewItem{recheck(id, s.tags[0])}))
+		s.start()
+		return l.ResolveRecheck(ctx, one(id), s.tags[0])
+	}},
+	{"MergeDuplicate", func(t *testing.T, l Store, s *marksSeed) error {
+		removed, kept := s.file(t, l), s.file(t, l)
+		must(t, l.SetState(ctx, 0, one(removed), s.tags[3], c.TagConfirmed))
+		s.start()
+		return l.MergeDuplicate(ctx, 0, removed, kept)
+	}},
+}
+
+// vocabularyWrites are the writes of the tags themselves.
+var vocabularyWrites = []markedWrite{
+	{"MergeTags", func(t *testing.T, l Store, s *marksSeed) error {
+		from := makeTags(t, l, fmt.Sprintf("from%03d", s.n))[0]
+		id := s.file(t, l)
+		must(t, l.SetState(ctx, 0, one(id), from, c.TagConfirmed))
+		s.start()
+		return l.MergeTags(ctx, 0, from, s.tags[3])
+	}},
+	{"DeleteTag", func(t *testing.T, l Store, s *marksSeed) error {
+		tag := makeTags(t, l, fmt.Sprintf("gone%03d", s.n))[0]
+		id := s.file(t, l)
+		must(t, l.SetState(ctx, 0, one(id), tag, c.TagConfirmed))
+		s.start()
+		return l.DeleteTag(ctx, 0, tag)
+	}},
+	{"DeleteEmptyTags", func(t *testing.T, l Store, s *marksSeed) error {
+		tag := makeTags(t, l, fmt.Sprintf("empty%03d", s.n))[0]
+		id := s.file(t, l)
+		must(t, l.SetState(ctx, 0, one(id), tag, c.TagRejected))
+		s.start()
+		_, err := l.DeleteEmptyTags(ctx, 0)
+		return err
+	}},
+}
+
+// siteWrites are the writes of the sites read and of the batches.
+var siteWrites = []markedWrite{
+	{"LinkSource", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		src, err := l.PutSource(ctx, c.Source{Site: "twitter", PostURL: fmt.Sprintf("https://x.com/%d", s.n)})
+		must(t, err)
+		s.start()
+		return l.LinkSource(ctx, id, src)
+	}},
+	{"SaveSourceRead", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.SaveSourceRead(ctx, c.SourceRead{File: id, Version: "v2", Site: "twitter", Confidence: 0.9})
+	}},
+	{"ResetSourceReads", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.ResetSourceReads(ctx, one(id))
+	}},
+	{"CreateBatch", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		_, err := l.CreateBatch(ctx, c.Batch{Site: "pixiv", Dir: s.lib, StartedAt: t0}, one(id))
+		return err
+	}},
+	{"SaveBatches", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.SaveBatches(ctx, nil, []c.BatchGroup{{Site: "pixiv", Dir: s.lib, StartedAt: t0.Add(time.Hour), Files: one(id)}})
+	}},
+	{"LabelBatch", func(t *testing.T, l Store, s *marksSeed) error {
+		s.start()
+		return l.LabelBatch(ctx, 0, s.batch, fmt.Sprintf("label %d", s.n))
+	}},
+}
+
+// stepWrites are the writes that touch many tables.
+var stepWrites = []markedWrite{
+	{"UndoStep", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		step := newStep(t, l, "tag.confirm")
+		must(t, l.SetState(ctx, step, one(id), s.tags[3], c.TagConfirmed))
+		s.start()
+		_, err := l.UndoStep(ctx, step)
+		return err
+	}},
+	{"RedoStep", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		step := newStep(t, l, "tag.confirm")
+		must(t, l.SetState(ctx, step, one(id), s.tags[3], c.TagConfirmed))
+		_, err := l.UndoStep(ctx, step)
+		must(t, err)
+		s.start()
+		_, err = l.RedoStep(ctx, step)
+		return err
+	}},
+	{"ImportFiles", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		_, err := l.ImportFiles(ctx, 0, []c.ImportFile{{File: id, Tags: []c.FileTag{{Tag: s.tags[3], State: c.TagConfirmed}}}})
+		return err
+	}},
+}
+
+// unmarkedWrites are some of the writes that mark nothing: no count may
+// change by them.
+var unmarkedWrites = []markedWrite{
+	{"PutTag", func(t *testing.T, l Store, s *marksSeed) error {
+		s.start()
+		_, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "neko"})
+		return err
+	}},
+	{"SetIgnored", func(t *testing.T, l Store, s *marksSeed) error {
+		s.start()
+		return l.SetIgnored(ctx, 0, "neko", true)
+	}},
+	{"SetProbe", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.SetProbe(ctx, id, c.ProbeInfo{Width: 8, Height: 8, MD5: "other"})
+	}},
+	{"PutEvidence", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.PutEvidence(ctx, []c.Evidence{rawRow(id, c.ProducerSidecar)})
+	}},
+	{"SetNote", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.SetNote(ctx, 0, id, "a note")
+	}},
+	{"MarkMergeDue", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.MarkMergeDue(ctx, one(id), false)
+	}},
+	{"SetOrigin", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.SetOrigin(ctx, id, c.Origin{HostURL: "https://pixiv.net"})
+	}},
+	{"AnswerDuplicates", func(t *testing.T, l Store, s *marksSeed) error {
+		a, b := s.file(t, l), s.file(t, l)
+		s.start()
+		return l.AnswerDuplicates(ctx, 0, []c.FileID{a, b}, c.AnswerNotSame)
+	}},
+}
+
+// markedWrites are the writes in the order the tests call them.
+var markedWrites = slices.Concat(fileWrites, tagWrites, vocabularyWrites, siteWrites, stepWrites, unmarkedWrites)
+
+// recheck is a Recheck item of a tag on a file.
+func recheck(file c.FileID, tag c.TagID) c.ReviewItem {
+	return c.ReviewItem{
+		File: file, Kind: c.ReviewRecheck, Type: c.TagGeneral, Key: c.ReviewKey([]c.TagID{tag}), Score: 0.5,
+		Candidates: []c.TagAssignment{suggestion(tag, 0.5)},
+	}
+}
+
+// Each write tells at least the areas of its row in the table.
+func testEachWriteMarksItsAreas(t *testing.T, l Store) {
+	s := seedMarks(t, l)
+	for _, w := range markedWrites {
+		if err := w.call(t, l, s); err != nil {
+			t.Fatalf("%s: %v", w.name, err)
+		}
+		want, got := writeAreas[w.name], s.told.take()
+		if got&want != want {
+			t.Errorf("%s told %v, want at least %v", w.name, got, want)
+		}
+		if want == 0 && got != 0 {
+			t.Errorf("%s marks nothing in the table but told %v", w.name, got)
+		}
+	}
+}
+
+// heldCounts are the counts the count service holds (ADR 0051 §5), read
+// straight from the store, each with the areas it is read from.
+func heldCounts(t *testing.T, l Store, s *marksSeed) map[string]heldCount {
+	t.Helper()
+	out := map[string]heldCount{}
+	put := func(name string, areas c.Area, v any, err error) {
+		t.Helper()
+		must(t, err)
+		out[name] = heldCount{areas: areas, value: v}
+	}
+	review, err := l.ReviewCounts(ctx)
+	put("review", c.ReviewCountAreas, review, err)
+	sites, err := l.SiteCounts(ctx)
+	put("sites", c.SiteCountAreas, sites, err)
+	for _, hidden := range []bool{false, true} {
+		uses, err := l.CountTagsIn(ctx, c.Query{ShowHidden: hidden})
+		put(fmt.Sprintf("tag uses (hidden %v)", hidden), c.TagUseAreas, uses, err)
+	}
+	suggested, err := l.SuggestedCounts(ctx)
+	put("suggested", c.SuggestedAreas, suggested, err)
+	for i, q := range heldViews(s) {
+		uses, err := l.CountTagUsesIn(ctx, q)
+		put(fmt.Sprintf("in view %d", i), c.InViewAreas(q), uses, err)
+	}
+	return out
+}
+
+// heldViews are the views whose "Tags in this view" is held.
+func heldViews(s *marksSeed) []c.Query {
+	return []c.Query{
+		{},
+		{WholeLibrary: true},
+		{Dirs: []c.DirID{s.m}},
+		{Dirs: []c.DirID{s.lib}, Recursive: true, InLibrary: true},
+		{WholeLibrary: true, Site: "pixiv"},
+		{WholeLibrary: true, Batch: s.batch},
+	}
+}
+
+type heldCount struct {
+	areas c.Area
+	value any
+}
+
+// A count that changed by a write had an area it is read from marked: no
+// mark is missing, and no count depends on an area it does not name.
+func testNoCountChangesWithoutItsMark(t *testing.T, l Store) {
+	s := seedMarks(t, l)
+	var before map[string]heldCount
+	s.start = func() {
+		before = heldCounts(t, l, s)
+		s.told.take()
+	}
+	moved := map[string]bool{}
+	for _, w := range markedWrites {
+		if err := w.call(t, l, s); err != nil {
+			t.Fatalf("%s: %v", w.name, err)
+		}
+		marked := s.told.take()
+		for name, now := range heldCounts(t, l, s) {
+			if reflect.DeepEqual(before[name].value, now.value) {
+				continue
+			}
+			moved[name] = true
+			if marked&now.areas == 0 {
+				t.Errorf("%s changed %s (read from %v) but told %v:\n before %v\n after  %v",
+					w.name, name, now.areas, marked, before[name].value, now.value)
+			}
+		}
+	}
+	if len(moved) < len(before) {
+		t.Errorf("the writes moved only %d of the %d counts; the test proves little: %v", len(moved), len(before), moved)
+	}
+}
+
+// A write that fails tells nothing and changes nothing.
+func testAFailedWriteTellsNothing(t *testing.T, l Store) {
+	s := seedMarks(t, l)
+	id := s.file(t, l)
+	before := heldCounts(t, l, s)
+	s.told.take()
+	err := l.SettleTags(ctx, 0, one(id), []c.TagDecision{{Tag: s.tags[1], State: c.TagConfirmed}, {Tag: 9999, State: c.TagConfirmed}})
+	if err == nil {
+		t.Fatal("settling with an unknown tag worked")
+	}
+	if got := s.told.take(); got != 0 {
+		t.Errorf("a failed write told %v", got)
+	}
+	if after := heldCounts(t, l, s); !reflect.DeepEqual(before, after) {
+		t.Errorf("a failed write changed the counts:\n before %v\n after  %v", before, after)
+	}
+}
+
+// Each change has the next sequence; OnChange(nil) stops the telling.
+func testChangesAreToldInOrder(t *testing.T, l Store) {
+	s := seedMarks(t, l)
+	s.file(t, l)
+	s.told.mu.Lock()
+	seqs := []uint64{}
+	for _, ch := range s.told.changes {
+		seqs = append(seqs, ch.Seq)
+	}
+	s.told.mu.Unlock()
+	if len(seqs) < 2 {
+		t.Fatalf("changes told %v", seqs)
+	}
+	for i := 1; i < len(seqs); i++ {
+		if seqs[i] <= seqs[i-1] {
+			t.Errorf("sequence not rising: %v", seqs)
+		}
+	}
+	l.OnChange(nil)
+	s.told.take()
+	s.file(t, l)
+	if got := s.told.take(); got != 0 {
+		t.Errorf("told %v after OnChange(nil)", got)
+	}
+}

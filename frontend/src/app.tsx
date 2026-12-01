@@ -94,12 +94,12 @@ export function listenToChanges(): void {
     viewer.tagsChanged(files, all);
     suggestions.tagsChanged(files, all);
     filemodels.tagsChanged(files, all);
-    if (tabs.tagsShown()) void tagman.load();
+    if (all && tabs.tagsShown()) void tagman.load(); // its uses follow counts.changed
     if (tabs.duplicatesShown() && dupes.shows(files, all)) void dupes.load();
     review.tagsChanged(files, all);
     savedviews.tagsChanged();
   });
-  api.onReviewCount(suggestions.countsChanged);
+  api.onCountsChanged(countsChanged);
   // An answer on duplicates undone or done again changes the groups, and only they show it (board 51).
   // Not on undo.changed: an answer reads the groups after its own call, and a second read costs as much.
   undo.onWalked(() => {
@@ -111,6 +111,15 @@ export function listenToChanges(): void {
     if (tabs.batchesShown()) void batchlist.load();
   });
   api.onMissedEvent(readShownAgain);
+}
+
+/** Go's counts changed (counts.changed, ADR 0051): the review counts move the viewer's suggestions, the sites come with their values, and the tag list's uses, Tags in this view and the tag manager are read again, which returns what Go holds at once. */
+function countsChanged(change: api.CountsChange): void {
+  if (change.review) suggestions.countsChanged();
+  if (change.sites) sources.sitesCame(change.sites);
+  if (change.tagUses) void tagging.readVocabulary();
+  if (change.inView) void tagging.readInView();
+  if ((change.tagUses || change.suggested) && tabs.tagsShown()) void tagman.load();
 }
 
 /** An event was missed (ADR 0019): everything shown is read again, keeping the place in the open folder. */

@@ -21,7 +21,8 @@ func (l *Library) DeleteAlias(ctx context.Context, step c.StepID, text string) e
 
 // DeleteTag removes a tag; its aliases, assignments and series rows go with
 // it (the foreign keys).
-func (l *Library) DeleteTag(ctx context.Context, step c.StepID, tag c.TagID) error {
+func (l *Library) DeleteTag(ctx context.Context, step c.StepID, tag c.TagID) (err error) {
+	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|c.AreaReview, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		return changed(tx.NewDelete().Model((*tagRow)(nil)).Where("id = ?", int64(tag)).Exec(ctx))
 	})
@@ -29,9 +30,10 @@ func (l *Library) DeleteTag(ctx context.Context, step c.StepID, tag c.TagID) err
 
 // DeleteEmptyTags deletes every tag that no file carries, confirmed or
 // suggested.
-func (l *Library) DeleteEmptyTags(ctx context.Context, step c.StepID) ([]c.TagID, error) {
+func (l *Library) DeleteEmptyTags(ctx context.Context, step c.StepID) (_ []c.TagID, err error) {
+	defer l.changes.Told(c.AreaTags, &err)
 	var ids []int64
-	err := l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+	err = l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		used := tx.NewSelect().Model((*assignmentRow)(nil)).Column("a.tag_id").
 			Where("a.state IN (?)", bun.List([]c.TagState{c.TagConfirmed, c.TagSuggested}))
 		if err := tx.NewSelect().Model((*tagRow)(nil)).Column("t.id").
@@ -54,7 +56,8 @@ func stateRank(alias string) string {
 }
 
 // MergeTags folds from into into, in one transaction.
-func (l *Library) MergeTags(ctx context.Context, step c.StepID, from, into c.TagID) error {
+func (l *Library) MergeTags(ctx context.Context, step c.StepID, from, into c.TagID) (err error) {
+	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|c.AreaReview, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		src, dst, err := mergePair(ctx, tx, from, into)
 		if err != nil {

@@ -31,10 +31,16 @@ func errBatchUnknown() error {
 // Sites are the sites with files, in the list's order, then the files with
 // none found.
 func (s *SourceService) Sites() ([]api.SiteCount, error) {
-	counts, err := s.core.Lib.SiteCounts(context.Background())
+	counts, err := s.core.Counts.Sites(context.Background())
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
 	}
+	return siteCounts(counts), nil
+}
+
+// siteCounts is the sites with files as the UI gets them: in the list's
+// order, then the files with none found.
+func siteCounts(counts []c.SiteCount) []api.SiteCount {
 	bySite := keyed(counts, func(sc c.SiteCount) string { return sc.Site })
 	out := []api.SiteCount{}
 	for _, site := range sites.All() {
@@ -45,7 +51,7 @@ func (s *SourceService) Sites() ([]api.SiteCount, error) {
 	if n := bySite[""].Files; n > 0 {
 		out = append(out, api.SiteCount{Site: api.SiteUnknown, Files: n})
 	}
-	return out, nil
+	return out
 }
 
 func (s *SourceService) Batches(offset, limit int) (api.BatchPage, error) {

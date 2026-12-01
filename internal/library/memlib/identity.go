@@ -11,7 +11,8 @@ import (
 // File identity (ADR 0043): a file moved outside the app takes the row it
 // had when it went missing.
 
-func (l *Library) ClaimNew(_ context.Context, id c.FileID) ([]c.File, error) {
+func (l *Library) ClaimNew(_ context.Context, id c.FileID) (_ []c.File, err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	f := l.files[id]
@@ -32,7 +33,8 @@ func (l *Library) ClaimNew(_ context.Context, id c.FileID) ([]c.File, error) {
 	return twins, nil
 }
 
-func (l *Library) AttachFile(_ context.Context, found, missing c.FileID) error {
+func (l *Library) AttachFile(_ context.Context, found, missing c.FileID) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.attach(found, missing)

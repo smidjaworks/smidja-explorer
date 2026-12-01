@@ -176,3 +176,16 @@ describe("the tag manager", () => {
     await vi.waitFor(() => expect(tableNames()).toContain("artist:temp"));
   });
 });
+
+describe("the tag manager's counts (ADR 0051)", () => {
+  it("reads the uses and suggested counts again when counts.changed names them, not on tags.changed of files", async () => {
+    const { api, fake } = await opened();
+    (await import("../app")).listenToChanges();
+    api.managedTags.mockClear();
+    fake.tagsChanged([101]);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(api.managedTags).not.toHaveBeenCalled();
+    fake.countsChanged({ suggested: true });
+    await vi.waitFor(() => expect(api.managedTags).toHaveBeenCalledTimes(1));
+  });
+});

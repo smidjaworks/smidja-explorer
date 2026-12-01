@@ -2,11 +2,9 @@ package app
 
 import (
 	"context"
-	"log"
 	"math"
 	"slices"
 	"strconv"
-	"sync"
 
 	"reflib/internal/api"
 	"reflib/internal/merge"
@@ -18,60 +16,14 @@ import (
 // The review screen (ADR 0045 §7, board 4): what the merge proposed,
 // grouped across files, with its evidence, and the owner's answers. Each
 // answer is one store call in one transaction; its files are merged again
-// at once, and tags.changed and review.count say what changed.
+// at once, and tags.changed says what changed; the count service sends
+// the counts (counts.go), and each answer returns its write's sequence.
 
 // reviewPageMax is the most groups one page lists.
 const reviewPageMax = 500
 
 // reviewKinds are the kinds the review screen lists.
 var reviewKinds = []c.ReviewKind{c.ReviewSuggested, c.ReviewUnsure, c.ReviewConflict, c.ReviewUnresolved, c.ReviewRecheck}
-
-// reviewEvents sends review.count when the counts change.
-type reviewEvents struct {
-	emit Emit
-	revs sequence
-
-	mu   sync.Mutex
-	last *api.ReviewCount // what was sent last; nil before the first
-}
-
-// send sends the counts unless they are the ones sent last.
-func (e *reviewEvents) send(counts api.ReviewCount) {
-	e.revs.send(e.emit, api.EvReviewCount, func(rev api.Rev) (any, bool) {
-		e.mu.Lock()
-		defer e.mu.Unlock()
-		if e.last != nil && *e.last == counts {
-			return nil, false
-		}
-		e.last = &counts
-		counts.Rev = rev
-		return counts, true
-	})
-}
-
-// reviewCount is the counts as the UI gets them, without a revision.
-func reviewCount(r c.ReviewCounts) api.ReviewCount {
-	return api.ReviewCount{
-		Suggested: r.Suggested, Unsure: r.Unsure, Conflicts: r.Conflicts, NewNames: r.NewNames,
-		NewNamesFromSites: r.NewNamesFromSites, Recheck: r.Recheck, Total: r.Total(), Files: r.Files,
-	}
-}
-
-// sendReviewCount reads the counts and sends review.count if they changed.
-func (k *Core) sendReviewCount(ctx context.Context) {
-	counts, err := k.Lib.ReviewCounts(ctx)
-	if err != nil {
-		if ctx.Err() == nil {
-			log.Printf("review counts: %v", err)
-		}
-		return
-	}
-	out := reviewCount(counts)
-	if out.Waiting, err = waitingNames(ctx, k.Lib); err != nil {
-		log.Printf("review counts: the names waiting: %v", err)
-	}
-	k.review.send(out)
-}
 
 // ReviewService is api.ReviewAPI. Every exported method is callable from
 // the UI.
@@ -81,18 +33,18 @@ var _ api.ReviewAPI = (*ReviewService)(nil)
 
 func NewReviewService(core *Core) *ReviewService { return &ReviewService{core: core} }
 
+// Counts is the review counts the count service holds, at once (ADR 0051).
 func (s *ReviewService) Counts() (api.ReviewCount, error) {
-	counts, err := s.core.Lib.ReviewCounts(context.Background())
+	out, err := s.core.Counts.Review(context.Background())
 	if err != nil {
-		return api.ReviewCount{}, storeError(err, errFileUnknown())
-	}
-	out := reviewCount(counts)
-	out.Rev = s.core.review.revs.last()
-	if out.Waiting, err = waitingNames(context.Background(), s.core.Lib); err != nil {
 		return api.ReviewCount{}, storeError(err, errFileUnknown())
 	}
 	return out, nil
 }
+
+// Seq is the library's write sequence now: what an answer that returns
+// something else is counted by in the review screen (ADR 0051 §4).
+func (s *ReviewService) Seq() int64 { return s.core.Counts.Answered() }
 
 func (s *ReviewService) Groups(kind string, q api.ReviewQuery, offset, limit int) (api.ReviewGroupPage, error) {
 	k := c.ReviewKind(kind)
@@ -198,19 +150,19 @@ func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFileDTO, error
 // share is a confidence as the UI gets it: to three places.
 func share(p float64) float64 { return math.Round(p*1000) / 1000 }
 
-func (s *ReviewService) Confirm(files []int64, tag int64) error {
+func (s *ReviewService) Confirm(files []int64, tag int64) (int64, error) {
 	info := s.core.tagStep(context.Background(), "review.confirm", len(files), tagArg{"tag", c.TagID(tag)})
 	return s.answer(info, files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagConfirmed}})
 }
 
-func (s *ReviewService) Reject(files []int64, tag int64) error {
+func (s *ReviewService) Reject(files []int64, tag int64) (int64, error) {
 	info := s.core.tagStep(context.Background(), "review.reject", len(files), tagArg{"tag", c.TagID(tag)})
 	return s.answer(info, files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagRejected}})
 }
 
-func (s *ReviewService) ConfirmFile(file int64, tags []int64) error {
+func (s *ReviewService) ConfirmFile(file int64, tags []int64) (int64, error) {
 	if len(tags) == 0 {
-		return nil
+		return s.answered(nil)
 	}
 	decisions := mapSlice(slices.Compact(slices.Sorted(slices.Values(tags))), func(t int64) c.TagDecision {
 		return c.TagDecision{Tag: c.TagID(t), State: c.TagConfirmed}
@@ -220,10 +172,10 @@ func (s *ReviewService) ConfirmFile(file int64, tags []int64) error {
 	return s.answer(info, []int64{file}, decisions)
 }
 
-func (s *ReviewService) Pick(files []int64, key string, chosen int64) error {
+func (s *ReviewService) Pick(files []int64, key string, chosen int64) (int64, error) {
 	tags := c.ReviewKeyTags(key)
 	if len(tags) < 2 || (chosen != 0 && !slices.Contains(tags, c.TagID(chosen))) {
-		return errReviewPick(key, chosen)
+		return 0, errReviewPick(key, chosen)
 	}
 	decisions := mapSlice(tags, func(t c.TagID) c.TagDecision {
 		if t == c.TagID(chosen) {
@@ -236,24 +188,37 @@ func (s *ReviewService) Pick(files []int64, key string, chosen int64) error {
 }
 
 // answer stores the owner's answers for the files in one call, then says
-// what changed and has the files merged again.
-func (s *ReviewService) answer(info c.StepInfo, files []int64, decisions []c.TagDecision) error {
+// what changed and has the files merged again. It returns the write's
+// sequence (ADR 0051 §4).
+func (s *ReviewService) answer(info c.StepInfo, files []int64, decisions []c.TagDecision) (int64, error) {
 	ctx := context.Background()
 	err := s.core.inStep(ctx, info, func(step c.StepID) error {
 		return tagError(s.core.Lib.SettleTags(ctx, step, ids[c.FileID](files), decisions))
 	})
 	if err != nil {
-		return err
+		return 0, err
 	}
 	s.core.TagsChanged.Add(files...)
 	s.core.mergeDue()
-	s.core.sendReviewCount(ctx)
-	return nil
+	return s.answered(nil)
+}
+
+// answered is an answer's sequence, or its error.
+func (s *ReviewService) answered(err error) (int64, error) {
+	if err != nil {
+		return 0, err
+	}
+	return s.core.Counts.Answered(), nil
 }
 
 // MapName makes a new name another name of a tag, unless a source stated
 // the name as a kind the tag is not (ADR 0049 §3).
-func (s *ReviewService) MapName(key string, tag int64) error {
+func (s *ReviewService) MapName(key string, tag int64) (int64, error) {
+	return s.answered(s.mapName(key, tag))
+}
+
+// mapName is MapName.
+func (s *ReviewService) mapName(key string, tag int64) error {
 	key = tagkey.Alias(key)
 	if key == "" {
 		return errAliasEmpty()
@@ -452,7 +417,12 @@ func (s *ReviewService) create(ctx context.Context, step c.StepID, p newTag) (c.
 }
 
 // Recheck answers Check again for the tag on files: kept, or taken off.
-func (s *ReviewService) Recheck(files []int64, tag int64, keep bool) error {
+func (s *ReviewService) Recheck(files []int64, tag int64, keep bool) (int64, error) {
+	return s.answered(s.recheck(files, tag, keep))
+}
+
+// recheck is Recheck.
+func (s *ReviewService) recheck(files []int64, tag int64, keep bool) error {
 	ctx := context.Background()
 	if !keep {
 		info := s.core.tagStep(ctx, "review.recheck", len(files), tagArg{"tag", c.TagID(tag)})
@@ -465,14 +435,15 @@ func (s *ReviewService) Recheck(files []int64, tag int64, keep bool) error {
 		s.core.TagsChanged.Add(files...)
 		s.core.mergeDue()
 	}
-	if err := s.core.Lib.ResolveRecheck(ctx, ids[c.FileID](files), c.TagID(tag)); err != nil {
-		return tagError(err)
-	}
-	s.core.sendReviewCount(ctx)
-	return nil
+	return tagError(s.core.Lib.ResolveRecheck(ctx, ids[c.FileID](files), c.TagID(tag)))
 }
 
-func (s *ReviewService) NotATag(keys []string) error {
+func (s *ReviewService) NotATag(keys []string) (int64, error) {
+	return s.answered(s.notATag(keys))
+}
+
+// notATag is NotATag.
+func (s *ReviewService) notATag(keys []string) error {
 	ctx := context.Background()
 	v, err := readVocabulary(ctx, s.core.Lib)
 	if err != nil {

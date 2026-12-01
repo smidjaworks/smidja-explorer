@@ -36,7 +36,7 @@ func (s *TagService) Managed() ([]api.TagDTO, error) {
 	if err != nil {
 		return nil, err
 	}
-	suggested, err := s.core.Lib.SuggestedCounts(context.Background())
+	suggested, err := s.core.Counts.Suggested(context.Background())
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}

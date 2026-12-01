@@ -125,6 +125,9 @@ type Core struct {
 	Integrity *Integrity
 	// About is what main.go found at the start, for the diagnostics page.
 	About About
+	// Counts holds the counts and recounts them in the background (ADR
+	// 0051); it sends counts.changed once UseEvents gives it the emitter.
+	Counts *Counts
 	// ThumbsReady sends thumbs.ready, TagsChanged tags.changed and
 	// SourcesChanged sources.changed. Set them with UseEvents; nil sends
 	// nothing.
@@ -143,13 +146,12 @@ type Core struct {
 	// Autostart starts the app with Windows, in the tray. main.go sets it.
 	Autostart Autostart
 
-	pins   pinEvents    // pins.changed; UseEvents gives it the emitter
-	review reviewEvents // review.count; UseEvents gives it the emitter
-	undo   changeEvent  // undo.changed; UseEvents gives it the emitter
-	views  changeEvent  // views.changed
-	colls  changeEvent  // collections.changed
-	exch   exchanges    // the export or import that runs or ran last; UseEvents gives it the emitter
-	look   looks        // the look through a folder before a copy, and the last plan made
+	pins  pinEvents   // pins.changed; UseEvents gives it the emitter
+	undo  changeEvent // undo.changed; UseEvents gives it the emitter
+	views changeEvent // views.changed
+	colls changeEvent // collections.changed
+	exch  exchanges   // the export or import that runs or ran last; UseEvents gives it the emitter
+	look  looks       // the look through a folder before a copy, and the last plan made
 	// folderImport is the import from a folder that runs or ran last.
 	folderImport folderImports
 	life         group      // the core's own background work: refills being queued after the thumbnail settings changed
@@ -179,7 +181,10 @@ func (k *Core) changeFolder(change func(f *DataFolder) error) error {
 
 // Stop cancels the core's own background work and waits for it. Call it
 // before the backlog and the databases stop.
-func (k *Core) Stop() { k.life.Stop() }
+func (k *Core) Stop() {
+	k.Counts.Stop()
+	k.life.Stop()
+}
 
 func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
 	scan := &index.Scanner{Store: lib, Files: files}
@@ -189,7 +194,9 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
 	k := &Core{
 		Lib: lib, Plat: plat, Files: files, Scan: scan, Scans: scans, Open: newOpenWatch(files, scan, scans),
 		Problems: problems, About: About{Started: time.Now()}, Jobs: NewJobBoard(lib),
+		Counts: NewCounts(lib),
 	}
+	k.Counts.hidden = k.showsHidden
 	scans.Line = k.Jobs.Line(api.JobScan, "")
 	k.Walks = newWalks(scan, k.walkSkips)
 	return k
@@ -204,7 +211,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
 	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
 	k.pins.emit = emit
-	k.review.emit = emit
+	k.Counts.emit = emit
 	k.undo = changeEvent{name: api.EvUndoChanged, emit: emit}
 	k.views = changeEvent{name: api.EvViewsChanged, emit: emit}
 	k.colls = changeEvent{name: api.EvCollectionsChanged, emit: emit}

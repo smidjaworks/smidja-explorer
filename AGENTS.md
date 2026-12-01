@@ -11,7 +11,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `docs/build.md` | Toolchains, dependencies, repository layout |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |
-| `internal/library/` | `sqlitelib/`: `library.db`, the `Library` interface over SQLite with Bun, schema in `migrations/`; `memlib/`: in memory, for tests; `libtest/`: the tests both run |
+| `internal/library/` | `sqlitelib/`: `library.db`, the `Library` interface over SQLite with Bun, schema in `migrations/`; `memlib/`: in memory, for tests; `libtest/`: the tests both run, with the table of every write and the areas it marks (`changes.go`); `changes/`: the sequence of the writes and the marks both tell (ADR 0051) |
 | `internal/sqlitedb/` | How each of the three database files is opened and migrated; `dbtest/`: the tests every schema must pass |
 | `internal/thumbs/` | `ThumbStore` in memory; `sqlitethumbs/`: `thumbs.db` and its `migrations/`; `thumbtest/`: the tests both run |
 | `internal/vectors/` | `VectorStore`, the half-precision form in memory and find similar's exact scan over it (`similar.go`, ADR 0047 §5); `sqlitevec/`: `vectors.db` and its `migrations/`; `vectest/`: the tests both run |
@@ -89,7 +89,7 @@ wails3 task db:status CLI_ARGS="-store thumbs"   the same for thumbs.db or vecto
 - `internal/contracts` imports nothing from this module; every other package may import it.
 - OS-specific code lives only in `internal/platform`, behind `contracts.Platform` and `contracts.Files` (the same on every system). No other package checks the OS or uses a build tag for it.
 - Files and folders are plain structs. Interfaces only where an implementation is swapped or faked: stores, worker, platform.
-- A new store method gets its SQLite version, its in-memory version and a shared test in the same change: `memlib`/`libtest`, `thumbs`/`thumbtest`, `vectors`/`vectest`.
+- A new store method gets its SQLite version, its in-memory version and a shared test in the same change: `memlib`/`libtest`, `thumbs`/`thumbtest`, `vectors`/`vectest`. A new write method of the library also goes in the table of `libtest/changes.go` with the areas it marks (ADR 0051), and a write that can change a count marks them.
 - A schema changes only through a new up and down script pair in its store's `migrations` folder (`internal/library/sqlitelib`, `internal/thumbs/sqlitethumbs`, `internal/vectors/sqlitevec`). A merged migration is never edited.
 - Every database file is opened and migrated through `internal/sqlitedb`; a store package never opens one itself.
 - Bun models and types stay inside `sqlitelib`, `sqlitethumbs`, `sqlitevec` and `sqlitedb`. SQL is never built by joining strings with input.

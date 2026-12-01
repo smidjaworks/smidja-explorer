@@ -439,6 +439,7 @@ func (sh *shell) ownPIDs() []int { return sh.own.PIDs() }
 // start runs the worker, the backlog and its governor, and walks every
 // library folder again, as at each start.
 func (sh *shell) start() {
+	sh.core.Counts.Start() // every count once, in the background (ADR 0051)
 	sh.core.Integrity.Damaged = sh.backlog.Damaged
 	sh.core.Integrity.Start()
 	sh.host.Start()
@@ -527,7 +528,7 @@ func (sh *shell) stop() {
 	sh.core.Open.Stop()       // the watches before the library closes under them
 	// The sources, the merge, the hasher and the search indexer before the
 	// scans and the hubs: what they read is told on through sources.changed,
-	// tags.changed, review.count and the scans' events, and what the scans
+	// tags.changed, counts.changed and the scans' events, and what the scans
 	// find wakes them. The merge before the indexer: it changes indexed tags.
 	sh.core.Sources.Stop()    // between two files; it needs only the library
 	sh.core.Merge.Stop()      // between two chunks; it needs only the library
@@ -540,7 +541,7 @@ func (sh *shell) stop() {
 	sh.core.Walks.Close()
 	sh.prune.Stop()
 	sh.purge.Stop()
-	sh.core.Stop()            // the refills it queues, before the backlog they feed
+	sh.core.Stop()            // the counts and the refills it queues, before the backlog they feed
 	sh.core.Describe.Stop()   // after its batch, before the worker and vectors.db
 	sh.core.Comparison.Stop() // after its batch, before the worker
 	sh.backlog.Stop()         // before the worker, so the jobs with it end well

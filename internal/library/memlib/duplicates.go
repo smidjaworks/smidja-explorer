@@ -137,7 +137,8 @@ func (l *Library) clearOwned(id c.FileID) {
 	}
 }
 
-func (l *Library) PurgeDeleted(_ context.Context, before time.Time) ([]c.FileID, error) {
+func (l *Library) PurgeDeleted(_ context.Context, before time.Time) (_ []c.FileID, err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	gone := []c.FileID{}

@@ -9,13 +9,15 @@ const (
 	RouteIcon    = "/icon/"    // /icon/<type>?s=<px>[&id=<file id>]  the system's icon of a type, or of a file that carries its own
 )
 
-// Events (Go to UI). Payloads say what changed; the UI refetches.
+// Events (Go to UI). Payloads say what changed; the UI refetches. The one
+// exception is counts.changed, which carries the small counts' values (ADR
+// 0051).
 
 const (
 	EvFilesChanged    = "files.changed"     // FilesChanged
 	EvThumbsReady     = "thumbs.ready"      // IDsChanged
 	EvTagsChanged     = "tags.changed"      // IDsChanged: files whose tags changed
-	EvReviewCount     = "review.count"      // ReviewCount
+	EvCountsChanged   = "counts.changed"    // CountsChanged: the counts that changed, with their values (ADR 0051)
 	EvJobsProgress    = "jobs.progress"     // JobsProgress
 	EvJobsActivity    = "jobs.activity"     // Activity: a pass that ended
 	EvWorkerState     = "worker.state"      // WorkerState

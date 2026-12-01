@@ -70,6 +70,8 @@ func newMergeRig(t *testing.T) *mergeRig {
 	r.core = NewCore(r.lib, platform.NewFake(), platform.NewFake())
 	r.core.UseEvents(r.ev.add)
 	t.Cleanup(r.core.TagsChanged.Close)
+	r.core.Counts.Start()
+	t.Cleanup(r.core.Counts.Stop)
 	r.merge = NewMerge(r.lib)
 	r.core.UseMerge(r.merge)
 	r.review = NewReviewService(r.core)
@@ -301,10 +303,10 @@ func (r *mergeRig) checkFirstRun(t *testing.T) {
 	if got, want := r.groupFiles(t, "unresolved"), map[string]int{"neko mimi": 50, "初音ミク": 50}; !reflect.DeepEqual(got, want) {
 		t.Errorf("new names %v, want %v", got, want)
 	}
-	counts, err := r.review.Counts()
-	if err != nil || counts.Suggested != 700 || counts.Unsure != 100 || counts.Conflicts != 0 || counts.NewNames != 2 ||
+	counts := reviewNow(t, r.core)
+	if counts.Suggested != 700 || counts.Unsure != 100 || counts.Conflicts != 0 || counts.NewNames != 2 ||
 		counts.Files != doneFiles {
-		t.Errorf("counts %+v, %v", counts, err)
+		t.Errorf("counts %+v", counts)
 	}
 	r.checkGroupValues(t)
 	r.checkIgnored(t, r.files[4][0], "highres")
@@ -339,7 +341,7 @@ func (r *mergeRig) checkBulkConfirm(t *testing.T) {
 		t.Fatalf("%d files of portrait, %v", len(files), err)
 	}
 	chosen := mapSlice(files, func(f api.ReviewFileDTO) int64 { return f.File })
-	if err := r.review.Confirm(chosen, int64(r.tags["portrait"])); err != nil {
+	if _, err := r.review.Confirm(chosen, int64(r.tags["portrait"])); err != nil {
 		t.Fatal(err)
 	}
 	if r.lib.calls != 1 || r.lib.files != 300 {
@@ -361,7 +363,7 @@ func (r *mergeRig) checkConfirmFile(t *testing.T) {
 	t.Helper()
 	file, tags := r.severalSuggested(t)
 	calls := r.lib.calls
-	if err := r.review.ConfirmFile(int64(file), append(tags, tags[0])); err != nil {
+	if _, err := r.review.ConfirmFile(int64(file), append(tags, tags[0])); err != nil {
 		t.Fatal(err)
 	}
 	if r.lib.calls != calls+1 {
@@ -410,7 +412,7 @@ func (r *mergeRig) severalSuggested(t *testing.T) (c.FileID, []int64) {
 func (r *mergeRig) checkRejection(t *testing.T) {
 	t.Helper()
 	rim := r.tags["rim light"]
-	if err := r.review.Reject(plain(r.files[9]), int64(rim)); err != nil {
+	if _, err := r.review.Reject(plain(r.files[9]), int64(rim)); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range r.files[9] {
@@ -437,7 +439,7 @@ func (r *mergeRig) checkRejection(t *testing.T) {
 // has it gets the tag suggested.
 func (r *mergeRig) checkMapping(t *testing.T) {
 	t.Helper()
-	if err := r.review.MapName("初音ミク", int64(r.tags["Hatsune Miku"])); err != nil {
+	if _, err := r.review.MapName("初音ミク", int64(r.tags["Hatsune Miku"])); err != nil {
 		t.Fatal(err)
 	}
 	r.run(t)
@@ -448,9 +450,10 @@ func (r *mergeRig) checkMapping(t *testing.T) {
 	if err != nil || len(files) != 100 {
 		t.Fatalf("Hatsune Miku suggested on %d files, want groups 0 and 7, %v", len(files), err)
 	}
-	if count, ok := r.ev.last(api.EvReviewCount).(api.ReviewCount); !ok || count.NewNames != 1 {
-		t.Errorf("review.count %+v", r.ev.last(api.EvReviewCount))
-	}
+	eventually(t, "counts.changed with one new name", func() bool {
+		ev, ok := r.ev.last(api.EvCountsChanged).(api.CountsChanged)
+		return ok && ev.Review != nil && ev.Review.NewNames == 1
+	})
 }
 
 // checkGroupValues checks a group's mean confidence and the producers of

@@ -48,7 +48,8 @@ func (l *Library) batchItem(id c.FileID, site string) c.BatchItem {
 	return c.BatchItem{File: id, Dir: f.Dir, Created: f.CreatedAt, Site: site, Batch: b, Labelled: b != 0 && l.batches[b].Label != ""}
 }
 
-func (l *Library) SaveBatches(_ context.Context, scope []c.BatchID, groups []c.BatchGroup) error {
+func (l *Library) SaveBatches(_ context.Context, scope []c.BatchID, groups []c.BatchGroup) (err error) {
+	defer l.changes.Told(c.AreaBatches, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	open := map[c.BatchID]bool{}

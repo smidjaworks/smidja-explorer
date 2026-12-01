@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -9,12 +8,12 @@ import (
 )
 
 // A pass of many chunks says what changed when it starts and then at most
-// every m.every, and at its end: each time makes the UI read its tags and
-// counts again. Every file it changed is named.
+// every m.every, and at its end: each time makes the UI read the tags of
+// those files again. Every file it changed is named.
 func TestAPassSaysWhatChangedNotAfterEachChunk(t *testing.T) {
 	r := newMergeRig(t)
 	r.merge.every = time.Hour
-	var told, counted int
+	var told int
 	named := map[c.FileID]bool{}
 	r.merge.Changed = func(files []c.FileID) {
 		told++
@@ -22,16 +21,15 @@ func TestAPassSaysWhatChangedNotAfterEachChunk(t *testing.T) {
 			named[f] = true
 		}
 	}
-	r.merge.Counted = func(context.Context) { counted++ }
 	if err := r.merge.pass(tctx); err != nil {
 		t.Fatal(err)
 	}
 	if doneFiles <= 2*mergeChunk {
 		t.Fatalf("the rig has %d files, too few for several chunks", doneFiles)
 	}
-	if told != 2 || counted != 2 {
-		t.Fatalf("told %d times and counted %d times over %d chunks, want 2 each: the first chunk, then the end",
-			told, counted, (doneFiles+mergeChunk-1)/mergeChunk)
+	if told != 2 {
+		t.Fatalf("told %d times over %d chunks, want 2: the first chunk, then the end",
+			told, (doneFiles+mergeChunk-1)/mergeChunk)
 	}
 	for g := range 10 {
 		for _, id := range r.files[g] {

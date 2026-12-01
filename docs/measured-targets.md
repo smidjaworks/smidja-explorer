@@ -110,7 +110,7 @@ The test (`internal/library/sqlitelib/perf_test.go`) copies the file beside itse
 | Search: one word | 279 ms | 206 ms |
 | Search: a tag across the library | 122 ms | 99 ms |
 
-An answer in the review screen is the store's write and then the counts it sends (`review.count`): about 3 s before, about 0.45 s after.
+An answer in the review screen was the store's write and then the counts it sent (`review.count`): about 3 s before, about 0.45 s after. Since ADR 0051 the counts are held and counted in the background: see below.
 
 ### The review of the Go code (2026-12-01)
 
@@ -130,13 +130,24 @@ On a copy of the same seeded `library.db`, medians of five runs; the machine was
 
 Tried and left: a covering index of the files' state, `(dir_id, deleted_at, missing, hidden, created_at)`, halves building the list of library files (96 to 50 ms) but leaves the whole-library listing and the site counts as they were, which are spent on sorting and on the other table; an index `jobs (kind, producer, model, state)` saves little, since a count still steps every job of its kind.
 
+### Counts held, counted again in the background (ADR 0051, 2026-12-01)
+
+On a copy of the same seeded `library.db` in a scratch folder, medians of five runs (nine for the comparison), on a machine busier than for the tables above: the same paths came out 30 to 80% slower, so compare within this table. The perf test gained `tag manager: suggested uses` and `counts: a round of a merge`.
+
+| What the owner waits for | Before | After |
+|---|---|---|
+| The review count after confirming a group of 1,713 files | the write and then the counts: 231 + 401 = about 630 ms, then the event | the write: 231 ms; the screen lowers its own count when the call returns, and Go's count follows in the background 200 ms later (401 ms of query, nobody waits) |
+| The sidebar's counts read after an event (review counts, sites, tag list, Tags in this view of the whole library) | 401, 270, 72 and 288 ms, a read each | the value held, at once; counted again only when a write marked what it is read from |
+| The queries a merge pass causes each second | the review counts in the merge (401 ms), then the UI's reads on `tags.changed`: the tag list (72 ms) and Tags in this view (288 ms), plus the tag manager when shown (its list and the suggested uses, 131 ms); reads that came while others ran piled up | one round: the review counts, Tags in this view read last and the suggested uses, 656 ms, one round at a time; the merge marks suggestions and review only, so the tag list and the sites are not counted again |
+
+The review counts now read in one read transaction (two statements more, `BEGIN` and `COMMIT`): on main 597 ms and on the branch 491 ms in the same nine runs, so no cost that shows above the machine's noise.
+
 ### Still slow, and what would make it cheaper
 
-The review counts (about 300 ms, after every answer and once a second while the merge runs), the site counts (160 to 200 ms), the groups of suggestions (210 ms) and the whole-library listing (140 to 180 ms) each step every library file or every suggestion: with the pure-Go SQLite a row costs 0.5 to 1 µs, and no index makes 150,000 rows cheaper than that. The proposal for a change of its own:
+The review counts (about 300 ms, counted in the background once a second while the merge runs, ADR 0051), the site counts (160 to 200 ms), the groups of suggestions (210 ms) and the whole-library listing (140 to 180 ms) each step every library file or every suggestion: with the pure-Go SQLite a row costs 0.5 to 1 µs, and no index makes 150,000 rows cheaper than that. The proposal for a change of its own:
 
 1. **Counts kept by triggers** in `library.db`: `review_totals (kind, n)` for suggestions and each kind of review item, `site_totals (site, n)` and `tag_totals (tag_id, state, n)`, each changed by triggers on `file_tags`, `review_items` and `source_reads` for the files that count (on disk, not deleted, in the library). A file's state or folder changing (missing, deleted, hidden, a folder joining or leaving the library) changes many rows at once, so those writes recount the totals in full, as the queries do now; the rest moves each total by one. The distinct counts (new names by key, waiting files) need a count per key or per file, kept the same way.
-2. **Reads shared while they run**: a call of `ReviewCounts`, the tag list or the site counts that comes while the same read runs waits for the next one to start after it, so ten events in a second cost two reads, not ten.
-3. **The UI's reads after `tags.changed`**: the tag list's counts are of confirmed tags only, which the merge never changes; an event that says whether confirmed tags changed would spare the tag list a read on each merge pass.
+Reads shared while they run and the tag list spared on each merge pass, the two other proposals, are done by the counts held of ADR 0051 (above).
 
 Other findings of the review, not changed here:
 

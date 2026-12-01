@@ -121,7 +121,7 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
   - "Undo …" and "Redo …" naming the step, at the top of the grid's menus (on a file and on the empty grid), in the viewer's menu and in the tag manager's, with their keys, greyed with "Nothing to undo";
   - a "History" tab, like Settings and the tag manager, opened from those menus ("Show history") and from Settings › Data: the steps newest first with when, what, how many files and their state, "Undo to here", and the ones that cannot be undone with why.
 - **Keys**: Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z go in the tabs' map of `keymap.ts`, so they work in the browser, the viewer, review, the tag manager and a collection. None of them is taken today. In a text field they are the field's own undo ([isTyping](../../frontend/src/keymap.ts)). The key help (board 13) lists them.
-- Undo sends the events the change sent (`tags.changed`, `review.count`, `pins.changed`, a listing of the folders a file step touched) and `undo.changed`, which the menus and the history read.
+- Undo sends the events the change sent (`tags.changed`, `pins.changed`, a listing of the folders a file step touched) and `undo.changed`, which the menus and the history read; the counts follow through `counts.changed` (ADR 0051).
 
 ### 4. The export
 

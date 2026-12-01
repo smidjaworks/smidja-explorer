@@ -15,7 +15,9 @@ import (
 // scanChunk is how many files one INSERT statement carries.
 const scanChunk = 500
 
-func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.ScanEntry) error {
+func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.ScanEntry) (err error) {
+	var areas c.Area
+	defer l.changes.ToldAs(&areas, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		dir, err := ensureDir(ctx, tx, dirPath, nanos(l.clock()))
 		if err != nil {
@@ -33,7 +35,7 @@ func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.Sc
 		})
 		for len(rows) > 0 {
 			n := min(scanChunk, len(rows))
-			if err := upsertChunk(ctx, tx, dir.ID, rows[:n]); err != nil {
+			if err := upsertChunk(ctx, tx, dir.ID, rows[:n], &areas); err != nil {
 				return err
 			}
 			rows = rows[n:]
@@ -44,8 +46,8 @@ func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.Sc
 
 // upsertChunk writes one chunk of a listing, and forgets what was read from
 // the files among them whose content changed.
-func upsertChunk(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow) error {
-	changed, err := changedFiles(ctx, tx, dir, rows)
+func upsertChunk(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow, areas *c.Area) error {
+	changed, err := changedFiles(ctx, tx, dir, rows, areas)
 	if err != nil {
 		return err
 	}
@@ -56,8 +58,10 @@ func upsertChunk(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow) erro
 }
 
 // changedFiles are the stored files of the listing whose size or modified
-// time is not what the listing says: their content changed.
-func changedFiles(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow) ([]int64, error) {
+// time is not what the listing says: their content changed. It marks the
+// files area when the listing brings a file new or back, or changes one's
+// hidden mark (ADR 0051 §1).
+func changedFiles(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow, areas *c.Area) ([]int64, error) {
 	listed := make(map[string]fileRow, len(rows))
 	keys := make([]string, 0, len(rows))
 	for _, r := range rows {
@@ -65,14 +69,21 @@ func changedFiles(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow) ([]
 		keys = append(keys, r.NameKey)
 	}
 	var stored []fileRow
-	err := tx.NewSelect().Model(&stored).Column("id", "name_key", "size", "modified_at").
+	err := tx.NewSelect().Model(&stored).Column("id", "name_key", "size", "modified_at", "missing", "deleted_at", "hidden").
 		Where("dir_id = ?", dir).Where("name_key IN (?)", bun.List(keys)).Scan(ctx)
 	if err != nil {
 		return nil, err
 	}
+	if len(stored) < len(rows) {
+		*areas = c.AreaFiles // a file new to the library
+	}
 	var changed []int64
 	for _, s := range stored {
-		if now := listed[s.NameKey]; now.Size != s.Size || now.ModifiedAt != s.ModifiedAt {
+		now := listed[s.NameKey]
+		if s.Missing || s.DeletedAt != 0 || s.Hidden != now.Hidden {
+			*areas = c.AreaFiles // it counts again, or its hidden mark changed
+		}
+		if now.Size != s.Size || now.ModifiedAt != s.ModifiedAt {
 			changed = append(changed, s.ID)
 		}
 	}
@@ -126,7 +137,8 @@ func (l *Library) MarkMissing(ctx context.Context, ids []c.FileID) error {
 	return l.MarkGone(ctx, nil, ids)
 }
 
-func (l *Library) MarkGone(ctx context.Context, dirs []c.DirID, files []c.FileID) error {
+func (l *Library) MarkGone(ctx context.Context, dirs []c.DirID, files []c.FileID) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	if len(dirs) == 0 && len(files) == 0 {
 		return nil
 	}
@@ -144,12 +156,13 @@ func (l *Library) MarkGone(ctx context.Context, dirs []c.DirID, files []c.FileID
 	})
 }
 
-func (l *Library) RemoveMissing(ctx context.Context, ids []c.FileID) ([]c.FileID, error) {
+func (l *Library) RemoveMissing(ctx context.Context, ids []c.FileID) (_ []c.FileID, err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	var gone []int64
 	if len(ids) == 0 {
 		return []c.FileID{}, nil
 	}
-	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+	err = l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		err := tx.NewSelect().Model((*fileRow)(nil)).Column("f.id").
 			Where("f.id IN (?)", bun.List(sqlitedb.IDs(ids))).Where("f.missing").Order("f.id").Scan(ctx, &gone)
 		if err != nil || len(gone) == 0 {
@@ -173,11 +186,12 @@ func dropFileRows(ctx context.Context, tx bun.Tx, ids []int64) error {
 	return err
 }
 
-func (l *Library) MarkDeleted(ctx context.Context, ids []c.FileID, when time.Time) error {
+func (l *Library) MarkDeleted(ctx context.Context, ids []c.FileID, when time.Time) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	if len(ids) == 0 {
 		return nil
 	}
-	_, err := l.db.NewUpdate().Model((*fileRow)(nil)).
+	_, err = l.db.NewUpdate().Model((*fileRow)(nil)).
 		Set("deleted_at = ?", nanos(when)).Where("id IN (?)", bun.List(sqlitedb.IDs(ids))).Exec(ctx)
 	return err
 }

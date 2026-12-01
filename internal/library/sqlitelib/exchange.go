@@ -280,9 +280,10 @@ func (l *Library) HashCounts(ctx context.Context, dirs []c.DirID, maxSize int64)
 	return n, err
 }
 
-func (l *Library) ImportFiles(ctx context.Context, step c.StepID, files []c.ImportFile) (c.ImportCounts, error) {
+func (l *Library) ImportFiles(ctx context.Context, step c.StepID, files []c.ImportFile) (_ c.ImportCounts, err error) {
+	defer l.changes.Told(c.AreaAll, &err)
 	var n c.ImportCounts
-	err := l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+	err = l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		n = c.ImportCounts{}
 		rows, err := importTargets(ctx, tx, files)
 		if err != nil || len(rows) == 0 {

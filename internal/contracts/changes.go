@@ -1,0 +1,76 @@
+package contracts
+
+// What the library's writes changed (ADR 0051 §1, §2).
+
+// Area is a part of library.db that counts are read from (ADR 0051).
+type Area uint8
+
+const (
+	AreaFiles       Area = 1 << iota // which files count
+	AreaTags                         // confirmed and rejected tags; a tag merged or deleted
+	AreaSuggestions                  // suggested tags on files
+	AreaReview                       // review items
+	AreaSites                        // the site read of each file
+	AreaBatches                      // batches and their files
+	AreaAll         = AreaFiles | AreaTags | AreaSuggestions | AreaReview | AreaSites | AreaBatches
+)
+
+// areaNames are the areas' names, in the order of their bits.
+var areaNames = []string{"files", "tags", "suggestions", "review", "sites", "batches"}
+
+// String names the areas, joined by "|"; "none" for none.
+func (a Area) String() string {
+	out := ""
+	for i, name := range areaNames {
+		if a&(1<<i) == 0 {
+			continue
+		}
+		if out != "" {
+			out += "|"
+		}
+		out += name
+	}
+	if out == "" {
+		return "none"
+	}
+	return out
+}
+
+// Change is one committed write: the areas it changed, and its place in
+// the order of the library's writes since it was opened.
+type Change struct {
+	Seq   uint64
+	Areas Area
+}
+
+// ChangeStore tells which areas each write changed (ADR 0051).
+type ChangeStore interface {
+	// OnChange sets the function told of each write after it commits; a
+	// write that fails or is rolled back tells nothing. It is called on
+	// the writer's goroutine, outside the store's transactions and locks;
+	// it must not block or call the store.
+	OnChange(fn func(Change))
+}
+
+// The areas each held count is read from (ADR 0051 §5): a mark of one of
+// them makes the count due.
+const (
+	ReviewCountAreas = AreaFiles | AreaSuggestions | AreaReview | AreaSites
+	SiteCountAreas   = AreaFiles | AreaSites
+	TagUseAreas      = AreaFiles | AreaTags
+	SuggestedAreas   = AreaFiles | AreaSuggestions
+)
+
+// InViewAreas are the areas "Tags in this view" of the query is read from:
+// the tags confirmed and suggested and the Not sure items of its files,
+// and the sites or batches when it lists one.
+func InViewAreas(q Query) Area {
+	a := AreaFiles | AreaTags | AreaSuggestions | AreaReview
+	if q.Site != "" {
+		a |= AreaSites
+	}
+	if q.Batch != 0 {
+		a |= AreaBatches
+	}
+	return a
+}

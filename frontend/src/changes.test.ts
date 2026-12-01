@@ -81,11 +81,14 @@ describe("thumbs.ready", () => {
 });
 
 describe("tags.changed", () => {
-  it("reads the rows, the counts in the sidebar and the vocabulary again", async () => {
+  it("reads the rows and the counts in the sidebar again; the vocabulary's uses follow counts.changed", async () => {
     const { api, fake, s, tagging } = await started();
     const red = await api.addNewTag([260, 259], "red"); // as another part of the app would
+    api.tags.mockClear();
     fake.tagsChanged([260, 259]);
     await vi.waitFor(() => expect(s.row(260)?.tags).toEqual([red.id]));
+    expect(api.tags).not.toHaveBeenCalled();
+    fake.countsChanged({ tagUses: true });
     await vi.waitFor(() => expect(tagging.vocabulary.value.find((t) => t.id === red.id)?.count).toBe(2));
     await vi.waitFor(() =>
       expect(tagging.inView.value).toEqual([{ tag: red.id, kind: "general", count: 2, suggested: 0 }]),
@@ -125,5 +128,28 @@ describe("a missed event", () => {
     await vi.waitFor(() => expect(s.ids.value).toContain(270));
     expect(picture.failedPictures.value.size).toBe(0);
     expect(api.missingCount).toHaveBeenCalled();
+  });
+});
+
+describe("counts.changed (ADR 0051)", () => {
+  it("reads Tags in this view again when a held view moved, and the vocabulary when the uses did", async () => {
+    const { api, fake } = await started();
+    await vi.waitFor(() => expect(api.tagsInView).toHaveBeenCalled());
+    api.tagsInView.mockClear();
+    api.tags.mockClear();
+    fake.countsChanged({ inView: true });
+    await vi.waitFor(() => expect(api.tagsInView).toHaveBeenCalledTimes(1));
+    expect(api.tags).not.toHaveBeenCalled();
+    fake.countsChanged({ tagUses: true });
+    await vi.waitFor(() => expect(api.tags).toHaveBeenCalledTimes(1));
+  });
+
+  it("does not read the tag manager on tags.changed of files, nor while it is not shown", async () => {
+    const { api, fake } = await started();
+    api.managedTags.mockClear();
+    fake.tagsChanged([260]);
+    fake.countsChanged({ suggested: true });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(api.managedTags).not.toHaveBeenCalled();
   });
 });

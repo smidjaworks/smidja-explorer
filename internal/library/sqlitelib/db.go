@@ -25,6 +25,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/library/changes"
 	"reflib/internal/sqlitedb"
 )
 
@@ -38,6 +39,8 @@ type Library struct {
 
 	mu      sync.Mutex
 	visible map[c.FileID]int // file -> position in the last SetVisible call; never stored
+
+	changes changes.Teller // tells each write's areas (ADR 0051)
 }
 
 var _ c.Library = (*Library)(nil)
@@ -59,6 +62,9 @@ func Connect(path string) (*bun.DB, error) { return sqlitedb.Connect(path) }
 
 // Close flushes and closes the file.
 func (l *Library) Close() error { return sqlitedb.Close(l.db) }
+
+// OnChange sets the function told of each write's areas (ADR 0051).
+func (l *Library) OnChange(fn func(c.Change)) { l.changes.OnChange(fn) }
 
 // SetClock replaces the clock used for every timestamp. Tests use it.
 func (l *Library) SetClock(now func() time.Time) { l.clock = now }
@@ -116,4 +122,11 @@ func changed(res sql.Result, err error) error {
 		return c.ErrNoRow
 	}
 	return nil
+}
+
+// readTx runs fn in one read transaction: every statement of it reads the
+// library as it was at its first. It takes no write lock (a read-only
+// transaction begins DEFERRED whatever _txlock says).
+func (l *Library) readTx(ctx context.Context, fn func(ctx context.Context, tx bun.Tx) error) error {
+	return l.db.RunInTx(ctx, &sql.TxOptions{ReadOnly: true}, fn)
 }

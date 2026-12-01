@@ -84,7 +84,9 @@ export async function changedElsewhere(files: readonly number[], all: boolean): 
   else s.reread(files);
   if (s.filter.value.tags.length > 0) s.reloadAfterDisk();
   if (editing.value) void readCounts();
-  await readVocabulary();
+  // The uses of the tag list follow counts.changed (ADR 0051); a change of every
+  // file is also one of the vocabulary: a tag renamed, merged or deleted.
+  if (all) await readVocabulary();
   changes.value++;
 }
 
@@ -147,7 +149,7 @@ export function readInView(): Promise<void> {
   return counting.read(() => api.tagsInView(dir, listing), take, s.complain);
 }
 
-/** Counts the tags of the open folder whenever its list or its tags change. Returns the function that stops it. */
+/** Counts the tags of the open folder whenever its list or its tags change; for the plain views Go holds the count and answers at once, and counts.changed says when it moved (ADR 0051). Returns the function that stops it. */
 export function start(): () => void {
   return effect(() => {
     void s.ids.value; // a new list: another folder, another filter, files come and go

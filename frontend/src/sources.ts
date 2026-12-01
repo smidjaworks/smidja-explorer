@@ -46,18 +46,32 @@ export function applies(): boolean {
   return dir !== undefined && dir.library && !dir.excluded;
 }
 
-const reads = latest();
+const siteReads = latest();
+const batchReads = latest();
 
 /** Reads the sites and the latest batches again, with how many batches there are. */
 export function load(): Promise<void> {
-  const read = async (): Promise<[api.SiteCount[], api.BatchPage]> =>
-    Promise.all([api.sites(), api.batches(0, LATEST)]);
-  const take = ([found, page]: [api.SiteCount[], api.BatchPage]): void => {
-    sites.value = found;
+  return Promise.all([readSites(), readBatches()]).then(() => undefined);
+}
+
+/** Reads the sites Go holds, at once. */
+function readSites(): Promise<void> {
+  return siteReads.read(api.sites, sitesCame, s.report);
+}
+
+/** Reads the latest batches, with how many there are. */
+function readBatches(): Promise<void> {
+  const take = (page: api.BatchPage): void => {
     batches.value = page.batches;
     total.value = page.total;
   };
-  return reads.read(read, take, s.report);
+  return batchReads.read(() => api.batches(0, LATEST), take, s.report);
+}
+
+/** The sites with their files, as Go counted them (counts.changed, ADR 0051); a read under way, older, is not taken. */
+export function sitesCame(found: readonly api.SiteCount[]): void {
+  siteReads.drop(); // a read under way is older
+  sites.value = found;
 }
 
 // ---- what a site and a batch are called ----
@@ -133,10 +147,10 @@ async function readShown(): Promise<void> {
   }
 }
 
-/** The sources changed (sources.changed): the sites and batches are read again, the batch shown too, and a view across the library is listed again. */
+/** The sources changed (sources.changed): the batches are read again, the batch shown too, and a view across the library is listed again; the sites come with counts.changed. */
 export async function changed(): Promise<void> {
   const before = s.filter.value;
-  await Promise.all([load(), readShown()]);
+  await Promise.all([readBatches(), readShown()]);
   if (s.filter.value === before && flt.acrossLibrary(before)) await s.relistShown();
 }
 

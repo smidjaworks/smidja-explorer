@@ -170,7 +170,7 @@ func MergeModels(reg *models.Registry) []merge.ModelTrust {
 func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 	k.Models, k.Describe, k.Census = roles, d, census
 	if census != nil && census.Counted == nil {
-		census.Counted = func() { k.sendReviewCount(context.Background()) }
+		census.Counted = func() { k.Counts.SendReview(context.Background()) }
 	}
 	if census != nil && census.NamesCounted == nil {
 		census.NamesCounted = k.namesCounted

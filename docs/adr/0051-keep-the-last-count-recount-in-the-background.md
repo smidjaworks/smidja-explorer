@@ -33,16 +33,16 @@ An area is a part of `library.db` that a held count is read from. A write marks 
 
 | Area | What changes it | Writes that mark it |
 |---|---|---|
-| `files` | Which files count: a file added, back, missing, gone, deleted, moved, set aside, purged; a folder joining or leaving the library, excluded, hidden, moved or missing | `UpsertScan` (when a file is new or back), `MarkMissing`, `RemoveMissing`, `MarkDeleted`, `MoveFile`, `SetFileAside`, `MoveDir`, `SetLibrary`, `SetExcluded`, `SetDirHidden`, `MarkDirsMissing`, `MarkGone`, `PruneVisited`, `ClaimNew`, `AttachFile`, `PurgeDeleted` |
-| `tags` | Confirmed and rejected tags on files; a tag merged or deleted | `SetState`, `TakeOff`, `SettleTags`, `MergeTags`, `DeleteTag`, `DeleteEmptyTags`, `MergeDuplicate` |
-| `suggestions` | Suggested tags on files | `ReplaceSuggestions`, `SaveMerges`, `SettleTags`, `MergeTags`, `DeleteTag`, `MergeDuplicate` |
-| `review` | Review items | `SaveMerges`, `SettleTags`, `ResolveReview`, `PutRecheck`, `ResolveRecheck`, `MergeTags`, `DeleteTag`, `MergeDuplicate` |
-| `sites` | The site read of each file | `SaveSourceRead`, `ResetSourceReads` |
+| `files` | Which files count: a file added, back, missing, gone, deleted, moved, set aside, purged, or its hidden mark changed; a folder joining or leaving the library, excluded, hidden, moved or missing | `UpsertScan` (when a file is new or back, or its hidden mark changed), `MarkMissing`, `RemoveMissing`, `MarkDeleted`, `MoveFile`, `SetFileAside`, `MoveDir`, `SetLibrary`, `SetExcluded`, `SetDirHidden`, `MarkDirsMissing`, `MarkGone`, `PruneVisited`, `ClaimNew`, `AttachFile`, `PurgeDeleted` |
+| `tags` | Confirmed and rejected tags on files; a tag merged or deleted | `SetState`, `TakeOff`, `SettleTags`, `MergeTags`, `DeleteTag`, `DeleteEmptyTags` |
+| `suggestions` | Suggested tags on files | `ReplaceSuggestions`, `SaveMerges`, `SetState` and `TakeOff` (a suggestion confirmed or rejected by hand), `SettleTags`, `MergeTags`, `DeleteTag` |
+| `review` | Review items | `SaveMerges`, `SettleTags`, `ResolveReview`, `PutRecheck`, `ResolveRecheck`, `MergeTags`, `DeleteTag` |
+| `sites` | The site read of each file, and the sources linked to it (a view of a site lists the files of its sources) | `SaveSourceRead`, `ResetSourceReads`, `LinkSource` |
 | `batches` | Batches and their files | `SaveBatches`, `CreateBatch`, `LabelBatch` |
 
-- **A write that touches many tables marks every area**: `UndoStep`, `RedoStep`, `ImportFiles`. They are rare.
-- **Writes that mark nothing**: probes, notes, turns, hashes, visits, evidence, markers, jobs, the sent log, settings, pins, collections, views, models, routing, the classifier's rules, the census, look-alikes, the search index, the undo log's own rows, `NewStep`, `MarkMergeDue*`, `SetIgnored` (an ignored name changes the review items only when the merge saves them), `PutTag`, `PutAlias` and the other edits of names (a new tag has no uses).
-- **A method that only sometimes changes what counts marks when it did** (`UpsertScan` marks `files` when it inserted a file or cleared `missing`, not for a new size or time). When it cannot tell cheaply, it marks.
+- **A write that touches many tables marks every area**: `UndoStep`, `RedoStep`, `ImportFiles`, `MergeDuplicate` (the removed copy's tags, items, sources, site read and batch move to the copy kept). They are rare.
+- **Writes that mark nothing**: probes, notes, turns, hashes, visits, evidence, markers, jobs, the sent log, settings, pins, collections, views, models, routing, the classifier's rules, the census, look-alikes, the search index, the undo log's own rows, origins and sources (`SetOrigin`, `PutSource`; `LinkSource` marks `sites`), duplicate answers, `NewStep`, `MarkMergeDue*`, `SetIgnored` (an ignored name changes the review items only when the merge saves them), `PutTag`, `PutAlias` and the other edits of names (a new tag has no uses).
+- **A method that only sometimes changes what counts marks when it did** (`UpsertScan` marks `files` when it inserted a file, cleared `missing` or `deleted_at`, or changed `hidden`, not for a new size or time; `PruneVisited` when a part removed files). When it cannot tell cheaply, it marks.
 
 ### 2. The marks are part of the `Library` contract
 
@@ -79,9 +79,10 @@ type ChangeStore interface {
 
 `Library` embeds `ChangeStore`. Each store implements it in the same change, as every store method is:
 
-- **`sqlitelib`**: `inTx` takes the areas, or a collector the method fills inside its transaction as it learns them (`UpsertScan`); they are told after `RunInTx` returns nil, so a rollback or a failed `COMMIT` tells nothing. A single statement outside a transaction tells after its `Exec` succeeds. `Seq` is a counter of the `Library`, not stored.
-- **`memlib`**: tells after the method's change is whole and its lock released, only when it returns nil.
-- **`libtest`** runs on both (§6).
+- **Both stores** share `internal/library/changes`: the `Teller` holds the function and the sequence (a counter of the open `Library`, not stored), and a write method defers `Told(areas, &err)` on its named error as its first statement. It runs after the method returns: after `RunInTx` returned and its locks were released, so a rollback or a failed `COMMIT` tells nothing; a single statement outside a transaction tells after its `Exec` succeeds. A method that learns its areas as it writes (`UpsertScan`, `PruneVisited` in memory) defers `ToldAs(&areas, &err)` and fills `areas` in its transaction. A method that commits in parts (`PruneVisited`, `ResolveRecheck` on SQLite) tells each part as it commits, so a part written before a later one fails is still told. A method that only calls another write (`MarkMissing`, `MarkDirsMissing` call `MarkGone`) is told by it.
+- **`memlib`**: defers before taking its lock, so it tells after the change is whole and the lock released, only when it returns nil.
+- **`Seq`** is taken when the write is told, after its commit, so a recount that starts after the service saw `Seq` S reads every write numbered S or lower.
+- **`libtest`** runs on both (§6); the areas each count is read from are constants beside `Area` in `contracts` (`ReviewCountAreas`, `SiteCountAreas`, `TagUseAreas`, `SuggestedAreas`, `InViewAreas(q)`), read by the tests and the service alike.
 
 ### 3. The count service
 
@@ -91,9 +92,10 @@ type ChangeStore interface {
 - **A read returns the held value at once**, with its `asOf`. A read when nothing is held yet (the start, a new key) waits for the recount, and every read that comes meanwhile shares it: one store call however many ask.
 - **On a mark**, the counts depending on the marked areas are due. They are counted again when no mark has come for the **settle time** (200 ms), and at the latest **1 s** after the first mark of a burst, so a merge that marks every chunk still gets its counts once a second, as now.
 - **One recount at a time.** One goroutine counts the due counts one after another, in the order of §5. A mark during a recount makes its count due again; it runs once more after the current one, never two at once. Each recount reads in one read transaction, so the parts of a count (the review's kinds, its files) are of one moment.
-- **When values change, one event.** `counts.changed` carries the new values of the small counts and says which large ones changed (§4). A recount that gives the value held sends nothing.
-- **The start**: when the library opens, every held count is counted once in the background, in the order of §5 (about 0.8 s on 150,000 files). The screens read as now; a read before the first value waits for it, as every read waits today. They show what they show today until it comes: the review counts are zeros (`review.ts`, `none`) and the sidebar shows no "To review"; the sites are an empty list and the sidebar shows none; the tag field has no tags yet. No placeholder is added.
+- **When values change, one event.** `counts.changed` carries the new values of the small counts and says which large ones changed (§4). A recount that gives the value held sends nothing, and neither does a first value: the screens read it.
+- **The start**: when the library opens (`Counts.Start` at the shell's start; the first read starts the service when nothing did), every held count is counted once in the background, in the order of §5 (about 0.8 s on 150,000 files). The screens read as now; a read before the first value waits for it, as every read waits today. They show what they show today until it comes: the review counts are zeros (`review.ts`, `none`) and the sidebar shows no "To review"; the sites are an empty list and the sidebar shows none; the tag field has no tags yet. No placeholder is added.
 - **The stop**: `Core.Stop` stops the service before the databases close; a recount running is cancelled through its context.
+- **One read transaction**: the review counts are read in one read-only transaction (`readTx` in `sqlitelib`), so their parts agree with each other and with the sequence the round started after.
 - **Values the app adds**: the review counts' `Waiting` (the names waiting for the census) is a stored setting, read at each read and each send at no cost; the census, after writing it, asks the service to send the review counts again without a recount.
 
 ### 4. What the UI gets
@@ -118,11 +120,11 @@ type CountsChanged struct {
 - **Small counts come with their values**: the review counts and the sites (tens of rows). **Large ones are named**: the tag list (some 3,000 tags), the suggested uses and "Tags in this view"; the screen reads them again, and the read returns the held value at once.
 - **Events that served only counts stop reading counts**:
   - `review.count` is gone. The sidebar and the review tab take `review` from `counts.changed`; the review tab reads its groups again when `review` came, as it does on `review.count` now; the viewer's suggestions panel reads its file again on the same.
-  - `tags.changed` stays for what it names (the files' rows, the viewer, the suggestions panel, a tag filter), but no longer has the UI read the vocabulary, "Tags in this view" or the tag manager: those follow `tagUses`, `inView` and `suggested`. This is the Go review's "confirmed tags changed": the merge marks `suggestions` and `review`, never `tags`, so a merge pass never has the tag list read again.
-  - `sources.changed` stays for the batches and a view across the library; the sites come in `counts.changed`.
+  - `tags.changed` stays for what it names (the files' rows, the viewer, the suggestions panel, a tag filter, and "Tags in this view", which for a held view returns the held value at once and for any other is counted as before), but no longer has the UI read the vocabulary or the tag manager (except with `reset`, sent after the tag manager renamed, merged or deleted a tag: a change of names that marks no count), "Tags in this view" or the tag manager: those follow `tagUses`, `inView` and `suggested`. This is the Go review's "confirmed tags changed": the merge marks `suggestions` and `review`, never `tags`, so a merge pass never has the tag list read again.
+  - `sources.changed` stays for the batches and a view across the library; the sites come in `counts.changed`, and a read of them under way when they come is not taken.
   - `sendReviewCount` and its calls after an answer, a recheck, an undo and the merge's `Counted` go: the store's marks do their work. The census's `Counted` becomes the send without a recount of §3.
 - **The missed event check** (0019 §2) checks `counts.changed` in place of `review.count`; a gap reads the held counts again, which costs nothing.
-- **Where staleness would be seen, the screen moves its own number at once and the recount confirms it.** An answer in the review screen lowers the kind's count and the total by what it answered (the rows of a suggestion group, the items of an unsure or conflict group, one new name when every file of its group is answered); `files` waits for the recount. The answer methods of `ReviewAPI` return the write's sequence (`Seq` from the service after the store call); the review screen keeps its own numbers until a `counts.changed` with `asOf` at or past it, so a recount that started before the answer cannot put the old number back. The same holds for the review tab's kind counts and the sidebar's "To review".
+- **Where staleness would be seen, the screen moves its own number at once and the recount confirms it.** An answer in the review screen lowers the kind's count and the total by what it answered (the rows of a suggestion group, the items of an unsure or conflict group, one new name when every file of its group is answered); `files` waits for the recount. The answer methods of `ReviewAPI` return the write's sequence (`Counts.Answered` after the store call); `CreateTags` and `MapToNewTag` keep the tag they return, and the UI calls `ReviewAPI.Seq` after them. The service sends the review counts on the first round as of an answer even when they equal those sent last, or the screen would keep its own number until the next change; the review screen keeps its own numbers until a `counts.changed` with `asOf` at or past it, so a recount that started before the answer cannot put the old number back. The same holds for the review tab's kind counts and the sidebar's "To review" (`frontend/src/reviewcounts.ts`).
 
 ### 5. Which counts move, in order
 
@@ -131,10 +133,10 @@ type CountsChanged struct {
 | 1 | Review counts | `files`, `suggestions`, `review`, `sites` (the new names from sites) | one value |
 | 2 | Site counts | `files`, `sites` | one list |
 | 3 | Tag uses of the tag list | `files`, `tags` | one map per "show hidden" (two at most) |
-| 4 | Tags in this view | `files`, `tags`, `suggestions`, and `sites` or `batches` for a view of a site or a batch | one map per view, for the views read last (§7) |
+| 4 | Tags in this view | `files`, `tags`, `suggestions`, `review` (its Not sure items count as suggested), and `sites` or `batches` for a view of a site or a batch | one map per view, for the views read last (§7) |
 | 5 | Suggested uses of the tag manager | `files`, `suggestions` | one map |
 
-- **Tags in this view** is held only for views whose query reads nothing outside the areas: the whole library, a folder with or without its subfolders, a site, a batch. A view with a search text, a collection or any other filter is counted at each read as now; those are narrow and cheap (8 ms for a site). It is held for the four views read last. On a mark the view read most recently is counted again at once; the others are marked stale, and their next read returns the held value and counts it again behind it.
+- **Tags in this view** is held only for views whose query reads nothing outside the areas: the whole library, a folder with or without its subfolders, a site, a batch (`heldView` in `internal/app/countsview.go`: the query without its order, written out as JSON, is the key). A view with a search text, a collection or any other filter is counted at each read as now; those are narrow and cheap (8 ms for a site). It is held for the four views read last. On a mark the view read most recently is counted again at once; the others are marked stale, and their next read returns the held value and counts it again behind it.
 - **Not moved**: the batches of the sidebar (11 ms since board 52), the folders' file counts, the answered files of the tagger comparison (read on opening it), the Queue's job counts, and the duplicates' groups (about 250 ms, a list worked out in Go; its own change). **The whole-library listing** is not a count but a list of 150,000 IDs for one query and order; holding it is a separate decision.
 
 ### 6. Tests
@@ -142,7 +144,7 @@ type CountsChanged struct {
 On both stores (`libtest`), unless named:
 
 - **Each write marks its areas**: a table of every write method with the areas it must mark; the test calls each and checks the areas told include them.
-- **A write that fails tells nothing**: `SettleTags` whose last decision names an unknown tag (`ErrNoRow`, after the first decision's rows were written in its transaction on `sqlitelib`): the store is as before and nothing was told. On `sqlitelib`, also a `COMMIT` that fails (a second writer holding the lock).
+- **A write that fails tells nothing**: `SettleTags` whose last decision names an unknown tag (`ErrNoRow`): the store is as before and nothing was told. On `sqlitelib`, also a `COMMIT` that fails: a query hook cancels the write's context after its last statement, so every statement worked and the `COMMIT` is refused.
 - **Every method is in the table or the reads**: a test walks the methods of `contracts.Library` by reflection and fails on one in neither list, so a new write cannot skip marking.
 - **No count changes without a mark it depends on**: a seeded sequence of writes from the table; after each, every held count is read straight from the store, and a count that changed must have had an area of its own marked. This catches a missing mark and a wrong dependency in §5.
 - **The service** (`internal/app`, on `memlib` with a clock of the test's):

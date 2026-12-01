@@ -116,7 +116,8 @@ func (l *Library) Assignments(_ context.Context, file c.FileID) ([]c.TagAssignme
 	return out, nil
 }
 
-func (l *Library) ReplaceSuggestions(_ context.Context, file c.FileID, r c.MergeResult) error {
+func (l *Library) ReplaceSuggestions(_ context.Context, file c.FileID, r c.MergeResult) (err error) {
+	defer l.changes.Told(c.AreaSuggestions, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.files[file] == nil {
@@ -172,11 +173,13 @@ func (l *Library) ReviewItems(_ context.Context, kind c.ReviewKind, limit int) (
 	return out, nil
 }
 
-func (l *Library) ResolveReview(_ context.Context, id c.ReviewID) error {
+func (l *Library) ResolveReview(_ context.Context, id c.ReviewID) (err error) {
+	defer l.changes.Told(c.AreaReview, &err)
 	return remove(l, l.reviews, id)
 }
 
-func (l *Library) PutRecheck(_ context.Context, items []c.ReviewItem) error {
+func (l *Library) PutRecheck(_ context.Context, items []c.ReviewItem) (err error) {
+	defer l.changes.Told(c.AreaReview, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, item := range items {
@@ -195,7 +198,8 @@ func (l *Library) PutRecheck(_ context.Context, items []c.ReviewItem) error {
 	return nil
 }
 
-func (l *Library) ResolveRecheck(_ context.Context, files []c.FileID, tag c.TagID) error {
+func (l *Library) ResolveRecheck(_ context.Context, files []c.FileID, tag c.TagID) (err error) {
+	defer l.changes.Told(c.AreaReview, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	key := c.ReviewKey([]c.TagID{tag})

@@ -182,7 +182,8 @@ func (l *Library) sortedAssigned(file c.FileID) []c.TagAssignment {
 	return out
 }
 
-func (l *Library) SaveMerges(_ context.Context, out []c.MergeOutput) ([]c.FileID, error) {
+func (l *Library) SaveMerges(_ context.Context, out []c.MergeOutput) (_ []c.FileID, err error) {
+	defer l.changes.Told(c.AreaSuggestions|c.AreaReview, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	changed := []c.FileID{}

@@ -21,7 +21,7 @@ export function load(): Promise<void> {
 }
 
 /** Runs a change, then reads the list again; a refusal is the window's problem. */
-async function change(call: () => Promise<void>): Promise<boolean> {
+async function change(call: () => Promise<unknown>): Promise<boolean> {
   try {
     await call();
   } catch (err) {
