@@ -1,0 +1,26 @@
+# 0055: Find similar from any picture, from an outside image, and by a sentence
+
+Status: Accepted in principle (the owner asked for the capability on 2026-12-01; the details are a proposal until the boards are agreed)
+
+## Context
+
+Find similar and "Find images like these" exist ([0047](0047-phase-4-fast-models.md) §5, board 25): the context menu, the selection bar, the viewer's top bar and Shift+S, with results in a tab of their own. The owner asked for "a generic way" to do it from any image. A search of the UI found no entry on Review, Duplicates and Batches. Searching by a sentence was left out of phase 4 (0047 §9) and planned with the model server in phase 5, which is postponed.
+
+## Decision
+
+Phase 4d builds three things on the existing vectors and scan:
+
+1. **One action on every picture.** Every screen that shows a picture offers Find similar through the same shared action: the context menu, Shift+S and, for a selection, "Find images like these". The look-only viewer (board 57) keeps leaving it out.
+2. **A visible trigger on the tile.** A small button on a picture tile, shown on hover and on keyboard focus, runs Find similar. It is one design-system component used by every grid and row of pictures.
+3. **Search with an image from outside the library.** An image dropped on the app or pasted from the clipboard is embedded by the worker and searched like a file of the library. The image is not added to the library; it is held only in memory and in a temporary file the app removes after the search. Results open in the same tab as Find similar, with the outside image as its header.
+
+**Searching by a sentence** moves to phase 4d and stays local: the sentence is embedded by SigLIP 2's text half, already used for tag descriptions, and scanned against the vectors. It needs no model server. Its place in the search line (a key or a mode) is settled on its board.
+
+Choosing what "similar" means (character, style, composition) is not planned; it needs other models.
+
+## Consequences
+
+- New boards before code: the hover trigger in the design system, the drop and paste target, and the sentence search.
+- The worker needs no new command: it already embeds an image file.
+- Only Windows-specific clipboard handling goes in `internal/platform`.
+- Needs the embedding model installed and a supported NVIDIA card, like the rest of 0047; without them, the actions are disabled with the reason.

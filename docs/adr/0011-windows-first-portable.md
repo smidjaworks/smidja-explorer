@@ -1,4 +1,4 @@
-# 0011: Windows first, Linux kept possible
+# 0011: Windows first, Linux in the release, no macOS
 
 Status: Proposed
 
@@ -8,7 +8,7 @@ The owner works on Windows 11. Most of the stack is portable; a few pieces are t
 
 ## Decision
 
-Build and test on Windows. Windows-specific pieces sit behind small interfaces, one file per operating system, so Linux means adding files:
+Build and test on Windows. The Linux build comes with the release (phase 8, [0058](0058-release-installer-updates-and-languages.md)), with CUDA as on Windows. **macOS is not planned**: it has no CUDA, and the owner chose to keep CUDA only rather than add another GPU path. Windows-specific pieces sit behind small interfaces, one file per operating system, so Linux means adding files:
 
 | Piece | Windows | Linux |
 |---|---|---|
@@ -16,12 +16,12 @@ Build and test on Windows. Windows-specific pieces sit behind small interfaces, 
 | Creation time | Always available | May fall back to modified time |
 | Worker dies with the app | Job Object | Parent-death signal |
 | Reveal in file manager | Explorer | Desktop-specific |
-| Installer (later) | NSIS | Package or AppImage |
+| Installer (phase 8) | Signed installer | Package |
 | Native libraries | Prebuilt DLLs | System packages, release archive |
 
 CUDA is the only GPU backend ([0007](0007-ml-runtime-without-python.md)); Zig cross-compiles the worker ([0018](0018-build-and-dependencies.md)).
 
-**Sharing later.** Installer, signing and updates are not built, but nothing may block them: no hard-coded path, settings and data outside the program folder, third-party notices kept, a schema version in every database.
+**Sharing later.** Installer, signing and updates come in phase 8 ([0058](0058-release-installer-updates-and-languages.md)); until then nothing may block them: no hard-coded path, settings and data outside the program folder, third-party notices kept, a schema version in every database.
 
 **WebView2 at start.** Without it Wails shows a blank window. First the app reads the `pv` value of the runtime's EdgeUpdate client key, per machine or per user (`Platform.WebViewVersion`), and logs it. If missing, a system message box (`Platform.Tell`) says so and the app ends; OK opens the Evergreen Runtime download page. It is the one message written in Go, not the catalogue ([0030](0030-interface-languages.md)).
 
@@ -38,4 +38,4 @@ CUDA is the only GPU backend ([0007](0007-ml-runtime-without-python.md)); Zig cr
 
 ## Consequences
 
-- Almost no extra cost now; no Linux build is promised or tested. On Linux expect less origin data ([0009](0009-source-capture.md)) and maybe slower scrolling in WebKitGTK.
+- Almost no extra cost now; the Linux build is planned for phase 8 and not tested before it. Paths, keys and text that assume Windows (backslashes, drive letters, Explorer) are checked then. On Linux expect less origin data ([0009](0009-source-capture.md)) and maybe slower scrolling in WebKitGTK.

@@ -30,7 +30,7 @@ Each piece of evidence for a candidate tag gives `p` = the producer's trust × t
 
 | Rank ([0012](0012-evidence-and-merge-pipeline.md)) | Producer | Trust in phase 3 | Cap of the rank |
 |---|---|---|---|
-| 2 | Source post | 0.85 (phase 5, with the downloader) | 0.95 |
+| 2 | Source post | 0.85 (sidecar files of a post; no downloader, [0032](0032-no-reverse-lookup.md)) | 0.95 |
 | 2 | Sidecar files | 0.8, as for the site in 0043 | 0.95 |
 | 3 | Embedded metadata: keywords, creator | 0.7 | 0.85 |
 | 3 | File name: the artist | the pattern's weight in the site list (0.7; 0.95 when the name's MD5 is the file's) | 0.85 |
@@ -165,7 +165,7 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 | `name` | The file name, split at `_`, `-`, `.` and case changes |
 | `note` | The owner's note |
 | `tags` | Names and aliases of the confirmed tags |
-| `source` | Post title and caption, author, hashtags and site tags (phase 5) |
+| `source` | Post title and caption, author, hashtags and site tags, from sidecar files |
 | `meta` | Title, description, keywords and creator from XMP, IPTC and EXIF; PNG text, the prompt without the negative part |
 | `sidecar` | The raw tags and text fields of the sidecar files |
 | `caption` | Empty until the captioner (phase 5) |
@@ -206,7 +206,7 @@ Go calls this needs: a suggested count per tag in `TagAPI.Managed`; `TagAPI.Dupl
 |---|---|---|
 | Tagger, classifier, matcher, search by description | Phase 4 | They need the models; the merge takes their evidence through the same formula |
 | Prompts as evidence | Phase 4 | Only as support for the tagger (section 5) |
-| Leftover resolver, captions, `new_tag` items | Phase 5 | They need the language model server |
+| Leftover resolver, captions, `new_tag` items | Phase 5, postponed | They need the language model server |
 | Undo, the export, saved views, collections, the update path | Phase 3b | Split by the owner |
 | Searching inside Japanese and Chinese text | Phase 6 and later | Not needed now (the owner); mapped site tags find those files |
 

@@ -25,4 +25,3 @@ A Python sidecar (still possible as an external describer, [0015](0015-extractor
 - CUDA and cuDNN must match the ONNX Runtime release exactly; the GPU pack pins all three (currently CUDA 13 with cuDNN 9).
 - An NVIDIA GPU is needed for every model feature; without one, the app is a file explorer and library with manual tagging.
 - GPU memory is shared with the caption model and other GPU work, so captioning must be pausable ([0008](0008-two-tier-image-description.md)).
-- gallery-dl ([0009](0009-source-capture.md)) ships as a standalone executable; no Python install.

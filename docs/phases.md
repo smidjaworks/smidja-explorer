@@ -10,15 +10,19 @@ The short form of the [plan](plan.md#phases): what each phase delivers, what it 
 | 1c | Tags added by hand, and a filter by tag | Small to medium | Built |
 | 1d | The app in the tray; pinned folders and files; turn, zoom and full screen in the viewer | Medium | Built: the tray, pins, the viewer's tools; memory in the tray measured only on request |
 | 2 | Where each image came from; duplicates; safe renames | Medium | Built; its "Done when" holds as tests on synthetic files |
-| 3 | Suggested tags, review, search, the tag manager | Large | Design |
-| 3b | Saved views and collections, undo, export and the update path | Medium | Design |
-| 4 | Automatic tags, suggestions learned from your examples, "find similar", groups | Large | Design |
-| 4b | Tags that say what they name: artists apart from characters, a person kind for cosplayers and models, several series per character, several artists per file, kind prefixes in the tag field | Medium | Go and the documents built; the UI (WP6) in progress, on boards agreed with the owner |
-| 5 | Saving from a web address; Qwen captions | Medium | Design |
-| 6 | Video, documents, browser extension, Linux, other interface languages | Not planned in detail | |
-| 7 | A command line (`rl ls`, `rl find`) and an MCP server | Small to medium | Design |
+| 3 | Suggested tags, review, search, the tag manager | Large | Built |
+| 3b | Saved views and collections, undo, export and the update path | Medium | Built |
+| 4 | Automatic tags, suggestions learned from your examples, "find similar", groups | Large | Built; the owner's measurements and the comparison of taggers on request; the round of `next-phase.md` finishing |
+| 4b | Tags that say what they name: artists apart from characters, a person kind for cosplayers and models, several series per character, several artists per file, kind prefixes in the tag field | Medium | Built |
+| 4c | Hardening: what is built made solid, the owner's list of problems, failure paths, a backup of the library | Medium | Next |
+| 4d | Find similar from every picture and from an outside image; search by a sentence; merging tags | Small to medium | Planned |
+| 4e | Thumbnails and everything else for PSD, Clip Studio Paint and camera raw; colour palettes and search by colour | Medium to large | Planned; starts with research |
+| 5 | Qwen captions | Medium | Postponed |
+| 6 | Video, documents, browser extension, HEIC, macOS | Not planned in detail | |
+| 7 | The app's own name and icon; a command line (`rl ls`, `rl find`) and an MCP server | Small to medium | Design |
+| 8 | The release: a signed installer, automatic updates, a Linux package, Slovak or Czech | Medium to large | Planned |
 
-Sizes are relative to each other. No dates are set. The phase 0 targets are met on the synthetic library ([measured-targets.md](measured-targets.md)); the run on the real folder and the two targets that need the window are still to do.
+Sizes are relative to each other. No dates are set. The order is 4c, 4d, 4e, 7, 8; phase 5 waits for the owner's Qwen server. The phase 0 targets are met on the synthetic library ([measured-targets.md](measured-targets.md)); the run on the real folder and the two targets that need the window are still to do.
 
 ## Phase 0: prove the risky parts
 
@@ -138,34 +142,63 @@ Checked by an automated test, with a rename of their folder in the app between (
 
 **Done when:** an artist kept as a character's other name stops being suggested as that character, the owner repairs it in one undo step, and a cosplay photo carries its person, character, series and photographer: as automated tests on synthetic files.
 
-## Phase 5: capture and captions
+## Phase 4c: hardening
 
-**Delivers:** paste a post's address and the images arrive with source and site tags; privacy rules with a list of everything sent; captions from Qwen for new files and, as a pausable job, for the backlog; Qwen checking the suggested tags of the files it is asked about; natural-language search, searching the library by a sentence, with the image embeddings and, where it helps, the model server ([0047](adr/0047-phase-4-fast-models.md) §9).
+**Delivers:** what is built made solid before new features: the owner's list of what fails or is slow, fixed; the data race and the flaky test gone, `-race` on Windows; failure paths (corrupt files, a killed worker or app, a full disk, a missing folder) tested; a scheduled backup of `library.db` with a restore; the Queue's leftovers; the downloader's leftover code removed; stale checks and documents brought up to date.
 
 **Needs:**
 
 | From | What |
 |---|---|
-| Phase 4 | The model screens and the governor |
-| You | Your Qwen API running: its address, model name and request shape; sign-ins for sites that need them, kept in the downloader's own settings |
-| Downloads | gallery-dl, fetched when the owner asks and switched on in settings |
-| A design note | Privacy defaults |
+| The current round | Items A4 to A7 of `next-phase.md`, finished by the session building them |
+| You | Your list of what hurts in daily use |
 
-**Done when:** a pasted address lands in the library with its source, a new file gets a caption from your server, and the sent list shows that nothing excluded left the machine.
+**Done when:** your list is closed, `-race` passes, each failure path has a test or a written reason, and a library is brought back from its backup.
+
+## Phase 4d: find similar everywhere, search by a sentence, merging tags
+
+**Delivers:** Find similar from every screen with a picture, as one shared action and a button on the tile; search with an image dropped or pasted from outside the library; search by a sentence, locally through SigLIP 2; merging several tags into one as one step of undo ([0055](adr/0055-find-similar-from-anywhere.md)).
+
+**Needs:** phase 4's vectors; boards agreed first.
+
+**Done when:** Find similar starts from a picture on every screen, an outside image finds its look-alikes, and a sentence finds pictures matching it.
+
+## Phase 4e: more formats and colour
+
+**Delivers:** PSD, Clip Studio Paint and camera raw files (DNG included) with thumbnails, tags, find similar and palettes, through a stand-in image per format ([0056](adr/0056-stand-in-images-for-more-formats.md)); a palette per image and search by colour: swatch, hex code, `color:`, "like this image's palette", the palette in the viewer ([0057](adr/0057-colour-palette-and-search-by-colour.md)); searching inside Japanese and Chinese text.
+
+**Needs:** a research spike on the formats, written up first; boards agreed first.
+
+**Done when:** a PSD, a `.clip` and a DNG file behave like a JPEG, and a colour search over 150,000 files answers in search's time.
+
+## Phase 5: captions (postponed)
+
+**Delivers:** captions from your Qwen server for new files and the backlog; the leftover resolver; Qwen's check of suggested tags; the privacy rules and the sent list, with this first remote producer. Saving from a web address with gallery-dl is dropped ([0032](adr/0032-no-reverse-lookup.md)).
+
+**Needs:** your Qwen API's address, model name and request shape.
 
 ## Phase 7: command line and MCP server
 
-**Delivers:** `rl.exe`, a console program with `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm` and `status`, each with `--json`; and `rl mcp`, an MCP server so an assistant can list, search and read the library as a tool ([ADR 0028](adr/0028-command-line-and-mcp-server.md)); the app staying in the tray ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)). Last of all, a scheduled backup of `library.db` with a restore command.
+**Delivers:** first, the app's own name and icon from the owner, everywhere; then `rl.exe`, a console program with `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm` and `status`, each with `--json`; and `rl mcp`, an MCP server so an assistant can list, search and read the library as a tool ([ADR 0028](adr/0028-command-line-and-mcp-server.md)); the app staying in the tray ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)). `rl restore` over the backup of phase 4c.
 
 | Needs | |
 |---|---|
-| From earlier phases | Tags and search (3); the backup's restore reuses the update path (3b); vectors for `similar` (4); captions (5). Not phase 6 |
+| From earlier phases | Tags and search (3); the backup (4c); vectors for `similar` (4). Captions appear once phase 5 is built |
+| You | The name and the icon: SVG or a square PNG of at least 1024 px, and a simpler one for the tray |
 | From the core | Queries and DTOs outside the Wails services; the search filter syntax parsed in Go |
 | Decisions | Whether MCP answers go in the sent list |
 | Privacy | MCP off until switched on; "never send" rules applied; thumbnails only |
 
 **Done when:** `rl ls -r --tags` matches the browser, and an MCP client can search and read files without seeing an excluded one.
 
+## Phase 8: the release
+
+**Delivers:** a signed Windows installer and a Linux package, automatic updates with your agreement, uninstall that keeps the library, Slovak or Czech as the second interface language, the grid checked at 100, 150 and 200% scaling ([0058](adr/0058-release-installer-updates-and-languages.md)).
+
+**Needs:** the name and icon (phase 7); a signing certificate; a place to publish updates; NVIDIA's terms read; your choice of Slovak or Czech.
+
+**Done when:** a clean Windows machine and a clean Linux machine install, update and uninstall the app, keeping the library.
+
 ## Later
 
-Video, documents, a browser extension, tuning for hard disks, a Linux build. Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18). Outside the numbered phases: the installer with signing and updates, once the app is shared. None is designed.
+Video, documents, a browser extension, tuning for hard disks, HEIC, macOS. None is designed.

@@ -14,14 +14,14 @@ Status: **Accepted** (the owner chose or agreed to it), **Accepted in principle*
 | [0006](0006-worker-protocol.md) | JSON lines over stdin/stdout | Accepted |
 | [0007](0007-ml-runtime-without-python.md) | ML through ONNX Runtime (CUDA) and an HTTP model server, no Python | Accepted |
 | [0008](0008-two-tier-image-description.md) | Two tiers of image description | Proposed |
-| [0009](0009-source-capture.md) | Source capture at download time, enrichment for the backlog | Proposed |
+| [0009](0009-source-capture.md) | Source capture from local records: the download record, file names, sidecar files; no downloader | Proposed |
 | [0010](0010-typed-tags-and-character-identification.md) | Typed tags and character identification: eight kinds in two families (character, series, person, artist; medium, subject, general, meta), a character in several series, other names of one thing and one kind | Proposed |
-| [0011](0011-windows-first-portable.md) | Windows first, Linux kept possible | Proposed |
+| [0011](0011-windows-first-portable.md) | Windows first, Linux in the release (phase 8), no macOS; CUDA only | Accepted |
 | [0012](0012-evidence-and-merge-pipeline.md) | Raw evidence, then a re-runnable merge into tags: each name's kind stated or guessed, looked up by kind family, merged by trust; conflicts on medium only | Accepted in principle |
 | [0013](0013-categorisation.md) | Categorisation as two facets, from embeddings; medium the only kind a file has one of | Accepted in principle |
 | [0014](0014-model-management.md) | Models are downloaded and selected, not bundled | Accepted |
 | [0015](0015-extractors-and-describers.md) | Extractors per file type, taggers and embedders per kind of content | Accepted |
-| [0016](0016-privacy-local-and-remote-producers.md) | Producers are local or remote, and remote is off by default | Proposed |
+| [0016](0016-privacy-local-and-remote-producers.md) | Producers are local or remote; nothing is sent by default, and no remote producer is planned now | Proposed |
 | [0017](0017-storage-layout-and-query-strategy.md) | Storage layout and query strategy | Proposed |
 | [0018](0018-build-and-dependencies.md) | Three toolchains, prebuilt native libraries | Proposed |
 | [0019](0019-ui-to-app-communication.md) | Three channels between the UI and the app | Proposed |
@@ -37,7 +37,7 @@ Status: **Accepted** (the owner chose or agreed to it), **Accepted in principle*
 | [0029](0029-bun-and-sql-migrations.md) | Bun over SQLite, with the schema as SQL migrations | Accepted |
 | [0030](0030-interface-languages.md) | The interface is ready for other languages; English only for now | Accepted |
 | [0031](0031-stores-for-thumbnails-and-vectors.md) | The stores of `thumbs.db` and `vectors.db`: one package opens every file, no copy of a file that can be made again, half-precision vectors | Accepted |
-| [0032](0032-no-reverse-lookup.md) | No image or hash is sent to a service to identify it; gallery-dl is an option, off by default | Accepted |
+| [0032](0032-no-reverse-lookup.md) | No image or hash is sent to a service to identify it; no downloader (gallery-dl dropped) | Accepted |
 | [0033](0033-deleting-is-an-option-with-guards.md) | Deleting is an option, and only ever a trip to the recycle bin | Accepted |
 | [0034](0034-tags-added-by-hand.md) | Tags added by hand are confirmed at once, around the merge, on one file or a selection, with a kind prefix in the field (`artist:`, …); the first tag manager renames, retypes, merges within a kind and deletes them, and keeps other names that name the same thing | Accepted |
 | [0035](0035-sorting-by-several-keys.md) | Sorting by up to three keys; one default order, and a folder remembers its own | Accepted |
@@ -60,5 +60,9 @@ Status: **Accepted** (the owner chose or agreed to it), **Accepted in principle*
 | [0052](0052-import-from-a-folder-and-copy-from-subfolders.md) | Import from a folder and copy files from subfolders (explode): a look through `Files` makes a plan (the MD5s; a file the library folder imported into has, or one met before in the pass, is skipped; the names taken; for an import the subfolder names by level and what each becomes), then one transfer of kind `import` or `copyup` with a `To` for each file, the folders made first, the answer for taken names chosen ahead (Skip or Keep both), as one step whose undo is a copy's; an import waits for the library folder's MD5s, is held by the pause and the governor, tags each file by hand as it lands, makes new tags by the identity rules and asks about a name another kind has, labels its batches "Imported from …", and offers to tag the files it skipped (boards 54, 55) | Accepted |
 | [0053](0053-a-tag-says-which-files-it-is-for.md) | A tag says which files it is for ("Applies to", `tags.media`): any file by default, images only or videos only; the merge never suggests a tag on a file of the other kind, a tag set by hand stays; `TagAPI.SetMedia` as one step of undo; changing it merges again the files it can change; carried by the export | Accepted |
 | [0054](0054-which-tags-show-where.md) | Which tags show where: per kind, listed in the sidebar or not, on the tiles none, confirmed or suggested too, in the viewer confirmed or suggested too (`tagDisplay`); tags pinned to the top of "Tags in this view" (`sidebarTags`), saved by a call of its own; one switch per kind for the sidebar, no separate hide; checked in Go, as before until changed | Accepted |
+| [0055](0055-find-similar-from-anywhere.md) | Find similar from every picture through one shared action and a hover button on the tile, from an image dropped or pasted from outside the library, and search by a sentence locally through SigLIP 2's text half (phase 4d) | Accepted in principle |
+| [0056](0056-stand-in-images-for-more-formats.md) | More formats through adapters registered per extension in Go, each turning a file into a stand-in image (usually its embedded preview) that every later step uses: PSD, Clip Studio Paint, camera raw including DNG; a research spike first; no HEIC for now (phase 4e) | Accepted in principle |
+| [0057](0057-colour-palette-and-search-by-colour.md) | A palette per image made in Go from its thumbnail, stored in `library.db`, compared in OKLab; search by swatch, by hex code and `color:`, by another image's palette; the palette in the viewer (phase 4e) | Accepted in principle |
+| [0058](0058-release-installer-updates-and-languages.md) | The release: a signed Windows installer, automatic updates, a Linux package, uninstall keeps the data, Slovak or Czech as the second language, scaling checked (phase 8) | Accepted in principle |
 
 Related: [component inventory](../components.md), [worker](../worker.md), [Wails part](../wails.md), [review](../review.md), [protocol](../design/protocol.md), [build](../build.md), [contracts](../../internal/contracts), [API](../../internal/api), [diagrams](../diagrams).
