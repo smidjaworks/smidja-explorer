@@ -13,7 +13,7 @@ ADR 0050 §9 names two features that copy many of the owner's files at once: **i
 ### 1. The transfer engine takes both
 
 - `transfer.Request` gains `Kind` (`""`, `copyup`, `import`), `Dirs` (the folders made first, parents first, each a step of its own so undo removes them once empty), `Ahead` (the answer for a taken name chosen before the copy: Skip or Keep both; Replace is only ever asked) and `Args` (kept with the step: the number of subfolders, the folder imported from).
-- Two files of the pass that would land under one name count as a clash, as a file already there does: the second is asked about, or numbered by Keep both.
+- Two files of the pass that would land under one name count as a clash, as a file already there does: the second is asked about, or numbered by Keep both. The clash question names the folder the file lands in (`TransferClash.dirName`), which for these kinds is not always `Dest`.
 - `transfer.Library` gains `Arrived`, told of each file as it lands, and `Held`, asked between files: a transfer held waits and says why (`State.Held`), as the export and import of 0046 do. Only an import is held, by the pause and the governor; a copy the owner made by hand is not.
 - The step's action is `file.copyup` or `file.import`; its undo is `turnCopy`: the copies to the recycle bin with deleting switched on, a copy changed since left and counted, the folders made removed once empty. The UI says the result as for any copy; it asks first before the undo of an import (board 54, panel 12).
 

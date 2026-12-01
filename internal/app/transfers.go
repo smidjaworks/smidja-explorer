@@ -57,7 +57,7 @@ func (k *Core) transferOut(ctx context.Context, s transfer.State) api.Transfer {
 	}
 	if cl := s.Clash; cl != nil {
 		t.Clash = &api.TransferClash{
-			Seq: cl.Seq, Name: cl.Name, HereSize: cl.Here.Size, HereMs: ms(cl.Here.Mod),
+			Seq: cl.Seq, Name: cl.Name, DirName: cl.Dir, HereSize: cl.Here.Size, HereMs: ms(cl.Here.Mod),
 			ArrivingSize: cl.Arriving.Size, ArrivingMs: ms(cl.Arriving.Mod), KeepName: cl.KeepName,
 		}
 		t.MayReplace = mayReplace(ctx, k.Lib)

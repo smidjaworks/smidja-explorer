@@ -114,7 +114,7 @@ export function ClashQuestion({ now }: ClashQuestionProps): JSX.Element {
   const forAll = same && now.clashesLeft > 0;
   return (
     <Dialog
-      title={t("transfer.clash.title", { name: now.clash?.name ?? "", dest: now.destName })}
+      title={t("transfer.clash.title", { name: now.clash?.name ?? "", dest: now.clash?.dirName || now.destName })}
       cancel={t("transfer.clash.skip")}
       confirm={t("transfer.clash.keepBoth")}
       onCancel={() => tr.answer("skip", forAll)}

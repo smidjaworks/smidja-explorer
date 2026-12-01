@@ -76,6 +76,22 @@ func TestTwoFilesForOneNameCountAsAClash(t *testing.T) {
 	}
 }
 
+func TestAClashNamesTheFolderTheFileLandsIn(t *testing.T) {
+	r := newRig(t)
+	a := r.put(filepath.Join(r.src, "mori", "3.png"), "new")
+	r.put(filepath.Join(r.dest, "mori", "3.png"), "old")
+	id := r.e.Start(Request{
+		Op: Copy, Sources: []string{a}, Dest: r.dest, Kind: KindImport,
+		To: []string{filepath.Join(r.dest, "mori", "3.png")},
+	})
+	s := r.wait(id, asking)
+	if s.Clash == nil || s.Clash.Name != "3.png" || s.Clash.Dir != "mori" {
+		t.Fatalf("the clash names mori, not Dest: %+v", s.Clash)
+	}
+	must(t, r.e.Answer(context.Background(), id, s.Clash.Seq, Skip, false))
+	r.wait(id, ended)
+}
+
 func TestAHeldTransferWaitsAndSaysWhy(t *testing.T) {
 	r := newRig(t)
 	r.lib.holdFor = 2

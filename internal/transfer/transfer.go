@@ -111,6 +111,7 @@ type Stat struct {
 type Clash struct {
 	Seq      int // which clash of the transfer this is; Answer names it
 	Name     string
+	Dir      string // the name of the folder the file lands in: Dest's, or its own To's
 	Here     Stat
 	Arriving Stat
 	KeepName string // the name Keep both gives the arriving file

@@ -234,6 +234,7 @@ type Transfer struct {
 type TransferClash struct {
 	Seq          int    `json:"seq"` // which clash of the transfer; AnswerClash names it
 	Name         string `json:"name"`
+	DirName      string `json:"dirName"` // the folder it lands in, which for an import or a copy up is not always Dest
 	HereSize     int64  `json:"hereSize"`
 	HereMs       int64  `json:"hereMs"`
 	ArrivingSize int64  `json:"arrivingSize"`

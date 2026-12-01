@@ -354,6 +354,7 @@ func (e *Engine) choose(ctx context.Context, j *job, st step, here c.Entry) Choi
 	clash := &Clash{
 		Seq:      j.asked,
 		Name:     filepath.Base(st.to),
+		Dir:      filepath.Base(filepath.Dir(st.to)),
 		Here:     Stat{Size: here.Size, Mod: here.Changed},
 		Arriving: Stat{Size: st.size, Mod: st.mod},
 		KeepName: filepath.Base(e.look(ctx).freeName(st.to)),

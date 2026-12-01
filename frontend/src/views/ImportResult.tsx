@@ -132,7 +132,7 @@ export function SkippedList(): JSX.Element | null {
       onConfirm={close}
       onClose={close}
     >
-      <p>{t("folderImport.skipped.text", { path: plan.library })}</p>
+      <p class="folder-import__text">{t("folderImport.skipped.text", { path: plan.library })}</p>
       <div class="folder-import__actions">
         <Button size="sm" disabled={tagged} onClick={() => void fi.tagSkipped()}>
           {t(tagged ? "folderImport.skipped.tagged" : "folderImport.skipped.tag")}
