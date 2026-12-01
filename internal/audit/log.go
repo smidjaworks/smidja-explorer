@@ -53,6 +53,13 @@ type Log struct {
 	// that changes (OnState).
 	stuck   bool
 	onState func(writable bool)
+
+	// files is held by a reader while it reads one log file and by rotate
+	// while it renames them: Windows does not rename a file that is open.
+	// rotations counts the rotations, so a reader that read files.<i>.jsonl
+	// before one reads files.<i+2>.jsonl next. Both under files.
+	files     sync.RWMutex
+	rotations int
 }
 
 // NewLog is the log in dir, the logs folder. Nothing is opened yet.

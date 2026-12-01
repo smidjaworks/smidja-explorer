@@ -197,7 +197,7 @@ func (w *audited) change(ctx context.Context, op string, a at, sync bool, do fun
 	start := time.Now()
 	size, err := do()
 	end := *r
-	end.Phase, end.Size = phaseEnd, size
+	end.Phase, end.Size, end.Begin = phaseEnd, size, begin.Seq
 	end.Result, end.Err = outcome(err)
 	ms := time.Since(start).Milliseconds()
 	end.Ms = &ms

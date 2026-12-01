@@ -98,6 +98,7 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 | `path`, or `from` and `to` | Relative to `root` when there is one, to keep the lines short; full paths otherwise; `paths` for a trash of several. A `{"op":"root"}` line with the folder's full path is written once per log file, before its first use |
 | `size` | Bytes moved, copied or written, when known |
 | `by`, `action`, `job` | The actor (§1); `by` is `unknown` when the context has none |
+| `begin` | On an `end` line, the `seq` of its `begin` line, so the two meet when other lines come between them |
 | `step` | The undo step (0046 §3), on a closing `{"op":"step"}` line written when the action's step is stored, and when an undo or redo turns a step of files, so the step's ID and the action's lines meet |
 | `result` | `ok`, `refused` (a guard said no: deleting off, name taken, no bin), `failed`, `stopped` |
 | `err` | The error's code (`name_taken`, `in_use`, `denied`, `no_recycle_bin`, …), never a sentence |
@@ -124,7 +125,7 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 
 - `files.jsonl` becomes `files.1.jsonl` when it passes **10 MB**, the older ones move up a number, and **10 files** are kept (100 MB at most, some 500,000 changes). The oldest past ten is removed: it is the app's own file (`internal/audit/rotate.go`, named in `.golangci.yml`). Each file starts its own `root` lines, so a file read alone names its roots.
 - The app never edits or shortens a log file; it only appends to the newest and renames the older ones.
-- Settings › Files shows the newest file's path and size and how many older files there are (`FileLogAPI.Info`, read when the section opens), and "Show the file log", which opens Explorer with `files.jsonl` selected, or the logs folder before the first line (`FileLogAPI.Reveal`; the app's own file, so not recorded, §6). There is no viewer in the app.
+- Settings › Files shows the newest file's path and size and how many older files there are (`FileLogAPI.Info`, read when the section opens), and "Show the file log", which opens Explorer with `files.jsonl` selected, or the logs folder before the first line (`FileLogAPI.Reveal`; the app's own file, so not recorded, §6). The log is read back for the screen that shows it (§11).
 - While the log cannot be written, every change is refused (`audit_unwritten`; the refused action's toast says nothing was changed), and `filelog.state` puts a danger banner across the app with "Show the data folder" until a line is written again.
 
 ### 6. The app's own files
@@ -172,7 +173,7 @@ The existing `os.Remove`, `os.RemoveAll`, `windows.DeleteFile` and bin patterns 
 
 - **A conformance suite**, `internal/platform/filestest` (shared code, not `_test` files, as `libtest`): every method's behaviour (no replace, `CreateNew` never empties a file of the part's name, `Commit` refuses a taken name, `RemoveEmptyDir` refuses a full folder, a walk sees links without following them), run against the real implementation in `t.TempDir()` and against the fake.
 - **The fake**, `platform.FakeFiles`, keeps a tree in memory and records every call with its actor. Tests of the code that reads and changes the owner's files may use it; most use `platform.Fake`, which answers `Files` on the real disk of a test's temporary folder, with the recycle bin, watches, origins and hand-offs played from its fields, and records each call with its actor as `FakeFiles` does.
-- **The audit's tests**: every change writes `begin` and `end`; a log that cannot be written refuses the change and leaves the files as they were; levels; the counted reads; rotation at the limit with ten kept; `seq` carries over a restart. One test walks the methods of `contracts.Files` by reflection and fails when the decorator does not record one, so a new method cannot skip the log.
+- **The audit's tests**: every change writes `begin` and `end`; a log that cannot be written refuses the change and leaves the files as they were; levels; the counted reads; rotation at the limit with ten kept; `seq` carries over a restart. The reader (§11) on logs that cross rotations, with a partial last line, and while the log rotates. One test walks the methods of `contracts.Files` by reflection and fails when the decorator does not record one, so a new method cannot skip the log.
 - **A test without an actor fails**: both fakes, `FakeFiles` and `Fake`, refuse a call whose context names none (`platform.ErrNoActor`; a hand-over, which returns no error, stops the test), and record every call with its actor, so every caller is named.
 
 ### 9. Import from a folder and explode
@@ -195,6 +196,16 @@ Each step is one change, merged on its own, with the tests passing and the app b
 4. **Actors.** Every UI service and every job puts its actor on the context; undo writes the `step` line. The fake refuses a call without one.
 5. **Reads.** The scanner, the watches, the sources, the hasher, the transfer's plan, the delete's and undo's checks and the worker's hand-overs through `Files`; the setting and the counted reads; the linter's rules for reads and `exec` go on. The settings' row is drawn on the canvas first.
 6. Import from a folder and explode, on their own boards (54, 55) and ADR ([0052](0052-import-from-a-folder-and-copy-from-subfolders.md)).
+7. **Reading the log** (§11), data first; its screen on its own board.
+
+### 11. Reading the log
+
+The log is read back in Go for the screen that will show it (its board is not drawn yet), never by the UI from the file:
+
+- **`FileLogAPI.Entries(query)`** reads `files.jsonl` and the older files, newest first, and gives a page of entries. An entry is a change, its `begin` line joined with its `end` line by the `begin` field (an older end line without it, by the op, actor and paths it names), or a read: a `read` line, or a `reads` line of counts. A change whose end line is not there is `unfinished`: it runs, or the app stopped during it. Each entry carries the undo step of its action, from the action's `step` line, and full paths, from its file's `root` lines. The query filters by op, result, actor (`by`), job, undo step, a time range (Unix milliseconds; a day range is from midnight to midnight) and a part of a path in any case, and pages by `before` (a `seq`) and a limit (200, 1,000 at most); the page says the `before` of the next.
+- **`FileLogAPI.Summary(day)`** counts the entries of the local day per op, the counted reads included, and per result.
+- **The reader never holds the writer back.** It takes none of the writer's locks while it reads; the files are read one at a time under a lock of their own that only a rotation takes, as Windows does not rename a file open elsewhere, so a rotation waits at most for one file of 10 MB to be read. A rotation in between is counted, so the next file read is the right one. A last line without its line end is being written and is left out; a line cut short by a crash is skipped.
+- It is in `internal/audit` (`read.go`, `join.go`), tested on generated logs that cross rotations, with a partial last line, and with a reader reading while the log rotates.
 
 ## Alternatives considered
 
