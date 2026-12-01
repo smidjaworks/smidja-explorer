@@ -7,10 +7,11 @@ import (
 )
 
 // Set is the rules scored together. The medium tags' rules compete (ADR
-// 0047 §8): a medium's phrase rule gives its share of a softmax, across
-// the media's phrase rules, of the model's scale times its cosine; a
-// medium with an example rule gives that rule's probability in place of
-// its share. Every other rule scores alone.
+// 0047 §8): each medium gives its share of one softmax over the media's
+// logits, a phrase rule's the model's own (scale times cosine, plus bias),
+// an example rule's its Platt logit, which Fit calibrated in that softmax
+// against the other media's phrases (Examples.Rivals). A medium alone has
+// its own sigmoid. Every other rule scores alone.
 type Set struct {
 	Rules  []c.ClassifierRule
 	medium []bool
@@ -36,31 +37,42 @@ type Hit struct {
 // Probabilities writes each rule's probability for a unit vector into p,
 // one per rule.
 func (s Set) Probabilities(v []float32, p []float64) {
-	most := math.Inf(-1)
+	most, media := math.Inf(-1), 0
 	for i, r := range s.Rules {
-		if s.softmax(i) {
-			p[i] = r.CalibA * (dot(r.Weights, v) + r.Bias)
+		if s.medium[i] {
+			p[i] = Logit(r, v)
 			most = max(most, p[i])
+			media++
 			continue
 		}
 		p[i] = Score(r, v)
 	}
+	if media == 1 {
+		s.alone(p)
+		return
+	}
 	sum := 0.0
 	for i := range s.Rules {
-		if s.softmax(i) {
+		if s.medium[i] {
 			p[i] = math.Exp(p[i] - most)
 			sum += p[i]
 		}
 	}
 	for i := range s.Rules {
-		if s.softmax(i) {
+		if s.medium[i] {
 			p[i] /= sum
 		}
 	}
 }
 
-// softmax says whether rule i takes part in the media's softmax.
-func (s Set) softmax(i int) bool { return s.medium[i] && s.Rules[i].Kind == c.RulePhrase }
+// alone turns the logit of the set's one medium into its sigmoid.
+func (s Set) alone(p []float64) {
+	for i := range s.Rules {
+		if s.medium[i] {
+			p[i] = sigmoid(p[i])
+		}
+	}
+}
 
 // Hits are what the probabilities write as evidence: each rule's from its
 // kind's floor, and of the media only the one ranked first.

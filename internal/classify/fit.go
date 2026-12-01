@@ -17,6 +17,10 @@ type Examples struct {
 	// Phrase is the text vector of the tag's description, or of a
 	// category's phrase; nil when it has none.
 	Phrase []float32
+	// Rivals are, for a medium, the phrase rules of the media (its own
+	// among them when it has a description): an example rule is calibrated
+	// in their softmax (ADR 0047 §8). nil for another tag.
+	Rivals []c.ClassifierRule
 }
 
 // Fitting is what a rule is fitted for: the tag, the embedding model with
@@ -37,13 +41,14 @@ func Fit(f Fitting, ex Examples) (c.ClassifierRule, bool) {
 		Tag: f.Tag, Model: f.Model, Positives: len(ex.Positives), Negatives: len(ex.Negatives),
 		Version: Version, FittedAt: f.At,
 	}
+	r := newRivalry(f.Tag, ex.Rivals)
 	switch {
 	case len(ex.Positives) >= MinPositives && linearReady(len(ex.Positives), len(ex.Negatives)):
 		rule.Kind = c.RuleLinear
-		rule.Weights, rule.Bias, rule.CalibA, rule.CalibB = fitLinear(ex)
+		rule.Weights, rule.Bias, rule.CalibA, rule.CalibB = fitLinear(ex, r)
 	case len(ex.Positives) >= MinPositives:
 		rule.Kind = c.RuleCentroid
-		rule.Weights, rule.CalibA, rule.CalibB = fitCentroid(ex)
+		rule.Weights, rule.CalibA, rule.CalibB = fitCentroid(ex, r)
 	case len(ex.Phrase) > 0:
 		rule.Kind = c.RulePhrase
 		rule.Weights = unit(sumOf([][]float32{ex.Phrase}, len(ex.Phrase)))
@@ -51,7 +56,13 @@ func Fit(f Fitting, ex Examples) (c.ClassifierRule, bool) {
 	default:
 		return c.ClassifierRule{}, false
 	}
-	return rule, rule.Weights != nil
+	if rule.Weights == nil {
+		return c.ClassifierRule{}, false
+	}
+	if rule.Kind != c.RulePhrase {
+		rule = r.fold(rule)
+	}
+	return rule, true
 }
 
 // linearReady says whether there are negatives enough for the linear rule.
@@ -61,14 +72,22 @@ func linearReady(positives, negatives int) bool {
 
 // Score is the rule's probability for a unit vector of its model.
 func Score(r c.ClassifierRule, v []float32) float64 {
-	return sigmoid(r.CalibA*(dot(r.Weights, v)+r.Bias) + r.CalibB)
+	return sigmoid(Logit(r, v))
+}
+
+// Logit is the rule's log-odds for a unit vector of its model: what Score
+// turns into a probability, and what a medium brings to the media's
+// softmax.
+func Logit(r c.ClassifierRule, v []float32) float64 {
+	return r.CalibA*(dot(r.Weights, v)+r.Bias) + r.CalibB
 }
 
 // fitCentroid is the positives' normalised mean, calibrated by Platt
 // scaling (ADR 0047 §8): each positive's cosine to the mean of the others
-// as the positive class, the background's and the rejections' cosines to
-// the mean as the negative one, the background at BackgroundWeight.
-func fitCentroid(ex Examples) (weights []float32, a, b float64) {
+// as the positive class, the rejections' and the background's cosines to
+// the mean as the negative one, the background at BackgroundWeight; for a
+// medium, in its rivals' softmax, the background split by its phrase.
+func fitCentroid(ex Examples, r rivalry) (weights []float32, a, b float64) {
 	dim := len(ex.Positives[0])
 	sum := sumOf(ex.Positives, dim)
 	centre := unit(sum)
@@ -76,21 +95,21 @@ func fitCentroid(ex Examples) (weights []float32, a, b float64) {
 	for _, p := range ex.Positives {
 		addScaled(sum, p, -1)
 		if others := unit(sum); others != nil {
-			samples = append(samples, sample{score: dot(others, p), pos: true, weight: 1})
+			samples = append(samples, sample{score: dot(others, p), pos: true, weight: 1, offset: r.offset(p)})
 		}
 		addScaled(sum, p, 1)
 	}
-	samples = appendScored(samples, centre, 0, ex.Negatives, false, 1)
-	samples = appendScored(samples, centre, 0, ex.Background, false, BackgroundWeight)
+	for _, v := range ex.Negatives {
+		samples = append(samples, sample{score: dot(centre, v), weight: 1, offset: r.offset(v)})
+	}
+	for _, v := range ex.Background {
+		offset, neg, pos := r.background(v)
+		score := dot(centre, v)
+		samples = append(samples, sample{score: score, weight: neg, offset: offset})
+		if pos > 0 {
+			samples = append(samples, sample{score: score, pos: true, weight: pos, offset: offset})
+		}
+	}
 	a, b = platt(samples)
 	return centre, a, b
-}
-
-// appendScored adds each vector's score under weights and bias as a sample
-// of the class.
-func appendScored(out []sample, weights []float32, bias float64, vecs [][]float32, pos bool, weight float64) []sample {
-	for _, v := range vecs {
-		out = append(out, sample{score: dot(weights, v) + bias, pos: pos, weight: weight})
-	}
-	return out
 }
