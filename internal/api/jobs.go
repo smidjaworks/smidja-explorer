@@ -33,7 +33,13 @@ type JobStatus struct {
 	// library.db's settings); NextMs when the next is due, 0 if not known.
 	LastMs int64 `json:"lastMs"`
 	NextMs int64 `json:"nextMs"`
-	Paused bool  `json:"paused"`
+	// SinceMs is when the line entered its current held, paused or
+	// waiting state ("since 09:40"): it stays while the state and its
+	// reason last, a paused line with nothing to do included, and starts
+	// again when either changes. 0 while working or idle, or not known.
+	// Kept in memory: after a restart it counts from the first read.
+	SinceMs int64 `json:"sinceMs"`
+	Paused  bool  `json:"paused"`
 	// Refill says the queue holds thumbnails made again after the thumbnail
 	// settings changed; it is false again once the queue is empty (ADR 0026).
 	Refill bool `json:"refill"`
