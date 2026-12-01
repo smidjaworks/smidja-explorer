@@ -1,6 +1,6 @@
 # 0045: Phase 3: the merge into suggestions, the review screen and search
 
-Status: Accepted (the owner, 2026-11-26), with every point below as recommended. Settles what [0010](0010-typed-tags-and-character-identification.md), [0012](0012-evidence-and-merge-pipeline.md) and [0017](0017-storage-layout-and-query-strategy.md) left to a design note for phase 3.
+Status: Accepted (the owner, 2026-11-26), with every point below as recommended. Settles what [0010](0010-typed-tags-and-character-identification.md), [0012](0012-evidence-and-merge-pipeline.md) and [0017](0017-storage-layout-and-query-strategy.md) left to a design note for phase 3. The kinds, other names, the lookup by kind and the single-valued kinds are as [0049](0049-tag-identity-aliases-and-relations.md) corrected them in phase 4b.
 
 ## Context
 
@@ -8,8 +8,8 @@ Phase 2 writes evidence for every library file ([0043](0043-sources-batches-and-
 
 | Evidence | Producer, kind | Payload |
 |---|---|---|
-| Same-named `.txt`, `.json`, `.yaml` | `sidecar`, `raw_tags`; the format is the model, so two sidecars stay apart | `[]RawTag`, with the namespace a key gives (`artist` for `tag_string_artist`) |
-| What a sidecar, the name or the recorded page says of the post | `sidecar`, `filename`, `origin`, `source` | `SourceClaim`: site, post, artist, confidence |
+| Same-named `.txt`, `.json`, `.yaml` | `sidecar`, `raw_tags`; the format is the model, so two sidecars stay apart | `[]RawTag`, with the namespace a key gives (`artist` for `tag_string_artist`) and the kind it states |
+| What a sidecar, the name or the recorded page says of the post | `sidecar`, `filename`, `origin`, `source` | `SourceClaim`: site, post, confidence, and its names (artists, people shown, a site's account), each with its kind, stated or not ([0049](0049-tag-identity-aliases-and-relations.md) §5) |
 | What the worker's probe read inside the file | `embedded_metadata`, `metadata` | EXIF, XMP, IPTC and PNG text by key; [`internal/metadata`](../../internal/metadata) sorts it into keywords (IPTC, then XMP subjects), title, creator, description, PNG text chunks (an AI image's `parameters` or `prompt`) |
 
 The tables are there since the first schema: `tags`, `aliases`, `file_tags` (state, confidence, producers), `review_items` (kind, type, candidates, raw, proposed) and the contentless FTS5 table `search`, empty. Tags added by hand are confirmed at once ([0034](0034-tags-added-by-hand.md)). The text filter of the browser matches a part of a file's name, its note and its tags' names, in the open folder (and below it in the expanded view); a site or a batch lists files across the library (board 36).
@@ -22,7 +22,7 @@ Phase 3 uses no model. Saved views, collections, undo, the export and the update
 
 - **A tag added by hand is not evidence.** It is stored as confirmed, one taken off as rejected ([0034](0034-tags-added-by-hand.md)); the merge reads both only to leave that tag on that file alone. It writes no suggestion and no review item for a tag that is confirmed or rejected on the file.
 - **The merge never changes a confirmed or rejected row.** It replaces only what it wrote the last time for the file (its suggested rows and its review items), so it can run again at any time with the same result for the same evidence, vocabulary and rules.
-- A single-valued type (artist, medium) already confirmed on a file gets no other candidates of that type.
+- A single-valued kind (medium alone, [0049](0049-tag-identity-aliases-and-relations.md) §8) already confirmed on a file gets no other candidates of that kind.
 
 ### 2. The confidence of a candidate
 
@@ -35,7 +35,7 @@ Each piece of evidence for a candidate tag gives `p` = the producer's trust × t
 | 3 | Embedded metadata: keywords, creator | 0.7 | 0.85 |
 | 3 | File name: the artist | the pattern's weight in the site list (0.7; 0.95 when the name's MD5 is the file's) | 0.85 |
 | 3 | File name: tags (a Danbooru name's tag part, a Zerochan name's one tag) | 0.5: names are cut short and join tags with `_` or dots | 0.85 |
-| 3 | Recorded origin: the artist the page names | the claim's confidence (referrer 0.9) | 0.85 |
+| 3 | Recorded origin: the account the page names, of the kind the site's account role states ([0049](0049-tag-identity-aliases-and-relations.md) §5) | the claim's confidence (referrer 0.9), capped at the site's trust (Twitter/X 0.7) | 0.85 |
 | 4 to 6 | Tagger, classifier, captioner, resolver | phase 4 and 5 | 0.8, 0.75, 0.6 |
 
 The combination, per file and candidate tag:
@@ -48,7 +48,9 @@ The cap keeps any number of weak producers of one rank under what one strong ran
 
 **Thresholds.** At 0.6 or more a candidate is a **suggestion** (a `file_tags` row, state suggested). From 0.3 to 0.6 it is an **unsure** review item. Under 0.3 it is dropped; no phase 3 producer gives so little alone, so the floor is for the models of phase 4. Both numbers are settings of the merge, changed once the owner has seen the suggestions.
 
-**Single-valued types.** When an artist or a medium has several candidates and the runner-up has 0.5 or more, the type is a **conflict**: no suggestion for it, one review item with every candidate and its evidence. With a weaker runner-up the best candidate goes on as above and the others are shown only as "disagreed" in its evidence. Conflicts are among known tags only: a new name is never a candidate of one, it goes to New names.
+**Held at Not sure** ([0049](0049-tag-identity-aliases-and-relations.md) §8): a bare name a tag or other name has in two kinds gives each, and a name found through an other name under suspicion gives its tag, a piece of at most `Suggest − 0.01`, so neither becomes a suggestion on that piece alone.
+
+**Single-valued kinds: medium only** ([0049](0049-tag-identity-aliases-and-relations.md) §8). Artists, people, characters and series take any number: two artists named are two suggestions. When a medium has several candidates and the runner-up has 0.5 or more, the kind is a **conflict**: no suggestion for it, one review item with every candidate and its evidence. With a weaker runner-up the best candidate goes on as above and the others are shown only as "disagreed" in its evidence. Conflicts are among known tags only: a new name is never a candidate of one, it goes to New names.
 
 **Worked examples** (threshold 0.6):
 
@@ -57,31 +59,33 @@ The cap keeps any number of weak producers of one rank under what one strong ran
 | A `.txt` sidecar alone says `hatsune_miku` | Character "hatsune miku" | rank 2: 0.8 | Suggestion, 80% |
 | The name `evening_by_some-artist_d9ab0f8.png` (0.7) and a recorded referrer on `deviantart.com/some-artist/art/...` (0.9) | Artist "some-artist" | rank 3: 1 − 0.3 × 0.1 = 0.97, capped to 0.85 | Suggestion, 85%; a proposed tag first if no tag or alias has the name |
 | XMP keyword `portrait` (0.7) and a `.json` sidecar tag `portrait` (0.8) | General "portrait" | 1 − (1 − 0.8)(1 − 0.7) = 0.94 | Suggestion, 94% |
-| A `.json` sidecar says the artist is "alpha", the `.txt` beside it `artist:beta` | Artist | sidecar counts once per candidate: alpha 0.8, beta 0.8 | Conflict "alpha or beta" |
+| A `.json` sidecar says the artist is "alpha", the `.txt` beside it `artist:beta` | Artists "alpha" and "beta" | sidecar counts once per candidate: alpha 0.8, beta 0.8 | Two suggestions, 80% each: a collaboration, no conflict |
+| A `.txt` sidecar says `photo` (0.8), the classifier illustration at 0.7 | Medium | photo 0.8, illustration 0.7 | Conflict "photo or illustration" |
 | A Danbooru name `__hatsune_miku_vocaloid_drawn_by_x__<md5>` alone | Character "hatsune miku" | rank 3: 0.5 | Unsure, 50%; with the sidecar of example 1 too: 1 − 0.2 × 0.5 = 0.9, a suggestion |
 
 ### 3. Normalisation
 
 - **A raw tag's key**: Unicode NFKC (full-width Latin and digits to their usual form, half-width katakana to full-width), then lower case as Go writes it, a leading `#` off, `_` read as a space, one space between words. `tagkey.Alias` (`internal/tagkey`, since `contracts` uses the standard library only) writes it, and a tag's `name_key` is the same NFKC and lower case (`tagkey.Fold`); existing aliases and `name_key`s are keyed again by a migration. Hiragana and katakana stay apart: they are different words.
-- **A namespaced raw tag** (`artist`, `character`, `copyright`, `general`, `meta`) proposes its kind; `copyright` is a series. A text sidecar's `artist:name` is read the same way.
-- **The key is looked up** in the tags' own names (by kind when the namespace gives one, else any kind with a single match) and in the alias table. A match is the canonical typed tag.
-- **An unknown key is a proposed tag**, a review item of kind `unresolved` ("New names"), never a tag made silently. Its items are grouped across files by key, so one answer settles every file that carries it.
+- **A namespaced raw tag** (`artist`, `character`, `copyright`, `series`, `general`, `meta`; `cosplayer`, `model`, `person`) states its kind; `copyright` is a series, `cosplayer`, `model` and `person` a person. A text sidecar's `artist:name` is read the same way. A name without a stated kind is bare, and a new one's kind is guessed ([0049](0049-tag-identity-aliases-and-relations.md) §5).
+- **The key is looked up by kind family** ([0049](0049-tag-identity-aliases-and-relations.md) §8): a stated identity kind (character, series, person, artist) finds the tag of that kind by name, then an other name whose tag is of that kind, nothing else; a stated descriptive kind (medium, subject, general, meta) finds the descriptive kinds the same way, its own first; a bare name finds the one tag of its name in any kind, else the other name in any kind, and a bare name in two kinds gives each, held at Not sure (section 2). A match is the canonical typed tag. A stated name that finds nothing is a new name of the stated kind, even when another kind has that name or other name.
+- **An unknown key is a proposed tag**, a review item of kind `unresolved` ("New names") with its kind stated or guessed (`kind_source`), never a tag made silently. Its items are grouped across files by key, so one answer settles every file that carries it.
 - **Ignored names**: "Not a tag" stores the key in a new table, and the merge drops it from then on. A short built-in list of sites' housekeeping tags (`highres`, `absurdres`, `commentary request`, `translated`, `bad id`, ...) is ignored as well; it lives in Go (`merge.Housekeeping`), so a new version of it needs no migration, and the table holds only the owner's answers: a name ignored, or a built-in name the owner stopped ignoring. The tag manager lists the ignored names with "Stop ignoring"; since which files carry an ignored name is not kept, "Stop ignoring" makes every library file due.
-- **A Danbooru name's tag part** is matched greedily against the known keys, longest first; the words left over are dropped, not proposed: the splitting is a guess. **A Zerochan name's tag** (`Jean.(Genshin.Impact).full.<id>`) is one name, dots read as spaces, and is never split: a known tag by its whole key, else a new name.
+- **A Danbooru name's tag part** is matched greedily against the known keys, longest first; the words left over are dropped, not proposed: the splitting is a guess. A known artist's key in it is left out: the artist part of the name says who drew it. **A Zerochan name's tag** (`Jean.(Genshin.Impact).full.<id>`) is one name, dots read as spaces, and is never split: a known tag by its whole key, else a new name.
 
 ### 4. Site tag names go through review first
 
-Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`) are proposed tags like any other unknown name. Once the owner maps one to a tag ("Same as an existing tag", which adds an alias) or makes a tag of it, it is matched without asking from then on, on every file. That list is the tag manager's site-tag mapping: its row "Names from sites" opens the review screen's New names, filtered to names that came with a site.
+Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`) are proposed tags like any other unknown name. Once the owner maps one to a tag ("Another name for…", which adds an other name, refused with `alias_kind_mismatch` when a source stated the name as a kind outside the tag's family, [0049](0049-tag-identity-aliases-and-relations.md) §3) or makes a tag of it, it is matched without asking from then on, on every file. That list is the tag manager's site-tag mapping: its row "Names from sites" opens the review screen's New names, filtered to names that came with a site.
 
 ### 5. The evidence the merge reads in phase 3
 
 | Evidence | Becomes |
 |---|---|
 | Sidecar raw tags | Tags of the namespace's kind, else of the kind the matched tag has |
-| Sidecar, origin and name claims: the artist | An artist candidate, at the claim's confidence |
+| Sidecar, origin and name claims: the names | A candidate of the kind each states (artist, person; a site's account by the site's role, a bare name on a site with none), at the name's or the claim's confidence |
 | The site of a file | No tag: it is the file's source, filtered by the sidebar and by `site:` |
 | XMP subjects and IPTC keywords | Raw tags without a namespace |
 | XMP, IPTC or EXIF creator | An artist candidate, trust 0.7 |
+| IPTC Extension person shown | A person candidate, trust 0.7 |
 | A Danbooru name's tag part | Raw tags, trust 0.5, known names only; it travels in the name claim's `tags` (the reading of sources, version 2, reads every file again for it) |
 | A Zerochan name's tag | One raw tag, trust 0.5, a known tag or a new name; it travels in the name claim's `tag` |
 | What the review screen shows as "Why" | Worked out again from the stored evidence by the same code (`merge.Candidates`), so nothing about the evidence is stored twice |
@@ -102,8 +106,9 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
 |---|---|---|
 | **Suggestion** (0.6 and up) | Confirm, Reject; in the viewer's panel as a suggested chip with its confidence | Grouped by tag: every file ticked; Confirm ticked, Reject ticked |
 | **Unsure** (0.3 to 0.6) | The same | Grouped by tag, nothing ticked at first |
-| **Conflict** | "It is alpha" (alpha confirmed, the others rejected on the file), Neither (all rejected), Later | Grouped by the same set of candidates: one answer for every file of the group |
-| **New name** | Create the tag (name as found, kind from the namespace, both editable), Same as an existing tag (an alias), Not a tag (ignored), Later | Several selected: Create as their kinds, Not tags |
+| **Conflict** (a medium) | "It is photo" (photo confirmed, the others rejected on the file), Neither (all rejected), Later | Grouped by the same set of candidates: one answer for every file of the group |
+| **New name** | Create the tag (name as found, the kind stated or guessed, both editable; never an existing tag: a name a tag of that kind has is refused with `tag_name_taken` and the answer becomes "Another name for …"; the key kept as another name when ticked; a character with its series proposed), Another name for… (an other name, within the stated kind's family), Not a tag (ignored), Later | Several selected: Create as their kinds, Not tags |
+| **Check again** | Keep, or Take off: a confirmed tag that lost its support when an other name was split off ([0049](0049-tag-identity-aliases-and-relations.md) §7) | Grouped by tag, nothing ticked at first |
 
 - **A rejection is stored as rejected** ([0034](0034-tags-added-by-hand.md)), so the merge never suggests that tag on that file again, whatever new evidence comes.
 - **A confirmation** turns the row confirmed and adds `manual` to its producers; the evidence stays and still shows.
@@ -125,7 +130,7 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 - **Under the confirmed tags and the field**, each only when it has something: Suggested, Not sure, Why, Conflict, New names, Ignored, then "Review this file". A file with nothing waiting shows one line saying so; a file the merge has still to read says it is not read yet.
 - **A suggested chip** is dashed with its confidence; a Not sure one (30% to 60%) is the same, muted, and answered the same way. A click on the name confirms, the cross rejects; neither asks first. "Confirm all N" confirms every suggestion on the file in one call, leaving Not sure items out. The design system's Chip gets a press for this.
 - **Why** is one fold under the suggestions, closed at first and remembered, one row per item in the review screen's words; a suggested chip's right-click menu has Confirm, Reject, Why, Manage this tag and Review this file.
-- **A conflict** gets "It is …" for each candidate and Neither, no Later. **New names** get Create the tag and Not a tag in place; Same as an existing tag opens the review tab on that name. **Ignored** is listed, folded, with nothing to answer.
+- **A conflict** gets "It is …" for each candidate and Neither, no Later. **New names** get Create the tag and Not a tag in place; Another name for… opens the review tab on that name. **Ignored** is listed, folded, with nothing to answer.
 - **"Review this file"** opens the review tab, or goes to it, on the group of the file's first item in the screen's order, with the file under the cursor. The browser's context menu does not have it.
 - **Keys**: A confirms all suggested on the file; on a focused suggested chip, Enter confirms and Backspace rejects. Delete never rejects (it deletes the file in the viewer), there is no key to reject all, and none for "Review this file".
 - **Go**: `ReviewAPI.ConfirmFile(file, tags)`, one call and one transaction for a file's suggestions (the review screen's "Confirm N suggested" uses it too), and `FileReviewDTO.Due`, true while the file waits for the merge.
@@ -142,13 +147,13 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 | `-sketch` | Files without the word |
 | `tag:rim_light`, `tag:"rim light"` | The tag, by name or alias, confirmed on the file |
 | `-tag:wip` | Without the tag |
-| `artist:`, `character:`, `series:` | A tag of that kind |
+| `character:`, `series:` (or `copyright:`), `person:`, `artist:`, `medium:`, `subject:`, `general:`, `meta:` | A tag of that kind; the keys are one table in Go (`search.TagKind`), which the tag field's prefix reads too ([0049](0049-tag-identity-aliases-and-relations.md) §6) |
 | `site:pixiv`, `site:-` | A site; `-` is "not known" |
 | `batch:"armor references"` | A batch by its label |
 | `kind:video` | A kind of file, as the kind picker |
 
 - **A completed `tag:`, `site:` or `batch:` becomes a chip** in the field (on a space or Enter), as picking a tag from the list already does; a chip's cross takes it out. A name no tag has shows an error under the field and finds nothing.
-- **A minus** counts before a word, a phrase and a tag (`-tag:`, `-artist:`, ...); `site:`, `batch:` and `kind:` have no negative form. A word without a letter or digit is left out: the index has nothing to find for it. The last `site:` and `batch:` count; several `kind:` add up, within the kinds the folder's picker shows.
+- **A minus** counts before a word, a phrase and a tag (`-tag:`, `-artist:`, ...); a key that names no kind is a word; `site:`, `batch:` and `kind:` have no negative form. A word without a letter or digit is left out: the index has nothing to find for it. The last `site:` and `batch:` count; several `kind:` add up, within the kinds the folder's picker shows.
 - **A tag name** is looked up by name and alias in the form aliases are keyed in (NFKC, lower case, `_` as a space); when tags of several kinds have it, `tag:` finds a file with any of them, and `-tag:` a file with none. A batch is found by its label, in any case. A tag, batch or kind the library does not have is named back to the UI and the search finds nothing.
 - **Suggested tags are not matched by `tag:`**; they are in the review screen until confirmed. Their words, from sidecars and metadata, are found as text.
 
@@ -187,9 +192,9 @@ The second half of the tag manager ([0034](0034-tags-added-by-hand.md), board 32
   - one tag's alias is the other's name;
   - the names are one edit apart, both of 6 or more letters.
 
-  Two tags of different kinds with the same name are always listed. The app only points pairs out; the owner merges either way (not asked first: the merge is one step of undo, 0046) or answers **"Not the same"**, which is kept as the pair and holds until either tag is deleted or merged.
+  An other name pairs only tags of one kind. Two tags of different kinds with the same name are listed, except a person and an artist of one name, which are expected ([0049](0049-tag-identity-aliases-and-relations.md) §1); a tag's name that is an other name of a tag of another kind is not a pair but a row of "Other names to check". The app only points pairs out. A pair of one kind is merged either way (not asked first: the merge is one step of undo, 0046); a pair of two kinds offers **"Not the same"** first and "Change the kind and merge", one step, never a plain merge. "Not the same" is kept as the pair and holds until either tag is deleted or merged.
 - **Names from sites**, a row with the count of new names that came with a site, opens the review tab on New names with the filter "From sites" (section 4); the filter's chip takes it off. A name mapped there is an alias like any other.
-- **Other names** are shown and taken off on the chosen tag as in 0034, those mapped from a site among them, without their site. Taking one off makes its files due for the merge (section 6).
+- **Other names** are shown and taken off on the chosen tag as in 0034, those mapped from a site among them, each with where it came from; "Other names to check" and "This is a different tag" are [0049](0049-tag-identity-aliases-and-relations.md) §7. Taking one off makes its files due for the merge (section 6).
 - **Ignored names**, a row under "Needs attention", list the built-in names and the owner's, each saying which it is, with **"Stop ignoring"**, not asked first, for either; the library is merged again in the background (section 3). The owner can also add a name to ignore by hand, as "Not a tag" does.
 
 Go calls this needs: a suggested count per tag in `TagAPI.Managed`; `TagAPI.Duplicates` (pairs with a reason code) and `NotDuplicates` with a table of the answered pairs; a site filter on `ReviewAPI.Groups` for new names and that count in `ReviewCount`; `ReviewAPI.Ignored` returning whether each name is built in; `DeleteEmpty` and the empty count sparing suggested tags.
@@ -203,7 +208,6 @@ Go calls this needs: a suggested count per tag in `TagAPI.Managed`; `TagAPI.Dupl
 | Leftover resolver, captions, `new_tag` items | Phase 5 | They need the language model server |
 | Undo, the export, saved views, collections, the update path | Phase 3b | Split by the owner |
 | Searching inside Japanese and Chinese text | Phase 6 and later | Not needed now (the owner); mapped site tags find those files |
-| An alias's site shown in the tag manager | Later, as an option | It needs the site stored with the alias; not needed now (the owner) |
 
 ### Done when
 
@@ -227,7 +231,7 @@ Each as recommended; site tag names stay out of the vocabulary until the owner m
 7. A bulk confirm or reject is not asked first; Undo in the toast instead (0046).
 8. A built-in list of ignored housekeeping names.
 9. "Best match" offered as a sort while words are searched.
-10. The tag manager of section 9 and board 38: what makes two tags alike, "Not the same" kept, suggested tags spared by "On no file", no site on aliases for now, ignored names added by hand and "Stop ignoring" not asked, "Names from sites" opening the review tab.
+10. The tag manager of section 9 and board 38: what makes two tags alike, "Not the same" kept, suggested tags spared by "On no file", ignored names added by hand and "Stop ignoring" not asked, "Names from sites" opening the review tab.
 
 ## Alternatives considered
 
