@@ -85,6 +85,9 @@ type IdentityStore interface {
 	// or of its size with a larger ID; the zero HashCursor starts at the
 	// first. At most limit of them; 0 lists all.
 	Unhashed(ctx context.Context, skip []string, maxSize int64, after HashCursor, limit int) ([]File, error)
+	// CountUnhashed counts every file Unhashed lists from the first: what
+	// the hasher's sweep has still to read.
+	CountUnhashed(ctx context.Context, skip []string, maxSize int64) (int, error)
 	// SetMD5 stores the MD5 Go read from a file, where the probe stores
 	// its own; Probed stays as it is. It writes only while the row has no
 	// MD5 and still has the size and modification time of f, the listing

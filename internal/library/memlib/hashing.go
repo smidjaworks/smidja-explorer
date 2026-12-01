@@ -44,6 +44,11 @@ func (l *Library) Unhashed(ctx context.Context, skip []string, maxSize int64, af
 	return out, nil
 }
 
+func (l *Library) CountUnhashed(ctx context.Context, skip []string, maxSize int64) (int, error) {
+	files, err := l.Unhashed(ctx, skip, maxSize, c.HashCursor{}, 0)
+	return len(files), err
+}
+
 // unhashedOnDisk says whether a file has no MD5, is on disk, is not
 // deleted and is not of the extensions skip.
 func unhashedOnDisk(f *c.File, skip []string) bool {

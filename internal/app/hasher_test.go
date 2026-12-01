@@ -310,3 +310,20 @@ func TestAKickedPassGoesOnFromItsCursor(t *testing.T) {
 		t.Errorf("listed from %+v, want %+v", listed.afters, want)
 	}
 }
+
+// The hashing's line of the Queue knows its total from the start: the
+// twins and the library's files still to read.
+func TestTheHashingLineKnowsItsTotal(t *testing.T) {
+	h := newHashLib(t)
+	h.write(t, "lib/a.mp4", 100)
+	h.write(t, "lib/b.psd", 200)
+	h.write(t, "lib/c.png", 300) // the probe reads it
+	_, err := h.core.Scan.ScanTree(tctx, h.root, nil)
+	must(t, err)
+	totals := []int{}
+	h.hash.Hashed = func(context.Context, c.FileID) { totals = append(totals, h.hash.Line.st.Total) }
+	must(t, h.hash.pass(tctx))
+	if !reflect.DeepEqual(totals, []int{2, 2}) || h.hash.Line.st.Done != 2 {
+		t.Errorf("totals %v, done %d; want 2 of 2 throughout", totals, h.hash.Line.st.Done)
+	}
+}

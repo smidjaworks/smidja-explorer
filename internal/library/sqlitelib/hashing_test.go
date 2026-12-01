@@ -58,6 +58,13 @@ func TestUnhashedPagePlanReadsFromTheCursor(t *testing.T) {
 	}
 }
 
+// The hasher's count reads files_unhashed, not every file.
+func TestCountUnhashedPlanReadsTheIndex(t *testing.T) {
+	lib := open(t)
+	q := unhashedCountQuery(lib.db.NewSelect().Model((*fileRow)(nil)).ColumnExpr("count(*)"), []string{"png"}, 1<<30)
+	wantPlan(t, planOf(t, lib, q), "USING INDEX files_unhashed")
+}
+
 // The scanner reads a folder's names by the folder, not every file.
 func TestFileNamesPlanReadsOneFolder(t *testing.T) {
 	lib := open(t)

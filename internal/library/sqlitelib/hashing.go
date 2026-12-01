@@ -34,6 +34,17 @@ func (l *Library) Unhashed(ctx context.Context, skip []string, maxSize int64, af
 	return mapSlice(rows, fileRow.file), nil
 }
 
+func (l *Library) CountUnhashed(ctx context.Context, skip []string, maxSize int64) (int, error) {
+	n, err := unhashedCountQuery(l.db.NewSelect().Model((*fileRow)(nil)), skip, maxSize).Count(ctx)
+	return int(n), err
+}
+
+// unhashedCountQuery is the files of every page of Unhashed, read through
+// files_unhashed alone.
+func unhashedCountQuery(sel *bun.SelectQuery, skip []string, maxSize int64) *bun.SelectQuery {
+	return unhashedLibrary(sel, skip, maxSize)
+}
+
 // unhashedOnDisk keeps the files with no MD5, on disk, not deleted and
 // not of the extensions skip. Its md5 = ” is the condition of the
 // partial index files_unhashed, so SQLite can read them through it.
@@ -56,12 +67,7 @@ func twinsQuery(sel *bun.SelectQuery, skip []string) *bun.SelectQuery {
 // excluded; hidden files too, as for duplicates), up to maxSize, after
 // the cursor, through files_unhashed in its order.
 func unhashedQuery(sel *bun.SelectQuery, skip []string, maxSize int64, after c.HashCursor, limit int) *bun.SelectQuery {
-	// The unary + keeps SQLite from reading the page by the folders, which
-	// holds nearly every file, and then sorting it.
-	sel = unhashedOnDisk(sel, skip).Where("+f.dir_id IN " + inLibraries)
-	if maxSize > 0 {
-		sel = sel.Where("f.size <= ?", maxSize)
-	}
+	sel = unhashedLibrary(sel, skip, maxSize)
 	if after != (c.HashCursor{}) {
 		sel = sel.Where("(f.size, f.id) > (?, ?)", after.Size, int64(after.ID))
 	}
@@ -69,6 +75,17 @@ func unhashedQuery(sel *bun.SelectQuery, skip []string, maxSize int64, after c.H
 		sel = sel.Limit(int64(limit))
 	}
 	return sel.Order("f.size", "f.id")
+}
+
+// unhashedLibrary keeps the library's files with no MD5 up to maxSize. The
+// unary + keeps SQLite from reading them by the folders, which hold nearly
+// every file, rather than by files_unhashed.
+func unhashedLibrary(sel *bun.SelectQuery, skip []string, maxSize int64) *bun.SelectQuery {
+	sel = unhashedOnDisk(sel, skip).Where("+f.dir_id IN " + inLibraries)
+	if maxSize > 0 {
+		sel = sel.Where("f.size <= ?", maxSize)
+	}
+	return sel
 }
 
 func (l *Library) SetMD5(ctx context.Context, f c.File, md5 string) (bool, error) {

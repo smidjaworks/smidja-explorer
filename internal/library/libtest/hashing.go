@@ -100,6 +100,36 @@ func testUnhashedPagesFromTheCursor(t *testing.T, l Store) {
 	same(t, "the next sweep", fileIDs(page(c.HashCursor{})), []c.FileID{behind, a})
 }
 
+// CountUnhashed counts what Unhashed lists from the first: the limit and
+// the skipped kinds heeded, the twins outside the library and the hashed
+// files left out.
+func testCountUnhashedCountsTheSweep(t *testing.T, l Store) {
+	libraryDir(t, l, "/lib")
+	count := func() int {
+		n, err := l.CountUnhashed(ctx, []string{"png"}, 200)
+		must(t, err)
+		return n
+	}
+	if n := count(); n != 0 {
+		t.Errorf("an empty library: %d", n)
+	}
+	scanOne(t, l, "/lib", "a.mp4", 100, "")
+	scanOne(t, l, "/lib/sub", "b.psd", 200, "")
+	scanOne(t, l, "/lib", "over.mp4", 201, "")
+	scanOne(t, l, "/lib", "p.png", 50, "")
+	scanOne(t, l, "/lib", "done.mp4", 50, "m")
+	scanOne(t, l, "/visited", "x.mp4", 10, "")
+	gone(t, l, scanOne(t, l, "/lib", "lost.mp4", 60, ""))
+	if n := count(); n != 2 {
+		t.Errorf("counted %d, want 2", n)
+	}
+	files, err := l.Unhashed(ctx, []string{"png"}, 200, c.HashCursor{}, 0)
+	must(t, err)
+	if len(files) != count() {
+		t.Errorf("listed %d, counted %d", len(files), count())
+	}
+}
+
 // SetMD5 stores the MD5 once, only under the listing it was read with, and
 // the file then counts among the duplicates.
 func testSetMD5StoresUnderTheListing(t *testing.T, l Store) {

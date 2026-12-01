@@ -143,7 +143,7 @@ const hashPage = 1000
 
 // pass hashes the files that lack an MD5: first the new ones with a
 // missing file's size, then the library's, a page at a time from where
-// the last pass stopped. A kick while it runs ends it after the file
+// the last pass stopped. Its line's total is both, counted at its start. A kick while it runs ends it after the file
 // under way; the next pass lists the new ones again and goes on from the
 // cursor, so a new file found meanwhile does not wait behind the
 // library's backlog, and the library's are not listed again from the
@@ -158,6 +158,11 @@ func (h *Hasher) pass(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	left, err := h.lib.CountUnhashed(ctx, h.skip, h.limit)
+	if err != nil {
+		return err
+	}
+	h.Line.Begin(len(twins) + left)
 	if done, err := h.hashAll(ctx, run, twins, false); !done || err != nil {
 		return err
 	}
@@ -197,10 +202,6 @@ func (r *hashRun) report() {
 // the library's when sweep says they are. It says false when the pass is
 // to end: stopped, kicked, or failed.
 func (h *Hasher) hashAll(ctx context.Context, run *hashRun, files []c.File, sweep bool) (bool, error) {
-	if len(files) > 0 {
-		h.Line.Start(0)
-		h.Line.Progress(run.done, run.done+len(files))
-	}
 	for _, f := range files {
 		if !h.turn(ctx) {
 			return false, ctx.Err()
