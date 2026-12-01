@@ -10,7 +10,7 @@ import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import * as api from "../api";
 import type { Tag, TagKind } from "../api";
-import { errorText, t } from "../i18n";
+import { errorText, t, type MessageKey } from "../i18n";
 import { isKind, KINDS } from "../kinds";
 import { latest } from "../latest";
 import { aliasKey } from "../newname";
@@ -23,6 +23,18 @@ import { kindA, kindName, kindWord } from "./kindText";
 export function NewTagDialog(): JSX.Element | null {
   return tm.creating.value ? <NewTagForm /> : null;
 }
+
+/** "A character tag has this name already.", a whole sentence per kind for its article. */
+const TAKEN = {
+  character: "tagman.new.taken.character",
+  series: "tagman.new.taken.series",
+  person: "tagman.new.taken.person",
+  artist: "tagman.new.taken.artist",
+  medium: "tagman.new.taken.medium",
+  subject: "tagman.new.taken.subject",
+  general: "tagman.new.taken.general",
+  meta: "tagman.new.taken.meta",
+} as const satisfies Record<TagKind, MessageKey>;
 
 /** What is typed, as Go reads it: the kind its prefix names ("" for none) and the name after it. */
 interface Typed {
@@ -42,7 +54,7 @@ interface Check {
 function check(typed: Typed, kind: TagKind, tags: readonly Tag[]): Check {
   const name = normal(typed.name);
   const taken = name === "" ? undefined : tags.find((x) => x.type === kind && normal(x.name) === name);
-  if (taken) return { blocking: taken, error: t("tagman.new.taken", { kind: kindWord(kind) }), hint: "" };
+  if (taken) return { blocking: taken, error: t(TAKEN[kind]), hint: "" };
   const alias = aliasKey(typed.name);
   const owner = alias === "" ? undefined : tags.find((x) => (x.aliases ?? []).includes(alias));
   if (owner) {

@@ -52,9 +52,21 @@ describe("reading", () => {
     m.takePanel(undefined); // a store from before the setting
     expect(m.panel.value).toEqual({ file: true, metadata: false, navigatorOff: true, why: false, mergeHelp: false });
     m.setOpen("metadata", true);
-    expect(api.savePanel).toHaveBeenCalledWith({ file: true, metadata: true, navigatorOff: true, why: false, mergeHelp: false });
+    expect(api.savePanel).toHaveBeenCalledWith({
+      file: true,
+      metadata: true,
+      navigatorOff: true,
+      why: false,
+      mergeHelp: false,
+    });
     m.setNavigatorOff(false);
-    expect(api.savePanel).toHaveBeenLastCalledWith({ file: true, metadata: true, navigatorOff: false, why: false, mergeHelp: false });
+    expect(api.savePanel).toHaveBeenLastCalledWith({
+      file: true,
+      metadata: true,
+      navigatorOff: false,
+      why: false,
+      mergeHelp: false,
+    });
   });
 });
 

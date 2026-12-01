@@ -21,7 +21,13 @@ export type PanelPart = "file" | "metadata" | "why" | "mergeHelp";
 /** The metadata of the file shown; null until it has been read. */
 export const shown = signal<Shown | null>(null);
 /** Which parts of the panel are open. Until the owner changes them: the file folded, the metadata open, Why and "Merge or other name?" closed. */
-export const panel = signal<api.Panel>({ file: false, metadata: true, navigatorOff: false, why: false, mergeHelp: false });
+export const panel = signal<api.Panel>({
+  file: false,
+  metadata: true,
+  navigatorOff: false,
+  why: false,
+  mergeHelp: false,
+});
 /** Whether "Other fields" is open. It is not kept. */
 export const otherOpen = signal(false);
 

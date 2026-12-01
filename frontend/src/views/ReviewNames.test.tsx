@@ -157,7 +157,9 @@ describe("a new name for a tag no one has (board 49)", () => {
     expect(screen.queryByText(/No files move/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Merge or other name?" }));
     expect(await screen.findByText(/No files move/)).toBeTruthy();
-    await vi.waitFor(() => expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ mergeHelp: true })));
+    await vi.waitFor(() =>
+      expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ mergeHelp: true })),
+    );
   });
 });
 

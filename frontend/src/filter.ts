@@ -78,7 +78,11 @@ export function toggleTag(filter: Filter, tag: number, suggested = false): Filte
       tags: filter.tags.filter((t) => t !== tag),
       withSuggested: filter.withSuggested.filter((t) => t !== tag),
     };
-  return { ...filter, tags: [...filter.tags, tag], withSuggested: suggested ? [...filter.withSuggested, tag] : filter.withSuggested };
+  return {
+    ...filter,
+    tags: [...filter.tags, tag],
+    withSuggested: suggested ? [...filter.withSuggested, tag] : filter.withSuggested,
+  };
 }
 
 /** A tag of the filter matched suggested too, or confirmed only (the chip's menu, board 53). */

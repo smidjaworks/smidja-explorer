@@ -135,9 +135,7 @@ describe("the tag manager", () => {
     await vi.waitFor(() => expect(api.createTag).toHaveBeenCalledWith("artist", "artist:mori_k"));
     await vi.waitFor(() => expect(tableNames()).toEqual(["mori_k"]));
     expect(screen.queryByRole("dialog", { name: "New tag" })).toBeNull();
-    await vi.waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Add a name" })),
-    );
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Add a name" })));
   });
 
   it("turns Make the tag into Open when the kind has the name or it is another tag's other name", async () => {
