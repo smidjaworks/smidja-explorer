@@ -32,7 +32,7 @@ Later phases, with their contracts and ADRs:
 | 4c | Scheduled copy of `library.db` and a restore from Settings; a table component; a tile state for a gone file |
 | 4d | Find similar from any picture and from an outside image; search by a sentence ([0055](adr/0055-find-similar-from-anywhere.md)) |
 | 4e | Format adapters giving a stand-in image ([0056](adr/0056-stand-in-images-for-more-formats.md)); palette extraction, its store and search ([0057](adr/0057-colour-palette-and-search-by-colour.md)) |
-| 5 (postponed) | Caption client, OpenAI-compatible (its own interface in the pattern of `Tagger`, [0008](adr/0008-two-tier-image-description.md)); leftover resolver, a local LLM picking from candidates (`LeftoverResolver`); privacy policy and sent log (`PrivacyPolicy`, `SentLog`, [0016](adr/0016-privacy-local-and-remote-producers.md)) |
+| 5 | Description client for a local `llama-server` (MiniCPM-V 4.6, Qwen3.5-2B), OpenAI-compatible; the server started and stopped by the app; description vectors; caption client (its own interface in the pattern of `Tagger`, [0008](adr/0008-two-tier-image-description.md)); leftover resolver, a local LLM picking from candidates (`LeftoverResolver`); privacy policy and sent log (`PrivacyPolicy`, `SentLog`, [0016](adr/0016-privacy-local-and-remote-producers.md)) |
 | 7 | The app's own name; `rl`; `rl mcp`; the "never send" rules MCP honours ([0028](adr/0028-command-line-and-mcp-server.md)) |
 | 8 | Linux platform code; installer, updates, Linux package; a second language ([0058](adr/0058-release-installer-updates-and-languages.md)) |
 

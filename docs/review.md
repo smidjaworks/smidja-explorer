@@ -28,5 +28,5 @@ Closed on 2026-12-01: G10 (switching the embedding model: the new one is pending
 
 | # | Finding | State |
 |---|---|---|
-| 14 | No methods yet for duplicates, saved views, undo, export, clusters, the sent list, backup and restore | Built except the sent list (phase 5, postponed), the scheduled backup and a restore from Settings (phase 4c) |
+| 14 | No methods yet for duplicates, saved views, undo, export, clusters, the sent list, backup and restore | Built except the sent list (with the first remote producer), the scheduled backup and a restore from Settings (phase 4c) |
 | 16 | Older documents (build.md, worker.md, ADRs 0001 to 0018) were only searched for stale terms, not re-read | Open: phase 4c. On 2026-12-01 `build.md` and `components.md` still described gallery-dl, now removed |

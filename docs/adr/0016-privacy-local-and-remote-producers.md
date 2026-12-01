@@ -8,7 +8,7 @@ Describing text and PDF files means reading their content, a possible leak unles
 
 ## Decision
 
-**Nothing is sent by default** (the owner, 2026-12-01). No remote producer is planned now: gallery-dl was dropped ([0032](0032-no-reverse-lookup.md)) and the captioner is postponed. The rules below are built with the first remote producer.
+**Nothing is sent by default** (the owner, 2026-12-01). No remote producer is planned now: gallery-dl was dropped ([0032](0032-no-reverse-lookup.md)), and the description model runs in a `llama-server` on a loopback address, which is local ([0008](0008-two-tier-image-description.md)). The rules below are built with the first remote producer, such as a server of the owner's on another machine.
 
 
 - **Every producer declares its locality.** Local: content stays on this machine. Remote: content, or something derived from it, is sent elsewhere.

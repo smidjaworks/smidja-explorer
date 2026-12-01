@@ -1,6 +1,6 @@
 # Reference library: implementation plan
 
-Status: phases 1a to 4b are built, with the owner's checks open (measured only when the owner asks); phase 0 has checks still open. Next, in this order: 4c (hardening), 4d, 4e, 7, 8. Phase 5 is postponed and phase 6 is the list for later.
+Status: phases 1a to 4b are built, with the owner's checks open (measured only when the owner asks); phase 0 has checks still open. Next, in this order: 4c (hardening), 4d, 4e, 5, 7, 8. Phase 6 is the list for later.
 
 Companion documents:
 
@@ -665,9 +665,15 @@ From the owner's item 12 of 2026-12-01 ([next phase](next-phase.md), part 4), bo
 
 ### Phase 4c: hardening
 
+The implementation plan, by day, with the causes found in the code: [phase-4c.md](phase-4c.md).
+
 The owner's rule of 2026-12-01: what is built is made solid before new features. The round of `next-phase.md` (items A4 to A7 and the data race) is finished by the session building it; this phase runs beside and after it.
 
 - [ ] The owner's list of what fails, is slow or feels unfinished in daily use, each item checked and fixed or planned.
+  - The sidebar's tags (reported 2026-12-01): the owner wants to choose exactly which tags show, not only kinds. Today a kind is shown or hidden as a whole and tags can be pinned to the top ([0054](adr/0054-which-tags-show-where.md)), but the rest of the kind still shows. To decide with the owner: "show only the pinned tags" per kind, or a hide per tag. A board first.
+  - The sidebar's layout (reported 2026-12-01, with a screenshot): it is not visible which section a row belongs to. Section headings, indents and spacing redrawn on the board from Heading and SidebarRow, then built.
+  - Larger tiles (asked 2026-12-01): today the browser grid has four sizes, 120 to 320 pixels, reached only by Ctrl+ and Ctrl- (`frontend/src/tilesize.ts`). Proposed: steps of 480 and 640 added; the design system's Slider in the toolbar; one size for every grid of pictures, Review, Duplicates and Batches included; the size kept between starts. At 640 on a screen scaled 150% the large thumbnail (twice the normal size, [0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)) is a little soft unless the setting is 512: a hint in Settings or a larger stored size, decided on the board.
+  - Review's suggested tags (reported 2026-12-01): the number of images keeps changing while the owner scrolls and selects; a double-click on an image resets the whole view; the number changes at random and the tiles are drawn again. Suspects to check first: the background recount of ADR 0051 (`counts.changed`) or a merge pass reloading the list under the owner, and the look-only viewer (board 57) replacing the screen's state instead of opening over it. The list must hold still while the owner works: new or gone items are shown as a notice, not by moving the grid.
 - [ ] The data race between `JobBoard.send` and `Core.UseEvents`, and the flaky `TestRequestsForOneThumbnailShareOneCall` (with the round above); `go test -race` run on Windows where the toolchain allows, not only in WSL.
 - [ ] The Go review's remaining proposals on counts, duplicates and look-alikes ([measured-targets.md](measured-targets.md)): each confirmed still open or closed.
 - [ ] Failure paths checked against the code: a corrupt or truncated file of every read format, the worker killed mid-batch, the app killed during a write of each database, a full or read-only disk, a library folder that goes away. Each ends in a stated state, never a lost or half-written row.
@@ -675,6 +681,13 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
 - [ ] The Queue's leftovers: the merge's line says what it updates and counts its new suggestions; folder scans count the files the watch adds.
 - [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
 - [ ] The downloader left over from gallery-dl removed: `contracts.Fetcher`, `Settings.Downloader`, `Settings.DownloaderBackground` and the runtime entry for a tool ([0032](adr/0032-no-reverse-lookup.md)). The sidecar reader keeps reading gallery-dl's `.json` files.
+- [ ] Find similar and look-alike groups seen working end to end on the owner's machine: SigLIP 2 downloaded through the fixed downloader, the library embedded, the results looked at. The download used to get stuck, so the owner may never have seen them.
+- [ ] The diagrams brought in step ([architecture](diagrams/architecture.svg), [dependencies](diagrams/dependencies.svg), [pipeline](diagrams/pipeline.svg) and the diagram page): gallery-dl taken out, the caption server shown as the local `llama-server` of phase 5; the diagram artifact published again.
+- [ ] Left by the round of `next-phase.md` (built and merged at `0a8a28a`; details in its parts 2, 4, 6 and 7):
+  - "Resume now" on a Queue card (board 61) also starts Run now for all background work, past the GPU check (`JobAPI.ResumeNow`, ADR 0021). The owner decides; recommended: it ends only that kind's pause, and Run now stays its own button. Go, the toast and board 61.
+  - Seen in the running app with the models installed: the look-alike tab's "why" and Tag all (board 64), the source chips and the "Found from" lines per model (board 60), and the file log tab for moves and trashes (board 62).
+  - Found by the final sweep, each a board first: panel titles drawn as 13px strong spans that match no Heading level (Review, Tags, Duplicates, a tag pair, the Settings and Batches bars, model cards, join help, keyboard help); the sort panel behind "More" a hand-made popover and the keyboard help a hand-made dialog; "Add a program" in Settings › Background work opening its Menu by hand instead of a MenuButton; the details view's renaming row copying ListRow; 39 boards still using SectionLabel, GroupHeader and StatusPill instead of Heading and Status.
+  - Known limits: the per-tagger "Found from" filter works per file, not per tag; "Found from" lines show no counts; the Medium section's counts are not cached (timed on the 150k library only on request); the file log has no index, so a deep page can read all ten files (about 1 s); "Show only this action's entries" only for entries with an undo step (Go has no action filter). An import's result showing its folder as it is now is agreed, not a limit.
 - [ ] Phase 0's unticked checks: the outdated closed, the real ones kept with a reason.
 - [ ] The open findings of [review.md](review.md), checked against the code on 2026-12-01 (each with its verdict there): a table component for the hand-laid tables and rows (18); a tile state for a file or folder that is gone, in place of "cut" (23); closing a tab that is not the active one (9, the owner's choice); the viewer board that still draws Flip and Grey as one exclusive control (24, the board only); the browser boards' toolbars against the one built `Toolbar` (10, the boards only); the design system's component pages against the props the code uses (22). Design-system changes first; the A7 sweep of `next-phase.md` overlaps, done together with that session.
 - [ ] Phase 4's list of what it delivers ticked against the code; the items built and only waiting for the owner's measurements say so.
@@ -690,6 +703,7 @@ Done when the owner's list is closed, `-race` passes, each failure path above ha
 - [ ] A Find similar button on the picture tile, on hover and keyboard focus, one design-system component.
 - [ ] Search with an image dropped on the app or pasted, not added to the library.
 - [ ] Search by a sentence through SigLIP 2's text half, locally.
+- [ ] A Storage page (asked 2026-12-01): what the library takes on disk, in bytes, in one place. The library folders' own files, by folder and by kind or format; `library.db` (with its journal, and by its largest tables if cheap); `thumbs.db`, normal and large sizes apart; `vectors.db` per model; the models and the GPU pack; the copies made before schema changes and the scheduled backups; the logs; the free space on each drive; and what can be won back: exact duplicates, thumbnails of gone files, a model out of its role. Today only About lists the three database files and the free space, and the model rows their sizes. Sizes are read in Go in the background and kept, never by walking 150,000 files while the page waits. A board first.
 - [ ] Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18).
 
 Boards first: the tile trigger, the drop and paste target, the sentence search, the merge of tags.
@@ -708,16 +722,21 @@ Boards first: the swatch picker, the viewer's palette, the palette results, and 
 
 Done when a PSD, a `.clip` and a DNG file get thumbnails, tags and find similar like a JPEG, and a colour search over 150,000 files answers in search's time.
 
-### Phase 5: captions (postponed)
+### Phase 5: descriptions
 
-Postponed by the owner on 2026-12-01, until a Qwen server and its API are settled. Capture by gallery-dl is dropped ([0032](adr/0032-no-reverse-lookup.md)); nothing is sent by default ([0016](adr/0016-privacy-local-and-remote-producers.md)).
+Image descriptions by a local vision-language model, searchable by words and by meaning ([0008](adr/0008-two-tier-image-description.md)). The owner chose the models on 2026-12-01. Nothing leaves the machine: the server runs on a loopback address ([0016](adr/0016-privacy-local-and-remote-producers.md)). Capture by gallery-dl is dropped ([0032](adr/0032-no-reverse-lookup.md)).
 
-- [ ] The privacy rules, their UI and the list of everything sent, built with the first remote producer.
-- [ ] Caption client for the owner's Qwen API ([0008](adr/0008-two-tier-image-description.md)): new files automatically, the backlog as a pausable job.
-- [ ] Leftover resolver with a constrained candidate list.
-- [ ] The check by Qwen for "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)), with a count and estimate, and a fallback to embeddings alone.
+- [ ] A spike first: MiniCPM-V 4.6 and Qwen3.5-2B in `llama-server` on the owner's card, seconds per image, memory beside the taggers, the prompt, and their descriptions compared on a sample; the text embedding model chosen (EmbeddingGemma 2 proposed).
+- [ ] The models in the catalogue (MiniCPM-V 4.6 the default, Qwen3.5-2B beside it), each licence checked on its card and shown before download; `llama-server` for CUDA downloaded like the GPU pack; its licence in the notices.
+- [ ] The app starts and stops `llama-server` on a loopback address, held by the governor like the taggers; an address of the owner's own server as a setting.
+- [ ] Descriptions as a background job, newest first, pausable, with its line in the Queue; on demand for a selection; new files described as they arrive.
+- [ ] Descriptions in `library.db`, in the search index's `caption` column, in the viewer's panel and in `rl info`.
+- [ ] Description vectors in `vectors.db` from the text embedding model in the worker; search by a sentence joins them with SigLIP 2's image vectors.
+- [ ] Later in the phase, on the same server: the leftover resolver with a constrained candidate list, and the check of "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)) with a count and estimate.
 
-To settle first: the Qwen API's address, model name and request shape; whether the server may be on another machine.
+Boards first: the description in the viewer, the models' rows for the server, the Queue line, the search results with both scores.
+
+Done when a new file gets a description within minutes while the owner is not gaming, a sentence finds images by their descriptions that the image vectors alone rank low, and nothing is sent off the machine.
 
 ### Phase 6 and later, not planned in detail
 
@@ -738,7 +757,7 @@ After phase 4e ([ADR 0028](adr/0028-command-line-and-mcp-server.md), proposed). 
 - [ ] `rl.exe`, a console program built from the same core: `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json` on every command.
 - [ ] Reads straight from `library.db`, read-only. Writes through the running app over a local named pipe.
 - [ ] `rl mcp`: an MCP server over stdin and stdout doing everything the app does on the library except delete: reading, tags, review answers, collections and views, moving and renaming inside the library through the gateway, with the file log and undo. `rl` and MCP reach library folders only.
-- [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, with their place in Settings. They were to come with phase 5's privacy rules, which are postponed, so this phase builds the part MCP needs ([0016](adr/0016-privacy-local-and-remote-producers.md)).
+- [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, with their place in Settings. Phase 5 sends nothing, so the privacy rules of [0016](adr/0016-privacy-local-and-remote-producers.md) are not built before this phase; it builds the part MCP needs ([0016](adr/0016-privacy-local-and-remote-producers.md)).
 - [ ] MCP is off until switched on, honours the "never send" rules, and returns thumbnails only.
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
 - [ ] `rl` starts the app in the tray to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)); the tray itself comes in phase 1d.
@@ -752,10 +771,12 @@ Earlier phases must keep this possible: queries and DTOs in the core, the search
 
 The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)).
 
-- [ ] The Linux build: the worker, libvips and ONNX Runtime with CUDA for Linux; `internal/platform` for Linux; paths, keys and text that assume Windows.
+- [ ] The Linux build: the worker, libvips and ONNX Runtime with CUDA for Linux, through `cmd/fetchdeps` and `deps.lock.json`; whether Wails v3 on WebKitGTK is good enough, checked first.
+- [ ] `internal/platform` for Linux: the trash, folder watching, the tray, file icons, "Show in folder", the download origin from extended attributes, GPU use and game detection, the proxy, the single-instance lock and the socket for `rl`.
+- [ ] What assumes Windows outside `internal/platform`: stored paths and drive letters, case-insensitive names, the UI splitting paths on `\` (`frontend/src/actions.ts`), interface text naming Explorer and the recycle bin.
 - [ ] A signed Windows installer and a Linux package; uninstall keeps the data folder unless asked.
 - [ ] Automatic updates, with the owner's agreement per update.
-- [ ] Slovak or Czech as the second interface language, with the choice in Settings and the text outside the web UI.
+- [ ] Slovak or Czech as the second interface language: the choice in Settings, the translation, the layouts checked with the longer text, the text outside the web UI (tray menu, system dialogs), and whether the shipped tag and category names (media, subjects) are translated.
 - [ ] The grid at 100, 150 and 200% scaling and on several monitors.
 - [ ] NVIDIA's terms for fetching CUDA and cuDNN for another user, read.
 
@@ -811,6 +832,6 @@ Each is a proposal the owner can overturn.
 | Model input mismatch degrades results silently | Medium | Known-answer test per model family |
 | The tokenizer in Go differs from the reference | Low | `go-sentencepiece` held to golden token IDs; our own reader as the fallback ([0047](adr/0047-phase-4-fast-models.md)) |
 | VRAM contention with other GPU work | Medium | Captioning is opt-in and pausable; models unload when idle |
-| Language model invents names in the leftover resolver (phase 5, postponed) | High if unconstrained | Candidate list only; new names are proposals |
+| Language model invents names in the leftover resolver (phase 5) | High if unconstrained | Candidate list only; new names are proposals |
 | Wails v3 and Preact 11 are both recent releases | Medium | Exact version pins; the Go core does not import Wails; the shell is thin |
 | Scope: this is now a large project | High | Phase 1a is useful alone; every later phase is optional |

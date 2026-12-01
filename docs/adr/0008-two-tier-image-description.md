@@ -1,35 +1,48 @@
 # 0008: Two tiers of image description
 
-Status: Proposed
+Status: Accepted in principle. The owner chose the captioning models on 2026-12-01; how the server runs and the text embedding model are proposals.
 
 ## Context
 
-The owner wants images described automatically, with Qwen as the captioning model. A vision-language model takes a second or more per image, so captioning 150k images is days of GPU time; embedding and tagging take milliseconds.
+The owner wants images described automatically, and the descriptions searchable by meaning later. A vision-language model takes a fraction of a second to a few seconds per image, so describing 150,000 images is many hours of GPU time; embedding and tagging take milliseconds.
 
 ## Decision
 
 **Tier 1, every image:**
 
-- Embedding (SigLIP or CLIP): text search without tags, "find similar", character suggestions.
-- Tagger (WD tagger): consistent tags from a fixed vocabulary, including known characters and series.
+- Embedding (SigLIP 2): find similar, search by a sentence ([0055](0055-find-similar-from-anywhere.md)), the classifier.
+- Taggers (PixAI, WD, JoyTag): tags from a fixed vocabulary, including known characters and series.
 - Perceptual hash: exact and near-duplicate detection.
 
-**Tier 2, selective:** Qwen VL captions as a resumable, pausable, newest-first background queue, or on demand for a selection.
+**Tier 2, descriptions:** a vision-language model writes a description of each image, as a resumable, pausable, newest-first background job, and on demand for a selection.
 
-- **Qwen is the owner's server.** The app does not start, stop or download it: it sends a downscaled image (512 to 768 pixels on the long side) and a prompt, and reads a caption back from an OpenAI-style endpoint (a small adapter if the API differs). Address and model name are set on the Models screen, which shows the state: not set up, not running, wrong model, connected.
-- Captions run when the tagger is idle, since both need the graphics card. Output is short and structured; requests run in parallel where VRAM allows; new downloads are captioned automatically, the backlog is an opt-in overnight job.
+- **The models, chosen by the owner:**
 
-All model output is stored as evidence with its origin (model name and version) and scores, separate from manual tags, and turned into tags by the merge step ([0012](0012-evidence-and-merge-pipeline.md)). The same embeddings drive categorisation ([0013](0013-categorisation.md)).
+  | Model | Size | Licence | Role |
+  |---|---|---|---|
+  | MiniCPM-V 4.6 (OpenBMB, May 2026) | 1.3B | Apache 2.0 | The default: the best balance of size and quality; built on SigLIP 2 and Qwen3.5-0.8B; official GGUF |
+  | Qwen3.5-2B | 2B | Apache 2.0 (official card) | The baseline beside it; GGUF from Unsloth |
 
-A tag can carry a description; on the owner's request images are matched to it, first by comparing the description's vector with the image vectors, then by asking Qwen to choose from the plausible tags. The result is evidence from the producer `matcher` and becomes a suggestion; a category's describing phrases are its description ([0036](0036-tags-with-a-description-matched-on-demand.md)).
+  Each is a catalogue entry like the other models ([0047](0047-phase-4-fast-models.md) §15), its licence shown before download and checked on its model card when the entry is written.
+- **They run in llama.cpp's `llama-server`** (MIT), not in the worker: GGUF vision models with their projector file are what llama.cpp runs, and the worker stays ONNX Runtime only. Proposed: the app downloads `llama-server` for CUDA as it downloads the GPU pack, starts it on a loopback address with the chosen model, and stops it when the work is held or done. A server the owner runs, reached by an OpenAI-style address, stays possible as a setting. A server on this machine is local ([0016](0016-privacy-local-and-remote-producers.md)): nothing is sent.
+- **The image sent** is downscaled (512 to 768 pixels on the long side), with a fixed prompt per model in its catalogue entry; the output is plain text, short and structured.
+- **The governor holds it** like the taggers: on a game, on battery, in set hours. It runs while the taggers are idle, since both need the card.
+
+**Descriptions are searchable:**
+
+- The text goes into `library.db` and the `caption` column of the search index ([0045](0045-phase-3-merge-review-and-search.md)), so words in it are found by search.
+- A text embedding model turns each description into a vector in `vectors.db`. A search by a sentence scores the image vectors (SigLIP 2) and the description vectors, and joins the two rankings. Proposed model: EmbeddingGemma 2 (reported Apache 2.0; its tokenizer is the Gemma one the app already has in Go), run in the worker through ONNX Runtime. Alternatives: Qwen3-Embedding-0.6B (Apache 2.0, ONNX export exists, a new tokenizer), Bekko Embedding (MIT, very small). Settled by a spike.
+
+All model output is stored as evidence with its origin (model name and version) and scores, separate from manual tags, and turned into tags by the merge step ([0012](0012-evidence-and-merge-pipeline.md)). A better model later replaces that model's output without touching manual work.
+
+A tag can carry a description; on the owner's request images are matched to it, first by comparing the description's vector with the image vectors, then by asking the description model to choose from the plausible tags ([0036](0036-tags-with-a-description-matched-on-demand.md)).
 
 ## Alternatives considered
 
-Qwen for everything (days of backlog; free text filters worse), tags only (no similarity search), a cloud vision API (cost, uploads a private collection).
+The description model in the worker through ONNX Runtime (vision-language models are exported for llama.cpp, not ONNX, and generation is harder to drive); only the owner's own server (more setup for one user); larger models such as JoyCaption 8B (made for anime, but the licence of its Llama-based weights is unclear, and it takes 5 to 8 GB of the card); a cloud vision API (cost, uploads a private collection).
 
 ## Consequences
 
-- The whole collection is searchable after an hour or two of GPU time, long before captions finish.
-- Re-running a better model replaces that model's output without touching manual work.
-- Which embedding model and which Qwen size are still open and depend on the GPU.
-- The WD tagger only knows characters with enough fan art before its training; recent ones need [0010](0010-typed-tags-and-character-identification.md).
+- The collection is searchable by meaning after the embeddings, long before descriptions finish.
+- `llama-server` and the GGUF files join the downloads, the licences page and `THIRD-PARTY-NOTICES.md`.
+- A spike measures seconds per image for both models on the owner's card, and compares their descriptions on a sample of synthetic and, when the owner allows, real images.

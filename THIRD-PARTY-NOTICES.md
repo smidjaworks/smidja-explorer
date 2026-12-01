@@ -38,7 +38,6 @@ Vite with `@preact/preset-vite`, TypeScript, Prettier, golangci-lint and the Wai
 |---|---|---|---|
 | ONNX Runtime | 4 | MIT | Notice |
 | CUDA and cuDNN | 4 | NVIDIA's licences | Downloaded onto the user's machine, not shipped; to be read before any release |
-| gallery-dl | 5 | GPL-2.0 | A separate program the user downloads; not linked, not shipped |
 | Models | 4 and 5 | Per model | Shown in the catalogue before download |
 
 The MIT licence covers this repository's own code only. It does not change the terms of anything above, and a release that includes libvips has to meet the LGPL (2.1, and 3.0 for libheif) for that part.

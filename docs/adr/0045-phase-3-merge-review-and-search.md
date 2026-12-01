@@ -206,7 +206,7 @@ Go calls this needs: a suggested count per tag in `TagAPI.Managed`; `TagAPI.Dupl
 |---|---|---|
 | Tagger, classifier, matcher, search by description | Phase 4 | They need the models; the merge takes their evidence through the same formula |
 | Prompts as evidence | Phase 4 | Only as support for the tagger (section 5) |
-| Leftover resolver, captions, `new_tag` items | Phase 5, postponed | They need the language model server |
+| Leftover resolver, captions, `new_tag` items | Phase 5 | They need the language model server |
 | Undo, the export, saved views, collections, the update path | Phase 3b | Split by the owner |
 | Searching inside Japanese and Chinese text | Phase 6 and later | Not needed now (the owner); mapped site tags find those files |
 
