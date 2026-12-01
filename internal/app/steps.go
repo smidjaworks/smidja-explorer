@@ -95,6 +95,8 @@ func (k *Core) fileStep(ctx context.Context, info c.StepInfo, changes []c.PathCh
 	}
 	if err != nil {
 		log.Printf("undo: the step of %s was not kept: %v", info.Action, err)
+	} else {
+		k.markStep(ctx, step)
 	}
 	k.undo.send()
 }

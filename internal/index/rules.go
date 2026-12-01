@@ -1,7 +1,7 @@
 package index
 
 import (
-	"os"
+	"context"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -22,7 +22,7 @@ type Rules struct {
 
 // Folder says why a folder below a library folder is left out: an Excluded
 // constant, or "" when it is not.
-func (r Rules) Folder(path string) string {
+func (r Rules) Folder(ctx context.Context, files c.Files, path string) string {
 	key := c.PathKey(c.CleanDirPath(path))
 	for _, d := range r.Dirs {
 		if c.PathKey(c.CleanDirPath(d)) == key {
@@ -32,7 +32,7 @@ func (r Rules) Folder(path string) string {
 	if r.SkipsName(filepath.Base(path)) {
 		return c.ExcludedByPattern
 	}
-	if info, err := os.Lstat(filepath.Join(path, IgnoreFile)); err == nil && info.Mode().IsRegular() {
+	if e, err := files.Stat(ctx, filepath.Join(path, IgnoreFile)); err == nil && !e.Dir && !e.Link {
 		return c.ExcludedByIgnore
 	}
 	return ""

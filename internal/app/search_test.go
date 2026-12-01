@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
@@ -19,7 +18,7 @@ import (
 	c "reflib/internal/contracts"
 )
 
-var ctx = context.Background()
+var ctx = tctx
 
 // searchRig is a core over a library of synthetic files: lib/f0 to lib/f4,
 // each with a folder deep below it, and a folder outside the library.

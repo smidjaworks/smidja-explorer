@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"reflect"
 	"testing"
@@ -17,7 +16,7 @@ func (r *modelRig) sidecarTags(t *testing.T, file c.FileID, tags ...c.RawTag) {
 	t.Helper()
 	payload, err := json.Marshal(tags)
 	must(t, err)
-	must(t, r.lib.PutEvidence(context.Background(), []c.Evidence{{
+	must(t, r.lib.PutEvidence(tctx, []c.Evidence{{
 		File: file, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerSidecar, Model: "json",
 		Kind: c.EvidenceRawTags, Payload: payload,
 	}}))
@@ -26,7 +25,7 @@ func (r *modelRig) sidecarTags(t *testing.T, file c.FileID, tags ...c.RawTag) {
 // putTag makes a tag and returns its ID.
 func (r *modelRig) putTag(t *testing.T, kind c.TagType, name string) c.TagID {
 	t.Helper()
-	id, err := r.lib.PutTag(context.Background(), 0, c.Tag{Type: kind, Name: name})
+	id, err := r.lib.PutTag(tctx, 0, c.Tag{Type: kind, Name: name})
 	must(t, err)
 	return id
 }
@@ -34,7 +33,7 @@ func (r *modelRig) putTag(t *testing.T, kind c.TagType, name string) c.TagID {
 // states is the states of a file's tags, by tag.
 func (r *modelRig) states(t *testing.T, file c.FileID) map[c.TagID]c.TagState {
 	t.Helper()
-	all, err := r.lib.Assignments(context.Background(), file)
+	all, err := r.lib.Assignments(tctx, file)
 	must(t, err)
 	out := map[c.TagID]c.TagState{}
 	for _, a := range all {
@@ -46,7 +45,7 @@ func (r *modelRig) states(t *testing.T, file c.FileID) map[c.TagID]c.TagState {
 // unsureOf says whether a file has an unsure item of a tag.
 func (r *modelRig) unsureOf(t *testing.T, file c.FileID, tag c.TagID) bool {
 	t.Helper()
-	items, err := r.lib.ReviewOf(context.Background(), file)
+	items, err := r.lib.ReviewOf(tctx, file)
 	must(t, err)
 	for _, it := range items {
 		if it.Kind == c.ReviewUnsure && it.Key == c.ReviewKey([]c.TagID{tag}) {
@@ -58,7 +57,7 @@ func (r *modelRig) unsureOf(t *testing.T, file c.FileID, tag c.TagID) bool {
 
 func TestShenheDrawnByFiveArtistsInTheApp(t *testing.T) {
 	r := newModelRig(t, 5)
-	ctx := context.Background()
+	ctx := tctx
 	shenhe := r.putTag(t, c.TagCharacter, "Shenhe")
 	genshin := r.putTag(t, c.TagSeries, "Genshin Impact")
 	must(t, r.lib.SetSeries(ctx, 0, shenhe, []c.TagID{genshin}))
@@ -98,7 +97,7 @@ func TestShenheDrawnByFiveArtistsInTheApp(t *testing.T) {
 
 func TestTheCensusPutsTheOldWrongAliasUnderSuspicion(t *testing.T) {
 	r := newModelRig(t, 5)
-	ctx := context.Background()
+	ctx := tctx
 	shenhe := r.putTag(t, c.TagCharacter, "Shenhe")
 	must(t, r.lib.PutAlias(ctx, 0, c.Alias{Text: "xyz", Tag: shenhe}))
 	for _, f := range r.files[:4] {
@@ -132,7 +131,7 @@ func TestTheCensusPutsTheOldWrongAliasUnderSuspicion(t *testing.T) {
 
 func TestTheCensusGuessesABareNamesKind(t *testing.T) {
 	r := newModelRig(t, 4)
-	ctx := context.Background()
+	ctx := tctx
 	for _, f := range r.files[:3] {
 		r.sidecarTags(t, f, c.RawTag{Text: "lena", Namespace: "cosplayer", Score: 1})
 	}

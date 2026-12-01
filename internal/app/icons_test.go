@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,7 +13,7 @@ import (
 )
 
 func TestIconRoute(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, plat, root := newCore(t)
 	tool := filepath.Join(root, "tool.exe")
 	if err := os.WriteFile(tool, []byte("MZ"), 0o644); err != nil {
@@ -83,7 +82,7 @@ func TestIconRoute(t *testing.T) {
 }
 
 func TestAFileWithItsOwnIconIsAskedAgainOnceChanged(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, plat, root := newCore(t)
 	tool := filepath.Join(root, "tool.exe")
 	if err := os.WriteFile(tool, []byte("MZ"), 0o644); err != nil {

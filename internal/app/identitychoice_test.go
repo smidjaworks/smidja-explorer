@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -17,7 +16,7 @@ import (
 // scanTwin lists one file of size 10 and MD5 m1 in dir.
 func scanTwin(t *testing.T, k *Core, dir, name string) c.FileID {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	at := time.Date(2026, 11, 20, 9, 0, 0, 0, time.UTC)
 	must(t, k.Lib.UpsertScan(ctx, dir, []c.ScanEntry{{Name: name, Kind: c.KindImage, Size: 10, CreatedAt: at, ModifiedAt: at}}))
 	d, err := k.Lib.DirByPath(ctx, dir)
@@ -39,7 +38,7 @@ func scanTwin(t *testing.T, k *Core, dir, name string) c.FileID {
 // A file that came back matching two missing files is listed with both,
 // and the owner's choice gives it the row chosen; the other stays missing.
 func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	root := t.TempDir()
 	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
 	ev := &events{}
@@ -83,7 +82,7 @@ func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 
 // "None of these" keeps the file as a new file and every candidate missing.
 func TestIdentityChoiceOfNoneKeepsANewFile(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	root := t.TempDir()
 	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
 	lib := NewLibraryService(k)
@@ -104,7 +103,7 @@ func TestIdentityChoiceOfNoneKeepsANewFile(t *testing.T) {
 // Of two candidates alike in name and folder name, the one that went
 // missing later takes the file, and the owner is not asked.
 func TestIdentityTakesTheFileMissingLast(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	root := t.TempDir()
 	mem := memlib.New()
 	now := time.Date(2026, 11, 26, 9, 0, 0, 0, time.UTC)

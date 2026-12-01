@@ -62,7 +62,8 @@ func Run(t *testing.T, open func(t *testing.T) Subject) {
 	}
 }
 
-var ctx = context.Background()
+// ctx names an actor: the fakes refuse a call without one (ADR 0050 §8).
+var ctx = c.WithActor(context.Background(), c.Actor{By: "test", Action: "a1-1"})
 
 // put writes a new file through CreateNew.
 func put(t *testing.T, s Subject, path, text string) {

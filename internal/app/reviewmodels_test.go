@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"slices"
 	"testing"
@@ -57,7 +56,7 @@ func TestATaggersNewCharacterComesWithItsSeriesAndItsModel(t *testing.T) {
 
 func TestTheClassifiersEvidenceNamesItsRuleAndExamples(t *testing.T) {
 	r := newModelRig(t, 1)
-	ctx := context.Background()
+	ctx := tctx
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
 	tag, err := r.lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
 	must(t, err)
@@ -88,7 +87,7 @@ func TestTheClassifiersEvidenceNamesItsRuleAndExamples(t *testing.T) {
 
 func TestTheGeneralNamesUnderTheGateAreCountedAsWaiting(t *testing.T) {
 	r := newModelRig(t, 3)
-	ctx := context.Background()
+	ctx := tctx
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
 	r.labelRows(t, pixaiID, r.files[:2], []int32{2, 4, 5}, []uint16{900, 900, 900}) // a character and two general names
 	r.labelRows(t, pixaiID, r.files[2:], []int32{4}, []uint16{900})

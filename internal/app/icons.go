@@ -1,9 +1,9 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"net/http"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -88,7 +88,8 @@ func (k *Core) serveIcon(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	data, err := k.icons.get(iconKey(name, own, size), func() ([]byte, error) { return k.Files.Icon(r.Context(), name, size) })
+	ctx := browsing(r.Context())
+	data, err := k.icons.get(k.iconKey(ctx, name, own, size), func() ([]byte, error) { return k.Files.Icon(ctx, name, size) })
 	switch {
 	case errors.Is(err, c.ErrNoIcons):
 		http.Error(w, "this system gives no icons", http.StatusNotImplemented)
@@ -110,13 +111,13 @@ func (k *Core) serveIcon(w http.ResponseWriter, r *http.Request) {
 // with its own icon the path, the size and when the file last changed, so
 // a program built again shows its new icon. A file that cannot be read is
 // keyed by its path alone; the platform answers for it.
-func iconKey(name string, own bool, size int) string {
+func (k *Core) iconKey(ctx context.Context, name string, own bool, size int) string {
 	key := name + "|" + strconv.Itoa(size)
 	if !own {
 		return key
 	}
-	if st, err := os.Stat(name); err == nil {
-		key += "|" + strconv.FormatInt(st.ModTime().UnixNano(), 10)
+	if e, err := k.Files.Stat(ctx, name); err == nil {
+		key += "|" + strconv.FormatInt(e.Changed.UnixNano(), 10)
 	}
 	return key
 }

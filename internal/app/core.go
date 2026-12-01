@@ -25,7 +25,10 @@ type Core struct {
 	// Files is the owner's files (ADR 0050): in the app the audited one,
 	// in tests a fake.
 	Files c.Files
-	Scan  *index.Scanner
+	// StepLine writes the file log's line that closes an action with its
+	// undo step (ADR 0050 §3). main.go sets it; nil writes none.
+	StepLine func(ctx context.Context, step int64) error
+	Scan     *index.Scanner
 	// Clip puts text on the clipboard and reports whether it worked. main.go
 	// passes the one of the window system; nil means there is no clipboard.
 	Clip func(text string) bool
@@ -174,7 +177,7 @@ func (k *Core) changeFolder(change func(f *DataFolder) error) error {
 func (k *Core) Stop() { k.life.Stop() }
 
 func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
-	scan := &index.Scanner{Store: lib}
+	scan := &index.Scanner{Store: lib, Files: files}
 	scans := NewScans(scan, files)
 	problems := NewProblems()
 	scans.Problems = problems

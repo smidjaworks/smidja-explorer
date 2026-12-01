@@ -3,8 +3,8 @@ package app
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"log"
-	"os"
 	"path/filepath"
 	"slices"
 	"time"
@@ -28,7 +28,7 @@ type doomed struct {
 // no longer what the library listed (gone, changed, not a plain file) is
 // skipped, not deleted.
 func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
-	ctx := context.Background()
+	ctx := owner(c.ByDelete)
 	none := api.DeleteResult{Recycled: []int64{}}
 	if !s.core.deleteAllowed(ctx) {
 		return none, errDeleteOff()
@@ -57,7 +57,7 @@ func (k *Core) unchanged(ctx context.Context, files []c.File) []doomed {
 		if err != nil {
 			continue
 		}
-		if why := differs(f, path); why != "" {
+		if why := k.differs(ctx, f, path); why != "" {
 			log.Printf("delete: skipped %s: %s", path, why)
 			continue
 		}
@@ -67,17 +67,17 @@ func (k *Core) unchanged(ctx context.Context, files []c.File) []doomed {
 }
 
 // differs says why a file must not be deleted; empty means it may.
-func differs(f c.File, path string) string {
+func (k *Core) differs(ctx context.Context, f c.File, path string) string {
 	if !f.DeletedAt.IsZero() || f.Missing {
 		return "already gone from the library"
 	}
-	info, err := os.Lstat(path)
+	e, err := k.Files.Stat(ctx, path)
 	switch {
 	case err != nil:
 		return "not on disk: " + err.Error()
-	case !info.Mode().IsRegular():
+	case e.Dir || e.Link:
 		return "not a plain file"
-	case info.Size() != f.Size, !info.ModTime().Equal(f.ModifiedAt):
+	case e.Size != f.Size, !e.Changed.Equal(f.ModifiedAt):
 		return "changed on disk since it was listed"
 	case filepath.Base(path) != f.Name:
 		return "the path does not end in the file's name"
@@ -96,7 +96,7 @@ func (k *Core) recycle(ctx context.Context, files []doomed) ([]c.FileID, error) 
 	trashErr := k.Files.Trash(ctx, paths)
 	moved := make([]c.FileID, 0, len(files))
 	for _, d := range files {
-		if trashErr == nil || gone(d.path) {
+		if trashErr == nil || k.gone(ctx, d.path) {
 			moved = append(moved, d.id)
 			log.Printf("delete: moved to the recycle bin: %s", d.path)
 		}
@@ -124,9 +124,9 @@ func (k *Core) deleteStep(ctx context.Context, files []c.File, ready []doomed, m
 	k.fileStep(ctx, info, changes)
 }
 
-func gone(path string) bool {
-	_, err := os.Lstat(path)
-	return errors.Is(err, os.ErrNotExist)
+func (k *Core) gone(ctx context.Context, path string) bool {
+	_, err := k.Files.Stat(ctx, path)
+	return errors.Is(err, fs.ErrNotExist)
 }
 
 // trashError turns a refusal of the recycle bin into what the UI shows.

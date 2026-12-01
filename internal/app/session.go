@@ -70,7 +70,7 @@ func (s Session) save(dir string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(sessionPath(dir), data, 0o644)
+	return writeReplace(dir, sessionPath(dir), data)
 }
 
 // CheckReason says why library.db is checked in the start-up window, as an

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -47,14 +46,14 @@ func TestRenameKeepsTheRowAndItsNote(t *testing.T) {
 	if err != nil || row.ID != a.ID || row.Name != "pose.jpg" || row.Kind != "image" {
 		t.Fatalf("rename: %+v, %v", row, err)
 	}
-	if f, _, err := core.fileAndPath(context.Background(), c.FileID(a.ID)); err != nil || f.Note != "keep" {
+	if f, _, err := core.fileAndPath(tctx, c.FileID(a.ID)); err != nil || f.Note != "keep" {
 		t.Errorf("the note: %+v, %v", f, err)
 	}
 	if !exists(filepath.Join(root, "pose.jpg")) || exists(filepath.Join(root, "a.png")) {
 		t.Errorf("the disk: %v", plat.Renamed)
 	}
 	// The listing the watch makes afterwards finds the same row.
-	if _, err := core.Scan.ScanDir(context.Background(), root); err != nil {
+	if _, err := core.Scan.ScanDir(tctx, root); err != nil {
 		t.Fatal(err)
 	}
 	rows, err := o.lib.Rows([]int64{a.ID})
@@ -112,11 +111,11 @@ func TestRenameDirMovesWhatIsBelow(t *testing.T) {
 	o := openRoot(t, core, root)
 	ops := NewFileOpsService(core)
 	sub := o.loc.Dirs[0]
-	inside, err := o.nav.OpenDir(context.Background(), sub.ID)
+	inside, err := o.nav.OpenDir(tctx, sub.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := o.lib.Query(context.Background(), api.Filter{Dirs: []int64{inside.Dir.ID}})
+	res, err := o.lib.Query(tctx, api.Filter{Dirs: []int64{inside.Dir.ID}})
 	if err != nil || len(res.IDs) != 1 {
 		t.Fatalf("sub's files: %v, %v", res.IDs, err)
 	}
@@ -124,7 +123,7 @@ func TestRenameDirMovesWhatIsBelow(t *testing.T) {
 	if err != nil || node.ID != sub.ID || node.Path != filepath.Join(root, "Sketches") {
 		t.Fatalf("rename: %+v, %v", node, err)
 	}
-	path, err := core.Lib.Path(context.Background(), c.FileID(res.IDs[0]))
+	path, err := core.Lib.Path(tctx, c.FileID(res.IDs[0]))
 	if err != nil || path != filepath.Join(root, "Sketches", "c.jpg") || !exists(path) {
 		t.Errorf("the file below: %s, %v", path, err)
 	}
@@ -137,7 +136,7 @@ func TestRenameDirMovesWhatIsBelow(t *testing.T) {
 }
 
 func TestRenameDirStartsTheLibraryAgain(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	sub := o.loc.Dirs[0]

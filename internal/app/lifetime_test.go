@@ -48,10 +48,10 @@ func returnsWithin(t *testing.T, d time.Duration, what string, f func()) {
 }
 
 func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	lib := &stallingLib{Library: memlib.New()}
 	core := NewCore(lib, platform.NewFake(), platform.NewFake())
-	core.Thumbs = NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib)
+	core.Thumbs = NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, core.Files)
 	core.UseBacklog(NewBacklog(lib, core.Thumbs, func() bool { return true }))
 	d, err := lib.EnsureDir(ctx, t.TempDir())
 	if err != nil {
@@ -73,7 +73,7 @@ func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
 }
 
 func TestQueueingAndRefillingLeaveAnAwayLibraryFolderMarked(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	root, err := bt.lib.EnsureDir(ctx, bt.root)
@@ -111,11 +111,11 @@ func TestAClosedHubSendsNothingMore(t *testing.T) {
 func TestClosingTheThumbnailsWaitsForARunAndStartsNoMore(t *testing.T) {
 	core, maker, rows := thumbCoreOf(t)
 	maker.hold = make(chan struct{})
-	files, err := core.Lib.Files(context.Background(), []c.FileID{c.FileID(rows[0].ID)})
+	files, err := core.Lib.Files(tctx, []c.FileID{c.FileID(rows[0].ID)})
 	if err != nil || len(files) != 1 {
 		t.Fatalf("files: %v, %v", files, err)
 	}
-	gone, cancel := context.WithCancel(context.Background())
+	gone, cancel := context.WithCancel(tctx)
 	cancel() // the request goes away; the run it started goes on
 	if _, err := core.Thumbs.Get(gone, files[0], "a.png", c.ThumbNormal); err == nil {
 		t.Fatal("a request that went away was answered")
@@ -135,7 +135,7 @@ func TestClosingTheThumbnailsWaitsForARunAndStartsNoMore(t *testing.T) {
 	close(maker.hold)
 	returnsWithin(t, 3*time.Second, "Close", func() { <-closed })
 
-	_, err = core.Thumbs.Get(context.Background(), files[0], "a.png", c.ThumbLarge)
+	_, err = core.Thumbs.Get(tctx, files[0], "a.png", c.ThumbLarge)
 	if !errors.Is(err, errThumbsClosed) || maker.calls.Load() != 1 {
 		t.Errorf("after Close: %v, %d calls; want errThumbsClosed and no call", err, maker.calls.Load())
 	}

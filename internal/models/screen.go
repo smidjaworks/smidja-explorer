@@ -42,7 +42,7 @@ func (m *Manager) RevealFolder(ctx context.Context) error {
 	if f.State != "" {
 		return errFolder(f.State, f.Path)
 	}
-	return m.files.Reveal(ctx, f.Path)
+	return m.files.Reveal(c.Acting(ctx, c.ByOpen, ""), f.Path)
 }
 
 // commit is a revision a licence's source names: "at" and forty hex digits.

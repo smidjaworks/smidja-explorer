@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io/fs"
 	"log"
-	"os"
 	"path/filepath"
 	"slices"
 
@@ -68,7 +67,7 @@ func (k *Core) missingCount(ctx context.Context) (int, error) {
 // RemoveMissing deletes the rows of missing files and their thumbnails. A
 // file that is at its path again is kept: only a row whose file is gone goes.
 func (s *LibraryService) RemoveMissing(fileIDs []int64) (api.RemoveResult, error) {
-	ctx := context.Background()
+	ctx := browse()
 	gone, back, err := s.core.stillGone(ctx, ids[c.FileID](fileIDs))
 	if err != nil {
 		return api.RemoveResult{}, storeError(err, errFileUnknown())
@@ -105,7 +104,7 @@ func (k *Core) stillGone(ctx context.Context, files []c.FileID) ([]c.FileID, int
 		if err != nil {
 			return nil, 0, err
 		}
-		if _, err := os.Lstat(filepath.Clean(path)); errors.Is(err, fs.ErrNotExist) {
+		if _, err := k.Files.Stat(ctx, filepath.Clean(path)); errors.Is(err, fs.ErrNotExist) {
 			gone = append(gone, id)
 		} else {
 			back++

@@ -58,10 +58,11 @@ func open(ctx context.Context, dir string, plat c.Platform, logs io.Writer) (*ha
 	h := &harness{plat: plat, lib: lib, thumbs: thumbs}
 	h.host = app.NewWorkerHost(nil, logs)
 	h.host.Lower = plat.LowerPriority
-	core := app.NewCore(lib, plat, platform.NewFiles())
+	files := platform.NewFiles()
+	core := app.NewCore(lib, plat, files)
 	core.DataDir = dir
 	h.host.Problems = core.Problems
-	core.Thumbs = app.NewThumbs(thumbs, h.host, lib)
+	core.Thumbs = app.NewThumbs(thumbs, h.host, lib, files)
 	h.backlog = app.NewBacklog(lib, core.Thumbs, h.host.Ready)
 	core.UseBacklog(h.backlog)
 	h.timeFound(core)

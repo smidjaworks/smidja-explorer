@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -51,7 +50,7 @@ func TestDeleteIsOffUntilSwitchedOn(t *testing.T) {
 }
 
 func TestDeleteMovesFilesToTheBinAndHidesThem(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
 	allowDelete(t, core, true)
@@ -124,7 +123,7 @@ func TestDeleteSkipsWhatIsNotAsListed(t *testing.T) {
 }
 
 func TestDeleteReportsARefusalOfTheBin(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
 	allowDelete(t, core, true)
@@ -135,13 +134,13 @@ func TestDeleteReportsARefusalOfTheBin(t *testing.T) {
 		api.ReasonTooLongForBin:  c.ErrTooLongForBin,
 		api.ReasonDeleteFailed:   c.ErrNotRecycled,
 	} {
-		plat.Err = cause
+		plat.FailTrash = map[string]error{"a.png": cause}
 		res, err := o.lib.Delete([]int64{o.rows[0].ID})
 		if reason(err) != want || len(res.Recycled) != 0 {
 			t.Errorf("%v: got %+v, %v", cause, res, err)
 		}
 	}
-	plat.Err = nil
+	plat.FailTrash = nil
 	if left, _ := o.lib.Query(ctx, api.Filter{Dirs: []int64{o.loc.Dir.ID}}); len(left.IDs) != 3 {
 		t.Errorf("a refused file was hidden: %v", left.IDs)
 	}
@@ -184,7 +183,7 @@ func TestTheDefaultOrderIsAddedNewestFirstUntilChanged(t *testing.T) {
 func TestAFolderKeepsTheOrderPickedInIt(t *testing.T) {
 	core, _, root := newCore(t)
 	nav := NewNavService(core)
-	loc, err := nav.Open(context.Background(), root)
+	loc, err := nav.Open(tctx, root)
 	if err != nil || len(loc.Order) != 0 {
 		t.Fatalf("a folder never sorted: %+v, %v", loc.Order, err)
 	}
@@ -192,13 +191,13 @@ func TestAFolderKeepsTheOrderPickedInIt(t *testing.T) {
 	if err := nav.SetOrder(loc.Dir.ID, order); err != nil {
 		t.Fatal(err)
 	}
-	if again, _ := nav.OpenDir(context.Background(), loc.Dir.ID); !reflect.DeepEqual(again.Order, order) {
+	if again, _ := nav.OpenDir(tctx, loc.Dir.ID); !reflect.DeepEqual(again.Order, order) {
 		t.Errorf("opened again: %+v", again.Order)
 	}
 	if err := nav.SetOrder(loc.Dir.ID, nil); err != nil {
 		t.Fatal(err)
 	}
-	if again, _ := nav.OpenDir(context.Background(), loc.Dir.ID); len(again.Order) != 0 {
+	if again, _ := nav.OpenDir(tctx, loc.Dir.ID); len(again.Order) != 0 {
 		t.Errorf("after going back to the default: %+v", again.Order)
 	}
 }
@@ -206,17 +205,17 @@ func TestAFolderKeepsTheOrderPickedInIt(t *testing.T) {
 func TestAFolderKeepsTheKindFilterPickedInIt(t *testing.T) {
 	core, _, root := newCore(t)
 	nav := NewNavService(core)
-	loc, err := nav.Open(context.Background(), root)
+	loc, err := nav.Open(tctx, root)
 	if err != nil || loc.Shows != "" {
 		t.Fatalf("a folder never filtered: %q, %v", loc.Shows, err)
 	}
 	if err := nav.SetShows(loc.Dir.ID, "media"); err != nil {
 		t.Fatal(err)
 	}
-	if again, _ := nav.Open(context.Background(), root); again.Shows != "media" {
+	if again, _ := nav.Open(tctx, root); again.Shows != "media" {
 		t.Errorf("opened again: %q", again.Shows)
 	}
-	if sub, _ := nav.Open(context.Background(), root+`\sub`); sub.Shows != "" {
+	if sub, _ := nav.Open(tctx, root+`\sub`); sub.Shows != "" {
 		t.Errorf("a subfolder took the filter: %q", sub.Shows)
 	}
 	if err := nav.SetShows(999999, "media"); code(err) != api.APINotFound {

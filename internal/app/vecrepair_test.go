@@ -73,21 +73,21 @@ func (f *fakeMarkers) PutEvidence(_ context.Context, rows []c.Evidence) error {
 
 func (f *fakeMarkers) mark(model string, files ...c.FileID) {
 	for _, file := range files {
-		_ = f.PutEvidence(context.Background(), []c.Evidence{embeddingMarker(file, c.ViewRef{Kind: c.ViewImage}, model, time.Time{})})
+		_ = f.PutEvidence(tctx, []c.Evidence{embeddingMarker(file, c.ViewRef{Kind: c.ViewImage}, model, time.Time{})})
 	}
 }
 
 func putVectors(t *testing.T, s c.VectorStore, model string, files ...c.FileID) {
 	t.Helper()
 	for _, f := range files {
-		if err := s.PutVector(context.Background(), model, f, c.ViewRef{Kind: c.ViewImage}, []float32{1, 0}); err != nil {
+		if err := s.PutVector(tctx, model, f, c.ViewRef{Kind: c.ViewImage}, []float32{1, 0}); err != nil {
 			t.Fatal(err)
 		}
 	}
 }
 
 func markedFiles(f *fakeMarkers, model string) []c.FileID {
-	ids, _ := f.MarkedFiles(context.Background(), model, 0, 1<<30)
+	ids, _ := f.MarkedFiles(tctx, model, 0, 1<<30)
 	return ids
 }
 
@@ -97,7 +97,7 @@ func TestTheRepairMatchesMarkersAndVectors(t *testing.T) {
 	putVectors(t, store, "m", 1, 3, 4) // 4 has no marker
 	marks.mark("only-markers", 7)      // vectors.db was made anew
 	putVectors(t, store, "only-vectors", 8)
-	if err := NewVectorRepair(marks, store, nil).Run(context.Background()); err != nil {
+	if err := NewVectorRepair(marks, store, nil).Run(tctx); err != nil {
 		t.Fatal(err)
 	}
 	if got := markedFiles(marks, "m"); !slices.Equal(got, []c.FileID{1, 3, 4}) {
@@ -113,7 +113,7 @@ func TestTheRepairMatchesMarkersAndVectors(t *testing.T) {
 	if row.Kind != c.EvidenceEmbedding || row.Producer != c.ProducerEmbedder || row.View.Kind != c.ViewImage {
 		t.Errorf("the marker written: %+v", row)
 	}
-	if n, _ := store.CountVectors(context.Background(), "m"); n != 3 {
+	if n, _ := store.CountVectors(tctx, "m"); n != 3 {
 		t.Errorf("the repair changed the vectors: %d left", n)
 	}
 	if marks.deletes != 2 {
@@ -125,7 +125,7 @@ func TestTheRepairLeavesEqualCountsAlone(t *testing.T) {
 	marks, store := newFakeMarkers(), vectors.NewMemory()
 	marks.mark("m", 1, 2)
 	putVectors(t, store, "m", 1, 3) // differ, but the counts agree (ADR 0027)
-	if err := NewVectorRepair(marks, store, nil).Run(context.Background()); err != nil {
+	if err := NewVectorRepair(marks, store, nil).Run(tctx); err != nil {
 		t.Fatal(err)
 	}
 	if len(marks.deleted) != 0 || !slices.Equal(markedFiles(marks, "m"), []c.FileID{1, 2}) {
@@ -145,7 +145,7 @@ func TestTheRepairWalksPageByPage(t *testing.T) {
 	}
 	marks.mark("m", odd...)
 	putVectors(t, store, "m", all...)
-	if err := NewVectorRepair(marks, store, nil).Run(context.Background()); err != nil {
+	if err := NewVectorRepair(marks, store, nil).Run(tctx); err != nil {
 		t.Fatal(err)
 	}
 	if got := markedFiles(marks, "m"); !slices.Equal(got, all) {

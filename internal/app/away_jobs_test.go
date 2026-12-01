@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"reflib/internal/platform"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
@@ -26,7 +27,7 @@ func (m *notFoundMaker) Thumbnail(context.Context, c.ThumbnailParams) (c.Thumbna
 func TestThumbnailJobsOfAnUnpluggedDriveWait(t *testing.T) {
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
-	ctx := context.Background()
+	ctx := tctx
 	if err := os.Rename(bt.root, bt.root+"-away"); err != nil { // the drive is unplugged
 		t.Fatal(err)
 	}
@@ -51,8 +52,8 @@ func TestThumbnailJobsOfAnUnpluggedDriveWait(t *testing.T) {
 // drive is back, the thumbnail is asked for again.
 func TestAFileOnAnUnpluggedDriveIsNotRefused(t *testing.T) {
 	m := &notFoundMaker{}
-	th := NewThumbs(thumbs.NewMemory(), m, nil)
-	ctx := context.Background()
+	th := NewThumbs(thumbs.NewMemory(), m, nil, platform.NewFake())
+	ctx := tctx
 	here := filepath.Join(t.TempDir(), "gone.png")
 	away := filepath.Join(t.TempDir(), "unplugged", "a.png")
 	for _, path := range []string{here, away} {

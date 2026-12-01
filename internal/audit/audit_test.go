@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -18,7 +19,8 @@ import (
 	"reflib/internal/platform"
 )
 
-var ctx = context.Background()
+// ctx names an actor: the fake refuses a call without one.
+var ctx = c.WithActor(context.Background(), c.Actor{By: "test", Action: "a1-1"})
 
 // line is a record as read back.
 type line struct {
@@ -37,6 +39,8 @@ type line struct {
 	Action string         `json:"action"`
 	Counts map[string]int `json:"counts"`
 	Bytes  int64          `json:"bytes"`
+	Step   int64          `json:"step"`
+	Job    string         `json:"job"`
 	Result string         `json:"result"`
 	Err    string         `json:"err"`
 	Ms     *int64         `json:"ms"`
@@ -173,7 +177,7 @@ func TestEveryChangeWritesBeginThenEnd(t *testing.T) {
 		}
 	}
 	mv := ofOp(all, "move")[1]
-	if mv.From != "b.png" || mv.To != `cats\b.png` || mv.Root != 3 || mv.Size != 4 || mv.By != c.ActorUnknown {
+	if mv.From != "b.png" || mv.To != `cats\b.png` || mv.Root != 3 || mv.Size != 4 || mv.By != "test" {
 		t.Errorf("the move's end: %+v", mv)
 	}
 	if tr := ofOp(all, "trash")[0]; len(tr.Paths) != 1 || tr.Paths[0] != `cats\c.png` {
@@ -362,7 +366,7 @@ func TestCountedReadsWriteALineAMinutePerActor(t *testing.T) {
 	f, err := r.files.Open(scan, r.at("a.png"))
 	must(t, err)
 	f.Close()
-	_, _ = r.files.Stat(ctx, r.at("a.png"))
+	_, _ = r.files.Stat(context.Background(), r.at("a.png")) // no actor: counted as unknown
 	if got := ofOp(lines(t, r.dir), "reads"); len(got) != 0 {
 		t.Fatalf("counted reads written before a minute: %+v", got)
 	}
@@ -375,7 +379,7 @@ func TestCountedReadsWriteALineAMinutePerActor(t *testing.T) {
 	for _, l := range got {
 		switch l.By {
 		case "job.scan":
-			if l.Counts["list"] != 4 || l.Counts["open"] != 1 || l.Bytes != 4 || l.Action != "s1" {
+			if l.Counts["list"] != 4 || l.Counts["open"] != 1 || l.Bytes != 4 || l.Action != "" {
 				t.Errorf("the scan's reads: %+v", l)
 			}
 		case c.ActorUnknown:
@@ -498,4 +502,36 @@ func argsFor(t *testing.T, fn reflect.Type, path string) []reflect.Value {
 		}
 	}
 	return args
+}
+
+// The step line closes an action with its undo step, under its actor, and
+// a change without an actor is written as unknown.
+func TestTheStepLineAndTheUnknownActor(t *testing.T) {
+	r := newRig(t)
+	ac := c.WithActor(context.Background(), c.Actor{By: "ui.rename", Action: "a1-9"})
+	must(t, r.files.MakeDir(ac, r.at("x")))
+	must(t, r.log.Step(ac, 42))
+	_ = r.files.MakeDir(context.Background(), r.at("y"))
+	all := lines(t, r.dir)
+	st := ofOp(all, "step")
+	if len(st) != 1 || st[0].Step != 42 || st[0].By != "ui.rename" || st[0].Action != "a1-9" {
+		t.Errorf("the step line: %+v", st)
+	}
+	if mk := ofOp(all, "mkdir"); len(mk) != 4 || mk[2].By != c.ActorUnknown || mk[2].Action != "" {
+		t.Errorf("a change without an actor: %+v", mk)
+	}
+}
+
+// The reads of one caller are counted together, whatever action each
+// call was: a screen makes one of each.
+func TestCountedReadsAreByCaller(t *testing.T) {
+	r := newRig(t)
+	r.levels = Levels{Reads: ReadsCounted}
+	for i := range 3 {
+		_, _ = r.files.List(c.WithActor(context.Background(), c.Actor{By: "ui.browse", Action: fmt.Sprint("a1-", i)}), r.root)
+	}
+	must(t, r.log.Close())
+	if got := ofOp(lines(t, r.dir), "reads"); len(got) != 1 || got[0].Counts["list"] != 3 || got[0].By != "ui.browse" {
+		t.Errorf("one tally for the caller: %+v", got)
+	}
 }

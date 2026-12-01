@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
 
 	c "reflib/internal/contracts"
 )
@@ -27,13 +28,13 @@ func emptyFiles(t *testing.T, dir string, n int) {
 }
 
 func TestWalkOutLeavesOutTheFoldersItIsToldTo(t *testing.T) {
-	ctx := context.Background()
+	ctx := bg
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "a")
 	write(t, filepath.Join(root, "kept", "b.png"), "b")
 	write(t, filepath.Join(root, "skipped", "c.png"), "c")
 	lib := memlib.New()
-	s := &Scanner{Store: lib}
+	s := &Scanner{Files: platform.NewFake(), Store: lib}
 	got, err := s.WalkOut(ctx, root, Walk{Skip: func(d c.Dir) bool { return d.Name == "skipped" }})
 	if err != nil {
 		t.Fatal(err)
@@ -55,8 +56,8 @@ func TestWalkOutCountsUpInsideALongFolder(t *testing.T) {
 	root := t.TempDir()
 	emptyFiles(t, root, 2*listChunk+10)
 	var seen []int
-	s := &Scanner{Store: memlib.New()}
-	got, err := s.WalkOut(context.Background(), root, Walk{Report: func(p Progress) { seen = append(seen, p.Files) }})
+	s := &Scanner{Files: platform.NewFake(), Store: memlib.New()}
+	got, err := s.WalkOut(bg, root, Walk{Report: func(p Progress) { seen = append(seen, p.Files) }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,12 +68,12 @@ func TestWalkOutCountsUpInsideALongFolder(t *testing.T) {
 }
 
 func TestWalkOutStoppedKeepsWhatItFound(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(bg)
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "a")
 	emptyFiles(t, filepath.Join(root, "big"), 3*listChunk)
 	lib := memlib.New()
-	s := &Scanner{Store: lib}
+	s := &Scanner{Files: platform.NewFake(), Store: lib}
 	got, err := s.WalkOut(ctx, root, Walk{Report: func(p Progress) {
 		if p.Files > listChunk {
 			cancel() // during the long folder, after its first part
@@ -81,7 +82,7 @@ func TestWalkOutStoppedKeepsWhatItFound(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("error %v, want cancelled", err)
 	}
-	dir, _ := lib.EnsureDir(context.Background(), root)
+	dir, _ := lib.EnsureDir(bg, root)
 	found := names(t, lib, c.Query{Dirs: []c.DirID{dir.ID}, Recursive: true})
 	if len(found) != 1+listChunk || got.Folders != 1 {
 		t.Errorf("%d files stored after %+v, want the root's file and the first part", len(found), got)

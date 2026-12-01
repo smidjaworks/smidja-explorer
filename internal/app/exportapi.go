@@ -113,17 +113,18 @@ func (k *Core) pickFile(title string, save bool, name string) (string, error) {
 }
 
 func (s *ExportService) ReadHeader(path string) (api.ExportHeader, error) {
-	f, h, _, err := openExport(path)
+	ctx := browse()
+	f, h, _, err := s.core.openExport(ctx, path)
 	if err != nil {
 		return api.ExportHeader{}, err
 	}
 	_ = f.Close()
-	return headerOut(path, h), nil
+	return s.core.headerOut(ctx, path, h), nil
 }
 
 // headerOut is the header as the import's dialog shows it, each root with
 // the same folder here when it exists.
-func headerOut(path string, h exchange.Header) api.ExportHeader {
+func (k *Core) headerOut(ctx context.Context, path string, h exchange.Header) api.ExportHeader {
 	out := api.ExportHeader{
 		Path: path, Version: h.Version, App: h.App, ExportedMs: h.ExportedAt, Files: h.Counts.Files,
 		Tags: h.Counts.Tags, Aliases: h.Counts.Aliases, Collections: h.Counts.Collections, Views: h.Counts.Views,
@@ -131,7 +132,7 @@ func headerOut(path string, h exchange.Header) api.ExportHeader {
 	}
 	for _, r := range h.Roots {
 		root := api.ExportRoot{ID: r.ID, Path: r.Path, Library: r.Library, Files: r.Files}
-		if info, err := os.Stat(r.Path); err == nil && info.IsDir() {
+		if e, err := k.Files.Stat(ctx, r.Path); err == nil && (e.Dir || e.Link) {
 			root.Here = r.Path
 		}
 		out.Roots = append(out.Roots, root)
@@ -161,7 +162,7 @@ func (s *ExportService) SaveUnmatched(title, name string) (string, error) {
 	if err != nil || path == "" {
 		return "", err
 	}
-	return path, s.core.saveUnmatched(context.Background(), path)
+	return path, s.core.saveUnmatched(owner(c.BySaveList), path)
 }
 
 func (s *ExportService) RevealExport() error {
@@ -172,7 +173,7 @@ func (s *ExportService) RevealExport() error {
 	if path == "" {
 		return fail(api.APINotFound, api.ReasonFileUnknown, "There is no export", nil)
 	}
-	if err := s.core.Files.Reveal(context.Background(), path); err != nil {
+	if err := s.core.Files.Reveal(owner(c.ByOpen), path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the export", err)
 	}
 	return nil

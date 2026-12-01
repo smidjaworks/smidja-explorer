@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -24,7 +23,7 @@ func wantReason(t *testing.T, what string, err error, want string) {
 // A batch is read by its ID, named by its place in its library folder,
 // and is batch_unknown once gone.
 func TestSourceServiceBatchByID(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
 	root := filepath.Join(t.TempDir(), "Refs")
 	d, err := k.Lib.EnsureDir(ctx, root)

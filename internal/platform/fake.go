@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -71,6 +72,9 @@ type Fake struct {
 	Moved    [][2]string
 	// The paths HandOver was told of.
 	HandedOver []string
+	// Every call of Files, with its actor; one whose context names none is
+	// refused with ErrNoActor (ADR 0050 §8).
+	Calls []FakeCall
 
 	bin     []binItem                               // what Trash took, oldest first
 	watches map[string]func(contracts.FolderChange) // armed watches, by lower-case root
@@ -92,7 +96,10 @@ func NewFake() *Fake {
 }
 
 // Watch arms a watch that reports only what a test plays with Change.
-func (f *Fake) Watch(_ context.Context, root string, tree bool, changed func(contracts.FolderChange)) (func(), error) {
+func (f *Fake) Watch(ctx context.Context, root string, tree bool, changed func(contracts.FolderChange)) (func(), error) {
+	if err := f.acted(ctx, "watch", root, ""); err != nil {
+		return nil, err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
@@ -135,7 +142,10 @@ func (f *Fake) Change(root string, ch contracts.FolderChange) bool {
 	return true
 }
 
-func (f *Fake) ReadOrigin(_ context.Context, path string) (contracts.Origin, bool, error) {
+func (f *Fake) ReadOrigin(ctx context.Context, path string) (contracts.Origin, bool, error) {
+	if err := f.acted(ctx, "origin", path, ""); err != nil {
+		return contracts.Origin{}, false, err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	o, ok := f.Origins[path]
@@ -222,7 +232,10 @@ func (f *Fake) LowerPriority(pid int) error {
 }
 
 // Icon returns a fixed one-pixel PNG, and records what it was asked for.
-func (f *Fake) Icon(_ context.Context, name string, size int) ([]byte, error) {
+func (f *Fake) Icon(ctx context.Context, name string, size int) ([]byte, error) {
+	if err := f.acted(ctx, "icon", name, ""); err != nil {
+		return nil, err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.Icons = append(f.Icons, fmt.Sprintf("%s %d", name, size))
@@ -232,7 +245,10 @@ func (f *Fake) Icon(_ context.Context, name string, size int) ([]byte, error) {
 	return append([]byte(nil), onePixelPNG...), f.Err
 }
 
-func (f *Fake) Trash(_ context.Context, paths []string) error {
+func (f *Fake) Trash(ctx context.Context, paths []string) error {
+	if err := f.acted(ctx, "trash", strings.Join(paths, "|"), ""); err != nil {
+		return err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
@@ -266,7 +282,10 @@ type binItem struct {
 
 // Restore puts back the newest file Trash took from path at after or later,
 // as the shell's Restore does; with BinDir, the file itself.
-func (f *Fake) Restore(_ context.Context, path string, after time.Time) error {
+func (f *Fake) Restore(ctx context.Context, path string, after time.Time) error {
+	if err := f.acted(ctx, "restore", path, ""); err != nil {
+		return err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
@@ -294,7 +313,10 @@ func (f *Fake) Restore(_ context.Context, path string, after time.Time) error {
 	return nil
 }
 
-func (f *Fake) Reveal(_ context.Context, path string) error {
+func (f *Fake) Reveal(ctx context.Context, path string) error {
+	if err := f.acted(ctx, "reveal", path, ""); err != nil {
+		return err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.Revealed = append(f.Revealed, path)
@@ -302,7 +324,10 @@ func (f *Fake) Reveal(_ context.Context, path string) error {
 }
 
 // OpenWithSystem records the path; it starts nothing.
-func (f *Fake) OpenWithSystem(_ context.Context, path string) error {
+func (f *Fake) OpenWithSystem(ctx context.Context, path string) error {
+	if err := f.acted(ctx, "open-with", path, ""); err != nil {
+		return err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
@@ -411,7 +436,10 @@ func (f *Fake) CheckName(name string) contracts.NameCheck { return windowsName(n
 
 // Rename renames on the real disk, refusing a taken name, and records it.
 // RenameErr, when set, is returned instead and nothing is renamed.
-func (f *Fake) Rename(_ context.Context, from, to string) error {
+func (f *Fake) Rename(ctx context.Context, from, to string) error {
+	if err := f.acted(ctx, "rename", from, to); err != nil {
+		return err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
@@ -429,7 +457,10 @@ func (f *Fake) Rename(_ context.Context, from, to string) error {
 
 // CopyFile copies on the real disk, refusing a taken name, and records it.
 // A source named in FailCopy fails with its error.
-func (f *Fake) CopyFile(_ context.Context, from, to string, progress func(done int64) bool) error {
+func (f *Fake) CopyFile(ctx context.Context, from, to string, progress func(done int64) bool) error {
+	if err := f.acted(ctx, "copy", from, to); err != nil {
+		return err
+	}
 	if err := f.failFor(from); err != nil {
 		return err
 	}
@@ -443,7 +474,10 @@ func (f *Fake) CopyFile(_ context.Context, from, to string, progress func(done i
 }
 
 // MoveFile renames on the real disk, refusing a taken name, and records it.
-func (f *Fake) MoveFile(_ context.Context, from, to string, progress func(done int64) bool) error {
+func (f *Fake) MoveFile(ctx context.Context, from, to string, progress func(done int64) bool) error {
+	if err := f.acted(ctx, "move", from, to); err != nil {
+		return err
+	}
 	if err := f.failFor(from); err != nil {
 		return err
 	}
@@ -459,7 +493,10 @@ func (f *Fake) MoveFile(_ context.Context, from, to string, progress func(done i
 	return nil
 }
 
-func (f *Fake) RemoveEmptyDir(_ context.Context, path string) error {
+func (f *Fake) RemoveEmptyDir(ctx context.Context, path string) error {
+	if err := f.acted(ctx, "rmdir", path, ""); err != nil {
+		return err
+	}
 	if f.Error() != nil {
 		return f.Error()
 	}
@@ -485,6 +522,14 @@ func (f *Fake) Error() error {
 
 // List reads the real disk.
 func (f *Fake) List(ctx context.Context, dir string) ([]contracts.Entry, error) {
+	if err := f.acted(ctx, "list", dir, ""); err != nil {
+		return nil, err
+	}
+	return f.list(ctx, dir)
+}
+
+// list reads the real disk unrecorded, for a walk.
+func (f *Fake) list(ctx context.Context, dir string) ([]contracts.Entry, error) {
 	if err := f.Error(); err != nil {
 		return nil, err
 	}
@@ -493,6 +538,9 @@ func (f *Fake) List(ctx context.Context, dir string) ([]contracts.Entry, error) 
 
 // Stat reads the real disk.
 func (f *Fake) Stat(ctx context.Context, path string) (contracts.Entry, error) {
+	if err := f.acted(ctx, "stat", path, ""); err != nil {
+		return contracts.Entry{}, err
+	}
 	if err := f.Error(); err != nil {
 		return contracts.Entry{}, err
 	}
@@ -501,11 +549,17 @@ func (f *Fake) Stat(ctx context.Context, path string) (contracts.Entry, error) {
 
 // Walk walks the real disk.
 func (f *Fake) Walk(ctx context.Context, root string, visit func(contracts.Entry) error) error {
-	return walkWith(ctx, root, f.List, visit)
+	if err := f.acted(ctx, "walk", root, ""); err != nil {
+		return err
+	}
+	return walkWith(ctx, root, f.list, visit)
 }
 
 // Open opens a file of the real disk.
 func (f *Fake) Open(ctx context.Context, path string) (contracts.ReadFile, error) {
+	if err := f.acted(ctx, "open", path, ""); err != nil {
+		return nil, err
+	}
 	if err := f.Error(); err != nil {
 		return nil, err
 	}
@@ -513,7 +567,8 @@ func (f *Fake) Open(ctx context.Context, path string) (contracts.ReadFile, error
 }
 
 // HandOver records the path.
-func (f *Fake) HandOver(_ context.Context, path string) {
+func (f *Fake) HandOver(ctx context.Context, path string) {
+	mustName(f.acted(ctx, "hand-over", path, ""))
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.HandedOver = append(f.HandedOver, path)
@@ -521,6 +576,9 @@ func (f *Fake) HandOver(_ context.Context, path string) {
 
 // MakeDir makes the folder on the real disk.
 func (f *Fake) MakeDir(ctx context.Context, path string) error {
+	if err := f.acted(ctx, "mkdir", path, ""); err != nil {
+		return err
+	}
 	if err := f.Error(); err != nil {
 		return err
 	}
@@ -529,8 +587,21 @@ func (f *Fake) MakeDir(ctx context.Context, path string) error {
 
 // CreateNew writes on the real disk, as the system's does.
 func (f *Fake) CreateNew(ctx context.Context, path string) (contracts.NewFile, error) {
+	if err := f.acted(ctx, "create", path, ""); err != nil {
+		return nil, err
+	}
 	if err := f.Error(); err != nil {
 		return nil, err
 	}
 	return disk{}.CreateNew(ctx, path)
+}
+
+// acted records a call of Files and refuses it when its context names no
+// actor.
+func (f *Fake) acted(ctx context.Context, op, path, to string) error {
+	a, ok := contracts.ActorOf(ctx)
+	f.mu.Lock()
+	f.Calls = append(f.Calls, FakeCall{Op: op, Path: path, To: to, Actor: a, Named: ok})
+	f.mu.Unlock()
+	return named(ctx, op, path)
 }

@@ -20,7 +20,7 @@ func NewNavService(core *Core) *NavService { return &NavService{core} }
 
 // Roots lists the library folders, the standard folders and the drives.
 func (s *NavService) Roots() (api.Roots, error) {
-	ctx := context.Background()
+	ctx := browse()
 	roots := api.Roots{Library: []api.DirNode{}, Known: []api.DirNode{}, Drives: []api.DirNode{}}
 	marked, err := s.core.Lib.LibraryDirs(ctx)
 	if err != nil {
@@ -53,6 +53,7 @@ func (s *NavService) Roots() (api.Roots, error) {
 }
 
 func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, error) {
+	ctx = browsing(ctx)
 	d, err := s.core.dir(ctx, dir)
 	if err != nil {
 		return nil, err
@@ -68,6 +69,7 @@ func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, er
 
 // Open is the one call that takes a path typed by the user.
 func (s *NavService) Open(ctx context.Context, path string) (api.Location, error) {
+	ctx = browsing(ctx)
 	if !filepath.IsAbs(path) {
 		return api.Location{}, errPathNotFull()
 	}
@@ -75,11 +77,12 @@ func (s *NavService) Open(ctx context.Context, path string) (api.Location, error
 }
 
 func (s *NavService) OpenDir(ctx context.Context, dir int64) (api.Location, error) {
+	ctx = browsing(ctx)
 	d, err := s.core.dir(ctx, dir)
 	if err != nil {
 		return api.Location{}, err
 	}
-	if keptCurrent(d) && reach(d.Path) == "" {
+	if keptCurrent(d) && reach(ctx, s.core.Files, d.Path) == "" {
 		return s.openStored(ctx, d)
 	}
 	return s.open(ctx, d.Path)
@@ -106,7 +109,9 @@ const checkAfter = time.Minute
 // screen reads it again; the screen keeps its place.
 func (s *NavService) openStored(ctx context.Context, d c.Dir) (api.Location, error) {
 	s.core.Open.Follow(d)
+	asked := ctx
 	s.core.life.Go(func(ctx context.Context) {
+		ctx = sameActor(ctx, asked)
 		if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil && ctx.Err() == nil {
 			log.Printf("visit of %s: %v", d.Path, err)
 		}
@@ -144,6 +149,7 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 }
 
 func (s *NavService) Stored(ctx context.Context, dir int64) (api.Location, error) {
+	ctx = browsing(ctx)
 	d, err := s.core.dir(ctx, dir)
 	if err != nil {
 		return api.Location{}, err
@@ -188,7 +194,7 @@ func (s *NavService) SetShows(dir int64, shows string) error {
 // SetLibrary marks a folder as a library folder, or takes the mark off. It
 // refuses what the settings refuse (ADR 0025).
 func (s *NavService) SetLibrary(dir int64, on bool) error {
-	ctx := context.Background()
+	ctx := browse()
 	d, err := s.core.dir(ctx, dir)
 	if err != nil {
 		return err
@@ -205,7 +211,7 @@ func (s *NavService) Reveal(dir int64) error {
 	if err != nil {
 		return err
 	}
-	if err := s.core.Files.Reveal(context.Background(), d.Path); err != nil {
+	if err := s.core.Files.Reveal(owner(c.ByOpen), d.Path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the folder", err)
 	}
 	return nil

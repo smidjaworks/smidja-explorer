@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -13,7 +12,7 @@ import (
 )
 
 func TestTheOpenFolderIsWatchedWhileItIsOpen(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, plat, root := newCore(t)
 	core.Scans.Settle = 10 * time.Millisecond
 	ev := &events{}
@@ -55,7 +54,7 @@ func TestTheOpenFolderIsWatchedWhileItIsOpen(t *testing.T) {
 }
 
 func TestALibraryFolderIsNotWatchedTwice(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, plat, root := newCore(t)
 	t.Cleanup(core.Scans.Stop)
 	t.Cleanup(core.Open.Stop)
@@ -81,14 +80,14 @@ func TestALibraryFolderIsNotWatchedTwice(t *testing.T) {
 
 func TestOpenWatchStops(t *testing.T) {
 	core, plat, root := newCore(t)
-	if _, err := NewNavService(core).Open(context.Background(), root); err != nil {
+	if _, err := NewNavService(core).Open(tctx, root); err != nil {
 		t.Fatal(err)
 	}
 	core.Open.Stop()
 	if on, _ := plat.Watching(root); on {
 		t.Errorf("still watched after Stop")
 	}
-	if _, err := NewNavService(core).Open(context.Background(), root); err != nil {
+	if _, err := NewNavService(core).Open(tctx, root); err != nil {
 		t.Fatal(err)
 	}
 	if on, _ := plat.Watching(root); on {
@@ -100,7 +99,7 @@ func TestAnOpenFolderThatGoesAwayIsLetGo(t *testing.T) {
 	core, plat, root := newCore(t)
 	core.Scans.Settle = 10 * time.Millisecond
 	t.Cleanup(core.Open.Stop)
-	if _, err := NewNavService(core).Open(context.Background(), root); err != nil {
+	if _, err := NewNavService(core).Open(tctx, root); err != nil {
 		t.Fatal(err)
 	}
 	plat.Change(root, c.FolderChange{Dir: root, Lost: true, Ended: true})
@@ -110,7 +109,7 @@ func TestAnOpenFolderThatGoesAwayIsLetGo(t *testing.T) {
 // The open folder renamed outside the app: its watch ends, and the folder
 // above it is listed again, so the tree shows the new name.
 func TestARenamedOpenFolderShowsItsNewName(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, plat, root := newCore(t)
 	core.Scans.Settle = 10 * time.Millisecond
 	ev := &events{}

@@ -46,7 +46,7 @@ func (p WindowPlace) Save(dataDir string) error {
 	if err != nil {
 		return err
 	}
-	return writeReplace(filepath.Join(dataDir, WindowPlaceName), data)
+	return writeReplace(dataDir, filepath.Join(dataDir, WindowPlaceName), data)
 }
 
 // OnScreen is whether the top of the window, where it is dragged, lies far

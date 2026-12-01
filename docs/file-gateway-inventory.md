@@ -36,7 +36,7 @@ A site is one line number below; a row with three line numbers counts three. Cal
 6. **`internal/models/files.go:100`, `internal/models/move.go:109`, `:174`**: the models folder, which the owner may have placed anywhere, is renamed, copied and sent to the bin through `Platform`. Guarded by the manifest's sizes and SHA-256 (ADR 0047 §4), but not recorded beside the owner's changes.
 7. **`internal/app/movedata.go:218`, `:231`**: moving the data folder renames and creates files in a folder the owner chose; `os.Create` empties a file of that name.
 
-Step 3 of the ADR closed 1 to 5: the export and "Save the list" write through `Files.CreateNew`, and the folders through `Files.MakeDir`. 6 and 7 stay outside the gateway by the ADR's §6.
+Step 3 of the ADR closed 1 to 5: the export and "Save the list" write through `Files.CreateNew`, and the folders through `Files.MakeDir`. 6 and 7 stay outside the gateway by the ADR's §6. Step 5 moved every OR and OH place below outside `internal/platform` onto `Files` (the worker's paths as `HandOver`), and the linter now refuses `os.Open`, `os.ReadFile`, `os.ReadDir`, `os.Stat`, `os.Lstat`, `os.Readlink`, `filepath.Walk`, `WalkDir`, `Glob` and `exec.Command` outside the places ADR 0050 §7 names; the line numbers below are those of the inventory's commit.
 
 Everything else that changes the owner's files already goes through `Platform` (`Trash`, `Restore`, `Rename`, `CopyFile`, `MoveFile`, `RemoveEmptyDir`) with the guards of ADR 0033.
 

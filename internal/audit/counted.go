@@ -25,9 +25,11 @@ type tally struct {
 
 func newCounter() *counter { return &counter{byActor: map[c.Actor]*tally{}} }
 
-// count adds one read of op, or bytes read from a file opened, to a's
-// tally, and writes the tallies a minute old.
+// count adds one read of op, or bytes read from a file opened, to the tally
+// of a's caller, and writes the tallies a minute old. A tally is kept per
+// caller and job, not per action: a screen makes an action of each call.
 func (l *Log) count(a c.Actor, op string, bytes int64) {
+	a.Action = ""
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	t := l.counts.byActor[a]

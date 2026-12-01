@@ -44,7 +44,7 @@ func (k *Core) matchExport(ctx context.Context, job importJob) (*importRun, erro
 	})
 	run := &importRun{job: job, matches: map[int]c.FileID{}, missed: map[int]string{}, claimed: map[c.FileID]bool{}}
 	var chunk []fileRef
-	err := eachLine(job.path, func(line exchange.Line) error {
+	err := k.eachLine(ctx, job.path, func(line exchange.Line) error {
 		if line.File == nil {
 			run.vocab.keep(line)
 			return nil

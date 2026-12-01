@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
 
 	c "reflib/internal/contracts"
 )
@@ -29,13 +30,13 @@ func TestALongListingSaysHowFarItIs(t *testing.T) {
 	root := many(t, listChunk+5)
 	lib := memlib.New()
 	var told []int
-	s := &Scanner{Store: lib, Listed: func(path string, files int) {
+	s := &Scanner{Files: platform.NewFake(), Store: lib, Listed: func(path string, files int) {
 		if path != c.CleanDirPath(root) {
 			t.Errorf("told of %q", path)
 		}
 		told = append(told, files)
 	}}
-	dir, err := s.ScanDir(context.Background(), root)
+	dir, err := s.ScanDir(bg, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,10 +50,10 @@ func TestALongListingSaysHowFarItIs(t *testing.T) {
 	// A short listing, and a walk, say nothing.
 	told = nil
 	short := many(t, 3)
-	if _, err := s.ScanDir(context.Background(), short); err != nil {
+	if _, err := s.ScanDir(bg, short); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ScanTree(context.Background(), root, nil); err != nil {
+	if _, err := s.ScanTree(bg, root, nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(told) != 0 {
@@ -62,10 +63,10 @@ func TestALongListingSaysHowFarItIs(t *testing.T) {
 
 func TestALongListingStopsBetweenTwoParts(t *testing.T) {
 	root := many(t, 2*listChunk+1)
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(bg)
 	defer cancel()
 	parts := 0
-	s := &Scanner{Store: memlib.New(), Listed: func(string, int) {
+	s := &Scanner{Files: platform.NewFake(), Store: memlib.New(), Listed: func(string, int) {
 		parts++
 		cancel()
 	}}

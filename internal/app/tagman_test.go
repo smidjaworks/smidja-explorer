@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"reflect"
 	"strconv"
@@ -94,7 +93,7 @@ func TestMergingKeepsAChoiceToKeep(t *testing.T) {
 	a, b := o.rows[0].ID, o.rows[1].ID
 	rim, _ := tags.AddNew([]int64{b}, "rim light")
 	lite, _ := tags.AddNew([]int64{a, b}, "rim lite")
-	ctx := context.Background()
+	ctx := tctx
 	if err := core.Lib.SetState(ctx, 0, []c.FileID{c.FileID(a)}, c.TagID(rim.ID), c.TagRejected); err != nil {
 		t.Fatal(err)
 	}
@@ -229,7 +228,7 @@ func TestDuplicatesAndNotTheSame(t *testing.T) {
 	}
 	// A tag named like another tag's other name, as an import or an older
 	// library leaves it: AddNew would put on the tag of that other name.
-	mikuID, err := core.Lib.PutTag(context.Background(), 0, c.Tag{Type: c.TagGeneral, Name: "Ganyu Genshin"})
+	mikuID, err := core.Lib.PutTag(tctx, 0, c.Tag{Type: c.TagGeneral, Name: "Ganyu Genshin"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +282,7 @@ func TestDeleteEmptySparesASuggestedTag(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := c.FileID(o.rows[0].ID)
-	if err := core.Lib.SetState(context.Background(), 0, []c.FileID{a}, c.TagID(rin.ID), c.TagSuggested); err != nil {
+	if err := core.Lib.SetState(tctx, 0, []c.FileID{a}, c.TagID(rin.ID), c.TagSuggested); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := tags.DeleteEmpty(); err != nil || n != 1 {

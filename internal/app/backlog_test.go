@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -36,7 +35,7 @@ func newBacklogTest(t *testing.T) *backlogTest {
 		t.Fatal("the test core is not on memlib")
 	}
 	maker := &fakeMaker{}
-	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker, lib)
+	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker, lib, core.Files)
 	b := NewBacklog(lib, core.Thumbs, func() bool { return !maker.gone.Load() })
 	ev := &events{}
 	b.Emit = ev.add
@@ -62,7 +61,7 @@ func (bt *backlogTest) start(t *testing.T) {
 
 func (bt *backlogTest) counts(t *testing.T) c.JobCounts {
 	t.Helper()
-	n, err := bt.lib.CountJobs(context.Background(), c.JobThumbnail)
+	n, err := bt.lib.CountJobs(tctx, c.JobThumbnail)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +76,7 @@ func (bt *backlogTest) idle(t *testing.T) bool {
 // files are the rows of the test folder, by name.
 func (bt *backlogTest) files(t *testing.T) map[string]c.File {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	d, err := bt.lib.EnsureDir(ctx, bt.root)
 	if err != nil {
 		t.Fatal(err)
@@ -172,7 +171,7 @@ func TestAWorkerThatGoesAwayFailsNoJob(t *testing.T) {
 }
 
 func TestTheRouteProbesAFileItDrawsFirst(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	bt := newBacklogTest(t)
 	if _, err := NewNavService(bt.core).Open(ctx, bt.root); err != nil {
 		t.Fatal(err)
@@ -197,7 +196,7 @@ func TestANewFileFromTheWatcherJoinsTheBacklogFirst(t *testing.T) {
 		t.Fatal("no watch of the library folder")
 	}
 	eventually(t, "a job for the new file", func() bool { return bt.counts(t).Pending == 4 })
-	jobs, err := bt.lib.Jobs(context.Background())
+	jobs, err := bt.lib.Jobs(tctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +212,7 @@ func TestANewFileFromTheWatcherJoinsTheBacklogFirst(t *testing.T) {
 // a.png had none, and gets no row.
 func (bt *backlogTest) checkMetadata(t *testing.T, files map[string]c.File) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	got, err := bt.lib.EvidenceFor(ctx, files["c.jpg"].ID)
 	if err != nil {
 		t.Fatal(err)

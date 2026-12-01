@@ -1,0 +1,43 @@
+package app
+
+import (
+	"context"
+	"log"
+
+	c "reflib/internal/contracts"
+)
+
+// The actors of the file log (ADR 0050 §1): a call of the UI that reaches
+// the owner's files starts a new action by its caller where it arrives; a
+// job starts one per pass. The fakes refuse a call that names none, so a
+// test finds the caller that forgot.
+
+// owner is the context of an owner's action from the UI: a new action by
+// by.
+func owner(by string) context.Context { return c.Acting(context.Background(), by, "") }
+
+// browse is the context of what a screen reads: a new action of its own.
+func browse() context.Context { return owner(c.ByBrowse) }
+
+// browsing is ctx, from the UI, naming a new action of a screen's reads.
+func browsing(ctx context.Context) context.Context { return c.Acting(ctx, c.ByBrowse, "") }
+
+// sameActor is ctx naming the actor from names, for work that runs on a
+// context of its own (the core's life) on behalf of one action.
+func sameActor(ctx, from context.Context) context.Context {
+	if a, ok := c.ActorOf(from); ok {
+		return c.WithActor(ctx, a)
+	}
+	return ctx
+}
+
+// markStep writes the file log's line that closes the action ctx names
+// with the undo step it was stored as, or turned (ADR 0050 §3).
+func (k *Core) markStep(ctx context.Context, step c.StepID) {
+	if k.StepLine == nil {
+		return
+	}
+	if err := k.StepLine(ctx, int64(step)); err != nil {
+		log.Printf("file log: the line of step %d: %v", step, err)
+	}
+}

@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 	"slices"
 
@@ -35,11 +34,11 @@ func (k *Core) UseListing(emit Emit) {
 
 // reach says why a folder cannot be reached, an api.Unreachable constant;
 // empty when it can.
-func reach(path string) string {
-	if _, err := os.Stat(path); err == nil {
+func reach(ctx context.Context, files c.Files, path string) string {
+	if _, err := files.Stat(ctx, path); err == nil {
 		return ""
 	}
-	if _, err := os.Stat(filepath.VolumeName(path) + string(filepath.Separator)); err != nil {
+	if _, err := files.Stat(ctx, filepath.VolumeName(path)+string(filepath.Separator)); err != nil {
 		return api.UnreachableDrive
 	}
 	return api.UnreachableFolder
@@ -48,18 +47,18 @@ func reach(path string) string {
 // awayRoot says why the library folder that holds path cannot be reached;
 // empty when path is in none, or its library folder can be reached.
 func (k *Core) awayRoot(ctx context.Context, path string) string {
-	return awayIn(ctx, k.Lib, path)
+	return awayIn(ctx, k.Lib, k.Files, path)
 }
 
 // awayIn is awayRoot over a store.
-func awayIn(ctx context.Context, lib c.FileStore, path string) string {
+func awayIn(ctx context.Context, lib c.FileStore, files c.Files, path string) string {
 	marked, err := lib.LibraryDirs(ctx)
 	if err != nil {
 		return ""
 	}
 	for _, m := range marked {
 		if c.Within(path, m.Path) {
-			return reach(m.Path)
+			return reach(ctx, files, m.Path)
 		}
 	}
 	return ""
@@ -121,7 +120,7 @@ func (k *Core) awayLocation(ctx context.Context, path string) (loc api.Location,
 func (k *Core) libraryRoots(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
 	nodes, err := k.dirNodes(ctx, dirs)
 	for i := range nodes {
-		nodes[i].Unreachable = reach(nodes[i].Path)
+		nodes[i].Unreachable = reach(ctx, k.Files, nodes[i].Path)
 	}
 	return nodes, err
 }

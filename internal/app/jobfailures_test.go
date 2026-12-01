@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"slices"
 	"testing"
 
@@ -13,7 +12,7 @@ import (
 // failEvery makes the jobs and has every one fail for good.
 func failEvery(t *testing.T, bt *backlogTest, jobs []c.Job) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	if err := bt.lib.Ensure(ctx, jobs, false); err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +31,7 @@ func failEvery(t *testing.T, bt *backlogTest, jobs []c.Job) {
 // describe jobs may be made.
 func settled(t *testing.T, bt *backlogTest, f c.File) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	if err := bt.lib.SetProbe(ctx, f.ID, c.ProbeInfo{Width: 4, Height: 3, MD5: "md5-" + f.Name}); err != nil {
 		t.Fatal(err)
 	}

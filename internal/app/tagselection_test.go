@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -19,7 +18,7 @@ import (
 // gains it. The library is the SQLite file the app opens.
 func TestFiveHundredFilesTaggedInOneSelection(t *testing.T) {
 	r := newOpsRig(t)
-	ctx := context.Background()
+	ctx := tctx
 	for i := range 500 {
 		write(t, r.path(fmt.Sprintf("A/set/pic-%03d.png", i)))
 	}

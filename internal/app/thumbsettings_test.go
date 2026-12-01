@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -70,7 +69,7 @@ func TestTheVersionFollowsTheSettings(t *testing.T) {
 	if err := svc.Set(got); err != nil {
 		t.Fatal(err)
 	}
-	f, err := core.Lib.Files(context.Background(), []c.FileID{c.FileID(rows[0].ID)})
+	f, err := core.Lib.Files(tctx, []c.FileID{c.FileID(rows[0].ID)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +83,7 @@ func TestTheVersionFollowsTheSettings(t *testing.T) {
 
 func TestStoredThumbnailSettingsAreLoadedAtStart(t *testing.T) {
 	core, _, _ := thumbCoreOf(t)
-	ctx := context.Background()
+	ctx := tctx
 	if err := writeSetting(ctx, core.Lib, keyThumbSettings, ThumbSettings{Size: 256, Quality: 70}); err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +124,7 @@ func TestARefillIsQueuedAtTheLowestPriority(t *testing.T) {
 	eventually(t, "the first backlog is done", func() bool { return bt.idle(t) })
 	bt.b.Pause(true)
 	bt.changeSettings(t, 512, 80)
-	jobs, err := bt.lib.Jobs(context.Background())
+	jobs, err := bt.lib.Jobs(tctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,16 +140,16 @@ func TestARefillIsQueuedAtTheLowestPriority(t *testing.T) {
 	if pending != 2 { // a.png and c.jpg; b.tif failed and stays failed
 		t.Errorf("%d refill jobs, want 2", pending)
 	}
-	if st, _ := bt.b.Status(context.Background()); !st.Refill {
+	if st, _ := bt.b.Status(tctx); !st.Refill {
 		t.Errorf("the status does not say a refill runs: %+v", st)
 	}
-	if on, _ := readSetting[bool](context.Background(), bt.lib, keyThumbRefill); !on {
+	if on, _ := readSetting[bool](tctx, bt.lib, keyThumbRefill); !on {
 		t.Error("the refill was not recorded for a restart")
 	}
 }
 
 func TestTheRefillRemakesEverySizeAFileHad(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	bt := newBacklogTest(t)
 	bt.addLibrary(t)
 	bt.start(t)

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -44,7 +43,7 @@ func code(err error) string {
 }
 
 func TestOpenQueryRows(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, plat, root := newCore(t)
 	nav, lib := NewNavService(core), NewLibraryService(core)
 
@@ -142,14 +141,14 @@ func TestRootsAndSetLibrary(t *testing.T) {
 	if err := nav.SetLibrary(roots.Drives[0].ID, true); code(err) != api.APIInvalid {
 		t.Errorf("a network drive was accepted: %v", err)
 	}
-	kids, err := nav.Children(context.Background(), roots.Known[0].ID)
+	kids, err := nav.Children(tctx, roots.Known[0].ID)
 	if err != nil || len(kids) != 1 || !kids[0].Library {
 		t.Errorf("children inherit the library flag: %+v, %v", kids, err)
 	}
 }
 
 func TestGoneSubfolderIsNotShown(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	nav := NewNavService(core)
 	if _, err := nav.Open(ctx, root); err != nil {
@@ -168,7 +167,7 @@ func TestGoneSubfolderIsNotShown(t *testing.T) {
 }
 
 func TestFileRoute(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	loc, _ := NewNavService(core).Open(ctx, root)
 	res, _ := NewLibraryService(core).Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
@@ -208,7 +207,7 @@ func TestAnErrorCarriesItsReasonAndValues(t *testing.T) {
 	nav := NewNavService(core)
 	missing := filepath.Join(root, "nope")
 
-	_, err := nav.Open(context.Background(), missing)
+	_, err := nav.Open(tctx, missing)
 	var e *api.APIError
 	if !errors.As(err, &e) {
 		t.Fatalf("got %v, want an APIError", err)
@@ -216,10 +215,10 @@ func TestAnErrorCarriesItsReasonAndValues(t *testing.T) {
 	if e.Code != api.APINotFound || e.Reason != api.ReasonFolderMissing || e.Values["path"] != missing {
 		t.Errorf("got %+v", e)
 	}
-	if _, err := nav.Open(context.Background(), "relative"); reason(err) != api.ReasonPathNotFull {
+	if _, err := nav.Open(tctx, "relative"); reason(err) != api.ReasonPathNotFull {
 		t.Errorf("a relative path: %v", err)
 	}
-	if _, err := nav.OpenDir(context.Background(), 9999); reason(err) != api.ReasonFolderUnknown {
+	if _, err := nav.OpenDir(tctx, 9999); reason(err) != api.ReasonFolderUnknown {
 		t.Errorf("an unknown folder: %v", err)
 	}
 	if err := NewLibraryService(core).SetNote(9999, "x"); reason(err) != api.ReasonFileUnknown {
@@ -239,7 +238,7 @@ func reason(err error) string {
 // been listed, and has no count before; the expanded view lists the files of
 // everything below.
 func TestFolderTilesCountTheirFiles(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	nav, lib := NewNavService(core), NewLibraryService(core)
 
@@ -269,7 +268,7 @@ func TestFolderTilesCountTheirFiles(t *testing.T) {
 }
 
 func TestALibraryFolderOpensFromItsRowsAndIsCheckedAfter(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	nav, lib := NewNavService(core), NewLibraryService(core)
 	mem, ok := core.Lib.(*memlib.Library)
@@ -329,7 +328,7 @@ func TestALibraryFolderOpensFromItsRowsAndIsCheckedAfter(t *testing.T) {
 }
 
 func TestAFolderOutsideTheLibraryIsReadOnOpening(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	nav, lib := NewNavService(core), NewLibraryService(core)
 	loc, err := nav.Open(ctx, root)

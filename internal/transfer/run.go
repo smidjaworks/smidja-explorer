@@ -25,7 +25,8 @@ func (e *Engine) run(ctx context.Context, j *job) {
 		log.Printf("%s into %s: cancelled before it started", j.Op, j.Dest)
 		return
 	}
-	p := makePlan(j.Request)
+	ctx = c.WithActor(ctx, j.actor())
+	p := makePlan(e.look(ctx), j.Request)
 	j.clashes = p.clashes
 	e.update(j, func(s *State) {
 		s.Phase, s.Files, s.Bytes, s.Failed = Running, p.files, p.bytes, p.failed
@@ -75,11 +76,11 @@ func (e *Engine) step(ctx context.Context, j *job, st step) {
 // folder here is made may be removed after the move.
 func (e *Engine) mkdir(ctx context.Context, j *job, st step) {
 	err := e.disk.MakeDir(ctx, st.to)
-	if errors.Is(err, c.ErrNameTaken) && isDir(st.to) {
+	if errors.Is(err, c.ErrNameTaken) && e.look(ctx).isDir(st.to) {
 		err = nil
 	}
 	if err != nil {
-		e.fail(j, st, err)
+		e.fail(ctx, j, st, err)
 		return
 	}
 	j.wrote(st.to)
@@ -121,7 +122,7 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 	}
 	at := to
 	if replace {
-		at = partName(to)
+		at = e.partName(ctx, to)
 	}
 	var base int64
 	e.update(j, func(s *State) { base = s.BytesDone })
@@ -133,7 +134,7 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 		if errors.Is(err, c.ErrCancelled) {
 			return
 		}
-		e.fail(j, st, err)
+		e.fail(ctx, j, st, err)
 		return
 	}
 	if replace && !e.swapIn(ctx, j, st, at) {
@@ -154,7 +155,7 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 	err := e.disk.Rename(ctx, st.from, st.to)
 	if errors.Is(err, c.ErrOtherDrive) {
 		resume(st.from)
-		var p plan
+		p := plan{look: e.look(ctx)}
 		p.walk(Move, st.from, st.to)
 		e.update(j, func(s *State) { s.Failed = append(s.Failed, p.failed...) })
 		for _, sub := range p.steps {
@@ -167,7 +168,7 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 	}
 	if err != nil {
 		resume(st.from)
-		e.fail(j, st, err)
+		e.fail(ctx, j, st, err)
 		return
 	}
 	if err := e.lib.DirMoved(ctx, st.from, st.to); err != nil {
@@ -186,25 +187,26 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 // owner unless an answer for all was given. replace: the file there is to
 // be replaced. false: it does not go.
 func (e *Engine) settle(ctx context.Context, j *job, st step) (to string, replace, ok bool) {
+	lk := e.look(ctx)
 	if st.auto {
-		return freeName(st.to), false, true
+		return lk.freeName(st.to), false, true
 	}
-	here, err := os.Lstat(st.to)
+	here, err := lk.stat(st.to)
 	if errors.Is(err, fs.ErrNotExist) {
 		return st.to, false, true
 	}
 	if err != nil {
-		e.fail(j, st, err)
+		e.fail(ctx, j, st, err)
 		return "", false, false
 	}
-	if !here.Mode().IsRegular() {
-		return freeName(st.to), false, true
+	if here.Dir || here.Link {
+		return lk.freeName(st.to), false, true
 	}
 	switch e.choose(ctx, j, st, here) {
 	case KeepBoth:
-		return freeName(st.to), false, true
+		return lk.freeName(st.to), false, true
 	case Replace:
-		if sameFile(st.from, here) {
+		if lk.sameFile(st.from, st.to) {
 			log.Printf("%s: %s is %s itself; not replaced", j.Op, st.to, st.from)
 			e.failCode(j, st, CodeSameFile, st.size)
 			return "", false, false
@@ -226,10 +228,10 @@ func (e *Engine) opOf(j *job) func(ctx context.Context, from, to string, progres
 
 // partName is the name a replacing file arrives under, beside the file it
 // replaces.
-func partName(to string) string {
+func (e *Engine) partName(ctx context.Context, to string) string {
 	p := to + ".reflib-part"
-	if exists(p) {
-		return freeName(p)
+	if lk := e.look(ctx); lk.exists(p) {
+		return lk.freeName(p)
 	}
 	return p
 }
@@ -280,15 +282,30 @@ func (e *Engine) followMove(ctx context.Context, from, to string) {
 
 // sameFile says whether the file at from is the one already there: the
 // destination names the source by another spelling, or through a junction.
-// Replacing it would send the source itself to the recycle bin.
-func sameFile(from string, here os.FileInfo) bool {
-	src, err := os.Stat(from)
+// Replacing it would send the source itself to the recycle bin. Both are
+// opened, and the identities the system gives the open files compared.
+func (lk look) sameFile(from, to string) bool {
+	src, err := lk.identity(from)
+	if err != nil {
+		return false
+	}
+	here, err := lk.identity(to)
 	return err == nil && os.SameFile(src, here)
+}
+
+// identity is what the system says of the file at path once it is open.
+func (lk look) identity(path string) (os.FileInfo, error) {
+	f, err := lk.disk.Open(lk.ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return f.Stat()
 }
 
 // choose asks the owner what to do with a clash, and waits for the answer.
 // "" means the transfer was stopped.
-func (e *Engine) choose(ctx context.Context, j *job, st step, here os.FileInfo) Choice {
+func (e *Engine) choose(ctx context.Context, j *job, st step, here c.Entry) Choice {
 	e.mu.Lock()
 	all := j.all
 	e.mu.Unlock()
@@ -302,9 +319,9 @@ func (e *Engine) choose(ctx context.Context, j *job, st step, here os.FileInfo) 
 	clash := &Clash{
 		Seq:      j.asked,
 		Name:     filepath.Base(st.to),
-		Here:     Stat{Size: here.Size(), Mod: here.ModTime()},
+		Here:     Stat{Size: here.Size, Mod: here.Changed},
 		Arriving: Stat{Size: st.size, Mod: st.mod},
-		KeepName: filepath.Base(freeName(st.to)),
+		KeepName: filepath.Base(e.look(ctx).freeName(st.to)),
 	}
 	e.update(j, func(s *State) {
 		s.Phase, s.Clash, s.ClashesLeft = Asking, clash, max(j.clashes-j.asked, 0)
@@ -320,11 +337,11 @@ func (e *Engine) choose(ctx context.Context, j *job, st step, here os.FileInfo) 
 	return ""
 }
 
-func (e *Engine) fail(j *job, st step, err error) {
+func (e *Engine) fail(ctx context.Context, j *job, st step, err error) {
 	log.Printf("%s: %s: %v", j.Op, st.from, err)
 	size := int64(0)
-	if info, serr := os.Lstat(st.from); serr == nil && info.Mode().IsRegular() {
-		size = info.Size()
+	if here, serr := e.look(ctx).stat(st.from); serr == nil && !here.Dir && !here.Link {
+		size = here.Size
 	}
 	e.failCode(j, st, codeOf(err), size)
 }
@@ -371,3 +388,25 @@ func (j *job) wrote(dir string) {
 	j.seen[key] = true
 	j.below = append(j.below, dir)
 }
+
+// look reads the disk under the actor ctx names.
+func (e *Engine) look(ctx context.Context) look { return look{ctx: ctx, disk: e.disk} }
+
+// actor is who the run's changes are by: the actor the request names, or
+// else a new action of the transfer job.
+func (j *job) actor() c.Actor {
+	a := j.Actor
+	if a.By == "" {
+		a.By = c.ByTransfer
+	}
+	if a.Action == "" {
+		a.Action = c.NewAction()
+	}
+	if a.Job == "" {
+		a.Job = jobKind
+	}
+	return a
+}
+
+// jobKind is the transfers' kind in the Queue (api.JobTransfer).
+const jobKind = "transfer"

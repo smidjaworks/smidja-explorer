@@ -203,10 +203,13 @@ func (d *Describe) finish(ctx context.Context, j c.Job) {
 
 // imageExtractor is the extractor of images: the file itself is its one
 // view (ADR 0015).
-type imageExtractor struct{}
+type imageExtractor struct {
+	files c.Files // the path handed to the worker is noted there (ADR 0050)
+}
 
-func (imageExtractor) Kinds() []c.MediaKind { return []c.MediaKind{c.KindImage} }
+func (x imageExtractor) Kinds() []c.MediaKind { return []c.MediaKind{c.KindImage} }
 
-func (imageExtractor) Extract(_ context.Context, path string, _ c.File) (c.Extracted, error) {
+func (x imageExtractor) Extract(ctx context.Context, path string, _ c.File) (c.Extracted, error) {
+	x.files.HandOver(ctx, path)
 	return c.Extracted{Views: []c.View{{Ref: c.ViewRef{Kind: c.ViewImage}, ImagePath: path}}}, nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -38,6 +39,7 @@ type Comparison struct {
 	lib     c.Library
 	roles   *ModelRoles
 	rules   func() merge.Rules
+	dataDir string // the data folder the report is kept in
 	report  string // the report's file
 	extract c.Extractor
 	// Held says whether background work is held: the owner's pause, the
@@ -64,10 +66,10 @@ type Comparison struct {
 }
 
 // NewComparison compares the taggers of roles over lib's files, at the
-// merge's rules now, keeping its report in the file report.
-func NewComparison(lib c.Library, roles *ModelRoles, rules func() merge.Rules, report string) *Comparison {
+// merge's rules now, keeping its report in the data folder dataDir.
+func NewComparison(lib c.Library, roles *ModelRoles, rules func() merge.Rules, dataDir string, files c.Files) *Comparison {
 	return &Comparison{
-		lib: lib, roles: roles, rules: rules, report: report, extract: imageExtractor{},
+		lib: lib, roles: roles, rules: rules, dataDir: dataDir, report: filepath.Join(dataDir, ComparisonFile), extract: imageExtractor{files: files},
 		sent: throttle{every: progressEvery}, now: api.ComparisonProgress{State: api.ComparisonIdle},
 	}
 }
@@ -167,7 +169,7 @@ func (k *Comparison) begin(taggers pair, kinds []c.TagType) error {
 		k.mu.Unlock()
 		return errCompareRunning()
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(c.Acting(context.Background(), c.ByCompare, api.JobCompare))
 	k.cancel = cancel
 	k.now = api.ComparisonProgress{
 		State: api.ComparisonRunning, Active: taggers[0].Info().ID, Candidate: taggers[1].Info().ID,
