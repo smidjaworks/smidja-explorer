@@ -32,6 +32,24 @@ type fakeLib struct {
 	refuse   map[string]bool // names the recycle bin refuses
 	landErrs []error         // ctx.Err() as each Landed was called
 	finished []Done
+	arrived  []Done
+	holdFor  int // how many times Held says the work waits
+}
+
+func (l *fakeLib) Arrived(_ context.Context, _ Request, d Done) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.arrived = append(l.arrived, d)
+}
+
+func (l *fakeLib) Held(Request) string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.holdFor > 0 {
+		l.holdFor--
+		return "game"
+	}
+	return ""
 }
 
 func (l *fakeLib) FileMoved(_ context.Context, from, to string) error {
