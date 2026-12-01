@@ -146,6 +146,7 @@ reflib/
   shell.go, window.go        services, log, single instance, window, shutdown
   startup.go, databases.go   the start-up window: data folder out of reach or moving, library.db to check, databases to update
   places.go                  REFLIB_PLACES
+  gateway.go                 the owner's files, wrapped once in the file log (ADR 0050)
   Taskfile.yml               build tasks
   deps.lock.json             every fetched binary, pinned
   cmd/
@@ -172,6 +173,7 @@ reflib/
     sites/                   the site list (sites.json) and file-name patterns
     tokenize/                text into SigLIP 2's token IDs; testdata/ has the goldens and tokenizer.model
     worker/                  worker supervision and protocol client
+    audit/                   the file log of the owner's files (ADR 0050)
     platform/                contracts.Platform and contracts.Files: *_windows.go, other.go, files.go, fake.go, fakefiles.go
       filestest/             the tests every contracts.Files runs
   frontend/

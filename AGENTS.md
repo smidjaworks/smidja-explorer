@@ -26,13 +26,14 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/merge/` | The merge of a file's evidence into suggestions and review items: trust per producer, noisy-OR capped per rank, unsure items, conflicts, new names; pure and deterministic (ADR 0045) |
 | `internal/classify/` | The classifier: a rule per tag (phrase, centroid, linear) fitted in Go on stored vectors, the media's softmax, Platt calibration, the evidence it writes; pure. `classtest/`: the generated vectors and the precision and recall the starting values were chosen by (ADR 0044, 0047 §8) |
 | `internal/exchange/` | The export's file: JSON Lines with a versioned header, its reader and writer, and the part file renamed when whole (ADR 0046 §4) |
+| `internal/audit/` | The file log (ADR 0050): `audit.Wrap` records every change to the owner's files in `logs/files.jsonl` before and after it, refusing the change when it cannot; reads as the setting says; rotation at 10 MB, ten kept. The shell wraps `Files` once (`gateway.go`) |
 | `internal/index/` | The scanner: lists a folder, walks a library folder, gathers what a watch reports (`watch.go`) |
 | `internal/transfer/` | Copy and move (board 23): one at a time, the clash question, progress, failures |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it; the supervisor replays the runtime and the models after a restart and counts exits per model; `workertest/`: the scripted fake worker the tests start |
 | `internal/models/` | The worker runners `WorkerTagger` and `WorkerEmbedder`, made from a catalogue entry (ADR 0047 §15); `modeltest/`: the fakes and the conformance tests every tagger and embedder runs |
 | `internal/platform/` | OS-specific operations behind `contracts.Platform` (the machine) and `contracts.Files` (the owner's files, ADR 0050): `*_windows.go`, `other.go`, `files.go`; `fake.go` (`Fake`, both, on the real disk), `fakefiles.go` (`FakeFiles`, in memory, every call recorded with its actor); `filestest/`: the tests every `Files` runs |
 | `internal/notices/` | `licences.json`, the shipped components and their licences, embedded and shown under Licences; a test fails when a dependency is missing |
-| `main.go`, `shell.go`, `window.go`, `startup.go`, `databases.go`, `places.go`, `internal/app/` | The Wails shell: window, services, routes, the worker's lifetime, log, shutdown; the start-up window; `REFLIB_PLACES` |
+| `main.go`, `shell.go`, `window.go`, `startup.go`, `databases.go`, `places.go`, `gateway.go`, `internal/app/` | The Wails shell: window, services, routes, the worker's lifetime, log, shutdown; the start-up window; `REFLIB_PLACES`; the owner's files under the file log |
 | `cmd/dbtool/` | Migrations for development: status, migrate, rollback, new; `-store` picks library, thumbs or vectors |
 | `cmd/fetchdeps/`, `deps.lock.json` | Fetches libvips and the CPU build of ONNX Runtime (for the worker's tests) into `worker/deps/`, checked by size and SHA-256 |
 | `cmd/tinyonnx/` | Writes `worker/testdata`: tiny ONNX models, their labels and reference outputs, small images; a test keeps them in step |

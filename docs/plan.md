@@ -74,7 +74,8 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Library | The only code that opens `library.db`: files, sources, evidence, tags, jobs | `Library` |
 | Thumb store | Thumbnails in `thumbs.db` | `ThumbStore` |
 | Vector index | Embeddings in memory, brute-force search; persisted in `vectors.db` ([ADR 0027](adr/0027-embeddings-in-their-own-file.md)) | `VectorIndex`, `VectorStore` |
-| Indexer | Scan, watch, batch grouping | `Platform`, `FileStore` |
+| Indexer | Scan, watch, batch grouping | `Files`, `FileStore` |
+| File gateway | The one way to the owner's files; every change recorded in `logs/files.jsonl` before and after it ([0050](adr/0050-one-gateway-for-file-operations.md)) | `Files`, `internal/audit` |
 | Job queue and scheduler | Priorities, what is on screen, hand-out, retries, crash isolation | `JobQueue` |
 | Worker client | Starts and supervises the worker, speaks the protocol, enforces deadlines | `Worker` |
 | Pipeline | Extractors, taggers and embedders, classifier, merge, leftover resolver; aggregation over several views from phase 6 | `Extractor`, `Tagger`, `Embedder`, `Merger`, `LeftoverResolver` |
@@ -85,7 +86,7 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Policy | Local or remote check before each job; log of what was sent | `PrivacyPolicy`, `SentLog` |
 | App layer | Services, event hub, HTTP routes ([0019](adr/0019-ui-to-app-communication.md)) | n/a |
 
-All of these are in [internal/contracts](../internal/contracts), with in-memory fakes for the library, the thumbnail store, the vector store and the platform.
+All of these are in [internal/contracts](../internal/contracts), with in-memory fakes for the library, the thumbnail store, the vector store, the platform and the owner's files.
 
 ## Data model
 
@@ -588,6 +589,17 @@ Work packages, in this order; WP2 to WP5 run in parallel once WP1 is in:
 - [x] WP7 the documents: ADRs 0010, 0012, 0013, 0034, 0045, 0046 and 0047 edited in place, and 0049 to what was built; the data model above, the description pipeline and tags-by-hand diagrams in step.
 
 Done when a library with an artist wrongly kept as Shenhe's other name stops suggesting Shenhe on that artist's files as soon as it is merged again, the owner repairs it in one undo step, five artists drawing Shenhe show as her "Drawn by", and a cosplay photo carries a person, the character, its series and the photographer: all as automated tests on synthetic files.
+
+### Across phases: one gateway for file operations
+
+Settled in [ADR 0050](adr/0050-one-gateway-for-file-operations.md), from the owner's wish that every operation on the drive go through one interface and be recorded ([inventory](file-gateway-inventory.md)). Each step is merged on its own, the app behaving as before:
+
+- [x] 1. `contracts.Files` (with `Entry`, `ReadFile`, `NewFile`, `Actor`), implemented in `internal/platform` from the code it had; `Platform` keeps the machine; `CreateNew` makes its part with `CREATE_NEW` under a name new for each call and renames or drops it by its handle; `platform.FakeFiles` in memory, recording each call with its actor; the suite `platform/filestest` run against the disk and the fake; callers switched, the actor `unknown`.
+- [x] 2. `internal/audit`: the file log `logs/files.jsonl` (begin before every change and the change refused when it cannot be written, end after; `seq` over restarts; a root line per library folder per file; rotation at 10 MB, ten kept), the decorator `audit.Wrap`, reads off by default with Counted and Every read behind the setting `fileLog` (no row in the settings until its board); the shell wraps `Files` once (`gateway.go`).
+- [ ] 3. The changes that went around: `os.Mkdir` and `os.MkdirAll` become `MakeDir`; the export and "Save the list" use `CreateNew`; the linter's rules for changes.
+- [ ] 4. Actors on every UI service and job; undo's `step` line; the fake refuses a call without one.
+- [ ] 5. Reads through `Files`, the settings' row (drawn first), the linter's rules for reads and `exec`.
+- [ ] 6. Import from a folder and explode, on their own boards and ADR.
 
 ### Phase 5: capture and captions
 

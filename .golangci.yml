@@ -77,6 +77,9 @@ linters:
       # The part of a copy that failed or was stopped, which the copy wrote.
       - path: ^internal/platform/copy\.go$
         linters: [forbidigo]
+      # The oldest file log past the ten kept, the app's own (ADR 0050 §5).
+      - path: ^internal/audit/rotate\.go$
+        linters: [forbidigo]
       # The part of an export that was stopped or failed, which the export wrote.
       - path: ^internal/exchange/part\.go$
         linters: [forbidigo]

@@ -1,0 +1,501 @@
+package audit
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/platform"
+)
+
+var ctx = context.Background()
+
+// line is a record as read back.
+type line struct {
+	T      int64          `json:"t"`
+	Seq    int64          `json:"seq"`
+	Phase  string         `json:"phase"`
+	Op     string         `json:"op"`
+	Area   string         `json:"area"`
+	Root   int64          `json:"root"`
+	Path   string         `json:"path"`
+	Paths  []string       `json:"paths"`
+	From   string         `json:"from"`
+	To     string         `json:"to"`
+	Size   int64          `json:"size"`
+	By     string         `json:"by"`
+	Action string         `json:"action"`
+	Counts map[string]int `json:"counts"`
+	Bytes  int64          `json:"bytes"`
+	Result string         `json:"result"`
+	Err    string         `json:"err"`
+	Ms     *int64         `json:"ms"`
+}
+
+// clock is a time a test moves by hand.
+type clock struct {
+	mu sync.Mutex
+	at time.Time
+}
+
+func (k *clock) now() time.Time { k.mu.Lock(); defer k.mu.Unlock(); return k.at }
+func (k *clock) add(d time.Duration) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	k.at = k.at.Add(d)
+}
+
+// rig is a FakeFiles under the audit, with a library folder at root (ID 3).
+type rig struct {
+	fake   *platform.FakeFiles
+	files  c.Files
+	log    *Log
+	dir    string // the logs folder
+	root   string
+	levels Levels
+	clock  *clock
+}
+
+func newRig(t *testing.T) *rig {
+	t.Helper()
+	r := &rig{fake: platform.NewFakeFiles(), dir: filepath.Join(t.TempDir(), "logs"), clock: &clock{at: time.Unix(1764583320, 0)}}
+	r.root = filepath.Join(t.TempDir(), "Pictures")
+	r.fake.AddRoot(r.root)
+	r.log = NewLog(r.dir)
+	r.log.now = r.clock.now
+	r.files = Wrap(r.fake, r.log, Options{
+		Levels: func() Levels { return r.levels },
+		Roots:  func() []Root { return []Root{{ID: 3, Path: r.root}} },
+		Own:    func() []string { return []string{filepath.Join(r.root, "app-data")} },
+	})
+	t.Cleanup(func() { _ = r.log.Close() })
+	return r
+}
+
+func (r *rig) at(rel string) string { return filepath.Join(r.root, rel) }
+
+// put writes a file through the wrapped files.
+func (r *rig) put(t *testing.T, rel, text string) {
+	t.Helper()
+	n, err := r.files.CreateNew(ctx, r.at(rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = io.WriteString(n, text)
+	if err := n.Commit(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// lines reads every line of every log file, oldest first.
+func lines(t *testing.T, dir string) []line {
+	t.Helper()
+	var out []line
+	for i := Keep - 1; i >= 0; i-- {
+		f, err := os.Open(filepath.Join(dir, nameOf(i)))
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, linesOf(t, f)...)
+		f.Close()
+	}
+	return out
+}
+
+func linesOf(t *testing.T, f io.Reader) []line {
+	t.Helper()
+	var out []line
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		var l line
+		if err := json.Unmarshal(sc.Bytes(), &l); err != nil {
+			t.Fatalf("not a JSON line: %q: %v", sc.Text(), err)
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
+// ofOp is the lines of one op.
+func ofOp(all []line, op string) []line {
+	var out []line
+	for _, l := range all {
+		if l.Op == op {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+func TestEveryChangeWritesBeginThenEnd(t *testing.T) {
+	r := newRig(t)
+	r.put(t, "a.png", "aaaa")
+	must(t, r.files.MakeDir(ctx, r.at("cats")))
+	must(t, r.files.Rename(ctx, r.at("a.png"), r.at("b.png")))
+	must(t, r.files.CopyFile(ctx, r.at("b.png"), r.at(`cats\c.png`), nil))
+	must(t, r.files.MoveFile(ctx, r.at("b.png"), r.at(`cats\b.png`), nil))
+	must(t, r.files.MakeDir(ctx, r.at("empty")))
+	must(t, r.files.RemoveEmptyDir(ctx, r.at("empty")))
+	must(t, r.files.Trash(ctx, []string{r.at(`cats\c.png`)}))
+	must(t, r.files.Restore(ctx, r.at(`cats\c.png`), time.Time{}))
+	must(t, r.files.OpenWithSystem(ctx, r.at(`cats\c.png`)))
+	must(t, r.files.Reveal(ctx, r.at("cats")))
+	n, err := r.files.CreateNew(ctx, r.at("dropped.png"))
+	must(t, err)
+	n.Abandon()
+
+	all := lines(t, r.dir)
+	if all[0].Op != "root" || all[0].Root != 3 || all[0].Path != r.root || all[0].Seq != 1 {
+		t.Fatalf("the first line is not the root's: %+v", all[0])
+	}
+	if roots := ofOp(all, "root"); len(roots) != 1 {
+		t.Errorf("%d root lines in one file", len(roots))
+	}
+	for _, op := range []string{"create", "commit", "mkdir", "rename", "copy", "move", "rmdir", "trash", "restore", "open-with", "reveal", "abandon"} {
+		checkPairs(t, op, ofOp(all, op))
+	}
+	for i, l := range all {
+		if l.Seq != int64(i+1) {
+			t.Fatalf("line %d has seq %d", i+1, l.Seq)
+		}
+	}
+	mv := ofOp(all, "move")[1]
+	if mv.From != "b.png" || mv.To != `cats\b.png` || mv.Root != 3 || mv.Size != 4 || mv.By != c.ActorUnknown {
+		t.Errorf("the move's end: %+v", mv)
+	}
+	if tr := ofOp(all, "trash")[0]; len(tr.Paths) != 1 || tr.Paths[0] != `cats\c.png` {
+		t.Errorf("the trash's paths: %+v", tr)
+	}
+}
+
+// checkPairs checks that each begin of op is followed by its end, ok.
+func checkPairs(t *testing.T, op string, ls []line) {
+	t.Helper()
+	if len(ls) == 0 || len(ls)%2 != 0 {
+		t.Errorf("%s: %d lines", op, len(ls))
+		return
+	}
+	for i := 0; i < len(ls); i += 2 {
+		b, e := ls[i], ls[i+1]
+		if b.Phase != "begin" || e.Phase != "end" || e.Result != "ok" || e.Ms == nil || b.Seq >= e.Seq || b.Area != "owner" {
+			t.Errorf("%s: begin %+v, end %+v", op, b, e)
+		}
+	}
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestARefusedChangeHasItsCode(t *testing.T) {
+	r := newRig(t)
+	r.put(t, "a.png", "a")
+	r.put(t, "b.png", "b")
+	if err := r.files.Rename(ctx, r.at("a.png"), r.at("b.png")); !errors.Is(err, c.ErrNameTaken) {
+		t.Fatalf("rename onto a taken name: %v", err)
+	}
+	end := ofOp(lines(t, r.dir), "rename")[1]
+	if end.Result != "refused" || end.Err != "name_taken" {
+		t.Errorf("the end: %+v", end)
+	}
+}
+
+func TestTheActorIsWritten(t *testing.T) {
+	r := newRig(t)
+	ac := c.WithActor(ctx, c.Actor{By: "ui.rename", Action: "a1-7", Job: "transfer"})
+	must(t, r.files.MakeDir(ac, r.at("x")))
+	for _, l := range ofOp(lines(t, r.dir), "mkdir") {
+		if l.By != "ui.rename" || l.Action != "a1-7" {
+			t.Errorf("the actor: %+v", l)
+		}
+	}
+}
+
+func TestTheAppsOwnFoldersAreNotRecorded(t *testing.T) {
+	r := newRig(t)
+	r.fake.AddRoot(r.at("app-data"))
+	must(t, r.files.MakeDir(ctx, r.at(`app-data\models`)))
+	must(t, r.files.MakeDir(ctx, r.at("owners")))
+	if got := ofOp(lines(t, r.dir), "mkdir"); len(got) != 2 || got[0].Path != "owners" {
+		t.Errorf("only the owner's folder is recorded: %+v", got)
+	}
+}
+
+func TestAPathOutsideEveryRootIsFull(t *testing.T) {
+	r := newRig(t)
+	other := filepath.Join(filepath.Dir(r.root), "Other")
+	r.fake.AddRoot(other)
+	must(t, r.files.MakeDir(ctx, filepath.Join(other, "x")))
+	l := ofOp(lines(t, r.dir), "mkdir")[0]
+	if l.Root != 0 || l.Path != filepath.Join(other, "x") {
+		t.Errorf("a path outside the library: %+v", l)
+	}
+}
+
+// unwritable points the log at a folder that cannot be made.
+func unwritable(t *testing.T, r *rig) {
+	t.Helper()
+	blocker := filepath.Join(t.TempDir(), "a-file")
+	must(t, os.WriteFile(blocker, []byte("x"), 0o644))
+	r.log.mu.Lock()
+	defer r.log.mu.Unlock()
+	r.log.drop()
+	r.log.dir = filepath.Join(blocker, "logs")
+}
+
+func TestAnUnwritableLogRefusesEveryChange(t *testing.T) {
+	r := newRig(t)
+	r.put(t, "a.png", "a")
+	n, err := r.files.CreateNew(ctx, r.at("late.png"))
+	must(t, err)
+	unwritable(t, r)
+	before := len(r.fake.Calls())
+	for name, err := range map[string]error{
+		"mkdir":   r.files.MakeDir(ctx, r.at("x")),
+		"rename":  r.files.Rename(ctx, r.at("a.png"), r.at("b.png")),
+		"copy":    r.files.CopyFile(ctx, r.at("a.png"), r.at("c.png"), nil),
+		"move":    r.files.MoveFile(ctx, r.at("a.png"), r.at("c.png"), nil),
+		"trash":   r.files.Trash(ctx, []string{r.at("a.png")}),
+		"restore": r.files.Restore(ctx, r.at("a.png"), time.Time{}),
+		"rmdir":   r.files.RemoveEmptyDir(ctx, r.at("x")),
+		"open":    r.files.OpenWithSystem(ctx, r.at("a.png")),
+		"reveal":  r.files.Reveal(ctx, r.at("a.png")),
+		"commit":  n.Commit(),
+	} {
+		if !errors.Is(err, c.ErrAuditUnwritten) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := r.files.CreateNew(ctx, r.at("new.png")); !errors.Is(err, c.ErrAuditUnwritten) {
+		t.Errorf("create: %v", err)
+	}
+	for _, call := range r.fake.Calls()[before:] {
+		if call.Op != "abandon" {
+			t.Errorf("the files were reached: %+v", call)
+		}
+	}
+	entries, err := r.fake.List(ctx, r.root)
+	if err != nil || len(entries) != 1 || entries[0].Name != "a.png" {
+		t.Errorf("the files changed: %+v %v", entries, err)
+	}
+}
+
+func TestAnUnwritableLogLeavesTheDiskAlone(t *testing.T) {
+	dir := t.TempDir()
+	blocker := filepath.Join(dir, "a-file")
+	must(t, os.WriteFile(blocker, []byte("x"), 0o644))
+	files := Wrap(platform.NewFiles(), NewLog(filepath.Join(blocker, "logs")), Options{})
+	a := filepath.Join(dir, "a.png")
+	must(t, os.WriteFile(a, []byte("a"), 0o644))
+	if err := files.Rename(ctx, a, filepath.Join(dir, "b.png")); !errors.Is(err, c.ErrAuditUnwritten) {
+		t.Fatalf("rename: %v", err)
+	}
+	if err := files.MakeDir(ctx, filepath.Join(dir, "new")); !errors.Is(err, c.ErrAuditUnwritten) {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if _, err := os.Stat(a); err != nil {
+		t.Errorf("the file moved: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "new")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the folder was made: %v", err)
+	}
+}
+
+func TestReadsAreOffByDefault(t *testing.T) {
+	r := newRig(t)
+	r.put(t, "a.png", "a")
+	_, _ = r.files.List(ctx, r.root)
+	_, _ = r.files.Stat(ctx, r.at("a.png"))
+	r.files.HandOver(ctx, r.at("a.png"))
+	for _, l := range lines(t, r.dir) {
+		if l.Phase == "read" || l.Op == "reads" {
+			t.Errorf("a read was written: %+v", l)
+		}
+	}
+}
+
+func TestEveryReadWritesALine(t *testing.T) {
+	r := newRig(t)
+	r.levels = Levels{Reads: ReadsEvery}
+	r.put(t, "a.png", "abc")
+	_, _ = r.files.List(ctx, r.root)
+	f, err := r.files.Open(ctx, r.at("a.png"))
+	must(t, err)
+	f.Close()
+	_, _ = r.files.Stat(ctx, r.at("gone.png"))
+	all := lines(t, r.dir)
+	if l := ofOp(all, "list"); len(l) != 1 || l[0].Phase != "read" || l[0].Size != 1 || l[0].Path != "." {
+		t.Errorf("the list: %+v", l)
+	}
+	if l := ofOp(all, "open"); len(l) != 1 || l[0].Size != 3 {
+		t.Errorf("the open: %+v", l)
+	}
+	if l := ofOp(all, "stat"); len(l) != 1 || l[0].Result != "failed" || l[0].Err != "not_found" {
+		t.Errorf("the stat: %+v", l)
+	}
+}
+
+func TestCountedReadsWriteALineAMinutePerActor(t *testing.T) {
+	r := newRig(t)
+	r.levels = Levels{Reads: ReadsCounted}
+	r.put(t, "a.png", "abcd")
+	scan := c.WithActor(ctx, c.Actor{By: "job.scan", Action: "s1"})
+	for range 3 {
+		_, _ = r.files.List(scan, r.root)
+	}
+	f, err := r.files.Open(scan, r.at("a.png"))
+	must(t, err)
+	f.Close()
+	_, _ = r.files.Stat(ctx, r.at("a.png"))
+	if got := ofOp(lines(t, r.dir), "reads"); len(got) != 0 {
+		t.Fatalf("counted reads written before a minute: %+v", got)
+	}
+	r.clock.add(time.Minute)
+	_, _ = r.files.List(scan, r.root)
+	got := ofOp(lines(t, r.dir), "reads")
+	if len(got) != 2 {
+		t.Fatalf("one line per actor: %+v", got)
+	}
+	for _, l := range got {
+		switch l.By {
+		case "job.scan":
+			if l.Counts["list"] != 4 || l.Counts["open"] != 1 || l.Bytes != 4 || l.Action != "s1" {
+				t.Errorf("the scan's reads: %+v", l)
+			}
+		case c.ActorUnknown:
+			if l.Counts["stat"] != 1 {
+				t.Errorf("the unknown actor's reads: %+v", l)
+			}
+		}
+	}
+}
+
+func TestCountedReadsAreWrittenAtClose(t *testing.T) {
+	r := newRig(t)
+	r.levels = Levels{Reads: ReadsCounted}
+	r.fake.AddRoot(r.at("x"))
+	_, _ = r.files.List(ctx, r.root)
+	must(t, r.log.Close())
+	if got := ofOp(lines(t, r.dir), "reads"); len(got) != 1 || got[0].Counts["list"] != 1 {
+		t.Errorf("at close: %+v", got)
+	}
+}
+
+func TestTheLogRotatesKeepingTen(t *testing.T) {
+	r := newRig(t)
+	r.log.limit = 400
+	for i := range 200 {
+		must(t, r.files.MakeDir(ctx, r.at("d"+strings.Repeat("x", i%7)+string(rune('a'+i%26))+string(rune('a'+i/26)))))
+	}
+	for i := range Keep {
+		st, err := os.Stat(filepath.Join(r.dir, nameOf(i)))
+		if err != nil || st.Size() > 400 {
+			t.Fatalf("%s: %v %v", nameOf(i), st, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(r.dir, nameOf(Keep))); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("an eleventh file: %v", err)
+	}
+	all := lines(t, r.dir)
+	for i := 1; i < len(all); i++ {
+		if all[i].Seq != all[i-1].Seq+1 {
+			t.Fatalf("a gap at %d: %d after %d", i, all[i].Seq, all[i-1].Seq)
+		}
+	}
+	for i := range Keep {
+		f, _ := os.Open(filepath.Join(r.dir, nameOf(i)))
+		first := linesOf(t, f)
+		f.Close()
+		if i < Keep-1 && (len(first) == 0 || first[0].Op != "root") {
+			t.Errorf("%s does not start with the root's line", nameOf(i))
+		}
+	}
+}
+
+func TestSeqCarriesOverARestart(t *testing.T) {
+	r := newRig(t)
+	must(t, r.files.MakeDir(ctx, r.at("a")))
+	must(t, r.log.Close())
+	again := NewLog(r.dir)
+	files := Wrap(r.fake, again, Options{})
+	must(t, files.MakeDir(ctx, r.at("b")))
+	must(t, again.Close())
+	all := lines(t, r.dir)
+	last := all[len(all)-1]
+	if last.Seq != all[len(all)-2].Seq+1 || last.Seq != 5 {
+		t.Errorf("seq after a restart: %+v", all)
+	}
+}
+
+// opOf names the op each method of contracts.Files is recorded under.
+var opOf = map[string]string{
+	"List": "list", "Stat": "stat", "Walk": "walk", "Open": "open", "ReadOrigin": "origin", "Watch": "watch",
+	"HandOver": "hand-over", "MakeDir": "mkdir", "Rename": "rename", "CopyFile": "copy", "MoveFile": "move",
+	"RemoveEmptyDir": "rmdir", "Trash": "trash", "Restore": "restore", "CreateNew": "create",
+	"OpenWithSystem": "open-with", "Reveal": "reveal", "Icon": "icon",
+}
+
+// Every method of contracts.Files writes a line: a new one cannot skip the
+// log.
+func TestEveryMethodOfFilesIsRecorded(t *testing.T) {
+	iface := reflect.TypeFor[c.Files]()
+	for i := range iface.NumMethod() {
+		m := iface.Method(i)
+		op, known := opOf[m.Name]
+		if !known {
+			t.Errorf("%s: not recorded by the decorator (add it, and its op here)", m.Name)
+			continue
+		}
+		r := newRig(t)
+		r.levels = Levels{Reads: ReadsEvery}
+		reflect.ValueOf(r.files).MethodByName(m.Name).Call(argsFor(t, m.Type, r.at("a.png")))
+		if len(ofOp(lines(t, r.dir), op)) == 0 {
+			t.Errorf("%s: no %q line", m.Name, op)
+		}
+	}
+}
+
+// argsFor makes arguments of the types a method takes.
+func argsFor(t *testing.T, fn reflect.Type, path string) []reflect.Value {
+	t.Helper()
+	ctxType := reflect.TypeFor[context.Context]()
+	var args []reflect.Value
+	for i := range fn.NumIn() {
+		in := fn.In(i)
+		switch {
+		case in == ctxType:
+			args = append(args, reflect.ValueOf(ctx))
+		case in.Kind() == reflect.String:
+			args = append(args, reflect.ValueOf(path))
+		case in.Kind() == reflect.Slice && in.Elem().Kind() == reflect.String:
+			args = append(args, reflect.ValueOf([]string{path}))
+		case in.Kind() == reflect.Func:
+			args = append(args, reflect.MakeFunc(in, func([]reflect.Value) []reflect.Value {
+				var out []reflect.Value
+				for j := range in.NumOut() {
+					out = append(out, reflect.Zero(in.Out(j)))
+				}
+				return out
+			}))
+		default:
+			args = append(args, reflect.Zero(in))
+		}
+	}
+	return args
+}
