@@ -98,6 +98,9 @@ type Thumbs struct {
 	set     ThumbSettings
 	making  map[thumbKey]*thumbCall
 	refused map[thumbKey]bool
+	// probed is, by file, the version of the normal thumbnail made with a
+	// probe that was kept in this run.
+	probed map[c.FileID]string
 }
 
 type thumbKey struct {
@@ -126,6 +129,7 @@ func NewThumbs(store c.ThumbStore, maker ThumbMaker, probes ProbeStore, files c.
 		previews:   newTurns(previewPlaces),
 		making:     map[thumbKey]*thumbCall{},
 		refused:    map[thumbKey]bool{},
+		probed:     map[c.FileID]string{},
 	}
 }
 
@@ -297,10 +301,7 @@ func (t *Thumbs) finish(ctx context.Context, key thumbKey, call *thumbCall, path
 func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe bool) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(life, thumbDeadline)
 	defer cancel()
-	// A request that looked in the store just before an earlier call wrote to
-	// it starts a call of its own. It finds the thumbnail here. A probe is
-	// read even then: the store has the picture, not what the file holds.
-	if data, ok, err := t.Store.Get(ctx, key.id, key.size, key.version); err != nil || (ok && !probe) {
+	if data, ok, err := t.stored(ctx, key, probe); err != nil || ok {
 		return data, err
 	}
 	p := c.ThumbnailParams{Path: path, Size: t.pixels(key.size), Quality: t.Settings().Quality, Probe: probe}
@@ -318,6 +319,8 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 	if probe {
 		if kept = t.keepProbe(ctx, key.id, res); kept != nil {
 			log.Printf("probe of file %d: %v", key.id, kept)
+		} else {
+			t.markProbed(key)
 		}
 	}
 	if t.Stored != nil {
@@ -327,6 +330,34 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 		t.Probed(ctx, key.id)
 	}
 	return res.Data, kept
+}
+
+// stored returns the thumbnail when the store has it and nothing else is
+// wanted of the worker. A request that looked in the store just before an
+// earlier call wrote to it, and asks after that call ended, starts a call of
+// its own: it finds the thumbnail here. Its probe was read with that
+// thumbnail when the earlier call kept one; otherwise the worker reads it,
+// as the store has the picture, not what the file holds.
+func (t *Thumbs) stored(ctx context.Context, key thumbKey, probe bool) ([]byte, bool, error) {
+	data, ok, err := t.Store.Get(ctx, key.id, key.size, key.version)
+	if err != nil || !ok {
+		return nil, false, err
+	}
+	return data, !probe || t.wasProbed(key), nil
+}
+
+// markProbed notes that the probe read with key's thumbnail was kept.
+func (t *Thumbs) markProbed(key thumbKey) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.probed[key.id] = key.version
+}
+
+// wasProbed says the probe read with key's thumbnail was kept in this run.
+func (t *Thumbs) wasProbed(key thumbKey) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.probed[key.id] == key.version
 }
 
 // keepProbe stores what a probe read: the size, hashes and format on the

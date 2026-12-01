@@ -182,8 +182,11 @@ func TestRequestsForOneThumbnailShareOneCall(t *testing.T) {
 			t.Errorf("got %d", code)
 		}
 	}
-	// A request that arrives after the first has finished finds it in the
-	// store, so the count is one either way.
+	// A request that arrives after the first call has stored the thumbnail
+	// finds it in the store. One that looked in the store just before, and
+	// joins after the call ended, starts a call of its own, which finds the
+	// thumbnail and its kept probe there (TestALateRequestAsksTheWorkerNoMore).
+	// The count is one either way.
 	if n := maker.calls.Load(); n != 1 {
 		t.Errorf("the worker was asked %d times, want once", n)
 	}
@@ -414,5 +417,53 @@ func TestCloseWaitsForAFillOnTheCallersGoroutine(t *testing.T) {
 	<-filled
 	if err := th.Fill(tctx, c.File{ID: 2, Kind: c.KindImage, Name: "b.png"}, "b.png"); !errors.Is(err, errThumbsClosed) {
 		t.Errorf("a fill after Close gave %v, want errThumbsClosed", err)
+	}
+}
+
+// keptProbes keeps every probe and counts them.
+type keptProbes struct{ n atomic.Int32 }
+
+func (p *keptProbes) SetProbe(context.Context, c.FileID, c.ProbeInfo) error {
+	p.n.Add(1)
+	return nil
+}
+
+func (*keptProbes) PutEvidence(context.Context, []c.Evidence) error { return nil }
+
+// A request that looked in the store just before the first call stored the
+// thumbnail, and joins only after that call ended, starts a call of its own
+// with the probe its stale row asks for. It finds the thumbnail and the probe
+// kept with it, and asks the worker no more.
+func TestALateRequestAsksTheWorkerNoMore(t *testing.T) {
+	maker, probes := &fakeMaker{}, &keptProbes{}
+	th := NewThumbs(thumbs.NewMemory(), maker, probes, platform.NewFake())
+	f := c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}
+	if _, err := th.Get(tctx, f, "a.png", c.ThumbNormal); err != nil {
+		t.Fatal(err)
+	}
+	key := thumbKey{f.ID, c.ThumbNormal, th.version(f)}
+	data, err := th.await(tctx, key, "a.png", th.probes(f, c.ThumbNormal), true)
+	if err != nil || !strings.HasPrefix(string(data), "webp of ") {
+		t.Fatalf("got %q, %v", data, err)
+	}
+	if n, kept := maker.calls.Load(), probes.n.Load(); n != 1 || kept != 1 {
+		t.Errorf("the worker was asked %d times and %d probes kept, want once each", n, kept)
+	}
+}
+
+// A file whose thumbnail is stored but whose probe was not kept is read
+// again for the probe.
+func TestAStoredThumbnailWithoutAKeptProbeIsProbed(t *testing.T) {
+	maker, probes := &fakeMaker{}, &keptProbes{}
+	store := thumbs.NewMemory()
+	th := NewThumbs(store, maker, probes, platform.NewFake())
+	f := c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}
+	key := thumbKey{f.ID, c.ThumbNormal, th.version(f)}
+	must(t, store.Put(tctx, key.id, key.size, key.version, []byte("old")))
+	if _, err := th.await(tctx, key, "a.png", true, true); err != nil {
+		t.Fatal(err)
+	}
+	if n, kept := maker.calls.Load(), probes.n.Load(); n != 1 || kept != 1 {
+		t.Errorf("the worker was asked %d times and %d probes kept, want once each", n, kept)
 	}
 }

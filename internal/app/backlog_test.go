@@ -39,7 +39,8 @@ func newBacklogTest(t *testing.T) *backlogTest {
 	b := NewBacklog(lib, core.Thumbs, func() bool { return !maker.gone.Load() })
 	ev := &events{}
 	b.Emit = ev.add
-	core.Jobs.Emit, core.Jobs.Every = ev.add, 5*time.Millisecond
+	core.Jobs.Every = 5 * time.Millisecond
+	core.Jobs.UseEmit(ev.add)
 	core.UseBacklog(b)
 	t.Cleanup(core.Scans.Stop)
 	return &backlogTest{core: core, b: b, maker: maker, lib: lib, plat: plat, root: root, ev: ev}

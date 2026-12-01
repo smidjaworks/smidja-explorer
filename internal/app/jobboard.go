@@ -51,11 +51,6 @@ var waitsForEmbedder = map[string]bool{api.JobClassify: true, api.JobLookalike: 
 // NewJobBoard. Its methods may be called on nil, which does nothing.
 type JobBoard struct {
 	store c.SettingsStore
-	// Emit sends jobs.progress and jobs.activity; nil sends nothing.
-	Emit Emit
-	// State is what holds the background work: the owner's pause, the
-	// governor. nil holds nothing.
-	State func() api.BackgroundState
 	// Models are the describe lines, one per model in a role, in role
 	// order. nil has none.
 	Models func(ctx context.Context) ([]api.JobStatus, error)
@@ -65,7 +60,12 @@ type JobBoard struct {
 	revs   sequence   // of jobs.progress
 	saving sync.Mutex // one write of keyJobsLast at a time
 
-	mu       sync.Mutex
+	mu sync.Mutex
+	// emit sends jobs.progress and jobs.activity; nil sends nothing.
+	emit Emit
+	// state is what holds the background work: the owner's pause, the
+	// governor. nil holds nothing.
+	state    func() api.BackgroundState
 	lines    []*JobLine
 	byKey    map[string]*JobLine
 	activity []api.Activity   // newest first, ActivityKept at most
@@ -148,6 +148,47 @@ func (b *JobBoard) Close() {
 	}
 }
 
+// UseEmit has the board send jobs.progress and jobs.activity through
+// emit; nil sends nothing.
+func (b *JobBoard) UseEmit(emit Emit) {
+	if b == nil {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.emit = emit
+}
+
+// UseState has the board ask state what holds the background work; nil
+// holds nothing.
+func (b *JobBoard) UseState(state func() api.BackgroundState) {
+	if b == nil {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.state = state
+}
+
+// emitter is what sends the board's events, nil for nothing.
+func (b *JobBoard) emitter() Emit {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.emit
+}
+
+// background is what holds the background work now; nothing without a
+// state.
+func (b *JobBoard) background() api.BackgroundState {
+	b.mu.Lock()
+	state := b.state
+	b.mu.Unlock()
+	if state == nil {
+		return api.BackgroundState{}
+	}
+	return state()
+}
+
 // Changed says a line changed: jobs.progress goes at once if the last one
 // left a while ago, otherwise when Every has passed since it.
 func (b *JobBoard) Changed() {
@@ -156,7 +197,7 @@ func (b *JobBoard) Changed() {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if b.closed || b.Emit == nil || b.timer != nil {
+	if b.closed || b.emit == nil || b.timer != nil {
 		return
 	}
 	b.timer = time.AfterFunc(max(b.Every-time.Since(b.sentAt), 0), b.fire)
@@ -174,9 +215,10 @@ func (b *JobBoard) fire() {
 }
 
 // send sends jobs.progress with every line, read under the sequence's
-// lock: the newest event always says the newest state.
+// lock: the newest event always says the newest state. The board's lock
+// is taken for the emitter before the sequence's.
 func (b *JobBoard) send() {
-	b.revs.send(b.Emit, api.EvJobsProgress, func(rev api.Rev) (any, bool) {
+	b.revs.send(b.emitter(), api.EvJobsProgress, func(rev api.Rev) (any, bool) {
 		jobs, err := b.Status(context.Background())
 		if err != nil {
 			log.Printf("jobs: %v", err)
@@ -199,11 +241,7 @@ func (b *JobBoard) Status(ctx context.Context) ([]api.JobStatus, error) {
 		}
 		out = append(out, lines...)
 	}
-	var bg api.BackgroundState
-	if b.State != nil {
-		bg = b.State()
-	}
-	b.overlay(out, bg)
+	b.overlay(out, b.background())
 	return out, nil
 }
 
@@ -351,10 +389,10 @@ func dated(next map[string]since, was since, key, state string, now int64) int64
 // HoldReason is why work of the class is held now, or "": what a pass
 // that stops for it says.
 func (b *JobBoard) HoldReason(heavy bool) string {
-	if b == nil || b.State == nil {
+	if b == nil {
 		return ""
 	}
-	bg := b.State()
+	bg := b.background()
 	if bg.Light == "paused" {
 		return bg.Reason
 	}
@@ -388,7 +426,7 @@ func (b *JobBoard) ended(a api.Activity) {
 	if finished {
 		b.last[jobKey(a.Kind, a.Model)] = a.EndMs
 	}
-	emit := b.Emit
+	emit := b.emit
 	b.mu.Unlock()
 	logPass(a)
 	if finished {

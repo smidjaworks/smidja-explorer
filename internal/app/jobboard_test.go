@@ -63,7 +63,7 @@ func TestTheBoardHasALineForEveryKindInTheOrderOfTheQueue(t *testing.T) {
 func TestALineSaysItsState(t *testing.T) {
 	b := NewJobBoard(memlib.New())
 	bg := api.BackgroundState{Light: "run", Heavy: "paused", HeavyReason: api.ReasonGPUBusy}
-	b.State = func() api.BackgroundState { return bg }
+	b.UseState(func() api.BackgroundState { return bg })
 	embedding := 5
 	b.Models = func(context.Context) ([]api.JobStatus, error) {
 		return []api.JobStatus{{
@@ -103,7 +103,8 @@ func checkLine(t *testing.T, lines []api.JobStatus, kind, state, reason string) 
 func TestJobsProgressIsSentAtMostOnceASecondAndEndsWithTheLast(t *testing.T) {
 	b := NewJobBoard(memlib.New())
 	ev := &events{}
-	b.Emit, b.Every = ev.add, 200*time.Millisecond
+	b.Every = 200 * time.Millisecond
+	b.UseEmit(ev.add)
 	l := b.Line(api.JobSearch, "")
 	l.Start(100)
 	start := time.Now()
@@ -123,7 +124,7 @@ func TestJobsProgressIsSentAtMostOnceASecondAndEndsWithTheLast(t *testing.T) {
 func TestRecentActivityKeepsTheLastTwentyPassesNewestFirst(t *testing.T) {
 	b := NewJobBoard(memlib.New())
 	ev := &events{}
-	b.Emit = ev.add
+	b.UseEmit(ev.add)
 	l := b.Line(api.JobHash, "")
 	for i := range 25 {
 		l.Begin(i + 1)

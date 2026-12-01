@@ -44,7 +44,7 @@ func TestAProgressReadEarlierNeverCarriesALaterRevision(t *testing.T) {
 	b.Line = board.Line(api.JobThumbnail, "")
 	b.Line.Fill(b.fillLine)
 	ev := &events{}
-	board.Emit = ev.add
+	board.UseEmit(ev.add)
 
 	var wg sync.WaitGroup
 	wg.Go(board.send) // reads one job pending, and waits
