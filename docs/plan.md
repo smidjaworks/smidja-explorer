@@ -665,6 +665,8 @@ From the owner's item 12 of 2026-12-01 ([next phase](next-phase.md), part 4), bo
 
 ### Phase 4c: hardening
 
+The implementation plan, by day, with the causes found in the code: [phase-4c.md](phase-4c.md).
+
 The owner's rule of 2026-12-01: what is built is made solid before new features. The round of `next-phase.md` (items A4 to A7 and the data race) is finished by the session building it; this phase runs beside and after it.
 
 - [ ] The owner's list of what fails, is slow or feels unfinished in daily use, each item checked and fixed or planned.
