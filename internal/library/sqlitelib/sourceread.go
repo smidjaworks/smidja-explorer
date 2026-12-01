@@ -75,7 +75,8 @@ func (l *Library) SourcesUnread(ctx context.Context, version string, ids []c.Fil
 	return out, nil
 }
 
-func (l *Library) SaveSourceRead(ctx context.Context, r c.SourceRead) error {
+func (l *Library) SaveSourceRead(ctx context.Context, r c.SourceRead) (err error) {
+	defer l.changes.Told(c.AreaSites, &err)
 	now := l.clock()
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "files", int64(r.File)); err != nil {
@@ -185,7 +186,8 @@ func linkDerived(ctx context.Context, tx bun.Tx, file c.FileID, s c.Source) erro
 	return err
 }
 
-func (l *Library) ResetSourceReads(ctx context.Context, ids []c.FileID) error {
+func (l *Library) ResetSourceReads(ctx context.Context, ids []c.FileID) (err error) {
+	defer l.changes.Told(c.AreaSites, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		return eachChunk(ids, func(part []int64) error {
 			_, err := tx.NewUpdate().Model((*sourceReadRow)(nil)).Set("version = ''").

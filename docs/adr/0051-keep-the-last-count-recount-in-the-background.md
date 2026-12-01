@@ -33,16 +33,16 @@ An area is a part of `library.db` that a held count is read from. A write marks 
 
 | Area | What changes it | Writes that mark it |
 |---|---|---|
-| `files` | Which files count: a file added, back, missing, gone, deleted, moved, set aside, purged; a folder joining or leaving the library, excluded, hidden, moved or missing | `UpsertScan` (when a file is new or back), `MarkMissing`, `RemoveMissing`, `MarkDeleted`, `MoveFile`, `SetFileAside`, `MoveDir`, `SetLibrary`, `SetExcluded`, `SetDirHidden`, `MarkDirsMissing`, `MarkGone`, `PruneVisited`, `ClaimNew`, `AttachFile`, `PurgeDeleted` |
-| `tags` | Confirmed and rejected tags on files; a tag merged or deleted | `SetState`, `TakeOff`, `SettleTags`, `MergeTags`, `DeleteTag`, `DeleteEmptyTags`, `MergeDuplicate` |
-| `suggestions` | Suggested tags on files | `ReplaceSuggestions`, `SaveMerges`, `SettleTags`, `MergeTags`, `DeleteTag`, `MergeDuplicate` |
-| `review` | Review items | `SaveMerges`, `SettleTags`, `ResolveReview`, `PutRecheck`, `ResolveRecheck`, `MergeTags`, `DeleteTag`, `MergeDuplicate` |
-| `sites` | The site read of each file | `SaveSourceRead`, `ResetSourceReads` |
+| `files` | Which files count: a file added, back, missing, gone, deleted, moved, set aside, purged, or its hidden mark changed; a folder joining or leaving the library, excluded, hidden, moved or missing | `UpsertScan` (when a file is new or back, or its hidden mark changed), `MarkMissing`, `RemoveMissing`, `MarkDeleted`, `MoveFile`, `SetFileAside`, `MoveDir`, `SetLibrary`, `SetExcluded`, `SetDirHidden`, `MarkDirsMissing`, `MarkGone`, `PruneVisited`, `ClaimNew`, `AttachFile`, `PurgeDeleted` |
+| `tags` | Confirmed and rejected tags on files; a tag merged or deleted | `SetState`, `TakeOff`, `SettleTags`, `MergeTags`, `DeleteTag`, `DeleteEmptyTags` |
+| `suggestions` | Suggested tags on files | `ReplaceSuggestions`, `SaveMerges`, `SetState` and `TakeOff` (a suggestion confirmed or rejected by hand), `SettleTags`, `MergeTags`, `DeleteTag` |
+| `review` | Review items | `SaveMerges`, `SettleTags`, `ResolveReview`, `PutRecheck`, `ResolveRecheck`, `MergeTags`, `DeleteTag` |
+| `sites` | The site read of each file, and the sources linked to it (a view of a site lists the files of its sources) | `SaveSourceRead`, `ResetSourceReads`, `LinkSource` |
 | `batches` | Batches and their files | `SaveBatches`, `CreateBatch`, `LabelBatch` |
 
-- **A write that touches many tables marks every area**: `UndoStep`, `RedoStep`, `ImportFiles`. They are rare.
-- **Writes that mark nothing**: probes, notes, turns, hashes, visits, evidence, markers, jobs, the sent log, settings, pins, collections, views, models, routing, the classifier's rules, the census, look-alikes, the search index, the undo log's own rows, `NewStep`, `MarkMergeDue*`, `SetIgnored` (an ignored name changes the review items only when the merge saves them), `PutTag`, `PutAlias` and the other edits of names (a new tag has no uses).
-- **A method that only sometimes changes what counts marks when it did** (`UpsertScan` marks `files` when it inserted a file or cleared `missing`, not for a new size or time). When it cannot tell cheaply, it marks.
+- **A write that touches many tables marks every area**: `UndoStep`, `RedoStep`, `ImportFiles`, `MergeDuplicate` (the removed copy's tags, items, sources, site read and batch move to the copy kept). They are rare.
+- **Writes that mark nothing**: probes, notes, turns, hashes, visits, evidence, markers, jobs, the sent log, settings, pins, collections, views, models, routing, the classifier's rules, the census, look-alikes, the search index, the undo log's own rows, origins and sources (`SetOrigin`, `PutSource`; `LinkSource` marks `sites`), duplicate answers, `NewStep`, `MarkMergeDue*`, `SetIgnored` (an ignored name changes the review items only when the merge saves them), `PutTag`, `PutAlias` and the other edits of names (a new tag has no uses).
+- **A method that only sometimes changes what counts marks when it did** (`UpsertScan` marks `files` when it inserted a file, cleared `missing` or `deleted_at`, or changed `hidden`, not for a new size or time; `PruneVisited` when a part removed files). When it cannot tell cheaply, it marks.
 
 ### 2. The marks are part of the `Library` contract
 
@@ -79,9 +79,10 @@ type ChangeStore interface {
 
 `Library` embeds `ChangeStore`. Each store implements it in the same change, as every store method is:
 
-- **`sqlitelib`**: `inTx` takes the areas, or a collector the method fills inside its transaction as it learns them (`UpsertScan`); they are told after `RunInTx` returns nil, so a rollback or a failed `COMMIT` tells nothing. A single statement outside a transaction tells after its `Exec` succeeds. `Seq` is a counter of the `Library`, not stored.
-- **`memlib`**: tells after the method's change is whole and its lock released, only when it returns nil.
-- **`libtest`** runs on both (§6).
+- **Both stores** share `internal/library/changes`: the `Teller` holds the function and the sequence (a counter of the open `Library`, not stored), and a write method defers `Told(areas, &err)` on its named error as its first statement. It runs after the method returns: after `RunInTx` returned and its locks were released, so a rollback or a failed `COMMIT` tells nothing; a single statement outside a transaction tells after its `Exec` succeeds. A method that learns its areas as it writes (`UpsertScan`, `PruneVisited` in memory) defers `ToldAs(&areas, &err)` and fills `areas` in its transaction. A method that commits in parts (`PruneVisited`, `ResolveRecheck` on SQLite) tells each part as it commits, so a part written before a later one fails is still told. A method that only calls another write (`MarkMissing`, `MarkDirsMissing` call `MarkGone`) is told by it.
+- **`memlib`**: defers before taking its lock, so it tells after the change is whole and the lock released, only when it returns nil.
+- **`Seq`** is taken when the write is told, after its commit, so a recount that starts after the service saw `Seq` S reads every write numbered S or lower.
+- **`libtest`** runs on both (§6); the areas each count is read from are constants beside `Area` in `contracts` (`ReviewCountAreas`, `SiteCountAreas`, `TagUseAreas`, `SuggestedAreas`, `InViewAreas(q)`), read by the tests and the service alike.
 
 ### 3. The count service
 
@@ -131,7 +132,7 @@ type CountsChanged struct {
 | 1 | Review counts | `files`, `suggestions`, `review`, `sites` (the new names from sites) | one value |
 | 2 | Site counts | `files`, `sites` | one list |
 | 3 | Tag uses of the tag list | `files`, `tags` | one map per "show hidden" (two at most) |
-| 4 | Tags in this view | `files`, `tags`, `suggestions`, and `sites` or `batches` for a view of a site or a batch | one map per view, for the views read last (§7) |
+| 4 | Tags in this view | `files`, `tags`, `suggestions`, `review` (its Not sure items count as suggested), and `sites` or `batches` for a view of a site or a batch | one map per view, for the views read last (§7) |
 | 5 | Suggested uses of the tag manager | `files`, `suggestions` | one map |
 
 - **Tags in this view** is held only for views whose query reads nothing outside the areas: the whole library, a folder with or without its subfolders, a site, a batch. A view with a search text, a collection or any other filter is counted at each read as now; those are narrow and cheap (8 ms for a site). It is held for the four views read last. On a mark the view read most recently is counted again at once; the others are marked stale, and their next read returns the held value and counts it again behind it.
@@ -142,7 +143,7 @@ type CountsChanged struct {
 On both stores (`libtest`), unless named:
 
 - **Each write marks its areas**: a table of every write method with the areas it must mark; the test calls each and checks the areas told include them.
-- **A write that fails tells nothing**: `SettleTags` whose last decision names an unknown tag (`ErrNoRow`, after the first decision's rows were written in its transaction on `sqlitelib`): the store is as before and nothing was told. On `sqlitelib`, also a `COMMIT` that fails (a second writer holding the lock).
+- **A write that fails tells nothing**: `SettleTags` whose last decision names an unknown tag (`ErrNoRow`): the store is as before and nothing was told. On `sqlitelib`, also a `COMMIT` that fails: a query hook cancels the write's context after its last statement, so every statement worked and the `COMMIT` is refused.
 - **Every method is in the table or the reads**: a test walks the methods of `contracts.Library` by reflection and fails on one in neither list, so a new write cannot skip marking.
 - **No count changes without a mark it depends on**: a seeded sequence of writes from the table; after each, every held count is read straight from the store, and a count that changed must have had an area of its own marked. This catches a missing mark and a wrong dependency in §5.
 - **The service** (`internal/app`, on `memlib` with a clock of the test's):

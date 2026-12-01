@@ -90,7 +90,8 @@ func (l *Library) Assignments(ctx context.Context, file c.FileID) ([]c.TagAssign
 	return rowsOfFile(ctx, l.db, file, "tag_id", assignmentRow.assignment)
 }
 
-func (l *Library) ReplaceSuggestions(ctx context.Context, file c.FileID, r c.MergeResult) error {
+func (l *Library) ReplaceSuggestions(ctx context.Context, file c.FileID, r c.MergeResult) (err error) {
+	defer l.changes.Told(c.AreaSuggestions, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "files", int64(file)); err != nil {
 			return err
@@ -122,7 +123,8 @@ func (l *Library) suggest(ctx context.Context, tx bun.Tx, file c.FileID, propose
 // that was only suggested keeps its confidence and producers, a confirmed
 // one with ProducerManual beside them (c.Answered); a new one is the owner's
 // own.
-func (l *Library) SetState(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID, s c.TagState) error {
+func (l *Library) SetState(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID, s c.TagState) (err error) {
+	defer l.changes.Told(c.AreaTags|c.AreaSuggestions, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "tags", int64(tag)); err != nil {
 			return err
@@ -169,11 +171,13 @@ func (l *Library) ReviewItems(ctx context.Context, kind c.ReviewKind, limit int)
 	return mapSlice(rows, reviewRow.item), nil
 }
 
-func (l *Library) ResolveReview(ctx context.Context, id c.ReviewID) error {
+func (l *Library) ResolveReview(ctx context.Context, id c.ReviewID) (err error) {
+	defer l.changes.Told(c.AreaReview, &err)
 	return changed(l.db.NewDelete().Model((*reviewRow)(nil)).Where("id = ?", int64(id)).Exec(ctx))
 }
 
-func (l *Library) PutRecheck(ctx context.Context, items []c.ReviewItem) error {
+func (l *Library) PutRecheck(ctx context.Context, items []c.ReviewItem) (err error) {
+	defer l.changes.Told(c.AreaReview, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		for _, item := range items {
 			if err := putRecheck(ctx, tx, item); err != nil {
@@ -209,6 +213,7 @@ func (l *Library) ResolveRecheck(ctx context.Context, files []c.FileID, tag c.Ta
 	return eachChunk(files, func(part []int64) error {
 		_, err := l.db.NewDelete().Model((*reviewRow)(nil)).Where("kind = ?", c.ReviewRecheck).
 			Where("key = ?", c.ReviewKey([]c.TagID{tag})).Where("file_id IN (?)", bun.List(part)).Exec(ctx)
+		l.changes.Told(c.AreaReview, &err) // each part is told when it is written
 		return err
 	})
 }
@@ -216,7 +221,8 @@ func (l *Library) ResolveRecheck(ctx context.Context, files []c.FileID, tag c.Ta
 // TakeOff is the owner taking a tag off files by hand (ADR 0034). A row only
 // the owner supported goes; any other is rejected, so it is not suggested
 // again. A file without the tag is left as it is.
-func (l *Library) TakeOff(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID) error {
+func (l *Library) TakeOff(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID) (err error) {
+	defer l.changes.Told(c.AreaTags|c.AreaSuggestions, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "tags", int64(tag)); err != nil {
 			return err

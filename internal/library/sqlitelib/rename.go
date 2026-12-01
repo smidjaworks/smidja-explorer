@@ -22,7 +22,8 @@ func asideKey(k string, id int64) string { return k + asideMark + strconv.Format
 
 const asideMark = "//aside/"
 
-func (l *Library) MoveFile(ctx context.Context, id c.FileID, dir c.DirID, name string, kind c.MediaKind) error {
+func (l *Library) MoveFile(ctx context.Context, id c.FileID, dir c.DirID, name string, kind c.MediaKind) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var row fileRow
 		if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
@@ -48,7 +49,8 @@ func (l *Library) MoveFile(ctx context.Context, id c.FileID, dir c.DirID, name s
 	})
 }
 
-func (l *Library) SetFileAside(ctx context.Context, id c.FileID) error {
+func (l *Library) SetFileAside(ctx context.Context, id c.FileID) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var row fileRow
 		if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
@@ -80,7 +82,8 @@ func setFileAside(ctx context.Context, tx bun.Tx, dir int64, k string) error {
 	return err
 }
 
-func (l *Library) MoveDir(ctx context.Context, id, parent c.DirID, name string) error {
+func (l *Library) MoveDir(ctx context.Context, id, parent c.DirID, name string) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var row, up dirRow
 		if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {

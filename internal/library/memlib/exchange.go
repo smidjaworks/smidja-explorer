@@ -172,7 +172,8 @@ func (l *Library) HashCounts(_ context.Context, dirs []c.DirID, maxSize int64) (
 	return n, nil
 }
 
-func (l *Library) ImportFiles(_ context.Context, step c.StepID, files []c.ImportFile) (c.ImportCounts, error) {
+func (l *Library) ImportFiles(_ context.Context, step c.StepID, files []c.ImportFile) (_ c.ImportCounts, err error) {
+	defer l.changes.Told(c.AreaAll, &err)
 	return stepped(l, step, func() (c.ImportCounts, error) {
 		l.mu.Lock()
 		defer l.mu.Unlock()

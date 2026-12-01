@@ -49,7 +49,8 @@ func (l *Library) PutSource(_ context.Context, s c.Source) (c.SourceID, error) {
 	return s.ID, nil
 }
 
-func (l *Library) LinkSource(_ context.Context, file c.FileID, source c.SourceID) error {
+func (l *Library) LinkSource(_ context.Context, file c.FileID, source c.SourceID) (err error) {
+	defer l.changes.Told(c.AreaSites, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.files[file] == nil {
@@ -110,7 +111,8 @@ func (l *Library) FilesToEnrich(_ context.Context, limit int) ([]c.FileID, error
 	return out, nil
 }
 
-func (l *Library) CreateBatch(_ context.Context, b c.Batch, files []c.FileID) (c.BatchID, error) {
+func (l *Library) CreateBatch(_ context.Context, b c.Batch, files []c.FileID) (_ c.BatchID, err error) {
+	defer l.changes.Told(c.AreaBatches, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.nextBat++

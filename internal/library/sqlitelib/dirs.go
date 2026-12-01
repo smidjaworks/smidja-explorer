@@ -280,15 +280,18 @@ func (l *Library) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, error
 	return mapSlice(rows, func(r dirRow) c.Dir { return r.dir(inherited) }), nil
 }
 
-func (l *Library) SetLibrary(ctx context.Context, id c.DirID, on bool) error {
+func (l *Library) SetLibrary(ctx context.Context, id c.DirID, on bool) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	return l.setLibraryColumn(ctx, "own_library", on, id)
 }
 
-func (l *Library) SetExcluded(ctx context.Context, id c.DirID, why string) error {
+func (l *Library) SetExcluded(ctx context.Context, id c.DirID, why string) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	return l.setLibraryColumn(ctx, "excluded", why, id)
 }
 
-func (l *Library) SetDirHidden(ctx context.Context, id c.DirID, hidden bool) error {
+func (l *Library) SetDirHidden(ctx context.Context, id c.DirID, hidden bool) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	return setColumn[dirRow](ctx, l.db, "hidden", hidden, int64(id))
 }
 
@@ -394,6 +397,9 @@ func (l *Library) pruneChunk(ctx context.Context, held string, cutoff int64) (fi
 	})
 	if err != nil {
 		return nil, 0, err
+	}
+	if len(files) > 0 {
+		l.changes.Tell(c.AreaFiles) // each part is told when it commits
 	}
 	return files, dirs, nil
 }

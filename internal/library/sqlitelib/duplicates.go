@@ -162,7 +162,8 @@ func (l *Library) DuplicateAnswers(ctx context.Context) (map[c.DuplicatePair]c.D
 	return out, nil
 }
 
-func (l *Library) MergeDuplicate(ctx context.Context, step c.StepID, removed, kept c.FileID) error {
+func (l *Library) MergeDuplicate(ctx context.Context, step c.StepID, removed, kept c.FileID) (err error) {
+	defer l.changes.Told(c.AreaAll, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		from, into, err := twoRows(ctx, tx, int64(removed), int64(kept))
 		if err != nil {
@@ -204,9 +205,10 @@ func mergeReads(ctx context.Context, tx bun.Tx, removed, kept int64) error {
 	return leaveForeignBatch(ctx, tx, kept)
 }
 
-func (l *Library) PurgeDeleted(ctx context.Context, before time.Time) ([]c.FileID, error) {
+func (l *Library) PurgeDeleted(ctx context.Context, before time.Time) (_ []c.FileID, err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	gone := []int64{}
-	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+	err = l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		err := deletedBefore(tx.NewSelect(), before).Scan(ctx, &gone)
 		if err != nil || len(gone) == 0 {
 			return err

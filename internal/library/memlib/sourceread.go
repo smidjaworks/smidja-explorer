@@ -20,7 +20,8 @@ func (l *Library) SourcesUnread(_ context.Context, version string, ids []c.FileI
 	}), nil
 }
 
-func (l *Library) SaveSourceRead(_ context.Context, r c.SourceRead) error {
+func (l *Library) SaveSourceRead(_ context.Context, r c.SourceRead) (err error) {
+	defer l.changes.Told(c.AreaSites, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.files[r.File] == nil {
@@ -103,7 +104,8 @@ func (l *Library) linked(id c.SourceID) bool {
 	return false
 }
 
-func (l *Library) ResetSourceReads(_ context.Context, ids []c.FileID) error {
+func (l *Library) ResetSourceReads(_ context.Context, ids []c.FileID) (err error) {
+	defer l.changes.Told(c.AreaSites, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, id := range ids {

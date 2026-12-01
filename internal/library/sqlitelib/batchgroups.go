@@ -61,7 +61,8 @@ func (l *Library) BatchItems(ctx context.Context, from, to time.Time) ([]c.Batch
 	return mapSlice(rows, batchItemRow.item), err
 }
 
-func (l *Library) SaveBatches(ctx context.Context, scope []c.BatchID, groups []c.BatchGroup) error {
+func (l *Library) SaveBatches(ctx context.Context, scope []c.BatchID, groups []c.BatchGroup) (err error) {
+	defer l.changes.Told(c.AreaBatches, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		open, err := unlabelledBatches(ctx, tx, scope)
 		if err != nil {

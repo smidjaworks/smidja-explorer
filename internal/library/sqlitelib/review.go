@@ -266,7 +266,8 @@ func (l *Library) ReviewOf(ctx context.Context, file c.FileID) ([]c.ReviewItem, 
 	return rowsOfFile(ctx, l.db, file, "id", reviewRow.item)
 }
 
-func (l *Library) SettleTags(ctx context.Context, step c.StepID, files []c.FileID, decisions []c.TagDecision) error {
+func (l *Library) SettleTags(ctx context.Context, step c.StepID, files []c.FileID, decisions []c.TagDecision) (err error) {
+	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|c.AreaReview, &err)
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		for _, d := range decisions {
 			if err := mustExist(ctx, tx, "tags", int64(d.Tag)); err != nil {

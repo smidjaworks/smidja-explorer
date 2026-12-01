@@ -9,7 +9,8 @@ import (
 	c "reflib/internal/contracts"
 )
 
-func (l *Library) MoveFile(_ context.Context, id c.FileID, dir c.DirID, name string, kind c.MediaKind) error {
+func (l *Library) MoveFile(_ context.Context, id c.FileID, dir c.DirID, name string, kind c.MediaKind) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	f := l.files[id]
@@ -36,7 +37,8 @@ func (l *Library) MoveFile(_ context.Context, id c.FileID, dir c.DirID, name str
 	return nil
 }
 
-func (l *Library) SetFileAside(_ context.Context, id c.FileID) error {
+func (l *Library) SetFileAside(_ context.Context, id c.FileID) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	f := l.files[id]
@@ -54,7 +56,8 @@ func (l *Library) SetFileAside(_ context.Context, id c.FileID) error {
 	return nil
 }
 
-func (l *Library) MoveDir(_ context.Context, id, parent c.DirID, name string) error {
+func (l *Library) MoveDir(_ context.Context, id, parent c.DirID, name string) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	d, up := l.dirs[id], l.dirs[parent]

@@ -11,9 +11,10 @@ import (
 // File identity (ADR 0043): a file moved outside the app takes the row it
 // had when it went missing.
 
-func (l *Library) ClaimNew(ctx context.Context, id c.FileID) ([]c.File, error) {
+func (l *Library) ClaimNew(ctx context.Context, id c.FileID) (_ []c.File, err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	var twins []fileRow
-	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+	err = l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var row fileRow
 		if err := tx.NewSelect().Model(&row).Column("id", "size", "md5", "fresh").
 			Where("id = ?", int64(id)).Scan(ctx); err != nil {
@@ -40,7 +41,8 @@ func missingTwins(q *bun.SelectQuery, row fileRow) *bun.SelectQuery {
 		Where("f.missing").Where("f.deleted_at = 0").Where("f.id <> ?", row.ID).Order("f.id")
 }
 
-func (l *Library) AttachFile(ctx context.Context, found, missing c.FileID) error {
+func (l *Library) AttachFile(ctx context.Context, found, missing c.FileID) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		return attachFile(ctx, tx, int64(found), int64(missing))
 	})

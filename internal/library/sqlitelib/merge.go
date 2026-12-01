@@ -202,9 +202,10 @@ func (l *Library) readInputs(ctx context.Context, files []int64, into map[c.File
 	return nil
 }
 
-func (l *Library) SaveMerges(ctx context.Context, out []c.MergeOutput) ([]c.FileID, error) {
+func (l *Library) SaveMerges(ctx context.Context, out []c.MergeOutput) (_ []c.FileID, err error) {
+	defer l.changes.Told(c.AreaSuggestions|c.AreaReview, &err)
 	var changedFiles []c.FileID
-	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+	err = l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		changedFiles = nil
 		for _, o := range out {
 			ok, err := exists(ctx, tx, "files", int64(o.File))

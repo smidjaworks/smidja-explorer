@@ -19,6 +19,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/library/changes"
 )
 
 // The errors are the shared ones, under the names this package always had.
@@ -105,9 +106,14 @@ type Library struct {
 	nextStep    c.StepID
 
 	phase4 // the models, their roles and the classifier's tables (ADR 0047); models.go
+
+	changes changes.Teller // tells each write's areas (ADR 0051)
 }
 
 var _ c.Library = (*Library)(nil)
+
+// OnChange sets the function told of each write's areas (ADR 0051).
+func (l *Library) OnChange(fn func(c.Change)) { l.changes.OnChange(fn) }
 
 // SetClock replaces the clock used for every timestamp.
 func (l *Library) SetClock(now func() time.Time) { l.Clock = now }
@@ -270,7 +276,8 @@ func (l *Library) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
 	return l.MarkGone(ctx, ids, nil)
 }
 
-func (l *Library) MarkGone(_ context.Context, dirs []c.DirID, files []c.FileID) error {
+func (l *Library) MarkGone(_ context.Context, dirs []c.DirID, files []c.FileID) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if len(dirs) == 0 && len(files) == 0 {
@@ -354,15 +361,18 @@ func (l *Library) ChildDirs(_ context.Context, parent c.DirID) ([]c.Dir, error) 
 	return out, nil
 }
 
-func (l *Library) SetLibrary(_ context.Context, id c.DirID, on bool) error {
+func (l *Library) SetLibrary(_ context.Context, id c.DirID, on bool) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	return edit(l, l.dirs, id, func(d *dir) { d.own = on })
 }
 
-func (l *Library) SetExcluded(_ context.Context, id c.DirID, why string) error {
+func (l *Library) SetExcluded(_ context.Context, id c.DirID, why string) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	return edit(l, l.dirs, id, func(d *dir) { d.Excluded = why })
 }
 
-func (l *Library) SetDirHidden(_ context.Context, id c.DirID, hidden bool) error {
+func (l *Library) SetDirHidden(_ context.Context, id c.DirID, hidden bool) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	return edit(l, l.dirs, id, func(d *dir) { d.Hidden = hidden })
 }
 
@@ -420,7 +430,9 @@ func (l *Library) hasUserData(f *c.File) bool {
 
 // PruneVisited deletes everything at once: in memory there is no
 // transaction to keep short. It honours a context that ended before it.
-func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []string) ([]c.FileID, error) {
+func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []string) (_ []c.FileID, err error) {
+	var areas c.Area
+	defer l.changes.ToldAs(&areas, &err)
 	if err := ctx.Err(); err != nil {
 		return []c.FileID{}, err
 	}
@@ -433,6 +445,7 @@ func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []str
 		if !keep[f.Dir] {
 			removed = append(removed, id)
 			l.dropFile(id)
+			areas = c.AreaFiles
 		}
 	}
 	for id, d := range l.dirs {
@@ -520,7 +533,9 @@ func (l *Library) dropFile(id c.FileID) {
 
 // ---- files ----
 
-func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.ScanEntry) error {
+func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.ScanEntry) (err error) {
+	var areas c.Area
+	defer l.changes.ToldAs(&areas, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	d := l.ensureDir(dirPath)
@@ -533,6 +548,9 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 			if f.Size != e.Size || !f.ModifiedAt.Equal(e.ModifiedAt) {
 				l.contentChanged(f)
 			}
+			if f.Missing || !f.DeletedAt.IsZero() || f.Hidden != e.Hidden {
+				areas = c.AreaFiles // it counts again, or its hidden mark changed
+			}
 			f.ScanEntry = e
 			f.Missing, f.MissingAt = false, time.Time{}
 			f.DeletedAt = time.Time{}
@@ -543,6 +561,7 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 		l.files[l.nextFile] = &c.File{ID: l.nextFile, Dir: d.ID, ScanEntry: e, SeenAt: d.ListedAt}
 		l.fileByKey[k] = l.nextFile
 		l.fresh[l.nextFile] = true
+		areas = c.AreaFiles
 	}
 	return nil
 }
@@ -561,7 +580,8 @@ func (l *Library) MarkMissing(ctx context.Context, ids []c.FileID) error {
 	return l.MarkGone(ctx, nil, ids)
 }
 
-func (l *Library) RemoveMissing(_ context.Context, ids []c.FileID) ([]c.FileID, error) {
+func (l *Library) RemoveMissing(_ context.Context, ids []c.FileID) (_ []c.FileID, err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	gone := []c.FileID{}
@@ -575,7 +595,8 @@ func (l *Library) RemoveMissing(_ context.Context, ids []c.FileID) ([]c.FileID, 
 	return gone, nil
 }
 
-func (l *Library) MarkDeleted(_ context.Context, ids []c.FileID, when time.Time) error {
+func (l *Library) MarkDeleted(_ context.Context, ids []c.FileID, when time.Time) (err error) {
+	defer l.changes.Told(c.AreaFiles, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, id := range ids {
