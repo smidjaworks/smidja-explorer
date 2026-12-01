@@ -260,8 +260,20 @@ const (
 	FromFilename = "filename" // the file's name
 	FromDownload = "download" // the download record: the recorded origin or the post
 	FromTagger   = "tagger"   // an image tagger
-	FromExamples = "examples" // the owner's examples (the classifier)
+	FromExamples = "examples" // the owner's examples (the classifier's centroid and linear rules)
+	// FromDescription is the tags' descriptions (the classifier's phrase rule).
+	FromDescription = "description"
+	// FromTaggerModel starts the code of one tagger: "tagger:" and its model's ID.
+	FromTaggerModel = "tagger:"
 )
+
+// ReviewSourcesDTO are the models "Found from" names (board 60): the
+// taggers whose evidence the merge counts, by model ID, and the image
+// model whose embedding the classifier's rules read, "" when none.
+type ReviewSourcesDTO struct {
+	Taggers  []string `json:"taggers"`
+	Embedder string   `json:"embedder"`
+}
 
 // The sort keys of a ReviewQuery.
 const (

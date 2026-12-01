@@ -96,7 +96,46 @@ describe("the review screen", () => {
     await open(4);
     expect(screen.getByText("Tags found beside and inside 4 files in the library folders")).toBeTruthy();
     expect(screen.getByText("85%")).toBeTruthy();
-    expect(screen.getByText(/Found from: sidecar on 4, file name on 1\./)).toBeTruthy();
+    const found = screen.getByRole("group", { name: "Found from" });
+    expect([...found.querySelectorAll(".ap-source")].map((c) => [c.textContent, c.getAttribute("title")])).toEqual([
+      ["Sidecar", "On 4 files"],
+      ["File name", "On 1 file"],
+    ]);
+  });
+
+  it("follows each item on the file under the cursor with its sources (board 60)", async () => {
+    const app = await started(2);
+    app.fake.review.onFile.set(1000, {
+      file: 1000,
+      due: false,
+      entries: [
+        {
+          kind: "suggested",
+          key: ",30,",
+          item: 0,
+          type: "general",
+          name: "",
+          score: 0.9,
+          disagreed: [],
+          candidates: [
+            {
+              tag: 30,
+              score: 0.9,
+              evidence: [
+                { producer: "filename", format: "", from: "", text: "portrait", score: 0.5 },
+                { producer: "sidecar", format: "txt", from: "tag", text: "portrait", score: 0.8 },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    await open(2);
+    const sources = await screen.findByRole("group", { name: /^Where .* was found$/ });
+    expect([...sources.querySelectorAll(".ap-source__label")].map((c) => c.textContent)).toEqual([
+      "Sidecar .txt",
+      "File name",
+    ]);
   });
 
   it("lists new names with their kind and site", async () => {

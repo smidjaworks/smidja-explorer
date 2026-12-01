@@ -1774,7 +1774,7 @@ export function fakeApi() {
     notSearched: { active: false, words: false, scope: "", unknownTags: [], unknownBatches: [], unknownKinds: [] },
     REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved", "recheck"],
     PAIR_REASONS: ["alike", "kind", "alias"],
-    FOUND_FROM: ["sidecar", "keyword", "filename", "download", "tagger", "examples"],
+    FOUND_FROM: ["filename", "keyword", "sidecar", "download"],
     ALL_REVIEW: { fromSites: false, find: "", type: "", site: "", from: "", sort: "", desc: false },
     ALL_DUPLICATES: { find: "", kind: "", folder: "", sort: "", desc: false },
     REASON_USER_PAUSE: "user_pause",

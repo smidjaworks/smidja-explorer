@@ -43,8 +43,8 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="On this file" count="3" style="display: block"></x-import>
 <sc-for list="{{items}}" as="i" hint-placeholder-count="3">
 <div style="display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--raised)">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="{{i.score}}" muted="{{i.muted}}">{{i.name}}</x-import></div>
-<div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{i.sources}}" as="s" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="{{s.source}}" label="{{s.label}}" detail="{{s.detail}}" score="{{s.score}}" title="{{s.title}}"></x-import></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{i.cells}}" columns="minmax(0, 1fr) 72px 44px" style="display: block; flex: 1"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px"><sc-for list="{{i.sources}}" as="s" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="{{s.source}}" label="{{s.label}}" detail="{{s.detail}}" score="{{s.score}}" title="{{s.title}}"></x-import></sc-for></div>
 </div>
 </sc-for>
 </div>
@@ -99,17 +99,17 @@ body{margin:0}
 class Component extends DCLogic {
 renderVals() {
 const found = [
-  { label: 'Any source', hint: '1,406' },
+  { label: 'Any source' },
   '-',
-  { label: 'File name', hint: '21' },
-  { label: 'Metadata', hint: '12' },
-  { label: 'Sidecar', hint: '30' },
-  { label: 'Download record', hint: '4' },
+  { label: 'File name' },
+  { label: 'Metadata' },
+  { label: 'Sidecar' },
+  { label: 'Download record' },
   '-',
-  { label: 'Tagger: PixAI v0.9', hint: '1,204' },
-  { label: 'Tagger: WD EVA02', hint: '88' },
-  { label: 'Image model (SigLIP 2): description', hint: '40' },
-  { label: 'Image model (SigLIP 2): your examples', hint: '312', active: true },
+  { label: 'Tagger: PixAI v0.9' },
+  { label: 'Tagger: WD EVA02' },
+  { label: 'Image model (SigLIP 2): description' },
+  { label: 'Image model (SigLIP 2): your examples', active: true },
 ];
 const groups = [
   { cells: ['raiden shogun', { text: '62', mono: true }], selected: true },
@@ -117,16 +117,16 @@ const groups = [
 ];
 const S = (source, label, detail, score, title) => ({ source, label, detail: detail || '', score: score || '', title: title || '' });
 const groupSources = [
-  S('examples', 'Image model (SigLIP 2)', 'your examples', '', 'On 62 files'),
-  S('tagger', 'Tagger', 'PixAI v0.9', '', 'On 40 files'),
-  S('sidecar', 'Sidecar .txt', '', '', 'On 9 files'),
+  S('examples', 'Image model', '', '', 'On 62 files'),
+  S('tagger', 'Tagger', '', '', 'On 40 files'),
+  S('sidecar', 'Sidecar', '', '', 'On 9 files'),
 ];
 const tones = ['#8a6b6b', '#6b7f93', '#7d8c6b', '#93806b', '#6b7393', '#8c7767'];
 const tiles = Array.from({ length: 12 }, (_, i) => ({ tone: tones[i % 6], state: i === 2 ? 'focus' : 'selected', score: ['96%', '94%', '92%', '91%', '90%', '88%', '86%', '84%', '82%', '80%', '78%', '77%'][i] }));
 const items = [
-  { name: 'raiden shogun', score: '92', muted: false, sources: [S('examples', 'Image model (SigLIP 2)', 'your examples', '88%', 'Like 14 files you confirmed, unlike 3 you rejected: 88%'), S('tagger', 'Tagger', 'PixAI v0.9', '84%', 'PixAI v0.9 read raiden_shogun_(genshin_impact): 84%')] },
-  { name: 'genshin impact', score: '90', muted: false, sources: [S('tagger', 'Tagger', 'PixAI v0.9', '90%'), S('filename', 'File name', '', '50%')] },
-  { name: 'court dress', score: '55', muted: true, sources: [S('description', 'Image model (SigLIP 2)', 'description', '55%', 'Matches the tag\'s description "a long formal dress": 55%')] },
+  { name: 'raiden shogun', score: '92', muted: false, cells: ['raiden shogun', 'Suggested', { text: '92%', mono: true }], sources: [S('examples', 'Image model (SigLIP 2)', 'your examples', '88%', 'Like 14 files you confirmed, unlike 3 you rejected: 88%'), S('tagger', 'Tagger', 'PixAI v0.9', '84%', 'PixAI v0.9 read raiden_shogun_(genshin_impact): 84%')] },
+  { name: 'genshin impact', score: '90', muted: false, cells: ['genshin impact', 'Suggested', { text: '90%', mono: true }], sources: [S('tagger', 'Tagger', 'PixAI v0.9', '90%'), S('filename', 'File name', '', '50%')] },
+  { name: 'court dress', score: '55', muted: true, cells: ['court dress', 'Not sure', { text: '55%', mono: true }], sources: [S('description', 'Image model (SigLIP 2)', 'description', '55%', 'Matches the tag\'s description "a long formal dress": 55%')] },
 ];
 const evCols = '150px minmax(0, 1fr)';
 const evHead = ['Producer', 'Source chip'];
@@ -149,8 +149,8 @@ const rules = [
   { n: '1', text: 'Every suggestion, in Review and in the viewer, is followed by a SourceChip per source; one source once.' },
   { n: '2', text: 'The words come from the evidence: File name, Metadata, Sidecar, Download record, Tagger with the model, Image model with the embedding model and description or your examples.' },
   { n: '3', text: 'The score on a chip is that source\'s own; the suggestion\'s own percentage stays on its Chip.' },
-  { n: '4', text: 'Found from in Review lists the same sources, a tagger and the image model\'s two rules each on their own line, with counts. It is a MenuButton.' },
-  { n: '5', text: 'A group\'s heading has a line "Found from" with its sources; the file panel shows the sources of each item on it.' },
+  { n: '4', text: 'Found from in Review lists the same sources, a tagger and the image model\'s two rules each on their own line, in parts. It is a MenuButton.' },
+  { n: '5', text: 'A group\'s heading has a line "Found from" with its sources by producer, on how many files in the tooltip; the file panel shows the sources of each item under its row.' },
   { n: '6', text: 'No new data: today\'s evidence carries the producer, the model and the rule (FOUND_FROM gains description).' },
 ];
 const agreed = [

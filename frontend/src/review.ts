@@ -14,6 +14,7 @@
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
+import { isFoundFrom } from "./foundfrom";
 import { formatChoices } from "./i18n";
 import { latest } from "./latest";
 import * as ticks from "./reviewTicks";
@@ -302,6 +303,7 @@ export async function open(): Promise<void> {
   tagList.restore();
   nameList.restore();
   void readSites();
+  void readSources();
   batch(() => {
     groups.value = null;
     forgetGroup();
@@ -493,7 +495,7 @@ export function query(): api.ReviewQuery {
     find: list.find.value.trim(),
     type: isKind(f.type) ? f.type : "",
     site: f.site,
-    from: api.FOUND_FROM.find((x) => x === f.from) ?? "",
+    from: isFoundFrom(f.from) ? f.from : "",
     sort: plain ? "" : sort.key,
     desc: !plain && sort.dir === "descending",
   };
@@ -532,6 +534,18 @@ export const filtersShown = (): Readonly<Record<ReviewFilterName, string>> => li
 export function narrowed(): boolean {
   const f = listShown().filters.value;
   return listShown().find.value.trim() !== "" || f.type !== "" || f.site !== "" || f.from !== "";
+}
+
+/** The models Found from names (board 60); read when the screen opens. */
+export const sources = signal<api.ReviewSources>({ taggers: [], embedder: "" });
+
+/** Reads the models for Found from; a failure leaves the lines it had. */
+async function readSources(): Promise<void> {
+  try {
+    sources.value = await api.reviewSources();
+  } catch {
+    // the filter keeps what it had
+  }
 }
 
 /** The sites files came from, for the Site filter; read when the screen opens. */

@@ -3,6 +3,7 @@
 // of evidence with where it was found and what it gives, the sum, and the
 // rows that disagreed. "Confirm N suggested" confirms all its suggestions;
 // "Open in the viewer" opens the look-only viewer over the group (board 57).
+// Each item is followed by its sources (board 60).
 
 import type { JSX } from "preact";
 import type { ReviewEntry, ReviewGroup } from "../api";
@@ -13,6 +14,8 @@ import * as answers from "../reviewAnswers";
 import { lookInReview } from "../looks";
 import { Button, GridTile, Heading, ListRow, PropertyList } from "../ui";
 import { entryKind, entryName, entryScore, whyRows } from "./reviewText";
+import { SourceChips } from "./SourceChips";
+import { evidenceSources } from "./sourceText";
 
 /** What waits, its kind, how sure. Every row shares them. */
 const COLUMNS = "minmax(0, 1fr) 72px 44px";
@@ -68,11 +71,13 @@ function Waiting({ entries, group }: WaitingProps): JSX.Element {
       <Heading level={4} title={t("review.file.on")} count={formatNumber(entries.length)} />
       <div role="table" aria-label={t("review.file.table")}>
         {entries.map((e) => (
-          <ListRow
-            key={`${e.kind}:${e.key}`}
-            columns={COLUMNS}
-            cells={[entryName(e), entryKind(e.kind), { text: entryScore(e), mono: true }]}
-          />
+          <div key={`${e.kind}:${e.key}`} class="review__file-item">
+            <ListRow columns={COLUMNS} cells={[entryName(e), entryKind(e.kind), { text: entryScore(e), mono: true }]} />
+            <SourceChips
+              items={evidenceSources(e.candidates[0]?.evidence ?? [])}
+              aria-label={t("source.of", { name: entryName(e) })}
+            />
+          </div>
         ))}
       </div>
       {shown ? (
