@@ -50,15 +50,6 @@ type ModelManifest struct {
 	Preprocess Preprocess   `json:"preprocess"`
 }
 
-// RuntimeManifest describes one downloadable runtime component
-// (runtime.json): the GPU pack, or a tool such as gallery-dl.
-type RuntimeManifest struct {
-	ID         string       `json:"id"`                    // "gpu-pack", "gallery-dl"
-	Version    string       `json:"version"`               //
-	OrtVersion string       `json:"ort_version,omitempty"` // GPU pack only; must equal HelloResult.OrtVersion
-	Files      []RemoteFile `json:"files"`
-}
-
 // ModelEndpoint configures a chat-style model on an OpenAI-compatible local
 // server: the captioner, and the leftover resolver. Locality is derived from
 // BaseURL, never set by hand.

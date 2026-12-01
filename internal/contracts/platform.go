@@ -18,7 +18,7 @@ type RemoteRule struct {
 }
 
 // PrivacyPolicy decides whether a producer may see a file. Local producers
-// are always allowed. Remote producers need Settings.AllowRemote and a
+// are always allowed. Remote producers need the owner's switch for them and a
 // matching RemoteRule. Model and runtime downloads are not producers: they
 // send nothing about the library and are not subject to this check.
 type PrivacyPolicy interface {

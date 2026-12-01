@@ -14,7 +14,7 @@ const (
 	ProducerSidecar    = "sidecar"     // tag .txt, .json or .yaml files next to the file
 	ProducerFilename   = "filename"    // site-specific name patterns
 	ProducerOrigin     = "origin"      // Zone.Identifier
-	ProducerSourcePost = "source_post" // gallery-dl capture or enrichment
+	ProducerSourcePost = "source_post" // reserved for a source post; nothing writes it now (ADR 0032)
 	ProducerEmbedder   = "embedder"
 	ProducerTagger     = "tagger"
 	ProducerCaptioner  = "captioner"

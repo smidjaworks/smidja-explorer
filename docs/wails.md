@@ -17,7 +17,7 @@ The Go core (library, scheduler, governor, worker client) knows nothing about Wa
 | Part | Does |
 |---|---|
 | Entry point | Embedded UI, services, routes, single instance, main window |
-| Services | App, Nav, Library, FileOps, Tag, Job, Settings registered (`services` in `shell.go`); Startup only in the start-up window; Review, Model, Capture later |
+| Services | App, Nav, Library, FileOps, Tag, Job, Settings registered (`services` in `shell.go`); Startup only in the start-up window; Review, Model later |
 | DTO and error mapping | Store types to UI types and back; core errors to `APIError` codes through `MarshalError` |
 | Event hub, routes | Below |
 | Window state | No system title bar ([ADR 0022](adr/0022-tabs-and-window-chrome.md)); bounds and maximised state saved and restored, a position off every screen ignored |
@@ -92,7 +92,6 @@ The dev watcher ignores every path holding `.claude` (`build/config.yml`), so `w
 | `UndoAPI` | `Undo`, `Redo`, `History`, `UndoTo` | Undo of board 42 (0046 §3). One line of steps, the last 50 or 30 days; `History` lists them newest first with the step Ctrl+Z and Ctrl+Y take. A step is an action code with the names and counts of its label (`args`), never a sentence. A result says the state after, a reason code when nothing changed (`changed`, `delete_off`, `files_left`, `nothing`), the files done and gone, the files of a file step left with why (`file_changed`, `name_taken`, `not_in_bin`, `failed`), and the transfer that moves files back. `UndoTo` undoes down to and with the step. Each turn sends `undo.changed` and the events of what it changed |
 | `ModelAPI` (`models.Service`) | `Models`, `LicenceText`, `Download`, `Pause`, `Resume`, `Retry`, `Remove`, `Select`, `MoveFolder`, `CheckForModels`, `SetCatalogueAddress`, `DownloadedLicences` | Phase 4 (WP6) |
 | `EndpointAPI` | `Endpoints`, `SetEndpoint`, `TestEndpoint` | Phase 5, postponed |
-| `CaptureAPI` | `Start`, `Cancel`, `LabelBatch` | Phase 2 for batches, 5 for capture |
 
 ### Event hub
 
@@ -118,7 +117,7 @@ The dev watcher ignores every path holding `.claude` (`build/config.yml`), so `w
 | `walk.progress` | Folder, counts, done flag | Walking a folder outside the library, at most 4 a second; once when done | Count and Stop; the list re-read at most once a second and at the end |
 | `listing.progress` | Folder path and ID, files written so far | After each part of a long listing | Count and Stop; the files so far at most twice a second (`NavAPI.Stored`) |
 | `app.request` | `ask_close`, `ask_quit` or `show_queue` | The first close; Quit while a copy or move runs; Show what failed in the tray's menu. Asked before the page listened, it comes in `BootInfo.Requests` | The question, or the queue |
-| `models.changed`, `capture.progress` | | Phases 4, 5 | Badge, progress bars, capture screen |
+| `models.changed` | | Phase 4 | Badge, progress bars |
 
 - `thumbs.ready`, `tags.changed` and `sources.changed` go through `IDHub` (`internal/app/hub.go`): IDs gathered, each name sent at most every 100 ms, lists capped at 2,000 (beyond that `reset: true`). Other events are sent by the part that changes the state, at the rates above.
 - Each event carries a revision number per name. `api.onMissedEvent` checks those of `files.changed`, `dirs.changed`, `thumbs.ready`, `tags.changed`, `pins.changed`, `sources.changed`, `counts.changed`, `views.changed`, `collections.changed` and `undo.changed`; a gap reads the open folder, its rows, the tree, the tags, the pins, the missing files, the sites and batches, the viewer's source and the review counts again. `counts.changed` carries values and is sent only when they change, so it is checked as well: a missed one would leave the badge wrong until the next change; the counts read again are the ones Go holds. Other events that carry a whole state are not checked.
