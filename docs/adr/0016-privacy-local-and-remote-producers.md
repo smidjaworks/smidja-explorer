@@ -8,17 +8,18 @@ Describing text and PDF files means reading their content, a possible leak unles
 
 ## Decision
 
+**Nothing is sent by default** (the owner, 2026-12-01). No remote producer is planned now: gallery-dl was dropped ([0032](0032-no-reverse-lookup.md)) and the captioner is postponed. The rules below are built with the first remote producer.
+
+
 - **Every producer declares its locality.** Local: content stays on this machine. Remote: content, or something derived from it, is sent elsewhere.
 - **Locality is derived, not chosen.** An endpoint on a loopback address is local; any other host is remote.
 - **A policy check runs before every job**, given the producer, its locality and the file.
 - **Defaults:** local producers are allowed for everything; remote producers are off globally. A remote caption or resolver model also needs a rule naming it, optionally limited to a folder, covering images only unless it lists documents or text. Whether that rule stays is open.
-- **gallery-dl** is allowed by its own switch in settings, off by default, instead of a rule ([0009](0009-source-capture.md)). Pasting a URL into capture is the owner asking for that request; background enrichment needs its own switch.
 - **The UI shows it**: a marker whenever a remote producer is enabled, and a per-file log of what was sent where.
-- **Downloads are not producers.** Fetching a model, the GPU pack or gallery-dl sends nothing about the library and works with remote producers off.
+- **Downloads are not producers.** Fetching a model or the GPU pack sends nothing about the library and works with remote producers off.
 
 | Remote producer | Sends |
 |---|---|
-| gallery-dl download or enrich | A post URL, with the owner's cookies for that site |
 | Captioner or resolver on a non-local endpoint | The image or text |
 
 ## Alternatives considered

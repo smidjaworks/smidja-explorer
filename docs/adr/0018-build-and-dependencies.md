@@ -18,7 +18,6 @@ The native libraries (libvips, ONNX Runtime, CUDA, cuDNN) are hard to build on W
 | ONNX Runtime headers | ONNX Runtime NuGet package | Build | The shim only |
 | ONNX Runtime DLLs with CUDA provider | Same package | Run time, by the app | Opened dynamically by the worker |
 | CUDA and cuDNN DLLs | NVIDIA | Run time, by the app | Loaded by ONNX Runtime |
-| gallery-dl | Its Codeberg releases | Run time, by the app | A subprocess |
 | Models | Hugging Face | Run time, by the app | Loaded by the worker |
 
 **One lock file, fetched by Go.** `deps.lock.json` pins every fetched binary by version, URL, size and SHA-256, and the Zig version (`"zig": "0.17.1"`, checked by `fetchdeps -check-zig`). `cmd/fetchdeps` downloads what is missing, refuses a size or SHA-256 mismatch, and unpacks into `worker/deps/`; `wails3 build` runs it when the folder is missing (`wails3 task worker:deps`). `build.zig` links what is there; there is no `build.zig.zon`, so Zig needs no network. ONNX Runtime and the GPU pack follow in phase 4: headers through the lock file, DLLs downloaded by the app against a catalogue made from it. The model catalogue is separate.
@@ -35,6 +34,6 @@ The native libraries (libvips, ONNX Runtime, CUDA, cuDNN) are hard to build on W
 - libvips' build uses llvm-mingw, matching Zig's GNU target; ONNX Runtime is MSVC-built behind a plain C API.
 - ONNX Runtime's source (NuGet) must be re-checked before pinning.
 - Whether an app may download NVIDIA's libraries onto a user's machine is unresolved; read the CUDA and cuDNN licences before sharing. The fallback is the user installing the CUDA Toolkit. The exact DLL list is set once per pinned version.
-- libvips is LGPL as a replaceable DLL (the `web` variant has no GPL parts); gallery-dl is GPL as a separate downloaded program; model licences are shown in the catalogue.
+- libvips is LGPL as a replaceable DLL (the `web` variant has no GPL parts); model licences are shown in the catalogue.
 - Rejected: cgo in the Go build ([0005](0005-worker-process.md)), libvips from source, vcpkg or Conan, linking ONNX Runtime at build time.
 - A Linux build changes where libraries come from, not how the build works.

@@ -1,6 +1,6 @@
 # Reference library: implementation plan
 
-Status: phases 1a, 1b, 1c and 1d are built (1d's memory in the tray is measured only when the owner asks); phase 0 has checks still open; phases 2 to 7 are designs.
+Status: phases 1a to 4b are built, with the owner's checks open (measured only when the owner asks); phase 0 has checks still open. Next, in this order: 4c (hardening), 4d, 4e, 7, 8. Phase 5 is postponed and phase 6 is the list for later.
 
 Companion documents:
 
@@ -53,7 +53,7 @@ A file explorer for Windows that is also a reference library. It browses any fol
 | R22 | A tag can say in words what it entails; on request, images are matched to that description and the tag is suggested | [0036](adr/0036-tags-with-a-description-matched-on-demand.md) |
 | R23 | A file that lands in a library folder while the app runs appears without a restart | [0037](adr/0037-watching-library-folders.md) |
 
-Not in the first versions: HDD-specific storage tuning, a browser extension, video and document support, a Linux build, a second interface language. Left out: animated thumbnails, several separate libraries, library folders on network or removable drives, dragging files out to other programs.
+Not in the first versions: HDD-specific storage tuning, a browser extension, video and document support, macOS. A Linux build and a second interface language come with the release (phase 8). Left out: animated thumbnails, several separate libraries, library folders on network or removable drives, dragging files out to other programs.
 
 ## Architecture in brief
 
@@ -569,12 +569,12 @@ What phase 4 delivers:
 - [ ] Tags matched by their description ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)), on embeddings alone: "Find images for this tag" as a ranked tab, "Suggest tags" as the classifier's scoring at the front of the queue (board 27); the producer `matcher` waits for Qwen in phase 5.
 - [ ] Look-alike groups: cells, nearest neighbours and mutual pairs, incremental as files arrive; stored in `vectors.db`, the owner's answers in `library.db`.
 - [ ] The tagger's names through the merge: namespaces, thresholds and trust from the catalogue entry; evidence as label indexes (about 130 MB at 150,000 files); unknown general names in review once on 20 files, gated before review items are written.
-- [ ] The colour palette of an image in the viewer. Search by colour is not planned.
+- [ ] The colour palette of an image in the viewer: moved to phase 4e with search by colour ([0057](adr/0057-colour-palette-and-search-by-colour.md)).
 - [ ] Taggers and embedders for kinds other than images stay out until phase 6.
 
 Boards, drawn and agreed with the owner: the model manager (board 9); the models folder in Settings (board 45); the GPU pack and its licences (board 46); find similar (board 25); look-alike groups (board 11); the pause settings and the status pill (boards 6 and 7); review's new suggestions (boards 4 and 39); tags with a description (board 27); the tag manager's scoring (board 38); About › Licences (board 17); the comparison of taggers (board 47); the photo tagger's folder rule (board 48). New design-system components for them: DownloadRow and LicenceBlock.
 
-Not in phase 4: text search by description, which comes in phase 5 as natural-language search.
+Not in phase 4: search by a sentence, which comes in phase 4d ([0055](adr/0055-find-similar-from-anywhere.md)).
 
 Done when the whole library is embedded and tagged in the background without a dropped frame in a game running at the same time, "find similar" answers in under 200 ms, and each model family passes its known-answer test.
 
@@ -661,21 +661,58 @@ From the owner's item 12 of 2026-12-01 ([next phase](next-phase.md), part 4), bo
 - [x] Each suggestion in Review (the file panel's items, the group's "Found from" line) and in the viewer (Suggested and Not sure, a tagger's new name, the look-only viewer's Review item) is followed by a SourceChip per source, one source once, with its own score and its Why line as the tooltip; three at most where a click opens Why, the rest behind "N more" (`frontend/src/views/sourceText.ts`, `SourceChips.tsx`).
 - [x] Review's "Found from" lists the sources without a model, a line per tagger the merge counts (`ReviewService.Sources`) and the image model's description and your examples apart: `ReviewQuery.From` takes `tagger:<model>`, `description` and `examples`, and the store keeps a tagger's files by its evidence's model, and the classifier's by the rule whose evidence scores the group's tag (`ReviewFilter.Models`, `Rules`).
 
-### Phase 5: capture and captions
+### Phase 4c: hardening
 
-- [ ] Privacy policy and its UI, with a list of everything sent. First, because the items below send data out.
-- [ ] The Downloader section of settings ([0032](adr/0032-no-reverse-lookup.md)): download, update and remove gallery-dl; "Use the downloader" and "Also fetch the details of posts on its own", both off by default.
-- [ ] Paste-a-URL capture, when the downloader is on. An image already in the library gains the new source instead of a second copy.
-- [ ] "Fetch this post's details" for a file with a known post URL; as a background job only with the second switch.
-- [ ] Hashtag and site-tag mapping through aliases.
-- [ ] Caption client for the owner's Qwen API ([0008](adr/0008-two-tier-image-description.md)): new files automatically, the backlog as a pausable job when the tagger is idle. Set up on the Models screen.
+The owner's rule of 2026-12-01: what is built is made solid before new features. The round of `next-phase.md` (items A4 to A7 and the data race) is finished by the session building it; this phase runs beside and after it.
+
+- [ ] The owner's list of what fails, is slow or feels unfinished in daily use, each item checked and fixed or planned.
+- [ ] The data race between `JobBoard.send` and `Core.UseEvents`, and the flaky `TestRequestsForOneThumbnailShareOneCall` (with the round above); `go test -race` run on Windows where the toolchain allows, not only in WSL.
+- [ ] The Go review's remaining proposals on counts, duplicates and look-alikes ([measured-targets.md](measured-targets.md)): each confirmed still open or closed.
+- [ ] Failure paths checked against the code: a corrupt or truncated file of every read format, the worker killed mid-batch, the app killed during a write of each database, a full or read-only disk, a library folder that goes away. Each ends in a stated state, never a lost or half-written row.
+- [ ] A backup of `library.db`: a scheduled copy into the data folder, a few kept, and a restore from Settings and at start when the quick check fails (moved here from phase 7: it protects the library now).
+- [ ] The Queue's leftovers: the merge's line says what it updates and counts its new suggestions; folder scans count the files the watch adds.
+- [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
+- [ ] The downloader left over from gallery-dl removed: `contracts.Fetcher`, `Settings.Downloader`, `Settings.DownloaderBackground` and the runtime entry for a tool ([0032](adr/0032-no-reverse-lookup.md)). The sidecar reader keeps reading gallery-dl's `.json` files.
+- [ ] Phase 0's unticked checks: the outdated closed, the real ones kept with a reason.
+- [ ] Upkeep: the folders under `.claude/worktrees/` that are no longer worktrees removed; `phases.md` and this plan ticked as built.
+- [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, memory in the tray, a run on a clean machine.
+
+Done when the owner's list is closed, `-race` passes, each failure path above has a test or a written reason why not, and a library is brought back from its backup.
+
+### Phase 4d: find similar everywhere, search by a sentence, merging tags
+
+- [ ] Find similar on every screen that shows a picture through one shared action, Review, Duplicates and Batches included ([0055](adr/0055-find-similar-from-anywhere.md)).
+- [ ] A Find similar button on the picture tile, on hover and keyboard focus, one design-system component.
+- [ ] Search with an image dropped on the app or pasted, not added to the library.
+- [ ] Search by a sentence through SigLIP 2's text half, locally.
+- [ ] Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18).
+
+Boards first: the tile trigger, the drop and paste target, the sentence search, the merge of tags.
+
+Done when Find similar starts from a picture on every screen, an outside image finds its look-alikes, and a sentence finds pictures matching it.
+
+### Phase 4e: more formats and colour
+
+- [ ] A research spike written up first ([0056](adr/0056-stand-in-images-for-more-formats.md)): for PSD, Clip Studio Paint (`.clip`) and camera raw including DNG, the embedded preview, its size, how it is read, and the licence of any library.
+- [ ] The adapter registry in Go and adapters in the order PSD, `.clip`, camera raw; files that failed before retried once; the stand-in used by thumbnails, the viewer, the probe, the perceptual hash, the taggers and the embeddings.
+- [ ] The colour palette per image, from its thumbnail, stored in `library.db`, filled in for existing files by a pausable job with its line in the Queue ([0057](adr/0057-colour-palette-and-search-by-colour.md)).
+- [ ] Search by colour: a swatch picker, a hex code and `color:` in the search syntax, "like this image's palette"; the palette in the viewer.
+- [ ] Searching inside Japanese and Chinese text: overlapping pairs of characters in the search index ([0045](adr/0045-phase-3-merge-review-and-search.md)).
+
+Boards first: the swatch picker, the viewer's palette, the palette results, and the viewer's note for an embedded preview.
+
+Done when a PSD, a `.clip` and a DNG file get thumbnails, tags and find similar like a JPEG, and a colour search over 150,000 files answers in search's time.
+
+### Phase 5: captions (postponed)
+
+Postponed by the owner on 2026-12-01, until a Qwen server and its API are settled. Capture by gallery-dl is dropped ([0032](adr/0032-no-reverse-lookup.md)); nothing is sent by default ([0016](adr/0016-privacy-local-and-remote-producers.md)).
+
+- [ ] The privacy rules, their UI and the list of everything sent, built with the first remote producer.
+- [ ] Caption client for the owner's Qwen API ([0008](adr/0008-two-tier-image-description.md)): new files automatically, the backlog as a pausable job.
 - [ ] Leftover resolver with a constrained candidate list.
-- [ ] The check by Qwen for "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)), with a count and estimate before a large run and a fallback to embeddings alone.
-- [ ] Natural-language search: the library searched by a sentence, through SigLIP 2's text embedding and, where it helps, the model server; not built in phase 4 ([0047](adr/0047-phase-4-fast-models.md) §9).
+- [ ] The check by Qwen for "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)), with a count and estimate, and a fallback to embeddings alone.
 
-To settle first: the privacy rules and their defaults; whether a caption server may be on another machine ([0032](adr/0032-no-reverse-lookup.md)); the exact shape of the owner's Qwen API.
-
-Done when a pasted post URL arrives in the library with its source and site tags, a caption is written for a new file by the local server, and nothing leaves the machine for a file the policy excludes, shown by the sent list.
+To settle first: the Qwen API's address, model name and request shape; whether the server may be on another machine.
 
 ### Phase 6 and later, not planned in detail
 
@@ -684,14 +721,14 @@ Done when a pasted post URL arrives in the library with its source and site tags
 - Browser extension for one-click save with metadata.
 - HDD tuning for the thumbnail store, after measuring.
 - Approximate vector index and in-memory tag bitmaps, past a million files.
-- Linux build.
-- A second interface language ([0030](adr/0030-interface-languages.md)).
-- Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18).
-- Searching inside Japanese and Chinese text: overlapping pairs of characters in the search index ([0045](adr/0045-phase-3-merge-review-and-search.md)); left out of phase 3 by the owner.
+- HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
+- macOS, which would need a GPU path other than CUDA ([0011](adr/0011-windows-first-portable.md)).
 
 ### Phase 7: command line and MCP server
 
-The last phase ([ADR 0028](adr/0028-command-line-and-mcp-server.md), proposed). It needs phases 3 to 5, not phase 6.
+After phase 4e ([ADR 0028](adr/0028-command-line-and-mcp-server.md), proposed). It needs phases 3 to 4e; captions appear in `info` once phase 5 is built.
+
+- [ ] First, the app's own name and icon, given by the owner: window, tray, icons, interface text, documents, the program and command names, `REFLIB_*` variables, the user agent, and the default data folder with a safe move or fallback for the existing library. The name is public from here on.
 
 - [ ] `rl.exe`, a console program built from the same core: `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json` on every command.
 - [ ] Reads straight from `library.db`, read-only. Writes through the running app over a local named pipe.
@@ -699,11 +736,24 @@ The last phase ([ADR 0028](adr/0028-command-line-and-mcp-server.md), proposed). 
 - [ ] MCP is off until switched on, honours the "never send" rules, and returns thumbnails only.
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
 - [ ] `rl` starts the app in the tray to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)); the tray itself comes in phase 1d.
-- [ ] Last step: a scheduled backup copy of `library.db` and a restore command.
+- [ ] `rl restore` over the backup of phase 4c.
 
 Earlier phases must keep this possible: queries and DTOs in the core, the search filter syntax parsed in Go, no dependency of the core on a window.
 
 **Done when:** `rl ls -r --tags` on a library folder matches what the browser shows, and an MCP client can search and read files without seeing an excluded one.
+
+### Phase 8: the release
+
+The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)).
+
+- [ ] The Linux build: the worker, libvips and ONNX Runtime with CUDA for Linux; `internal/platform` for Linux; paths, keys and text that assume Windows.
+- [ ] A signed Windows installer and a Linux package; uninstall keeps the data folder unless asked.
+- [ ] Automatic updates, with the owner's agreement per update.
+- [ ] Slovak or Czech as the second interface language, with the choice in Settings and the text outside the web UI.
+- [ ] The grid at 100, 150 and 200% scaling and on several monitors.
+- [ ] NVIDIA's terms for fetching CUDA and cuDNN for another user, read.
+
+Done when a clean Windows machine and a clean Linux machine install, update and uninstall the app, keeping the library.
 
 ## Not covered by any phase
 
@@ -711,19 +761,18 @@ None blocks use by the owner; each needs a decision before the app is given to a
 
 | Topic | Position for now |
 |---|---|
-| Updates | None. A new build replaces the old one by hand; the databases migrate at start |
-| Telemetry | None, ever. The only outbound connections are model and tool downloads the owner starts, and the remote producers of phase 5, each listed in settings |
-| Code signing | Not done; matters only if the app is shared |
-| Uninstall and data removal | Deleting the program folder removes the program; the data folder is left and its location shown in settings |
+| Updates | Phase 8. Until then a new build replaces the old one by hand; the databases migrate at start |
+| Telemetry | None, ever. The only outbound connections are the model downloads the owner starts |
+| Code signing | Phase 8 |
+| Uninstall and data removal | Phase 8: the data folder is kept unless asked |
 | Accessibility | Keyboard access to everything and readable contrast; screen-reader support is not planned |
-| High-density and several monitors | The grid must be tested at 100%, 150% and 200% scaling |
+| High-density and several monitors | Phase 8 |
 
 ## Open questions
 
 | Question | Blocks |
 |---|---|
 | Are MCP answers recorded in the sent list? | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
-| Which formats are in the collection, and so whether the libvips build (the one-DLL `web` build now) is enough | Nothing yet |
 
 ### Settled
 
@@ -754,8 +803,7 @@ Each is a proposal the owner can overturn.
 | Corrupt files crash native decoders | Certain at 150k files | Worker isolation, requeue with attempt count |
 | Model input mismatch degrades results silently | Medium | Known-answer test per model family |
 | The tokenizer in Go differs from the reference | Low | `go-sentencepiece` held to golden token IDs; our own reader as the fallback ([0047](adr/0047-phase-4-fast-models.md)) |
-| gallery-dl breaks when a site changes | High over time | An option, off by default; updatable download |
 | VRAM contention with other GPU work | Medium | Captioning is opt-in and pausable; models unload when idle |
-| Language model invents names in the leftover resolver | High if unconstrained | Candidate list only; new names are proposals |
+| Language model invents names in the leftover resolver (phase 5, postponed) | High if unconstrained | Candidate list only; new names are proposals |
 | Wails v3 and Preact 11 are both recent releases | Medium | Exact version pins; the Go core does not import Wails; the shell is thin |
 | Scope: this is now a large project | High | Phase 1a is useful alone; every later phase is optional |
