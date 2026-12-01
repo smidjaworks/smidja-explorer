@@ -39,7 +39,6 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="What" value="Every change" items="{{ops}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="Result" value="Any" items="{{results}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="By" value="Anyone" items="{{actors}}"></x-import>
-<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Job" value="Any" items="{{jobs}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Clear the filters</x-import>
 </div>
 
@@ -130,7 +129,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Open questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -149,7 +148,6 @@ const days = ['Today, 1 December', 'Yesterday, 30 November', 'Saturday, 29 Novem
 const ops = ['Every change', '-', 'Copied', 'Moved', 'Renamed', 'New folder', 'To the recycle bin', 'Back from the recycle bin', 'Folder removed', 'Written (export, saved list)', '-', 'Reads', 'Everything'];
 const results = ['Any', '-', 'Done', 'Refused', 'Failed', 'Stopped', 'Unfinished', '-', 'Anything but done'];
 const actors = ['Anyone', '-', 'You: rename', 'You: new folder', 'You: delete', 'You: undo and redo', 'You: dropped files', 'You: export', 'Copy and move', 'Import from a folder', 'Folder scans and watching', 'Thumbnails', 'Download sources', 'Start-up'];
-const jobs = ['Any', '-', 'Copy and move', 'Import from a folder', 'Export', 'Thumbnails', 'Download sources', 'Fingerprints', 'Folder scans'];
 const opCounts = [
   { label: 'Copied', n: '1,112' }, { label: 'Moved', n: '140' }, { label: 'Renamed', n: '12' },
   { label: 'New folder', n: '14' }, { label: 'To the recycle bin', n: '3' }, { label: 'Written', n: '3' },
@@ -205,7 +203,7 @@ const rules = [
   { n: '1', text: 'File log is a tab of its own, like Queue and History, opened from Settings › Files and from a step\'s menu in History. It reads; it never changes the log or a file.' },
   { n: '2', text: 'It opens on today, newest first, 200 entries a page; Show 200 older reads the next page (before = Next).' },
   { n: '3', text: 'The day: the arrows step a day (or the range); the Day menu offers the last four days, the last 7 or 30 days, all the log keeps, and Choose days in a Popover. A day is midnight to midnight on this computer.' },
-  { n: '4', text: 'Filters: What (op), Result, By (the caller), Job, and a part of a path in any case. Each is a MenuButton with its value; Clear the filters resets them, not the day.' },
+  { n: '4', text: 'Filters: What (op), Result, By (the caller, jobs included), and a part of a path in any case. There is no Job filter; the job is shown in the chosen entry. Each is a MenuButton with its value; Clear the filters resets them, not the day.' },
   { n: '5', text: 'The summary strip counts the day\'s entries by what was done and by how they ended (FileLogAPI.Summary). Each result but Done has Show, which sets the Result filter.' },
   { n: '6', text: 'Failed and refused rows carry a danger bar, stopped and unfinished a warn bar, and the result cell says it in words in the same tone. Done stays plain.' },
   { n: '7', text: 'A row is one entry: a change\'s begin and end lines joined, or a read. Paths are full; a move or copy says from and to; a trash of several says the first and how many more.' },
@@ -215,21 +213,21 @@ const rules = [
 ];
 const goCalls = [
   { label: 'Entries', value: 'FileLogAPI.Entries(FileLogQuery): before, limit, op, result, by, job, step, from, to, path; gives entries and next' },
-  { label: 'Summary', value: 'FileLogAPI.Summary(day): ops and results maps for the local day' },
+  { label: 'Summary', value: 'FileLogAPI.Summary(from, to): ops and results for the days chosen, one day or a range' },
   { label: 'Row', value: 'FileLogEntry: seq, kind, t, endT, op, path or paths, from, to, size, by, action, job, step, counts, bytes, result, err, ms' },
   { label: 'Links', value: 'step to History (UndoAPI, by ID); Explorer through the existing reveal of a path' },
-  { label: 'Range', value: 'From and To in Unix milliseconds; Summary takes one day, so a range adds up the days in the UI (Q4)' },
+  { label: 'Range', value: 'New: FileLogAPI.Summary(from, to), the counts of a range of days in one call; Entries takes from and to as before' },
 ];
 const questions = [
-  { n: 'Q1', text: 'A tab of its own, beside History, rather than a section of Settings. Proposed: yes; board 56\'s "no viewer in the app, for now" ends, and Show in Explorer stays.' },
-  { n: 'Q2', text: 'The columns: Time, What was done, File, By, Result, Took. Action IDs and seq only in the chosen entry. Proposed: as drawn.' },
-  { n: 'Q3', text: 'The By filter lists each caller in words ("You: rename", "Copy and move"), and Job lists the jobs; By and Job overlap for jobs. Keep both, or By only? Proposed: By only, with Job kept for the History link.' },
-  { n: 'Q4', text: 'A range of days sums the day summaries in the UI, one call per day. Fine for 30 days; for "All the log keeps" Go would need a Summary(from, to). Proposed: add Summary over a range in build round B.' },
-  { n: 'Q5', text: 'Unfinished entries of a job still running say "still running" and turn into Done or Failed on the next read; the tab does not follow the log live. Proposed: yes, no live follow.' },
-  { n: 'Q6', text: 'Show the file in Explorer for a file sent to the recycle bin opens the folder it was in, not the bin. Proposed: yes.' },
-  { n: 'Q7', text: 'Times to the second in the table, to the millisecond in the chosen entry. Proposed: yes.' },
+  { n: 'Q1', text: 'File log is a tab of its own, beside History. Board 56\'s "no viewer in the app" ends; Show in Explorer stays in Settings › Files.' },
+  { n: 'Q2', text: 'The columns as drawn; action IDs and seq only in the chosen entry.' },
+  { n: 'Q3', text: 'By only: the Job filter is dropped. By lists every caller, the jobs among them.' },
+  { n: 'Q4', text: 'A range of days is summed in Go: FileLogAPI.Summary(from, to).' },
+  { n: 'Q5', text: 'No live follow: an unfinished entry of a running job turns into Done or Failed on the next read.' },
+  { n: 'Q6', text: 'Show the file in Explorer, for a file sent to the recycle bin, opens the folder it was in.' },
+  { n: 'Q7', text: 'Times to the second in the table, to the millisecond in the chosen entry.' },
 ];
-return { yes: true, no: false, tabs, days, ops, results, actors, jobs, opCounts, resultCounts, cols, head, rows, reads, entry, historyMenu, words, rules, goCalls, questions };
+return { yes: true, no: false, tabs, days, ops, results, actors, opCounts, resultCounts, cols, head, rows, reads, entry, historyMenu, words, rules, goCalls, questions };
 }
 }
 </script>

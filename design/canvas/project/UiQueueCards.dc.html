@@ -141,7 +141,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Open questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -250,16 +250,16 @@ const goCalls = [
   { label: 'Pause', value: 'JobAPI.Pause(kind) and Resume(kind); "" for all; kind_not_pausable for the rest' },
   { label: 'Resume now', value: 'JobAPI.ResumeNow(kind, overrideHolds); the UI asks before it sends true' },
   { label: 'Limits', value: 'SettingsAPI.BackgroundLimits (values, defaults, min, max), SetBackgroundLimits, ResetBackgroundLimits; limit_out_of_range names the limit, min and max' },
-  { label: 'Not sent yet', value: 'When a kind was paused or held ("since 09:40"): see Q2' },
+  { label: 'Since', value: 'New: JobStatus.sinceMs, when the card\'s state began (paused, held, waiting), for "since 09:40"' },
 ];
 const questions = [
-  { n: 'Q1', text: 'The models share one pause (the describe kind), so Pause sits on the Models heading and each model card has only Resume now and its failures. Proposed: yes; a pause per model would need a new kind per model in Go.' },
-  { n: 'Q2', text: '"Since 09:40" on paused and held cards needs a time Go does not send yet (a sinceMs on JobStatus). Add it, or drop "since"? Proposed: add it.' },
-  { n: 'Q3', text: 'Resume now on a held model card starts Run now for the models, the same as the strip\'s Run now. Keep both, or only the strip\'s? Proposed: both; the card\'s is where the eye is.' },
-  { n: 'Q4', text: 'The two questions (battery, full-screen program) are worded apart, each naming the kind and the time it ends. Proposed: as drawn.' },
-  { n: 'Q5', text: 'Back to the defaults resets all seven at once without asking. Proposed: yes; each hint shows its default, and a reset per field is not drawn.' },
-  { n: 'Q6', text: 'The limits\' words: "Quiet period", "Quiet below", "Hold at", "Measured over", "Run at most", "Memory left free". Proposed: as drawn, units in the label.' },
-  { n: 'Q7', text: 'Three cards to a row on a wide window, two on a narrow one. Proposed: yes; board 6\'s single list of lines goes.' },
+  { n: 'Q1', text: 'The models share one pause, on the Models heading; each model card has Resume now and its failures.' },
+  { n: 'Q2', text: '"Since" stays on paused and held cards: Go sends JobStatus.sinceMs.' },
+  { n: 'Q3', text: "Resume now on a held model card and the strip's Run now both stay." },
+  { n: 'Q4', text: 'The two questions, battery and full-screen program, are worded apart, as drawn.' },
+  { n: 'Q5', text: 'Back to the defaults resets all seven at once without asking; no reset per field.' },
+  { n: 'Q6', text: "The limits' words as drawn, units in the label." },
+  { n: 'Q7', text: "Three cards to a row on a wide window; board 6's single list of lines goes." },
 ];
 return { yes: true, no: false, tabs, pauseAll, pauseOnly, facts, groups, states, sections, limitGroups, rules, goCalls, questions };
 }

@@ -121,7 +121,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Open questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -194,12 +194,12 @@ const goCalls = [
   { label: 'Lowest, highest', value: 'Read from the members\' similarity in the UI; nothing new from Go' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Likeness in per cent of the cosine (0.88 as 88 %), as the page\'s bar already is. Proposed: yes; the raw cosine and τ only in the Why popover\'s tooltip, if at all.' },
-  { n: 'Q2', text: 'The short reasons: "Names the group", "Close to it", "Through others", "From a split group". Proposed: as drawn.' },
-  { n: 'Q3', text: 'Captions on the tiles of this tab only, always shown (not only on hover). Proposed: yes; the grid has room.' },
-  { n: 'Q4', text: 'Least alike first as the second order, to find the files that don\'t belong. Proposed: yes; By name is not drawn.' },
-  { n: 'Q5', text: 'A new tag name typed into the field is made by Tag all, as in the tag editor. Proposed: yes, with New tag "x" in its menu.' },
-  { n: 'Q6', text: 'Why it is here takes the key I, as the viewer\'s file panel. Proposed: yes, if no other key of the tab has it.' },
+  { n: 'Q1', text: "Likeness in per cent of the cosine (0.88 as 88 %), as the page's bar is." },
+  { n: 'Q2', text: 'The short reasons: "Names the group", "Close to it", "Through others", "From a split group".' },
+  { n: 'Q3', text: 'Captions on the tiles of this tab only, always shown.' },
+  { n: 'Q4', text: 'Least alike first is the second order; By name is not drawn.' },
+  { n: 'Q5', text: 'A new tag name typed into the field is made by Tag all, with New tag "x" in its menu.' },
+  { n: 'Q6', text: 'Why it is here takes the key I.' },
 ];
 return { yes: true, no: false, tabs, groups, why, whySplit, tagMenu, tiles, whyFile, fileMenu, reasons, rules, goCalls, questions };
 }

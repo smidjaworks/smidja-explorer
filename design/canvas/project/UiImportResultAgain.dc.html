@@ -51,7 +51,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{result}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="In Artists\gallery-dl" count="3,600" style="display: block"></x-import>
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px"><sc-for list="{{tiles}}" as="t" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t.tone}}" state="{{t.state}}" medium="{{t.medium}}" medium-state="{{t.mstate}}" style="display: block"></x-import></sc-for></div>
-<span style="color: var(--mute)">Double-click a picture to look at it; Open Artists\gallery-dl shows them all in the browser.</span>
+<span style="color: var(--mute)">The folder as it is now: files that were there before, or added since, show too. Double-click a picture to look at it; Open Artists\gallery-dl shows them all in the browser.</span>
 </div>
 </x-import>
 <span style="color: var(--mute)">The same dialog whether it opens when the import ends, from its toast, from the pill's Show or from History. Kept with the step (FolderImportAPI.Result), so it reads the same after a restart.</span>
@@ -110,7 +110,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Open questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -152,17 +152,17 @@ const rules = [
   { n: '1', text: 'An import\'s result is kept with its undo step, as long as the step is in History (ADR 0052; FolderImportAPI.Result(step)).' },
   { n: '2', text: 'Show the result is offered wherever the import is named: its toast (second action, after Undo), the pill\'s Show while it lasts, and its History row (heading button, row menu, double-click). Each opens the same ImportResult dialog of board 54.' },
   { n: '3', text: 'The dialog is board 54\'s: the counts as a PropertyList, the folder made as its primary button, Done to close. Read again, it also says when and from where.' },
-  { n: '4', text: 'Under the counts, the pictures of the folder the import made, first 16, with the count; a double-click opens the look-only viewer over that folder\'s files (board 57). Back returns to the dialog.' },
+  { n: '4', text: 'Under the counts, the pictures of the folder the import made as it is now, first 16, with the count; files already there or added since show too, and the dialog says so; a double-click opens the look-only viewer over that folder\'s files (board 57). Back returns to the dialog.' },
   { n: '5', text: 'An undone import keeps its result: the dialog says Undone and when, shows no pictures, and offers Redo the import while redo is possible.' },
   { n: '6', text: 'Not copied opens board 54\'s failures list, as when the import ended.' },
   { n: '7', text: 'Without a kept result (older steps, imports before this change) the action is not there at all.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'The pictures are the folder the import made, read now: if files were moved out or added since, they differ from what was copied. The kept result holds counts only. Proposed: show the folder as it is now, under "In Artists\\gallery-dl"; keeping the list of copied files would need Go to store it.' },
-  { n: 'Q2', text: 'Show the result is the primary button in History while an import step is chosen, ahead of Undo to here. Proposed: yes.' },
-  { n: 'Q3', text: 'A double-click on an import\'s History row opens its result. Proposed: yes; on other rows a double-click does nothing, as now.' },
-  { n: 'Q4', text: 'After an undo, the dialog offers Redo the import. Proposed: yes, while it is the step Ctrl+Y would redo; otherwise only Done.' },
-  { n: 'Q5', text: '16 pictures in the dialog. Proposed: 16, two rows of 8; Open Artists\\gallery-dl for the rest.' },
+  { n: 'Q1', text: "The pictures are the import's folder as it is now, even when mixed with files that were already there; the dialog says so in a line. No list of copied files is kept." },
+  { n: 'Q2', text: 'Show the result is the primary button in History while an import step is chosen, ahead of Undo to here.' },
+  { n: 'Q3', text: "A double-click on an import's History row opens its result; on other rows it does nothing." },
+  { n: 'Q4', text: 'After an undo the dialog offers Redo the import while it is the step Ctrl+Y would redo; otherwise only Done.' },
+  { n: 'Q5', text: '16 pictures, two rows of 8; Open Artists\\gallery-dl for the rest.' },
 ];
 return { yes: true, no: false, tabs, hcols, hh, steps, stepMenu, result, tiles, importActs, failActs, oldStep, rules, questions };
 }
