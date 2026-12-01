@@ -10,8 +10,11 @@ import (
 // rotate closes FileName, moves every older file up a number, removes the
 // one past Keep and opens a new FileName; the lock is held. The log's files
 // are the app's own, under names it chose (ADR 0050 §5): this is the one
-// place that removes one, named in .golangci.yml.
+// place that removes one, named in .golangci.yml. It waits for a reader to
+// finish the one file it reads (read.go).
 func (l *Log) rotate() error {
+	l.files.Lock()
+	defer l.files.Unlock()
 	if l.f != nil {
 		_ = l.f.Sync()
 		_ = l.f.Close()
@@ -28,5 +31,6 @@ func (l *Log) rotate() error {
 			return err
 		}
 	}
+	l.rotations++
 	return l.open()
 }

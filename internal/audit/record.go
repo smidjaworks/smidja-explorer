@@ -24,6 +24,7 @@ type record struct {
 	Action string         `json:"action,omitempty"`
 	Job    string         `json:"job,omitempty"`
 	Step   int64          `json:"step,omitempty"`   // a step line: the undo step the action was stored as
+	Begin  int64          `json:"begin,omitempty"`  // an end line: the seq of its begin line
 	Counts map[string]int `json:"counts,omitempty"` // a reads line: how many of each op
 	Bytes  int64          `json:"bytes,omitempty"`  // a reads line: the bytes read from opened files
 	Result string         `json:"result,omitempty"`

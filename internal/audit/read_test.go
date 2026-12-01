@@ -1,0 +1,197 @@
+package audit
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// history writes n folders made by two actors, each action closed by its
+// step, over a log small enough to rotate several times.
+func history(t *testing.T, r *rig, n int) {
+	t.Helper()
+	r.log.limit = 4000
+	for i := range n {
+		a := c.Actor{By: "ui.newfolder", Action: fmt.Sprintf("a%d", i)}
+		if i%3 == 0 {
+			a = c.Actor{By: "job.transfer", Action: fmt.Sprintf("a%d", i), Job: "transfer"}
+		}
+		ac := c.WithActor(context.Background(), a)
+		must(t, r.files.MakeDir(ac, r.at(fmt.Sprintf("d%03d", i))))
+		must(t, r.log.Step(ac, int64(100+i)))
+		r.clock.add(time.Minute)
+	}
+}
+
+// all reads every page of q.
+func all(t *testing.T, lg *Log, q Query) []Entry {
+	t.Helper()
+	var out []Entry
+	for {
+		page, err := lg.Entries(q)
+		must(t, err)
+		out = append(out, page.Entries...)
+		if page.Next == 0 {
+			return out
+		}
+		q.Before = page.Next
+	}
+}
+
+func TestEntriesJoinBeginAndEndAcrossRotations(t *testing.T) {
+	r := newRig(t)
+	history(t, r, 40)
+	if _, err := os.Stat(filepath.Join(r.dir, nameOf(3))); err != nil {
+		t.Fatalf("the log did not rotate enough: %v", err)
+	}
+	got := all(t, r.log, Query{Limit: 7})
+	if len(got) != 40 {
+		t.Fatalf("%d entries, want 40", len(got))
+	}
+	for i, e := range got {
+		want := 39 - i
+		if e.Kind != KindChange || e.Op != "mkdir" || e.Result != "ok" || e.EndT < e.T || e.Ms == nil {
+			t.Errorf("entry %d: %+v", i, e)
+		}
+		if e.Path != r.at(fmt.Sprintf("d%03d", want)) || e.Step != int64(100+want) || e.Root != 3 {
+			t.Errorf("entry %d names %q, step %d", i, e.Path, e.Step)
+		}
+		if i > 0 && e.Seq >= got[i-1].Seq {
+			t.Errorf("not newest first at %d", i)
+		}
+	}
+}
+
+func TestEntriesFilter(t *testing.T) {
+	r := newRig(t)
+	start := r.clock.now()
+	history(t, r, 30)
+	r.put(t, "a.png", "a")
+	r.put(t, "b.png", "b")
+	_ = r.files.Rename(ctx, r.at("a.png"), r.at("b.png"))
+	cases := []struct {
+		name string
+		q    Query
+		want int
+	}{
+		{"by", Query{By: "job.transfer"}, 10},
+		{"job", Query{Job: "transfer"}, 10},
+		{"step", Query{Step: 107}, 1},
+		{"op", Query{Op: "rename"}, 1},
+		{"result", Query{Result: "refused"}, 1},
+		{"path, any case", Query{Path: "D01"}, 10},
+		{"days", Query{From: start.Add(10 * time.Minute), To: start.Add(20 * time.Minute)}, 10},
+		{"before", Query{Before: 5}, 1},
+	}
+	for _, tc := range cases {
+		if got := all(t, r.log, tc.q); len(got) != tc.want {
+			t.Errorf("%s: %d entries, want %d", tc.name, len(got), tc.want)
+		}
+	}
+	if e := all(t, r.log, Query{Op: "rename"})[0]; e.Err != "name_taken" || e.From != r.at("a.png") {
+		t.Errorf("the refused rename: %+v", e)
+	}
+}
+
+func TestAPartialLastLineAndAnUnfinishedChange(t *testing.T) {
+	r := newRig(t)
+	must(t, r.files.MakeDir(ctx, r.at("x")))
+	f, err := os.OpenFile(filepath.Join(r.dir, FileName), os.O_WRONLY|os.O_APPEND, 0)
+	must(t, err)
+	_, err = f.WriteString(`{"t":1764583399000,"seq":4,"phase":"begin","op":"trash","root":3,"path":"x"}` + "\n" + `{"t":1764583399001,"seq":5,"pha`)
+	must(t, err)
+	must(t, f.Close())
+	got := all(t, r.log, Query{})
+	if len(got) != 2 || got[0].Op != "trash" || got[0].Result != Unfinished || got[0].Path != r.at("x") {
+		t.Fatalf("entries: %+v", got)
+	}
+	if got[1].Op != "mkdir" || got[1].Result != "ok" {
+		t.Errorf("the change before: %+v", got[1])
+	}
+}
+
+// Lines written before an end line named its begin line are joined by
+// what they name.
+func TestEndsWithoutTheirBeginsSeqAreJoined(t *testing.T) {
+	dir := t.TempDir()
+	text := strings.Join([]string{
+		`{"t":1,"seq":1,"phase":"begin","op":"mkdir","path":"C:\\a","by":"x"}`,
+		`{"t":2,"seq":2,"phase":"begin","op":"mkdir","path":"C:\\b","by":"x"}`,
+		`{"t":3,"seq":3,"phase":"end","op":"mkdir","path":"C:\\a","by":"x","result":"ok"}`,
+		`{"t":4,"seq":4,"phase":"end","op":"mkdir","path":"C:\\b","by":"x","result":"failed","err":"exists"}`,
+	}, "\n") + "\n"
+	must(t, os.WriteFile(filepath.Join(dir, FileName), []byte(text), 0o644))
+	got := all(t, NewLog(dir), Query{})
+	if len(got) != 2 || got[0].Seq != 2 || got[0].EndT != 4 || got[0].Err != "exists" || got[1].EndT != 3 || got[1].Result != "ok" {
+		t.Errorf("entries: %+v", got)
+	}
+}
+
+func TestSummaryCountsADay(t *testing.T) {
+	r := newRig(t)
+	start := r.clock.now()
+	r.levels = Levels{Reads: ReadsCounted}
+	history(t, r, 12)
+	_, _ = r.files.List(ctx, r.root)
+	r.put(t, "a.png", "a")
+	r.put(t, "b.png", "b")
+	_ = r.files.Rename(ctx, r.at("a.png"), r.at("b.png"))
+	must(t, r.log.Close())
+	s, err := r.log.Summary(start, start.Add(24*time.Hour))
+	must(t, err)
+	if s.Ops["mkdir"] != 12 || s.Ops["create"] != 2 || s.Ops["commit"] != 2 || s.Ops["rename"] != 1 || s.Ops["list"] != 1 {
+		t.Errorf("ops: %v", s.Ops)
+	}
+	if s.Results["ok"] != 16 || s.Results["refused"] != 1 {
+		t.Errorf("results: %v", s.Results)
+	}
+	if s, _ = r.log.Summary(start.Add(-24*time.Hour), start); len(s.Ops) != 0 {
+		t.Errorf("the day before: %v", s.Ops)
+	}
+}
+
+// A reader that reads while the log rotates neither fails nor holds a
+// change back, and never sees an entry twice.
+func TestReadingWhileTheLogRotates(t *testing.T) {
+	r := newRig(t)
+	r.log.limit = 1000
+	var wg sync.WaitGroup
+	stop := make(chan struct{})
+	var readErr error
+	wg.Go(func() {
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+			}
+			page, err := r.log.Entries(Query{Limit: MaxLimit})
+			if err != nil {
+				readErr = err
+				return
+			}
+			seen := map[int64]bool{}
+			for _, e := range page.Entries {
+				if seen[e.Seq] {
+					readErr = errors.New("an entry twice")
+					return
+				}
+				seen[e.Seq] = true
+			}
+		}
+	})
+	for i := range 300 {
+		must(t, r.files.MakeDir(ctx, r.at(fmt.Sprintf("d%03d", i))))
+	}
+	close(stop)
+	wg.Wait()
+	must(t, readErr)
+}

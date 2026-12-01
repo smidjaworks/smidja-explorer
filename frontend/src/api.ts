@@ -1906,9 +1906,16 @@ export const onComparisonProgress = (fn: (p: ComparisonProgress) => void): (() =
 
 import * as FileLogService from "../bindings/reflib/internal/app/filelogservice";
 import { FilelogState as FileLogEvent } from "../bindings/events";
-import type { FileLogInfo, FileLogState } from "../bindings/reflib/internal/api/models";
+import type {
+  FileLogEntry,
+  FileLogInfo,
+  FileLogPage,
+  FileLogQuery,
+  FileLogState,
+  FileLogSummary,
+} from "../bindings/reflib/internal/api/models";
 
-export type { FileLogInfo, FileLogState };
+export type { FileLogEntry, FileLogInfo, FileLogPage, FileLogQuery, FileLogState, FileLogSummary };
 /** How much of the reading of files the file log writes down: the setting fileLog. */
 export type FileLogLevel = "off" | "counted" | "every";
 export const FILE_LOG_LEVELS: readonly FileLogLevel[] = ["off", "counted", "every"];
@@ -1917,6 +1924,15 @@ export const FILE_LOG_LEVELS: readonly FileLogLevel[] = ["off", "counted", "ever
 export const fileLogInfo = (): Promise<FileLogInfo> => FileLogService.Info();
 /** Shows files.jsonl in Explorer, selected; the logs folder before the first line. */
 export const revealFileLog = (): Promise<void> => FileLogService.Reveal();
+/** A page of the file log's entries the query picks, newest first. */
+export const fileLogEntries = (q: FileLogQuery): Promise<FileLogPage> =>
+  FileLogService.Entries(q).then((p) => ({
+    ...p,
+    entries: (p.entries ?? []).map((e) => ({ ...e, paths: e.paths ?? [], counts: e.counts ?? {} })),
+  }));
+/** The counts per op and per result of the local day that holds day (Unix ms). */
+export const fileLogSummary = (day: number): Promise<FileLogSummary> =>
+  FileLogService.Summary(day).then((s) => ({ ...s, ops: s.ops ?? {}, results: s.results ?? {} }));
 /** Calls back when the file log can no longer be written, and when it can again. */
 export const onFileLog = (fn: (state: FileLogState) => void): (() => void) => on(FileLogEvent, fn);
 

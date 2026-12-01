@@ -33,8 +33,82 @@ type FileLogState struct {
 	Writable bool `json:"writable"`
 }
 
-// FileLogAPI is the file log's row in the settings.
+// FileLogQuery picks the entries of the file log Entries reads (ADR 0050
+// §5). A zero field picks every entry.
+type FileLogQuery struct {
+	// Before reads the entries older than this seq: the Next of the page
+	// before; 0 from the newest.
+	Before int64 `json:"before"`
+	// Limit is how many entries at most: 0 is 200, 1000 at most.
+	Limit  int    `json:"limit"`
+	Op     string `json:"op"`     // mkdir, rename, copy, move, trash, ... (ADR 0050 §3)
+	Result string `json:"result"` // ok, refused, failed, stopped or unfinished
+	By     string `json:"by"`     // the actor's caller, as written
+	Job    string `json:"job"`
+	Step   int64  `json:"step"` // the undo step of the entry's action
+	// From and To are the times the entries began in, Unix milliseconds:
+	// from From, before To; 0 leaves that end open. A day range is from
+	// the first day's midnight to the midnight after the last.
+	From int64  `json:"from"`
+	To   int64  `json:"to"`
+	Path string `json:"path"` // a part of one of its paths, in any case
+}
+
+// The kinds and results of an entry that the log does not write itself.
+const (
+	FileLogChange     = "change"     // a change: its begin line with its end line
+	FileLogRead       = "read"       // a read, or the counted reads of a minute
+	FileLogUnfinished = "unfinished" // a change with no end line: it runs, or the app stopped during it
+)
+
+// FileLogEntry is one change or read of the file log, its paths full.
+type FileLogEntry struct {
+	Seq    int64          `json:"seq"`  // of its begin line, or its one line
+	Kind   string         `json:"kind"` // FileLogChange or FileLogRead
+	T      int64          `json:"t"`    // Unix milliseconds it began
+	EndT   int64          `json:"endT"` // Unix milliseconds it ended; 0 when unfinished or a read
+	Op     string         `json:"op"`
+	Root   int64          `json:"root"` // the library folder's ID; 0 outside every one
+	Path   string         `json:"path"`
+	Paths  []string       `json:"paths"` // a trash of several
+	From   string         `json:"from"`
+	To     string         `json:"to"`
+	Size   int64          `json:"size"`
+	By     string         `json:"by"`
+	Action string         `json:"action"`
+	Job    string         `json:"job"`
+	Step   int64          `json:"step"`   // the undo step of its action; 0 for none
+	Counts map[string]int `json:"counts"` // counted reads: how many of each op
+	Bytes  int64          `json:"bytes"`  // counted reads: the bytes of the files opened
+	Result string         `json:"result"` // ok, refused, failed, stopped, unfinished; empty for counted reads
+	Err    string         `json:"err"`    // the error's code (ADR 0050 §3)
+	Ms     int64          `json:"ms"`     // how long it took; -1 when not known
+}
+
+// FileLogPage is a page of entries, newest first.
+type FileLogPage struct {
+	Entries []FileLogEntry `json:"entries"`
+	// Next is the Before of the page after this one; 0 when there is none.
+	Next int64 `json:"next"`
+}
+
+// FileLogSummary counts the entries of a day.
+type FileLogSummary struct {
+	From int64          `json:"from"` // the day's midnight, Unix milliseconds
+	To   int64          `json:"to"`   // the next day's midnight
+	Ops  map[string]int `json:"ops"`  // per op, each counted read included
+	// Results is per result; counted reads have none.
+	Results map[string]int `json:"results"`
+}
+
+// FileLogAPI is the file log: its row in the settings, and its entries.
 type FileLogAPI interface {
+	// Entries reads the entries q picks, newest first, from files.jsonl
+	// and the older files.
+	Entries(q FileLogQuery) (FileLogPage, error)
+	// Summary counts the entries of the day that holds day, a time in Unix
+	// milliseconds, in the machine's time zone.
+	Summary(day int64) (FileLogSummary, error)
 	// Info reads where the log is, its size and the older files.
 	Info() (FileLogInfo, error)
 	// Reveal shows files.jsonl selected in Explorer, or the logs folder
