@@ -33,8 +33,12 @@ type DuplicateCopy struct {
 	SiteName string `json:"siteName"`
 	// Pairs are the other files of the group it is a pair of: alike, and
 	// the pair not answered. Only these go when it is the copy kept; in a
-	// chain of near copies, A like B like C, A and C are no pair.
+	// chain of near copies, A like B like C, A and C are no pair. A pair
+	// the owner keeps (Keep all, or Keep on a copy) is not one.
 	Pairs []int64 `json:"pairs"`
+	// Kept: the owner keeps this copy beside the others (Keep on its card,
+	// board 51): every pair it has in the group is answered "keep all".
+	Kept bool `json:"kept"`
 }
 
 // Why the copy suggested to keep was chosen (DuplicateGroup.KeepReason).
@@ -42,6 +46,31 @@ const (
 	KeepLargest = "largest"      // the largest file
 	KeepOwned   = "tags_or_note" // as large as another, and it has tags or a note
 	KeepOldest  = "oldest"       // as large and as owned: the longest on this disk
+)
+
+// DuplicateQuery narrows and orders the list of groups (board 50): the
+// find text, matched against the name of any copy as search folds it; the
+// kind; a library folder that one copy at least is in, or below; and the
+// sort, within each kind.
+type DuplicateQuery struct {
+	Find string `json:"find"`
+	// Kind is DuplicatesExact, DuplicatesNear or "" for both.
+	Kind string `json:"kind"`
+	// Folder is the path of a library folder; "" for all of them.
+	Folder string `json:"folder"`
+	// Sort is DuplicateSortName (the copy suggested to keep), DuplicateSortCopies,
+	// DuplicateSortSize (the largest copy) or "" for the order found.
+	Sort string `json:"sort"`
+	Desc bool   `json:"desc"`
+}
+
+// The kinds and sort keys of a DuplicateQuery.
+const (
+	DuplicatesExact     = "exact"
+	DuplicatesNear      = "near"
+	DuplicateSortName   = "name"
+	DuplicateSortCopies = "copies"
+	DuplicateSortSize   = "size"
 )
 
 // DuplicatePage is one page of the groups, and how many there are in all.
@@ -74,16 +103,19 @@ const (
 	ReasonChangedOnDisk = "changed_on_disk" // gone, changed or not a plain file since it was listed
 	ReasonFoldFailed    = "fold_failed"     // recycled, but its tags and note stayed on its hidden row
 	ReasonTooFewFiles   = "too_few_files"   // an answer needs two different files
+	ReasonNotInGroup    = "not_in_group"    // the copy is in no group now
+	ReasonExactCopy     = "exact_copy"      // a copy of the same file is a duplicate by definition
 )
 
 // DuplicatesAPI is the duplicates screen. Removing a copy is a delete
 // (ADR 0033): it needs the switch in the settings and goes only to the
 // recycle bin.
 type DuplicatesAPI interface {
-	// DuplicateGroups lists the groups not answered yet, exact ones first,
-	// from offset, at most limit of them (20 when limit is 0 or less, 100
-	// at most).
-	DuplicateGroups(offset, limit int) (DuplicatePage, error)
+	// DuplicateGroups lists the groups not answered yet that the query keeps,
+	// exact ones first, each kind in the query's order, from offset, at
+	// most limit of them (20 when limit is 0 or less, 100 at most). Total
+	// counts the groups the query keeps.
+	DuplicateGroups(q DuplicateQuery, offset, limit int) (DuplicatePage, error)
 	// DuplicateCount is how many groups DuplicateGroups has, for the
 	// sidebar. It finds them all, about a quarter of a second for 150,000
 	// files, so the UI counts after walks and actions, not on every event.
@@ -93,13 +125,28 @@ type DuplicatesAPI interface {
 	KeepAllDuplicates(ids []int64) error
 	// NotTheSamePicture remembers that two files only look alike.
 	NotTheSamePicture(a, b int64) error
+	// KeepCopy remembers that the owner keeps one copy beside the others of
+	// its group as it is found now: every pair it has in the group is
+	// answered "keep all" (board 51). One step of undo.
+	KeepCopy(id int64) error
+	// UnkeepCopy takes KeepCopy back: the pairs of the copy kept in its
+	// group are forgotten. One step of undo.
+	UnkeepCopy(id int64) error
+	// NotADuplicate takes one copy out of its group for good: every pair
+	// it has in the group is answered "not the same", so a later search
+	// does not bring it back. Not for a group of the same file
+	// (ReasonExactCopy). One step of undo.
+	NotADuplicate(id int64) error
 	// RemoveDuplicates keeps one file and moves each of the others to the
 	// recycle bin, one at a time; the tags, note and sources of each one
 	// that went move to the file kept. Each must be in the kept file's
-	// group as it is found now and a pair of it (DuplicateCopy.Pairs), or
-	// it stays with ReasonNotDuplicate. A file the bin refuses stays as it
-	// is, with its row. The call fails as a whole only when deleting is
-	// off or the file kept is not on disk. When a copy's row was folded,
-	// tags.changed names the file kept and sources.changed is sent.
+	// group as it is found now and a pair of it (DuplicateCopy.Pairs, or a
+	// pair the owner keeps), or it stays with ReasonNotDuplicate. A file
+	// the bin refuses stays as it is, with its row. The call fails as a
+	// whole only when deleting is off or the file kept is not on disk.
+	// When a copy's row was folded, tags.changed names the file kept and
+	// sources.changed is sent. The copies moved, with what was folded, are
+	// one step of undo: undone, they come back from the recycle bin with
+	// their tags, note, batch and collections.
 	RemoveDuplicates(keep int64, remove []int64) (RemoveDuplicatesResult, error)
 }

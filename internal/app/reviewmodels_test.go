@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"reflib/internal/api"
 	"reflib/internal/classify"
 
 	c "reflib/internal/contracts"
@@ -22,7 +23,7 @@ func TestATaggersNewCharacterComesWithItsSeriesAndItsModel(t *testing.T) {
 	r.labelRows(t, pixaiID, r.files, []int32{2}, []uint16{800}) // hatsune_miku
 	r.mergeAll(t)
 	review := NewReviewService(r.core)
-	page, err := review.Groups(string(c.ReviewUnresolved), false, 0, 50)
+	page, err := review.Groups(string(c.ReviewUnresolved), api.ReviewQuery{}, 0, 50)
 	must(t, err)
 	var series []string
 	for _, g := range page.Groups {

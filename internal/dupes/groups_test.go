@@ -8,7 +8,7 @@ import (
 	c "reflib/internal/contracts"
 )
 
-func none(c.DuplicatePair) bool { return false }
+func none(c.DuplicatePair) c.DuplicateAnswer { return "" }
 
 func TestGroupsJoinExactAndNearCopies(t *testing.T) {
 	files := []c.FileHash{
@@ -39,26 +39,37 @@ func TestGroupsLeaveOutTheEmptyHash(t *testing.T) {
 	}
 }
 
-// An answered pair is no link: a group whose pairs are all answered is not
-// offered, and a file that joins it brings it back.
-func TestGroupsSkipAnsweredPairs(t *testing.T) {
+// A pair answered "not the same" is no link; a pair answered "keep all"
+// holds the group but asks nothing: a group whose links are all kept is not
+// offered, and a file that joins it brings it back with the kept links.
+func TestGroupsHeedAnsweredPairs(t *testing.T) {
 	files := []c.FileHash{
 		{ID: 1, Size: 10, MD5: "m1"}, {ID: 2, Size: 10, MD5: "m1"}, {ID: 3, Size: 10, MD5: "m1"},
 	}
-	answered := map[c.DuplicatePair]bool{{A: 1, B: 2}: true, {A: 1, B: 3}: true, {A: 2, B: 3}: true}
-	if got := Groups(files, func(p c.DuplicatePair) bool { return answered[p] }); len(got) != 0 {
-		t.Errorf("all answered: %+v", got)
+	answered := map[c.DuplicatePair]c.DuplicateAnswer{
+		{A: 1, B: 2}: c.AnswerKeepAll, {A: 1, B: 3}: c.AnswerKeepAll, {A: 2, B: 3}: c.AnswerKeepAll,
+	}
+	answers := func(p c.DuplicatePair) c.DuplicateAnswer { return answered[p] }
+	if got := Groups(files, answers); len(got) != 0 {
+		t.Errorf("all kept: %+v", got)
 	}
 	files = append(files, c.FileHash{ID: 4, Size: 10, MD5: "m1"})
-	want := []Group{{Files: []c.FileID{1, 2, 3, 4}, Exact: true, Pairs: []c.DuplicatePair{{A: 1, B: 4}, {A: 2, B: 4}, {A: 3, B: 4}}}}
-	if got := Groups(files, func(p c.DuplicatePair) bool { return answered[p] }); !reflect.DeepEqual(got, want) {
-		t.Errorf("with a new copy: %+v, want %+v", got, want)
+	all := []c.DuplicatePair{{A: 1, B: 2}, {A: 1, B: 3}, {A: 1, B: 4}, {A: 2, B: 3}, {A: 2, B: 4}, {A: 3, B: 4}}
+	want := []Group{{Files: []c.FileID{1, 2, 3, 4}, Exact: true, Pairs: all, Kept: []c.DuplicatePair{{A: 1, B: 2}, {A: 1, B: 3}, {A: 2, B: 3}}}}
+	got := Groups(files, answers)
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("with a new copy: %+v, want %+v", got, want)
 	}
-	delete(answered, c.PairOf(3, 2))
-	answered[c.PairOf(1, 4)], answered[c.PairOf(2, 4)], answered[c.PairOf(3, 4)] = true, true, true
-	want = []Group{{Files: []c.FileID{2, 3}, Exact: true, Pairs: []c.DuplicatePair{{A: 2, B: 3}}}}
-	if got := Groups(files, func(p c.DuplicatePair) bool { return answered[p] }); !reflect.DeepEqual(got, want) {
-		t.Errorf("one pair left: %+v, want %+v", got, want)
+	if !got[0].Open(4, 1) || got[0].Open(2, 1) || got[0].KeptCopy(1) || got[0].KeptCopy(4) {
+		t.Errorf("open links of %+v", got[0])
+	}
+	answered[c.PairOf(1, 4)], answered[c.PairOf(2, 4)], answered[c.PairOf(3, 4)] = c.AnswerNotSame, c.AnswerNotSame, c.AnswerNotSame
+	answered[c.PairOf(2, 3)] = ""
+	want = []Group{{Files: []c.FileID{1, 2, 3}, Exact: true, Pairs: []c.DuplicatePair{{A: 1, B: 2}, {A: 1, B: 3}, {A: 2, B: 3}}, Kept: []c.DuplicatePair{{A: 1, B: 2}, {A: 1, B: 3}}}}
+	if got := Groups(files, answers); !reflect.DeepEqual(got, want) {
+		t.Errorf("4 not the same, 2 and 3 open: %+v, want %+v", got, want)
+	} else if !got[0].KeptCopy(1) || got[0].KeptCopy(2) {
+		t.Errorf("1 is kept beside both, 2 is open with 3")
 	}
 }
 

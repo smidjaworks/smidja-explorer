@@ -70,6 +70,13 @@ func (l *Library) itemKeys(kind c.ReviewKind, f c.ReviewFilter) *bun.SelectQuery
 	if f.FromSites {
 		q = q.Where("r.key IN (?)", l.sitedKeys(kind))
 	}
+	if f.Site != "" {
+		q = q.Where("r.key IN (?)", l.sitedKeys(kind).Where("sr.site = ?", f.Site))
+	}
+	if len(f.From) > 0 {
+		q = q.Where("r.key IN (?)", l.db.NewSelect().TableExpr("review_items AS p").ColumnExpr("p.key").Where("p.kind = ?", kind).
+			Where("EXISTS (SELECT 1 FROM json_each(p.candidates) AS cd, json_each(cd.value, '$.Producers') AS pr WHERE pr.value IN (?))", bun.List(f.From)))
+	}
 	return q
 }
 
@@ -112,7 +119,7 @@ func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, f c.Revie
 		err   error
 	)
 	if kind == c.ReviewSuggested {
-		rows, total, err = l.suggestedGroups(ctx, offset, limit)
+		rows, total, err = l.suggestedGroups(ctx, f, offset, limit)
 	} else {
 		rows, total, err = l.itemGroups(ctx, kind, f, offset, limit)
 	}
@@ -179,9 +186,14 @@ func (l *Library) groupSites(ctx context.Context, kind c.ReviewKind, groups []c.
 }
 
 // suggestedGroups counts the suggestions by tag.
-func (l *Library) suggestedGroups(ctx context.Context, offset, limit int) ([]groupRow, int, error) {
+func (l *Library) suggestedGroups(ctx context.Context, f c.ReviewFilter, offset, limit int) ([]groupRow, int, error) {
 	base := func() *bun.SelectQuery {
-		return onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)), "a.file_id").Where("a.state = ?", c.TagSuggested)
+		q := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)), "a.file_id").Where("a.state = ?", c.TagSuggested)
+		if len(f.From) > 0 {
+			q = q.Where("a.tag_id IN (?)", l.db.NewSelect().TableExpr("file_tags AS p").ColumnExpr("p.tag_id").Where("p.state = ?", c.TagSuggested).
+				Where("EXISTS (SELECT 1 FROM json_each(p.producers) AS pr WHERE pr.value IN (?))", bun.List(f.From)))
+		}
+		return q
 	}
 	var total int
 	if err := base().ColumnExpr("COUNT(DISTINCT a.tag_id)").Scan(ctx, &total); err != nil {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"slices"
+	"sync"
 
 	"reflib/internal/api"
 
@@ -17,6 +18,7 @@ const (
 	keyTabs         = "tabs"
 	keyPanel        = "panel"
 	keyFolded       = "folded"
+	keyLists        = "lists"
 	keyDefaultOrder = "defaultOrder"
 	keyTheme        = "theme"
 	keyShowHidden   = "showHidden"
@@ -149,6 +151,12 @@ func (k *Core) foldsOut(ctx context.Context, s *api.SettingsDTO) error {
 	if s.Folded, err = readSettingOr(ctx, k.Lib, keyFolded, []string{}); s.Folded == nil {
 		s.Folded = []string{}
 	}
+	if err != nil {
+		return err
+	}
+	if s.Lists, err = readSettingOr(ctx, k.Lib, keyLists, map[string]api.ListViewDTO{}); s.Lists == nil {
+		s.Lists = map[string]api.ListViewDTO{}
+	}
 	return err
 }
 
@@ -164,7 +172,10 @@ func (k *Core) libraryDirsIn(ctx context.Context, s api.SettingsDTO) (api.Settin
 }
 
 // SettingsService is api.SettingsAPI.
-type SettingsService struct{ core *Core }
+type SettingsService struct {
+	core  *Core
+	lists sync.Mutex // one SaveList at a time: each writes every list
+}
 
 var _ api.SettingsAPI = (*SettingsService)(nil)
 
@@ -273,6 +284,23 @@ func (s *SettingsService) SaveFolded(folded []string) error {
 		folded = []string{}
 	}
 	return s.core.put(context.Background(), keyFolded, folded)
+}
+
+// SaveList stores how one list is shown, with a call of its own like the
+// folds; the other lists are kept.
+func (s *SettingsService) SaveList(name string, view api.ListViewDTO) error {
+	s.lists.Lock()
+	defer s.lists.Unlock()
+	ctx := context.Background()
+	lists, err := readSettingOr(ctx, s.core.Lib, keyLists, map[string]api.ListViewDTO{})
+	if err != nil || lists == nil {
+		lists = map[string]api.ListViewDTO{}
+	}
+	if view.Filters == nil {
+		view.Filters = map[string]string{}
+	}
+	lists[name] = view
+	return s.core.put(ctx, keyLists, lists)
 }
 
 // PickFolder opens the folder dialog of the system. Empty means cancelled.

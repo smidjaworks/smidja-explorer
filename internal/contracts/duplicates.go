@@ -53,6 +53,12 @@ type DuplicateStore interface {
 	// replacing an answer a pair had. ErrNoRow when a file is unknown;
 	// fewer than two files record nothing.
 	AnswerDuplicates(ctx context.Context, step StepID, files []FileID, answer DuplicateAnswer) error
+	// AnswerCopy records the answer for the pair of one file with each of
+	// the others, and only those (one copy of a group, board 51),
+	// replacing an answer a pair had; the answer "" forgets it. ErrNoRow
+	// when a file is unknown; the file itself among the others is passed
+	// over.
+	AnswerCopy(ctx context.Context, step StepID, file FileID, others []FileID, answer DuplicateAnswer) error
 	// DuplicateAnswers lists every answered pair.
 	DuplicateAnswers(ctx context.Context) (map[DuplicatePair]DuplicateAnswer, error)
 	// MergeDuplicate folds what is stored for removed into kept, as
@@ -61,9 +67,10 @@ type DuplicateStore interface {
 	// collections, evidence, pins, review items and the sent log. The
 	// removed row stays, with nothing of the owner's left on it, and loses
 	// its jobs and its read of sources; kept is to be read again, and
-	// leaves an unlabelled batch of a folder other than its own. ErrNoRow
-	// when either is unknown or they are the same.
-	MergeDuplicate(ctx context.Context, removed, kept FileID) error
+	// leaves an unlabelled batch of a folder other than its own. With a
+	// step, the rows undo tracks (tags, note, batch, collections) are its
+	// rows. ErrNoRow when either is unknown or they are the same.
+	MergeDuplicate(ctx context.Context, step StepID, removed, kept FileID) error
 	// PurgeDeleted removes the rows marked deleted before the cutoff, with
 	// everything stored for them, as RemoveMissing does, and returns them.
 	// The deletion in the app is what counts: a deleted row also marked

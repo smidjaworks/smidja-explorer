@@ -200,6 +200,8 @@ func testEveryStepIsUndoneAndDoneAgain(t *testing.T, l Store) {
 		{"file.note", func(s c.StepID) error { return l.SetNote(ctx, s, cc, "hands study") }},
 		{"batch.label", func(s c.StepID) error { return l.LabelBatch(ctx, s, f.batch, "trip") }},
 		{"dupes.keepAll", func(s c.StepID) error { return l.AnswerDuplicates(ctx, s, []c.FileID{a, b}, c.AnswerKeepAll) }},
+		{"dupes.copy", func(s c.StepID) error { return l.AnswerCopy(ctx, s, cc, []c.FileID{a, b}, c.AnswerNotSame) }},
+		{"dupes.uncopy", func(s c.StepID) error { return l.AnswerCopy(ctx, s, b, []c.FileID{a}, "") }},
 		{"collection.new", func(s c.StepID) error { _, err := l.CreateCollection(ctx, s, "Hands"); return err }},
 		{"collection.rename", func(s c.StepID) error { return l.RenameCollection(ctx, s, f.coll, "Winter") }},
 		{"collection.add", func(s c.StepID) error { _, err := l.AddToCollection(ctx, s, f.coll, []c.FileID{cc}); return err }},
@@ -213,6 +215,7 @@ func testEveryStepIsUndoneAndDoneAgain(t *testing.T, l Store) {
 			return l.UpdateView(ctx, s, v)
 		}},
 		{"view.delete", func(s c.StepID) error { return l.DeleteView(ctx, s, f.viewSaved.ID) }},
+		{"dupes.remove", func(s c.StepID) error { return l.MergeDuplicate(ctx, s, cc, a) }},
 	}
 	for _, st := range steps {
 		roundTrip(t, l, f.files, st.action, st.change)

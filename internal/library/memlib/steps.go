@@ -76,3 +76,11 @@ func (l *Library) SetIgnored(_ context.Context, step c.StepID, key string, ignor
 func (l *Library) AnswerDuplicates(_ context.Context, step c.StepID, files []c.FileID, answer c.DuplicateAnswer) error {
 	return l.inStep(step, func() error { return l.answerDuplicates(files, answer) })
 }
+
+func (l *Library) AnswerCopy(_ context.Context, step c.StepID, file c.FileID, others []c.FileID, answer c.DuplicateAnswer) error {
+	return l.inStep(step, func() error { return l.answerCopy(file, others, answer) })
+}
+
+func (l *Library) MergeDuplicate(_ context.Context, step c.StepID, removed, kept c.FileID) error {
+	return l.inStep(step, func() error { return l.mergeDuplicate(removed, kept) })
+}

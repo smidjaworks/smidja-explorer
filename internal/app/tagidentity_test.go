@@ -147,7 +147,7 @@ func TestAStatedNameStaysInItsKind(t *testing.T) {
 	r.sidecar(t, r.files[0], "artist:xyz", "申鶴")
 	r.sidecar(t, r.files[1], "artist:abc")
 	r.mergeAll(t)
-	page, err := r.review.Groups(string(c.ReviewUnresolved), false, 0, 10)
+	page, err := r.review.Groups(string(c.ReviewUnresolved), api.ReviewQuery{}, 0, 10)
 	must(t, err)
 	for _, g := range page.Groups {
 		if g.Key == "xyz" && (g.From == nil || g.From.Producer != c.ProducerSidecar || g.From.Text != "xyz" || g.From.Format != "txt") {
@@ -313,7 +313,7 @@ func TestSplitAliasIsOneUndoStep(t *testing.T) {
 	if made.Type != "artist" || made.Name != "xyz" || len(r.aliasesOf(t, shenhe)) != 0 {
 		t.Fatalf("made %+v; Shenhe's other names %v", made, r.aliasesOf(t, shenhe))
 	}
-	page, err := r.review.Groups(string(c.ReviewRecheck), false, 0, 10)
+	page, err := r.review.Groups(string(c.ReviewRecheck), api.ReviewQuery{}, 0, 10)
 	must(t, err)
 	if page.Total != 1 || page.Groups[0].Files != 1 || page.Groups[0].Name != "xyz" || page.Groups[0].Tags[0] != int64(shenhe) {
 		t.Fatalf("Check again %+v", page)

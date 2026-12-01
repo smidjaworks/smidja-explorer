@@ -54,6 +54,26 @@ func (l *Library) answerDuplicates(files []c.FileID, answer c.DuplicateAnswer) e
 	return nil
 }
 
+func (l *Library) answerCopy(file c.FileID, others []c.FileID, answer c.DuplicateAnswer) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, id := range append([]c.FileID{file}, others...) {
+		if l.files[id] == nil {
+			return ErrNotFound
+		}
+	}
+	for _, o := range others {
+		switch {
+		case o == file:
+		case answer == "":
+			delete(l.answers, c.PairOf(file, o))
+		default:
+			l.answers[c.PairOf(file, o)] = answer
+		}
+	}
+	return nil
+}
+
 func (l *Library) DuplicateAnswers(context.Context) (map[c.DuplicatePair]c.DuplicateAnswer, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -74,7 +94,7 @@ func (l *Library) dropAnswers(id c.FileID) {
 	}
 }
 
-func (l *Library) MergeDuplicate(_ context.Context, removed, kept c.FileID) error {
+func (l *Library) mergeDuplicate(removed, kept c.FileID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	from, into := l.files[removed], l.files[kept]

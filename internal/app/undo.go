@@ -126,9 +126,12 @@ func (k *Core) turn(ctx context.Context, st c.Step, back bool) (api.UndoResult, 
 		r   api.UndoResult
 		err error
 	)
-	if st.Paths {
+	switch {
+	case st.Action == stepDupesRemove && st.Paths:
+		r, err = k.turnRemoval(ctx, st, back)
+	case st.Paths:
 		r, err = k.turnFiles(ctx, st, back)
-	} else {
+	default:
 		r, err = k.turnRows(ctx, st, back)
 	}
 	k.undo.send()
