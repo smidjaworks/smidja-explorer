@@ -4,23 +4,27 @@
 // Each kind shows its first 8, then "and N more" unfolds the rest. A click
 // shows only the files with the tag confirmed or suggested, a second click
 // all again; a right click opens the tag's menu. "Manage tags" ends it.
+// The two counts are as wide as their numbers, under an icon each, so the
+// name has the rest of the row; a name still cut short shows in full as a
+// tooltip.
 // The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { TagInView } from "../api";
+import { titleWhenCut } from "../cut";
 import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as s from "../state";
 import { openTags } from "../tabs";
 import * as tagging from "../tagging";
-import { Button, GroupHeader, ListRow, SidebarRow, type ListCell } from "../ui";
+import { Button, GroupHeader, Icon, ListRow, SidebarRow, type IconName, type ListCell } from "../ui";
 import { kindName } from "./kindText";
 import { SidebarHeading } from "./SidebarHeading";
 import { onTagContextMenu } from "./TagMenu";
 
-/** Tag, files and suggested: the header and every row share them. */
-const COLUMNS = "minmax(0, 1fr) 40px 68px";
+/** Tag, files and suggested: every row takes the table's columns, whose counts are as wide as their content. */
+const COLUMNS = "subgrid";
 
 /** A count, blank at 0; the suggested one in the lighter style. */
 const countCell = (n: number, light: boolean): ListCell => ({
@@ -38,7 +42,12 @@ function InViewRow({ use }: InViewRowProps): JSX.Element | null {
   if (!known) return null;
   const chosen = s.filter.value.tags.includes(use.tag);
   const name = (
-    <button type="button" class="sidebar__tagpress" aria-pressed={chosen}>
+    <button
+      type="button"
+      class="sidebar__tagpress"
+      aria-pressed={chosen}
+      onPointerEnter={(e) => titleWhenCut(e.currentTarget, known.name)}
+    >
       {known.name}
     </button>
   );
@@ -85,6 +94,15 @@ function InViewKind({ kind, tags }: InViewKindProps): JSX.Element {
   );
 }
 
+/** A count's column header: its icon, named by the label and with the label as its tooltip. */
+const headCell = (icon: IconName, label: string): ListCell => ({
+  text: (
+    <span class="sidebar__counthead" title={label}>
+      <Icon name={icon} label={label} />
+    </span>
+  ),
+});
+
 export interface InViewTableProps {
   list: readonly TagInView[];
   title: string;
@@ -95,8 +113,8 @@ function InViewTable({ list, title }: InViewTableProps): JSX.Element | null {
   if (list.length === 0) return null;
   const head: ListCell[] = [
     { text: t("sidebar.tags.head.tag") },
-    { text: t("sidebar.tags.head.files"), mono: true },
-    { text: t("sidebar.tags.head.suggested"), mono: true },
+    headCell("images", t("sidebar.tags.head.files")),
+    headCell("sparkle", t("sidebar.tags.head.suggested")),
   ];
   return (
     <div class="sidebar__tags" role="table" aria-label={title} key={s.location.value?.dir.id}>
