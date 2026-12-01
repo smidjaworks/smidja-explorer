@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import from a folder</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<!-- 1 The dialog -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Import from a folder: from, into, tags</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Import from a folder" confirm="Look through the folder" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Picker" label="From" value="E:\Downloads\gallery-dl" mono="{{yes}}" fill="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" label="Into" value="D:\Refs\Artists" mono="{{yes}}" fill="{{yes}}"></x-import>
+<span style="color: var(--mute)">The files are copied; the folder you import from stays as it is. Its subfolders come along: the files go to <span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Refs\Artists\gallery-dl\…</span></span>
+<span style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 200px">Files already in D:\Refs</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Skip them,Ask me" default-value="Skip them" aria-label="Files already in D:\Refs"></x-import></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Tags for every file</span>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" aria-label="Tags for every file" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" kind="series">Genshin Impact</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">reference</x-import></x-import>
+<span style="color: var(--mute)">As in the tag field: a kind before a colon sets the kind, such as artist:mori_k.</span></span>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="Also tag each file with the names of its subfolders" default-checked="{{yes}}"></x-import>
+<span style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="3"><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; background: var(--raised)"><span style="flex: 0 0 56px; font-weight: 600">{{l.level}}</span><span style="flex: 1 1 200px; min-width: 0; color: var(--mute)">{{l.names}}</span><x-import component-from-global-scope="AtelierPaper.Picker" label="Kind" value="{{l.kind}}"></x-import></span></sc-for>
+</span>
+<span style="color: var(--mute)">A level left as Not a tag gives no tags. Each name is shown with what it becomes before anything is copied.</span>
+</span></x-import>
+</div>
+
+<!-- 2 Where it starts -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Where it starts (Q1)</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Actions for this folder"></x-import></div>
+<span style="color: var(--mute)">On a folder in a library folder: its tile, its row in the tree, the open folder's empty part. Into is then that folder; From opens the system's folder picker first.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Import from a folder</span>
+<span style="color: var(--mute)">Copies a folder of pictures into the library, with tags you choose.</span></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Import from a folder…</x-import></div>
+<span style="color: var(--mute)">Settings › Data, under "Import an export" (board 43). Into then starts empty.</span>
+</div>
+
+<!-- 3 Reading first -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Looking through the folder first</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Looking through gallery-dl" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Progress" value="1240" max="3812" label="Reading 1,240 of 3,812 files" style="display: block"></x-import><span style="color: var(--mute)">Each file's MD5 is read to find the ones D:\Refs already has. Nothing is copied yet.</span></span></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">While the library folder is still being read</span>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="140210" max="148212" tone="warn" label="Waiting for D:\Refs: 140,210 of 148,212 files read" style="display: block"></x-import>
+<span style="color: var(--mute)">A file of D:\Refs without its MD5 could not be matched, so the look waits for the hasher, as the import of an export does (board 43). Stop leaves nothing behind.</span>
+</div>
+
+<!-- 4 The preview -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 Before copying: what will happen</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Import 3,600 files into Artists?" confirm="Import 3,600 files" cancel="Back" style="display: block"><span style="display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{plan}}" style="display: block"></x-import>
+<span style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<span style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Tags from subfolder names" count="14 names" style="display: block">1 needs your answer. Open a name's menu to make it Not a tag.</x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{namesHead}}" columns="{{namesCols}}" style="display: block"></x-import>
+<sc-for list="{{names}}" as="r" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" muted="{{r.muted}}" selected="{{r.selected}}" columns="{{namesCols}}" style="display: block"></x-import></sc-for>
+</span>
+<span style="flex: 0 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">In D:\Refs\Artists</span>
+<sc-for list="{{tree}}" as="f" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="{{f.label}}" level="{{f.level}}" count="{{f.count}}" note="{{f.note}}" style="display: block"></x-import></sc-for>
+</span>
+</span>
+</span></x-import>
+</div>
+
+<!-- 5 A name that needs an answer -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 A subfolder name that needs an answer</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" kind="character" warning="{{yes}}" warning-label="A series tag has this name" menu="{{yes}}" menu-label="More for Genshin" menu-open="{{yes}}">Genshin</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{nameMenu}}" aria-label="Genshin"></x-import></div>
+<span style="color: var(--mute)">A name that is a tag of another kind is never taken as that tag, and never made an other name (ADR 0049): you choose. The import button stays greyed until every such name has an answer. Any name's menu has Not a tag, for folders like misc or 2024.</span>
+</div>
+
+<!-- 6 Already in the library: asked -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Ask me: the files already there, asked once</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="212 of these files are already in D:\Refs" confirm="Skip them" cancel="Import them too" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>The same size and MD5. Imported too, each is a second copy and shows in Duplicates.</span><span style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{sameHead}}" columns="{{sameCols}}" style="display: block"></x-import><sc-for list="{{sameShort}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{sameCols}}" style="display: block"></x-import></sc-for></span><span style="color: var(--mute)">And 209 more.</span></span></x-import>
+<span style="color: var(--mute)">With Ask me, this comes once after the look, before the preview, with the whole list (Q4). With Skip them it never shows.</span>
+</div>
+
+<!-- 7 Importing -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7 Importing: a job in the queue</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Importing gallery-dl into Artists" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Progress" value="1180" max="3600" label="Copying 1,180 of 3,600 files" style="display: block"></x-import><span style="color: var(--mute)">3.1 GB of 9.1 GB · about 4 minutes left</span><span style="color: var(--mute)">Each file gets its tags as it lands. Stop keeps what was copied, as one step you can undo.</span></span></x-import>
+<div style="display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause">Importing · 33%</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="1180" max="3600" tone="warn" label="Paused while a game runs · 1,180 of 3,600 files" style="display: block"></x-import>
+</div>
+
+<!-- 8 A name already there -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8 A name already there: board 23's question</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="ixy\0412_p0.png is already in gallery-dl" cancel="Skip" confirm="Keep both" style="display: block">The one in the folder: 2.1 MB, 8 Nov 2026. The one arriving: 2.4 MB, from E:\Downloads. Keeping both names the new one 0412_p0 (2).png.</x-import>
+<div style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Do the same for the other 5 clashes"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" style="margin-left: auto">Replace</x-import></div>
+<span style="color: var(--mute)">Only when Into already has the subfolder, from an earlier import: another file under the same name. The same file is skipped without asking. Replace is offered only with deleting switched on.</span>
+</div>
+
+<!-- 9 Result -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9 Imported</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="3,600 files imported into Artists" confirm="Open Artists\gallery-dl" cancel="Done" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{result}}" style="display: block"></x-import></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Imported 3,600 files into Artists</x-import></div>
+<span style="color: var(--mute)">The dialog shows when the import was watched to the end; otherwise only the toast, and the pill's Show opens the result.</span>
+</div>
+
+<!-- 10 Failures -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">10 Some files could not be copied</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="3 of 3,600 files could not be copied." action="Show them" style="display: block">The other 3,597 are in Artists\gallery-dl, with their tags.</x-import>
+<sc-for list="{{failed}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import></sc-for>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Try these again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Copy the list</x-import></div>
+<span style="color: var(--mute)">Board 23's list. Try these again copies each to where it was to go, with the same tags.</span>
+</div>
+
+<!-- 11 Skipped list -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">11 The files skipped: already in D:\Refs</span>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Already in the library" count="212 files" style="flex: 1 1 300px; display: block">Not copied: D:\Refs has a file with the same size and MD5. Your tags for the import were not added to them.</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add the tags to these too</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Save the list as a text file</x-import></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{sameHead}}" columns="{{sameCols}}" style="display: block"></x-import><sc-for list="{{same}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{sameCols}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">A row opens the file in the library. "Add the tags to these too" puts the import's tags on the files already there, as one more step of undo (Q5).</span>
+</div>
+
+<!-- 12 Undo -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">12 Undo: one step</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Undo the import of 3,600 files?" confirm="Move them to the recycle bin" cancel="Cancel" style="display: block">The copies go to the Windows recycle bin and their tags go with them. The folders the import made are removed once empty. gallery-dl in E:\Downloads was never changed.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Show the history">Couldn't undo: undoing a copy sends it to the recycle bin, and deleting is switched off</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Show them">Moved 3,590 of 3,600 copies to the recycle bin. 10 had changed since</x-import></div>
+<span style="color: var(--mute)">Asked first, as any delete (ADR 0033). The tags the import made stay in the tag manager, unused (Q8).</span>
+</div>
+
+<!-- 13 Refused -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">13 A folder that cannot be chosen</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Into" value="E:\Downloads\sorted" spellcheck="{{no}}" error="Choose a folder in the library. Files imported elsewhere would not be tagged." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="From" value="D:\Refs\Artists\old" spellcheck="{{no}}" error="This folder is inside Into, or holds it. Choose another." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="folder" title="Nothing to import" style="display: block">Every file in gallery-dl is already in D:\Refs. Nothing was copied.</x-import>
+</div>
+
+<!-- From the Go side -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<!-- Rules and questions -->
+<div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0050 §9, ADR 0033, ADR 0034, ADR 0046 §3, ADR 0049, board 23)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="13"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2900}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const levels = [
+  { level: "Level 1", names: "ixy, mori_k, sakimichan and 9 more", kind: "Artist" },
+  { level: "Level 2", names: "Shenhe, 申鶴, raiden, Genshin, misc", kind: "Character" },
+  { level: "Level 3", names: "2024, sketches, wip", kind: "Not a tag" },
+];
+const folderMenu = [
+  { label: "Paste", hint: "Ctrl V", disabled: true },
+  "-",
+  { label: "Show in Explorer" },
+  { label: "Copy path of this folder", hint: "Ctrl Shift C" },
+  { label: "New folder", hint: "Ctrl Shift N" },
+  { label: "Import a folder here…", active: true },
+  "-",
+  { label: "Look for changes now", hint: "F5" },
+];
+const plan = [
+  { label: "Found", value: "3,812 files in 46 folders, 9.4 GB" },
+  { label: "Skipped", value: "212 files already in D:\\Refs, the same size and MD5" },
+  { label: "Copied", value: "3,600 files, 9.1 GB. D: has 412 GB free" },
+  { label: "Into", value: "D:\\Refs\\Artists\\gallery-dl, with 46 folders made", mono: true },
+  { label: "On every file", value: "Genshin Impact (series), reference" },
+  { label: "From the names", value: "12 artist and 2 character tags: 9 the library has, 5 new" },
+];
+const namesCols = "minmax(0, 1fr) 90px minmax(0, 1.6fr) 56px";
+const namesHead = ["Subfolder name", "Level", "Becomes", "Files"];
+const nm = (name, kind, becomes, files, extra) => Object.assign({ cells: [name, kind, becomes, n(files)], muted: false, selected: false }, extra || {});
+const names = [
+  nm("ixy", "Artist", "ixy, an artist tag", "412"),
+  nm("mori_k", "Artist", "New artist tag", "268"),
+  nm("sakimichan", "Artist", "sakimichan, an artist tag", "1,102"),
+  nm("Shenhe", "Character", "Shenhe, a character tag", "180"),
+  nm("申鶴", "Character", "Shenhe, by its other name", "44"),
+  nm("raiden", "Character", "raiden shogun, by its other name", "96"),
+  nm("Genshin", "Character", "Your answer: a series tag has this name", "120", { selected: true }),
+  nm("misc", "Character", "Not a tag, as you chose", "58", { muted: true }),
+];
+const tree = [
+  { label: "gallery-dl", level: 0, count: "3,600", note: "new" },
+  { label: "ixy", level: 1, count: "412", note: "new" },
+  { label: "Shenhe", level: 2, count: "180", note: "new" },
+  { label: "申鶴", level: 2, count: "44", note: "new" },
+  { label: "mori_k", level: 1, count: "268", note: "new" },
+  { label: "sakimichan", level: 1, count: "1,102", note: "new" },
+];
+const nameMenu = [
+  { label: "Make the character tag \"Genshin\"" },
+  { label: "Use the series tag \"Genshin\"" },
+  { label: "Another tag…" },
+  "-",
+  { label: "Not a tag" },
+];
+const sameCols = "minmax(0, 1fr) minmax(0, 1fr) 72px";
+const sameHead = ["In gallery-dl", "Already in D:\\Refs", "Size"];
+const same = [
+  [n("ixy\\0412_p0.png"), n("Artists\\ixy\\0412_p0.png"), n("2.4 MB")],
+  [n("ixy\\0412_p1.png"), n("Artists\\ixy\\0412_p1.png"), n("2.2 MB")],
+  [n("sakimichan\\Shenhe\\ref_01.jpg"), n("Characters\\Shenhe\\ref_01.jpg"), n("880 KB")],
+  [n("sakimichan\\Shenhe\\ref_02.jpg"), n("Characters\\Shenhe\\shenhe pose.jpg"), n("910 KB")],
+  [n("mori_k\\2024\\study.png"), n("Studies\\study.png"), n("1.4 MB")],
+  [n("mori_k\\2024\\study (1).png"), n("Studies\\study.png"), n("1.4 MB")],
+];
+const sameShort = same.slice(0, 3);
+const result = [
+  { label: "Copied", value: "3,600 files into Artists\\gallery-dl" },
+  { label: "Skipped", value: "212 already in D:\\Refs" },
+  { label: "Tags", value: "16 on the files: 2 for all, 14 from folder names" },
+  { label: "New tags", value: "5: mori_k and 4 more" },
+  { label: "Not copied", value: "3 files: Show them" },
+];
+const failed = [
+  ["scan_0412.psd", "The file is open in another program"],
+  ["very_long_name_final_v7.png", "The path would be longer than Windows allows"],
+  ["private.png", "Windows does not allow reading this file"],
+];
+const goCalls = [
+  { label: "Plan", value: "New: FolderImportAPI.Plan(from, into, options) walks From through Files, reads each MD5, and answers the counts, the subfolder names by level with what each becomes, and the files already there" },
+  { label: "Start", value: "New: FolderImportAPI.Start(plan, answers): a job in the queue, copying through the transfer engine (Request.To for each file) with its clash question and failures" },
+  { label: "Tags", value: "Added by hand as each file lands (ADR 0034); new names made by the identity rules of ADR 0049, never an other name" },
+  { label: "Undo", value: "One step: the undo of a copy (ADR 0046 §3) with the tags it added" },
+  { label: "File log", value: "Every copy and folder made under one action, by job.import (ADR 0050)" },
+  { label: "Events", value: "folderimport.progress, folderimport.asking, folderimport.done" },
+];
+const rules = [
+  { n: "1", text: "Import copies: the folder imported from is never changed (ADR 0050 §9). Moving files in is the browser's Move." },
+  { n: "2", text: "Into is a folder inside a library folder. From may not be inside Into or hold it. Both are chosen with the system's folder picker." },
+  { n: "3", text: "The subfolders come along: From becomes a folder in Into, with its tree beneath (Q2). A folder that is there already is used, not doubled." },
+  { n: "4", text: "Before anything is copied, From is read: each file's size and MD5. The library folder's files need their MD5 first; the look waits for the hasher and says so. The MD5 read is kept for the copies." },
+  { n: "5", text: "A file whose size and MD5 the library folder imported into already has is skipped and listed, or asked about once with the whole list (Q3, Q4). Two identical files in From: the first is copied, the other skipped." },
+  { n: "6", text: "The preview counts what will be copied and skipped, the folders made, the free space, and every subfolder name with what it becomes. Nothing is written before Import." },
+  { n: "7", text: "A different file under a name already there asks board 23's clash question: Skip, Keep both, Replace; Replace only with deleting switched on, the file there to the recycle bin first." },
+  { n: "8", text: "The tags for every file and the tags from subfolder names are confirmed tags, added by hand (ADR 0034), as each file lands, so a stopped import leaves its copies tagged." },
+  { n: "9", text: "A level is a kind or Not a tag. A name becomes the tag of that kind with that name or other name; a new name makes a new tag of the kind; a name that is a tag of another kind waits for your answer. The import adds no other name (ADR 0049)." },
+  { n: "10", text: "The import is a job in the queue: the pill and its dialog show it; the pause and the governor hold it; Stop keeps what was copied." },
+  { n: "11", text: "One step of undo however many files: the copies to the recycle bin (deleting switched on, ADR 0033), the folders it made removed once empty, the tags it added taken back." },
+  { n: "12", text: "The file log holds every copy and folder made under one action of job.import (ADR 0050)." },
+  { n: "13", text: "The copies are new files of the library: thumbnails, the models' suggestions, sources from their names, batches as any copy makes (Q9)." },
+];
+const questions = [
+  { n: "Q1", text: "Where it starts. Proposed: \"Import a folder here…\" in the menu of a folder in the library (tile, tree, open folder), and \"Import from a folder…\" in Settings › Data under \"Import an export\"." },
+  { n: "Q2", text: "Does From come as a folder of its own? Proposed: yes, as copying a folder does: Artists\\gallery-dl\\ixy\\…. Not a checkbox for putting its contents straight into Into; a later option if missed." },
+  { n: "Q3", text: "\"Already in the library\" is the library folder imported into (ADR 0050 §9), or every library folder? Proposed: the one imported into, as the ADR says; a copy in another library folder is imported and shows in Duplicates." },
+  { n: "Q4", text: "Skip them or Ask me, and Skip them is the default. Ask me asks once, with the whole list, not file by file. Proposed: yes." },
+  { n: "Q5", text: "The skipped files do not get the import's tags; the list offers \"Add the tags to these too\". Proposed: yes." },
+  { n: "Q6", text: "The levels start as Not a tag and the subfolder checkbox is off, so nothing is tagged by a name unless you choose a kind. Proposed: yes; the dialog remembers the last kinds per From." },
+  { n: "Q7", text: "Each name's menu has Not a tag, and a name that is a tag of another kind waits for your answer. Proposed: yes." },
+  { n: "Q8", text: "Undo takes back the copies and their tags; the tags the import made stay, unused, in the tag manager. Proposed: yes; the tag manager's Unused filter finds them." },
+  { n: "Q9", text: "Batches: the copies group into batches as any copy does. Proposed: each batch the import makes is labelled \"Imported from gallery-dl\", so All batches (board 52) finds it." },
+  { n: "Q10", text: "Every file is copied, pictures or not; hidden files only while \"Show hidden and system files\" is on. Proposed: yes." },
+];
+return { yes: true, no: false, levels, folderMenu, plan, namesCols, namesHead, names, tree, nameMenu, sameCols, sameHead, same, sameShort, result, failed, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>
