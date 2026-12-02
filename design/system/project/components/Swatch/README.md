@@ -6,7 +6,7 @@ One colour: a square of it, and when given its hex code and how much of the imag
 - Pressable with `onClick`: hover is a `raised` fill around it, focus the `ring`. In the viewer a press searches by the colour; in the picker it picks it.
 - Picked (`selected`): a check on the colour in `panel` or `text`, whichever has more contrast with it; never a ring, which is focus.
 - No colour (`color` left out): a dashed `mute` square, for a palette with no colour.
-- In a Chip through `swatch` (size `xs`); a whole palette as one bar is PaletteStrip.
+- In a Chip through `swatch` (size `xs`), in a Menu item through `swatch` (size `sm`, the label as its code); a whole palette as one bar is PaletteStrip.
 
 ## Props
 

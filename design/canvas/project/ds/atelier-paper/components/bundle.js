@@ -373,7 +373,7 @@
           className: cx(o.active && 'is-active', o.danger && 'is-danger'),
           onMouseEnter: function () { open[1](null); },
           onClick: function () { if (p.onSelect) p.onSelect(o.value !== undefined ? o.value : o.label); }
-        }, h('span', null, o.label), o.hint ? h('kbd', null, o.hint) : null);
+        }, o.swatch ? h(Swatch, { color: o.swatch, size: 'sm', label: o.label }) : h('span', null, o.label), o.hint ? h('kbd', null, o.hint) : null);
       }));
   }
 
