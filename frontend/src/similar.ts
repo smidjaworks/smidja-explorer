@@ -114,7 +114,12 @@ export const badgeOf = (similarity: number): string => formatPercent(Math.max(0,
 function failed(tab: number, err: unknown): void {
   const reason = api.toApiError(err).reason ?? "";
   const shown = SHOWN_REASONS.includes(reason);
-  change(tab, (now) => ({ ...now, found: null, failed: shown ? reason : "", failure: shown ? null : api.toApiError(err) }));
+  change(tab, (now) => ({
+    ...now,
+    found: null,
+    failed: shown ? reason : "",
+    failure: shown ? null : api.toApiError(err),
+  }));
 }
 
 /** Looks again for the files like a tab's, in its scope; only the newest answer is taken. */

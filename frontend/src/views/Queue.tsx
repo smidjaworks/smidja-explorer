@@ -196,7 +196,11 @@ function workerFacts(): PropertyItem[] {
   const w = s.worker.value;
   const stop = w?.stop ? textFor(`queue.worker.stop.${w.stop}`) : undefined;
   return [
-    { label: t("queue.worker.restarts"), value: t("queue.worker.restartCount", { count: w?.restarts ?? 0 }), mono: true },
+    {
+      label: t("queue.worker.restarts"),
+      value: t("queue.worker.restartCount", { count: w?.restarts ?? 0 }),
+      mono: true,
+    },
     ...(stop ? [{ label: t("queue.worker.lastStop"), value: stop }] : []),
     {
       label: t("queue.worker.priority"),

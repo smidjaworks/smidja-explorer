@@ -114,7 +114,11 @@ function Body(): JSX.Element | null {
   const list = lk.groups.value;
   if (list === null) return lk.loadFailed.value ? null : <ToolState title={t("lookalikes.reading")} />;
   if (lk.failed.value === api.REASON_NO_EMBEDDER) {
-    return <NeedsModel title={t("lookalikes.needs")} cardTitle={t("lookalikes.needsCard")}>{t("lookalikes.needsBody")}</NeedsModel>;
+    return (
+      <NeedsModel title={t("lookalikes.needs")} cardTitle={t("lookalikes.needsCard")}>
+        {t("lookalikes.needsBody")}
+      </NeedsModel>
+    );
   }
   const group = lk.current();
   if (!group) {

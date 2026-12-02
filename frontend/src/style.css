@@ -260,7 +260,6 @@ textarea {
   color: var(--mute);
 }
 
-
 .image-drop__title {
   font: var(--type-body-strong);
 }
@@ -384,7 +383,6 @@ textarea {
   cursor: default;
 }
 
-
 .sidebar__tags .ap-lrow .sidebar__conf {
   color: var(--text);
 }
@@ -406,11 +404,9 @@ textarea {
   font: var(--type-body);
 }
 
-
 .pins__rename {
   padding: var(--space-half) var(--space-1) var(--space-half) 0;
 }
-
 
 /* The expander lies over the indent its row leaves at the left: one level of the row's own indent. */
 .tree__line {
@@ -639,9 +635,6 @@ textarea {
 .settings__names > .ap-heading--l3 {
   margin-top: var(--space-4);
 }
-
-
-/* ---- what floats ---- */
 
 /* ---- status line ---- */
 
@@ -911,7 +904,6 @@ textarea {
   gap: var(--space-2);
 }
 
-
 .viewer__view-hint {
   color: var(--mute);
 }
@@ -1002,7 +994,6 @@ textarea {
   color: var(--mute);
 }
 
-
 /* The look-only viewer (board 57): its keys on one wrapping line, and in Review the group's item. */
 .viewer__look-keys {
   display: flex;
@@ -1016,7 +1007,6 @@ textarea {
   align-items: flex-start;
   gap: var(--space-2);
 }
-
 
 .viewer__review-item {
   display: flex;
@@ -1040,7 +1030,6 @@ textarea {
   gap: var(--space-2);
 }
 
-
 /* ---- suggestions in the viewer's panel (board 39) ---- */
 
 .viewer__suggest {
@@ -1062,7 +1051,6 @@ textarea {
 .viewer__suggest-head > .ap-heading {
   flex: 1;
 }
-
 
 .viewer__suggest-question {
   font-weight: 600;
@@ -1276,7 +1264,6 @@ textarea {
   background: var(--raised);
 }
 
-
 .queue__mute {
   margin: 0;
   color: var(--mute);
@@ -1355,7 +1342,6 @@ textarea {
   gap: var(--space-2);
   padding: var(--space-4);
 }
-
 
 .queue__failures-head {
   display: flex;
@@ -1484,7 +1470,6 @@ textarea {
   color: var(--mute);
 }
 
-
 /* ---- the missing files (board 18) ---- */
 .missing {
   display: flex;
@@ -1503,7 +1488,6 @@ textarea {
   cursor: default;
   border-radius: var(--radius-sm);
 }
-
 
 /* ---- the batch the view is filtered by (board 36) ---- */
 .batch-head {
@@ -1752,7 +1736,6 @@ textarea {
 .licences__group > .ap-heading--l3 {
   margin: var(--space-3) 0 var(--space-1);
 }
-
 
 .licences__row {
   border-top: 1px solid var(--line);
@@ -2256,7 +2239,6 @@ textarea {
   gap: var(--space-1);
 }
 
-
 .viewer__meta-long > .ap-btn {
   align-self: flex-start;
 }
@@ -2348,7 +2330,6 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-
 .exchange__chooser > .ap-picker {
   flex: 1 1 240px;
 }
@@ -2401,7 +2382,6 @@ textarea {
   background: var(--raised);
   overflow-wrap: anywhere;
 }
-
 
 .models__mono-mute {
   font: var(--type-count);
@@ -2583,7 +2563,6 @@ textarea {
 .lookalikes__row.is-selected {
   background: var(--chip);
 }
-
 
 .lookalikes__thumbs {
   display: grid;
@@ -2921,7 +2900,6 @@ textarea {
   margin-bottom: var(--space-2);
 }
 
-
 /* ---- One copy at a time (board 51) ---- */
 
 .dupes__card-why {
@@ -2956,7 +2934,6 @@ textarea {
   display: flex;
   min-width: 0;
 }
-
 
 .folder-import > .hint,
 /* The first pictures of the folder an import made, in its result (board 57). */
