@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/dupes"
 
 	c "reflib/internal/contracts"
@@ -101,10 +102,11 @@ func (k *Core) copiesAmong(ctx context.Context, members []c.FileID, rows []api.F
 func markCopies(sets [][]c.FileID, files map[c.FileID]c.File, rows map[c.FileID]api.FileRow) map[c.FileID]copyMark {
 	out := map[c.FileID]copyMark{}
 	for _, set := range sets {
-		choices := mapSlice(set, func(id c.FileID) dupes.Choice {
+		choices := conv.Map(set, func(id c.FileID) dupes.Choice {
 			f := files[id]
 			return dupes.Choice{ID: id, Size: f.Size, Created: f.CreatedAt, Owned: len(rows[id].Tags) > 0 || f.Note != ""}
 		})
+
 		keep, _ := dupes.SuggestKeep(choices)
 		var others []int64
 		for _, f := range set {

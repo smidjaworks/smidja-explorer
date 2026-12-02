@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/sites"
 	"reflib/internal/tagkey"
 
@@ -54,16 +55,18 @@ func (s *SourceService) BatchList(q api.BatchListQuery, offset, limit int) ([]ap
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
 	}
-	pictures, err := s.core.Lib.BatchPictures(ctx, mapSlice(page, func(b c.Batch) c.BatchID { return b.ID }), api.BatchPictures)
+	pictures, err := s.core.Lib.BatchPictures(ctx, conv.Map(page, func(b c.Batch) c.BatchID { return b.ID }), api.BatchPictures)
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
 	}
 	places := s.core.newPlaces(ctx)
-	return mapSlice(page, func(b c.Batch) api.BatchDTO {
-		dto := s.core.batchDTO(ctx, b, places)
-		dto.Pictures = plain(pictures[b.ID])
-		return dto
-	}), nil
+	return conv.Map(page, func(b c.Batch) api.BatchDTO {
+			dto := s.core.batchDTO(ctx, b, places)
+			dto.Pictures = conv.Plain(pictures[b.ID])
+			return dto
+		}),
+
+		nil
 }
 
 // batchQuery is the store's query for the tab's: the find folded and the

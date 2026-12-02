@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -184,7 +185,7 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 		logError("undo: the merge after a change of the vocabulary", k.Lib.MarkAllMergeDue(ctx))
 		logError("undo: the merge", k.vocabularyChanged(ctx, nil, nil))
 	} else if tables["file_tags"] {
-		k.TagsChanged.Add(plain(res.Files)...)
+		k.TagsChanged.Add(conv.Plain(res.Files)...)
 		logError("undo: the merge", k.Lib.MarkMergeDue(ctx, res.Files, true))
 		k.mergeDue()
 	}

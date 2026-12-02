@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
@@ -71,7 +72,7 @@ func (r *searchRig) find(t *testing.T, f api.Filter) ([]c.FileID, api.SearchStat
 	t.Helper()
 	res, err := r.svc.Query(ctx, f)
 	must(t, err)
-	ids := ids[c.FileID](res.IDs)
+	ids := conv.Typed[c.FileID](res.IDs)
 	slices.Sort(ids)
 	return ids, res.Search
 }

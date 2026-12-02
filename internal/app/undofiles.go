@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/transfer"
 
 	c "reflib/internal/contracts"
@@ -265,7 +266,7 @@ func (k *Core) deleteAgain(ctx context.Context, paths []c.PathChange) (api.UndoR
 	if !k.deleteAllowed(ctx) {
 		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
 	}
-	files, err := k.Lib.Files(ctx, mapSlice(paths, func(p c.PathChange) c.FileID { return c.FileID(p.ID) }))
+	files, err := k.Lib.Files(ctx, conv.Map(paths, func(p c.PathChange) c.FileID { return c.FileID(p.ID) }))
 	if err != nil {
 		return api.UndoResult{}, storeError(err, errFileUnknown())
 	}

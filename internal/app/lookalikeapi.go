@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/lookalike"
 	"reflib/internal/vectors"
 
@@ -54,7 +55,7 @@ func (s *LookalikeService) FindSimilar(ctx context.Context, q api.SimilarQuery) 
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
-	asked := ids[c.FileID](q.Files)
+	asked := conv.Typed[c.FileID](q.Files)
 	query, err := s.core.similarQuery(ctx, model, asked)
 	if err != nil {
 		return api.SimilarResult{}, err
@@ -95,7 +96,7 @@ func (s *LookalikeService) SimilarReady(files []int64) (api.SimilarReady, error)
 	if err != nil || model == "" {
 		return off, err
 	}
-	has, err := s.core.Vectors.HasVectors(ctx, model, ids[c.FileID](files))
+	has, err := s.core.Vectors.HasVectors(ctx, model, conv.Typed[c.FileID](files))
 	if err != nil {
 		return api.SimilarReady{}, storeError(err, errNotEmbedded())
 	}
@@ -202,7 +203,7 @@ func (k *Core) similarRows(hits []vectors.Hit) (api.SimilarResult, error) {
 	for _, h := range hits {
 		sims[int64(h.File)] = float64(h.Similarity)
 	}
-	rows, err := NewLibraryService(k).Rows(mapSlice(hits, func(h vectors.Hit) int64 { return int64(h.File) }))
+	rows, err := NewLibraryService(k).Rows(conv.Map(hits, func(h vectors.Hit) int64 { return int64(h.File) }))
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
@@ -274,7 +275,7 @@ func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.
 	for _, g := range page {
 		out = append(out, api.LookalikeGroup{
 			ID: int64(g.Medoid), Size: g.Size, Show: shown[int64(g.Medoid)], Alike: float64(g.Alike), Tau: float64(g.Tau),
-			Others: mapSlice(others[g.Medoid], func(f int64) api.FileRow { return shown[f] }),
+			Others: conv.Map(others[g.Medoid], func(f int64) api.FileRow { return shown[f] }),
 		})
 	}
 	return out, nil

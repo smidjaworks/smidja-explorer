@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/sites"
 
 	c "reflib/internal/contracts"
@@ -61,7 +62,7 @@ func (s *SourceService) Batches(offset, limit int) (api.BatchPage, error) {
 		return api.BatchPage{}, storeError(err, errNotBuilt())
 	}
 	places := s.core.newPlaces(ctx)
-	return api.BatchPage{Batches: mapSlice(page, func(b c.Batch) api.BatchDTO { return s.core.batchDTO(ctx, b, places) }), Total: total}, nil
+	return api.BatchPage{Batches: conv.Map(page, func(b c.Batch) api.BatchDTO { return s.core.batchDTO(ctx, b, places) }), Total: total}, nil
 }
 
 // Batch is one batch by its ID; batch_unknown when it is gone.
@@ -142,9 +143,10 @@ func (k *Core) fileSite(ctx context.Context, id c.FileID, out *api.FileSource) e
 	if err != nil {
 		return err
 	}
-	out.Sources = mapSlice(srcs, func(s c.Source) api.SourceDTO {
+	out.Sources = conv.Map(srcs, func(s c.Source) api.SourceDTO {
 		return api.SourceDTO{Site: s.Site, Artist: s.Author, PostURL: s.PostURL, Caption: s.Caption, PostedMs: ms(s.PostedAt)}
 	})
+
 	out.Found, err = k.foundFrom(ctx, id, read.Site)
 	return err
 }

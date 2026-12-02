@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -60,7 +61,7 @@ func (m *Merge) updating(ctx context.Context, inputs []c.MergeInput) {
 	if m.Line == nil || len(inputs) == 0 {
 		return
 	}
-	path, err := mostIn(ctx, m.lib, mapSlice(inputs, func(in c.MergeInput) c.FileID { return in.File }))
+	path, err := mostIn(ctx, m.lib, conv.Map(inputs, func(in c.MergeInput) c.FileID { return in.File }))
 	if err != nil || path == "" {
 		return
 	}

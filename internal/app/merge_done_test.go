@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
 	"reflib/internal/sources"
@@ -340,7 +341,7 @@ func (r *mergeRig) checkBulkConfirm(t *testing.T) {
 	if err != nil || len(files) != 300 {
 		t.Fatalf("%d files of portrait, %v", len(files), err)
 	}
-	chosen := mapSlice(files, func(f api.ReviewFileDTO) int64 { return f.File })
+	chosen := conv.Map(files, func(f api.ReviewFileDTO) int64 { return f.File })
 	if _, err := r.review.Confirm(chosen, int64(r.tags["portrait"])); err != nil {
 		t.Fatal(err)
 	}
@@ -348,7 +349,7 @@ func (r *mergeRig) checkBulkConfirm(t *testing.T) {
 		t.Errorf("the bulk confirm took %d calls over %d files; want one over 300", r.lib.calls, r.lib.files)
 	}
 	r.run(t)
-	counts, err := r.lib.CountTags(tctx, ids[c.FileID](chosen))
+	counts, err := r.lib.CountTags(tctx, conv.Typed[c.FileID](chosen))
 	if err != nil || counts[r.tags["portrait"]] != 300 {
 		t.Errorf("portrait confirmed on %d files, %v", counts[r.tags["portrait"]], err)
 	}
@@ -412,7 +413,7 @@ func (r *mergeRig) severalSuggested(t *testing.T) (c.FileID, []int64) {
 func (r *mergeRig) checkRejection(t *testing.T) {
 	t.Helper()
 	rim := r.tags["rim light"]
-	if _, err := r.review.Reject(plain(r.files[9]), int64(rim)); err != nil {
+	if _, err := r.review.Reject(conv.Plain(r.files[9]), int64(rim)); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range r.files[9] {

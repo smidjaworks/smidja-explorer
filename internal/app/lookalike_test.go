@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
 	"reflib/internal/lookalike"
 	"reflib/internal/platform"
@@ -106,11 +107,11 @@ func (l *lookalikeLib) put(t *testing.T, f c.FileID, vec []float32) {
 }
 
 func rowIDs(rows []api.FileRow) []c.FileID {
-	return mapSlice(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })
+	return conv.Map(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })
 }
 
 func memberIDs(members []api.LookalikeMember) []c.FileID {
-	return mapSlice(members, func(m api.LookalikeMember) c.FileID { return c.FileID(m.File.ID) })
+	return conv.Map(members, func(m api.LookalikeMember) c.FileID { return c.FileID(m.File.ID) })
 }
 
 func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
@@ -318,7 +319,7 @@ func TestTakeOutLeavesTheRestOfTheGroup(t *testing.T) {
 	}
 	must(t, svc.TakeOutOfGroup(g.ID, out))
 	page := groupsOf(t, svc)
-	sizes := mapSlice(page.Groups, func(g api.LookalikeGroup) int { return g.Size })
+	sizes := conv.Map(page.Groups, func(g api.LookalikeGroup) int { return g.Size })
 	if !slices.Equal(sizes, []int{4, 4, 3}) {
 		t.Errorf("sizes after take out: %v; want 4, 4, 3", sizes)
 	}

@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/merge"
 	"reflib/internal/tagkey"
 
@@ -31,12 +32,14 @@ func (s *TagService) AliasesToCheck() ([]api.AliasCheckDTO, error) {
 	if err != nil {
 		return nil, err
 	}
-	return mapSlice(checks, func(ch merge.AliasCheck) api.AliasCheckDTO {
-		return api.AliasCheckDTO{
-			Text: ch.Text, Tag: int64(ch.Tag), Reason: ch.Reason, Kind: string(ch.Kind),
-			Count: ch.Count, Other: int64(ch.Other),
-		}
-	}), nil
+	return conv.Map(checks, func(ch merge.AliasCheck) api.AliasCheckDTO {
+			return api.AliasCheckDTO{
+				Text: ch.Text, Tag: int64(ch.Tag), Reason: ch.Reason, Kind: string(ch.Kind),
+				Count: ch.Count, Other: int64(ch.Other),
+			}
+		}),
+
+		nil
 }
 
 // checks are the other names to check now.
@@ -69,7 +72,7 @@ func aliasChecks(ctx context.Context, lib c.Library, tags []c.Tag, aliases []c.A
 func aliasCheckInput(ctx context.Context, lib c.Library, tags []c.Tag, aliases []c.Alias) (merge.AliasCheckInput, error) {
 	in := merge.AliasCheckInput{Tags: tags, Aliases: aliases, Accounts: map[string]bool{}}
 	var err error
-	if in.Stated, err = lib.NameKinds(ctx, mapSlice(aliases, func(a c.Alias) string { return a.Text })); err != nil {
+	if in.Stated, err = lib.NameKinds(ctx, conv.Map(aliases, func(a c.Alias) string { return a.Text })); err != nil {
 		return in, err
 	}
 	authors, err := lib.SourceAuthors(ctx)
@@ -425,9 +428,10 @@ func relatedOfKind(vocab map[c.TagID]c.Tag, co []c.TagCooccurrence, kind c.TagTy
 // first, then by ID.
 func withStored(co []c.TagCooccurrence, stored []c.TagID) []api.RelatedDTO {
 	files := keyed(co, func(r c.TagCooccurrence) c.TagID { return r.Tag })
-	out := mapSlice(stored, func(id c.TagID) api.RelatedDTO {
+	out := conv.Map(stored, func(id c.TagID) api.RelatedDTO {
 		return api.RelatedDTO{Tag: int64(id), Files: files[id].Files}
 	})
+
 	slices.SortFunc(out, func(a, b api.RelatedDTO) int {
 		if a.Files != b.Files {
 			return b.Files - a.Files

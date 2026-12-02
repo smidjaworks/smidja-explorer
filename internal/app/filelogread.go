@@ -6,6 +6,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/audit"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -23,7 +24,7 @@ func (s *FileLogService) Entries(q api.FileLogQuery) (api.FileLogPage, error) {
 	if err != nil {
 		return api.FileLogPage{}, s.unread(err)
 	}
-	return api.FileLogPage{Entries: mapSlice(page.Entries, fileLogEntry), Next: page.Next}, nil
+	return api.FileLogPage{Entries: conv.Map(page.Entries, fileLogEntry), Next: page.Next}, nil
 }
 
 // Summary counts the entries of the local days from the one that holds

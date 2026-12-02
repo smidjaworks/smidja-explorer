@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -107,7 +108,7 @@ func TestDuplicateGroupsFollowTheQuery(t *testing.T) {
 	list := func(q api.DuplicateQuery) [][]int64 {
 		page, err := d.lib.DuplicateGroups(tctx, q, 0, 100)
 		must(t, err)
-		return mapSlice(page.Groups, groupIDs)
+		return conv.Map(page.Groups, groupIDs)
 	}
 	exact := d.ids("keep.png", "copy.png", "refused.png", "changed.png")
 	slices.Sort(exact)

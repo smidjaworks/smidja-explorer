@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -33,7 +34,7 @@ func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 	if !s.core.deleteAllowed(ctx) {
 		return none, errDeleteOff()
 	}
-	files, err := s.core.Lib.Files(ctx, ids[c.FileID](fileIDs))
+	files, err := s.core.Lib.Files(ctx, conv.Typed[c.FileID](fileIDs))
 	if err != nil {
 		return none, storeError(err, errFileUnknown())
 	}
@@ -41,7 +42,7 @@ func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 	at := time.Now()
 	moved, err := s.core.recycle(ctx, ready)
 	s.core.deleteStep(ctx, files, ready, moved, at)
-	res := api.DeleteResult{Recycled: plain(moved), Skipped: len(fileIDs) - len(ready)}
+	res := api.DeleteResult{Recycled: conv.Plain(moved), Skipped: len(fileIDs) - len(ready)}
 	if err != nil {
 		return res, trashError(err)
 	}
@@ -92,7 +93,7 @@ func (k *Core) recycle(ctx context.Context, files []doomed) ([]c.FileID, error) 
 	if len(files) == 0 {
 		return []c.FileID{}, nil
 	}
-	paths := mapSlice(files, func(d doomed) string { return d.path })
+	paths := conv.Map(files, func(d doomed) string { return d.path })
 	trashErr := k.Files.Trash(ctx, paths)
 	moved := make([]c.FileID, 0, len(files))
 	for _, d := range files {

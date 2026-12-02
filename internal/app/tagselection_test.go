@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -62,7 +63,7 @@ func TestFiveHundredFilesTaggedInOneSelection(t *testing.T) {
 	if got, err := r.lib.Query(ctx, api.Filter{Dirs: []int64{node.ID}, AllTags: []int64{tag.ID}}); err != nil || len(got.IDs) != 500 {
 		t.Errorf("in the renamed folder the tag finds %d files, %v", len(got.IDs), err)
 	}
-	paths, err := r.core.paths(ctx, ids[c.FileID](selection), nil)
+	paths, err := r.core.paths(ctx, conv.Typed[c.FileID](selection), nil)
 	if err != nil || len(paths) != 500 {
 		t.Fatalf("the paths of the tagged files: %d, %v", len(paths), err)
 	}

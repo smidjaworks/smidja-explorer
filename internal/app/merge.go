@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/merge"
 
 	c "reflib/internal/contracts"
@@ -155,7 +156,7 @@ func (m *Merge) chunk(ctx context.Context) (int, []c.FileID, error) {
 	if err != nil || len(tickets) == 0 {
 		return 0, nil, err
 	}
-	files := mapSlice(tickets, func(t c.MergeTicket) c.FileID { return t.File })
+	files := conv.Map(tickets, func(t c.MergeTicket) c.FileID { return t.File })
 	inputs, err := m.lib.MergeInputs(ctx, files)
 	if err != nil {
 		return 0, nil, err
@@ -284,7 +285,7 @@ func (k *Core) UseMerge(m *Merge) {
 	if k.Backlog != nil {
 		m.Held = k.Backlog.HeldFor(api.JobMerge)
 	}
-	m.Changed = func(files []c.FileID) { k.TagsChanged.Add(plain(files)...) }
+	m.Changed = func(files []c.FileID) { k.TagsChanged.Add(conv.Plain(files)...) }
 }
 
 // namesCounted has the merge read the vocabulary again, if there is a

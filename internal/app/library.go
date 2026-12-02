@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -53,7 +54,7 @@ func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResu
 func (k *Core) listed(ctx context.Context, q c.Query) (api.QueryResult, error) {
 	if q.DateKey() == "" {
 		found, err := k.Lib.QueryIDs(ctx, q)
-		return api.QueryResult{IDs: plain(found)}, err
+		return api.QueryResult{IDs: conv.Plain(found)}, err
 	}
 	dated, err := k.Lib.QueryDated(ctx, q)
 	ids, times := datedOut(dated)
@@ -78,14 +79,14 @@ func (k *Core) toQuery(f api.Filter) c.Query {
 		Missing:       f.Missing,
 		Text:          f.Text,
 		Semantic:      f.Semantic,
-		Dirs:          ids[c.DirID](f.Dirs),
+		Dirs:          conv.Typed[c.DirID](f.Dirs),
 		Recursive:     f.Recursive,
 		InLibrary:     f.Recursive,
-		AllTags:       ids[c.TagID](f.AllTags),
-		AnyTags:       ids[c.TagID](f.AnyTags),
-		NoTags:        ids[c.TagID](f.NoTags),
+		AllTags:       conv.Typed[c.TagID](f.AllTags),
+		AnyTags:       conv.Typed[c.TagID](f.AnyTags),
+		NoTags:        conv.Typed[c.TagID](f.NoTags),
 		TagStates:     names[c.TagState](f.TagStates),
-		SuggestedTags: ids[c.TagID](f.SuggestedTags),
+		SuggestedTags: conv.Typed[c.TagID](f.SuggestedTags),
 		NeedsReview:   f.NeedsReview,
 		Kinds:         names[c.MediaKind](f.Kinds),
 		Site:          f.Site,
@@ -109,11 +110,11 @@ func searchOrderIn(in []api.SortBy) []c.SortBy {
 // Rows returns rows in the order of ids. An unknown ID is skipped.
 func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
 	ctx := context.Background()
-	files, err := s.core.Lib.Files(ctx, ids[c.FileID](fileIDs))
+	files, err := s.core.Lib.Files(ctx, conv.Typed[c.FileID](fileIDs))
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
-	rows := mapSlice(files, s.core.fileRow)
+	rows := conv.Map(files, s.core.fileRow)
 	if err := s.withFailures(ctx, rows); err != nil {
 		return nil, err
 	}
@@ -122,7 +123,7 @@ func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
 
 // rowFiles are the files of rows, in their order.
 func rowFiles(rows []api.FileRow) []c.FileID {
-	return mapSlice(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })
+	return conv.Map(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })
 }
 
 // withFailures marks the rows whose thumbnail failed for good with why.
@@ -151,7 +152,7 @@ func (s *LibraryService) withTags(ctx context.Context, rows []api.FileRow) error
 	}
 	for i := range rows {
 		id := c.FileID(rows[i].ID)
-		rows[i].Tags, rows[i].Suggested = plain(on[id]), plain(sugg[id])
+		rows[i].Tags, rows[i].Suggested = conv.Plain(on[id]), conv.Plain(sugg[id])
 	}
 	return nil
 }
@@ -207,7 +208,7 @@ func (s *LibraryService) tagsOn(ctx context.Context, file c.FileID) ([]api.TagOn
 // SetVisible puts the jobs of the files the grid draws first in the queue,
 // in their order (ADR 0026).
 func (s *LibraryService) SetVisible(fileIDs []int64) error {
-	s.core.Lib.SetVisible(ids[c.FileID](fileIDs))
+	s.core.Lib.SetVisible(conv.Typed[c.FileID](fileIDs))
 	return nil
 }
 
@@ -264,7 +265,7 @@ func openError(err error) error {
 
 // CopyPaths puts the paths on the clipboard, one per line, folders first.
 func (s *LibraryService) CopyPaths(files, dirs []int64) error {
-	paths, err := s.core.paths(context.Background(), ids[c.FileID](files), ids[c.DirID](dirs))
+	paths, err := s.core.paths(context.Background(), conv.Typed[c.FileID](files), conv.Typed[c.DirID](dirs))
 	if err != nil {
 		return storeError(err, errFileUnknown())
 	}

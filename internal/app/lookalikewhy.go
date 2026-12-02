@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -56,7 +57,7 @@ func (s *LookalikeService) LookalikeGroupFiles(id int64) ([]api.LookalikeMember,
 	if err != nil {
 		return nil, err
 	}
-	rows, err := NewLibraryService(s.core).Rows(plain(g.Members))
+	rows, err := NewLibraryService(s.core).Rows(conv.Plain(g.Members))
 	if err != nil {
 		return nil, err
 	}
@@ -68,15 +69,17 @@ func (s *LookalikeService) LookalikeGroupFiles(id int64) ([]api.LookalikeMember,
 	if err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, func(r api.FileRow) api.LookalikeMember {
-		m := why[c.FileID(r.ID)]
-		mark := copies[c.FileID(r.ID)]
-		m.File, m.Copies, m.CopyOf = r, mark.others, int64(mark.shown)
-		if m.Copies == nil {
-			m.Copies = []int64{}
-		}
-		return m
-	}), nil
+	return conv.Map(rows, func(r api.FileRow) api.LookalikeMember {
+			m := why[c.FileID(r.ID)]
+			mark := copies[c.FileID(r.ID)]
+			m.File, m.Copies, m.CopyOf = r, mark.others, int64(mark.shown)
+			if m.Copies == nil {
+				m.Copies = []int64{}
+			}
+			return m
+		}),
+
+		nil
 }
 
 // whyInGroup is each member's likeness to the medoid, whether the pair is

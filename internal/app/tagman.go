@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/merge"
 	"reflib/internal/tagalike"
 	"reflib/internal/tagkey"
@@ -62,9 +63,11 @@ func (s *TagService) Duplicates() ([]api.TagPairDTO, error) {
 	if err != nil {
 		return nil, tagError(err)
 	}
-	return mapSlice(tagalike.Pairs(tags, aliases, notSame), func(p tagalike.Pair) api.TagPairDTO {
-		return api.TagPairDTO{A: int64(p.A), B: int64(p.B), Reason: p.Reason, Across: p.Across}
-	}), nil
+	return conv.Map(tagalike.Pairs(tags, aliases, notSame), func(p tagalike.Pair) api.TagPairDTO {
+			return api.TagPairDTO{A: int64(p.A), B: int64(p.B), Reason: p.Reason, Across: p.Across}
+		}),
+
+		nil
 }
 
 // NotDuplicates keeps "Not the same" for two tags.
@@ -311,12 +314,12 @@ func (s *TagService) merge(action string, from, into int64, across bool) error {
 // the one merge of two tags and of several (board 74). then runs last in
 // the same step, after the merges; nil for nothing.
 func (s *TagService) mergeAll(ctx context.Context, info c.StepInfo, from []c.Tag, into c.Tag, then func(step c.StepID) error) error {
-	ids := mapSlice(from, func(t c.Tag) c.TagID { return t.ID })
+	ids := conv.Map(from, func(t c.Tag) c.TagID { return t.ID })
 	// The files of the tags are found while they are there; the merge then reads the new vocabulary.
 	if err := s.core.vocabularyChanged(ctx, ids, nil); err != nil {
 		return err
 	}
-	keys := mapSlice(from, func(t c.Tag) string { return tagkey.Alias(t.Name) })
+	keys := conv.Map(from, func(t c.Tag) string { return tagkey.Alias(t.Name) })
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
 		if err := s.keepSeries(ctx, step, from, into); err != nil {
 			return err

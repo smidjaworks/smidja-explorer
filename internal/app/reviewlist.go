@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -98,7 +99,7 @@ func (k *Core) groupNames(ctx context.Context, kind c.ReviewKind) (groupNamer, e
 	if kind == c.ReviewUnresolved {
 		series := k.seriesProposer()
 		return func(g c.ReviewGroup) []string {
-			return append([]string{tagkey.Fold(cmp.Or(g.Name, g.Key)), g.Key}, mapSlice(series(g.Key), tagkey.Fold)...)
+			return append([]string{tagkey.Fold(cmp.Or(g.Name, g.Key)), g.Key}, conv.Map(series(g.Key), tagkey.Fold)...)
 		}, nil
 	}
 	vocab, err := k.vocabulary(ctx)

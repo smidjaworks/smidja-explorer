@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/dupes"
 	"reflib/internal/tagkey"
 
@@ -47,7 +48,7 @@ func (k *Core) queryGroups(ctx context.Context, q api.DuplicateQuery) ([]dupes.G
 	if q.Sort != "" {
 		sortListed(listed, q)
 	}
-	return mapSlice(listed, func(l listedGroup) dupes.Group { return l.group }), nil
+	return conv.Map(listed, func(l listedGroup) dupes.Group { return l.group }), nil
 }
 
 // kindKept says whether a group is of the kind asked for.
@@ -78,7 +79,7 @@ func (k *Core) listedGroups(ctx context.Context, groups []dupes.Group) ([]listed
 		return nil, err
 	}
 	byID := keyed(files, func(f c.File) c.FileID { return f.ID })
-	return mapSlice(groups, func(g dupes.Group) listedGroup { return listedOf(g, byID, tags) }), nil
+	return conv.Map(groups, func(g dupes.Group) listedGroup { return listedOf(g, byID, tags) }), nil
 }
 
 // listedOf is one group as the list sorts and finds it.

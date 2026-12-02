@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -142,6 +143,6 @@ func (k *Core) ScanLibrary(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	k.Scans.Queue(mapSlice(marked, func(d c.Dir) string { return d.Path })...)
+	k.Scans.Queue(conv.Map(marked, func(d c.Dir) string { return d.Path })...)
 	return nil
 }

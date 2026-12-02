@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strconv"
 
+	"reflib/internal/conv"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -80,9 +81,10 @@ func (d *Describe) ensure(ctx context.Context, role models.Role, cond string, fi
 		return err
 	}
 	info := role.Info()
-	jobs := mapSlice(files, func(f c.FileID) c.Job {
+	jobs := conv.Map(files, func(f c.FileID) c.Job {
 		return c.Job{File: f, Kind: c.JobDescribe, Producer: info.Producer, Model: info.ID, Priority: priority, Rank: role.Rank}
 	})
+
 	if err := d.lib.Ensure(ctx, jobs, false); err != nil {
 		return err
 	}

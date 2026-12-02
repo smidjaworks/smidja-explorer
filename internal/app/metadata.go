@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/metadata"
 
 	c "reflib/internal/contracts"
@@ -61,11 +62,12 @@ func noMetadata(state string) api.MetadataDTO {
 func metadataDTO(m metadata.Metadata) api.MetadataDTO {
 	return api.MetadataDTO{
 		State: api.MetadataFound,
-		Parts: mapSlice(m.Parts, func(p metadata.Part) api.MetadataPart {
-			return api.MetadataPart{Code: p.Code, Fields: mapSlice(p.Fields, metadataField)}
+		Parts: conv.Map(m.Parts, func(p metadata.Part) api.MetadataPart {
+			return api.MetadataPart{Code: p.Code, Fields: conv.Map(p.Fields, metadataField)}
 		}),
+
 		Keywords: orEmpty(m.Keywords),
-		Other:    mapSlice(m.Other, metadataField),
+		Other:    conv.Map(m.Other, metadataField),
 	}
 }
 

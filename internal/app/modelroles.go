@@ -9,6 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/classify"
+	"reflib/internal/conv"
 	"reflib/internal/merge"
 	"reflib/internal/models"
 
@@ -244,7 +245,7 @@ func (k *Core) UseClassifier(cl *Classifier) {
 		return ClassifierModel{Embedder: e, Scale: classify.Scale{Logit: s.Logit, Bias: s.Bias}}, true
 	}
 	if conds := roles.Registry().Conditions(); len(conds) > 0 {
-		cl.Watched = mapSlice(conds, func(w models.When) c.RoleCondition {
+		cl.Watched = conv.Map(conds, func(w models.When) c.RoleCondition {
 			return c.RoleCondition{TagType: w.TagType, TagName: w.TagName, Min: w.Min}
 		})
 	}
