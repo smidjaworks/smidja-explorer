@@ -35,6 +35,16 @@ type View struct {
 type Extracted struct {
 	Views    []View
 	Metadata map[string]string // embedded metadata: EXIF, XMP keywords, PNG text chunks
+	// Release frees what the extractor made for the views, a stand-in's
+	// file (ADR 0056), once the model has read them; nil when nothing.
+	Release func()
+}
+
+// Done calls Release when there is one.
+func (x Extracted) Done() {
+	if x.Release != nil {
+		x.Release()
+	}
 }
 
 // Extractor turns a file of some kind into views. Extractors are per file

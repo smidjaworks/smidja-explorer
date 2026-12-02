@@ -1548,6 +1548,7 @@ function fakeFiles(
       tags: tags.on(id),
       caption: "",
       batch: 0,
+      standIn: { source: "", width: 0, height: 0 },
     })),
     setVisible: vi.fn((_ids: readonly number[]): Promise<void> => Promise.resolve()),
     setNote: vi.fn(async (id: number, note: string): Promise<void> => {

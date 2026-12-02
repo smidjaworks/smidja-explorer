@@ -124,6 +124,19 @@ type FileDetail struct {
 	Tags      []TagOnFile `json:"tags"`
 	Caption   string      `json:"caption"`
 	Batch     int64       `json:"batch"`
+	// StandIn says the viewer shows a stand-in for a format the worker does
+	// not decode, and what it is (ADR 0056); its Source is empty otherwise.
+	StandIn StandInDTO `json:"standIn"`
+}
+
+// StandInDTO is the picture shown in place of a file the worker does not
+// decode (ADR 0056): where in the file it came from, a code
+// ("embedded-jpeg"), and its own size as shown, to compare with the
+// original's in Row.Width and Row.Height.
+type StandInDTO struct {
+	Source string `json:"source"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
 }
 
 // What FileMetadata found (design board 31).

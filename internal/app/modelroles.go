@@ -173,6 +173,10 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 	if d != nil {
 		d.Emit = k.emit
 	}
+	if x, ok := d.extractor(); ok {
+		x.standIns = k.standIns()
+		d.extract = x
+	}
 	if d != nil && k.Governor != nil {
 		d.UseGovernor(k.Governor)
 	}

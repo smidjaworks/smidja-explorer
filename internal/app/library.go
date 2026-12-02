@@ -164,7 +164,10 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 		return api.FileDetail{}, err
 	}
 	path, _ := s.core.Lib.Path(ctx, f.ID)
-	d := api.FileDetail{Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.SourceDTO{}}
+	d := api.FileDetail{
+		Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.SourceDTO{},
+		StandIn: api.StandInDTO{Source: f.StandIn.Source, Width: f.StandIn.Width, Height: f.StandIn.Height},
+	}
 	if o, ok, _ := s.core.Lib.OriginOf(ctx, f.ID); ok {
 		d.OriginURL = o.HostURL
 	}

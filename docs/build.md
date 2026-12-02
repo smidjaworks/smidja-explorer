@@ -56,6 +56,7 @@ There is no CI; the checks run on the owner's machine.
 | `golang.org/x/text`: the plural form and the digits of the count in the tray's state line ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)); NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](adr/0045-phase-3-merge-review-and-search.md)) | App | Go module proxy | BSD-3-Clause |
 | `golang.org/x/image` v0.45.0: its `webp` decoder reads the stored thumbnails for the colour palettes ([ADR 0057](adr/0057-colour-palette-and-search-by-colour.md)) | App | Go module proxy | BSD-3-Clause |
 | `github.com/eliben/go-sentencepiece` v0.7.0, with `google.golang.org/protobuf`: SigLIP 2's tokenizer in `internal/tokenize` ([ADR 0047](adr/0047-phase-4-fast-models.md) §2) | App | Go module proxy | Apache-2.0; BSD-3-Clause |
+| `AdobeCompat-v2.icc` of [Compact ICC Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles), a profile compatible with Adobe RGB (1998), 374 bytes, embedded by `internal/standin` for the stand-ins of Adobe RGB raw previews ([ADR 0056](adr/0056-stand-in-images-for-more-formats.md)) | App | The file in `internal/standin/profiles/`, with its licence | CC0-1.0 |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8, `@preact/preset-vite` | UI | npm | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | UI tests only | npm | MIT |
 | `github.com/santhosh-tekuri/jsonschema/v6` | Go tests only: the protocol's golden transcripts against `schema.json` (`internal/worker/schema_test.go`) | Go module proxy | Apache-2.0 |

@@ -36,27 +36,26 @@ func (r *modelRig) addFile(t *testing.T, name string) c.FileID {
 	return 0
 }
 
-// A file the worker does not decode gets no describe job, from the
-// backlog or as a file just claimed: its poor reading would be stored as
-// its evidence.
-func TestOnlyFilesTheWorkerDecodesAreDescribed(t *testing.T) {
+// A file neither the worker nor a stand-in adapter decodes gets no
+// describe job, from the backlog or as a file just claimed: its poor
+// reading would be stored as its evidence. A raw file, which the raw
+// adapter reads (ADR 0056), gets its job.
+func TestOnlyFilesTheWorkerOrAnAdapterDecodesAreDescribed(t *testing.T) {
 	r := newModelRig(t, 2)
 	raw := r.addFile(t, "shot.nef")
 	psd := r.addFile(t, "layers.psd")
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
 	must(t, r.describe.EnsureFiles(tctx, []c.FileID{raw, psd}))
-	if counts, err := r.lib.CountModelJobs(tctx, c.ProducerTagger, pixaiID); err != nil || counts != (c.JobCounts{}) {
-		t.Errorf("the jobs of files just claimed: %+v, %v", counts, err)
+	if counts, err := r.lib.CountModelJobs(tctx, c.ProducerTagger, pixaiID); err != nil || counts.Pending != 1 {
+		t.Errorf("the jobs of files just claimed: %+v, %v; want the raw file's alone", counts, err)
 	}
 	r.drain(t)
-	for _, f := range r.files {
+	for _, f := range append(r.files, raw) {
 		if len(r.evidenceOf(t, f, pixaiID)) != 1 {
 			t.Errorf("file %d was not described", f)
 		}
 	}
-	for _, f := range []c.FileID{raw, psd} {
-		if ev := r.evidenceOf(t, f, pixaiID); len(ev) != 0 {
-			t.Errorf("file %d, which the worker does not decode, was described: %+v", f, ev)
-		}
+	if ev := r.evidenceOf(t, psd, pixaiID); len(ev) != 0 {
+		t.Errorf("the PSD, which nothing decodes yet, was described: %+v", ev)
 	}
 }

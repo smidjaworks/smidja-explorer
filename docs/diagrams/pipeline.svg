@@ -69,7 +69,7 @@ text{fill:#e7ebf3}
 <!-- extractor and the models -->
 <rect x="850" y="190" width="670" height="50" rx="6" class="node inner"/>
 <text x="1185" y="211" class="t" text-anchor="middle">Extractor, one per file type</text>
-<text x="1185" y="229" class="s" text-anchor="middle">image: itself. Later: video frames, PDF pages, text chunks</text>
+<text x="1185" y="229" class="s" text-anchor="middle">image: itself or a stand-in. Later: frames, pages, text chunks</text>
 <rect x="850" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="930" y="316" class="t" text-anchor="middle">Embedder</text>
 <text x="930" y="334" class="s" text-anchor="middle">SigLIP 2</text>

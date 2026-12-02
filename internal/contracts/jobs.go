@@ -175,6 +175,14 @@ type JobQueue interface {
 	// RetryFailed puts every failed job of a kind back to pending, from
 	// nothing, as Ensure with retryFailed does, and says how many.
 	RetryFailed(ctx context.Context, kind JobKind) (int, error)
+	// RetryFailedByExtension has the files of these extensions (as
+	// FileExt gives them) read again, when a stand-in adapter for them is
+	// new or reads them better (ADR 0056): their failed thumbnail and
+	// describe jobs go back to pending, from nothing, and they are marked
+	// unread, so the backlog makes their probe and thumbnail again; the
+	// probe's values stay until the new one replaces them. It says how
+	// many jobs went back.
+	RetryFailedByExtension(ctx context.Context, exts []string) (int, error)
 }
 
 // JobCounts is how many jobs of one kind are in each state.
