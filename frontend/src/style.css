@@ -235,21 +235,13 @@ textarea {
   position: relative;
 }
 
-/* Search with an image (board 72): files from Explorer held over the search
-   field, the button after it or the popover's area take board 23's drop
-   look, the dashed outline; the area is dashed while nothing is over it.
-   While files are held over the field its floating error or hint gives way:
-   the label by the pointer says what the drop does, and the outline runs
-   where the message would float. */
-.search-field.file-drop-target-active,
-.toolbar__image.file-drop-target-active {
-  outline: 2px dashed var(--text);
-  outline-offset: 2px;
-  border-radius: var(--radius-lg);
-}
-
-.search-field.file-drop-target-active .ap-field--float > .ap-field__error,
-.search-field.file-drop-target-active .ap-field--float > .ap-field__hint {
+/* Search with an image (board 72): the search field, the button after it
+   and the popover's area are DropTargets (outside, outside, area). While
+   files are held over the field its floating error or hint gives way: the
+   label by the pointer says what the drop does, and the outline runs where
+   the message would float. */
+.search-field.is-over .ap-field--float > .ap-field__error,
+.search-field.is-over .ap-field--float > .ap-field__hint {
   visibility: hidden;
 }
 
@@ -268,20 +260,6 @@ textarea {
   color: var(--mute);
 }
 
-.image-drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-3);
-  border: 2px dashed var(--line);
-  border-radius: var(--radius-md);
-  text-align: center;
-}
-
-.image-drop.file-drop-target-active {
-  border-color: var(--text);
-}
 
 .image-drop__title {
   font: var(--type-body-strong);
@@ -428,22 +406,11 @@ textarea {
   font: var(--type-body);
 }
 
-.pins__drop {
-  height: 2px;
-  margin: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-}
 
 .pins__rename {
   padding: var(--space-half) var(--space-1) var(--space-half) 0;
 }
 
-.pins.file-drop-target-active {
-  outline: 2px dashed var(--text);
-  outline-offset: -2px;
-  border-radius: var(--radius-sm);
-}
 
 /* The expander lies over the indent its row leaves at the left: one level of the row's own indent. */
 .tree__line {
@@ -1546,43 +1513,6 @@ textarea {
   color: var(--mute);
 }
 
-/* Files from Explorer held over the open folder (board 23). */
-.drop-overlay {
-  position: absolute;
-  inset: var(--space-2);
-  z-index: var(--layer-drop);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px dashed var(--text);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--panel) 80%, transparent);
-  pointer-events: none;
-}
-
-.drop-overlay__text {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.drop-overlay__what {
-  font: var(--type-title);
-}
-
-.drop-overlay__how {
-  color: var(--mute);
-}
-
-/* A folder entry, a tree folder or a tab under files from Explorer. */
-.entry.file-drop-target-active,
-.tree__line.file-drop-target-active,
-.ap-tab.file-drop-target-active {
-  outline: 2px dashed var(--text);
-  outline-offset: -2px;
-  border-radius: var(--radius-sm);
-}
 
 /* ---- the missing files (board 18) ---- */
 .missing {

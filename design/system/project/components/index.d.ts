@@ -833,8 +833,8 @@ export interface DropTargetProps {
   veil?: string;
   /** A line under the veil's words, in mute, such as Hold Shift to move them instead. */
   how?: string;
-  /** The element. Default div. */
-  as?: 'div' | 'span';
+  /** The element. Default div; main for the open folder, the window's main landmark. */
+  as?: 'div' | 'span' | 'main';
   onDragEnter?: (event) => void;
   onDragOver?: (event) => void;
   onDragLeave?: (event) => void;

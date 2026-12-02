@@ -9,8 +9,8 @@ export interface DropTargetProps extends DropProps {
   veil?: string;
   /** A line under the veil's words, in mute, such as Hold Shift to move them instead. */
   how?: string;
-  /** The element. Default div. */
-  as?: "div" | "span";
+  /** The element. Default div; main for the open folder, the window's main landmark. */
+  as?: "div" | "span" | "main";
   /** The screen's own classes for its layout, beside the drop's. */
   class?: string;
   /** Names it, when it is a region of its own. */
