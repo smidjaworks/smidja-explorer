@@ -84,20 +84,14 @@ func (k *Core) readImportMD5s(ctx context.Context, files []found) error {
 	for i := range files {
 		files[i].md5 = ""
 	}
-	turn := func(ctx context.Context) bool { return k.importTurn(ctx) }
-	return k.readMD5s(ctx, files, all, turn, func(n int) {
+	return k.readMD5s(ctx, files, all, k.importTurn(), func(n int) {
 		x.set(false, func(f *api.FolderImport) { f.Done = n })
 	})
 }
 
 // importTurn waits while the background work is held; false once ctx ends.
-func (k *Core) importTurn(ctx context.Context) bool {
-	for k.heldReason() != "" {
-		if !sleep(ctx, backlogIdle) {
-			return false
-		}
-	}
-	return ctx.Err() == nil
+func (k *Core) importTurn() func(context.Context) bool {
+	return func(ctx context.Context) bool { return turn(ctx, func() bool { return k.heldReason() != "" }) }
 }
 
 // waitLibraryHashes waits until the library folder is walked and its
@@ -113,7 +107,7 @@ func (k *Core) waitLibraryHashes(ctx context.Context, library string) error {
 			f.Phase, f.Hashed, f.ToHash = api.FolderImportWaiting, n.Hashed, n.Files
 		})
 	}
-	return storeError(k.waitHashed(ctx, []c.DirID{d.ID}, listed, k.importTurn, show), errFolderUnknown())
+	return storeError(k.waitHashed(ctx, []c.DirID{d.ID}, listed, k.importTurn(), show), errFolderUnknown())
 }
 
 // matchLibrary finds the files the library folder has already: the same

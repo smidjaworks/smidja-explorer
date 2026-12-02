@@ -30,14 +30,10 @@ func (x *folderImports) keep(ctx context.Context, k *Core, step c.StepID, r *api
 // made it, after "Add the tags to these too" changed it.
 func (x *folderImports) keepAgain(ctx context.Context, k *Core) {
 	x.mu.Lock()
-	step, r := x.step, x.now.Result
-	var copied api.FolderImportResult
-	if r != nil {
-		copied = *r
-	}
+	step := x.step
 	x.mu.Unlock()
-	if step != 0 && r != nil {
-		k.putImportResult(ctx, step, copied)
+	if r := x.state.get().Result; step != 0 && r != nil {
+		k.putImportResult(ctx, step, *r)
 	}
 }
 

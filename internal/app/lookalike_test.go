@@ -69,7 +69,7 @@ func newLookalikeLib(t *testing.T) *lookalikeLib {
 	store := vectors.NewMemory()
 	core.Held = vectors.NewLoader(store)
 	core.Vectors = core.Held.Watch(store)
-	core.Lookalikes = NewLookalikes(core, nil)
+	core.Lookalikes = NewLookalikes(core)
 	l := &lookalikeLib{core: core, root: root.ID, sub: sub.ID, r: rand.New(rand.NewPCG(3, 4))}
 	l.fill(t, idsIn(t, core, sub.ID), idsIn(t, core, root.ID))
 	return l
@@ -355,8 +355,8 @@ func TestTheJobRunsAfterTheEmbedderAndWaitsWhileHeld(t *testing.T) {
 	r := newModelRig(t, 6)
 	r.core.Held = vectors.NewLoader(r.vecs)
 	r.core.Vectors = r.vecs
-	r.core.UseClassifier(NewClassifier(r.lib, r.vecs, r.core.Held, r.gov))
-	look := NewLookalikes(r.core, nil)
+	r.core.UseClassifier(NewClassifier(r.lib, r.vecs, r.core.Held))
+	look := NewLookalikes(r.core)
 	look.Settle = 0
 	var held atomic.Bool
 	held.Store(true)

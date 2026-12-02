@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"log"
 	"slices"
 	"sync"
@@ -52,8 +51,7 @@ type Merge struct {
 	// Line is the merge's line of the Queue. nil reports to no one.
 	Line *JobLine
 
-	wake  chan struct{}
-	life  group
+	jobLoop
 	every time.Duration // mergeCountEvery; tests shorten or lengthen it
 
 	mu     sync.Mutex
@@ -64,23 +62,12 @@ type Merge struct {
 
 func NewMerge(lib c.Library) *Merge {
 	r := merge.DefaultRules()
-	return &Merge{lib: lib, rules: r, now: r, wake: make(chan struct{}, 1), every: mergeCountEvery}
+	return &Merge{lib: lib, rules: r, now: r, jobLoop: newLoop(), every: mergeCountEvery}
 }
 
 // Start merges what is due, the whole library first when the rules are
 // new, then waits for more.
-func (m *Merge) Start() { m.life.Go(m.loop) }
-
-// Stop ends the loop between two chunks and waits for it.
-func (m *Merge) Stop() { m.life.Stop() }
-
-// Kick says that files may be due.
-func (m *Merge) Kick() {
-	select {
-	case m.wake <- struct{}{}:
-	default:
-	}
-}
+func (m *Merge) Start() { m.start(m.loop) }
 
 // VocabularyChanged has the vocabulary read again before the next chunk.
 func (m *Merge) VocabularyChanged() {
@@ -100,15 +87,9 @@ func (m *Merge) loop(ctx context.Context) {
 		if err != nil && ctx.Err() == nil {
 			log.Printf("merge: %v", err)
 		}
-		timer := time.NewTimer(mergePoll)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
+		if !m.wait(ctx, mergePoll) {
 			return
-		case <-m.wake:
-		case <-timer.C:
 		}
-		timer.Stop()
 	}
 }
 
@@ -116,16 +97,13 @@ func (m *Merge) loop(ctx context.Context) {
 // with other rules, and stores these.
 func (m *Merge) checkRules(ctx context.Context) error {
 	version := m.Rules().Version()
-	raw, ok, err := m.lib.Setting(ctx, settingMergeRules)
-	var stored string
-	if err != nil || (ok && json.Unmarshal([]byte(raw), &stored) == nil && stored == version) {
+	if same, err := storedVersionIs(ctx, m.lib, settingMergeRules, version); err != nil || same {
 		return err
 	}
 	if err := m.lib.MarkAllMergeDue(ctx); err != nil {
 		return err
 	}
-	value, _ := json.Marshal(version)
-	return m.lib.PutSetting(ctx, settingMergeRules, string(value))
+	return writeSetting(ctx, m.lib, settingMergeRules, version)
 }
 
 // pass merges the files due, a chunk at a time, while the work may run.

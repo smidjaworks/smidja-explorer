@@ -85,6 +85,12 @@ type Cleanup struct {
 	running bool
 }
 
+// UseCleanup hands the core the clean-up and the emitter.
+func (k *Core) UseCleanup(u *Cleanup) {
+	k.Cleanup = u
+	u.Emit = k.emit
+}
+
 // NewCleanup sweeps store against lib. held says whether background work is
 // held (the owner's pause, the governor, a failed write); the sweep waits
 // while it is. nil holds never.
@@ -106,10 +112,7 @@ func (u *Cleanup) Stop() { u.looks.Stop() }
 // RunNow asks for a run whatever the schedule says.
 func (u *Cleanup) RunNow() {
 	u.force.Store(true)
-	select {
-	case u.wake <- struct{}{}:
-	default:
-	}
+	kick(u.wake)
 }
 
 // look runs the sweep when the owner asked for it or when it is due.

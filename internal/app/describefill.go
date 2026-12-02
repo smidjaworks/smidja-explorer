@@ -86,7 +86,7 @@ func (d *Describe) ensure(ctx context.Context, role models.Role, cond string, fi
 	if err := d.lib.Ensure(ctx, jobs, false); err != nil {
 		return err
 	}
-	d.wakeLoop()
+	d.jobLoop.Kick()
 	return nil
 }
 
@@ -156,14 +156,6 @@ func (d *Describe) described(ctx context.Context, files []c.FileID) (map[c.FileI
 		}
 	}
 	return out, nil
-}
-
-// wakeLoop wakes the loop without starting the fillers over.
-func (d *Describe) wakeLoop() {
-	select {
-	case d.wake <- struct{}{}:
-	default:
-	}
 }
 
 func (d *Describe) isCaught(model string) bool {

@@ -173,8 +173,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.Thumbs = app.NewThumbs(thumbs, sh.host, lib, sh.gw.files)
 	core.UseEvents(sh.emit)
 	sh.useBackground(plat, core)
-	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.HeldFor(api.JobCleanup))
-	core.Cleanup.Emit = sh.emit
+	core.UseCleanup(app.NewCleanup(lib, thumbs, sh.backlog.HeldFor(api.JobCleanup)))
 	if err := sh.useVectors(plat, core); err != nil {
 		return err
 	}
@@ -261,8 +260,6 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
 func (sh *shell) useModels(core *app.Core) {
 	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry, sh.gw.files)
 	d.Held = sh.backlog.HeldFor(api.JobDescribe)
-	d.Emit = sh.emit
-	d.UseGovernor(sh.gov)
 	census := app.NewCensus(core.Lib, sh.roles.Registry)
 	census.Held = sh.backlog.HeldFor(api.JobCensus)
 	d.Tagged = census.Tagged
@@ -272,7 +269,7 @@ func (sh *shell) useModels(core *app.Core) {
 	}
 	sh.gov.FreeCard = sh.host.FreeCard
 	core.UseModels(sh.roles, d, census)
-	core.UseComparison(sh.backlog.HeldFor(api.JobCompare), sh.emit)
+	core.UseComparison(sh.backlog.HeldFor(api.JobCompare))
 	core.Comparison.Unload = func(ctx context.Context, model string) error {
 		if s := sh.host.Supervisor(); s != nil {
 			return s.UnloadModel(ctx, model)
@@ -280,14 +277,11 @@ func (sh *shell) useModels(core *app.Core) {
 		return nil
 	}
 	sh.gov.ModelBusy = func() bool { return d.Busy() || core.Comparison.Busy() }
-	cl := app.NewClassifier(core.Lib, core.Vectors, core.Held, sh.gov)
-	heavy := cl.Held
-	held := sh.backlog.HeldFor(api.JobClassify)
-	cl.Held = func() bool { return held() || heavy() }
+	cl := app.NewClassifier(core.Lib, core.Vectors, core.Held)
+	cl.Held = sh.backlog.HeldFor(api.JobClassify)
 	core.UseClassifier(cl)
-	look := app.NewLookalikes(core, sh.emit)
-	lookHeld := sh.backlog.HeldFor(api.JobLookalike)
-	look.Held = func() bool { return lookHeld() || heavy() } // as the classifier
+	look := app.NewLookalikes(core)
+	look.Held = sh.backlog.HeldFor(api.JobLookalike)
 	core.UseLookalikes(look)
 	core.UseOutside(sh.emit)
 	sh.useLines(core)
@@ -366,11 +360,10 @@ func (sh *shell) quitToRestart() {
 func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
 	sh.backlog = app.NewBacklog(core.Lib, core.Thumbs, sh.host.Available)
 	sh.host.Changed = sh.backlog.Kick
-	sh.backlog.Emit = sh.emit
 	core.UseBacklog(sh.backlog)
 	core.UseSources(app.NewSources(core.Lib, sh.gw.files))
 	core.UseMerge(app.NewMerge(core.Lib))
-	core.UseSearchIndex(app.NewSearchIndexer(core.Lib), sh.emit)
+	core.UseSearchIndex(app.NewSearchIndexer(core.Lib))
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
 		log.Print("the thumbnail settings: ", err)
 	}

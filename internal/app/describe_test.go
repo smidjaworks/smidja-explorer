@@ -494,7 +494,7 @@ func (r *modelRig) hasNewName(t *testing.T, name string) bool {
 
 func TestTheClassifierRunsOnTheActiveEmbedderAndScoresWhatIsEmbedded(t *testing.T) {
 	r := newModelRig(t, 3)
-	cl := NewClassifier(r.lib, r.vecs, nil, r.gov)
+	cl := NewClassifier(r.lib, r.vecs, nil)
 	r.core.UseClassifier(cl)
 	if _, ok := cl.Model(); ok {
 		t.Fatalf("a model without an embedder in its role")
