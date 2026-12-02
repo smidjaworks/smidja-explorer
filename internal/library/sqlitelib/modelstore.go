@@ -296,12 +296,12 @@ const claimSettled = `(NOT f.fresh AND NOT EXISTS (SELECT 1 FROM identity_choice
 
 func (l *Library) DescribeDue(ctx context.Context, s c.DescribeScan) ([]c.FileID, error) {
 	ids := []int64{}
-	if s.Limit <= 0 || len(s.Kinds) == 0 {
+	if s.Limit <= 0 || len(s.Kinds) == 0 || len(s.Exts) == 0 {
 		return []c.FileID{}, nil
 	}
 	err := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").
 		Where("f.id > ?", int64(s.After)).Where("NOT f.missing").Where("f.deleted_at = 0").
-		Where("f.kind IN (?)", bun.List(s.Kinds)).Where(claimSettled).
+		Where("f.kind IN (?)", bun.List(s.Kinds)).Where("f.ext IN (?)", bun.List(s.Exts)).Where(claimSettled).
 		Where("f.dir_id IN "+inLibraries).
 		Where("NOT EXISTS (SELECT 1 FROM evidence AS e WHERE e.file_id = f.id AND e.model = ? AND e.producer = ?)", s.Model, s.Producer).
 		Order("f.id").Limit(int64(s.Limit)).Scan(ctx, &ids)

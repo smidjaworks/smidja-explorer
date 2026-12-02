@@ -17,8 +17,9 @@ import (
 // does not know is kept but shown as needing a newer version of the app.
 
 // modelExtensions are the kinds of file a fetched model entry may have:
-// the networks, their labels and their configs; and tokenizer.model.
-var modelExtensions = []string{".onnx", ".csv", ".txt", ".json"}
+// the networks (ONNX for the worker, GGUF for llama-server), their labels
+// and their configs; and tokenizer.model.
+var modelExtensions = []string{".onnx", ".gguf", ".csv", ".txt", ".json"}
 
 // tokenizerName is the one file without those extensions a model may have.
 const tokenizerName = "tokenizer.model"

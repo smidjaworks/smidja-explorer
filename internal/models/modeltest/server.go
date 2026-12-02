@@ -1,0 +1,242 @@
+package modeltest
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// FakeServer answers as llama-server does, enough for the server runners
+// (ADR 0059 §2): GET /health and /v1/models; POST /v1/chat/completions
+// with an image, described as Caption describes its bytes, as the schema's
+// JSON object when the request asks for one; POST /v1/embeddings, a
+// vector of Dim numbers from Vector, not normalised; POST /tokenize, a
+// token a word. An image that is not base64 is a 400, as is a text holding
+// Refuse.
+type FakeServer struct {
+	Dim int
+
+	mu    sync.Mutex
+	chats []map[string]any
+}
+
+// Refuse in a text or a prompt makes the fake answer 400.
+const Refuse = "refuse-this"
+
+// NewFakeServer is a fake server whose embeddings have dim numbers.
+func NewFakeServer(dim int) *FakeServer { return &FakeServer{Dim: dim} }
+
+// Chats are the chat requests answered so far, as JSON objects.
+func (f *FakeServer) Chats() []map[string]any {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.chats)
+}
+
+func (f *FakeServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch r.Method + " " + r.URL.Path {
+	case "GET /health":
+		writeJSON(w, map[string]string{"status": "ok"})
+	case "GET /v1/models":
+		writeJSON(w, map[string]any{"object": "list", "data": []map[string]string{{"id": "fake"}}})
+	case "POST /v1/chat/completions":
+		f.chat(w, r)
+	case "POST /v1/embeddings":
+		f.embed(w, r)
+	case "POST /tokenize":
+		var req struct{ Content string }
+		if json.NewDecoder(r.Body).Decode(&req) != nil {
+			http.Error(w, "not JSON", http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, map[string]any{"tokens": strings.Fields(req.Content)})
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+// chatRequest is the part of a chat request the fake reads.
+type chatRequest struct {
+	Messages []struct {
+		Content []struct {
+			Type     string `json:"type"`
+			Text     string `json:"text"`
+			ImageURL struct {
+				URL string `json:"url"`
+			} `json:"image_url"`
+		} `json:"content"`
+	} `json:"messages"`
+	ResponseFormat *struct {
+		Type string `json:"type"`
+	} `json:"response_format"`
+}
+
+func (f *FakeServer) chat(w http.ResponseWriter, r *http.Request) {
+	var raw map[string]any
+	var req chatRequest
+	body, err := io.ReadAll(r.Body)
+	if err == nil {
+		err = errors.Join(json.Unmarshal(body, &raw), json.Unmarshal(body, &req))
+	}
+	if err != nil || len(req.Messages) == 0 {
+		http.Error(w, "not a chat", http.StatusBadRequest)
+		return
+	}
+	f.mu.Lock()
+	f.chats = append(f.chats, raw)
+	f.mu.Unlock()
+	pic, prompt, err := imageOf(req)
+	if err != nil || strings.Contains(prompt, Refuse) {
+		http.Error(w, "no image", http.StatusBadRequest)
+		return
+	}
+	cp := Caption(string(pic))
+	content := cp.Text
+	if req.ResponseFormat != nil {
+		obj := map[string]any{"description": cp.Text}
+		for k, v := range cp.Fields {
+			obj[k] = v
+		}
+		b, _ := json.Marshal(obj)
+		content = string(b)
+	}
+	writeJSON(w, map[string]any{"choices": []map[string]any{{
+		"message": map[string]string{"role": "assistant", "content": content}, "finish_reason": "stop",
+	}}})
+}
+
+// imageOf is the image and the prompt of a chat request.
+func imageOf(req chatRequest) ([]byte, string, error) {
+	var prompt string
+	for _, part := range req.Messages[0].Content {
+		switch part.Type {
+		case "text":
+			prompt += part.Text
+		case "image_url":
+			data, ok := strings.CutPrefix(part.ImageURL.URL, "data:image/jpeg;base64,")
+			if !ok {
+				return nil, "", errors.New("not a JPEG data address")
+			}
+			pic, err := base64.StdEncoding.DecodeString(data)
+			return pic, prompt, err
+		}
+	}
+	return nil, "", errors.New("no image")
+}
+
+func (f *FakeServer) embed(w http.ResponseWriter, r *http.Request) {
+	var req struct{ Input string }
+	if json.NewDecoder(r.Body).Decode(&req) != nil || strings.Contains(req.Input, Refuse) {
+		http.Error(w, "not an input", http.StatusBadRequest)
+		return
+	}
+	vec := Vector(req.Input, f.Dim)
+	out := make([]float64, len(vec))
+	for i, x := range vec {
+		out[i] = 3 * float64(x)
+	}
+	writeJSON(w, map[string]any{"data": []map[string]any{{"index": 0, "embedding": out}}})
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+// FileImager stands in for the worker's thumbnail in a captioner's tests:
+// the file's bytes as they are, ErrNotFound for a file that is not there.
+type FileImager struct{}
+
+func (FileImager) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error) {
+	b, err := os.ReadFile(p.Path)
+	if err != nil {
+		return c.ThumbnailResult{}, &c.WorkerError{Code: c.ErrNotFound, Message: p.Path}
+	}
+	return c.ThumbnailResult{Data: b}, nil
+}
+
+// The variables that make a test binary the fake llama-server.
+const (
+	LlamaEnv     = "REFLIB_TEST_FAKE_LLAMA"      // the mode; set, the binary is the fake
+	LlamaArgsEnv = "REFLIB_TEST_FAKE_LLAMA_ARGS" // a file its arguments are written to, one a line
+)
+
+// The fake llama-server's modes.
+const (
+	LlamaServe = "serve" // answers as FakeServer, after a short while loading
+	LlamaDies  = "dies"  // exits with code 3 at once
+)
+
+// LlamaLoading is how long the fake says 503 to /health after it starts,
+// as llama-server does while it loads the model.
+const LlamaLoading = 200 * time.Millisecond
+
+// LlamaMain runs the fake llama-server and reports true when LlamaEnv is
+// set; a TestMain calls it first and returns when it does. It listens
+// where --host and --port say; POST /test/exit ends it with code 3, as a
+// crash.
+func LlamaMain() bool {
+	mode := os.Getenv(LlamaEnv)
+	if mode == "" {
+		return false
+	}
+	if p := os.Getenv(LlamaArgsEnv); p != "" {
+		_ = os.WriteFile(p, []byte(strings.Join(os.Args[1:], "\n")), 0o600)
+	}
+	if mode == LlamaDies {
+		os.Exit(3)
+	}
+	addr := net.JoinHostPort(argOf("--host"), argOf("--port"))
+	start := time.Now()
+	fake := NewFakeServer(16)
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /test/exit", func(http.ResponseWriter, *http.Request) { os.Exit(3) })
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/health" && time.Since(start) < LlamaLoading {
+			http.Error(w, `{"error":"Loading model"}`, http.StatusServiceUnavailable)
+			return
+		}
+		fake.ServeHTTP(w, r)
+	})
+	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	_ = srv.ListenAndServe()
+	os.Exit(2)
+	return true
+}
+
+// argOf is the value after name in the arguments.
+func argOf(name string) string {
+	i := slices.Index(os.Args, name)
+	if i < 0 || i+1 >= len(os.Args) {
+		return ""
+	}
+	return os.Args[i+1]
+}
+
+// LlamaExe is the test binary as a fake llama-server in mode; with args
+// set, its arguments are written to a file of the test's, whose path it
+// returns too.
+func LlamaExe(t *testing.T, mode string) (exe, argsFile string) {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	argsFile = filepath.Join(t.TempDir(), "args.txt")
+	t.Setenv(LlamaEnv, mode)
+	t.Setenv(LlamaArgsEnv, argsFile)
+	return self, argsFile
+}

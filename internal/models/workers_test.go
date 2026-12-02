@@ -22,7 +22,7 @@ import (
 // the whole batch's.
 
 func TestMain(m *testing.M) {
-	if workertest.Main() {
+	if workertest.Main() || modeltest.LlamaMain() {
 		return
 	}
 	os.Exit(m.Run())

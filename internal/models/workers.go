@@ -32,11 +32,11 @@ func (t *WorkerTagger) Tag(ctx context.Context, in []c.Input) ([]c.TagResult, er
 	if err != nil {
 		return nil, err
 	}
-	out := make([]c.TagResult, len(in))
-	for i, input := range in {
-		out[i] = c.TagResult{File: input.File, Ref: input.View.Ref, Tags: tags[i], Err: errs[i]}
-	}
-	return out, nil
+	return results(in, tags, errs, tagResult), nil
+}
+
+func tagResult(in c.Input, tags []c.RawTag, err error) c.TagResult {
+	return c.TagResult{File: in.File, Ref: in.View.Ref, Tags: tags, Err: err}
 }
 
 func (t *WorkerTagger) one(ctx context.Context, in c.Input) ([]c.RawTag, error) {
@@ -83,11 +83,11 @@ func (e *WorkerEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResu
 	if err != nil {
 		return nil, err
 	}
-	out := make([]c.EmbedResult, len(in))
-	for i, input := range in {
-		out[i] = c.EmbedResult{File: input.File, Ref: input.View.Ref, Vector: vecs[i], Err: errs[i]}
-	}
-	return out, nil
+	return results(in, vecs, errs, embedResult), nil
+}
+
+func embedResult(in c.Input, vec []float32, err error) c.EmbedResult {
+	return c.EmbedResult{File: in.File, Ref: in.View.Ref, Vector: vec, Err: err}
 }
 
 func (e *WorkerEmbedder) one(ctx context.Context, in c.Input) ([]float32, error) {

@@ -50,7 +50,7 @@ type CatalogueEntry struct {
 	Roles     []c.ModelRole `json:"roles"`             // the roles it can take
 	Default   bool          `json:"default,omitempty"` // the catalogue's choice for its first role
 	Family    string        `json:"family,omitempty"`  // selects the worker's code
-	RunsIn    string        `json:"runs_in,omitempty"` // "worker"; a server or Go later
+	RunsIn    string        `json:"runs_in,omitempty"` // "worker" or "llama-server"; Go later
 	Files     []File        `json:"files"`
 	Licences  []LicencePart `json:"licences"`
 	VRAMMB    int           `json:"vram_mb,omitempty"` // the card's memory it needs, estimated
@@ -68,6 +68,7 @@ type CatalogueEntry struct {
 	Trust      float64                      `json:"trust,omitempty"`
 	When       *When                        `json:"when,omitempty"` // the default condition of a conditional role
 	Check      CheckSpec                    `json:"check"`
+	Server     *ServerSpec                  `json:"server,omitempty"` // a model llama-server runs (ADR 0059 §2)
 
 	Version    string `json:"version,omitempty"`     // a runtime pack's: its folder's name
 	OrtVersion string `json:"ort_version,omitempty"` // a runtime pack's ONNX Runtime
@@ -228,7 +229,7 @@ func (e CatalogueEntry) Valid() error {
 			return fmt.Errorf("%s: the licence of %s is not whole", e.ID, l.Part)
 		}
 	}
-	return nil
+	return e.serverValid()
 }
 
 // valid says what is wrong with a download, or nil.
