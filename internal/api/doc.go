@@ -12,8 +12,8 @@
 //   - A read that can be slow takes a context first and passes it down:
 //     the listings (NavAPI.Open, OpenDir, Children, Stored), LibraryAPI.Query,
 //     PinAPI.Pins, the pages of groups (DuplicateGroups, ReviewAPI.Groups,
-//     LookalikeGroups) and the searches by vector (FindSimilar,
-//     FindSimilarOutside, FindImages). Wails ends the context when the UI
+//     LookalikeGroups), the searches by vector (FindSimilar,
+//     FindSimilarOutside, FindImages) and by palette (PaletteLike). Wails ends the context when the UI
 //     cancels the call; the UI cancels a one-call read that a newer one
 //     replaces (frontend/src/latest.ts). Work that runs on in the
 //     background has a Cancel or Stop call of its own instead.

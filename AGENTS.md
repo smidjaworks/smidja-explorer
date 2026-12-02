@@ -18,6 +18,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/sqlitedb/` | How each of the three database files is opened and migrated; `dbtest/`: the tests every schema must pass |
 | `internal/thumbs/` | `ThumbStore` in memory; `sqlitethumbs/`: `thumbs.db` and its `migrations/`; `thumbtest/`: the tests both run |
 | `internal/vectors/` | `VectorStore`, the half-precision form in memory and find similar's exact scan over it (`similar.go`, ADR 0047 §5); `sqlitevec/`: `vectors.db` and its `migrations/`; `vectest/`: the tests both run |
+| `internal/palette/` | Each image's colour palette from its decoded thumbnail (median cut and k-means in OKLab, deterministic, `Version`), hex codes, the cells a colour is filed in, and the tests of a colour and of a palette like another (ADR 0057); pure. The job and its service are `internal/app/palettes.go`, `paletteapi.go` |
 | `internal/phash/` | The perceptual hash from the worker's 32 by 32 grey image; its definition never changes |
 | `internal/metadata/` | Sorts the embedded metadata the probe stored (EXIF, XMP, IPTC, PNG text) into the parts of the viewer's panel, with codes for the well-known fields |
 | `internal/dupes/` | Duplicate groups: exact by size and MD5, near by the perceptual hash within `NearDistance` bits, found by multi-index hashing on four 16-bit bands; kept between calls by `Finder`, an answer grouping again only its part; the copy suggested to keep (ADR 0043) |

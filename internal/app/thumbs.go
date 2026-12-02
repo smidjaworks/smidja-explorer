@@ -89,6 +89,10 @@ type Thumbs struct {
 	// after Stored: the match of a new file against the missing files runs
 	// there (ADR 0043). nil tells no one.
 	Probed func(ctx context.Context, id c.FileID)
+	// Coloured is handed each normal thumbnail stored, to make the file's
+	// palette from (ADR 0057), before Stored. nil makes none. Set it
+	// before the first thumbnail is made.
+	Coloured func(ctx context.Context, id c.FileID, webp []byte)
 
 	turns    *turns // how many thumbnails are with the worker at once
 	previews *turns // the previews' own lane
@@ -322,6 +326,9 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 		} else {
 			t.markProbed(key)
 		}
+	}
+	if t.Coloured != nil && key.size == c.ThumbNormal {
+		t.Coloured(ctx, key.id, res.Data)
 	}
 	if t.Stored != nil {
 		t.Stored(key.id)

@@ -576,3 +576,25 @@ func (r pinRow) pin() c.Pin {
 		Created:  fromNanos(r.CreatedAt),
 	}
 }
+
+// paletteRow is a file's palette and the version that made it (ADR 0057).
+type paletteRow struct {
+	bun.BaseModel `bun:"table:palettes,alias:pl"`
+
+	FileID  int64 `bun:"file_id,pk"`
+	Version int   `bun:"version"`
+}
+
+// paletteColourRow is one colour of a palette; Rank 0 has the largest
+// share.
+type paletteColourRow struct {
+	bun.BaseModel `bun:"table:palette_colours,alias:pc"`
+
+	FileID int64 `bun:"file_id,pk"`
+	Rank   int   `bun:"rank,pk"`
+	L      int   `bun:"l"`
+	A      int   `bun:"a"`
+	B      int   `bun:"b"`
+	Share  int   `bun:"share"`
+	Cell   int   `bun:"cell"`
+}

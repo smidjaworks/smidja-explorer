@@ -34,6 +34,9 @@ type SearchState struct {
 	UnknownTags    []string `json:"unknownTags"`
 	UnknownBatches []string `json:"unknownBatches"`
 	UnknownKinds   []string `json:"unknownKinds"`
+	// UnknownColours are color: values that are not hex codes, as typed
+	// (ADR 0057); they too make the search find nothing.
+	UnknownColours []string `json:"unknownColours"`
 	// Sentence is search by a sentence, like:"…" (ADR 0059, board 73).
 	Sentence SentenceState `json:"sentence"`
 }

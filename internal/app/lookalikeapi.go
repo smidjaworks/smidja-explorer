@@ -178,12 +178,7 @@ func (k *Core) similarQuery(ctx context.Context, model string, asked []c.FileID)
 // unless hidden files are shown, and not the files asked about; and how
 // many they are.
 func (k *Core) similarScope(ctx context.Context, q api.SimilarQuery, asked []c.FileID) (func(c.FileID) bool, int, error) {
-	query := c.Query{ShowHidden: k.showsHidden(), WholeLibrary: true}
-	if q.Dir != 0 && (q.Scope == api.ScopeFolder || q.Scope == api.ScopeBelow) {
-		query.WholeLibrary, query.Dirs = false, []c.DirID{c.DirID(q.Dir)}
-		query.Recursive, query.InLibrary = q.Scope == api.ScopeBelow, q.Scope == api.ScopeBelow
-	}
-	in, err := k.Lib.QueryIDs(ctx, query)
+	in, err := k.Lib.QueryIDs(ctx, k.scopeQuery(q.Scope, q.Dir))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -195,6 +190,18 @@ func (k *Core) similarScope(ctx context.Context, q api.SimilarQuery, asked []c.F
 		delete(keep, f)
 	}
 	return func(f c.FileID) bool { return keep[f] }, len(keep), nil
+}
+
+// scopeQuery is the files of a search by likeness's scope: the library,
+// the folder dir, or it and below it, as search's scope; hidden files
+// only while they are shown.
+func (k *Core) scopeQuery(scope string, dir int64) c.Query {
+	query := c.Query{ShowHidden: k.showsHidden(), WholeLibrary: true}
+	if dir != 0 && (scope == api.ScopeFolder || scope == api.ScopeBelow) {
+		query.WholeLibrary, query.Dirs = false, []c.DirID{c.DirID(dir)}
+		query.Recursive, query.InLibrary = scope == api.ScopeBelow, scope == api.ScopeBelow
+	}
+	return query
 }
 
 // similarRows are the hits' rows, with their similarity beside them.

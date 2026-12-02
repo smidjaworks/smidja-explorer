@@ -17,7 +17,7 @@ The short form of the [plan](plan.md#phases): what each phase gives, and for the
 | 4c | Hardening: what is built made solid, the owner's list of problems, failure paths, Settings › Storage | Closed; the owner's checks on request |
 | 4d | Find similar from every picture and from an outside image; search by a sentence; merging tags | Built |
 | Review | The code review of 2026-12-02 followed up: the UI's seams, the design system and CSS, the texts, two more linters | Rounds 1 to 3B merged; 3C, 4 (with keyboard picking in tables and the outside image's tab after saving) and 5 next |
-| 4e | PSD, Clip Studio Paint and camera raw; colour palettes and search by colour | Planned; starts with research |
+| 4e | PSD, Clip Studio Paint and camera raw; colour palettes and search by colour | Under way: the palettes and `color:` built in Go; the formats start with research, the colour UI with its boards |
 | 5 | Descriptions of every image by a local model, searchable by words and meaning | Planned; starts with a spike |
 | 7 | The app's own name and icon; a command line (`rl ls`, `rl find`) and an MCP server | Planned |
 | 8 | The release: a scheduled backup, a signed installer, automatic updates, a Linux package, Czech | Planned |
