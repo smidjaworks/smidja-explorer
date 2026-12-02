@@ -14,7 +14,7 @@ Phase 4d builds three things on the existing vectors and scan:
 2. **A visible trigger on the tile.** A small button on a picture tile, shown on hover and on keyboard focus, runs Find similar. It is one design-system component used by every grid and row of pictures.
 3. **Search with an image from outside the library.** An image dropped on the app or pasted from the clipboard is embedded by the worker and searched like a file of the library. The image is not added to the library; it is held only in memory and in a temporary file the app removes after the search. Results open in the same tab as Find similar, with the outside image as its header.
 
-**Searching by a sentence** moves to phase 4d and stays local: the sentence is embedded by SigLIP 2's text half, already used for tag descriptions, and scanned against the vectors. It needs no model server. Its place in the search line (a key or a mode) is settled on its board.
+**Searching by a sentence** moves to phase 4d and stays local: the sentence is embedded by the image similarity model's text half, already used for tag descriptions, and scanned against the vectors. It needs no model server. It is the key `like:"…"` of the search line (board 73), and is built on meaning sources joined by reciprocal rank fusion: the image-space source in 4d, the descriptions' source in phase 5 ([0059](0059-model-contracts-and-search-by-meaning.md)).
 
 Choosing what "similar" means (character, style, composition) is not planned; it needs other models.
 

@@ -265,11 +265,11 @@ Each gives the same groups as grouping the same lists anew with the same τ and 
 
 **Where the rules live**: two new tables in `library.db` (section 10): `classifier_rules` and `classifier_due`.
 
-**Tags with a description, against 0036.** A tag's description gives it a phrase rule here, scored in the background as producer `classifier`. 0036's two steps are kept apart from it: in phase 4, **"Find images for this tag"** is step 1 only, a ranked list in a tab (find similar from the description's vector, section 5, or by the tag's rule once it has one), written nowhere; a medium is ranked by its share of the media's softmax, the probability its evidence and condition score are written at, not by its rule's own probability, which gives a close medium's images nearly 1 too; **"Suggest tags"** on files or a folder puts them at the front of the classifier's scoring, so their suggestions are the classifier's phrase and example rules. The producer `matcher` is only step 2, Qwen's check, in phase 5. So a description never makes two kinds of evidence for the same thing.
+**Tags with a description, against 0036.** A tag's description gives it a phrase rule here, scored in the background as producer `classifier`. 0036's two steps are kept apart from it: in phase 4, **"Find images for this tag"** is step 1 only, a ranked list in a tab (find similar from the description's vector, section 5, each file shown with the model's own estimate, the sigmoid of scale × cosine + bias, as a sentence of board 73 is; or by the tag's rule once it has one), written nowhere; a medium is ranked by its share of the media's softmax, the probability its evidence and condition score are written at, not by its rule's own probability, which gives a close medium's images nearly 1 too; **"Suggest tags"** on files or a folder puts them at the front of the classifier's scoring, so their suggestions are the classifier's phrase and example rules. The producer `matcher` is only step 2, Qwen's check, in phase 5. So a description never makes two kinds of evidence for the same thing.
 
 ### 9. Text search by description is not in phase 4
 
-The owner's answer: searching the library by a sentence comes later, in phase 4d, locally through SigLIP 2's text half, with no model server ([0055](0055-find-similar-from-anywhere.md)). Phase 4 builds no search syntax and no screen for it; the search line of [0045](0045-phase-3-merge-review-and-search.md) does not change.
+The owner's answer: searching the library by a sentence comes later, in phase 4d, locally through SigLIP 2's text half, with no model server ([0055](0055-find-similar-from-anywhere.md)); it is the key `like:` and the meaning sources of [0059](0059-model-contracts-and-search-by-meaning.md). Phase 4 builds no search syntax and no screen for it; the search line of [0045](0045-phase-3-merge-review-and-search.md) does not change.
 
 SigLIP 2's text half is still built in phase 4: the classifier's rules from descriptions and category phrases (section 8) and "Find images for this tag" ([0036](0036-tags-with-a-description-matched-on-demand.md)) embed text, through the tokenizer of section 2.
 
@@ -534,7 +534,7 @@ The scheduler, the registry, `models` and `model_roles`, the evidence, the merge
 
 #### The API in `internal/contracts` (standard library only)
 
-Landed in work package 1, in `internal/contracts/taggers.go`. `contracts.Describer` (one call returning tags, a caption and an embedding) had no implementation; it is gone with `Description`, `DescriberInfo`, `ViewResult` and `Aggregator`, replaced by `Tagger` and `Embedder`. Phase 5's descriptions get their own in the same pattern; an aggregator over the views of a video or document comes back with video and documents (later, not designed), in terms of these results. `View`, `ViewRef` and `Extractor` stay as 0015 has them. Also gone, each with one implementation or none: `ModelManager` (the model manager is a struct in `internal/models`), `Tokenizer` (`internal/tokenize` is a package, and only the embedder calls it) and `ModelManifest.PhraseVectors` (Go tokenizes, so nothing is shipped precomputed).
+Landed in work package 1, in `internal/contracts/taggers.go`. `contracts.Describer` (one call returning tags, a caption and an embedding) had no implementation; it is gone with `Description`, `DescriberInfo`, `ViewResult` and `Aggregator`, replaced by `Tagger` and `Embedder`. Phase 5's descriptions get their own in the same pattern, `Captioner`, with the model servers behind `ModelServer` ([0059](0059-model-contracts-and-search-by-meaning.md)); an aggregator over the views of a video or document comes back with video and documents (later, not designed), in terms of these results. `View`, `ViewRef` and `Extractor` stay as 0015 has them. Also gone, each with one implementation or none: `ModelManager` (the model manager is a struct in `internal/models`), `Tokenizer` (`internal/tokenize` is a package, and only the embedder calls it) and `ModelManifest.PhraseVectors` (Go tokenizes, so nothing is shipped precomputed).
 
 ```go
 // ModelInfo is what a model's catalogue entry says, as installed.
@@ -647,6 +647,7 @@ func (r *Registry) Counted(producer, model string) bool     // whether the merge
 |---|---|---|
 | **The worker runner**, `models.WorkerTagger` and `models.WorkerEmbedder` | Phase 4 | One `tag` or `embed` request per input, the whole batch at once (the worker batches them for the GPU), with `load_model`'s params from the entry. One type serves PixAI and WD: they differ only in their entries |
 | A model-server tagger | When one is wanted | Posts the view to the server's address with the HTTP client of [0008](0008-two-tier-image-description.md) and reads tags back |
+| `ServerEmbedder`, `ServerCaptioner` | Phase 5 | OpenAI-style `/embeddings` and chat on a `ModelServer`, `llama-server` the app runs or the owner's own ([0059](0059-model-contracts-and-search-by-meaning.md) §2) |
 | A Go tagger | When one is wanted | Reads the view in Go: keywords from a document's text, a format's own tags from its bytes |
 
 A runner is one type per place a model runs (`runs_in`), never one per model.
