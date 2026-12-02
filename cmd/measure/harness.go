@@ -101,7 +101,7 @@ func (h *harness) waitReady(ctx context.Context, limit time.Duration) error {
 	for !h.host.Ready() {
 		if time.Now().After(end) {
 			st := h.host.State()
-			return fmt.Errorf("the worker is not ready after %s: %s %s", limit, st.State, st.Message)
+			return fmt.Errorf("the worker is not ready after %s: %s %s (the log has why)", limit, st.State, st.Stop)
 		}
 		if err := pause(ctx, 20*time.Millisecond); err != nil {
 			return err

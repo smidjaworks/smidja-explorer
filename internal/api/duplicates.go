@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // Duplicates (ADR 0043, design board 12).
 
 // DuplicateGroup is files offered as copies of one picture.
@@ -115,7 +117,7 @@ type DuplicatesAPI interface {
 	// exact ones first, each kind in the query's order, from offset, at
 	// most limit of them (20 when limit is 0 or less, 100 at most). Total
 	// counts the groups the query keeps.
-	DuplicateGroups(q DuplicateQuery, offset, limit int) (DuplicatePage, error)
+	DuplicateGroups(ctx context.Context, q DuplicateQuery, offset, limit int) (DuplicatePage, error)
 	// DuplicateCount is how many groups DuplicateGroups has, for the
 	// sidebar. It finds them all, about a quarter of a second for 150,000
 	// files, so the UI counts after walks and actions, not on every event.

@@ -68,6 +68,9 @@ type Core struct {
 	// Governor holds the background work for a full-screen program or the
 	// battery, as the settings say. nil means there is none.
 	Governor *Governor
+	// emit sends the events of the core and of the jobs it is handed
+	// (UseEvents); nil sends none.
+	emit Emit
 
 	// Jobs is every line of the Queue (board 6): each job reports to its
 	// line, and the board sends them with jobs.progress.
@@ -216,8 +219,10 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
 // UseEvents makes the hubs of the events that name files, gives the pins
 // their event, has the thumbnails say when one is stored, and matches each
 // new file against the missing ones once it is read. Call it after Thumbs
-// is set.
+// is set, and before the UseX of the background jobs, which send their
+// events through emit too.
 func (k *Core) UseEvents(emit Emit) {
+	k.emit = emit
 	k.ThumbsReady = NewIDHub(api.EvThumbsReady, emit)
 	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
 	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
@@ -227,9 +232,9 @@ func (k *Core) UseEvents(emit Emit) {
 	k.views = changeEvent{name: api.EvViewsChanged, emit: emit}
 	k.colls = changeEvent{name: api.EvCollectionsChanged, emit: emit}
 	k.storage.done = changeEvent{name: api.EvStorageMeasured, emit: emit}
-	k.exch.emit, k.exch.sent.every = emit, exchangeEvery
+	k.exch.state.use(api.EvExchange, emit, exchangeEvery)
 	k.look.emit = emit
-	k.folderImport.emit, k.folderImport.sent.every = emit, exchangeEvery
+	k.folderImport.state.use(api.EvFolderImport, emit, exchangeEvery)
 	k.Jobs.UseEmit(emit)
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
@@ -239,9 +244,10 @@ func (k *Core) UseEvents(emit Emit) {
 	}
 }
 
-// UseBacklog hands the backlog what the scans find.
+// UseBacklog hands the backlog what the scans find and the emitter.
 func (k *Core) UseBacklog(b *Backlog) {
 	k.Backlog = b
+	b.Emit = k.emit
 	b.Problems = k.Problems
 	b.Line = k.Jobs.Line(api.JobThumbnail, "")
 	b.Line.Fill(b.fillLine)
@@ -256,6 +262,7 @@ func (k *Core) UseBacklog(b *Backlog) {
 	})
 }
 
+// ms is t in Unix milliseconds, as the DTOs carry times; 0 for the zero time.
 func ms(t time.Time) int64 {
 	if t.IsZero() {
 		return 0

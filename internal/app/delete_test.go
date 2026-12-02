@@ -15,7 +15,7 @@ import (
 func allowDelete(t *testing.T, core *Core, on bool) {
 	t.Helper()
 	s := NewSettingsService(core)
-	got, err := s.Get()
+	got, err := s.get()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +29,7 @@ func TestDeleteIsOffUntilSwitchedOn(t *testing.T) {
 	core, plat, root := newCore(t)
 	o := openRoot(t, core, root)
 
-	if got, _ := NewSettingsService(core).Get(); got.AllowDelete {
+	if got, _ := NewSettingsService(core).get(); got.AllowDelete {
 		t.Fatalf("deleting is on in a new library")
 	}
 	res, err := o.lib.Delete([]int64{o.rows[0].ID})
@@ -149,7 +149,7 @@ func TestDeleteReportsARefusalOfTheBin(t *testing.T) {
 func TestTheTabsAreStoredApartFromTheOtherSettings(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
-	if got, err := s.Get(); err != nil || got.Tabs != "" {
+	if got, err := s.get(); err != nil || got.Tabs != "" {
 		t.Fatalf("a new library: %q, %v", got.Tabs, err)
 	}
 	const record = `{"active":0,"tabs":[{"kind":"folder","path":"C:\\x"}]}`
@@ -157,7 +157,7 @@ func TestTheTabsAreStoredApartFromTheOtherSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	allowDelete(t, core, true) // Set leaves the tabs as they are
-	got, err := s.Get()
+	got, err := s.get()
 	if err != nil || got.Tabs != record || !got.AllowDelete {
 		t.Errorf("after saving: %q, %v, %v", got.Tabs, got.AllowDelete, err)
 	}
@@ -166,7 +166,7 @@ func TestTheTabsAreStoredApartFromTheOtherSettings(t *testing.T) {
 func TestTheDefaultOrderIsAddedNewestFirstUntilChanged(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
-	got, err := s.Get()
+	got, err := s.get()
 	if err != nil || len(got.DefaultOrder) != 1 || got.DefaultOrder[0] != (api.SortBy{Key: "created"}) {
 		t.Fatalf("a new library: %+v, %v", got.DefaultOrder, err)
 	}
@@ -175,7 +175,7 @@ func TestTheDefaultOrderIsAddedNewestFirstUntilChanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []api.SortBy{{Key: "kind", Ascending: true}, {Key: "name", Ascending: true}}
-	if again, _ := s.Get(); !reflect.DeepEqual(again.DefaultOrder, want) {
+	if again, _ := s.get(); !reflect.DeepEqual(again.DefaultOrder, want) {
 		t.Errorf("after storing: %+v", again.DefaultOrder)
 	}
 }

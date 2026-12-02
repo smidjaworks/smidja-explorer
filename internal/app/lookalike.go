@@ -69,27 +69,29 @@ type Lookalikes struct {
 	mu      sync.Mutex
 	made    *madeGroups
 	changed changeEvent
-	wake    chan struct{}
-	life    group
+	jobLoop
 }
 
 // lookalikeSettle is Settle as the app runs it.
 const lookalikeSettle = time.Minute
 
-// NewLookalikes keeps the groups of the core's vectors; emit says when
-// they changed (lookalike.changed), nil says nothing.
-func NewLookalikes(core *Core, emit Emit) *Lookalikes {
+// NewLookalikes keeps the groups of the core's vectors. UseLookalikes
+// has it say when they changed (lookalike.changed).
+func NewLookalikes(core *Core) *Lookalikes {
 	return &Lookalikes{
-		core: core, Settle: lookalikeSettle, wake: make(chan struct{}, 1),
-		changed: changeEvent{name: api.EvLookalikesChanged, emit: emit},
+		core: core, Settle: lookalikeSettle, jobLoop: newLoop(),
+		changed: changeEvent{name: api.EvLookalikesChanged},
 	}
 }
 
-// UseLookalikes hands the core the job and has it run after the embedder
+// UseLookalikes hands the core the job, held by the core's governor as
+// heavy work besides its own hold, and has it run after the embedder
 // wrote vectors (beside the classifier) and when the models in their
 // roles change. Call it after UseModels.
 func (k *Core) UseLookalikes(l *Lookalikes) {
 	k.Lookalikes = l
+	l.changed.emit = k.emit
+	l.Held = k.heavyOr(l.Held)
 	if k.Describe != nil {
 		k.Describe.embedded.add(func([]c.FileID) { l.Kick() })
 	}
@@ -103,18 +105,7 @@ func (l *Lookalikes) line() *JobLine { return l.core.Jobs.Line(api.JobLookalike,
 
 // Start brings the groups up to date once, then again after each kick
 // once the vectors have settled.
-func (l *Lookalikes) Start() { l.life.Go(l.loop) }
-
-// Stop ends the job between two steps and waits for it.
-func (l *Lookalikes) Stop() { l.life.Stop() }
-
-// Kick says vectors were written or the model changed.
-func (l *Lookalikes) Kick() {
-	select {
-	case l.wake <- struct{}{}:
-	default:
-	}
-}
+func (l *Lookalikes) Start() { l.start(l.loop) }
 
 func (l *Lookalikes) loop(ctx context.Context) {
 	for {
@@ -134,21 +125,15 @@ func (l *Lookalikes) loop(ctx context.Context) {
 // waitSettled waits for a kick, then until Settle passes without another;
 // false once ctx ends.
 func (l *Lookalikes) waitSettled(ctx context.Context) bool {
-	select {
-	case <-ctx.Done():
+	if !l.wait(ctx, 0) {
 		return false
-	case <-l.wake:
 	}
 	l.line().Wait(api.JobWaitQuiet)
 	for {
-		timer := time.NewTimer(l.Settle)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
+		switch l.await(ctx, l.Settle) {
+		case wokeStop:
 			return false
-		case <-l.wake:
-			timer.Stop()
-		case <-timer.C:
+		case wokeTime:
 			return true
 		}
 	}

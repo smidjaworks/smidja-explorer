@@ -204,12 +204,8 @@ func (s *LibraryService) tagsOn(ctx context.Context, file c.FileID) ([]api.TagOn
 	return out, nil
 }
 
-// Sidebar has no sections yet; they fill in as phases land.
-func (s *LibraryService) Sidebar() (api.Sidebar, error) {
-	e := []api.SidebarEntry{}
-	return api.Sidebar{Dirs: e, Kinds: e, Sites: e, Batches: e, Medium: e, Subject: e}, nil
-}
-
+// SetVisible puts the jobs of the files the grid draws first in the queue,
+// in their order (ADR 0026).
 func (s *LibraryService) SetVisible(fileIDs []int64) error {
 	s.core.Lib.SetVisible(ids[c.FileID](fileIDs))
 	return nil

@@ -133,8 +133,8 @@ describe("a card's state (board 61)", () => {
     expect(lines.cardState(search)).toBe("paused");
     expect(lines.pausedLines().map((l) => l.kind)).toEqual(["search"]);
     expect(lines.groups().find((g) => g.id === "upkeep")?.folded).toBe(false); // a paused card unfolds Upkeep
-    expect(lines.pausable("check")).toBe(false);
-    expect(lines.pausable("describe")).toBe(true);
+    const check = lines.lines.value.find((l) => l.kind === "check");
+    expect(check && lines.pausedByYou(check)).toBe(false); // check has no pause of its own
     await jobs.resumeKind("search");
     expect(lines.cardState(search)).toBe("idle");
     expect(lines.groups().find((g) => g.id === "upkeep")?.folded).toBe(true);

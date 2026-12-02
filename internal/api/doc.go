@@ -9,12 +9,20 @@
 //   - A method is a few lines over the core. No logic lives in a service.
 //   - Errors returned to the UI are *APIError. The app's MarshalError hook
 //     sends it as JSON, which the UI finds in the rejected error's cause.
-//   - A method that can be slow takes a context first. Wails cancels it when
-//     the UI cancels the call.
+//   - A read that can be slow takes a context first and passes it down:
+//     the listings (NavAPI.Open, OpenDir, Children, Stored), LibraryAPI.Query,
+//     PinAPI.Pins, the pages of groups (DuplicateGroups, ReviewAPI.Groups,
+//     LookalikeGroups) and the searches by vector (FindSimilar,
+//     FindSimilarOutside, FindImages). Wails ends the context when the UI
+//     cancels the call; the UI cancels a one-call read that a newer one
+//     replaces (frontend/src/latest.ts). Work that runs on in the
+//     background has a Cancel or Stop call of its own instead.
 //   - Slices are never nil: a nil slice would reach the UI as null.
-//   - The UI names files and folders by ID. Four methods take paths:
-//     NavAPI.Open, LibraryAPI.AddLibraryDir, FileOpsAPI.Import and
-//     PinAPI.PointAt.
+//   - The UI names files and folders by ID. A path crosses only where the
+//     owner gave one: typed in the address bar (NavAPI.Open, the one typed
+//     path), or picked with the system's dialog or from a list Go sent (the
+//     library folders and exclusions, a pin's PointAt, the data and models
+//     folders, an export file, a folder to import).
 //   - Nothing here carries image bytes. Those go through the asset routes.
 package api
 
@@ -141,13 +149,19 @@ type APIError struct {
 
 func (e *APIError) Error() string { return e.Code + ": " + e.Message }
 
-// MarshalAPIError has the shape of Wails' MarshalError option. Any error that
-// is not an *APIError is reported as internal, without its text.
-func MarshalAPIError(err error) []byte {
+// AsAPIError is the error as the UI words it: an *APIError as it is, any
+// other as internal, without its text.
+func AsAPIError(err error) *APIError {
 	var e *APIError
-	if !errors.As(err, &e) {
-		e = &APIError{Code: APIInternal, Message: "internal error; see the log"}
+	if errors.As(err, &e) {
+		return e
 	}
-	b, _ := json.Marshal(e)
+	return &APIError{Code: APIInternal, Message: "internal error; see the log"}
+}
+
+// MarshalAPIError has the shape of Wails' MarshalError option: the error as
+// AsAPIError has it.
+func MarshalAPIError(err error) []byte {
+	b, _ := json.Marshal(AsAPIError(err))
 	return b
 }

@@ -87,8 +87,7 @@ func suggestsAt(kind c.RuleKind) float64 {
 
 // FindImages ranks the library's images for a tag, from its rule, else its
 // description, without the files where it is confirmed or rejected.
-func (s *TagService) FindImages(tag int64, limit int) (api.TagMatches, error) {
-	ctx := context.Background()
+func (s *TagService) FindImages(ctx context.Context, tag int64, limit int) (api.TagMatches, error) {
 	if s.core.Classifier == nil {
 		return api.TagMatches{}, errEmbedderNotInUse()
 	}

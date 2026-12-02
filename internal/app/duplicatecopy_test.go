@@ -14,7 +14,7 @@ import (
 // there is such a group.
 func copyIn(t *testing.T, d *dupLib, name string) (api.DuplicateCopy, bool) {
 	t.Helper()
-	page, err := d.lib.DuplicateGroups(api.DuplicateQuery{}, 0, 100)
+	page, err := d.lib.DuplicateGroups(tctx, api.DuplicateQuery{}, 0, 100)
 	must(t, err)
 	for _, g := range page.Groups {
 		for _, cp := range g.Copies {
@@ -105,7 +105,7 @@ func TestUndoAMovedCopyBringsBackItsNote(t *testing.T) {
 func TestDuplicateGroupsFollowTheQuery(t *testing.T) {
 	d := newDupLibWith(t, chainFiles, chainHashes)
 	list := func(q api.DuplicateQuery) [][]int64 {
-		page, err := d.lib.DuplicateGroups(q, 0, 100)
+		page, err := d.lib.DuplicateGroups(tctx, q, 0, 100)
 		must(t, err)
 		return mapSlice(page.Groups, groupIDs)
 	}

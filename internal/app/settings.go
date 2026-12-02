@@ -83,6 +83,13 @@ func writeSetting[T any](ctx context.Context, store c.SettingsStore, key string,
 	return store.PutSetting(ctx, key, string(text))
 }
 
+// storedVersionIs says whether the setting at key holds version: what a
+// job stores to know whether its work was done with this version.
+func storedVersionIs(ctx context.Context, store c.SettingsStore, key, version string) (bool, error) {
+	stored, err := readSetting[string](ctx, store, key)
+	return err == nil && stored == version, err
+}
+
 // put stores one setting the owner changed; a failed write is the error
 // the UI gets.
 func (k *Core) put(ctx context.Context, key string, v any) error {
@@ -191,11 +198,6 @@ type SettingsService struct {
 var _ api.SettingsAPI = (*SettingsService)(nil)
 
 func NewSettingsService(core *Core) *SettingsService { return &SettingsService{core: core} }
-
-func (s *SettingsService) Get() (api.SettingsDTO, error) {
-	got, err := s.core.settings(context.Background())
-	return got, storeError(err, errNotBuilt())
-}
 
 // Set stores the settings that are built so far: the thumbnail size and
 // quality, how often the thumbnails are cleaned up, the switch for

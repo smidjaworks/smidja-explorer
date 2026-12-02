@@ -71,8 +71,7 @@ type Describe struct {
 	// Set it with UseModels.
 	Jobs *JobBoard
 
-	wake chan struct{}
-	life group
+	jobLoop
 	busy atomic.Int32 // batches with a model now
 	sent throttle
 	revs sequence
@@ -89,7 +88,7 @@ type Describe struct {
 func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files) *Describe {
 	return &Describe{
 		lib: lib, vectors: vectors, files: files, roles: roles, extract: imageExtractor{files: files},
-		wake: make(chan struct{}, 1), sent: throttle{every: progressEvery},
+		jobLoop: newLoop(), sent: throttle{every: progressEvery},
 		caught: map[string]bool{}, done: map[string]int{},
 	}
 }
@@ -110,10 +109,7 @@ func (d *Describe) UseGovernor(g c.Governor) {
 }
 
 // Start starts the loop.
-func (d *Describe) Start() { d.life.Go(d.loop) }
-
-// Stop ends the loop after the batch in flight and waits for it.
-func (d *Describe) Stop() { d.life.Stop() }
+func (d *Describe) Start() { d.start(d.loop) }
 
 // Kick says that roles, files or conditions may have changed: every
 // model's filler looks again.
@@ -121,10 +117,7 @@ func (d *Describe) Kick() {
 	d.mu.Lock()
 	clear(d.caught)
 	d.mu.Unlock()
-	select {
-	case d.wake <- struct{}{}:
-	default:
-	}
+	d.jobLoop.Kick()
 }
 
 // Busy says a model is answering a batch now: the governor's reading of a
@@ -132,16 +125,7 @@ func (d *Describe) Kick() {
 func (d *Describe) Busy() bool { return d.busy.Load() > 0 }
 
 // mayRun says whether heavy work may run now, and why not.
-func (d *Describe) mayRun() bool {
-	if d.Held != nil && d.Held() {
-		return false
-	}
-	if d.Governor == nil {
-		return true
-	}
-	a, _ := d.Governor.Allow(c.WorkHeavy)
-	return a != c.AllowPaused
-}
+func (d *Describe) mayRun() bool { return heavyHeld(d.Held, d.Governor) == "" }
 
 // endTurn cancels the turn in flight: no batch starts after the one with
 // the model.
@@ -161,12 +145,12 @@ func (d *Describe) loop(ctx context.Context) {
 		}
 		if !d.mayRun() {
 			d.stopPasses()
-			d.sleep(ctx, backlogIdle)
+			d.wait(ctx, backlogIdle)
 			continue
 		}
 		running := d.roles().Running(c.KindImage)
 		if len(running) == 0 {
-			d.sleep(ctx, 0)
+			d.wait(ctx, 0)
 			continue
 		}
 		if err := d.fill(ctx, running); err != nil && ctx.Err() == nil {
@@ -184,28 +168,10 @@ func (d *Describe) loop(ctx context.Context) {
 			d.endSwitches(ctx, running)
 			d.endPasses()
 		}
-		if n == 0 && d.sleep(ctx, describePoll) {
+		if n == 0 && d.await(ctx, describePoll) == wokeTime {
 			d.Kick()
 		}
 	}
-}
-
-// sleep waits for a kick, for wait when it is not zero, or for Stop; it
-// reports whether the time ran out.
-func (d *Describe) sleep(ctx context.Context, wait time.Duration) (timedOut bool) {
-	var timeout <-chan time.Time
-	if wait > 0 {
-		timer := time.NewTimer(wait)
-		defer timer.Stop()
-		timeout = timer.C
-	}
-	select {
-	case <-ctx.Done():
-	case <-d.wake:
-	case <-timeout:
-		return true
-	}
-	return false
 }
 
 // turn takes the next jobs and runs them by model, a batch at a time; it

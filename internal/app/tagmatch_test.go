@@ -83,7 +83,7 @@ func TestFindImagesRanksByTheExamplesWithoutTheAnsweredFiles(t *testing.T) {
 	r := newClassifyRig(t)
 	tags := r.tagService(t)
 	r.examples(t)
-	got, err := tags.FindImages(int64(r.tag), 4)
+	got, err := tags.FindImages(tctx, int64(r.tag), 4)
 	must(t, err)
 	if got.From != matchFromExamples || len(got.Files) != 4 || len(got.Similarity) != 4 || got.Images != rigFiles {
 		t.Fatalf("found %+v", got)
@@ -106,20 +106,20 @@ func TestFindImagesFromADescriptionAndTheRefusals(t *testing.T) {
 	r := newClassifyRig(t)
 	tags := r.tagService(t)
 	must(t, r.lib.SetTagDescription(r.ctx, 0, r.tag, "a girl with long teal twin tails"))
-	got, err := tags.FindImages(int64(r.tag), 0)
+	got, err := tags.FindImages(tctx, int64(r.tag), 0)
 	must(t, err)
 	if got.From != matchFromDescription || len(got.Files) != tagMatchLimit {
 		t.Errorf("from the description before its rule: %s, %d files", got.From, len(got.Files))
 	}
 	plain, err := r.lib.PutTag(r.ctx, 0, c.Tag{Type: c.TagGeneral, Name: "coat"})
 	must(t, err)
-	_, err = tags.FindImages(int64(plain), 5)
+	_, err = tags.FindImages(tctx, int64(plain), 5)
 	var apiErr *api.APIError
 	if !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonTagNotDescribed {
 		t.Errorf("a tag with neither: %v", err)
 	}
 	tags.core.Classifier = nil
-	if _, err := tags.FindImages(int64(r.tag), 5); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonNoEmbedder {
+	if _, err := tags.FindImages(tctx, int64(r.tag), 5); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonNoEmbedder {
 		t.Errorf("no classifier: %v", err)
 	}
 }

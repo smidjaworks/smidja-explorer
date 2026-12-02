@@ -69,6 +69,7 @@ import { LookalikesChanged as LookalikesChangedEvent } from "../bindings/events"
 import type {
   LookalikeGroup as LookalikeGroupDTO,
   LookalikeMember as LookalikeMemberDTO,
+  SimilarResult,
 } from "../bindings/reflib/internal/api/models";
 // Tag identity (ADR 0049): other names, their checks and the relations
 import type {
@@ -315,22 +316,7 @@ export const resumeKind = (kind: string): Promise<void> => JobService.Resume(kin
 /** Ends the kind's pause ("" all) and a timed pause, nothing more; with overrideHolds all work also runs on battery and past a full-screen program until the run-now limit (ADR 0021). */
 export const resumeNow = (kind: string, overrideHolds: boolean): Promise<void> =>
   JobService.ResumeNow(kind, overrideHolds);
-/** The kinds with a pause of their own (api.JobThumbnail, ...); the rest are refused with kind_not_pausable. */
-export const PAUSABLE_KINDS: readonly string[] = [
-  "thumbnail",
-  "sources",
-  "hash",
-  "describe",
-  "classify",
-  "merge",
-  "census",
-  "lookalike",
-  "search",
-  "cleanup",
-  "compare",
-];
-/** Refusals of a pause or a limit (api.ReasonKindNotPausable, ReasonLimitOutOfRange). */
-export const REASON_KIND_NOT_PAUSABLE = "kind_not_pausable";
+/** The refusal of a limit out of its bounds (api.ReasonLimitOutOfRange). */
 export const REASON_LIMIT_OUT_OF_RANGE = "limit_out_of_range";
 
 /** The governor's numbers (Settings › Background work › Limits, board 61), and the limits as stored with their defaults and bounds. */
@@ -673,6 +659,8 @@ export const resolveIdentityChoice = (file: number, chosen: number): Promise<voi
 
 /** Everything about one file: the viewer reads its note here. */
 export const detail = (id: number): Promise<FileDetail> => LibraryService.Detail(id);
+/** Tells the job queue which files the grid draws, in order: their jobs go first (ADR 0026). Sent by onscreen.ts, debounced. */
+export const setVisible = (ids: readonly number[]): Promise<void> => LibraryService.SetVisible([...ids]);
 /** Stores the note of a file. An empty text removes it. */
 export const setNote = (id: number, note: string): Promise<void> => LibraryService.SetNote(id, note);
 /** Keeps how the viewer turns a file: quarter turns clockwise. The file is never written (ADR 0042). */
@@ -813,10 +801,11 @@ export interface DuplicateQuery {
 export const ALL_DUPLICATES: DuplicateQuery = { find: "", kind: "", folder: "", sort: "", desc: false };
 
 /** The groups not answered yet that the query keeps, the same file first, from offset, at most limit (100 at most). */
-export async function duplicateGroups(q: DuplicateQuery, offset: number, limit: number): Promise<DuplicatePage> {
-  const page = await LibraryService.DuplicateGroups(q, offset, limit);
-  return { groups: (page.groups ?? []).map(duplicateGroup), total: page.total };
-}
+export const duplicateGroups = (q: DuplicateQuery, offset: number, limit: number): Stoppable<DuplicatePage> =>
+  LibraryService.DuplicateGroups(q, offset, limit).then((page) => ({
+    groups: (page.groups ?? []).map(duplicateGroup),
+    total: page.total,
+  }));
 /** Keeps one copy beside the others of its group (board 51); one step of undo. */
 export const keepCopy = (id: number): Promise<void> => LibraryService.KeepCopy(id);
 /** Takes Keep on one copy back; one step of undo. */
@@ -886,7 +875,7 @@ export interface MetadataField {
   /** The value as written; empty for "exposure" and "location". */
   text: string;
   /** "taken" and "edited": the date in Unix ms; 0 when the text is no date, then the text is shown. */
-  ms: number;
+  atMs: number;
   /** "exposure" only. */
   exposure: MetadataExposure;
   /** "location" only: degrees, south and west negative. */
@@ -1201,16 +1190,16 @@ export const ALL_REVIEW: ReviewQuery = {
   desc: false,
 };
 /** The groups of one kind that the query keeps, in its order, from offset, at most limit (500 at most). */
-export async function reviewGroups(
+export const reviewGroups = (
   kind: ReviewKind,
   offset: number,
   limit: number,
   q: ReviewQuery = ALL_REVIEW,
-): Promise<ReviewGroupPage> {
-  const page = await ReviewService.Groups(kind, q, offset, limit);
-  const groups = (page.groups ?? []).map((g) => ({ ...g, kind: reviewKindOf(g.kind), tags: g.tags ?? [] }));
-  return { groups, total: page.total };
-}
+): Stoppable<ReviewGroupPage> =>
+  ReviewService.Groups(kind, q, offset, limit).then((page) => ({
+    groups: (page.groups ?? []).map((g) => ({ ...g, kind: reviewKindOf(g.kind), tags: g.tags ?? [] })),
+    total: page.total,
+  }));
 /** The files of one group, the most confident first. */
 export const reviewGroupFiles = (kind: ReviewKind, key: string): Promise<ReviewFile[]> =>
   ReviewService.GroupFiles(kind, key).then((f) => (f ?? []).map((r) => ({ ...r, producers: r.producers ?? [] })));
@@ -1699,10 +1688,15 @@ export interface Similar {
 }
 
 /** The best 200 files like the ones asked about, most alike first; the files asked about are left out. */
-export async function findSimilar(q: SimilarQuery): Promise<Similar> {
-  const res = await LookalikeService.FindSimilar({ files: [...q.files], scope: q.scope, dir: q.dir, limit: 0 });
-  return { files: res.files ?? [], similarity: res.similarity ?? [], inScope: res.inScope, read: res.read };
-}
+export const findSimilar = (q: SimilarQuery): Stoppable<Similar> =>
+  LookalikeService.FindSimilar({ files: [...q.files], scope: q.scope, dir: q.dir, limit: 0 }).then(similarOf);
+/** A result of find similar with its lists never null. */
+const similarOf = (res: SimilarResult): Similar => ({
+  files: res.files ?? [],
+  similarity: res.similarity ?? [],
+  inScope: res.inScope,
+  read: res.read,
+});
 
 /** Whether find similar can start (board 71): an image similarity model is in use, and the files it has read. */
 export interface SimilarReady {
@@ -1742,11 +1736,13 @@ export interface LookalikePage {
 }
 
 /** The groups from offset, at most limit of them (100 at most), in an order. */
-export async function lookalikeGroups(offset: number, limit: number, order: LookalikeOrder): Promise<LookalikePage> {
-  const page = await LookalikeService.LookalikeGroups(offset, limit, order);
-  const groups = (page.groups ?? []).map((g) => ({ ...g, others: g.others ?? [] }));
-  return { groups, total: page.total, files: page.files, tau: page.tau };
-}
+export const lookalikeGroups = (offset: number, limit: number, order: LookalikeOrder): Stoppable<LookalikePage> =>
+  LookalikeService.LookalikeGroups(offset, limit, order).then((page) => ({
+    groups: (page.groups ?? []).map((g) => ({ ...g, others: g.others ?? [] })),
+    total: page.total,
+    files: page.files,
+    tau: page.tau,
+  }));
 /** Why a file is in a look-alike group: the file it is named by, joined by mutual nearest pairs, or taken from a larger group that was split. */
 export type LookalikeReason = "named" | "mutual" | "split";
 
@@ -1783,12 +1779,6 @@ export const onLookalikesChanged = (fn: () => void): (() => void) => on(Lookalik
 // folder rules and the models on a file (board 48), how tags are scored (board 38), and "Find images for
 // this tag" (board 27).
 
-/** Why the models are held, besides the reasons of a pause (api.ReasonGPUBusy, ...). */
-export const REASON_GPU_BUSY = "gpu_busy";
-export const REASON_SCHEDULE = "schedule";
-export const REASON_MANUAL = "manual";
-export const REASON_GPU_CHECK = "gpu_check";
-export const REASON_GPU_MEMORY = "gpu_memory";
 /** A listed program holds them: the reason is this and the program's name. */
 export const REASON_PROGRAM = "program:";
 /** The owner's overrides (BackgroundState.override). */
@@ -1878,7 +1868,7 @@ export interface TagMatches extends Omit<TagMatchesDTO, "files" | "similarity"> 
   similarity: readonly number[];
 }
 /** Finds the library's images for a tag, from its rule or else its description; nothing is written. */
-export const findImages = (tag: number, limit: number): Promise<TagMatches> =>
+export const findImages = (tag: number, limit: number): Stoppable<TagMatches> =>
   TagService.FindImages(tag, limit).then((m) => ({ ...m, files: m.files ?? [], similarity: m.similarity ?? [] }));
 
 // ---- the Queue's lines (board 6): every kind of background work, the passes that ended ----
@@ -1931,15 +1921,6 @@ export const LINE_KINDS: readonly LineKind[] = [
 /** A line's state (api.JobWorking, ...). */
 export type LineState = "working" | "waiting" | "held" | "paused" | "idle";
 export const LINE_STATES: readonly LineState[] = ["working", "waiting", "held", "paused", "idle"];
-/** A reason that names the line one waits for: "waits:describe". */
-export const WAITS_FOR = "waits:";
-/** The reasons a line waits of its own. */
-export const WAIT_MORE_TAGS = "more_tags";
-export const WAIT_QUIET = "quiet";
-export const WAIT_SCHEDULE = "schedule";
-export const WAIT_WATCHING = "watching";
-/** The library check's reason when it passed. */
-export const CHECK_PASSED = "passed";
 /** The results of a pass. */
 export type ActivityResult = "done" | "stopped" | "failed";
 /** How many passes Recent activity keeps. */
@@ -2256,10 +2237,8 @@ export const chooseImage = (title: string, filter: string): Promise<OutsideImage
 /** Has the worker read the image held: its pictures and its vectors; cannot_read when it cannot. */
 export const readOutside = (id: number): Promise<OutsideImage> => OutsideService.ReadOutside(id).then(outsideOf);
 /** The best 200 files like the image held, in a scope as find similar's. */
-export async function findSimilarOutside(q: { id: number; scope: SimilarScope; dir: number }): Promise<Similar> {
-  const res = await OutsideService.FindSimilarOutside({ id: q.id, scope: q.scope, dir: q.dir, limit: 0 });
-  return { files: res.files ?? [], similarity: res.similarity ?? [], inScope: res.inScope, read: res.read };
-}
+export const findSimilarOutside = (q: { id: number; scope: SimilarScope; dir: number }): Stoppable<Similar> =>
+  OutsideService.FindSimilarOutside({ id: q.id, scope: q.scope, dir: q.dir, limit: 0 }).then(similarOf);
 /** Writes the one image held into a folder the owner picks, a pasted one as name.png; an empty path when cancelled. */
 export const saveOutside = (id: number, title: string, name: string): Promise<OutsideSaved> =>
   OutsideService.SaveOutside(id, title, name);

@@ -7,6 +7,10 @@ package api
 // again: FileLogState.
 const EvFileLog = "filelog.state"
 
+// ReasonEntryGone refuses an entry the file log no longer keeps: its
+// file was rotated out.
+const ReasonEntryGone = "entry_gone"
+
 // The read levels of the file log.
 const (
 	FileLogOff     = "off"
@@ -66,26 +70,26 @@ const (
 
 // FileLogEntry is one change or read of the file log, its paths full.
 type FileLogEntry struct {
-	Seq    int64          `json:"seq"`  // of its begin line, or its one line
-	Kind   string         `json:"kind"` // FileLogChange or FileLogRead
-	T      int64          `json:"t"`    // Unix milliseconds it began
-	EndT   int64          `json:"endT"` // Unix milliseconds it ended; 0 when unfinished or a read
-	Op     string         `json:"op"`
-	Root   int64          `json:"root"` // the library folder's ID; 0 outside every one
-	Path   string         `json:"path"`
-	Paths  []string       `json:"paths"` // a trash of several
-	From   string         `json:"from"`
-	To     string         `json:"to"`
-	Size   int64          `json:"size"`
-	By     string         `json:"by"`
-	Action string         `json:"action"`
-	Job    string         `json:"job"`
-	Step   int64          `json:"step"`   // the undo step of its action; 0 for none
-	Counts map[string]int `json:"counts"` // counted reads: how many of each op
-	Bytes  int64          `json:"bytes"`  // counted reads: the bytes of the files opened
-	Result string         `json:"result"` // ok, refused, failed, stopped, unfinished; empty for counted reads
-	Err    string         `json:"err"`    // the error's code (ADR 0050 §3)
-	Ms     int64          `json:"ms"`     // how long it took; -1 when not known
+	Seq     int64          `json:"seq"`     // of its begin line, or its one line
+	Kind    string         `json:"kind"`    // FileLogChange or FileLogRead
+	StartMs int64          `json:"startMs"` // Unix milliseconds it began
+	EndMs   int64          `json:"endMs"`   // Unix milliseconds it ended; 0 when unfinished or a read
+	Op      string         `json:"op"`
+	Root    int64          `json:"root"` // the library folder's ID; 0 outside every one
+	Path    string         `json:"path"`
+	Paths   []string       `json:"paths"` // a trash of several
+	From    string         `json:"from"`
+	To      string         `json:"to"`
+	Size    int64          `json:"size"`
+	By      string         `json:"by"`
+	Action  string         `json:"action"`
+	Job     string         `json:"job"`
+	Step    int64          `json:"step"`   // the undo step of its action; 0 for none
+	Counts  map[string]int `json:"counts"` // counted reads: how many of each op
+	Bytes   int64          `json:"bytes"`  // counted reads: the bytes of the files opened
+	Result  string         `json:"result"` // ok, refused, failed, stopped, unfinished; empty for counted reads
+	Err     string         `json:"err"`    // the error's code (ADR 0050 §3)
+	TookMs  int64          `json:"tookMs"` // how long it took; -1 when not known
 	// Running is true for an unfinished change of this run of the app: it
 	// still runs. Unfinished and false, the app stopped during it.
 	Running bool `json:"running"`

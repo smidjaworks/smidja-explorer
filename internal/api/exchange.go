@@ -59,7 +59,7 @@ type ExportPlan struct {
 // there is none.
 type LastExport struct {
 	Path string `json:"path"`
-	Ms   int64  `json:"ms"`
+	AtMs int64  `json:"atMs"`
 }
 
 // ExportHeader is what an export says it holds, for the import's dialog.

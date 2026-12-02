@@ -38,6 +38,12 @@ func fail(code, reason, message string, values map[string]string) error {
 	return &api.APIError{Code: code, Reason: reason, Message: message, Values: values}
 }
 
+// errNameTaken refuses a name a file or folder has already: a rename, an
+// export or a saved list never replaces one.
+func errNameTaken(name string) error {
+	return fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{"name": name})
+}
+
 func errFolderUnknown() error {
 	return fail(api.APINotFound, api.ReasonFolderUnknown, "This folder is no longer known", nil)
 }

@@ -228,7 +228,7 @@ func TestTheIndexerRunsAndStops(t *testing.T) {
 	var held atomic.Bool
 	held.Store(true)
 	x := NewSearchIndexer(lib)
-	r.core.UseSearchIndex(x, nil)
+	r.core.UseSearchIndex(x)
 	x.Held = held.Load
 	x.Start()
 	defer x.Stop()
@@ -361,7 +361,7 @@ func TestPhase3SearchFindsTheSyntheticFilesAgain(t *testing.T) {
 	r := newSearchRig(t, lib)
 	s := fillSynthetic(t, r)
 	x := NewSearchIndexer(lib)
-	r.core.UseSearchIndex(x, nil)
+	r.core.UseSearchIndex(x)
 	start := time.Now()
 	x.Start()
 	waitIndexed(t, r, 500)

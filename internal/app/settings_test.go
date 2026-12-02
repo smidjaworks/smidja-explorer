@@ -13,7 +13,7 @@ import (
 func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
-	got, err := set.Get()
+	got, err := set.get()
 	if err != nil || got.Theme != "system" {
 		t.Fatalf("before any choice: %q, %v", got.Theme, err)
 	}
@@ -22,7 +22,7 @@ func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
 		if err := set.Set(got); err != nil {
 			t.Fatal(err)
 		}
-		back, err := set.Get()
+		back, err := set.get()
 		if err != nil || back.Theme != c.kept {
 			t.Errorf("asked %q: kept %q, %v", c.asked, back.Theme, err)
 		}
@@ -55,7 +55,7 @@ func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
 	}
 	toggle := func(on bool) {
 		t.Helper()
-		got, err := set.Get()
+		got, err := set.get()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -63,7 +63,7 @@ func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
 		if err := set.Set(got); err != nil {
 			t.Fatal(err)
 		}
-		if back, _ := set.Get(); back.ShowHidden != on || core.Scan.ShowsHidden() != on {
+		if back, _ := set.get(); back.ShowHidden != on || core.Scan.ShowsHidden() != on {
 			t.Errorf("the switch was not kept: %v", back.ShowHidden)
 		}
 	}
@@ -85,7 +85,7 @@ func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t 
 	core, _, _ := newCore(t)
 	core.Governor = NewGovernor(platform.NewFake(), nil, nil)
 	set := NewSettingsService(core)
-	got, err := set.Get()
+	got, err := set.get()
 	if err != nil || !got.PauseFullScreen || !got.PauseOnBattery || !got.PauseGPU {
 		t.Fatalf("before any change: %+v, %v", got, err)
 	}
@@ -96,7 +96,7 @@ func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t 
 	if p := core.Governor.switches(); p != (Pauses{FullScreen: true, GPU: true}) {
 		t.Errorf("the governor has %+v", p)
 	}
-	back, err := set.Get()
+	back, err := set.get()
 	if err != nil || !back.PauseFullScreen || back.PauseOnBattery {
 		t.Errorf("read back: %+v, %v", back, err)
 	}
@@ -124,7 +124,7 @@ func TestStoredSwitchesThatDoNotParseAreTheDefaults(t *testing.T) {
 func TestTheDateGroupsAreOnUntilTurnedOffAndKept(t *testing.T) {
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
-	got, err := set.Get()
+	got, err := set.get()
 	if err != nil || !got.DateGroups {
 		t.Fatalf("before any change: %+v, %v", got, err)
 	}
@@ -132,7 +132,7 @@ func TestTheDateGroupsAreOnUntilTurnedOffAndKept(t *testing.T) {
 	if err := set.Set(got); err != nil {
 		t.Fatal(err)
 	}
-	if back, err := NewSettingsService(core).Get(); err != nil || back.DateGroups {
+	if back, err := NewSettingsService(core).get(); err != nil || back.DateGroups {
 		t.Errorf("read back: %+v, %v", back, err)
 	}
 }
@@ -145,7 +145,7 @@ func TestSwitchesStoredBeforeTheCardsKeepItOn(t *testing.T) {
 	if err != nil || p != (Pauses{Battery: true, GPU: true}) {
 		t.Errorf("got %+v, %v", p, err)
 	}
-	got, err := NewSettingsService(core).Get()
+	got, err := NewSettingsService(core).get()
 	if err != nil || !got.PauseGPU || got.PauseFullScreen {
 		t.Errorf("the settings: %+v, %v", got, err)
 	}
@@ -155,7 +155,7 @@ func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
 	core, _, _ := newCore(t)
 	core.Governor = NewGovernor(platform.NewFake(), nil, nil)
 	set := NewSettingsService(core)
-	got, err := set.Get()
+	got, err := set.get()
 	must(t, err)
 	if got.BackgroundMode != api.BackgroundAuto || got.BackgroundFrom != 1 || got.BackgroundTo != 7 || got.BackgroundPrograms == nil {
 		t.Fatalf("before any change: %+v", got)
@@ -164,7 +164,7 @@ func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
 	got.BackgroundPrograms = []string{" blender.exe ", "Blender", "obs64.exe"}
 	got.PauseGPU = false
 	must(t, set.Set(got))
-	back, err := set.Get()
+	back, err := set.get()
 	must(t, err)
 	if back.BackgroundMode != api.BackgroundScheduled || back.BackgroundFrom != 22 || back.BackgroundTo != 6 ||
 		!slices.Equal(back.BackgroundPrograms, []string{"blender.exe", "obs64.exe"}) || back.PauseGPU {
@@ -178,7 +178,7 @@ func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
 	}
 	back.BackgroundMode, back.BackgroundFrom = "sometimes", 30
 	must(t, set.Set(back))
-	if again, _ := set.Get(); again.BackgroundMode != api.BackgroundAuto || again.BackgroundFrom != 1 || again.BackgroundTo != 7 {
+	if again, _ := set.get(); again.BackgroundMode != api.BackgroundAuto || again.BackgroundFrom != 1 || again.BackgroundTo != 7 {
 		t.Errorf("an unknown mode and an hour outside a day: %+v", again)
 	}
 }
@@ -190,7 +190,7 @@ func TestListsKeepTheirSortAndFilters(t *testing.T) {
 	s := NewSettingsService(core)
 	must(t, s.SaveList("tags", api.ListViewDTO{Sort: "files", Desc: true, Filters: map[string]string{"files": "none"}}))
 	must(t, s.SaveList("pairs", api.ListViewDTO{Sort: "name"}))
-	got, err := s.Get()
+	got, err := s.get()
 	must(t, err)
 	if v := got.Lists["tags"]; v.Sort != "files" || !v.Desc || v.Filters["files"] != "none" {
 		t.Errorf("tags: %+v", v)
@@ -206,7 +206,7 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	set, tags := NewSettingsService(core), NewTagService(core)
-	got, err := set.Get()
+	got, err := set.get()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,14 +219,14 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 		"general": {Sidebar: "pinned", Tiles: "none", Viewer: "suggested"},
 	}
 	must(t, set.Set(got))
-	back, _ := set.Get()
+	back, _ := set.get()
 	if back.TagDisplay["artist"] != got.TagDisplay["artist"] || back.TagDisplay["general"] != got.TagDisplay["general"] ||
 		back.TagDisplay["meta"] != before {
 		t.Errorf("kept %+v", back.TagDisplay)
 	}
 	back.TagDisplay = nil // left as it is
 	must(t, set.Set(back))
-	if again, _ := set.Get(); again.TagDisplay["artist"].Tiles != "confirmed" {
+	if again, _ := set.get(); again.TagDisplay["artist"].Tiles != "confirmed" {
 		t.Errorf("nil changed it: %+v", again.TagDisplay)
 	}
 	for _, bad := range []struct {
@@ -245,7 +245,7 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 		if r := refusal(set.Set(back)); r != bad.reason {
 			t.Errorf("%s %+v: %s, want %s", bad.kind, bad.show, r, bad.reason)
 		}
-		if again, _ := set.Get(); again.Theme == "graphite" {
+		if again, _ := set.get(); again.Theme == "graphite" {
 			t.Error("a refused call stored the theme")
 		}
 	}
@@ -257,12 +257,12 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 	}
 	must(t, set.SaveSidebarTags([]int64{blue.ID, red.ID, blue.ID}))
 	must(t, tags.Delete(red.ID))
-	back, _ = set.Get()
+	back, _ = set.get()
 	if !slices.Equal(back.SidebarTags, []int64{blue.ID}) {
 		t.Errorf("pins %v", back.SidebarTags)
 	}
 	must(t, set.Set(back))
-	if again, _ := set.Get(); !slices.Equal(again.SidebarTags, []int64{blue.ID}) {
+	if again, _ := set.get(); !slices.Equal(again.SidebarTags, []int64{blue.ID}) {
 		t.Errorf("Set changed the pins: %v", again.SidebarTags)
 	}
 }
@@ -277,7 +277,7 @@ func TestStoredSidebarSwitchReadsAsAChoice(t *testing.T) {
 		`"series":{"sidebar":"some","tiles":"none","viewer":"confirmed"},` +
 		`"subject":{"sidebar":3,"tiles":"none","viewer":"confirmed"}}`
 	must(t, core.Lib.PutSetting(context.Background(), keyTagDisplay, stored))
-	got, err := NewSettingsService(core).Get()
+	got, err := NewSettingsService(core).get()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -293,4 +293,9 @@ func TestStoredSidebarSwitchReadsAsAChoice(t *testing.T) {
 			t.Errorf("%s: %+v, want %+v", kind, got.TagDisplay[kind], show)
 		}
 	}
+}
+
+// get reads the settings as AppService.Boot hands them to the UI.
+func (s *SettingsService) get() (api.SettingsDTO, error) {
+	return s.core.settings(context.Background())
 }

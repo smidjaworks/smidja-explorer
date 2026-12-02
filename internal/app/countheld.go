@@ -79,7 +79,7 @@ func (h *heldCount[K, V]) get(ctx context.Context, key K) (V, uint64, error) {
 		v, at := s.value, s.asOf
 		if s.stale {
 			s.stale, s.now = false, true
-			h.k.poke()
+			h.k.Kick()
 		}
 		h.k.mu.Unlock()
 		return v, at, nil

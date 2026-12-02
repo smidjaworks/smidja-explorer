@@ -35,7 +35,7 @@ func TestTheClassifiersScaleIsTheCatalogues(t *testing.T) {
 		Embedder: func(e models.Entry) c.Embedder { return modeltest.NewFakeEmbedder(e.Info) },
 	})
 	core.UseModels(roles, nil, nil)
-	cl := NewClassifier(lib, nil, nil, nil)
+	cl := NewClassifier(lib, nil, nil)
 	core.UseClassifier(cl)
 	m, ok := cl.Model()
 	if !ok {

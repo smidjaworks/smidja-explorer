@@ -132,7 +132,7 @@ func TestTheOldGroupsStayReadableWhileNewOnesAreMade(t *testing.T) {
 	var during api.LookalikePage
 	within(t, "reading the groups", func() {
 		var err error
-		during, err = svc.LookalikeGroups(0, 100, api.LookalikesLargest)
+		during, err = svc.LookalikeGroups(tctx, 0, 100, api.LookalikesLargest)
 		check(t, err)
 	})
 	if !reflect.DeepEqual(during, before) {
@@ -162,7 +162,7 @@ func TestARegroupBesideABuildAndReaders(t *testing.T) {
 	})
 	wg.Go(func() {
 		for range 6 {
-			page, err := svc.LookalikeGroups(0, 100, api.LookalikesLargest)
+			page, err := svc.LookalikeGroups(tctx, 0, 100, api.LookalikesLargest)
 			check(t, err)
 			if len(page.Groups) > 0 {
 				_, err = svc.LookalikeGroupFiles(page.Groups[0].ID)

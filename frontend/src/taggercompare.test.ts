@@ -69,9 +69,9 @@ describe("the comparison", () => {
     await compare.start("wd");
     expect(api.compareTaggers).toHaveBeenCalledWith("wd");
     expect(compare.progress.value?.state).toBe("running");
-    fake.compare.report = { ...noReport(), at: 5 };
+    fake.compare.report = { ...noReport(), atMs: 5 };
     fake.compared({ ...idle(), rev: 9 });
-    await vi.waitFor(() => expect(compare.report.value?.at).toBe(5));
+    await vi.waitFor(() => expect(compare.report.value?.atMs).toBe(5));
     stop();
   });
 

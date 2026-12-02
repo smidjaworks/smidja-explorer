@@ -177,7 +177,7 @@ func readError(err error) error {
 	default:
 		log.Printf("find similar: reading an image from outside the library: the worker answered %s", werr.Code)
 	}
-	return fail(api.APIUnavailable, "", "The image could not be read now; see the log", nil)
+	return fail(api.APIUnavailable, api.ReasonReadNotNow, "The image could not be read now; see the log", nil)
 }
 
 // find is the files most like the entry, in the query's scope.
@@ -193,19 +193,5 @@ func (o *Outside) find(ctx context.Context, q api.OutsideQuery) (api.SimilarResu
 	if !ok {
 		return api.SimilarResult{}, errCannotRead()
 	}
-	keep, inScope, err := o.core.similarScope(ctx, api.SimilarQuery{Scope: q.Scope, Dir: q.Dir}, e.files)
-	if err != nil {
-		return api.SimilarResult{}, storeError(err, errFolderUnknown())
-	}
-	held, err := o.core.Held.Get(ctx, e.model)
-	if err != nil {
-		return api.SimilarResult{}, storeError(err, errNotBuilt())
-	}
-	hits, err := held.Similar(ctx, query, pageLimit(q.Limit, similarLimit, similarMax), keep)
-	if err != nil {
-		return api.SimilarResult{}, err
-	}
-	out, err := NewLookalikeService(o.core).similarRows(hits)
-	out.InScope, out.Read = inScope, readIn(held, keep)
-	return out, err
+	return o.core.similarIn(ctx, e.model, query, api.SimilarQuery{Scope: q.Scope, Dir: q.Dir, Limit: q.Limit}, e.files)
 }

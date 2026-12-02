@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"log"
 	"time"
 
@@ -42,31 +41,19 @@ type SearchIndexer struct {
 	// Line is the search index's line of the Queue. nil reports to no one.
 	Line *JobLine
 
-	wake chan struct{}
-	life group
+	jobLoop
 
 	revs     sequence // of search.index
 	reported throttle
 }
 
 func NewSearchIndexer(lib c.Library) *SearchIndexer {
-	return &SearchIndexer{lib: lib, wake: make(chan struct{}, 1), reported: throttle{every: indexReport}}
+	return &SearchIndexer{lib: lib, jobLoop: newLoop(), reported: throttle{every: indexReport}}
 }
 
 // Start makes the index again if it was made with another version, then
 // writes what is due and waits for more.
-func (x *SearchIndexer) Start() { x.life.Go(x.loop) }
-
-// Stop ends the loop between two chunks and waits for it.
-func (x *SearchIndexer) Stop() { x.life.Stop() }
-
-// Kick says that files may be due.
-func (x *SearchIndexer) Kick() {
-	select {
-	case x.wake <- struct{}{}:
-	default:
-	}
-}
+func (x *SearchIndexer) Start() { x.start(x.loop) }
 
 func (x *SearchIndexer) loop(ctx context.Context) {
 	if err := x.ensureVersion(ctx); err != nil && ctx.Err() == nil {
@@ -91,24 +78,21 @@ func (x *SearchIndexer) loop(ctx context.Context) {
 // ensureVersion empties the index and marks every file when the index was
 // made with another search.Version, or never.
 func (x *SearchIndexer) ensureVersion(ctx context.Context) error {
-	raw, ok, err := x.lib.Setting(ctx, settingIndexed)
-	var stored string
-	if err != nil || (ok && json.Unmarshal([]byte(raw), &stored) == nil && stored == search.Version) {
+	if same, err := storedVersionIs(ctx, x.lib, settingIndexed, search.Version); err != nil || same {
 		return err
 	}
 	if err := x.lib.ResetSearch(ctx); err != nil {
 		return err
 	}
-	value, _ := json.Marshal(search.Version)
 	log.Printf("search index: made again for version %s", search.Version)
-	return x.lib.PutSetting(ctx, settingIndexed, string(value))
+	return writeSetting(ctx, x.lib, settingIndexed, search.Version)
 }
 
 // pass writes chunks until nothing is due, waiting while the work is
 // held, and says how far it is.
 func (x *SearchIndexer) pass(ctx context.Context) error {
 	wrote := false
-	for x.turn(ctx) {
+	for turn(ctx, x.Held) {
 		n, err := search.IndexChunk(ctx, x.lib, indexChunk)
 		if err != nil {
 			return err
@@ -158,36 +142,12 @@ func (x *SearchIndexer) status(ctx context.Context, rev api.Rev) (api.SearchInde
 	return api.SearchIndex{Rev: rev, Files: cover.Files, Indexed: cover.Indexed}, err
 }
 
-// turn waits while the work is held; false once Stop was called.
-func (x *SearchIndexer) turn(ctx context.Context) bool {
-	for x.Held != nil && x.Held() {
-		if !x.wait(ctx, backlogIdle) {
-			return false
-		}
-	}
-	return ctx.Err() == nil
-}
-
-// wait waits for d, a kick or Stop; false for Stop.
-func (x *SearchIndexer) wait(ctx context.Context, d time.Duration) bool {
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return false
-	case <-x.wake:
-		return true
-	case <-timer.C:
-		return true
-	}
-}
-
 // UseSearchIndex has the search index kept in the background: held with
 // the backlog, kicked by what the scans find, saying search.index as it
 // goes. Call it after UseBacklog.
-func (k *Core) UseSearchIndex(x *SearchIndexer, emit Emit) {
+func (k *Core) UseSearchIndex(x *SearchIndexer) {
 	k.Index = x
-	x.Emit = emit
+	x.Emit = k.emit
 	x.Line = k.Jobs.Line(api.JobSearch, "")
 	if k.Backlog != nil {
 		x.Held = k.Backlog.HeldFor(api.JobSearch)

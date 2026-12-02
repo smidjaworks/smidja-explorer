@@ -2313,6 +2313,8 @@ export const en = defineMessages({
   "error.too_many": "Up to {most} images can be searched with together; these are {count}",
   "error.cannot_read": "This image could not be read: its format is not one the app opens. Nothing was kept.",
   "error.outside_gone": "This image is no longer held: its tab was closed",
+  "error.read_not_now": "The image could not be read now. The log says why.",
+  "error.entry_gone": "This entry is no longer in the file log.",
   "error.not_embedded": "None of these files has been looked at by the model yet",
   "error.lookalike_group": "This group is no longer there",
   "error.audit_unwritten": "The file log can't be written, so nothing was changed.",

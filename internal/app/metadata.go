@@ -72,7 +72,7 @@ func metadataDTO(m metadata.Metadata) api.MetadataDTO {
 func metadataField(f metadata.Field) api.MetadataField {
 	e := f.Exposure
 	return api.MetadataField{
-		Code: f.Code, Origin: f.Origin, Name: f.Name, Text: f.Text, Ms: ms(f.At),
+		Code: f.Code, Origin: f.Origin, Name: f.Name, Text: f.Text, AtMs: ms(f.At),
 		Exposure: api.MetadataExposure{Seconds: e.Seconds, FNumber: e.FNumber, ISO: e.ISO, FocalMm: e.FocalMm},
 		Lat:      f.Lat, Lon: f.Lon,
 	}

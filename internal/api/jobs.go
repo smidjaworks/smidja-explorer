@@ -40,6 +40,9 @@ type JobStatus struct {
 	// Kept in memory: after a restart it counts from the first read.
 	SinceMs int64 `json:"sinceMs"`
 	Paused  bool  `json:"paused"`
+	// Pausable says the kind has a pause of its own (ADR 0021); JobAPI.Pause
+	// refuses the others with ReasonKindNotPausable.
+	Pausable bool `json:"pausable"`
 	// Refill says the queue holds thumbnails made again after the thumbnail
 	// settings changed; it is false again once the queue is empty (ADR 0026).
 	Refill bool `json:"refill"`

@@ -468,7 +468,7 @@ func (r *rig) lookalikes() *app.LookalikeService {
 
 // similar: find similar answers each photo-like image with its two near
 // copies first.
-func (r *rig) similar(_ context.Context) error {
+func (r *rig) similar(ctx context.Context) error {
 	svc := r.lookalikes()
 	byName := map[string]c.FileID{}
 	for _, f := range r.files {
@@ -481,7 +481,7 @@ func (r *rig) similar(_ context.Context) error {
 		if !ok {
 			continue
 		}
-		res, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(id)}, Limit: 5})
+		res, err := svc.FindSimilar(ctx, api.SimilarQuery{Files: []int64{int64(id)}, Limit: 5})
 		if err != nil {
 			return err
 		}
@@ -516,9 +516,9 @@ func printSimilar(base string, res api.SimilarResult) {
 }
 
 // groups: look-alike groups formed, among them the photo-like families.
-func (r *rig) groups(_ context.Context) error {
+func (r *rig) groups(ctx context.Context) error {
 	svc := r.lookalikes()
-	page, err := svc.LookalikeGroups(0, 1000, api.LookalikesLargest)
+	page, err := svc.LookalikeGroups(ctx, 0, 1000, api.LookalikesLargest)
 	if err != nil {
 		return err
 	}

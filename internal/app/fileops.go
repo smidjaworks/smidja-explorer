@@ -261,7 +261,7 @@ func renameError(err error, name string) error {
 	case errors.Is(err, c.ErrAuditUnwritten):
 		return errAuditUnwritten()
 	case errors.Is(err, c.ErrNameTaken), errors.Is(err, fs.ErrExist):
-		return fail(api.APIInvalid, api.ReasonNameTaken, "This name is taken", values)
+		return errNameTaken(name)
 	case errors.Is(err, c.ErrInUse):
 		return fail(api.APIFileSystem, api.ReasonInUse, "Another program has it open", values)
 	case errors.Is(err, c.ErrDenied), errors.Is(err, fs.ErrPermission):

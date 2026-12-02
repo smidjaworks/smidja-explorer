@@ -43,7 +43,7 @@ func TestTheThumbnailSettingsAreChecked(t *testing.T) {
 func TestAThumbnailSettingNotOfferedChangesNothing(t *testing.T) {
 	core, _, _ := thumbCoreOf(t)
 	svc := NewSettingsService(core)
-	before, err := svc.Get()
+	before, err := svc.get()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestAThumbnailSettingNotOfferedChangesNothing(t *testing.T) {
 	if err := svc.Set(next); err == nil {
 		t.Fatal("300 px was taken")
 	}
-	after, _ := svc.Get()
+	after, _ := svc.get()
 	if after.ThumbSize != DefaultThumbSettings.Size || after.AllowDelete {
 		t.Errorf("after a refused call: %d px, deleting %v; nothing was to change", after.ThumbSize, after.AllowDelete)
 	}
@@ -61,7 +61,7 @@ func TestAThumbnailSettingNotOfferedChangesNothing(t *testing.T) {
 func TestTheVersionFollowsTheSettings(t *testing.T) {
 	core, _, rows := thumbCoreOf(t)
 	svc := NewSettingsService(core)
-	got, _ := svc.Get()
+	got, _ := svc.get()
 	if got.ThumbSize != 384 || got.ThumbQuality != 80 || !strings.HasSuffix(rows[0].ThumbV, "-384q80") {
 		t.Fatalf("defaults: %d px, quality %d, version %q", got.ThumbSize, got.ThumbQuality, rows[0].ThumbV)
 	}
@@ -76,7 +76,7 @@ func TestTheVersionFollowsTheSettings(t *testing.T) {
 	if v := core.Thumbs.Version(f[0]); !strings.HasSuffix(v, "-512q90") || v == rows[0].ThumbV {
 		t.Errorf("version after the change: %q", v)
 	}
-	if again, _ := svc.Get(); again.ThumbSize != 512 || again.ThumbQuality != 90 {
+	if again, _ := svc.get(); again.ThumbSize != 512 || again.ThumbQuality != 90 {
 		t.Errorf("read back: %d px, quality %d", again.ThumbSize, again.ThumbQuality)
 	}
 }
@@ -106,7 +106,7 @@ func TestStoredThumbnailSettingsAreLoadedAtStart(t *testing.T) {
 func (bt *backlogTest) changeSettings(t *testing.T, size, quality int) {
 	t.Helper()
 	svc := NewSettingsService(bt.core)
-	s, err := svc.Get()
+	s, err := svc.get()
 	if err != nil {
 		t.Fatal(err)
 	}

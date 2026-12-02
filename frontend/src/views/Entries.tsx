@@ -12,6 +12,7 @@ import * as drag from "../dragging";
 import { groups } from "../grouping";
 import { t } from "../i18n";
 import * as rn from "../renaming";
+import { visible } from "../onscreen";
 import { matchesVersion, needMatches } from "../searching";
 import { has } from "../selection";
 import * as s from "../state";
@@ -45,12 +46,13 @@ function cellFor(mode: s.ViewMode, props: CellProps): JSX.Element {
 
 const keyOf = (item: Item): number => (typeof item === "number" ? item : item.id);
 
-/** Asks for the rows of the files that are drawn, in whichever sections of files they are. */
+/** Asks for the rows of the files that are drawn, in whichever sections of files they are, and tells Go they are on screen. */
 function wanted(sections: readonly GridSection<Item>[], drawn: readonly DrawnRange[]): void {
   const ids = drawn.flatMap(({ section, start, end }) => {
     const items = section === FOLDERS ? undefined : sections.find((x) => x.key === section)?.items;
     return (items ?? []).slice(start, end).filter((item) => typeof item === "number");
   });
+  visible.show(ids);
   if (ids.length === 0) return;
   s.need(ids);
   needMatches(ids);

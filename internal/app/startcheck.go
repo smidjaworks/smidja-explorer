@@ -36,8 +36,7 @@ type LibraryCheckPlan struct {
 type checking struct {
 	plan     LibraryCheckPlan
 	sessions *Sessions
-	mu       sync.Mutex
-	now      api.LibraryCheck
+	now      guarded[api.LibraryCheck]
 	started  sync.Once
 }
 
@@ -53,13 +52,14 @@ func NewCheckingService(dir string, plan LibraryCheckPlan, updates []DatabaseUpd
 	s := &StartupService{
 		problem: api.StartupProblem{Kind: api.StartupChecking, Path: dir, Version: plan.Version},
 		folders: startupFolders{restart: restart, quit: quit},
-		check: &checking{plan: plan, sessions: sessions, now: api.LibraryCheck{
-			Reason: plan.Reason, Version: plan.Version, State: api.CheckRunning, Path: plan.Path,
-			Total: fileBytes(plan.Path), CanOpen: len(updates) == 0, LogFolder: LogDir(dir),
-		}},
+		check:   &checking{plan: plan, sessions: sessions},
 	}
+	s.check.now.set(api.LibraryCheck{
+		Reason: plan.Reason, Version: plan.Version, State: api.CheckRunning, Path: plan.Path,
+		Total: fileBytes(plan.Path), CanOpen: len(updates) == 0, LogFolder: LogDir(dir),
+	})
 	if len(updates) > 0 {
-		s.update = &updating{files: updates, logDir: LogDir(dir), now: api.UpdateProgress{Total: len(updates)}}
+		s.update = newUpdating(updates, dir)
 	}
 	return s
 }
@@ -88,9 +88,7 @@ func (s *StartupService) CheckProgress() api.LibraryCheck {
 	if s.check == nil {
 		return api.LibraryCheck{}
 	}
-	s.check.mu.Lock()
-	defer s.check.mu.Unlock()
-	return s.check.now
+	return s.check.now.get()
 }
 
 // runCheck checks the file; when it passes, runs the updates that are due,
@@ -106,12 +104,12 @@ func (s *StartupService) runCheck() {
 	log.Printf("library check: passed")
 	if s.update != nil {
 		s.update.started.Do(func() {}) // runs here: the window's BeginUpdate then does nothing
-		c.set(func(p *api.LibraryCheck) { p.State = api.CheckUpdating })
+		c.now.update(func(p *api.LibraryCheck) { p.State = api.CheckUpdating })
 		if !s.updateAll() {
 			return // the window says why
 		}
 	}
-	c.set(func(p *api.LibraryCheck) { p.State = api.CheckPassed })
+	c.now.update(func(p *api.LibraryCheck) { p.State = api.CheckPassed })
 	c.settle()
 	s.folders.restart()
 }
@@ -145,7 +143,7 @@ func (c *checking) follow() func() {
 				return
 			case <-tick.C:
 				if now, err := read(); err == nil {
-					c.set(func(p *api.LibraryCheck) { p.Done = min(max(0, now-start), p.Total) })
+					c.now.update(func(p *api.LibraryCheck) { p.Done = min(max(0, now-start), p.Total) })
 				}
 			}
 		}
@@ -172,19 +170,11 @@ func (c *checking) failed(err error) {
 		s.Damaged, s.Problem, s.OpenAnyway = true, problem, false
 		s.CheckedMs, s.CheckKind, s.CheckOK = time.Now().UnixMilli(), api.CheckQuick, false
 	})
-	c.set(func(p *api.LibraryCheck) {
+	c.now.update(func(p *api.LibraryCheck) {
 		p.State, p.Problem = api.CheckFailed, problem
-		p.CopyPath, p.CopyMs = copyPath, unixMs(copyAt)
-		p.ExportPath, p.ExportMs = exportPath, unixMs(exportAt)
+		p.CopyPath, p.CopyMs = copyPath, ms(copyAt)
+		p.ExportPath, p.ExportMs = exportPath, ms(exportAt)
 	})
-}
-
-// unixMs is a time in Unix milliseconds; 0 for the zero time.
-func unixMs(t time.Time) int64 {
-	if t.IsZero() {
-		return 0
-	}
-	return t.UnixMilli()
 }
 
 // settle records the version in the library and a passed check, with no
@@ -205,12 +195,6 @@ func (c *checking) record(change func(*Session)) {
 	if err := c.sessions.Change(change); err != nil {
 		log.Printf("library check: write %s: %v", SessionFile, err)
 	}
-}
-
-func (c *checking) set(change func(*api.LibraryCheck)) {
-	c.mu.Lock()
-	change(&c.now)
-	c.mu.Unlock()
 }
 
 // damagedNow is the failed check, or an error when the file is not known

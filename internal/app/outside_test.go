@@ -112,7 +112,7 @@ func (r *outsideRig) useModel(t *testing.T) {
 	r.core.Held = vectors.NewLoader(vecs)
 	r.core.Vectors = vecs
 	r.emb = modeltest.NewFakeEmbedder(c.ModelInfo{ID: outsideModel, Producer: c.ProducerEmbedder, Inputs: []c.ViewKind{c.ViewImage}, Dim: outsideDim})
-	cl := NewClassifier(r.core.Lib, vecs, r.core.Held, nil)
+	cl := NewClassifier(r.core.Lib, vecs, r.core.Held)
 	cl.Model = func() (ClassifierModel, bool) { return ClassifierModel{Embedder: r.emb}, true }
 	r.core.Classifier = cl
 }
@@ -155,7 +155,7 @@ func TestAPastedImageIsReadSearchedAndNothingOfItKept(t *testing.T) {
 	if left := r.pastedLeft(t); len(left) != 0 {
 		t.Errorf("the pasted image's file must be removed after reading: %v", left)
 	}
-	found, err := r.svc.FindSimilarOutside(api.OutsideQuery{ID: img.ID})
+	found, err := r.svc.FindSimilarOutside(tctx, api.OutsideQuery{ID: img.ID})
 	must(t, err)
 	if len(found.Files) != 5 || found.InScope != 5 || found.Read != 5 {
 		t.Errorf("found: %d files, %d in scope, %d read", len(found.Files), found.InScope, found.Read)
@@ -179,7 +179,7 @@ func TestADroppedImageFindsTheMostAlikeFirst(t *testing.T) {
 	if d.Reason != "" || d.Image.Name != "x.png" || d.Image.From != r.out || d.Image.Outside != 1 {
 		t.Fatalf("drop: %+v", d)
 	}
-	found, err := r.svc.FindSimilarOutside(api.OutsideQuery{ID: d.Image.ID})
+	found, err := r.svc.FindSimilarOutside(tctx, api.OutsideQuery{ID: d.Image.ID})
 	must(t, err)
 	if len(found.Files) == 0 || found.Files[0].Name != "c.png" || found.Similarity[0] < 0.99 {
 		t.Fatalf("the file with x.png's vector must come first: %+v", found)
@@ -195,7 +195,7 @@ func TestADroppedLibraryFileIsSearchedByItsStoredVector(t *testing.T) {
 	if d.Image.Count != 2 || d.Image.Outside != 1 || len(d.Image.Files) != 1 || d.Image.Files[0] != int64(r.files[2]) || d.Image.Savable {
 		t.Fatalf("drop: %+v", d.Image)
 	}
-	found, err := r.svc.FindSimilarOutside(api.OutsideQuery{ID: d.Image.ID})
+	found, err := r.svc.FindSimilarOutside(tctx, api.OutsideQuery{ID: d.Image.ID})
 	must(t, err)
 	for _, f := range found.Files {
 		if f.ID == int64(r.files[2]) {
@@ -245,7 +245,7 @@ func TestAnImageThatCannotBeReadKeepsNothing(t *testing.T) {
 	if _, err := r.svc.ReadOutside(d.Image.ID); reason(err) != api.ReasonCannotRead {
 		t.Errorf("a file the worker cannot decode: %v", err)
 	}
-	if _, err := r.svc.FindSimilarOutside(api.OutsideQuery{ID: d.Image.ID}); reason(err) != api.ReasonCannotRead {
+	if _, err := r.svc.FindSimilarOutside(tctx, api.OutsideQuery{ID: d.Image.ID}); reason(err) != api.ReasonCannotRead {
 		t.Errorf("searched after: %v", err)
 	}
 	r.plat.Clipboard = []byte("not a picture")
@@ -305,7 +305,7 @@ func TestForgottenImagesAreGoneAndTheirPicturesToo(t *testing.T) {
 	if rec := fetch(h, url); rec.Code != http.StatusNotFound {
 		t.Errorf("the picture after the tab closed: %d", rec.Code)
 	}
-	if _, err := r.svc.FindSimilarOutside(api.OutsideQuery{ID: d.Image.ID}); reason(err) != api.ReasonOutsideGone {
+	if _, err := r.svc.FindSimilarOutside(tctx, api.OutsideQuery{ID: d.Image.ID}); reason(err) != api.ReasonOutsideGone {
 		t.Errorf("searched after the tab closed: %v", err)
 	}
 }
@@ -316,7 +316,7 @@ func TestPastedFilesLeftOverAreRemovedAtTheStart(t *testing.T) {
 	must(t, os.WriteFile(left, []byte("x"), 0o644))
 	keep := filepath.Join(dir, "library.db")
 	must(t, os.WriteFile(keep, []byte("x"), 0o644))
-	DropStalePasted(dir)
+	DropStaleScratch(dir)
 	if _, err := os.Stat(left); !os.IsNotExist(err) {
 		t.Error("a pasted image's file left over must be removed")
 	}

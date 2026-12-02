@@ -60,13 +60,12 @@ type Hasher struct {
 
 	// at is where the sweep of the library's files is: past the last one
 	// a pass hashed or could not read. Only the loop reads and sets it.
-	at   c.HashCursor
-	wake chan struct{}
-	life group
+	at c.HashCursor
+	jobLoop
 }
 
 func NewHasher(lib c.Library, files c.Files) *Hasher {
-	return &Hasher{lib: lib, files: files, limit: preHashLimit, wake: make(chan struct{}, 1)}
+	return &Hasher{lib: lib, files: files, limit: preHashLimit, jobLoop: newLoop()}
 }
 
 // UseHasher has the files the probe never reads hashed in the background:
@@ -99,32 +98,19 @@ func probedExts() []string {
 // Start hashes what the library lacks, then waits for more.
 func (h *Hasher) Start() {
 	h.Kick()
-	h.life.Go(h.loop)
-}
-
-// Stop ends the loop within a chunk of a file and waits for it.
-func (h *Hasher) Stop() { h.life.Stop() }
-
-// Kick says that there may be files to hash.
-func (h *Hasher) Kick() {
-	select {
-	case h.wake <- struct{}{}:
-	default:
-	}
+	h.start(h.loop)
 }
 
 func (h *Hasher) loop(ctx context.Context) {
 	for {
-		select {
-		case <-ctx.Done():
+		if !h.wait(ctx, 0) {
 			return
-		case <-h.wake:
 		}
 		err := h.pass(ctx)
 		h.Line.End(err)
 		if err != nil && ctx.Err() == nil {
 			log.Printf("hashing: %v", err)
-			if !h.turn(ctx) || !sleepFor(ctx, backlogRetry) {
+			if !turn(ctx, h.Held) || !sleep(ctx, backlogRetry) {
 				return
 			}
 			h.Kick()
@@ -197,7 +183,7 @@ func (r *hashRun) report() {
 // to end: stopped, kicked, or failed.
 func (h *Hasher) hashAll(ctx context.Context, run *hashRun, files []c.File, sweep bool) (bool, error) {
 	for _, f := range files {
-		if !h.turn(ctx) {
+		if !turn(ctx, h.Held) {
 			return false, ctx.Err()
 		}
 		if h.kicked() {
@@ -220,17 +206,6 @@ func (h *Hasher) hashAll(ctx context.Context, run *hashRun, files []c.File, swee
 	return true, nil
 }
 
-// kicked says whether a kick came, and keeps it for the loop.
-func (h *Hasher) kicked() bool {
-	select {
-	case <-h.wake:
-		h.Kick()
-		return true
-	default:
-		return false
-	}
-}
-
 // one hashes a file, stores its MD5 and has it matched. A file that went
 // from the library meanwhile needs nothing.
 func (h *Hasher) one(ctx context.Context, f c.File) error {
@@ -244,7 +219,7 @@ func (h *Hasher) one(ctx context.Context, f c.File) error {
 	if awayIn(ctx, h.lib, h.files, path) != "" {
 		return errUnread
 	}
-	sum, err := hashFile(ctx, h.files, path, f.Size, h.held, h.turn)
+	sum, err := hashFile(ctx, h.files, path, f.Size, h.held, func(ctx context.Context) bool { return turn(ctx, h.Held) })
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -263,28 +238,6 @@ func (h *Hasher) one(ctx context.Context, f c.File) error {
 
 // held says whether the background work is held now.
 func (h *Hasher) held() bool { return h.Held != nil && h.Held() }
-
-// turn waits while the work is held; false once Stop was called.
-func (h *Hasher) turn(ctx context.Context) bool {
-	for h.held() {
-		if !sleepFor(ctx, backlogIdle) {
-			return false
-		}
-	}
-	return ctx.Err() == nil
-}
-
-// sleepFor waits for d or for Stop; false for Stop.
-func sleepFor(ctx context.Context, d time.Duration) bool {
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return false
-	case <-timer.C:
-		return true
-	}
-}
 
 // hashFile reads the file at path, only reading, and returns its MD5 in
 // hex. Before each chunk it waits for turn, and it gives up when turn
