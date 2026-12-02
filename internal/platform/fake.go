@@ -50,7 +50,7 @@ type Fake struct {
 	NoIcons    bool                        // FileIcon answers ErrNoIcons, as on a system without icons
 	WatchErr   error                       // returned by Watch when set, as by a system without watching
 	RenameErr  error                       // returned by Rename when set, as when a file is in use
-	FailCopy   map[string]error            // returned by CopyFile and MoveFile for a source of this name
+	FailCopy   map[string]error            // returned by CopyFile, MoveFile and Rename for a source of this name, as for a file held open
 	BinDir     string                      // when set, Trash moves the files here, as the recycle bin takes them
 	FailTrash  map[string]error            // returned by Trash for a path of this name; nothing of that call moves
 	ReadBytes  int64                       // returned by ProcessReadBytes
@@ -435,7 +435,8 @@ var onePixelPNG = func() []byte {
 func (f *Fake) CheckName(name string) contracts.NameCheck { return windowsName(name) }
 
 // Rename renames on the real disk, refusing a taken name, and records it.
-// RenameErr, when set, is returned instead and nothing is renamed.
+// RenameErr, when set, is returned instead and nothing is renamed; so is
+// the error FailCopy has for the name of from.
 func (f *Fake) Rename(ctx context.Context, from, to string) error {
 	if err := f.acted(ctx, "rename", from, to); err != nil {
 		return err
@@ -444,6 +445,9 @@ func (f *Fake) Rename(ctx context.Context, from, to string) error {
 	defer f.mu.Unlock()
 	if f.Err != nil {
 		return f.Err
+	}
+	if err := f.FailCopy[filepath.Base(from)]; err != nil {
+		return err
 	}
 	if f.RenameErr != nil {
 		return f.RenameErr

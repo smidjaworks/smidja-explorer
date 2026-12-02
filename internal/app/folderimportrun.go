@@ -30,8 +30,8 @@ type folderRun struct {
 	planned int                 // the files it copies
 
 	mu      sync.Mutex
-	dir     string   // the folder whose files wait to be tagged
-	waiting []string // their names
+	dir     string            // the folder whose files wait to be tagged
+	waiting []c.ImportTagging // its copies, with their tags; also kept in library.db
 	ids     []c.FileID
 	put     map[c.TagID]bool // the tags put on the copies
 }
@@ -188,7 +188,9 @@ func (run *folderRun) tagsOf(rel string) []c.TagID {
 }
 
 // arrived is told of each file the import copied: the files of a folder
-// are tagged once the copy moves on from it, and at the end.
+// are tagged once the copy moves on from it, and at the end. Each copy is
+// kept in library.db with its tags until then, so a stop of the app
+// before leaves it to tag at the next start (tagLeftCopies).
 func (x *folderImports) arrived(ctx context.Context, k *Core, d transfer.Done) {
 	x.mu.Lock()
 	run := x.run
@@ -202,8 +204,13 @@ func (x *folderImports) arrived(ctx context.Context, k *Core, d transfer.Done) {
 	if run.dir != "" && c.PathKey(run.dir) != c.PathKey(dir) {
 		k.tagLanded(ctx, run)
 	}
+	rel, _ := filepath.Rel(run.plan.From, d.From)
+	w := c.ImportTagging{Path: d.To, Tags: run.tagsOf(rel)}
+	if err := k.Lib.PutImportTaggings(context.WithoutCancel(ctx), []c.ImportTagging{w}); err != nil {
+		log.Printf("import: %s waits for its tags in memory only: %v", d.To, err)
+	}
 	run.dir = dir
-	run.waiting = append(run.waiting, filepath.Base(d.To)+"\x00"+d.From)
+	run.waiting = append(run.waiting, w)
 }
 
 // tagLanded lists the folder whose files landed, so they have rows, and
@@ -211,31 +218,80 @@ func (x *folderImports) arrived(ctx context.Context, k *Core, d transfer.Done) {
 func (k *Core) tagLanded(ctx context.Context, run *folderRun) {
 	dir, waiting := run.dir, run.waiting
 	run.dir, run.waiting = "", nil
-	if len(waiting) == 0 {
-		return
+	if len(waiting) > 0 {
+		run.ids = append(run.ids, k.tagCopies(ctx, dir, waiting, run.put)...)
 	}
-	if _, err := k.Scan.ScanDir(ctx, dir); err != nil {
+}
+
+// tagCopies lists dir, so the copies that landed in it have rows, puts
+// each its tags, and forgets them in library.db. A copy without a row
+// after dir was listed is no longer there, and is forgotten too; when dir
+// could not be listed it is kept for the next start. It returns the rows
+// of the copies found.
+func (k *Core) tagCopies(ctx context.Context, dir string, copies []c.ImportTagging, put map[c.TagID]bool) []c.FileID {
+	ctx = context.WithoutCancel(ctx)
+	_, err := k.Scan.ScanDir(ctx, dir)
+	listed := err == nil
+	if !listed {
 		log.Printf("import: listing %s: %v", dir, err)
 	}
 	rows, err := k.rowsIn(ctx, dir)
 	if err != nil {
 		log.Printf("import: the rows of %s: %v", dir, err)
-		return
+		return nil
 	}
+	var ids []c.FileID
+	var done []string
 	byTag := map[c.TagID][]c.FileID{}
-	for _, w := range waiting {
-		name, from, _ := strings.Cut(w, "\x00")
-		id := rows[strings.ToLower(name)]
+	for _, cp := range copies {
+		id := rows[strings.ToLower(filepath.Base(cp.Path))]
+		if id != 0 || listed {
+			done = append(done, cp.Path)
+		}
 		if id == 0 {
 			continue
 		}
-		run.ids = append(run.ids, id)
-		rel, _ := filepath.Rel(run.plan.From, from)
-		for _, tag := range run.tagsOf(rel) {
+		ids = append(ids, id)
+		for _, tag := range cp.Tags {
 			byTag[tag] = append(byTag[tag], id)
 		}
 	}
-	k.putTags(ctx, 0, byTag, run.put)
+	k.putTags(ctx, 0, byTag, put)
+	if err := k.Lib.DropImportTaggings(ctx, done); err != nil {
+		log.Printf("import: the copies of %s tagged stay listed to tag: %v", dir, err)
+	}
+	return ids
+}
+
+// TagLeftCopies tags, in the background, the copies an import made before
+// the app stopped that were not tagged yet (ADR 0052 §3): as the import
+// would have, folder by folder, with no step of undo.
+func (k *Core) TagLeftCopies() {
+	k.life.Go(k.tagLeftCopies)
+}
+
+func (k *Core) tagLeftCopies(ctx context.Context) {
+	left, err := k.Lib.ImportTaggings(ctx)
+	if err != nil {
+		log.Printf("import: the copies left to tag: %v", err)
+		return
+	}
+	byDir := map[string][]c.ImportTagging{}
+	var dirs []string
+	for _, cp := range left {
+		dir := filepath.Dir(cp.Path)
+		if _, ok := byDir[dir]; !ok {
+			dirs = append(dirs, dir)
+		}
+		byDir[dir] = append(byDir[dir], cp)
+	}
+	for _, dir := range dirs {
+		if ctx.Err() != nil {
+			return
+		}
+		ids := k.tagCopies(ctx, dir, byDir[dir], map[c.TagID]bool{})
+		log.Printf("import: %d of %d copies in %s a stopped import left tagged", len(ids), len(byDir[dir]), dir)
+	}
 }
 
 // putTags confirms each tag on its files as part of step (0 for none).

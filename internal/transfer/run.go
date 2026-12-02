@@ -112,17 +112,13 @@ func (e *Engine) tidy(ctx context.Context, j *job, emptied []string) {
 	}
 }
 
-// file copies or moves one file, settling a clash first. A file that
-// replaces another arrives under a name of its own first; the one there
-// goes to the recycle bin only once the new one is whole beside it.
+// file copies or moves one file, settling a clash first. It is written
+// under a part name and takes its own only once whole (land), so the app
+// stopped midway never leaves a file cut short under the name it goes to.
 func (e *Engine) file(ctx context.Context, j *job, st step) {
 	to, replace, ok := e.settle(ctx, j, st)
 	if !ok {
 		return
-	}
-	at := to
-	if replace {
-		at = e.partName(ctx, to)
 	}
 	var base int64
 	e.update(j, func(s *State) { base = s.BytesDone })
@@ -130,14 +126,7 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 		e.update(j, func(s *State) { s.BytesDone = base + done })
 		return !j.stopped()
 	}
-	if err := e.opOf(j)(ctx, st.from, at, progress); err != nil {
-		if errors.Is(err, c.ErrCancelled) {
-			return
-		}
-		e.fail(ctx, j, st, err)
-		return
-	}
-	if replace && !e.swapIn(ctx, j, st, at) {
+	if to, ok = e.land(ctx, j, st, to, replace, progress); !ok {
 		return
 	}
 	j.wrote(filepath.Dir(to))
@@ -156,6 +145,59 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 			s.Renamed++
 		}
 	})
+}
+
+// land puts the file at to and says the name it took. A move on one drive
+// is one rename, whole or not at all. Anything else, a copy or a move to
+// another drive, is written under a part name beside to, and given to's
+// name by a rename once whole: through swapIn for a file that replaces
+// another, through takeName for any other. false: it did not land.
+func (e *Engine) land(ctx context.Context, j *job, st step, to string, replace bool,
+	progress func(done int64) bool,
+) (string, bool) {
+	if j.Op == Move && !replace {
+		err := e.disk.Rename(ctx, st.from, to)
+		if err == nil {
+			return to, true
+		}
+		if !errors.Is(err, c.ErrOtherDrive) {
+			e.fail(ctx, j, st, err)
+			return "", false
+		}
+	}
+	part := e.partName(ctx, to)
+	if err := e.opOf(j)(ctx, st.from, part, progress); err != nil {
+		if !errors.Is(err, c.ErrCancelled) {
+			e.fail(ctx, j, st, err)
+		}
+		return "", false
+	}
+	if replace {
+		return to, e.swapIn(ctx, j, st, part)
+	}
+	return e.takeName(ctx, j, st, part, to)
+}
+
+// takeName gives the whole file at part the name to. A name taken since
+// the clash was settled is never replaced: the file takes the first free
+// name instead, as Keep both does. When the rename fails the file stays at
+// part, listed as failed, and a move's row follows it there.
+func (e *Engine) takeName(ctx context.Context, j *job, st step, part, to string) (string, bool) {
+	err := e.disk.Rename(ctx, part, to)
+	if errors.Is(err, c.ErrNameTaken) {
+		to = e.look(ctx).freeName(to)
+		err = e.disk.Rename(ctx, part, to)
+	}
+	if err == nil {
+		return to, true
+	}
+	log.Printf("%s: %s stays at %s: %v", j.Op, to, part, err)
+	j.wrote(filepath.Dir(part))
+	if j.Op == Move {
+		e.followMove(ctx, st.from, part)
+	}
+	e.failCode(j, st, codeOf(err), 0)
+	return "", false
 }
 
 // holdEvery is how often a held transfer asks again whether it may go on.
@@ -258,11 +300,18 @@ func (e *Engine) opOf(j *job) func(ctx context.Context, from, to string, progres
 	return e.disk.CopyFile
 }
 
-// partName is the name a replacing file arrives under, beside the file it
-// replaces.
+// partSuffix ends the name a file is written under before it takes its
+// own (land).
+const partSuffix = ".reflib-part"
+
+// partName is the name a file arrives under, beside the name it goes to.
+// A file there already is a part a stopped transfer left, or one not the
+// app's: it is left as it is and logged, never removed (ADR 0033, 0050),
+// and the file arrives under a free name beside it.
 func (e *Engine) partName(ctx context.Context, to string) string {
-	p := to + ".reflib-part"
+	p := to + partSuffix
 	if lk := e.look(ctx); lk.exists(p) {
+		log.Printf("transfer: %s is left as it is: a part a stopped transfer left, or not the app's", p)
 		return lk.freeName(p)
 	}
 	return p
