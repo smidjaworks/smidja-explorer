@@ -9,6 +9,7 @@ import type { JSX } from "preact";
 import * as fi from "../folderimport";
 import { formatDate, formatPercent, formatTime, inside, t } from "../i18n";
 import * as jobs from "../jobs";
+import * as outside from "../outside";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import { openHistory } from "../tabs";
@@ -65,8 +66,17 @@ function lookalikesText(told: Extract<Told, { kind: "lookalikes" }>): string {
   return t(told.tighter ? "lookalikes.toast.tighter" : "lookalikes.toast.looser", values);
 }
 
+/** Why an outside image was not searched with (board 72). */
+const refusalKeys = {
+  noModel: "outside.noModel",
+  notImage: "outside.notImage",
+  tooMany: "outside.tooMany",
+} as const satisfies Record<Extract<Told, { kind: "imageSearch" }>["refusal"], string>;
+
 /** What the toast says. */
 function sentence(told: Told): string {
+  if (told.kind === "imageSearch") return t(refusalKeys[told.refusal]);
+  if (told.kind === "imageSaved") return t("outside.saved", { name: told.name, folder: told.folder });
   if (isUndo(told)) return undoSentence(told);
   if (told.kind === "photoRule") return photoRuleSentence(told);
   if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
@@ -126,6 +136,10 @@ export function actionsOf(told: Told): readonly ToastAction[] {
     return [undoAction(), { label: t("toast.show"), onClick: () => void s.openDir(dir) }];
   }
   if (told.kind === "imported") return [undoAction(), { label: t("folderImport.result.show"), onClick: fi.showLast }];
+  if (told.kind === "imageSaved") {
+    const { folder, dir } = told;
+    return [{ label: t("toast.show"), onClick: () => outside.showSaved(folder, dir) }];
+  }
   if (undoable.has(told.kind)) return [undoAction()];
   if (told.kind === "undone") return [{ label: t("toast.redo"), onClick: () => void undo.redo() }];
   if (told.kind === "runningNow") return [{ label: t("work.stop"), onClick: () => void jobs.stopRunNow() }];

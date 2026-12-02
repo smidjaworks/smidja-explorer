@@ -161,7 +161,24 @@ export interface RunningNow {
   untilMs: number;
 }
 
+/** A search with an outside image not taken (board 72): without the model, not an image, or too many. */
+export interface ImageRefused {
+  kind: "imageSearch";
+  refusal: "noModel" | "notImage" | "tooMany";
+}
+
+/** An outside image saved to a folder (board 72): its name and the folder, which Show opens. */
+export interface ImageSaved {
+  kind: "imageSaved";
+  name: string;
+  folder: string;
+  /** The folder's ID when the library knows it, 0 otherwise. */
+  dir: number;
+}
+
 export type Notice =
+  | ImageRefused
+  | ImageSaved
   | Counted
   | Renamed
   | Transferred

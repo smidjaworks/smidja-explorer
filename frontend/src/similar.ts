@@ -14,6 +14,10 @@ import { latest, type Latest } from "./latest";
 import * as sel from "./selection";
 import * as s from "./state";
 
+/** Why an outside image could not be searched with (board 72): it could not be read, or its tab outlived it. */
+export const REASON_CANNOT_READ = "cannot_read";
+export const REASON_OUTSIDE_GONE = "outside_gone";
+
 /** What a find similar tab asked and found. */
 export interface SimilarSearch {
   /** The files asked about. */
@@ -37,6 +41,8 @@ export interface SimilarSearch {
   group: boolean;
   /** A view of files that names itself (the comparison's groups, board 47): its title and the line under it; empty for a look-alike group. */
   view?: GroupView;
+  /** An image from outside the library searched with (board 72): what Go holds of it, read or not yet; files are those of it the library has. */
+  outside?: api.OutsideImage;
 }
 
 /** The title and the line under it of a view of files opened from elsewhere. */
@@ -65,7 +71,12 @@ export const menu = signal<Point | null>(null);
 export const searches = signal<ReadonlyMap<number, SimilarSearch>>(new Map());
 
 /** The reasons a tab shows in place of the files; any other failure is the window's problem. */
-const SHOWN_REASONS: readonly string[] = [api.REASON_NO_EMBEDDER, api.REASON_NOT_EMBEDDED];
+const SHOWN_REASONS: readonly string[] = [
+  api.REASON_NO_EMBEDDER,
+  api.REASON_NOT_EMBEDDED,
+  REASON_CANNOT_READ,
+  REASON_OUTSIDE_GONE,
+];
 
 const reads = new Map<number, Latest>();
 
@@ -108,11 +119,42 @@ export function look(tab: number): Promise<void> {
   const read = reads.get(tab) ?? latest();
   reads.set(tab, read);
   const query: api.SimilarQuery = { files: search.files, scope: search.scope, dir: search.dir };
+  const outside = search.outside;
   return read.read(
-    () => api.findSimilar(query),
+    () => (outside ? readThenFind(tab, outside, query) : api.findSimilar(query)),
     (found) => change(tab, (now) => ({ ...now, found })),
     (err) => failed(tab, err),
   );
+}
+
+/** An outside image is read by the worker first, once, and its header shows it; then the files like it are looked for. */
+async function readThenFind(tab: number, img: api.OutsideImage, query: api.SimilarQuery): Promise<api.Similar> {
+  if (!img.read) {
+    const read = await api.readOutside(img.id);
+    change(tab, (now) => ({ ...now, outside: read }));
+  }
+  return api.findSimilarOutside({ id: img.id, scope: query.scope, dir: query.dir });
+}
+
+/** Starts the search with an image from outside the library in a new tab (board 72): it is read, then searched in the whole library. */
+export function beginOutside(
+  tab: number,
+  img: api.OutsideImage,
+  from: { dir: number; dirName: string },
+): Promise<void> {
+  const next = new Map(searches.value);
+  const asked: Asked = { files: img.files, name: img.name, rows: [], ...from };
+  next.set(tab, {
+    ...asked,
+    scope: "library",
+    found: null,
+    failed: "",
+    selection: sel.none,
+    group: false,
+    outside: img,
+  });
+  searches.value = next;
+  return Promise.all([readAsked(tab, asked), look(tab)]).then(() => undefined);
 }
 
 /** Reads the rows of the files asked about that the caller did not have, for the heading's pictures and name. */
@@ -169,6 +211,8 @@ export function setScope(tab: number, scope: api.SimilarScope): Promise<void> {
 export function forget(tab: number): void {
   reads.get(tab)?.drop();
   reads.delete(tab);
+  const held = searches.value.get(tab)?.outside;
+  if (held) void api.forgetOutside(held.id).catch(() => undefined); // Go lets the image go with its tab
   if (!searches.value.has(tab)) return;
   const next = new Map(searches.value);
   next.delete(tab);

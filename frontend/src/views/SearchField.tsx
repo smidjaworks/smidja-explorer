@@ -4,13 +4,16 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { useRef } from "preact/hooks";
+import * as drag from "../dragging";
 import { listsCollection } from "../filter";
 import { formatNumber, t } from "../i18n";
+import * as outside from "../outside";
 import * as field from "../searchfield";
 import type { SearchTerm, Suggestion } from "../searchterms";
 import { chipVariant, lastToken } from "../searchterms";
 import * as s from "../state";
 import { Chip, Field, Menu, type MenuEntry } from "../ui";
+import { searchDropHandlers } from "./ImageSearch";
 import { kindName } from "./kindText";
 
 export interface SearchFieldProps {
@@ -77,6 +80,16 @@ function onKey(event: KeyboardEvent, box: HTMLElement | null): void {
   }
 }
 
+/** A paste in the field: a picture searches with it (board 72); text is typed as text. */
+function onPaste(event: ClipboardEvent): void {
+  const data = event.clipboardData;
+  if (!data || data.types.includes("text/plain")) return;
+  const picture = Array.from(data.items).some((item) => item.kind === "file" && item.type.startsWith("image/"));
+  if (!picture) return;
+  event.preventDefault();
+  void outside.paste();
+}
+
 /** The error under the field, in a library folder, while the search names something the library lacks. */
 function errorOf(library: boolean): { error?: string } {
   const error = library ? field.unknownText(s.searched.value.search) : undefined;
@@ -103,7 +116,14 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
     input()?.focus();
   };
   return (
-    <div class="search-field" ref={box} onKeyDown={(e) => onKey(e, box.current)}>
+    <div
+      class="search-field"
+      ref={box}
+      onKeyDown={(e) => onKey(e, box.current)}
+      onPaste={onPaste}
+      {...drag.searchDropTarget}
+      {...searchDropHandlers()}
+    >
       <Field
         search
         aria-label={t(library ? "search.label" : "toolbar.filter.label")}

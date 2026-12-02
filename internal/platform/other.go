@@ -246,3 +246,7 @@ func (n *newFile) Abandon() {
 	_ = n.f.Close()
 	_ = os.Remove(n.f.Name()) // the part this call made
 }
+
+// ClipboardImage reads no clipboard on these systems yet: there is never a
+// picture.
+func (native) ClipboardImage() ([]byte, error) { return nil, nil }

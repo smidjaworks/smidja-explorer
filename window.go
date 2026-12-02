@@ -261,11 +261,16 @@ func (k *placeKeeper) save(dataDir string) error {
 
 // dropped starts the copy, or the move, of files dragged in from Explorer
 // onto a folder the page marked with data-drop-dir or data-drop-path, or
-// pins them where the page marked the pins with data-drop-pin.
+// pins them where the page marked the pins with data-drop-pin, or searches
+// with them where it marked the search with data-drop-similar (board 72).
 func (sh *shell) dropped(e *application.WindowEvent) {
 	files := e.Context().DroppedFiles()
 	target := e.Context().DropTargetDetails()
 	if target == nil || len(files) == 0 || sh.core == nil {
+		return
+	}
+	if target.Attributes["data-drop-similar"] == "1" && sh.core.Outside != nil {
+		sh.core.Outside.Dropped(context.Background(), files) // search with them (board 72)
 		return
 	}
 	at := app.DropTarget{

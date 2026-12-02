@@ -305,7 +305,7 @@ Done when each item above is built, closed with a reason, or moved to a later ph
 
 - [ ] Find similar on every screen that shows a picture through one shared action, Review, Duplicates and Batches included ([0055](adr/0055-find-similar-from-anywhere.md)).
 - [ ] A Find similar button on the picture tile, on hover and keyboard focus, one design-system component.
-- [ ] Search with an image dropped on the app or pasted, not added to the library.
+- [x] Search with an image dropped on the app or pasted, not added to the library (board 72): dropped on the search field or the button after it, pasted with Ctrl+V when nothing is cut or copied in the app, or chosen in the button's popover; up to 20 together, a file the library has alone is Find similar on it; read by the active image embedder as an on-demand job, even while paused; a small picture and the vector held in memory while the tab is open; "Save it to a folder…" through the file log. Open: the graphics-card reason, and the header becoming the saved file.
 - [ ] Search by a sentence through SigLIP 2's text half, locally.
 - [ ] Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18).
 

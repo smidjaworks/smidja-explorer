@@ -1,4 +1,5 @@
-// Back, forward and up, the address field, the pin of the open folder, the filter by name and by kind,
+// Back, forward and up, the address field, the pin of the open folder, the search with the button after it
+// that searches with an image (board 72), the filter by kind,
 // the sort with the switch for the date groups, the view, the size of the
 // tiles and the way to the settings.
 
@@ -20,6 +21,7 @@ import * as src from "../sources";
 import * as s from "../state";
 import * as tiles from "../tilesize";
 import { Button, Chip, Field, SegmentedControl, Slider, Switch, type SegmentOption } from "../ui";
+import { ImageSearchButton } from "./ImageSearch";
 import { SearchField } from "./SearchField";
 import { TagFilterChips, TagFilterMenu } from "./TagFilterChips";
 import { segments } from "./segments";
@@ -42,6 +44,7 @@ export function Toolbar(): JSX.Element {
         </>
       )}
       <NameFilter />
+      <ImageSearchButton />
       <div class="toolbar__choices">
         <Scope />
         <KindFilterControl />

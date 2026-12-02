@@ -17,6 +17,7 @@ import * as jobs from "./jobs";
 import * as queuelines from "./queuelines";
 import * as library from "./library";
 import * as lookalikes from "./lookalikes";
+import * as outside from "./outside";
 import * as medium from "./medium";
 import * as metadata from "./metadata";
 import * as missing from "./missing";
@@ -68,6 +69,7 @@ function listenToWork(): void {
   missing.listen();
   dupes.listen(tabs.duplicatesShown);
   lookalikes.listen();
+  outside.listen(); // a drop on the search field, and whether an image can be searched with (board 72)
   review.listen();
   pins.start();
   void sources.load();

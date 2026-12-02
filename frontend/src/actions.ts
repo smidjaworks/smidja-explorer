@@ -13,6 +13,7 @@ import { stepGroup } from "./grouping";
 import { t } from "./i18n";
 import type { Command } from "./keymap";
 import { say } from "./notice";
+import * as outside from "./outside";
 import * as pins from "./pins";
 import type { Point } from "./ui";
 import * as rn from "./renaming";
@@ -320,8 +321,12 @@ export function selectedItems(): Items {
   return { files: p.files, dirs: p.dirs, from: s.location.value?.dir.id };
 }
 
-/** Ctrl+V: into the open folder. */
+/** Ctrl+V: what was cut or copied in the app into the open folder; with nothing, a picture on the clipboard is searched with (board 72). */
 function paste(): void {
+  if (outside.pastesPicture()) {
+    void outside.paste();
+    return;
+  }
   const dest = s.location.value?.dir.id;
   if (dest !== undefined) void clip.paste(dest);
 }

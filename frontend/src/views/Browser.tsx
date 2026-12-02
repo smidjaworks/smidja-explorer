@@ -5,6 +5,7 @@
 import type { JSX } from "preact";
 import { run } from "../actions";
 import { commandFor, isTyping, pinNumberFor } from "../keymap";
+import * as outside from "../outside";
 import { openNumbered } from "../pins";
 import { open as settingsOpen } from "../settings";
 import { duplicatesShown, historyShown, queueShown, reviewShown, tagMatchShown, tagsShown } from "../tabs";
@@ -45,9 +46,20 @@ const toolShown = (): boolean =>
 /** Something lies over the browser and has the keys: the viewer, a tool, the keyboard help, or a question. */
 const covered = (): boolean => viewerOpen() || toolShown() || questionOpen();
 
+/** Ctrl+V over a tool, outside a text field and a question: a picture on the clipboard is searched with (board 72); the viewer keeps its keys. */
+function pasteOverATool(event: KeyboardEvent): void {
+  if (viewerOpen() || questionOpen() || commandFor(event) !== "paste" || !outside.pastesPicture()) return;
+  event.preventDefault();
+  void outside.paste();
+}
+
 /** A key of the key map runs its command, and Alt and a digit opens a pin, unless something nearer has used the key or the browser is covered. */
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || covered() || isTyping(event.target)) return;
+  if (event.defaultPrevented || isTyping(event.target)) return;
+  if (covered()) {
+    pasteOverATool(event);
+    return;
+  }
   const pin = pinNumberFor(event);
   if (pin !== undefined) {
     event.preventDefault();

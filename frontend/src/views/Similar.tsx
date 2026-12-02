@@ -20,6 +20,7 @@ import { closeActive, openSimilar, similarShown } from "../tabs";
 import { Floating, Banner, EmptyState, GridTile, Heading, Menu, Status, type MenuEntry, MenuButton } from "../ui";
 import { FoundTiles } from "./FoundTiles";
 import { Problem } from "./Problem";
+import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarOutside";
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
@@ -89,6 +90,7 @@ export interface SearchProps {
 
 /** The heading: the file asked about beside it, or the files asked about under it. */
 function Head({ search }: SearchProps): JSX.Element {
+  if (search.outside) return <OutsideHead search={search} img={search.outside} />;
   const found = search.found?.files.length;
   const heading = (
     <Heading
@@ -173,6 +175,7 @@ function ScopeLine({ tab, search }: ScopeLineProps): JSX.Element {
         items={items}
         onSelect={(scope) => void similar.setScope(tab, scope)}
       />
+      {search.outside ? <OutsideKept /> : null}
     </div>
   );
 }
@@ -183,6 +186,9 @@ export interface BodyProps extends SearchProps {
 
 /** Why nothing can be looked for, the line while the index loads, nothing found, or the files found. */
 function Body({ tab, search }: BodyProps): JSX.Element {
+  if (search.outside && outsideStops(search, search.outside)) {
+    return <OutsideState search={search} img={search.outside} />;
+  }
   if (search.failed === api.REASON_NO_EMBEDDER) return <Banner>{t("similar.noModel")}</Banner>;
   if (search.failed === api.REASON_NOT_EMBEDDED)
     return <Banner tone="warn">{t("similar.notRead", { count: search.files.length })}</Banner>;

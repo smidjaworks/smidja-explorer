@@ -9,12 +9,14 @@ import (
 
 // FileDialog is one question to the system's file dialog: an export to
 // open, its filter named Name, or, with Save, where to write a file named
-// Name. Dir is the folder the dialog starts in.
+// Name. Dir is the folder the dialog starts in. Pattern is the filter's
+// patterns, such as "*.png;*.jpg"; empty is an export's, "*.jsonl".
 type FileDialog struct {
-	Title string
-	Save  bool
-	Name  string
-	Dir   string
+	Title   string
+	Save    bool
+	Name    string
+	Dir     string
+	Pattern string
 }
 
 // The kinds of file dialog, each starting where the last one of its kind
@@ -22,7 +24,12 @@ type FileDialog struct {
 const (
 	dialogList   = "list"   // a list saved as text: the files left unmatched or skipped
 	dialogExport = "export" // an export to open
+	dialogImage  = "image"  // an image to search with (board 72)
 )
+
+// imagePattern is the filter of an image to search with: the images the
+// worker reads.
+const imagePattern = "*.jpg;*.jpeg;*.jpe;*.jfif;*.png;*.gif;*.webp;*.bmp;*.avif;*.heic;*.heif;*.tif;*.tiff;*.jxl"
 
 // keyDialogFolders is the setting with the last folder of each kind of
 // file dialog, by kind.
