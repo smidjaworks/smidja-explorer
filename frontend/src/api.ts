@@ -1718,9 +1718,10 @@ export async function lookalikeGroups(offset: number, limit: number, order: Look
 /** Why a file is in a look-alike group: the file it is named by, joined by mutual nearest pairs, or taken from a larger group that was split. */
 export type LookalikeReason = "named" | "mutual" | "split";
 
-/** A file of a group, its cosine similarity to the medoid (1 for the medoid), whether the two are each among the other's nearest at the group's likeness, and why it is in the group. */
-export interface LookalikeMember extends Omit<LookalikeMemberDTO, "reason"> {
+/** A file of a group, its cosine similarity to the medoid (1 for the medoid), whether the two are each among the other's nearest at the group's likeness, why it is in the group, and its copies of one picture there: the copy shown lists the others, each of them names it (board 64). */
+export interface LookalikeMember extends Omit<LookalikeMemberDTO, "reason" | "copies"> {
   reason: LookalikeReason;
+  copies: readonly number[];
 }
 
 /** The narrowing of a reason Go sent; an unknown one reads as mutual. */
@@ -1729,7 +1730,7 @@ const lookalikeReason = (r: string): LookalikeReason => (r === "named" || r === 
 /** The files of a group, by its ID, each with its likeness to the medoid and why it is there. */
 export const lookalikeGroupMembers = (id: number): Promise<LookalikeMember[]> =>
   LookalikeService.LookalikeGroupFiles(id).then((r) =>
-    (r ?? []).map((m) => ({ ...m, reason: lookalikeReason(m.reason) })),
+    (r ?? []).map((m) => ({ ...m, reason: lookalikeReason(m.reason), copies: m.copies ?? [] })),
   );
 /** The files of a group, by its ID. */
 export const lookalikeGroupFiles = (id: number): Promise<FileRow[]> =>
@@ -1802,10 +1803,15 @@ export const describeProgress = (): Promise<DescribeProgress> => JobService.Desc
 export const onDescribeProgress = (fn: (now: DescribeProgress) => void): (() => void) =>
   on(DescribeProgressEvent, (d) => fn(describeOf(d)));
 
-/** The models of the catalogue and those installed, by ID, with the name the catalogue gives each. */
-export async function modelNames(): Promise<Map<string, string>> {
+/** A model's names: its whole name, and its short one for where it says where something came from (board 60). */
+export interface ModelName {
+  name: string;
+  short: string;
+}
+/** The models of the catalogue and those installed, by ID, with the names the catalogue gives each. */
+export async function modelNames(): Promise<Map<string, ModelName>> {
   const state = await ModelService.Models();
-  return new Map((state.models ?? []).map((m) => [m.id, m.name]));
+  return new Map((state.models ?? []).map((m) => [m.id, { name: m.name, short: m.shortName || m.name }]));
 }
 
 /** The photo tagger's role, which reads only photos (board 48). */

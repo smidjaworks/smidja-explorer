@@ -181,6 +181,14 @@ func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
 			t.Errorf("%s: scale %+v", id, s)
 		}
 	}
+	for id, want := range map[string]string{
+		"siglip2-so400m-16-384-v1": "SigLIP 2", "siglip2-base-16-384-v1": "SigLIP 2 base", "pixai-tagger-v0.9": "PixAI v0.9",
+		"wd-eva02-large-tagger-v3": "WD EVA02", "joytag-v1": "JoyTag", "gpu-pack-1.32.0": "GPU runtime pack: ONNX Runtime 1.32.0, cuBLAS 13.1, cuDNN 9.28",
+	} {
+		if e, _ := cat.Entry(id); e.Short() != want {
+			t.Errorf("%s: short name %q, want %q (board 60)", id, e.Short(), want)
+		}
+	}
 	pack, ok := cat.Pack()
 	if !ok || len(pack.Licences) != 3 || pack.LicenceKey() == pack.Licences[0].SHA256 {
 		t.Fatalf("the pack's licences: %+v", pack.Licences)

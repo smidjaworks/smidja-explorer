@@ -29,7 +29,9 @@ export interface FakeGroup {
   alike: number;
   rows: FileRow[];
   /** Each file's likeness to the medoid and why it is there, by its ID; a file left out is close at the group's likeness. */
-  why?: Record<number, Omit<LookalikeMember, "file">>;
+  why?: Record<number, Pick<LookalikeMember, "similarity" | "mutual" | "reason">>;
+  /** The copies of one picture: the copy shown, by its ID, and the others under its tile. */
+  copies?: Record<number, number[]>;
   /** The likeness it was joined at; the page's when left out. */
   tau?: number;
 }
@@ -73,9 +75,12 @@ function shown(g: FakeGroup): LookalikeGroup {
 
 /** A group's files as members: the medoid named, the others as the test set them or close at the group's likeness. */
 function membersOf(g: FakeGroup): LookalikeMember[] {
+  const shownFor = (id: number): number =>
+    Number(Object.entries(g.copies ?? {}).find(([, others]) => others.includes(id))?.[0] ?? 0);
   return g.rows.map((file) => {
-    if (file.id === g.id) return { file, similarity: 1, mutual: true, reason: "named" };
-    return { file, ...(g.why?.[file.id] ?? { similarity: g.alike, mutual: true, reason: "mutual" }) };
+    const copies = { copies: g.copies?.[file.id] ?? [], copyOf: shownFor(file.id) };
+    if (file.id === g.id) return { file, similarity: 1, mutual: true, reason: "named", ...copies };
+    return { file, ...(g.why?.[file.id] ?? { similarity: g.alike, mutual: true, reason: "mutual" }), ...copies };
   });
 }
 

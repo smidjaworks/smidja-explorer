@@ -146,6 +146,22 @@ describe("the answers", () => {
   });
 });
 
+describe("copies of one picture (board 64, round C)", () => {
+  it("shows the copy kept as one tile for the others, while Tag all takes every copy", async () => {
+    const copies = { ...group(10, 4, 0.9), copies: { 11: [13] } };
+    const { lk, api } = await started([copies]);
+    expect(lk.files.value?.map((f) => f.id)).toEqual([10, 11, 12]);
+    expect(lk.everyFile.value?.map((f) => f.id).sort()).toEqual([10, 11, 12, 13]);
+    const shown = lk.memberOf(11);
+    if (!shown) throw new Error("no member");
+    expect(lk.copiesOf(shown).map((f) => f.id)).toEqual([11, 13]);
+    expect(lk.memberOf(13)?.copyOf).toBe(11);
+    lk.take("aemeath");
+    expect(await lk.tagAll()).toBe(true);
+    expect(api.addTags).toHaveBeenCalledWith(expect.arrayContaining([10, 11, 12, 13]), expect.any(Array));
+  });
+});
+
 describe("the selection in the group", () => {
   it("selects all, and stretches with Shift", async () => {
     const { lk } = await started([group(10, 4, 0.9)]);
@@ -197,6 +213,8 @@ describe("why each file is here (board 64)", () => {
     similarity,
     mutual,
     reason,
+    copies: [],
+    copyOf: 0,
   });
 
   it("words the reason: named, close with the mutual flag, through without it, split", async () => {

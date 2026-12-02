@@ -6,8 +6,10 @@
 // the file the group is named by and why it is there (board 64), most or
 // least alike first. "Tag all" puts every tag taken into its field on every
 // file of the group by hand, "Not alike" hides the group and "Take out" one
-// file: each one step of undo, whose toast the history announces. Nothing
-// here is ever deleted. After lookalikes.changed the list is read again
+// file: each one step of undo, whose toast the history announces. Copies
+// of one picture (one duplicates group) show as one tile, the copy
+// Duplicates suggests keeping, with "N copies" (round C); the counts, Tag
+// all and Open as a view take every copy. Nothing here is ever deleted. After lookalikes.changed the list is read again
 // while the tab is shown, and the count for the sidebar always.
 
 import { batch, signal } from "@preact/signals";
@@ -38,10 +40,14 @@ export const tau = signal(0);
 export const order = signal<api.LookalikeOrder>("largest");
 /** The group shown at the right, by its ID; 0 for the first. */
 export const chosen = signal(0);
-/** The files of the group shown, in the order chosen; null while they are read. */
+/** The tiles of the group shown, in the order chosen: every file but the copies under another's tile; null while they are read. */
 export const files = signal<readonly api.FileRow[] | null>(null);
-/** The same files with their likeness to the named file and why each is there, in the same order; null while read. */
+/** Every file of the group shown, the copies under a tile too: what Tag all and Open as a view take; null while read. */
+export const everyFile = signal<readonly api.FileRow[] | null>(null);
+/** The tiles' files with their likeness to the named file, why each is there and their copies, in the same order; null while read. */
 export const members = signal<readonly api.LookalikeMember[] | null>(null);
+/** Every member, the copies under a tile too, by file ID. */
+export const allMembers = signal<ReadonlyMap<number, api.LookalikeMember>>(new Map());
 /** The order of the group's files: the most alike to the named file first, or the least (board 64). */
 export type FileOrder = "most" | "least";
 export const fileOrder = signal<FileOrder>("most");
@@ -100,8 +106,16 @@ export function spread(list: readonly api.LookalikeMember[]): { low: number; hig
 export const isSplit = (g: api.LookalikeGroup, pageTau: number): boolean => g.tau > pageTau + 0.005;
 
 /** The member of the group shown for a file, if it is one. */
-export const memberOf = (file: number): api.LookalikeMember | undefined =>
-  members.value?.find((m) => m.file.id === file);
+export const memberOf = (file: number): api.LookalikeMember | undefined => allMembers.value.get(file);
+
+/** The copies of one picture a tile stands for, itself first; just itself for a file with none. */
+export function copiesOf(m: api.LookalikeMember): api.FileRow[] {
+  const others = m.copies.flatMap((id) => {
+    const copy = allMembers.value.get(id);
+    return copy ? [copy.file] : [];
+  });
+  return [m.file, ...others];
+}
 
 /** Shows the group's files in another order; the selection goes, as for a new list. */
 export function setFileOrder(next: FileOrder): void {
@@ -207,12 +221,15 @@ export function more(): Promise<void> {
   );
 }
 
-/** Keeps the members in the order chosen, and their rows as the files. */
+/** Keeps the members in the order chosen, a copy under another's tile left out of the tiles, and their rows as the files. */
 function put(list: readonly api.LookalikeMember[]): void {
   const sorted = inOrder(list, fileOrder.value);
+  const tiles = sorted.filter((m) => m.copyOf === 0);
   batch(() => {
-    members.value = sorted;
-    files.value = sorted.map((m) => m.file);
+    allMembers.value = new Map(list.map((m) => [m.file.id, m]));
+    members.value = tiles;
+    files.value = tiles.map((m) => m.file);
+    everyFile.value = sorted.map((m) => m.file);
   });
 }
 
@@ -240,6 +257,7 @@ export function choose(id: number): Promise<void> {
   batch(() => {
     chosen.value = id;
     files.value = null;
+    everyFile.value = null;
     members.value = null;
     selection.value = sel.none;
     taken.value = [];
@@ -353,10 +371,10 @@ async function tagIds(list: readonly Taken[]): Promise<number[]> {
   return ids;
 }
 
-/** "Tag all": every tag in the field on every file of the group, by hand, as one step of undo (AddMany); the field empties. */
+/** "Tag all": every tag in the field on every file of the group, each copy under a tile too, by hand, as one step of undo (AddMany); the field empties. */
 export async function tagAll(): Promise<boolean> {
   const list = taken.value;
-  const ids = (files.value ?? []).map((f) => f.id);
+  const ids = (everyFile.value ?? []).map((f) => f.id);
   if (list.length === 0 || ids.length === 0) return false;
   let done = true;
   try {

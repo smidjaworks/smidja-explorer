@@ -55,6 +55,15 @@ describe("the pairs", () => {
     expect(pairing.shown({ a: 1, b: 99, reason: "alike" }, byId)).toBeUndefined();
   });
 
+  it("keeps the medium when an older tag of its name is on more files (plan 4c, AI-generated)", async () => {
+    const pairing = await import("./tagpairs");
+    const medium = tag(1, "AI-generated", 4, 0, "medium");
+    const older = tag(2, "ai-generated", 380, 0, "general");
+    const kept = pairing.keeper({ first: medium, second: older });
+    expect([kept.keep.name, kept.other.name]).toEqual(["AI-generated", "ai-generated"]);
+    expect(pairing.keeper({ first: older, second: medium }).keep.type).toBe("medium");
+  });
+
   it("reads the pairs, chooses one, steps, and forgets one answered Not the same", async () => {
     const { api } = await freshApi();
     await api.addNewTag([1], "hatsune_miku");

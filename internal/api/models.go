@@ -95,9 +95,12 @@ type Features struct {
 // ModelDTO is a catalogue entry, or an installed model no longer in the
 // catalogue, with its state.
 type ModelDTO struct {
-	ID        string   `json:"id"`
-	Kind      string   `json:"kind"` // "model" or "runtime"
-	Name      string   `json:"name"`
+	ID   string `json:"id"`
+	Kind string `json:"kind"` // "model" or "runtime"
+	Name string `json:"name"`
+	// ShortName is the name where the model says where something came
+	// from (board 60): the catalogue's short name, else Name.
+	ShortName string   `json:"shortName"`
 	Roles     []string `json:"roles"`
 	Default   bool     `json:"default"`
 	Supported bool     `json:"supported"` // false: needs a newer version of the app

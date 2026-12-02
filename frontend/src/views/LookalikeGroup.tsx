@@ -4,17 +4,20 @@
 // at); Tag all with every tag taken into its field as chips; the tags
 // already on some of its files; its files in a grid, most or least alike
 // first, each captioned with its likeness and reason; the menu of a file,
-// with "Why it is here" (or I) and "Take out of this group". Each answer is
+// with "Why it is here" (or I) and "Take out of this group". Copies of one
+// picture show as one tile, the copy Duplicates suggests keeping, badged
+// "N copies", its menu with "Show the copies" (round C). Each answer is
 // one step of undo, which the toast offers. Nothing here deletes.
 
 import type { JSX } from "preact";
 import { reveal, type LookalikeGroup, type LookalikeMember } from "../api";
 import { t } from "../i18n";
+import * as dupes from "../duplicates";
 import * as lk from "../lookalikes";
 import { lookInLookalikes } from "../looks";
 import * as sel from "../selection";
 import { complain } from "../state";
-import { openGroupView, openSimilar } from "../tabs";
+import { openDuplicates, openGroupView, openSimilar } from "../tabs";
 import { tagById } from "../tagging";
 import {
   Button,
@@ -30,7 +33,7 @@ import {
   type SegmentOption,
 } from "../ui";
 import { FoundTiles } from "./FoundTiles";
-import { captionOf, facts, whyItems } from "./lookalikeText";
+import { copiesBadge, copiesNote, facts, tileCaption, whyItems } from "./lookalikeText";
 import { TagField } from "./TagField";
 
 export interface GroupPanelProps {
@@ -48,7 +51,7 @@ export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
             {t("lookalikes.group.body")}
           </Heading>
         </span>
-        <Button size="sm" onClick={() => openGroupView(lk.files.value ?? [])}>
+        <Button size="sm" onClick={() => openGroupView(lk.everyFile.value ?? [])}>
           {t("lookalikes.openAsView")}
         </Button>
         <Button size="sm" onClick={lk.selectAll}>
@@ -132,7 +135,7 @@ function TagAll({ group }: GroupPanelProps): JSX.Element {
 
 /** The tags already on some files of the group, with how many; a press takes the tag into "Tag all". */
 function TagsOnSome(): JSX.Element | null {
-  const on = lk.tagsOnSome(lk.files.value ?? []);
+  const on = lk.tagsOnSome(lk.everyFile.value ?? []);
   if (on.length === 0) return null;
   return (
     <div class="lookalikes__tags">
@@ -162,7 +165,12 @@ function FilesHead({ group }: GroupPanelProps): JSX.Element {
   return (
     <div class="lookalikes__fileshead">
       <span class="lookalikes__heading">
-        <Heading level={4} title={t("lookalikes.files.title")} count={group.size} />
+        <Heading
+          level={4}
+          title={t("lookalikes.files.title")}
+          count={group.size}
+          note={copiesNote(lk.members.value ?? [])}
+        />
       </span>
       <SegmentedControl
         aria-label={t("lookalikes.files.order")}
@@ -182,7 +190,8 @@ function Files({ group }: GroupPanelProps): JSX.Element {
   return (
     <FoundTiles
       rows={rows}
-      captions={members.map((m) => captionOf(m, group.tau))}
+      badges={members.map(copiesBadge)}
+      captions={members.map((m) => tileCaption(m, group.tau))}
       selection={lk.selection.value}
       listKey={`${group.id}/${lk.fileOrder.value}`}
       aria-label={t("lookalikes.grid")}
@@ -194,12 +203,17 @@ function Files({ group }: GroupPanelProps): JSX.Element {
   );
 }
 
-type FileCommand = "open" | "why" | "similar" | "takeOut" | "reveal";
+type FileCommand = "open" | "why" | "similar" | "copies" | "takeOut" | "reveal";
 
-/** Open, Why it is here, Find similar, Take out of this group, Show in Explorer: as the board's menu. Why and Take out only for one file. */
+/** Whether a file stands for copies of one picture: "Show the copies" opens their duplicates group. */
+const hasCopies = (file: number): boolean => (lk.memberOf(file)?.copies.length ?? 0) > 0;
+
+/** Open, Why it is here, Find similar, Show the copies, Take out of this group, Show in Explorer: as the board's menu. Why and Take out only for one file; Show the copies only for one with copies. */
 function fileItems(): MenuEntry<FileCommand>[] {
   const picked = lk.selectedFiles();
   const one = picked.length === 1 ? picked[0] : undefined;
+  const copies: MenuEntry<FileCommand>[] =
+    one !== undefined && hasCopies(one.id) ? [{ value: "copies", label: t("lookalikes.showCopies") }] : [];
   return [
     { value: "open", label: t("action.open"), hint: t("key.open") },
     { value: "why", label: t("lookalikes.whyHere"), hint: t("key.why"), active: true, disabled: one === undefined },
@@ -208,6 +222,7 @@ function fileItems(): MenuEntry<FileCommand>[] {
       label: t(picked.length > 1 ? "action.findLikeThese" : "action.findSimilar"),
       hint: t("key.similar"),
     },
+    ...copies,
     "-",
     { value: "takeOut", label: t("lookalikes.takeOut"), disabled: one === undefined || !lk.canTakeOut(one.id) },
     "-",
@@ -235,6 +250,13 @@ function runFile(command: FileCommand): void {
   else if (command === "takeOut") void lk.takeOut(first.id);
   else if (command === "reveal") void reveal(first.id).catch(complain);
   else if (command === "similar") similarTo(picked);
+  else if (command === "copies") showCopies(first);
+}
+
+/** "Show the copies": the duplicates group of the copy shown, in the Duplicates tab. Nothing is deleted from here. */
+function showCopies(file: LookalikeMember["file"]): void {
+  void dupes.showGroupOf(file.id, file.name);
+  openDuplicates();
 }
 
 /** The menu of the files selected, while it is open. */

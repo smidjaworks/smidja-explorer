@@ -310,10 +310,14 @@ func (l *Lookalikes) options(ctx context.Context, tau float32, sim func(a, b c.F
 	return lookalike.Options{Tau: tau, Dismissed: dismissed, Similarity: sim}, err
 }
 
-// keep stores the grouping's groups in place of the old ones, in one
-// write, and remembers it for the next change. The caller holds mu.
+// keep stores the grouping's groups, each with the other copies of its
+// files (withCopies), in place of the old ones, in one write, and
+// remembers it for the next change. The caller holds mu.
 func (l *Lookalikes) keep(ctx context.Context, model string, gr *lookalike.Grouping) error {
-	groups := gr.Groups()
+	groups, err := l.core.withCopies(ctx, gr.Groups())
+	if err != nil {
+		return err
+	}
 	if err := l.core.Vectors.ReplaceGroups(ctx, model, groups); err != nil {
 		return err
 	}

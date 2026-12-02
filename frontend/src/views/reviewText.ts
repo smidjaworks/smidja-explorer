@@ -5,7 +5,7 @@
 import type { Candidate, EntryKind, Evidence, ReviewEntry, ReviewFile, ReviewGroup } from "../api";
 import { formatChoices, formatList, formatPercent, t, textFor } from "../i18n";
 import type { PropertyItem } from "../ui";
-import { nameOf } from "../modelnames";
+import { nameOf, shortNameOf } from "../modelnames";
 import { groupName } from "../review";
 import { tagById } from "../tagging";
 import { kindName } from "./kindText";
@@ -13,17 +13,24 @@ import { kindName } from "./kindText";
 /** Whether a piece of evidence is a model's: a tagger's, or the classifier's rule (ADR 0047 §3, §8). */
 export const fromModel = (e: Evidence): boolean => e.producer === "tagger" || e.producer === "classifier";
 
-/** Where a model's evidence came from (board 4): "PixAI tagger v0.9, 92 %", "Your examples: 12 confirmed, 3 rejected", "Description". */
-function modelLabel(e: Evidence): string {
-  if (e.producer === "tagger")
-    return t("review.from.tagger", { model: nameOf(e.model ?? ""), score: formatPercent(e.raw ?? e.score) });
+/** Where a model's evidence came from (board 4), the model by the name given: "PixAI v0.9 read pixel_art", "Your examples: 12 confirmed, 3 rejected", "Description". */
+function modelLabel(e: Evidence, name: (id: string) => string): string {
+  if (e.producer === "tagger") return t("review.from.tagger", { model: name(e.model ?? ""), text: e.text });
   if (e.rule === "phrase") return t("review.from.description");
   return t("review.from.examples", { confirmed: e.positives ?? 0, rejected: e.negatives ?? 0 });
 }
 
+/** A model's evidence in its tooltip: the model by its whole name and the score the merge took from it (board 60). */
+export function modelTitle(e: Evidence): string {
+  const score = formatPercent(e.score);
+  if (e.producer === "tagger") return t("source.title", { label: modelLabel(e, nameOf), value: score });
+  const rule = t(e.rule === "phrase" ? "source.description" : "source.examples");
+  return t("source.title.model", { model: nameOf(e.model ?? ""), rule, score });
+}
+
 /** Where a piece of evidence was found: "Sidecar .txt", "Keyword in the file", "File name", a model by its name. */
 export function evidenceLabel(e: Evidence): string {
-  if (fromModel(e)) return modelLabel(e);
+  if (fromModel(e)) return modelLabel(e, shortNameOf);
   if (e.producer === "sidecar")
     return e.format ? t("review.from.sidecar", { format: e.format }) : t("review.from.sidecar.plain");
   return (
@@ -103,16 +110,23 @@ function scoreBody(g: ReviewGroup, scores: readonly number[]): string {
 export const conflictTitle = (g: ReviewGroup): string =>
   t("review.conflict.title", { kind: kindName(g.type), names: groupName(g) });
 
-/** A model's line in Why: the tagger, the tag's description or your examples, each named as what it is. */
+/** A model's line in Why: the tagger, the tag's description or your examples, each named as what it is, with the score the merge took from it. */
 function modelWhy(p: Evidence): PropertyItem {
   const score = formatPercent(p.score);
   if (p.producer === "tagger")
     return { label: t("review.why.tagger"), value: t("review.why.value", { text: evidenceLabel(p), score }) };
   if (p.rule === "phrase") {
-    const model = p.model ? nameOf(p.model) : evidenceLabel(p);
+    const model = p.model ? shortNameOf(p.model) : evidenceLabel(p);
     return { label: t("review.why.description"), value: t("review.why.value", { text: model, score }) };
   }
   return { label: t("review.why.classifier"), value: t("review.why.value", { text: evidenceLabel(p), score }) };
+}
+
+/** The model's own reading, on a line of its own under its source: before the tagger's trust or the rule's calibration (board 60). */
+function rawWhy(p: Evidence): PropertyItem[] {
+  if (p.raw === undefined) return [];
+  const words = p.producer === "tagger" ? "review.why.raw.trust" : "review.why.raw.calibration";
+  return [{ label: t("review.why.raw"), value: t(words, { score: formatPercent(p.raw) }) }];
 }
 
 /** Why an item is on the file: the evidence of its candidate, the sum, and those that disagreed; for a conflict, each candidate. */
@@ -120,8 +134,8 @@ export function whyRows(e: ReviewEntry): PropertyItem[] {
   if (e.kind === "conflict") return e.candidates.map(candidateRow);
   const c = e.candidates[0];
   if (!c) return [];
-  const pieces = c.evidence.map((p) =>
-    fromModel(p) ? modelWhy(p) : { label: evidenceLabel(p), value: evidenceValue(p) },
+  const pieces = c.evidence.flatMap((p) =>
+    fromModel(p) ? [modelWhy(p), ...rawWhy(p)] : [{ label: evidenceLabel(p), value: evidenceValue(p) }],
   );
   const sum = {
     label: t("review.why.together"),
