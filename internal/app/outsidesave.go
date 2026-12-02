@@ -51,11 +51,26 @@ func (o *Outside) save(id int64, title, name string) (api.OutsideSaved, error) {
 		return api.OutsideSaved{}, err
 	}
 	out := api.OutsideSaved{Path: path, Name: filepath.Base(path), Folder: dir}
-	if d, err := o.core.Lib.DirByPath(ctx, dir); err == nil {
-		out.Dir = int64(d.ID)
-	}
+	out.Dir, out.File = o.landed(ctx, dir, path)
 	log.Print("find similar: an image from outside the library saved to a folder")
 	return out, nil
+}
+
+// landed lists the folder the image went to, as a transfer's does, so the
+// file has its row at once and the tab becomes its Find similar (board
+// 72). The folder's and the file's IDs; 0 for one that has no row.
+func (o *Outside) landed(ctx context.Context, dir, path string) (folder, file int64) {
+	if d, err := o.core.Scan.ScanDir(ctx, dir); err != nil {
+		log.Printf("find similar: listing the folder an image was saved to: %v", err)
+	} else {
+		folder = int64(d.ID)
+	}
+	at, err := o.core.Lib.FilesAt(ctx, []string{path})
+	if err != nil || len(at) == 0 {
+		log.Printf("find similar: the saved image has no row: %v", err)
+		return folder, 0
+	}
+	return folder, int64(at[0].ID)
 }
 
 // write puts the image at the first free name in dir.

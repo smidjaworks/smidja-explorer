@@ -228,25 +228,11 @@ textarea {
   padding: var(--space-2);
 }
 
-/* Search (board 37): the field holds its list of tags under it, over what
-   lies below; the strip under the toolbar chooses where the search looks. */
+/* Search (board 37): the field's list of tags floats under it (Floating
+   passThrough, views/fieldFoot.ts), below its floating error or hint; the
+   strip under the toolbar chooses where the search looks. */
 .search-field {
   position: relative;
-}
-
-.search-field > .ap-menu {
-  position: absolute;
-  top: calc(100% + var(--space-1));
-  left: 0;
-  right: 0;
-  z-index: 11;
-  display: flex;
-}
-
-/* The field's error or hint floats under it (Field below="float"), so the
-   toolbar keeps its height; the list moves down under it, as the zoom's. */
-.search-field:has(.ap-field__error, .ap-field__hint) > .ap-menu {
-  top: calc(100% + var(--space-6) + var(--space-3));
 }
 
 /* Search with an image (board 72): files from Explorer held over the search
@@ -488,17 +474,28 @@ textarea {
   padding: var(--space-3) var(--space-4);
 }
 
-/* The entries fill what the path above and the selection bar below leave, and scroll inside. */
-.files {
+/* A VirtualGrid that fills the box it is in: the view sets grid-fill on the
+   box that holds it, which becomes a column the grid fills and scrolls in;
+   with grid-fill--ring the grid draws the focus ring while it has the keys. */
+.grid-fill {
   display: flex;
   flex: 1;
   flex-direction: column;
+}
+
+.grid-fill > .ap-vgrid {
+  flex: 1;
+  height: auto;
   min-height: 0;
 }
 
-.files > .ap-vgrid {
-  flex: 1;
-  height: auto;
+.grid-fill--ring > .ap-vgrid:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The entries fill what the path above and the selection bar below leave, and scroll inside (grid-fill). */
+.files {
   min-height: 0;
 }
 
@@ -777,24 +774,12 @@ textarea {
   background: var(--line);
 }
 
-/* The zoom field, as wide as "1600%", with its list of steps under it; its
-   error floats over what is under the bar (Field below="float"), above the
-   list, which moves down under it. */
+/* The zoom field, as wide as "1600%"; its error floats over what is under
+   the bar (Field below="float"), and its list of steps floats under that
+   (Floating passThrough, views/fieldFoot.ts). */
 .viewer__zoom {
   position: relative;
   width: calc(var(--control) * 2 + var(--space-2));
-}
-
-.viewer__zoom-list {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 12;
-  margin-top: var(--space-1);
-}
-
-.viewer__zoom:has(.ap-field__error) .viewer__zoom-list {
-  margin-top: calc(var(--space-6) + var(--space-3));
 }
 
 /* The stage (board 35): the picture is placed by one transform from its centre;
@@ -2014,7 +1999,11 @@ textarea {
   outline: none;
 }
 
-.tagman__bar {
+/* ---- a tool's page (the tag manager, Review, the duplicates, the look-alike
+   groups, the file log): the bar, and under it the body, a row of panels;
+   the list at the side and the panel in the middle share their frame ---- */
+
+.tool__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2022,17 +2011,47 @@ textarea {
   padding: var(--space-2);
 }
 
-.tagman__search {
-  flex: 1 1 240px;
-  min-width: 0;
-  margin-left: auto;
-}
-
-.tagman__body {
+.tool__body {
   display: flex;
   flex: 1;
   gap: var(--space-2);
   min-height: 0;
+}
+
+/* A body whose panels wrap under each other when the window is narrow. */
+.tool__body--wrap {
+  flex-wrap: wrap;
+  overflow: auto;
+}
+
+.tool__side,
+.tool__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 100%;
+  box-sizing: border-box;
+}
+
+.tool__side {
+  overflow: auto;
+}
+
+.tool__main {
+  gap: var(--space-3);
+}
+
+/* A row chosen with a click or Enter, as in a table. */
+.tool__row {
+  cursor: default;
+}
+
+/* ---- the tag manager ---- */
+
+.tagman__search {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin-left: auto;
 }
 
 .tagman__kinds {
@@ -2058,10 +2077,6 @@ textarea {
   box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
   overflow: auto;
-}
-
-.tagman__row {
-  cursor: default;
 }
 
 .tagman__actions,
@@ -2147,21 +2162,10 @@ textarea {
   padding: var(--space-4);
 }
 
-.dupes__body {
-  flex-wrap: wrap;
-  overflow: auto;
-}
-
 .dupes__list {
-  display: flex;
   flex: 0 1 360px;
-  flex-direction: column;
   gap: 2px;
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: 10px var(--space-2);
-  overflow: auto;
 }
 
 .dupes__more {
@@ -2170,13 +2174,7 @@ textarea {
 }
 
 .dupes__group {
-  display: flex;
   flex: 999 1 640px;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
   overflow: auto;
 }
@@ -2238,13 +2236,7 @@ textarea {
 }
 
 .review__group {
-  display: flex;
   flex: 999 1 560px;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
 }
 
@@ -2305,21 +2297,7 @@ textarea {
 }
 
 .review__files {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
   min-height: var(--tile);
-}
-
-.review__files > .ap-vgrid {
-  flex: 1;
-  height: auto;
-  min-height: 0;
-}
-
-.review__files > .ap-vgrid:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .review__tile {
@@ -2670,21 +2648,7 @@ textarea {
 /* ---- files found and the files of a group (boards 25 and 11) ---- */
 
 .found__files {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
   min-height: var(--tile);
-}
-
-.found__files > .ap-vgrid {
-  flex: 1;
-  height: auto;
-  min-height: 0;
-}
-
-.found__files > .ap-vgrid:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .found__tile {
@@ -2746,21 +2710,10 @@ textarea {
 
 /* ---- the look-alike groups (board 11): laid out as the duplicates ---- */
 
-.lookalikes__body {
-  flex-wrap: wrap;
-  overflow: auto;
-}
-
 .lookalikes__list {
-  display: flex;
   flex: 0 1 340px;
-  flex-direction: column;
   gap: var(--space-2);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3);
-  overflow: auto;
 }
 
 .lookalikes__bar {
@@ -2840,13 +2793,7 @@ textarea {
 }
 
 .lookalikes__group {
-  display: flex;
   flex: 999 1 560px;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3);
 }
 
@@ -3145,7 +3092,7 @@ textarea {
   margin-bottom: var(--space-2);
 }
 
-.tagman__row:focus-visible,
+.tool__row:focus-visible,
 .dupes__card:focus-visible,
 .dupes__card--under {
   outline: 2px solid var(--accent);
@@ -3266,13 +3213,6 @@ textarea {
 }
 
 /* ---- the file log (board 62): laid out as the tag manager, the chosen entry at the right ---- */
-
-.filelog__body {
-  display: flex;
-  flex: 1;
-  gap: var(--space-2);
-  min-height: 0;
-}
 
 .filelog__panel {
   display: flex;

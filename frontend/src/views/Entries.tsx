@@ -229,7 +229,7 @@ export function Entries(): JSX.Element {
   );
   return (
     <div
-      class={`files files--${mode}`}
+      class={`files grid-fill files--${mode}`}
       role={table ? "table" : undefined}
       aria-label={table ? t("files.label") : undefined}
       onKeyDown={onKeyDown}

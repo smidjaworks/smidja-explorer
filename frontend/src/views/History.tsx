@@ -135,7 +135,7 @@ function Steps(): JSX.Element {
       chosen={undo.chosen.value}
       onChoose={(step) => (undo.chosen.value = step.id)}
       onOpen={(step) => void (step.hasResult && fi.showKept(step.id))}
-      onMenu={(step, e) => openStepMenu(step.id, e)}
+      onContextMenu={(step, at, e) => openStepMenu(step.id, at, e)}
       empty={{ title: t("history.empty"), body: t("history.empty.hint") }}
     />
   );

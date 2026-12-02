@@ -95,7 +95,7 @@ function OpenDuplicates(): JSX.Element {
 function Bar(): JSX.Element {
   const list = dupes.groups.value;
   return (
-    <div class="panel tagman__bar dupes__bar">
+    <div class="panel tool__bar">
       <Heading title={t("dupes.title")} />
       {list && list.length > 0 ? <span class="hint">{t("dupes.summary", { count: dupes.total.value })}</span> : null}
       <span class="dupes__push">
@@ -120,7 +120,7 @@ function Body(): JSX.Element {
   const group = dupes.current();
   if (!group && dupes.narrowed()) {
     return (
-      <div class="tagman__body dupes__body">
+      <div class="tool__body tool__body--wrap">
         <GroupList groups={list} chosen={0} />
       </div>
     );
@@ -135,7 +135,7 @@ function Body(): JSX.Element {
     );
   }
   return (
-    <div class="tagman__body dupes__body">
+    <div class="tool__body tool__body--wrap">
       <GroupList groups={list} chosen={dupes.keyOf(group)} />
       <GroupPanel key={dupes.keyOf(group)} group={group} />
     </div>
@@ -171,7 +171,7 @@ const show = (l: GroupLine): void => dupes.choose(dupes.keyOf(l.group));
 function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
   const left = dupes.total.value - groups.length;
   return (
-    <section class="panel dupes__list" aria-label={t("dupes.groups")}>
+    <section class="panel tool__side dupes__list" aria-label={t("dupes.groups")}>
       <DupesFind />
       <Table
         aria-label={t("dupes.groups")}

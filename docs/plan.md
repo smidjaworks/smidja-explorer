@@ -289,12 +289,12 @@ Round 3C, the UI's seams:
 
 Round 4, the design system and CSS; each item on its boards or in the design system first:
 
-- [ ] Lists under a field one way: the search field and the zoom on `Floating passThrough`, as TagField is, not absolute CSS and offsets.
+- [x] Lists under a field one way: the search field and the zoom on `Floating passThrough`, as TagField is, at the foot `views/fieldFoot.ts` measures (under a floating error or hint), not absolute CSS and offsets.
 - [ ] Heading l3 without padding, restyled 16 times: a `flush` prop in the design system.
 - [ ] The focus ring, drawn 7 ways unlike the system's: one ring token or utility in the design system.
 - [ ] Missing tokens: 12 z-index values (Floating and the drop overlay both 10), the menu shadow copied by hand, 27 off-scale spacings, three rail widths.
-- [ ] The tag manager's layout class (`tagman__body`), reused by four other screens and copied: a neutral `.tool__*` block.
-- [ ] VirtualGrid's "fill" override (three copies) and the drop-target outline (five): a drop-target state in the design system.
+- [x] The tag manager's layout class (`tagman__body`), reused by four other screens and copied: a neutral `.tool__*` block (bar, body, side, main, row) in style.css.
+- [ ] VirtualGrid's "fill" override (three copies; done: one `grid-fill` class the views set, `grid-fill--ring` for its focus ring) and the drop-target outline (five): a drop-target state in the design system.
 - [ ] Loading, empty and error states alike in every tab ("no image model" three ways; warn against danger): `TabState` and `LoadFailed` in the design system.
 - [ ] The Queue's worker panel draws its own `<dl>` and title: `PropertyList` and `Heading` instead.
 - [ ] `useControlled<T>` for the four copies of "controlled or own state"; dead props removed (SegmentedControl's `defaultValue` and string options, Toast's `action` and `closable`).
@@ -304,7 +304,7 @@ Round 4, the design system and CSS; each item on its boards or in the design sys
 - [ ] One `UiAction` shape for actions: `onMenu` is the chevron in one place and a right click in another, and actions come in four shapes.
 - [ ] Pins on a Disclosure with a `DropTarget`, not a Disclosure built by hand for the drop handlers.
 - [ ] Picking rows of a Table with the keyboard, as Windows Explorer does: Ctrl+arrow moves the focus without choosing, Ctrl+Space picks or unpicks the focused row; the design system's Table first, then the port (the owner, 2026-12-02).
-- [ ] After "Save it to a folder…", the outside image's tab switches to the saved file; board 72 first (the owner, 2026-12-02).
+- [x] After "Save it to a folder…", the outside image's tab switches to the saved file (board 72): Go lists the folder written to so the file has its row at once; the tab keeps searching with the image held until it closes, the saved file left out.
 
 Round 5, texts:
 
@@ -329,7 +329,7 @@ Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left fo
 
 ### Phase 4e: more formats and colour
 
-- [ ] A research spike written up first ([0056](adr/0056-stand-in-images-for-more-formats.md)): for PSD, Clip Studio Paint (`.clip`) and camera raw including DNG, the embedded preview, its size, how it is read, and the licence of any library.
+- [x] A research spike written up first ([phase4e-spike.md](phase4e-spike.md), [0056](adr/0056-stand-in-images-for-more-formats.md)): for PSD, Clip Studio Paint (`.clip`) and camera raw including DNG, the embedded preview, its size, how it is read, and the licence of any library.
 - [ ] The adapter registry in Go and adapters in the order PSD, `.clip`, camera raw; files that failed before retried once; the stand-in used by thumbnails, the viewer, the probe, the perceptual hash, the taggers and the embeddings.
 - [ ] The colour palette per image, from its thumbnail, stored in `library.db`, filled in for existing files by a pausable job with its line in the Queue ([0057](adr/0057-colour-palette-and-search-by-colour.md)).
 - [ ] Search by colour: a swatch picker, a hex code and `color:` in the search syntax, "like this image's palette"; the palette in the viewer.

@@ -9,8 +9,22 @@ describe("Picker", () => {
     const button = screen.getByRole("button", { name: /Into/ });
     expect(button.textContent).toContain("D:/Pictures");
     expect(button.hasAttribute("aria-haspopup")).toBe(false);
-    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(button.hasAttribute("aria-expanded")).toBe(false);
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("says it is expanded only when told", () => {
+    render(<Picker value="Name" expanded />);
+    expect(screen.getByRole("button").getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("gives the whole value as its tooltip, so one cut with an ellipsis can be read, unless given another", () => {
+    const { rerender } = render(<Picker value="D:/Pictures/Reference/Armour/Plate" />);
+    const button = screen.getByRole("button");
+    expect(button.title).toBe("D:/Pictures/Reference/Armour/Plate");
+    expect(button.querySelector(".ap-picker__value")).toBeTruthy();
+    rerender(<Picker value="D:/Pictures" title="Choose the folder" />);
+    expect(screen.getByRole("button").title).toBe("Choose the folder");
   });
 });

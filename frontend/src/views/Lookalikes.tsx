@@ -125,7 +125,7 @@ function Body(): JSX.Element {
     );
   }
   return (
-    <div class="tagman__body lookalikes__body">
+    <div class="tool__body tool__body--wrap">
       <GroupList groups={list} chosen={group.id} />
       <GroupPanel key={group.id} group={group} />
     </div>
@@ -154,7 +154,7 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
     files: t("lookalikes.files", { count: lk.filesInGroups.value }),
   };
   return (
-    <section class="panel lookalikes__list" aria-label={t("lookalikes.title")}>
+    <section class="panel tool__side lookalikes__list" aria-label={t("lookalikes.title")}>
       <Heading title={t("lookalikes.title")} count={t("lookalikes.count", counts)}>
         {t("lookalikes.body")}
       </Heading>
