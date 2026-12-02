@@ -2,6 +2,7 @@ package sqlitelib
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/uptrace/bun"
 
@@ -31,42 +32,68 @@ func (l *Library) SearchDue(ctx context.Context, limit int) ([]c.DueFile, error)
 	}), err
 }
 
+// SaveSearch writes a chunk in two statements whatever its size, the rows
+// and then the marks, besides one for each done file that gets no row.
 func (l *Library) SaveSearch(ctx context.Context, done []c.DueFile, docs []c.SearchDoc) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		written := map[c.FileID]bool{}
+		if err := writeSearchRows(ctx, tx, docs); err != nil {
+			return err
+		}
+		written := make(map[c.FileID]bool, len(docs))
 		for _, d := range docs {
-			if err := writeSearchRow(ctx, tx, d); err != nil {
-				return err
-			}
 			written[d.File] = true
 		}
 		for _, d := range done {
-			if err := settle(ctx, tx, d, written[d.File]); err != nil {
+			if err := dropSearchRow(ctx, tx, d, written[d.File]); err != nil {
 				return err
 			}
 		}
-		return nil
+		return takeMarksOff(ctx, tx, done)
 	})
 }
 
-// writeSearchRow writes a file's row, replacing the one it had, while the
-// file exists: one purged since it was listed gets none.
-func writeSearchRow(ctx context.Context, tx bun.Tx, d c.SearchDoc) error {
-	_, err := tx.NewRaw(`INSERT OR REPLACE INTO search (rowid, name, note, tags, source, meta, sidecar, caption)
-		SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM files WHERE id = ?)`,
-		int64(d.File), d.Name, d.Note, d.Tags, d.Source, d.Meta, d.Sidecar, d.Caption, int64(d.File)).Exec(ctx)
+// writeSearchRows writes the files' rows in one statement, each replacing
+// the one it had, while its file exists: one purged since it was listed
+// gets none. The rows go in as one JSON array, a parameter.
+func writeSearchRows(ctx context.Context, tx bun.Tx, docs []c.SearchDoc) error {
+	if len(docs) == 0 {
+		return nil
+	}
+	rows, err := json.Marshal(docs)
+	if err != nil {
+		return err
+	}
+	_, err = tx.NewRaw(`INSERT OR REPLACE INTO search (rowid, name, note, tags, source, meta, sidecar, caption)
+		SELECT json_extract(d.value, '$.File'), json_extract(d.value, '$.Name'), json_extract(d.value, '$.Note'),
+			json_extract(d.value, '$.Tags'), json_extract(d.value, '$.Source'), json_extract(d.value, '$.Meta'),
+			json_extract(d.value, '$.Sidecar'), json_extract(d.value, '$.Caption')
+		FROM json_each(?) AS d
+		WHERE EXISTS (SELECT 1 FROM files WHERE id = json_extract(d.value, '$.File'))
+		ORDER BY d.key`, string(rows)).Exec(ctx)
 	return err
 }
 
-// settle deletes the row of a done file that got none, and takes its mark
-// off unless it was marked again since.
-func settle(ctx context.Context, tx bun.Tx, d c.DueFile, written bool) error {
-	if !written {
-		if _, err := tx.NewRaw(`DELETE FROM search WHERE rowid = ?`, int64(d.File)).Exec(ctx); err != nil {
-			return err
-		}
+// dropSearchRow deletes the row of a done file that got none.
+func dropSearchRow(ctx context.Context, tx bun.Tx, d c.DueFile, written bool) error {
+	if written {
+		return nil
 	}
-	_, err := tx.NewRaw(`DELETE FROM search_due WHERE file_id = ? AND seq <= ?`, int64(d.File), d.Mark).Exec(ctx)
+	_, err := tx.NewRaw(`DELETE FROM search WHERE rowid = ?`, int64(d.File)).Exec(ctx)
+	return err
+}
+
+// takeMarksOff takes the done files' marks off in one statement. A file
+// marked again since it was listed has a new seq (its mark is taken off
+// and made again), so the seq listed no longer names its mark: it stays due.
+func takeMarksOff(ctx context.Context, tx bun.Tx, done []c.DueFile) error {
+	if len(done) == 0 {
+		return nil
+	}
+	seqs := make([]int64, len(done))
+	for i, d := range done {
+		seqs[i] = d.Mark
+	}
+	_, err := tx.NewRaw(`DELETE FROM search_due WHERE seq IN (?)`, bun.List(seqs)).Exec(ctx)
 	return err
 }
 

@@ -206,7 +206,27 @@ func (l *Library) SiteOf(ctx context.Context, file c.FileID) (c.FileSite, bool, 
 	if err != nil {
 		return c.FileSite{}, false, err
 	}
-	return c.FileSite{Site: row.Site, Confidence: row.Confidence, Version: row.Version, ReadAt: fromNanos(row.ReadAt)}, true, nil
+	return row.site(), true, nil
+}
+
+func (l *Library) SitesOf(ctx context.Context, files []c.FileID) (map[c.FileID]c.FileSite, error) {
+	out := make(map[c.FileID]c.FileSite, len(files))
+	err := eachChunk(files, func(part []int64) error {
+		var rows []sourceReadRow
+		if err := l.db.NewSelect().Model(&rows).Where("file_id IN (?)", bun.List(part)).Scan(ctx); err != nil {
+			return err
+		}
+		for _, row := range rows {
+			out[c.FileID(row.FileID)] = row.site()
+		}
+		return nil
+	})
+	return out, err
+}
+
+// site is what a read settled on.
+func (row sourceReadRow) site() c.FileSite {
+	return c.FileSite{Site: row.Site, Confidence: row.Confidence, Version: row.Version, ReadAt: fromNanos(row.ReadAt)}
 }
 
 func (l *Library) SiteCounts(ctx context.Context) ([]c.SiteCount, error) {

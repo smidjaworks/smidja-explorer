@@ -124,6 +124,18 @@ func (l *Library) SiteOf(_ context.Context, file c.FileID) (c.FileSite, bool, er
 	return r, ok && l.files[file] != nil, nil
 }
 
+func (l *Library) SitesOf(_ context.Context, files []c.FileID) (map[c.FileID]c.FileSite, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make(map[c.FileID]c.FileSite, len(files))
+	for _, f := range files {
+		if r, ok := l.reads[f]; ok && l.files[f] != nil {
+			out[f] = r
+		}
+	}
+	return out, nil
+}
+
 func (l *Library) SiteCounts(context.Context) ([]c.SiteCount, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

@@ -140,6 +140,9 @@ type SourceReadStore interface {
 	// SiteOf is what the last read of a file settled on; ok is false for a
 	// file not read yet.
 	SiteOf(ctx context.Context, file FileID) (s FileSite, ok bool, err error)
+	// SitesOf is SiteOf for several files in one read: a file not read yet,
+	// or unknown, is not in the map.
+	SitesOf(ctx context.Context, files []FileID) (map[FileID]FileSite, error)
 	// SiteCounts says how many files of each site there are, among the
 	// files read that are neither missing nor deleted, by site.
 	SiteCounts(ctx context.Context) ([]SiteCount, error)
