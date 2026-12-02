@@ -260,7 +260,11 @@ const tagRow = (tag: Tag, scored: boolean): TableRow => ({
   ...(tag.count === 0 ? { muted: true } : {}),
 });
 
-/** The table's columns (board 68): tag, kind, applies to, other names (no sort), files and suggested at the right, and how it is scored. */
+/**
+ * The table's columns (board 68): tag, kind, applies to, other names (no sort),
+ * files and suggested at the right, and how it is scored. Suggested is sized in
+ * the type's units, so its header and its sort arrow fit.
+ */
 function tagColumns(scored: boolean): TableColumn<TagColumn>[] {
   const count = { align: "end", mono: true, sortable: true, first: "descending" } as const;
   return [
@@ -269,7 +273,7 @@ function tagColumns(scored: boolean): TableColumn<TagColumn>[] {
     { key: "media", label: t("tags.media.label"), width: "80px", sortable: true },
     { key: "aliases", label: t("tagman.head.aliases"), width: "minmax(0, 1fr)" },
     { key: "files", label: t("tagman.head.files"), width: "64px", ...count },
-    { key: "suggested", label: t("tagman.head.suggested"), width: "76px", ...count },
+    { key: "suggested", label: t("tagman.head.suggested"), width: "12ch", ...count },
     ...(scored ? [{ key: "scored" as const, label: t("tagman.head.scored"), width: "160px" }] : []),
   ];
 }

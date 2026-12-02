@@ -23,18 +23,15 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Duplicates" default-value="Duplicates"></x-import>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
-<span style="font-size: 15px; font-weight: 600">Duplicates</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Duplicates" style="display: block"></x-import>
 <span style="color: var(--mute)">212 groups in the library folders, the same file first</span>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Look again</x-import>
 </div>
 
 <div style="flex: 1; display: flex; gap: 8px; min-height: 0">
-<div style="flex: 0 0 300px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The same file" note="Identical bytes" sticky="{{yes}}"></x-import>
-<sc-for list="{{exact}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
-<div style="height: 10px"></div>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The same picture" note="Look alike" sticky="{{yes}}"></x-import>
-<sc-for list="{{near}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+<div style="flex: 0 0 300px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Groups of copies" columns="{{groupCols}}" rows="{{groups}}" sort="{{groupSort}}" chosen="n1" sticky="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Sorted by Copies, most first. Up and Down here choose another group (Q5).</span>
 </div>
 
 <div style="flex: 1 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -129,6 +126,11 @@ body{margin:0}
 <span style="color: var(--mute)">A kept copy and a copy you said is not a duplicate stay answered, per pair, as Keep all is (Q1). A copy taken out can still join another group, or this one through another copy (board 12, rule 7).</span>
 </div>
 
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-02</span>
+<span style="color: var(--mute)">The groups at the left are the Table of board 12 (Duplicates.tsx, board 68): Name, Copies and Size, each kind under its heading with its note, the counts at the right in count type. Every header sorts; the column in use is in the strong weight with its arrow, before the words of a count. Copies is 9ch wide so its header and arrow fit.</span>
+</div>
+
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0043, ADR 0033, board 12)</span>
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
@@ -146,18 +148,23 @@ body{margin:0}
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
-const cols = 'minmax(0, 1fr) 56px 64px';
-const exact = [
-  { cells: ['hands_study_12.png', n('2'), n('4.1 MB')] },
-  { cells: ['coat_folds_ref.jpg', n('3'), n('1.2 MB')] },
-];
-const near = [
-  { selected: true, cells: ['aemeath_fullbody_03.jpg', n('4'), n('2.4 MB')] },
-  { cells: ['pose_run_014.jpg', n('2'), n('1.6 MB')] },
-  { cells: ['forest_path_02.png', n('2'), n('3.0 MB')] },
-  { cells: ['rim_light_study.jpg', n('2'), n('1.9 MB')] },
-  { cells: ['night_street_11.webp', n('2'), n('0.9 MB')] },
-  { cells: ['back_view_07.jpg', n('2'), n('1.1 MB')] },
+// The groups as built (Duplicates.tsx): one Table, each kind's groups under its heading with its note; here sorted by Copies, most first.
+const num = (key, label, width) => ({ key, label, width, align: 'end', mono: true, sortable: true, first: 'descending' });
+const groupCols = [{ key: 'name', label: 'Name', width: 'minmax(0, 1fr)', sortable: true }, num('copies', 'Copies', '9ch'), num('size', 'Size', '64px')];
+const groupSort = { key: 'copies', dir: 'descending' };
+const exactKind = { key: 'exact', title: 'The same file', note: 'Identical bytes' };
+const nearKind = { key: 'near', title: 'The same picture', note: 'Look alike' };
+const line = (kind) => (key, name, copies, size) => ({ key, group: kind, cells: [name, copies, size] });
+const sameFile = line(exactKind), samePicture = line(nearKind);
+const groups = [
+  sameFile('e2', 'coat_folds_ref.jpg', '3', '1.2 MB'),
+  sameFile('e1', 'hands_study_12.png', '2', '4.1 MB'),
+  samePicture('n1', 'aemeath_fullbody_03.jpg', '4', '2.4 MB'),
+  samePicture('n2', 'pose_run_014.jpg', '2', '1.6 MB'),
+  samePicture('n3', 'forest_path_02.png', '2', '3.0 MB'),
+  samePicture('n4', 'rim_light_study.jpg', '2', '1.9 MB'),
+  samePicture('n5', 'night_street_11.webp', '2', '0.9 MB'),
+  samePicture('n6', 'back_view_07.jpg', '2', '1.1 MB'),
 ];
 const fact = (folder, size, dims, tags) => [
   { label: 'Folder', value: folder, mono: true },
@@ -211,7 +218,7 @@ const questions = [
   { n: 'Q5', text: 'Keys: Left and Right choose a copy, K keeps it, Delete moves it to the bin, N says not a duplicate.' },
   { n: 'Q6', text: '"Keep this one instead" (board 12) stays on each copy not marked, to choose which copy gets the tags; the marked copy cannot go to the bin or out of the group until another is marked. Or should the first copy you keep take the mark?' },
 ];
-return { yes: true, cols, exact, near, copies, states, rules, questions };
+return { yes: true, groupCols, groupSort, groups, copies, states, rules, questions };
 }
 }
 </script>

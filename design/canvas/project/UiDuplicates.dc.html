@@ -30,13 +30,9 @@ body{margin:0}
 </div>
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
-<div style="flex: 0 1 360px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The same file" note="Identical bytes" sticky="{{yes}}"></x-import>
-<sc-for list="{{exact}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
-<div style="height: 10px"></div>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The same picture" note="Look alike" sticky="{{yes}}"></x-import>
-<sc-for list="{{near}}" as="r" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="align-self: flex-start; margin: 6px 0 0 4px">Show 20 more</x-import>
+<div style="flex: 0 1 360px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Groups of copies" columns="{{groupCols}}" rows="{{groups}}" chosen="n1" sticky="{{yes}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="align-self: flex-start; margin: 0 0 0 4px">Show 20 more</x-import>
 </div>
 
 <div style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -112,9 +108,14 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">After moving: some were refused</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="1 of 3 copies was not moved." style="display: block">It is where it was, with its tags.</x-import>
-<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{resHead}}" columns="{{resCols}}"></x-import><sc-for list="{{results}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{resCols}}"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What became of each copy" columns="{{resCols}}" rows="{{results}}" style="display: flex"></x-import>
 <span style="color: var(--mute)">The group is found again: a copy left over stays in it with the one kept. When all went well there is only a toast:</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">2 copies moved to the recycle bin</x-import></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-02</span>
+<span style="color: var(--mute)">The groups are one Table of the design system under one header, Name, Copies and Size (Duplicates.tsx, board 68): each kind's groups under its level 4 heading with its note, the copies and the size at the right in count type. Every header sorts, the counts most first, the sort kept as the list duplicates; at first the rows are in Go's order and no arrow shows. Up, Down, Home and End choose a group; a find that matches nothing keeps the header, its empty state clears the find. Copies is 9ch wide, so its header fits with the arrow. What became of each copy is a plain Table, Copy and Result (DuplicatesGroup.tsx).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -128,14 +129,16 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":900}}'>
 class Component extends DCLogic {
 renderVals() {
-const cols = 'minmax(0, 1fr) 56px 64px';
-const exact = [
-  { cells: ['hands_study_12.png', { text: '2', mono: true }, { text: '4.1 MB', mono: true }] },
-  { cells: ['coat_folds_ref.jpg', { text: '3', mono: true }, { text: '1.2 MB', mono: true }] },
-  { cells: ['128450007_p0.png', { text: '2', mono: true }, { text: '6.8 MB', mono: true }] },
-];
+// The groups as built (Duplicates.tsx): one Table under one header, each kind's groups under its heading with its note; Name, Copies and Size sort, in Go's order at first.
+const num = (key, label, width) => ({ key, label, width, align: 'end', mono: true, sortable: true, first: 'descending' });
+const groupCols = [{ key: 'name', label: 'Name', width: 'minmax(0, 1fr)', sortable: true }, num('copies', 'Copies', '9ch'), num('size', 'Size', '64px')];
+const exactKind = { key: 'exact', title: 'The same file', note: 'Identical bytes' };
+const nearKind = { key: 'near', title: 'The same picture', note: 'Look alike' };
+const exact = [['hands_study_12.png', '2', '4.1 MB'], ['coat_folds_ref.jpg', '3', '1.2 MB'], ['128450007_p0.png', '2', '6.8 MB']]
+  .map((c, i) => ({ key: 'e' + (i + 1), group: exactKind, cells: c }));
 const near = ['aemeath_fullbody_03.jpg', 'pose_run_014.jpg', 'forest_path_02.png', 'rim_light_study.jpg', 'night_street_11.webp', 'armour_backlit_01.jpg', 'back_view_07.jpg', 'dusk_harbour.png', 'fabric_drape_2.jpg']
-  .map((n, i) => ({ selected: i === 0, cells: [n, { text: i === 0 ? '3' : '2', mono: true }, { text: (((i * 7) % 12) / 4 + 0.9).toFixed(1) + ' MB', mono: true }] }));
+  .map((name, i) => ({ key: 'n' + (i + 1), group: nearKind, cells: [name, i === 0 ? '3' : '2', (((i * 7) % 12) / 4 + 0.9).toFixed(1) + ' MB'] }));
+const groups = exact.concat(near);
 const fact = (folder, size, dims, since, tags, note, site) => [
   { label: 'Folder', value: folder, mono: true },
   { label: 'Size', value: size + ' · ' + dims },
@@ -169,12 +172,11 @@ const rules = [
   { n: '7', text: 'Near copies can chain: A like B, B like C, with A and C too far apart. Only the pairs of the copy kept go with the others; another copy reads "Stays: it looks like another copy, not the one kept" and has no Not a duplicate.' },
   { n: '8', text: 'The sidebar count is read at the start, after the walks end, at most once a minute while thumbnails are made, and after each answer; not on every change.' },
 ];
-const resCols = 'minmax(0, 1.2fr) minmax(0, 2fr)';
-const resHead = ['Copy', 'Result'];
+const resCols = [{ key: 'copy', label: 'Copy', width: 'minmax(0, 1.2fr)' }, { key: 'result', label: 'Result', width: 'minmax(0, 2fr)' }];
 const results = [
-  ['8841_p0_master1200.jpg', 'In the recycle bin'],
-  ['image (14).webp', 'Not moved: it changed on disk since the list was made'],
-  ['pose_run_014_s.jpg', 'In the recycle bin, but its tags and note stayed with it'],
+  { key: 'r1', cells: ['8841_p0_master1200.jpg', 'In the recycle bin'] },
+  { key: 'r2', cells: ['image (14).webp', 'Not moved: it changed on disk since the list was made'] },
+  { key: 'r3', cells: ['pose_run_014_s.jpg', 'In the recycle bin, but its tags and note stayed with it'] },
 ];
 const reasons = [
   { label: 'changed_on_disk', value: 'It changed on disk since the list was made' },
@@ -187,7 +189,7 @@ const reasons = [
   { label: 'delete_off', value: 'Deleting was switched off in Settings meanwhile' },
   { label: 'file_unknown', value: 'The library no longer knows it' },
 ];
-return { yes: true, cols, exact, near, copies, folded, rules, resCols, resHead, results, reasons };
+return { yes: true, groupCols, groups, copies, folded, rules, resCols, results, reasons };
 }
 }
 </script>
