@@ -23,13 +23,14 @@ import (
 
 // testCatalogue holds the test-only entries of a captioner and a text
 // embedder that llama-server runs; nothing is downloaded from them.
-const testCatalogue = `{"format": 1, "version": 1, "entries": [
+const testCatalogue = `{"format": 2, "version": 1, "entries": [
  {"id": "test-captioner-v1", "kind": "model", "name": "Test captioner", "roles": ["captioner:image"],
+  "about": "A test model.", "homepage": "https://huggingface.co/test/test", "manual": "Nothing is downloaded from it.",
   "runs_in": "llama-server", "file_kinds": ["image"], "inputs": ["image"], "trust": 0.6,
   "files": [
    {"name": "model.gguf", "url": "https://huggingface.co/test/test/resolve/0/model.gguf", "size": 10, "sha256": "` + zeros + `"},
    {"name": "mmproj.gguf", "url": "https://huggingface.co/test/test/resolve/0/mmproj.gguf", "size": 10, "sha256": "` + zeros + `"}],
-  "licences": [{"part": "model", "spdx": "Apache-2.0", "summary": "models.licence.apache2", "card_url": "https://huggingface.co/test/test",
+  "licences": [{"part": "model", "spdx": "Apache-2.0", "summary": "models.licence.apache2", "card_url": "https://huggingface.co/test/test", "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
    "source": "test", "text": "licences/Apache-2.0.txt", "embedded": "Apache-2.0", "sha256": "` + zeros + `"}],
   "load": {}, "vocabulary": {}, "check": {}, "verified": "published",
   "server": {"model": "model.gguf", "mmproj": "mmproj.gguf", "context": 4096, "gpu_layers": 99,
@@ -37,9 +38,10 @@ const testCatalogue = `{"format": 1, "version": 1, "entries": [
    "schema": {"type": "object", "properties": {"description": {"type": "string"}, "subject": {"type": "string"}, "people": {"type": "string"}},
     "required": ["description"]}}},
  {"id": "test-text-embedder-v1", "kind": "model", "name": "Test text embedder", "roles": ["embedder:text"],
+  "about": "A test model.", "homepage": "https://huggingface.co/test/test", "manual": "Nothing is downloaded from it.",
   "runs_in": "llama-server", "file_kinds": ["image"], "inputs": ["text"], "dim": 16, "text_length": 8, "trust": 1,
   "files": [{"name": "embed.gguf", "url": "https://huggingface.co/test/test/resolve/0/embed.gguf", "size": 10, "sha256": "` + zeros + `"}],
-  "licences": [{"part": "model", "spdx": "Apache-2.0", "summary": "models.licence.apache2", "card_url": "https://huggingface.co/test/test",
+  "licences": [{"part": "model", "spdx": "Apache-2.0", "summary": "models.licence.apache2", "card_url": "https://huggingface.co/test/test", "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
    "source": "test", "text": "licences/Apache-2.0.txt", "embedded": "Apache-2.0", "sha256": "` + zeros + `"}],
   "load": {}, "vocabulary": {}, "check": {}, "verified": "published",
   "server": {"model": "embed.gguf", "context": 512, "gpu_layers": 99, "pooling": "mean"}}
