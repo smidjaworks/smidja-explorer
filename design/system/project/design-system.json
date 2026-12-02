@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-02T20:00:00Z",
+    "at": "2026-12-02T22:00:00Z",
     "via": "Claude Code",
-    "note": "Phases 4e and 5: Swatch (one colour, its hex and share; pressable; picked with a check) and PaletteStrip (a palette as one bar, each band as wide as its share) for the search by colour and the viewer's palette (44 components); Chip takes a swatch for a colour in the search line; SourceChip takes the sources image and caption of a search by meaning; DropTarget's as takes main, as its README says."
+    "note":"Phase 5, the Models tab by purpose (board 87): DownloadRow takes a mark beside the name, such as Recommended, outlined in line; LicenceBlock takes plain, without ground or padding, for a licence inside a model's row."
   }
 }

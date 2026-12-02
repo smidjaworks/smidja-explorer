@@ -276,12 +276,14 @@
 .ap-download{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 12px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2)}
 .ap-download__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
 .ap-download__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.ap-download__mark{padding:0 6px;border-radius:var(--radius-sm, 6px);box-shadow:inset 0 0 0 1px var(--line, #c4c4c4);color:var(--text, #151515);font-size:12px;line-height:18px;white-space:nowrap}
 .ap-download__detail{min-width:0;color:var(--mute, #5a5a5a);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:16px}
 .ap-download__actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .ap-download__body{color:var(--mute, #5a5a5a);overflow-wrap:anywhere}
 .ap-download--failed .ap-download__body{color:var(--danger, #b3261e)}
 
 .ap-licence{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 12px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2)}
+.ap-licence--plain{padding:0;background:transparent}
 .ap-licence__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
 .ap-licence__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
 .ap-licence__id{padding:0 6px;border-radius:var(--radius-sm, 6px);background:var(--chip, #e6e6e6);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:20px;white-space:nowrap}

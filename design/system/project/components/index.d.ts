@@ -508,6 +508,8 @@ export declare function PropertyList(props: PropertyListProps): JSX.Element;
 export interface DownloadRowProps {
   /** What is downloaded: a model, the GPU pack, a part of it. */
   name?: string;
+  /** A few words beside the name that set it apart, such as Recommended: outlined in line, 12px. Never a state: the state is the status. */
+  mark?: string;
   /** Its sizes in mono type, such as 1.27 GB · 2.5 GB of GPU memory. */
   detail?: string;
   /** Sets the colour of the word and the bar. Default waiting. */
@@ -557,6 +559,8 @@ export interface LicenceBlockProps {
   onCard?: () => void;
   /** Show the text under the block. */
   open?: boolean;
+  /** No ground and no padding, when it sits inside a raised row, such as a model's DownloadRow on the Models tab. */
+  plain?: boolean;
   /** The licence text, shown as written in a scrolling well while open. */
   children?: ReactNode;
 }
