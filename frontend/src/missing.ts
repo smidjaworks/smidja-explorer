@@ -7,6 +7,7 @@ import { computed, signal } from "@preact/signals";
 import * as api from "./api";
 import * as identity from "./identity";
 import { say } from "./notice";
+import { toggled } from "./sets";
 import * as s from "./state";
 
 /** How many files are missing, for the sidebar. */
@@ -120,9 +121,7 @@ export const toggle = (): void => (shown.value ? hide() : show());
 
 /** A file of the list chosen, or let go. */
 export function flip(id: number): void {
-  const next = new Set(chosen.value);
-  if (!next.delete(id)) next.add(id);
-  chosen.value = next;
+  chosen.value = toggled(chosen.value, id);
 }
 
 export function chooseAll(): void {

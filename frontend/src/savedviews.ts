@@ -282,11 +282,7 @@ export async function save(): Promise<void> {
 
 /** Runs a call that changes the views; a refusal shows as the window's problem. */
 async function change(call: () => Promise<unknown>): Promise<void> {
-  try {
-    await call();
-  } catch (err) {
-    s.complain(err);
-  }
+  await s.attempt(call);
   await load();
 }
 

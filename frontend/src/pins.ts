@@ -171,11 +171,7 @@ export function start(): void {
 
 /** Runs a call that changes the pins, then reads them; a refusal shows as the window's problem. */
 async function change(call: () => Promise<unknown>): Promise<void> {
-  try {
-    await call();
-  } catch (err) {
-    s.complain(err);
-  }
+  await s.attempt(call);
   await load();
 }
 
@@ -252,11 +248,9 @@ export const lookAgain = (pin: api.Pin): Promise<void> => change(() => api.lookA
 /** "Point it at another folder": the owner picks a folder, which the pin then opens. */
 export async function pointAt(pin: api.Pin): Promise<void> {
   let path = "";
-  try {
+  await s.attempt(async () => {
     path = await api.pickFolder(t("pins.pointAt.title"));
-  } catch (err) {
-    s.complain(err);
-  }
+  });
   if (path) await change(() => api.pointPinAt(pin.id, path));
 }
 

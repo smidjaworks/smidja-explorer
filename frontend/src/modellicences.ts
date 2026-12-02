@@ -6,11 +6,13 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { DownloadedLicence } from "./api";
+import { failure } from "./apiError";
 
 /** The rows; null until they are read. */
 export const rows = signal<readonly DownloadedLicence[] | null>(null);
+const reading = failure();
 /** Why they could not be read; null when they were. */
-export const failed = signal<api.ApiError | null>(null);
+export const failed = reading.error;
 /** The row open, by its key; empty when none. */
 export const opened = signal("");
 /** The open row's text. */
@@ -21,7 +23,7 @@ export const keyOf = (r: DownloadedLicence): string => `${r.id}/${r.part}`;
 
 /** Reads the rows. */
 export async function load(): Promise<void> {
-  if (await api.failInto(failed, async () => (rows.value = await api.downloadedLicences()))) failed.value = null;
+  await reading.read(rows, api.downloadedLicences);
 }
 
 /** Whether the models folder is away: its rows come from the library, greyed. */

@@ -5,49 +5,46 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import { say } from "./notice";
+import { poll } from "./poll";
 
 /** What Go knows of library.db; null until it is read. */
 export const health = signal<api.LibraryHealth | null>(null);
+const reading = failure();
 /** Why it could not be read or the check not started; null when nothing failed. */
-export const failed = signal<api.ApiError | null>(null);
+export const failed = reading.error;
 
 /** How often the page asks how far a full check is. */
 export const CHECK_POLL_MS = 500;
 
-let following: ReturnType<typeof setInterval> | undefined;
+let following: (() => void) | undefined;
 
 /** Reads the health; while a full check runs, reads it again until it ends. */
 export async function load(): Promise<void> {
-  const ok = await api.failInto(failed, async () => (health.value = await api.libraryHealth()));
-  if (ok) failed.value = null;
+  await reading.read(health, api.libraryHealth);
   if (health.value?.running) follow();
 }
 
 /** Asks again every CHECK_POLL_MS while a full check runs. */
 function follow(): void {
   if (following !== undefined) return;
-  following = setInterval(() => {
-    void api.libraryHealth().then(
-      (h) => {
-        health.value = h;
-        if (!h.running) stopFollowing();
-      },
-      () => undefined,
-    );
-  }, CHECK_POLL_MS);
+  const took = (h: api.LibraryHealth): void => {
+    health.value = h;
+    if (!h.running) stopFollowing();
+  };
+  following = poll(api.libraryHealth, took, { every: CHECK_POLL_MS, now: false });
 }
 
 /** Stops asking. */
 export function stopFollowing(): void {
-  clearInterval(following);
+  following?.();
   following = undefined;
 }
 
 /** Starts the full check and follows it. */
 export async function checkNow(): Promise<void> {
-  failed.value = null;
-  if (await api.failInto(failed, api.checkLibrary)) await load();
+  await reading.run(api.checkLibrary, load);
 }
 
 /** Reads the health at the start, and says what the start did to a damaged file. */

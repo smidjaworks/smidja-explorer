@@ -7,12 +7,12 @@
 // the only markup written here is layout.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 import type { Storage } from "../api";
 import { errorText, formatList, formatDateTime, formatNumber, formatSize, t, textFor } from "../i18n";
 import * as models from "../models";
 import * as storage from "../storage";
-import { Banner, Button, Heading, Progress, Status, Table } from "../ui";
+import { Banner, Button, Heading, Progress, Status, Table, useTableSort } from "../ui";
 import type { ListCell, TableColumn, TableRow, TableSort } from "../ui";
 import {
   dataRows,
@@ -296,6 +296,9 @@ function WonBack({ info, wins }: FactsProps): JSX.Element {
   );
 }
 
+/** The keys of the columns that sort. */
+const sortable = (columns: readonly Column[]): string[] => columns.filter((c) => c.sortable).map((c) => c.key);
+
 /** Every list starts largest first (rule 4). */
 const BY_SIZE: TableSort<string> = { key: "size", dir: "descending" };
 
@@ -307,7 +310,7 @@ export interface SortedTableProps {
 
 /** A list as a Table, largest first, sorted again by a press on a sortable header. */
 function SortedTable({ label, columns, rows }: SortedTableProps): JSX.Element {
-  const [sort, setSort] = useState<TableSort<string>>(BY_SIZE);
+  const [sort, onSort] = useTableSort(BY_SIZE, sortable(columns));
   const at = columns.findIndex((c) => c.key === sort.key);
   return (
     <Table
@@ -316,7 +319,7 @@ function SortedTable({ label, columns, rows }: SortedTableProps): JSX.Element {
       rows={at < 0 ? rows : sortRows(rows, at, sort.dir)}
       draw={drawRow}
       sort={sort}
-      onSort={(key, dir) => setSort({ key, dir })}
+      onSort={onSort}
     />
   );
 }

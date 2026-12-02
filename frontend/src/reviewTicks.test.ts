@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allState, carried, every, initial, startsTicked, tickedOf, toggle, withArrived } from "./reviewTicks";
+import { allState, carried, every, initial, startsTicked, tickedOf, withArrived } from "./reviewTicks";
 
 describe("the ticks of a group", () => {
   it("ticks a suggestion's files at first, and none of an unsure item's or anything else's", () => {
@@ -7,14 +7,6 @@ describe("the ticks of a group", () => {
     expect([...initial("unsure", [1, 2, 3])]).toEqual([]);
     expect(startsTicked("conflict")).toBe(false);
     expect(startsTicked("unresolved")).toBe(false);
-  });
-
-  it("ticks one file or unticks it, leaving the set it was given alone", () => {
-    const before = new Set([1, 2]);
-    const after = toggle(before, 2);
-    expect([...after]).toEqual([1]);
-    expect([...toggle(after, 3)]).toEqual([1, 3]);
-    expect([...before]).toEqual([1, 2]);
   });
 
   it("keeps a file's tick when the group is read again, and leaves a new file unticked: the owner has not seen it", () => {

@@ -88,12 +88,10 @@ export async function confirm(): Promise<void> {
   const shown = now.value;
   if (shown?.phase !== "confirm") return;
   now.value = null;
-  try {
+  await s.attempt(async () => {
     const id = await api.copyUp(shown.plan.id, taken.value);
     subfolders.set(id, shown.plan.subfolders);
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** Listens to the look's progress. */

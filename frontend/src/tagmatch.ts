@@ -7,6 +7,7 @@
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
+import { toggled } from "./sets";
 import * as s from "./state";
 
 /** How many images are found at most. */
@@ -54,9 +55,7 @@ export const again = (): Promise<void> => (tag.value === 0 ? Promise.resolve() :
 
 /** Picks a file, or takes it out of the pick. */
 export function toggle(file: number): void {
-  const next = new Set(picked.value);
-  if (!next.delete(file)) next.add(file);
-  picked.value = next;
+  picked.value = toggled(picked.value, file);
 }
 
 /** Picks every file found, or none. */
@@ -83,12 +82,7 @@ export const menuFiles = (file: api.FileRow): api.FileRow[] => (picked.value.has
 /** Adds the tag to the files; they leave the list and the pick. */
 export async function addTo(files: readonly number[]): Promise<void> {
   if (files.length === 0 || tag.value === 0) return;
-  try {
-    await api.addTag(files, tag.value);
-  } catch (err) {
-    s.complain(err);
-    return;
-  }
+  if (!(await s.attempt(() => api.addTag(files, tag.value)))) return;
   const gone = new Set(files);
   const now = found.value;
   batch(() => {

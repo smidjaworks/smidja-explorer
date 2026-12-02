@@ -28,11 +28,9 @@ export function watch(): () => void {
 
 /** Starts a run now. The button waits for the Go side to say it runs. */
 export async function cleanUpNow(): Promise<void> {
-  try {
+  await s.attempt(async () => {
     await api.cleanUpThumbs();
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** What the line beside the button says. */

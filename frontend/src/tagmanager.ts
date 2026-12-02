@@ -13,7 +13,8 @@ import * as s from "./state";
 import * as ignoring from "./tagignored";
 import * as pairing from "./tagpairs";
 import { isKind, KINDS } from "./kinds";
-import { holds, listState, sortRows, type Columns, type ListState, type Sort } from "./listview";
+import { holds, listState, sortRows, type Columns, type ListState } from "./listview";
+import type { TableSort } from "./ui/tableSort";
 import { normal } from "./tagging";
 
 /** The kinds, in the order the list on the left shows them. */
@@ -191,7 +192,7 @@ export function listed(
   which: Shown,
   text: string,
   files: FilesFilter = "",
-  sort: Sort<TagSort> = { key: "", dir: "ascending" },
+  sort: TableSort<TagSort> = { key: "", dir: "ascending" },
 ): api.Tag[] {
   if (!isTagLine(which)) return [];
   const inLine = (t: api.Tag): boolean => which === "all" || (which === "empty" ? onNoFile(t) : t.type === which);

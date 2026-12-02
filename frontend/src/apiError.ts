@@ -1,6 +1,9 @@
 // What a rejected call carries, and how it is read out of whatever was
 // thrown. Pure, and apart from api.ts so that it can be used without the
 // Wails runtime; api.ts hands it on, and screens import it from there.
+// `failure()` keeps why a screen's last call failed, to show.
+
+import { signal, type Signal } from "@preact/signals";
 
 /** The values an error's sentence needs: a path, a name, a count. */
 export type ErrorValues = Readonly<Record<string, string | number>>;
@@ -51,4 +54,42 @@ export async function failInto(sink: FailureSink, call: () => Promise<unknown>):
     sink.value = toApiError(err);
     return false;
   }
+}
+
+/**
+ * Why the last call of a screen failed, kept to show: an action's refusal,
+ * which goes when the next action starts or the owner closes it, or a
+ * read's failure, which goes once a read works.
+ */
+export interface Failure {
+  /** Why it failed; null while nothing has. */
+  readonly error: Signal<ApiError | null>;
+  /** Runs an action, its last refusal let go first; `then` follows when it worked. Resolves to whether it did. */
+  run(call: () => Promise<unknown>, then?: () => unknown): Promise<boolean>;
+  /** Reads into a signal; a failure stays until a read works. Resolves to whether this one did. */
+  read<T>(into: { value: T }, call: () => Promise<T>): Promise<boolean>;
+  /** Lets the failure go: the note on it is closed. */
+  dismiss(): void;
+}
+
+/** A new place for a screen's failures, empty. */
+export function failure(): Failure {
+  const error = signal<ApiError | null>(null);
+  return {
+    error,
+    async run(call, then) {
+      error.value = null;
+      const ok = await failInto(error, call);
+      if (ok) await then?.();
+      return ok;
+    },
+    async read(into, call) {
+      const ok = await failInto(error, async () => (into.value = await call()));
+      if (ok) error.value = null;
+      return ok;
+    },
+    dismiss() {
+      error.value = null;
+    },
+  };
 }

@@ -6,6 +6,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { NameCheck } from "./api";
+import { latest } from "./latest";
 import { say } from "./notice";
 import * as s from "./state";
 
@@ -48,7 +49,7 @@ export const refused = signal<Refused | null>(null);
 /** How long typing rests before the name is checked. */
 export const CHECK_MS = 150;
 
-let checking = 0; // a newer check makes the answer of an older one unwanted
+const checks = latest(); // a newer check makes the answer of an older one unwanted
 let timer: ReturnType<typeof setTimeout> | undefined;
 let saving = false;
 
@@ -75,7 +76,7 @@ export function start(next: Target): void {
 /** Escape: the name stays as it was. */
 export function cancel(): void {
   clearTimeout(timer);
-  checking++;
+  checks.drop();
   target.value = null;
   problem.value = null;
   ending.value = null;
@@ -87,17 +88,18 @@ export function type(text: string): void {
   clearTimeout(timer);
   const now = target.value;
   if (!now) return;
-  const mine = ++checking;
-  timer = setTimeout(() => void checkNow(now, text, mine), CHECK_MS);
+  checks.drop();
+  timer = setTimeout(() => void checkNow(now, text), CHECK_MS);
 }
 
-async function checkNow(now: Target, text: string, mine: number): Promise<void> {
-  try {
-    const found = await api.checkName(now.parent, text, now.name);
-    if (mine === checking && target.value === now) problem.value = found.problem ? found : null;
-  } catch {
-    // The check is a help while typing; saving checks again.
-  }
+/** Checks the name typed; a failed check says nothing: it is a help while typing, and saving checks again. */
+function checkNow(now: Target, text: string): Promise<void> {
+  return checks.read(
+    () => api.checkName(now.parent, text, now.name),
+    (found) => {
+      if (target.value === now) problem.value = found.problem ? found : null;
+    },
+  );
 }
 
 /** The question to ask before the rename, if any: only a file whose ending changes. */

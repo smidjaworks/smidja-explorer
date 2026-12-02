@@ -38,13 +38,9 @@ interface Lowers {
 
 /** Runs a call that returns its write's sequence, lowers the counts by what it answered, then reads the screen and the counts again; a refusal shows as the problem. */
 async function settle(call: () => Promise<number>, lowers: Lowers): Promise<boolean> {
-  let done = true;
-  try {
+  const done = await s.attempt(async () => {
     review.answered(await call(), lowers.kind, lowers.by, lowers.fromSites ?? 0);
-  } catch (err) {
-    s.complain(err);
-    done = false;
-  }
+  });
   await Promise.all([review.load(), review.recount()]);
   return done;
 }

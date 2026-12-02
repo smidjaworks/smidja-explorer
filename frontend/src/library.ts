@@ -3,14 +3,18 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import * as s from "./state";
 import * as sources from "./sources";
 
 /** The library folders, by path. Empty until the settings have asked for them. */
 export const folders = signal<readonly api.LibraryDir[]>([]);
 
+const refusal = failure();
 /** Why the last folder could not be added or removed; null when nothing went wrong. */
-export const refused = signal<api.ApiError | null>(null);
+export const refused = refusal.error;
+/** Closes the note on a refused folder. */
+export const dismiss = refusal.dismiss;
 
 const same = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
@@ -42,37 +46,28 @@ export async function add(title: string): Promise<void> {
 export async function addOpenFolder(): Promise<void> {
   const path = s.location.value?.dir.path;
   if (!path) return;
-  try {
+  await s.attempt(async () => {
     await api.addLibraryDir(path);
     await changed();
     s.refresh();
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** Looks again for library folders that could not be reached (board 8): they are walked, and the tree and the open folder read again. */
 export async function lookAgain(): Promise<void> {
-  try {
+  await s.attempt(async () => {
     await api.rescan();
     await s.reloadRoots();
     s.refresh();
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** Takes a folder out of the library. Nothing on disk and nothing stored for its files is removed. */
 export async function remove(path: string): Promise<void> {
-  refused.value = null;
-  await api.failInto(refused, async () => {
+  await refusal.run(async () => {
     await api.removeLibraryDir(path);
     await changed();
   });
-}
-
-export function dismiss(): void {
-  refused.value = null;
 }
 
 /** A walk moved on: its row shows it, and a walk that ended has new counts to read. */

@@ -4,13 +4,17 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import * as lib from "./library";
 
 /** The excluded folders and names; empty until the settings have asked. */
 export const current = signal<api.Exclusions>({ dirs: [], patterns: [] });
 
+const refusal = failure();
 /** Why the last change was refused; null when nothing went wrong. */
-export const refused = signal<api.ApiError | null>(null);
+export const refused = refusal.error;
+/** Closes the note on a refused change. */
+export const dismiss = refusal.dismiss;
 
 /** Reads the exclusions again. */
 export async function load(): Promise<void> {
@@ -19,8 +23,7 @@ export async function load(): Promise<void> {
 
 /** Runs a change, then reads the exclusions and the library folders, whose counts follow. */
 async function change(run: () => Promise<void>): Promise<void> {
-  refused.value = null;
-  if (await api.failInto(refused, run)) await Promise.all([load(), lib.load()]);
+  await refusal.run(run, () => Promise.all([load(), lib.load()]));
 }
 
 /** Asks for a folder with the dialog of the system and leaves it out. A cancelled dialog changes nothing. */
@@ -50,7 +53,3 @@ export function removePattern(name: string): Promise<void> {
 
 /** Shows the .ignore file of a folder in Explorer. */
 export const showIgnoreFile = (path: string): Promise<void> => change(() => api.showIgnoreFile(path));
-
-export function dismiss(): void {
-  refused.value = null;
-}

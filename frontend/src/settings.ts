@@ -63,12 +63,7 @@ export function updateSettings(patch: Partial<api.Settings>, after?: () => unkno
 async function store(patch: Partial<api.Settings>): Promise<boolean> {
   const boot = s.info.value;
   if (!boot) return false;
-  try {
-    await api.saveSettings({ ...boot.settings, ...patch });
-  } catch (err) {
-    s.complain(err);
-    return false;
-  }
+  if (!(await s.attempt(() => api.saveSettings({ ...boot.settings, ...patch })))) return false;
   const now = s.info.value ?? boot;
   s.info.value = { ...now, settings: { ...now.settings, ...patch } };
   return true;
@@ -204,12 +199,7 @@ export function startWithWindows(): boolean {
 
 /** Has the app start with Windows or not. Windows keeps it, not the settings: it has a call of its own. */
 export async function setStartWithWindows(on: boolean): Promise<void> {
-  try {
-    await api.setStartWithWindows(on);
-  } catch (err) {
-    s.complain(err);
-    return;
-  }
+  if (!(await s.attempt(() => api.setStartWithWindows(on)))) return;
   const now = s.info.value;
   if (now) s.info.value = { ...now, settings: { ...now.settings, startWithWindows: on } };
 }

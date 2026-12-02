@@ -8,6 +8,7 @@
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import type { ComparisonGroup, ComparisonProgress, ComparisonRow, Model, TaggerComparison } from "./api";
+import { failure } from "./apiError";
 import { TAGGER, installed } from "./modelrows";
 import * as models from "./models";
 import { t } from "./i18n";
@@ -33,8 +34,9 @@ export const report = signal<TaggerComparison | null>(null);
 export const progress = signal<ComparisonProgress | null>(null);
 /** The question before a run is open (rule 1). */
 export const asking = signal(false);
+const refusal = failure();
 /** Why the last start, stop or choice was refused; null when none was. */
-export const refused = signal<api.ApiError | null>(null);
+export const refused = refusal.error;
 
 /** The count a comparison waits on: the kind with the most answered files, since each kind is reported alone. */
 export function answeredOf(byType: Readonly<Record<string, number>>): number {
@@ -63,12 +65,10 @@ function took(now: ComparisonProgress): void {
 }
 
 async function readReport(): Promise<void> {
-  try {
+  await s.attempt(async () => {
     const last = await api.comparisonReport();
     report.value = last.atMs > 0 ? last : null;
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** Follows compare.progress while the screen is open; returns the function that stops it. */
@@ -115,30 +115,18 @@ export const canBeDefault = (m: Model | undefined): boolean => m?.roles.includes
 /** Asks before a run; closes the question. */
 export function ask(open: boolean): void {
   asking.value = open;
-  refused.value = null;
-}
-
-/** Runs a call; a refusal is kept to show. */
-async function act(call: () => Promise<void>): Promise<boolean> {
-  try {
-    await call();
-    refused.value = null;
-    return true;
-  } catch (err) {
-    refused.value = api.toApiError(err);
-    return false;
-  }
+  refusal.dismiss();
 }
 
 /** Starts the comparison with the candidate, the owner having said yes. */
 export async function start(candidate: string): Promise<void> {
   asking.value = false;
-  if (await act(() => api.compareTaggers(candidate))) took(await api.comparisonState());
+  if (await refusal.run(() => api.compareTaggers(candidate))) took(await api.comparisonState());
 }
 
 /** Stops the comparison running; nothing to undo. */
 export function stop(): Promise<boolean> {
-  return act(() => api.cancelComparison());
+  return refusal.run(api.cancelComparison);
 }
 
 /** "Keep" changes nothing (rule 5). */
@@ -148,7 +136,7 @@ export function keep(name: string): void {
 
 /** "Make the default": the switch of Models (rule 5). */
 export async function makeDefault(m: Model): Promise<void> {
-  if (await act(() => api.selectModel(TAGGER, m.id))) {
+  if (await refusal.run(() => api.selectModel(TAGGER, m.id))) {
     say({ kind: "taggerChosen", name: m.name, made: true });
     await models.load();
   }
@@ -156,11 +144,9 @@ export async function makeDefault(m: Model): Promise<void> {
 
 /** Opens a group of the report as a view of its files under the group's name (rule 6). */
 export async function openGroup(g: ComparisonGroup, title: string): Promise<void> {
-  try {
-    tabs.openGroupView(await api.rows([...g.files]), { title, body: t("compare.group.body") });
-  } catch (err) {
-    s.complain(err);
-  }
+  await s.attempt(async () =>
+    tabs.openGroupView(await api.rows([...g.files]), { title, body: t("compare.group.body") }),
+  );
 }
 
 /** A share as a fraction, null when there is nothing to share. */

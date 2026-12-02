@@ -7,7 +7,6 @@
 // markup written here is layout.
 
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
 import type { LibraryDir } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as ex from "../exclusions";
@@ -16,8 +15,8 @@ import { sortRows, type Columns } from "../listview";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
 import { themes } from "../theme";
-import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch, Heading, Table } from "../ui";
-import type { TableColumn, TableRow, TableSort } from "../ui";
+import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch, Heading, Table, useTableSort } from "../ui";
+import type { TableColumn, TableRow } from "../ui";
 import { AboutPage } from "./About";
 import { FileLogSettings } from "./FileLogSettings";
 import { DataSection } from "./DataFolder";
@@ -142,6 +141,7 @@ function Folders(): JSX.Element {
 
 /** The columns of the library folders that sort. */
 type FolderSort = "path" | "files";
+const FOLDER_SORTS: readonly FolderSort[] = ["path", "files"];
 
 /** The library folders' columns (board 68): the path in count type, the files at the right, the walk, Remove. */
 const folderColumns = (): readonly TableColumn<FolderSort | "state" | "act">[] => [
@@ -181,7 +181,7 @@ const folderRow = (folder: LibraryDir): TableRow => ({
 
 /** The library folders as a Table, by path at first, sorted again by a press on Folder or Files. */
 function FolderTable(): JSX.Element {
-  const [sort, setSort] = useState<TableSort<FolderSort>>({ key: "path", dir: "ascending" });
+  const [sort, onSort] = useTableSort<FolderSort>({ key: "path", dir: "ascending" }, FOLDER_SORTS);
   return (
     <Table
       aria-label={t("settings.library.table")}
@@ -189,9 +189,7 @@ function FolderTable(): JSX.Element {
       rows={sortRows(lib.folders.value, sort, folderValues, (f) => f.path)}
       draw={folderRow}
       sort={sort}
-      onSort={(key, dir) => {
-        if (key === "path" || key === "files") setSort({ key, dir });
-      }}
+      onSort={onSort}
       empty={{ title: t("settings.library.none") }}
     />
   );

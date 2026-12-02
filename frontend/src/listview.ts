@@ -12,21 +12,7 @@ import { useEffect, useRef } from "preact/hooks";
 import * as api from "./api";
 import * as s from "./state";
 import type { ListCell } from "./ui";
-
-/** The way a column sorts. */
-export type Dir = "ascending" | "descending";
-
-/** The column a list is sorted by and its way; key "" is the list's own order. */
-export interface Sort<K extends string> {
-  readonly key: K | "";
-  readonly dir: Dir;
-}
-
-/** The sort after a press on a heading: its column, its first way; the column in use turns. */
-export function press<K extends string>(now: Sort<K>, key: K, first: Dir): Sort<K> {
-  if (now.key !== key) return { key, dir: first };
-  return { key, dir: now.dir === "ascending" ? "descending" : "ascending" };
-}
+import { nextSort, stepTo, type SortDir, type TableSort } from "./ui/tableSort";
 
 /** A name as the find and the sort compare it: NFKC, lower case, one space between words. */
 export const fold = (text: string): string => text.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
@@ -51,7 +37,7 @@ export type Columns<T, K extends string> = Readonly<Record<K, (row: T) => string
 /** The rows in the sort's order, ties by name, then as they came; the rows as they came without a key. */
 export function sortRows<T, K extends string>(
   rows: readonly T[],
-  sort: Sort<K>,
+  sort: TableSort<K>,
   columns: Columns<T, K>,
   name: (row: T) => string,
 ): T[] {
@@ -63,17 +49,6 @@ export function sortRows<T, K extends string>(
     .map((row, at) => ({ row, at }))
     .sort((a, b) => way * compareValues(by(a.row), by(b.row)) || compareValues(name(a.row), name(b.row)) || a.at - b.at)
     .map((x) => x.row);
-}
-
-/** The place a key moves the choice to among `count` rows from `at`: Up, Down, Home, End; undefined for any other key. */
-export function moveIn(key: string, at: number, count: number): number | undefined {
-  if (count === 0) return undefined;
-  const last = count - 1;
-  if (key === "Home") return 0;
-  if (key === "End") return last;
-  if (key === "ArrowDown") return at < 0 ? 0 : Math.min(last, at + 1);
-  if (key === "ArrowUp") return at < 0 ? 0 : Math.max(0, at - 1);
-  return undefined;
 }
 
 /**
@@ -95,7 +70,7 @@ export function onListKey<T>(
     open(row);
     return true;
   }
-  const next = moveIn(event.key, at, rows.length);
+  const next = stepTo(event.key, at, rows.length);
   const target = next === undefined ? undefined : rows[next];
   if (target === undefined) return false;
   event.preventDefault();
@@ -113,13 +88,13 @@ export function focusChosen(list: HTMLElement | null): void {
 /** The state of one list: its sort, its filters by name, its find text. */
 export interface ListState<K extends string, F extends string> {
   readonly name: string;
-  readonly sort: Signal<Sort<K>>;
+  readonly sort: Signal<TableSort<K>>;
   readonly filters: Signal<Readonly<Record<F, string>>>;
   readonly find: Signal<string>;
   /** Reads what the settings keep of the list, once they have arrived; keys and values it does not know are left out. */
   restore(): void;
   /** A press on a heading; the list is kept. */
-  press(key: K, first: Dir): void;
+  press(key: K, first: SortDir): void;
   /** Sets one filter, "" for off; the list is kept. */
   filter(name: F, value: string): void;
 }
@@ -128,10 +103,10 @@ export interface ListState<K extends string, F extends string> {
 export function listState<K extends string, F extends string>(
   name: string,
   keys: readonly K[],
-  start: Sort<K>,
+  start: TableSort<K>,
   none: Readonly<Record<F, string>>,
 ): ListState<K, F> {
-  const sort = signal<Sort<K>>(start);
+  const sort = signal<TableSort<K>>(start);
   const filters = signal<Readonly<Record<F, string>>>(none);
   const find = signal("");
   const keep = (): void =>
@@ -150,7 +125,7 @@ export function listState<K extends string, F extends string>(
       });
     },
     press(key, first) {
-      sort.value = press(sort.value, key, first);
+      sort.value = { key, dir: nextSort({ key, first }, sort.value) };
       keep();
     },
     filter(which, value) {
@@ -198,7 +173,7 @@ function saveList(name: string, view: api.ListView): void {
 export interface Heading<K extends string> {
   label: string;
   key?: K;
-  first?: Dir;
+  first?: SortDir;
   mono?: boolean;
 }
 

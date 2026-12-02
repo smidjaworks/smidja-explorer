@@ -15,7 +15,8 @@ The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr
 | `windowKey.ts` | `useWindowKey`: a handler for the keys of the whole window while a component is mounted |
 | `focus.ts` | `useTakeFocus`: focus moved into an element when it appears and given back when it goes, unless taken since |
 | `place.ts` | `placeInside`: where something that floats goes so that all of it is on screen; `Point` and `Size`. An internal helper, not a design-system component |
-| `tableSort.ts` | The `Table`'s pure parts: the way a header press sorts (`nextSort`), the grid tracks of its columns (`tableTracks`), the row a key moves the choice to (`stepTo`) |
+| `tableSort.ts` | The `Table`'s pure parts: the way a header press sorts (`nextSort`), the grid tracks of its columns (`tableTracks`), the row a key moves the choice to (`stepTo`); `listview.ts` uses the same |
+| `useTableSort.ts` | `useTableSort`: the sort a view keeps for its `Table` when the settings do not keep it, a press on a column that does not sort ignored |
 | `fold.ts` | `useFold`: the fold of `Heading` and `Disclosure`, the parent's with `open`, else its own from `defaultOpen` |
 | `<Name>.tsx` | One component each |
 | `fonts/` | Geist and Geist Mono, shipped with the app and never loaded from the network, with `OFL.txt` |

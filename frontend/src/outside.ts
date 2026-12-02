@@ -115,14 +115,12 @@ export function stamp(ms: number): string {
 
 /** "Save it to a folder…": the folder dialog, then a new file there; the toast says where. */
 export async function save(img: api.OutsideImage): Promise<void> {
-  try {
+  await s.attempt(async () => {
     const name = t("outside.save.name", { stamp: stamp(img.atMs) });
     const saved = await api.saveOutside(img.id, t("outside.save.title"), name);
     if (saved.path === "") return;
     say({ kind: "imageSaved", name: saved.name, folder: saved.folder, dir: saved.dir });
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** Shows the folder a saved image went to. */

@@ -52,5 +52,6 @@ export { nextSort, stepTo, tableTracks, type SortColumn, type SortDir, type Tabl
 export { Tabs, type TabDrop, type TabItem, type TabsProps } from "./Tabs";
 export { Toast, type ToastAction, type ToastProps } from "./Toast";
 export { ToastHost, TOASTS_SHOWN, type ToastHostProps } from "./ToastHost";
+export { useTableSort } from "./useTableSort";
 export { useWindowKey } from "./windowKey";
 export { VirtualGrid, type DrawnRange, type GridSection, type VirtualGridProps } from "./VirtualGrid";

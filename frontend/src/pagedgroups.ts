@@ -1,0 +1,132 @@
+// A list of groups read from Go a page at a time: Duplicates, Look-alikes
+// and Review. A load reads the groups shown again, at least a page, in as
+// many calls as it takes; "Show more" reads a page further. Only the newest
+// read is taken, and a read a newer one supersedes is stopped: its call to
+// Go ends, and it asks no more. An answer runs, then the list is read again.
+
+import { signal, type Signal } from "@preact/signals";
+import type { Stoppable } from "./api";
+import { latest, stopperOf } from "./latest";
+import * as s from "./state";
+
+/** What Go answers for a page: the groups, and how many there are in all. */
+export interface GroupPage<G> {
+  readonly groups: readonly G[];
+  readonly total: number;
+}
+
+/** The group of a page. */
+export type GroupOf<P extends GroupPage<unknown>> = P["groups"][number];
+
+/**
+ * Reads groups from `offset` until there are `want` of them and `until`
+ * holds of them, or none is left; one call asks for at most `callMax`. The
+ * answer is the last page's with every group read. Stopping it stops the
+ * call under way, and no other is made.
+ */
+export function readGroups<P extends GroupPage<unknown>>(
+  read: (offset: number, n: number) => Promise<P>,
+  offset: number,
+  want: number,
+  callMax: number,
+  until: (got: readonly GroupOf<P>[]) => boolean = () => true,
+): Stoppable<P> {
+  let stopped = false;
+  let stopCall = (): void => undefined;
+  const run = async (): Promise<P> => {
+    const out: GroupOf<P>[] = [];
+    let wanted = want;
+    for (;;) {
+      if (stopped) throw new Error("stopped");
+      const asked = read(offset + out.length, Math.max(1, Math.min(callMax, wanted - out.length)));
+      stopCall = stopperOf(asked);
+      const page = await asked;
+      out.push(...page.groups);
+      if (page.groups.length === 0 || offset + out.length >= page.total) return { ...page, groups: out };
+      if (out.length >= wanted && until(out)) return { ...page, groups: out };
+      if (out.length >= wanted) wanted = out.length + callMax; // what `until` seeks is further on
+    }
+  };
+  return Object.assign(run(), {
+    cancel() {
+      stopped = true;
+      stopCall();
+    },
+  });
+}
+
+/** What a list of groups is read with, and what takes the answers. */
+export interface PagedGroupsOptions<P extends GroupPage<unknown>, Q> {
+  /** What a read asks with, fixed as it starts: the find, the kind, the order. */
+  query: () => Q;
+  /** One call to Go: `n` groups from `offset`. */
+  read: (q: Q, offset: number, n: number) => Promise<P>;
+  /** How many groups are read first, and how many "Show more" adds. */
+  page: number;
+  /** The most groups one call returns. */
+  callMax: number;
+  /** A read goes on until this holds of the groups read too, such as the group sought being among them. */
+  until?: (q: Q, got: readonly GroupOf<P>[]) => boolean;
+  /** Takes a read of the list from its start; it puts the groups and the total in place. */
+  took: (page: P) => void;
+  /**
+   * How "Show more" reads: the groups after those shown, added to them
+   * ("after"), or the list again from its start, a page longer, for `took`
+   * ("again"), so that a list that moved since is neither skipped nor read twice.
+   */
+  more: "after" | "again";
+  /** What else a page added after those shown says, such as the count for the sidebar. */
+  added?: (page: P) => void;
+  /** Where a failed read goes. */
+  fail: (err: unknown) => void;
+}
+
+/** A list of groups read a page at a time. */
+export interface PagedGroups<G> {
+  /** The groups read so far; null while they are read. */
+  readonly groups: Signal<readonly G[] | null>;
+  /** How many groups there are in all. */
+  readonly total: Signal<number>;
+  /** Reads the groups shown again, at least a page. */
+  load(): Promise<void>;
+  /** Shows a page more. */
+  more(): Promise<void>;
+  /** Runs an answer, then reads the list again; a refusal shows as the window's problem. Resolves to whether it worked. */
+  answer(call: () => Promise<unknown>): Promise<boolean>;
+}
+
+/** A new list of groups, not read yet. */
+export function pagedGroups<P extends GroupPage<unknown>, Q>(o: PagedGroupsOptions<P, Q>): PagedGroups<GroupOf<P>> {
+  const groups = signal<readonly GroupOf<P>[] | null>(null);
+  const total = signal(0);
+  const reads = latest();
+  const from = (q: Q, offset: number, want: number): Stoppable<P> => {
+    const until = o.until;
+    return readGroups((at, n) => o.read(q, at, n), offset, want, o.callMax, until && ((got) => until(q, got)));
+  };
+  const load = (want = Math.max(o.page, groups.value?.length ?? 0)): Promise<void> => {
+    const q = o.query();
+    return reads.read(() => from(q, 0, want), o.took, o.fail);
+  };
+  const after = (): Promise<void> => {
+    const shown = groups.value ?? [];
+    const q = o.query();
+    const add = (page: P): void => {
+      groups.value = [...shown, ...page.groups];
+      total.value = page.total;
+      o.added?.(page);
+    };
+    return reads.read(() => from(q, shown.length, o.page), add, o.fail);
+  };
+  return {
+    groups,
+    total,
+    load: () => load(),
+    more: () => (o.more === "after" ? after() : load((groups.value?.length ?? 0) + o.page)),
+    async answer(call) {
+      const done = await s.attempt(call);
+      await load();
+      return done;
+    },
+  };
+}

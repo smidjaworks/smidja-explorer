@@ -5,12 +5,14 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { LicensedPart, Licences } from "./api";
+import { failure } from "./apiError";
 import { t } from "./i18n";
 
 /** The list, or null until it is read. */
 export const licences = signal<Licences | null>(null);
+const reading = failure();
 /** Why it could not be read; null when it was. */
-export const failed = signal<api.ApiError | null>(null);
+export const failed = reading.error;
 
 /** The parts of the program a component is in, in the order the page lists them. */
 export const parts = ["app", "go", "npm", "font", "worker"] as const;
@@ -26,7 +28,7 @@ export interface LicenceGroup {
 /** Reads the list, unless it has been read. */
 export async function load(): Promise<void> {
   if (licences.value) return;
-  if (await api.failInto(failed, async () => (licences.value = await api.licences()))) failed.value = null;
+  await reading.read(licences, api.licences);
 }
 
 /** The components by part, each part under its heading; a part with none is left out. */

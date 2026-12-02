@@ -15,8 +15,8 @@
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
-import { latest } from "./latest";
 import { listState, type ListState } from "./listview";
+import { pagedGroups } from "./pagedgroups";
 import { allowDelete } from "./settings";
 import * as s from "./state";
 import * as undo from "./undo";
@@ -32,10 +32,6 @@ export const THUMBS_EVERY_MS = 60_000;
 
 /** How many groups there are, for the sidebar. */
 export const count = signal(0);
-/** The groups read, the same file first; null while they are looked for. */
-export const groups = signal<readonly api.DuplicateGroup[] | null>(null);
-/** How many groups there are in all. */
-export const total = signal(0);
 /** The group shown on the right, by its key; 0 for the first. */
 export const chosen = signal(0);
 /** The copy the owner chose to keep in the group shown; 0 keeps the one suggested. */
@@ -107,21 +103,6 @@ export function shows(files: readonly number[], all: boolean): boolean {
 
 // ---- reading ----
 
-const reads = latest();
-
-/** Reads groups from offset until there are want of them or none is left. */
-async function readGroups(offset: number, want: number, q: api.DuplicateQuery): Promise<api.DuplicatePage> {
-  const out: api.DuplicateGroup[] = [];
-  let all = 0;
-  for (;;) {
-    const page = await api.duplicateGroups(q, offset + out.length, Math.min(CALL_MAX, want - out.length));
-    out.push(...page.groups);
-    all = page.total;
-    if (page.groups.length === 0 || out.length >= want || offset + out.length >= all) break;
-  }
-  return { groups: out, total: all };
-}
-
 /** A file whose group the next read shows: "Show the copies" of the look-alikes (board 64); 0 for none. */
 let wanted = 0;
 
@@ -158,12 +139,26 @@ function took(page: api.DuplicatePage): void {
   });
 }
 
+/** The groups, the same file first, read a page at a time; a superseded read is stopped. */
+const paged = pagedGroups({
+  query: () => query(),
+  read: api.duplicateGroups,
+  page: PAGE,
+  callMax: CALL_MAX,
+  took,
+  more: "after",
+  added: (page: api.DuplicatePage) => {
+    if (!narrowed()) count.value = page.total; // the sidebar counts every group, not those the find keeps
+  },
+  fail: s.complain,
+});
+/** The groups read, the same file first; null while they are looked for. */
+export const groups = paged.groups;
+/** How many groups there are in all. */
+export const total = paged.total;
+
 /** Reads the groups shown again, at least a page; the group shown stays while it is there. */
-export function load(): Promise<void> {
-  const want = Math.max(PAGE, groups.value?.length ?? 0);
-  const q = query();
-  return reads.read(() => readGroups(0, want, q), took, s.complain);
-}
+export const load = (): Promise<void> => paged.load();
 
 /** Looks for the groups afresh, showing that it looks: on opening and on "Look again". */
 export function lookAgain(): Promise<void> {
@@ -172,18 +167,7 @@ export function lookAgain(): Promise<void> {
 }
 
 /** Shows 20 more groups. */
-export function more(): Promise<void> {
-  const shown = groups.value ?? [];
-  return reads.read(
-    () => readGroups(shown.length, PAGE, query()),
-    (page) => {
-      groups.value = [...shown, ...page.groups];
-      total.value = page.total;
-      if (!narrowed()) count.value = page.total;
-    },
-    s.complain,
-  );
-}
+export const more = (): Promise<void> => paged.more();
 
 /** Shows a group on the right; what was chosen or asked about the one before is dropped. */
 export function choose(key: number): void {
@@ -204,17 +188,9 @@ export function keepInstead(id: number): void {
 // ---- answers ----
 
 /** Runs an answer, then reads the list again; a refusal shows as the problem. */
-async function answer(call: () => Promise<unknown>): Promise<boolean> {
+function answer(call: () => Promise<unknown>): Promise<boolean> {
   results.value = null;
-  let done = true;
-  try {
-    await call();
-  } catch (err) {
-    s.complain(err);
-    done = false;
-  }
-  await load();
-  return done;
+  return paged.answer(call);
 }
 
 /** Keeps every copy of the group shown: it is not offered again. */

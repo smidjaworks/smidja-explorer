@@ -44,7 +44,7 @@ export function latest(): Latest {
 }
 
 /** What stops a read: its promise's cancel when it has one (a call to Go), else nothing. */
-function stopperOf(asked: Promise<unknown>): () => void {
+export function stopperOf(asked: Promise<unknown>): () => void {
   if (!("cancel" in asked)) return () => undefined;
   const cancel = asked.cancel;
   return typeof cancel === "function" ? () => void Reflect.apply(cancel, asked, []) : () => undefined;

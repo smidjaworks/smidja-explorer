@@ -30,11 +30,9 @@ export const canExclude = (node: DirNode): boolean => node.library && !node.excl
 
 /** Runs a command on the folder its menu was opened on. A refusal shows as the window's problem. */
 export async function run(command: TreeCommand, node: DirNode): Promise<void> {
-  try {
+  await s.attempt(async () => {
     await commands[command](node);
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** Reads the folder again: the library is scanned when it is in it, the tree's list of its folders, and the folder when it is open. */

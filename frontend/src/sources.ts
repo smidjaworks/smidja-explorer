@@ -189,13 +189,11 @@ function relabelled(id: number, label: string): void {
 
 /** Stores a batch's label, trimmed; an empty one takes it off. */
 async function store(b: api.Batch, label: string): Promise<void> {
-  try {
+  await s.attempt(async () => {
     await api.setBatchLabel(b.id, label);
     relabelled(b.id, label.trim());
     if (draft.value?.batch === b.id && draft.value.text === label) draft.value = null;
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** Stores the label typed for a batch. */

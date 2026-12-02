@@ -1,7 +1,8 @@
 // The one sort, find and choice of a row every list uses (board 50).
 
 import { describe, expect, it, vi } from "vitest";
-import { compareValues, holds, moveIn, onListKey, press, sortRows, type Sort } from "./listview";
+import { compareValues, holds, onListKey, sortRows } from "./listview";
+import type { TableSort } from "./ui/tableSort";
 import { startedApp } from "./test/app";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -18,16 +19,9 @@ const rows: readonly Row[] = [
 const columns = { name: (r: Row) => r.name, files: (r: Row) => r.files };
 
 describe("a heading pressed", () => {
-  it("sorts by its column the first way, and turns the order when pressed again", () => {
-    const none: Sort<"name" | "files"> = { key: "", dir: "ascending" };
-    const byFiles = press(none, "files", "descending");
-    expect(byFiles).toEqual({ key: "files", dir: "descending" });
-    expect(press(byFiles, "files", "descending")).toEqual({ key: "files", dir: "ascending" });
-    expect(press(byFiles, "name", "ascending")).toEqual({ key: "name", dir: "ascending" });
-  });
-
   it("orders names folded, counts as numbers, ties by name, and keeps the order without a key", () => {
-    const names = (s: Sort<"name" | "files">): string[] => sortRows(rows, s, columns, (r) => r.name).map((r) => r.name);
+    const names = (s: TableSort<"name" | "files">): string[] =>
+      sortRows(rows, s, columns, (r) => r.name).map((r) => r.name);
     expect(names({ key: "name", dir: "ascending" })).toEqual(["asuka", "rin", "Saber"]);
     expect(names({ key: "files", dir: "descending" })).toEqual(["asuka", "rin", "Saber"]);
     expect(names({ key: "files", dir: "ascending" })).toEqual(["rin", "Saber", "asuka"]);
@@ -46,17 +40,6 @@ describe("the find", () => {
 });
 
 describe("the keys of a list", () => {
-  it("move the choice with Up, Down, Home and End, stopping at the ends", () => {
-    expect(moveIn("ArrowDown", 0, 3)).toBe(1);
-    expect(moveIn("ArrowDown", 2, 3)).toBe(2);
-    expect(moveIn("ArrowUp", 0, 3)).toBe(0);
-    expect(moveIn("ArrowDown", -1, 3)).toBe(0);
-    expect(moveIn("End", 0, 3)).toBe(2);
-    expect(moveIn("Home", 2, 3)).toBe(0);
-    expect(moveIn("a", 0, 3)).toBeUndefined();
-    expect(moveIn("ArrowDown", 0, 0)).toBeUndefined();
-  });
-
   it("choose a row, open it with Enter, and leave Ctrl alone", () => {
     const choose = vi.fn();
     const open = vi.fn();
