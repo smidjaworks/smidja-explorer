@@ -3221,7 +3221,6 @@ export const en = defineMessages({
   "storage.col.where": "Where",
   "storage.col.size": "Size",
   "storage.col.note": "Note",
-  "storage.col.action": "Action",
   "storage.col.folder": "Library folder",
   "storage.col.files": "Files",
   "storage.col.formats": "Largest formats",
