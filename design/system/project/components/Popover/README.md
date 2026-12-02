@@ -2,7 +2,8 @@ What floats over the screen and is not a menu: a list to tick, a short form, a f
 
 - A `panel` with `radius-md` and the menu's shadow. A title and a close button when it has a title; buttons at the bottom right when it has any.
 - Placed under the control that opened it, or at the pointer for a right click, moved as far as needed to be on screen whole.
-- Escape, a press outside, or the close button closes it. Keys pressed in it stay in it: the screen's own keys do not act under it.
+- Escape, a press outside with either button (a click or a right click), or the close button closes it. A right click outside closes it and opens that place's menu in the same press. Keys pressed in it stay in it: the screen's own keys do not act under it.
+- It floats on the `layer-float` layer with the `shadow-float` elevation, as a Menu does.
 - A list of choices is a Menu, not a Popover. A question that blocks is a Dialog.
 - Round A (item 15): the app's `views/Popover.tsx` moves into the system under this name.
 

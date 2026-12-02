@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"TabState"},{"name":"LoadFailed"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -139,7 +139,8 @@
   }
 
   function Picker(p) {
-    return h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg', p.className), onClick: p.onClick, 'aria-haspopup': 'menu', 'aria-expanded': !!p.expanded },
+    var whole = has(p.title) ? p.title : typeof p.value === 'string' ? p.value : undefined;
+    return h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg', p.className), onClick: p.onClick, title: whole, 'aria-haspopup': 'menu', 'aria-expanded': !!p.expanded },
       p.label ? h('span', { className: 'ap-picker__label' }, p.label) : null,
       h('span', { className: cx('ap-picker__value', p.mono && 'ap-mono') }, p.value || p.children),
       h(Icon, { name: 'chevron-down', size: 12 }));
@@ -239,7 +240,7 @@
         // Every tab has its close button, hidden but holding its room until the tab is active, under the pointer or
         // holds the focus, so no tab moves; a middle click closes the tab, and its press does not start the scroll.
         return h('div', {
-          key: t.value, className: cx('ap-tab', on && 'is-active', t.hovered && 'is-hover', t.focused && 'is-focus'), role: 'presentation',
+          key: t.value, className: cx('ap-tab', on && 'is-active', t.hovered && 'is-hover', t.focused && 'is-focus', t.over && 'ap-drop is-over'), role: 'presentation',
           onMouseDown: function (e) { if (e.button === 1) e.preventDefault(); },
           onAuxClick: function (e) { if (e.button === 1) { e.preventDefault(); close(); } }
         },
@@ -363,12 +364,13 @@
       if (!open) return undefined;
       function away(e) { if (ref.current && !ref.current.contains(e.target)) st[1](false); }
       document.addEventListener('mousedown', away);
-      return function () { document.removeEventListener('mousedown', away); };
+      document.addEventListener('contextmenu', away);
+      return function () { document.removeEventListener('mousedown', away); document.removeEventListener('contextmenu', away); };
     }, [open]);
     function toggle() { st[1](!open); }
     function choose(v) { st[1](false); if (p.onSelect) p.onSelect(v); }
     var trigger = has(p.value)
-      ? h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg'), 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-label': p['aria-label'], title: p.title, disabled: p.disabled, onClick: toggle },
+      ? h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg'), 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-label': p['aria-label'], title: has(p.title) ? p.title : p.value, disabled: p.disabled, onClick: toggle },
         has(p.label) ? h('span', { className: 'ap-picker__label' }, p.label) : null,
         h('span', { className: cx('ap-picker__value', p.mono && 'ap-mono') }, p.value),
         h(Icon, { name: 'chevron-down', size: 12 }))
@@ -492,22 +494,40 @@
     if (sort && sort.key === col.key) return sort.dir === 'descending' ? 'ascending' : 'descending';
     return col.first || 'ascending';
   }
-  function tableStep(key, at, n) {
+  function tableStep(key, at, n, page) {
     if (key === 'Home') return 0;
     if (key === 'End') return n - 1;
     if (key === 'ArrowDown') return Math.min(n - 1, at + 1);
     if (key === 'ArrowUp') return Math.max(0, at - 1);
+    if (key === 'PageDown') return Math.min(n - 1, Math.max(at, 0) + page);
+    if (key === 'PageUp') return Math.max(0, at - page);
     return -1;
   }
+  // The rows one Page Up or Page Down moves: as many as the box that scrolls shows, less one, at least one.
+  function tablePage(table) {
+    var row = table && table.querySelector('.ap-table__body .ap-lrow');
+    if (!row || !row.offsetHeight) return 1;
+    var box = table;
+    while (box && box.scrollHeight <= box.clientHeight) box = box.parentElement;
+    var seen = box ? box.clientHeight : window.innerHeight;
+    return Math.max(1, Math.floor(seen / row.offsetHeight) - 1);
+  }
+  // Keys in the rows, as Windows Explorer has them. Up, Down, Page Up, Page Down, Home and End move the choice and the
+  // focus; with Ctrl they move the focus only. Space chooses the focused row; Ctrl+Space picks or unpicks it beside the
+  // others. Enter opens it; the menu key or Shift+F10 opens its menu.
   function Table(p) {
     var cols = Array.isArray(p.columns) ? p.columns : [];
     var rows = Array.isArray(p.rows) ? p.rows : [];
     var sort = p.sort && p.sort.key !== undefined ? p.sort : null;
     var st = useValue(p.chosen, p.defaultChosen, p.onChoose);
+    var fo = useState(null);
+    var box = React.useRef(null);
     var body = React.useRef(null);
     var tracks = tableTracks(cols);
     var keys = rows.map(function (r, i) { return has(r.key) ? r.key : i; });
     var at = keys.indexOf(st[0]);
+    var held = fo[0] !== null ? keys.indexOf(fo[0]) : -1;
+    var cur = held >= 0 ? held : at;
     var grid = p.chosen !== undefined || p.defaultChosen !== undefined || !!p.onChoose || !!p.onOpen;
     var head = cols.map(function (c) {
       var o = { text: c.label, align: c.align, sort: sort && sort.key === c.key ? sort.dir : undefined, focused: p.focusedColumn === c.key };
@@ -515,28 +535,33 @@
       return o;
     });
     function pick(key, extend) {
+      fo[1](extend ? key : null);
       if (extend) { if (p.onChoose) p.onChoose(key, true); } else st[1](key);
     }
-    function onKeyDown(e) {
-      if (e.key === ' ' && at >= 0) { e.preventDefault(); pick(keys[at], e.ctrlKey); return; }
-      if (e.ctrlKey) return;
-      if (e.key === 'Enter' && at >= 0) { e.preventDefault(); if (p.onOpen) p.onOpen(keys[at]); return; }
-      var to = keys.length ? tableStep(e.key, at, keys.length) : -1;
-      if (to < 0) return;
-      e.preventDefault();
-      st[1](keys[to]);
+    function focusRow(to) {
       var el = body.current && body.current.querySelector('[data-row="' + to + '"]');
       if (el) el.focus();
+    }
+    function onKeyDown(e) {
+      if (e.altKey || e.metaKey) return;
+      if (cur >= 0 && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); if (p.onContextMenu) p.onContextMenu(keys[cur], e); return; }
+      if (e.key === ' ' && cur >= 0) { e.preventDefault(); pick(keys[cur], e.ctrlKey); return; }
+      if (e.key === 'Enter' && cur >= 0 && !e.ctrlKey) { e.preventDefault(); if (p.onOpen) p.onOpen(keys[cur]); return; }
+      var to = keys.length ? tableStep(e.key, cur, keys.length, tablePage(box.current)) : -1;
+      if (to < 0) return;
+      e.preventDefault();
+      if (e.ctrlKey) fo[1](keys[to]); else { fo[1](null); st[1](keys[to]); }
+      focusRow(to);
     }
     var drawn = rows.map(function (r, i) {
       var key = keys[i], chosen = i === at;
       return rowOf({ cells: r.cells, columns: tracks, selected: chosen || r.selected, muted: r.muted, tone: r.tone,
         className: cx(p.hovered !== undefined && p.hovered === key && 'is-hover', p.focused !== undefined && p.focused === key && 'is-focus') }, cols, {
-        key: String(key), 'data-row': i, tabIndex: (at < 0 ? i === 0 : chosen) ? 0 : -1,
+        key: String(key), 'data-row': i, tabIndex: (cur < 0 ? i === 0 : i === cur) ? 0 : -1,
         'aria-selected': grid ? !!(chosen || r.selected) : undefined,
         onClick: function (e) { pick(key, !!(e && e.ctrlKey)); },
         onDoubleClick: function () { if (p.onOpen) p.onOpen(key); },
-        onContextMenu: p.onMenu ? function (e) { p.onMenu(key, e); } : undefined
+        onContextMenu: p.onContextMenu ? function (e) { p.onContextMenu(key, e); } : undefined
       });
     });
     // Rows with a group: a level 4 Heading with its count or note before each run of one group.
@@ -553,7 +578,7 @@
     }) : drawn;
     var empty = !rows.length && p.empty ? h(EmptyState, { plain: true, title: p.empty.title, action: p.empty.action, onAction: p.onEmptyAction }, p.empty.body) : null;
     return h('div', {
-      className: cx('ap-table', p.sticky && 'ap-table--sticky', has(p.maxHeight) && 'ap-table--scroll', p.className),
+      ref: box, className: cx('ap-table', p.sticky && 'ap-table--sticky', has(p.maxHeight) && 'ap-table--scroll', p.className),
       role: grid ? 'grid' : 'table', 'aria-label': p['aria-label'], style: has(p.maxHeight) ? { maxHeight: parseFloat(p.maxHeight) } : undefined
     },
       rowOf({ header: true, cells: head, columns: tracks }, cols, null),
@@ -649,10 +674,12 @@
   }
 
   // A section that folds: a folding Heading (level 2 by default, 3 in a sidebar) and its body, drawn only while open.
+  // Given drop, the whole section is a DropTarget (its edge inside), such as the sidebar's Pinned.
   function Disclosure(p) {
     var st = useValue(p.open, !!p.defaultOpen, p.onToggle);
     var open = !!st[0];
-    return h('section', { className: cx('ap-disclosure', Number(p.level) === 3 && 'ap-disclosure--l3', open && 'is-open', p.className) },
+    var drop = p.drop && typeof p.drop === 'object' ? p.drop : null;
+    return h('section', Object.assign({ className: cx('ap-disclosure', Number(p.level) === 3 && 'ap-disclosure--l3', open && 'is-open', drop && 'ap-drop', drop && drop.over && 'is-over', p.className) }, dropHandlers(drop)),
       h(Heading, { level: p.level || 2, title: p.title, meta: p.meta, count: p.count, summary: p.summary, action: p.action, onAction: p.onAction, end: p.end, toggleLabel: p.toggleLabel, open: open, onToggle: function (v) { st[1](v); } }),
       open && p.children ? h('div', { className: 'ap-disclosure__body' }, p.children) : null);
   }
@@ -680,7 +707,7 @@
       has(p.meta) ? h('span', { className: 'ap-heading__meta' }, p.meta) : null,
       has(p.count) ? h('span', { className: level === 4 ? 'ap-badge ap-badge--count' : 'ap-heading__count' }, p.count) : null,
       end);
-    var cls = cx('ap-heading', 'ap-heading--l' + level, fold && 'ap-heading--fold', fold && !open && 'is-closed', p.sticky && 'ap-heading--sticky', press && 'ap-heading--button', p.className);
+    var cls = cx('ap-heading', 'ap-heading--l' + level, p.flush && level === 3 && 'ap-heading--flush', fold && 'ap-heading--fold', fold && !open && 'is-closed', p.sticky && 'ap-heading--sticky', press && 'ap-heading--button', p.className);
     var body = has(p.children) ? h('p', { className: 'ap-heading__body' }, p.children) : null;
     if (press) return h('button', { type: 'button', className: cls, title: p.tooltip, onClick: p.onClick }, line, body);
     return h('div', { className: cls, title: p.tooltip }, line, body);
@@ -764,6 +791,44 @@
       has(p.children) ? h('div', { className: 'ap-job__body' }, p.children) : null);
   }
 
+  // The handlers a drop target takes, as given.
+  function dropHandlers(d) {
+    if (!d) return {};
+    return { onDragEnter: d.onDragEnter, onDragOver: d.onDragOver, onDragLeave: d.onDragLeave, onDrop: d.onDrop };
+  }
+
+  // Where a drag can be let go: a dashed outline in `text` while something it takes is over it. One look for every
+  // drop: a folder, a tab, a tree line, the search field, a sidebar section, an area that waits for a file.
+  // edge 'inside' draws the outline within the element (rows, tiles, tabs), 'outside' 2px beyond it (a field, a
+  // button), 'area' is a dashed box that waits for a drop and darkens under one. veil covers it with what the drop does.
+  function DropTarget(p) {
+    var edge = p.edge === 'outside' || p.edge === 'area' ? p.edge : 'inside';
+    var veil = has(p.veil);
+    return h(p.as === 'span' ? 'span' : 'div', Object.assign({ className: cx('ap-droptarget', 'ap-drop', 'ap-drop--' + edge, veil && 'ap-drop--veil', p.over && 'is-over', p.className) }, dropHandlers(p)),
+      p.children,
+      veil && p.over ? h('div', { className: 'ap-drop__veil' },
+        h('span', { className: 'ap-drop__what' }, p.veil),
+        has(p.how) ? h('span', { className: 'ap-drop__how' }, p.how) : null) : null);
+  }
+
+  // What a tool tab shows in place of its content: loading, nothing to show yet, or what it needs first (a model, a
+  // supported graphics card, a switch in Settings). One look and one place in every tab.
+  var TAB_STATES = { loading: 1, empty: 1, needs: 1 };
+  function TabState(p) {
+    var state = TAB_STATES[p.state] ? p.state : 'loading';
+    if (state === 'loading') {
+      return h('div', { className: cx('ap-tabstate', 'ap-tabstate--loading', p.className), role: 'status' }, h(Status, null, p.title));
+    }
+    return h('div', { className: cx('ap-tabstate', 'ap-tabstate--' + state, p.className) },
+      h(EmptyState, { plain: true, icon: has(p.icon) ? p.icon : state === 'needs' ? 'lock' : undefined, title: p.title, action: p.action, onAction: p.onAction }, p.children));
+  }
+
+  // A tab's content could not be loaded: a `danger` Banner saying what, why and Try again. The same in every tab;
+  // in place of the content when nothing was loaded, above it when only the reload failed.
+  function LoadFailed(p) {
+    return h(Banner, { tone: 'danger', title: p.title, action: p.action, onAction: p.onAction, className: cx('ap-loadfailed', p.className) }, p.children);
+  }
+
   // The terms of a download: the licence's name, a plain line, the source, a warning note, the links, and the text when open.
   function LicenceBlock(p) {
     var links = p.readLabel || p.cardLabel;
@@ -787,6 +852,7 @@
     Badge: Badge, Status: Status, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, PropertyList: PropertyList,
     Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
-    ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard
+    ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard,
+    DropTarget: DropTarget, TabState: TabState, LoadFailed: LoadFailed
   };
 })();

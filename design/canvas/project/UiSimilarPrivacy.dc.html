@@ -31,8 +31,8 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Like these 6 files" count="200 files">Alike to all of them together, not to any one.</x-import>
 <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px"><sc-for list="{{chosen}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t}}" state="selected" style="display: block"></x-import></sc-for></div>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The first time after a rest</span>
-<x-import component-from-global-scope="AtelierPaper.Status">Loading the image index · about a second</x-import>
-<x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Find similar needs the image similarity model. Download it in Models; images are found once they are read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="loading" title="Loading the image index · about a second" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="needs" title="Find similar needs the image similarity model" action="Open Models" style="display: block">Download it in Models; images are found once they are read.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">41,208 of 150,000 images here are read by the image similarity model so far; the others are not in the results yet.</x-import></div>
 </div>
 </div>

@@ -91,7 +91,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without the model</span>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="layers" title="No look-alike groups yet" plain="{{yes}}" style="display: block">They come from the image similarity model. Download it, and groups appear once your images are read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="needs" title="Look-alike groups need the image similarity model" action="Open Models" style="display: block">Download it in Models; groups appear once your images are read.</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">

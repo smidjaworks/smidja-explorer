@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Table: picking rows with the keyboard, as Windows Explorer does</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The tag manager's list, step by step: the focus apart from the choice -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Round 4, the owner 2026-12-02: the design system's Table first, then the port (ui/Table.tsx)" style="display: flex">Proposed</x-import></div>
+
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Picking tags to merge, from the keyboard" meta="The tag manager's list (board 68), merging several (board 74)" style="display: block">Each step is the same table after the keys under its caption. The ring is where the keyboard is; the fill and the bar are what is picked. With Ctrl held the ring moves alone.</x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{s.caption}}</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{cols}}" rows="{{s.rows}}" sort="{{sort}}" chosen="{{s.chosen}}" focused="{{s.focused}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">{{s.note}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Page Down in a long list" meta="Could not be processed, in its own box" style="display: block">Page Up and Page Down move the choice by the rows that show, less one, so the last row seen stays in view; Home and End go to the first and the last. With Ctrl they move only the ring.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Could not be processed" columns="{{failCols}}" rows="{{failRows}}" sort="{{failSort}}" chosen="f6" focused="f6" sticky="{{yes}}" max-height="232" style="display: flex"></x-import>
+<span style="color: var(--mute)">Six rows show; the choice was on scan_0412.psd, Page Down put it on notes_0912.heic, five rows on. The windowed lists (Batches, the file log, the missing files) already step a page this way; the Table now does too.</span>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The keys of a table" style="display: block">The rows are one stop in the tab order. These keys act while a row has the focus; the header's sort buttons are a stop before the rows.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The keys of a table" columns="{{keyCols}}" rows="{{keyRows}}" style="display: flex"></x-import>
+</div>
+</div>
+</div>
+
+<!-- Rules, where it applies, questions -->
+<div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 44px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Rules (design system: Table)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Which tables pick several" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{where}}"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const AP = window.AtelierPaper;
+const node = (f, alt) => (R && AP ? { text: f() } : alt);
+const keys = (...ks) => node(() => R.createElement('span', { style: { display: 'inline-flex', gap: 4 } }, ks.map((k, i) => R.createElement(AP.Badge, { key: i, variant: 'key' }, k))), ks.join(' '));
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const num = (key, label, width, o) => col(key, label, Object.assign({ width, align: 'end', mono: true }, o || {}));
+
+// The tag manager's columns, as board 68, and six of its rows.
+const cols = [col('tag', 'Tag', { sortable: true }), col('kind', 'Kind', { width: '90px', sortable: true }), num('files', 'Files', '72px', { sortable: true, first: 'descending' })];
+const sort = { key: 'files', dir: 'descending' };
+const base = [['t1', 'armor', 'General', '3,410'], ['t2', 'armour', 'General', '212'], ['t3', 'plate armor', 'General', '96'], ['t4', 'armored', 'General', '61'], ['t5', 'knight', 'General', '58'], ['t6', 'gauntlet', 'General', '40']];
+const rows = (picked) => base.map((r) => ({ key: r[0], cells: [r[1], r[2], r[3]], selected: picked.indexOf(r[0]) >= 0 }));
+const step = (caption, chosen, focused, picked, note) => ({ caption, chosen, focused, rows: rows(picked), note });
+const steps = [
+  step('1 · A click on armour, or Down to it', 't2', 't2', [], 'The choice and the ring together: chip, the accent bar, the ring inside the row. The panel beside shows armour.'),
+  step('2 · Ctrl+Down twice', 't2', 't4', [], 'The ring is on armored; nothing else is chosen and the panel still shows armour. A focused row that is not picked shows the ring and no fill.'),
+  step('3 · Ctrl+Space', 't2', 't4', ['t4'], 'armored is picked beside armour: two rows filled, the ring stays where it is. Ctrl and a click does the same with the pointer.'),
+  step('4 · Ctrl+Up, Ctrl+Space', 't2', 't3', ['t3', 't4'], 'plate armor is picked too: three tags, and Merge into one… is offered (board 74).'),
+  step('5 · Ctrl+Space again', 't2', 't3', ['t4'], 'On a picked row it unpicks it: plate armor is out, the ring stays on it.'),
+  step('6 · Space, or Down without Ctrl', 't3', 't3', [], 'Space chooses the focused row alone: the others are unpicked, as a plain click does. Down without Ctrl would choose the next row alone.'),
+];
+
+// Could not be processed, in a box of six rows.
+const failCols = [col('file', 'File', { sortable: true }), col('step', 'Step', { width: '120px', sortable: true }), num('tries', 'Tries', '64px', { sortable: true, first: 'descending' })];
+const fail = (key, file, st, tries) => ({ key, cells: [file, st, tries] });
+const failRows = [
+  fail('f1', 'scan_0412.psd', 'Thumbnails', 3), fail('f2', 'armor_sheet.tif', 'Thumbnails', 3), fail('f3', 'pose_ref_12.webp', 'Tags', 2),
+  fail('f4', 'clip_0031.mp4', 'Fingerprints', 2), fail('f5', 'dusk_knight.jpg', 'Tags', 1), fail('f6', 'notes_0912.heic', 'Thumbnails', 1),
+  fail('f7', 'gauntlet_04.png', 'Thumbnails', 1), fail('f8', 'bridge_fog.jxl', 'Thumbnails', 1), fail('f9', 'cape_study.kra', 'Thumbnails', 1),
+  fail('f10', 'fog_02.avif', 'Thumbnails', 1), fail('f11', 'helm_side.psd', 'Thumbnails', 1), fail('f12', 'pose_ref_31.webp', 'Tags', 1),
+];
+const failSort = { key: 'tries', dir: 'descending' };
+
+const keyCols = [col('keys', 'Keys', { width: '180px' }), col('what', 'What it does', { width: 'minmax(0, 1fr)' })];
+const k = (key, ks, what) => ({ key, cells: [ks, what] });
+const keyRows = [
+  k('k1', keys('Up', 'Down'), 'Choose the row above or below; the focus goes with it'),
+  k('k2', keys('Page Up', 'Page Down'), 'Choose a box of rows up or down: the rows that show, less one'),
+  k('k3', keys('Home', 'End'), 'Choose the first or the last row'),
+  k('k4', keys('Ctrl', 'Up / Down'), 'Move only the focus (the ring); nothing is chosen. Page Up, Page Down, Home and End with Ctrl the same'),
+  k('k5', keys('Space'), 'Choose the focused row alone'),
+  k('k6', keys('Ctrl', 'Space'), 'Pick the focused row beside the others, or unpick it'),
+  k('k7', keys('Enter'), 'Open the focused row, as a double click'),
+  k('k8', keys('Menu'), 'Open the focused row\'s menu, as a right click; Shift+F10 the same'),
+  k('k9', keys('Tab'), 'Leave the rows for what follows; Shift+Tab goes back to the header'),
+];
+
+const rules = [
+  { n: '1', text: 'The focus and the choice are two things, as in Windows Explorer. The focus is the inset ring (ring-inset); the choice and the picked rows are the chip fill and the accent bar. Without Ctrl they move together.' },
+  { n: '2', text: 'Up, Down, Page Up, Page Down, Home and End move the choice and the focus. With Ctrl held the same keys move only the focus.' },
+  { n: '3', text: 'Space chooses the focused row alone; Ctrl+Space picks it beside the rows already picked, or unpicks it. Ctrl and a click is the same with the pointer.' },
+  { n: '4', text: 'Page Up and Page Down step by the rows that show in the box that scrolls, less one, at least one, as the windowed lists do.' },
+  { n: '5', text: 'Enter or a double click opens the focused row; the menu key or Shift+F10 opens its menu, as a right click (onContextMenu, was onMenu).' },
+  { n: '6', text: 'Tab reaches the focused row: the chosen one, until Ctrl moves the focus away. The rows stay one stop.' },
+  { n: '7', text: 'A table that picks only one (History, the Queue\'s failures) takes the same keys; Ctrl+Space there chooses as Space does.' },
+  { n: '8', text: 'In the code: the design system\'s Table first (done in round 4), then ui/Table.tsx with Table.test.tsx: Ctrl and the arrows, Ctrl+Space, Page Up and Page Down, the menu key.' },
+];
+const where = [
+  { label: 'Tag manager', value: 'Tags to merge into one (board 74): Ctrl+Space picks them' },
+  { label: 'Review', value: 'Groups of new names to answer together (ReviewGroups.tsx)' },
+  { label: 'One at a time', value: 'History, the Queue\'s failures, Duplicates\' groups, the settings\' lists: the same keys, one row chosen' },
+];
+const questions = [
+  { n: 'Q1', text: 'Shift and the arrows, and Shift and a click, to pick a run of rows, as Explorer does? Recommended: yes, in the same change, from the row last chosen to the focused row. Not asked for yet; say if it should wait.' },
+  { n: 'Q2', text: 'Ctrl+A to pick every row of a table that picks several? Recommended: yes, as in the grid of files.' },
+  { n: 'Q3', text: 'Space alone chooses the focused row and unpicks the others, as in Explorer? Recommended: yes. The alternative leaves the picked rows and only moves the choice.' },
+];
+return { yes: true, cols, sort, steps, failCols, failRows, failSort, keyCols, keyRows, rules, where, questions };
+}
+}
+</script>
+</body>
+</html>

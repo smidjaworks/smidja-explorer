@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A tool tab's states: loading, empty, needs, could not load</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1960px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Round 4: one look for the states of every tool tab (design system: TabState, LoadFailed) -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Round 4, 2026-12-02: TabState and LoadFailed in the design system, then every tool tab on them" style="display: flex">Proposed</x-import></div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{tabs}}" as="s" hint-placeholder-count="9">
+<div style="box-sizing: border-box; min-height: 400px; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{s.caption}}</span>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{s.strip}}" value="{{s.tab}}" aria-label="Open tabs" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="{{s.title}}" meta="{{s.meta}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="{{s.state}}" title="{{s.stateTitle}}" icon="{{s.icon}}" action="{{s.action}}" style="display: block">{{s.body}}</x-import>
+<span style="margin-top: auto; color: var(--mute)">{{s.note}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; min-height: 340px; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Licences: nothing could be loaded</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Licences" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.LoadFailed" title="The licences could not be loaded." action="Try again" style="display: block">The data folder cannot be read.</x-import>
+<span style="margin-top: auto; color: var(--mute)">In place of the content, where a TabState would stand. Today a warn Banner over a "Reading the licences…" line that stays (Licences.tsx).</span>
+</div>
+<div style="box-sizing: border-box; min-height: 340px; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">About: a reload failed, what was shown stays</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="About and diagnostics" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.LoadFailed" title="The diagnostics could not be read again." action="Try again" style="display: block">The worker is not running.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{about}}"></x-import>
+<span style="margin-top: auto; color: var(--mute)">Above the content when only the reload failed: the facts read last stay under it. Today a warn Banner (About.tsx); danger now, as Models has it.</span>
+</div>
+<div style="box-sizing: border-box; min-height: 340px; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Models: could not be checked</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Models" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.LoadFailed" title="The models could not be read." action="Try again" style="display: block">The models folder cannot be read: it is on a drive that is not connected.</x-import>
+<span style="margin-top: auto; color: var(--mute)">Models had it in danger already, with no Try again (Models.tsx); the button reloads. "Model features are off" (no supported card) stays Models' own EmptyState of board 45, as that screen's subject.</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Only a part needs the model: the same words, in a Banner</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Models" style="display: block">Searching by a sentence needs the image similarity model. Download it in Models; pictures are found once they are read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Models" style="display: block">Searching with an image needs the image similarity model. Download it in Models; images are found once they are read.</x-import>
+<span style="color: var(--mute)">Where the screen has other content (the browser under a search by a sentence, board 73; the image search's popover, board 72) the Banner says it in TabState's words, info, never warn. A disabled control's tooltip says the title alone.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without a supported graphics card</span>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="needs" title="Find similar needs a supported NVIDIA graphics card" style="display: block">Model features are off on this computer. Models says why.</x-import>
+<span style="color: var(--mute)">The same TabState, with the card in place of the model, and no button: nothing can be downloaded for it (ADR 0047 §16).</span>
+</div>
+</div>
+</div>
+
+<!-- What changes, rules, questions -->
+<div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 44px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Today, tab by tab" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{today}}"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Rules (design system: TabState, LoadFailed)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1960}}'>
+class Component extends DCLogic {
+renderVals() {
+const tab = (caption, strip, value, title, meta, state, stateTitle, body, icon, action, note) => ({ caption, strip: [{ value: 'refs', label: 'Refs' }, { value, label: strip }], tab: value, title, meta, state, stateTitle, body, icon, action, note });
+const tabs = [
+  tab('Duplicates: loading', 'Duplicates', 'dupes', 'Duplicates', '', 'loading', 'Loading the duplicate groups…', '', '', '', 'Shown once the load has taken 300 ms. Today Duplicates shows nothing while it loads.'),
+  tab('Look-alikes: without the model', 'Look-alikes', 'look', 'Look-alike groups', '', 'needs', 'Look-alike groups need the image similarity model', 'Download it in Models; groups appear once your images are read.', '', 'Open Models', 'Today an EmptyState with the layers icon, no button, the words in its body (Lookalikes.tsx).'),
+  tab('Review: nothing waits', 'Review', 'review', 'Review', '', 'empty', 'Nothing to review', 'Tags are suggested from sidecar files, keywords inside files, file names and download records. New ones show here as the background work reads files.', 'tag', '', 'As today (Review.tsx), on TabState: the same place and spacing as the others.'),
+  tab('Find images for a tag: without the model', 'Find images: armor', 'match', 'Find images for armor', 'General', 'needs', 'Find images needs the image similarity model', 'Download it in Models; images are found once they are read.', '', 'Open Models', 'Today an EmptyState titled "Images can be found once an image similarity model is installed" (TagMatch.tsx).'),
+  tab('Find similar: without the model', 'Similar to dusk_knight.jpg', 'sim', 'Similar to dusk_knight.jpg', '', 'needs', 'Find similar needs the image similarity model', 'Download it in Models; images are found once they are read.', '', 'Open Models', 'Today an info Banner with the sentence and no button (Similar.tsx). Three tabs, three looks: one now.'),
+  tab('Find similar: loading', 'Similar to dusk_knight.jpg', 'sim', 'Similar to dusk_knight.jpg', '', 'loading', 'Loading the image index · about a second', '', '', '', 'Today a Status at the top left (Similar.tsx); centred now, as every tab\'s.'),
+  tab('Duplicates: none', 'Duplicates', 'dupes', 'Duplicates', '', 'empty', 'No duplicates in the library folders', 'Files are compared once the background work has read them, so more may show later. Groups you answered are not shown again.', 'images', '', 'As today (Duplicates.tsx), on TabState.'),
+  tab('Models: loading', 'Models', 'models', 'Models', '', 'loading', 'Reading the models…', '', '', '', 'Today a hint paragraph at the top left (Models.tsx). About ("Reading the diagnostics…"), Licences and Storage ("Measuring what the library takes…") the same.'),
+  tab('Find similar: nothing alike in this folder', 'Similar to dusk_knight.jpg', 'sim', 'Similar to dusk_knight.jpg', '', 'empty', 'Nothing alike was found here', 'Look in the whole library, or wait until more of your images are read.', 'images', 'Look in the whole library', 'The empty state of a scope that is too small has the action that widens it.'),
+];
+const about = [
+  { label: 'Version', value: '0.4.2 (2026-12-02)' },
+  { label: 'Worker', value: 'Not running' },
+  { label: 'Data folder', value: 'D:\\Reflib\\data' },
+];
+const today = [
+  { label: 'Duplicates', value: 'Loading: nothing. Empty: EmptyState plain, images icon. Could not load: none shown' },
+  { label: 'Look-alikes', value: 'No model: EmptyState body with the lookalikes.noModel words, no button' },
+  { label: 'Review', value: 'Empty: EmptyState plain, tag icon' },
+  { label: 'Find images for a tag', value: 'No model: EmptyState titled by tagmatch.problem.noEmbedder; failed: the same, titled "The images could not be found"' },
+  { label: 'Find similar', value: 'No model: info Banner; loading: Status at the top left; a failed load: warn Banner' },
+  { label: 'Models', value: 'Loading: hint paragraph; could not load: danger Banner, no Try again' },
+  { label: 'About, Licences', value: 'Loading: hint paragraph; could not load: warn Banner' },
+  { label: 'Storage', value: 'Loading: "Measuring what the library takes…" as a hint' },
+];
+const rules = [
+  { n: '1', text: 'Every tool tab has the same three states besides its content, drawn by one component, TabState: loading, empty, and needs (a model, a supported card or a switch in Settings). A tab writes no hint paragraph or empty state of its own.' },
+  { n: '2', text: 'TabState stands where the content would be, centred, 48px under the tab\'s heading and bar; the heading and the bar stay, so nothing jumps when the content comes.' },
+  { n: '3', text: 'Loading is a Status in idle, "Loading …" or "Reading …" and what, shown once the load has taken 300 ms.' },
+  { n: '4', text: 'Empty is a plain EmptyState with the tab\'s icon: what is the case, then what fills it; an action where one helps (clear a filter, widen the scope).' },
+  { n: '5', text: 'Needs has the lock icon and no tone: a missing model is not a failure. One wording in every tab: "{What} needs the image similarity model" / "Download it in Models; {what} appear once your images are read." / Open Models. Without a supported card: "{What} needs a supported NVIDIA graphics card", no button.' },
+  { n: '6', text: 'A load that failed is LoadFailed: a danger Banner, what could not be loaded as its lead-in, why in the error\'s words, Try again. In place of the content when nothing was loaded; above it when only a reload failed.' },
+  { n: '7', text: 'Danger, never warn, for a load that failed: warn is paused, held or needs a look (the tokens\' own words).' },
+  { n: '8', text: 'Where only a part of a screen needs the model, a Banner (info) or a disabled control\'s tooltip says it in TabState\'s words (boards 72, 73).' },
+];
+const questions = [
+  { n: 'Q1', text: 'Show "Loading…" only after 300 ms? Recommended: yes, so a quick load (most tabs answer in under a tenth of a second) does not flash. The alternative shows it at once.' },
+  { n: 'Q2', text: 'A load that failed in danger (red), not warn? Recommended: danger, as Models has it; the tokens keep warn for paused, held and needs a look. About and Licences change.' },
+  { n: 'Q3', text: '"Needs the model" with the lock icon and an Open Models button in every tab? Recommended: yes; today only the browser\'s banners have the button.' },
+];
+return { yes: true, tabs, about, today, rules, questions };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!-- @dsCard group="Feedback" height=330 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(col(row(h(A.FolderTile,{name:'Characters',count:'1,204',className:'ap-drop is-over'}),h(A.Tabs,{items:[{value:'a',label:'Armor'},{value:'c',label:'Characters',over:true}],value:'a'}),h(A.DropTarget,{over:true,edge:'outside'},h(A.Field,{search:true,placeholder:'Search names, tags and text'}))),h('div',{style:{width:228,display:'flex',flexDirection:'column'}},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h('div',{className:'ap-drop-line'}),h(A.SidebarRow,{icon:'palette',tint:'cool',label:'Colour keys'})),row(h(A.DropTarget,{edge:'area'},h(A.Icon,{name:'find-similar',size:24}),h('strong',null,'Drop an image here, or paste one')),h(A.DropTarget,{edge:'area',over:true},h(A.Icon,{name:'find-similar',size:24}),h('strong',null,'Drop an image here, or paste one'))),h('div',{style:{width:420,height:110}},h(A.DropTarget,{over:true,veil:'Copy 14 items to Characters',how:'Hold Shift to move them instead',as:'div'},h('div',{style:{height:110,borderRadius:8,background:'var(--raised)'}})))));
+})();
+</script>
+</body>
+</html>

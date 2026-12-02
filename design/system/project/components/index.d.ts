@@ -3,6 +3,15 @@ import type { ReactNode } from 'react';
 
 export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar';
 
+/** The one shape of an action handed to a component (Toast, JobCard). */
+export interface UiAction {
+  label: string;
+  onClick: () => void;
+  /** As Button. Default quiet. */
+  variant?: 'primary' | 'quiet' | 'plain' | 'danger';
+  icon?: IconName;
+}
+
 export interface ButtonProps {
   /** Default quiet. */
   variant?: 'primary' | 'quiet' | 'plain' | 'danger';
@@ -164,8 +173,8 @@ export interface RelationListProps {
 export declare function RelationList(props: RelationListProps): JSX.Element;
 
 export interface TabsProps {
-  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. hovered and focused draw a tab under the pointer or with the keyboard focus, for a still board. */
-  items?: (string | {value, label, hovered?, focused?})[];
+  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. hovered and focused draw a tab under the pointer or with the keyboard focus, for a still board. over draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it. */
+  items?: (string | {value, label, hovered?, focused?, over?})[];
   /** The value of the active tab. Leave out to let it keep its own state. */
   value?: string;
   onChange?: (value: string) => void;
@@ -308,12 +317,12 @@ export interface TableProps {
   /** The key of the row chosen: the chip fill and the accent bar, and the row in the tab order. Leave out, with defaultChosen, for a table that keeps its own. */
   chosen?: string | number;
   defaultChosen?: string | number;
-  /** A click, Space, or Up, Down, Home and End in the rows. extend is true when Ctrl was held on the click or the Space: the screen picks the row beside the others. */
+  /** A click, Space, or Up, Down, Page Up, Page Down, Home and End in the rows. extend is true for Ctrl and a click or Ctrl+Space: the screen picks the row beside the others, or unpicks it when it was picked. */
   onChoose?: (key, extend) => void;
   /** A double click or Enter on a row. */
   onOpen?: (key) => void;
-  /** A right click on a row: the screen opens the row's Menu at the pointer. */
-  onMenu?: (key, event) => void;
+  /** A right click on a row, or the menu key or Shift+F10 on the focused row: the screen opens the row's Menu at the pointer or under the row. Was onMenu: onMenu is a menu button's, as Chip's. */
+  onContextMenu?: (key, event) => void;
   /** What the table shows with no rows, under its header: a plain EmptyState. Say what is the case and what to do; for a find that matched nothing, the action clears it. */
   empty?: {title, body?, action?};
   onEmptyAction?: () => void;
@@ -579,6 +588,8 @@ export interface HeadingProps {
   end?: ReactNode;
   /** Stays at the top of the scrolling panel while its group is scrolled; panel ground. */
   sticky?: boolean;
+  /** Level 3 only: the label without its 4px by 8px padding, its words in line with the content under it, for a group inside a panel, a card or a box of facts (the viewer's panel, Models' cards, the Queue's worker). In a sidebar it keeps the padding, in line with the rows' icons. */
+  flush?: boolean;
   /** Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold. */
   onClick?: () => void;
   /** Tooltip of the heading. */
@@ -612,6 +623,8 @@ export interface DisclosureProps {
   end?: ReactNode;
   /** As Heading: the fold's tooltip, such as Hide pinned. */
   toggleLabel?: string;
+  /** Makes the whole section a DropTarget (edge inside), with DropTarget's props: the dashed outline while over. The sidebar's Pinned takes a drag this way; the line where the drop goes between its rows is ap-drop-line. */
+  drop?: {over, onDragEnter?, onDragOver?, onDragLeave?, onDrop?};
   /** The body, drawn only while it is open. */
   children?: ReactNode;
 }
@@ -649,9 +662,9 @@ export declare function Status(props: StatusProps): JSX.Element;
 export interface ToastProps {
   /** What just happened, in one line. */
   children?: ReactNode;
-  /** At most two: Undo where the app can undo it, and one more such as Show the result. */
-  actions?: {label, onClick}[];
-  /** One action, as before; actions wins. */
+  /** At most two, each {label, onClick, variant?, icon?} (UiAction, as JobCard's): Undo where the app can undo it, and one more such as Show the result. A toast draws them all alike, so it reads neither variant nor icon. */
+  actions?: UiAction[];
+  /** For a board only: one action by its label. In the app actions is the one way. */
   action?: string;
   onAction?: () => void;
   /** Something failed: a danger bar at the left. The words say what failed. */
@@ -660,7 +673,7 @@ export interface ToastProps {
   onClose?: () => void;
   /** Called when it leaves by itself: after 6 s, or 10 s with an action, counted again once the pointer leaves it. Never for a danger toast. */
   onTimeout?: () => void;
-  /** Draws the close button without onClose, for a board. */
+  /** For a board only: draws the close button without onClose. */
   closable?: boolean;
   /** Names the close button. Default Close. */
   closeLabel?: string;
@@ -749,6 +762,8 @@ export interface PickerProps {
   mono?: boolean;
   /** What it opens is open: aria-expanded. */
   expanded?: boolean;
+  /** Tooltip. Default the value, so a value cut with an ellipsis can be read whole. */
+  title?: string;
   /** Opens what it chooses from. */
   onClick?: () => void;
 }
@@ -772,8 +787,8 @@ export interface JobCardProps {
   max?: number;
   /** What the work is doing now, in mute: the folder, the batch. */
   now?: string;
-  /** Its own buttons at the right of the name, small: Pause, Resume now, 9 failed. At most three; variant as Button. */
-  actions?: {label, onClick?, variant?, icon?}[];
+  /** Its own buttons at the right of the name, small: Pause, Resume now, 9 failed. At most three, each {label, onClick, variant?, icon?} (UiAction, as Toast's); variant as Button, default quiet. */
+  actions?: UiAction[];
   /** A line under it: what failed, what happens next; on a failed card in danger. */
   children?: ReactNode;
 }
@@ -808,3 +823,49 @@ export interface SourceChipProps {
   onClick?: () => void;
 }
 export declare function SourceChip(props: SourceChipProps): JSX.Element;
+
+export interface DropTargetProps {
+  /** Something it takes is held over it: the dashed outline in text. The screen sets it from the drag (in the app, Wails' file-drop-target-active class means the same). */
+  over?: boolean;
+  /** inside (default): the outline 2px inside the edge, for rows, tiles, tabs, a tree line, a sidebar section, so a scrolling box does not cut it. outside: 2px beyond the edge, for a field or a button whose own edge must stay seen (the search field). area: a box that waits for a drop, dashed in line, then in text while something is over it (the image search's popover). */
+  edge?: 'inside' | 'outside' | 'area';
+  /** What the drop does, in the title type, on a veil over the target while over, such as Copy 14 items to Characters: for a large target, the open folder. */
+  veil?: string;
+  /** A line under the veil's words, in mute, such as Hold Shift to move them instead. */
+  how?: string;
+  /** The element. Default div. */
+  as?: 'div' | 'span';
+  onDragEnter?: (event) => void;
+  onDragOver?: (event) => void;
+  onDragLeave?: (event) => void;
+  onDrop?: (event) => void;
+  /** What takes the drop. */
+  children?: ReactNode;
+}
+export declare function DropTarget(props: DropTargetProps): JSX.Element;
+
+export interface TabStateProps {
+  /** loading: the content is on its way. empty: there is nothing to show yet, and why. needs: the tab needs something first, a model, a supported graphics card or a switch in Settings. Default loading. */
+  state?: 'loading' | 'empty' | 'needs';
+  /** One sentence: Loading the duplicate groups…, No duplicates found, Look-alike groups need the image similarity model. */
+  title?: string;
+  /** Empty and needs: what to do about it, in mute. */
+  children?: ReactNode;
+  /** Empty: the tab's own icon (images, layers, tag). Needs: lock, always; leave it out. */
+  icon?: IconName;
+  /** The one button: Open Models, Open Settings, Clear the filter. */
+  action?: string;
+  onAction?: () => void;
+}
+export declare function TabState(props: TabStateProps): JSX.Element;
+
+export interface LoadFailedProps {
+  /** What could not be loaded, as a lead-in: The licences could not be loaded. */
+  title?: string;
+  /** Why, in the error's words: The data folder cannot be read. */
+  children?: ReactNode;
+  /** The one button: Try again, where trying again can help. */
+  action?: string;
+  onAction?: () => void;
+}
+export declare function LoadFailed(props: LoadFailedProps): JSX.Element;

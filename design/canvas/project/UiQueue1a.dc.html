@@ -41,12 +41,9 @@ button{font:inherit;cursor:pointer}
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--raised)">
-<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">Worker</span><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></div>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; color: var(--mute)">
-<span>Restarted since the app started</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--text)">1 time</span>
-<span>Last stop</span><span style="color: var(--text)">It took too long over a file</span>
-<span>Priority</span><span style="color: var(--text)">Below normal, so other programs come first</span>
-</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Worker" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{worker}}"></x-import>
+<span style="font-size: 12px; color: var(--mute)">Round 4: a flush level 3 Heading with the Status at its end, and a PropertyList, in place of the Queue's own title and dl (Queue.tsx Worker, QueueModels.tsx WorkerModels). The facts are the label and value pairs every other panel shows.</span>
 </div>
 
 <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
@@ -87,8 +84,15 @@ const rows = [
 ['layers_9.psd', 'D:\\Refs\\Paintovers', 'This format is not supported'],
 ['ref_4322.jpg', 'D:\\Refs\\Environments', 'The file is damaged']
 ];
+const worker = [
+{ label: 'Restarted since the app started', value: '1 time' },
+{ label: 'Last stop', value: 'It took too long over a file' },
+{ label: 'Priority', value: 'Below normal, so other programs come first' },
+{ label: 'Models loaded', value: 'PixAI tagger v0.9, SigLIP 2 so400m' },
+{ label: 'GPU memory', value: '5.2 GB free of 12 GB' }
+];
 const fails = rows.map((r, i) => ({ file: r[0], dir: r[1], reason: r[2], tries: '3 of 3', bg: i % 2 === 0 ? '#f2f2f2' : 'transparent' }));
-return { fails };
+return { yes: true, worker, fails };
 }
 }
 </script>

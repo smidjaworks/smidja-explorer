@@ -3,6 +3,7 @@ One heading, four levels: the title of a page, of a panel, of a group in a sideb
 - Level 1 is the one title of a tab's page, such as a section of Settings: 20/28, 600.
 - Level 2 is what a panel shows (a group of duplicates, a batch, a tag): the `title` type, with a few words in `mute` and a count beside it, and one or two lines under it. One per panel, at its top.
 - Level 3 is the label over a group of a sidebar or a panel: the `label` type in `mute`, sentence case, no letter spacing. The raw `section-label` spans are gone.
+- Round 4: `flush` takes the level 3 label's padding away, for a group inside a panel, a card or a box of facts, where its words line up with what is under them. In a sidebar it keeps the padding. A screen never takes the padding away in its own stylesheet.
 - Level 4 is the header over a group of items in a grid or a list: the strong body weight, a count Badge, the `line` divider under it; `sticky` keeps it at the top while its group scrolls, `onClick` makes it a button.
 - Folding is the same at every level: the chevron (right when folded, down when open) and the title are one button with `aria-expanded`. The heading folds nothing itself; the screen draws the group only while it is open, or uses Disclosure, which does that.
 - At the right, at most: a note, the summary while folded, and one small button or control.
@@ -27,6 +28,7 @@ One heading, four levels: the title of a page, of a panel, of a group in a sideb
 | `onAction` | `() => void` |  |
 | `end` | `ReactNode` | One control at the right in place of `action`, such as a MenuButton. |
 | `sticky` | `boolean` | Stays at the top of the scrolling panel while its group is scrolled; `panel` ground. |
+| `flush` | `boolean` | Level 3 only: the label without its 4px by 8px padding, its words in line with the content under it, for a group inside a panel, a card or a box of facts (the viewer's panel, Models' cards, the Queue's worker). In a sidebar it keeps the padding, in line with the rows' icons. |
 | `onClick` | `() => void` | Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold. |
 | `tooltip` | `string` | Tooltip of the heading. |
 | `children` | `ReactNode` | One or two lines under the title, in `mute`: what it is, or what to do. Levels 1 and 2. |
