@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/vectors"
 )
 
 func TestEstimateIsTheModelsOwnSigmoidOfTheCosine(t *testing.T) {
@@ -32,7 +33,8 @@ func randomUnit(rng *rand.Rand, dim int) []float32 {
 	for i := range v {
 		v[i] = rng.NormFloat64()
 	}
-	return unit(v)
+	u, _ := vectors.Normalised(v)
+	return u
 }
 
 func units(rng *rand.Rand, n, dim int) [][]float32 {

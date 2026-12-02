@@ -16,6 +16,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/tokenize"
+	"reflib/internal/vectors"
 	"reflib/internal/worker"
 )
 
@@ -223,7 +224,7 @@ func vectorDiffers(r c.EmbedResult, img knownImage, e CatalogueEntry) string {
 		return "error:" + img.name
 	}
 	if e.Check.Kind == CheckSanity || len(img.answer) == 0 {
-		if len(r.Vector) != e.Dim || math.Abs(norm(r.Vector)-1) > 0.01 {
+		if len(r.Vector) != e.Dim || math.Abs(math.Sqrt(float64(vectors.Dot32(r.Vector, r.Vector)))-1) > 0.01 {
 			return "vector:" + img.name
 		}
 		return ""
@@ -234,7 +235,7 @@ func vectorDiffers(r c.EmbedResult, img knownImage, e CatalogueEntry) string {
 	if err := json.Unmarshal(img.answer, &want); err != nil {
 		return "reference:" + img.name
 	}
-	if cos := cosine(r.Vector, want.Embedding); cos < e.Check.MinCosine {
+	if cos := vectors.Cosine(r.Vector, want.Embedding); cos < e.Check.MinCosine {
 		return "cosine:" + strconv.FormatFloat(cos, 'f', 4, 64) + ":" + img.name
 	}
 	return ""
@@ -261,7 +262,7 @@ func checkPhrases(ctx context.Context, emb *WorkerEmbedder, tok *tokenize.Tokeni
 		if failed(r.Err) {
 			return "error:phrase:" + strconv.Itoa(i), nil
 		}
-		if cos := cosine(r.Vector, known.Phrases[i].Embedding); cos < e.Check.MinCosine {
+		if cos := vectors.Cosine(r.Vector, known.Phrases[i].Embedding); cos < e.Check.MinCosine {
 			return "cosine:" + strconv.FormatFloat(cos, 'f', 4, 64) + ":phrase:" + strconv.Itoa(i), nil
 		}
 	}
@@ -329,29 +330,6 @@ func tagsDiffer(got []c.RawTag, img knownImage, spec CheckSpec) string {
 
 // failed says whether an input failed: the check's answer, not its error.
 func failed(err error) bool { return err != nil }
-
-func norm(v []float32) float64 {
-	var s float64
-	for _, x := range v {
-		s += float64(x) * float64(x)
-	}
-	return math.Sqrt(s)
-}
-
-func cosine(a, b []float32) float64 {
-	if len(a) != len(b) || len(a) == 0 {
-		return 0
-	}
-	var dot float64
-	for i := range a {
-		dot += float64(a[i]) * float64(b[i])
-	}
-	na, nb := norm(a), norm(b)
-	if na == 0 || nb == 0 {
-		return 0
-	}
-	return dot / (na * nb)
-}
 
 // knownImageSums are the SHA-256 of the known images, as expected.json
 // names them: a test holds the files to them.

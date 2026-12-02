@@ -70,14 +70,15 @@ func (s *State) Add(p *Points, file c.FileID) bool {
 	s.drop(file)
 	cells := nearestCells(p.vecs[k], s.centres, NearCells)
 	q := p.wide(k)
-	list := make([]c.Neighbour, 0, K+1)
+	top := vectors.NewTopN(K, nearer)
 	for _, cell := range cells {
 		for _, f := range s.members[cell] {
 			if o, ok := p.at[f]; ok {
-				list = insert(list, c.Neighbour{File: f, Similarity: vectors.Dot(p.vecs[o], q)}, K)
+				top.Push(c.Neighbour{File: f, Similarity: vectors.Dot(p.vecs[o], q)})
 			}
 		}
 	}
+	list := top.Sorted()
 	s.put(c.Neighbours{File: file, Cell: cells[0], List: list})
 	for _, n := range list {
 		s.offer(n.File, c.Neighbour{File: file, Similarity: n.Similarity})
@@ -100,7 +101,14 @@ func (s *State) offer(file c.FileID, n c.Neighbour) {
 	if !ok {
 		return
 	}
-	next := insert(slices.Clone(own.List), n, K)
+	top := vectors.NewTopN(K, nearer)
+	for _, x := range own.List {
+		if x.File != n.File {
+			top.Push(x)
+		}
+	}
+	top.Push(n)
+	next := top.Sorted()
 	if slices.Equal(next, own.List) {
 		return
 	}

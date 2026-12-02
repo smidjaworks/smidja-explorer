@@ -4,6 +4,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/vectors"
 )
 
 // Examples are what a tag's rule is fitted on, as unit vectors of one
@@ -52,7 +53,7 @@ func Fit(f Fitting, ex Examples) (c.ClassifierRule, bool) {
 		rule.Weights, k = fitCentroid(ex, r)
 	case len(ex.Phrase) > 0:
 		rule.Kind = c.RulePhrase
-		rule.Weights = unit(sumOf([][]float32{ex.Phrase}, len(ex.Phrase)))
+		rule.Weights, _ = vectors.Normalised(ex.Phrase)
 		rule.CalibA, rule.CalibB = f.Scale.Logit, f.Scale.Bias
 	default:
 		return c.ClassifierRule{}, false
@@ -92,11 +93,11 @@ func Logit(r c.ClassifierRule, v []float32) float64 {
 func fitCentroid(ex Examples, r rivalry) ([]float32, calibration) {
 	dim := len(ex.Positives[0])
 	sum := sumOf(ex.Positives, dim)
-	centre := unit(sum)
+	centre, _ := vectors.Normalised(sum)
 	samples := make([]sample, 0, len(ex.Positives)+len(ex.Negatives)+len(ex.Background))
 	for _, p := range ex.Positives {
 		addScaled(sum, p, -1)
-		if others := unit(sum); others != nil {
+		if others, ok := vectors.Normalised(sum); ok {
 			samples = append(samples, r.sample(p, dot(others, p), true))
 		}
 		addScaled(sum, p, 1)
