@@ -307,7 +307,7 @@ Done when each item above is built, closed with a reason, or moved to a later ph
 - [x] A Find similar button on the picture tile, on hover and keyboard focus, one design-system component: GridTile's `action` with the `find-similar` icon (`views/TileFind.tsx`), disabled with the reason as its tooltip.
 - [ ] Search with an image dropped on the app or pasted, not added to the library.
 - [ ] Search by a sentence through SigLIP 2's text half, locally.
-- [ ] Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18).
+- [x] Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18): board 74, `TagAPI.MergeMany`.
 
 Boards first: the tile trigger, the drop and paste target, the sentence search, the merge of tags.
 
