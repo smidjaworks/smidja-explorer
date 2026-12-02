@@ -1,19 +1,23 @@
 // "Other names to check" in the tag manager (board 38, ADR 0049 §7): the
-// other names the merge holds under suspicion, as a table of the other
-// name, its tag and why; the row chosen is answered under it with "This is
-// a different tag…" (the split dialog) or "It is the same". The only markup
-// written here is layout.
+// other names the merge holds under suspicion, on the Table (board 68): the
+// other name, its tag and why; the row chosen is answered under it with
+// "This is a different tag…" (the split dialog) or "It is the same". The
+// only markup written here is layout.
 
 import { signal } from "@preact/signals";
 import type { JSX } from "preact";
 import type { AliasCheck } from "../api";
 import { t } from "../i18n";
 import * as tm from "../tagmanager";
-import { Button, EmptyState, ListRow } from "../ui";
+import { Button, Table, type TableColumn, type TableRow } from "../ui";
 import { kindA, kindWord } from "./kindText";
 
-/** The other name, its tag, why. */
-const COLUMNS = "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr)";
+/** The other name, its tag, why; nothing sorts, the order is the merge's. */
+const columns = (): TableColumn<"name" | "tag" | "why">[] => [
+  { key: "name", label: t("tagman.checks.head.name"), width: "minmax(0, 1fr)" },
+  { key: "tag", label: t("tagman.checks.head.tag"), width: "minmax(0, 1fr)" },
+  { key: "why", label: t("tagman.checks.head.why"), width: "minmax(0, 1.4fr)" },
+];
 
 /** The row chosen, by tag and text; "" for the first. */
 const chosen = signal("");
@@ -35,36 +39,29 @@ export function whyText(c: AliasCheck): string {
   return site === "" ? t("tagman.checks.why.site_accountPlain") : t("tagman.checks.why.site_account", { site });
 }
 
-/** A row's cells: the other name, its tag with its kind, why. */
-function cells(c: AliasCheck): string[] {
+/** A row: the other name, its tag with its kind, why. */
+function checkRow(c: AliasCheck): TableRow {
   const tag = tm.tagById(c.tag);
-  return [c.text, t("tagman.checks.tag", { name: tag?.name ?? "", kind: kindWord(tag?.type ?? "") }), whyText(c)];
+  return {
+    key: keyOf(c),
+    cells: [c.text, t("tagman.checks.tag", { name: tag?.name ?? "", kind: kindWord(tag?.type ?? "") }), whyText(c)],
+  };
 }
 
-/** The table and the answers to the row chosen; or that none waits. */
+/** The table and the answers to the row chosen; with none, the table says that none waits. */
 export function CheckList(): JSX.Element {
-  const list = tm.checks.value;
   const at = current();
   return (
     <section class="panel tagman__list" aria-label={t("tagman.checks")}>
-      {list.length === 0 ? (
-        <EmptyState plain icon="tag" title={t("tagman.checks.none")}>
-          {t("tagman.checks.noneBody")}
-        </EmptyState>
-      ) : (
-        <div class="tagman__table" role="table">
-          <ListRow
-            header
-            columns={COLUMNS}
-            cells={[t("tagman.checks.head.name"), t("tagman.checks.head.tag"), t("tagman.checks.head.why")]}
-          />
-          {list.map((c) => (
-            <div key={keyOf(c)} role="none" class="tagman__row" onClick={() => (chosen.value = keyOf(c))}>
-              <ListRow columns={COLUMNS} cells={cells(c)} selected={at !== undefined && keyOf(at) === keyOf(c)} />
-            </div>
-          ))}
-        </div>
-      )}
+      <Table
+        aria-label={t("tagman.checks")}
+        columns={columns()}
+        rows={tm.checks.value}
+        draw={checkRow}
+        chosen={at === undefined ? "" : keyOf(at)}
+        onChoose={(c) => (chosen.value = keyOf(c))}
+        empty={{ title: t("tagman.checks.none"), body: t("tagman.checks.noneBody") }}
+      />
       {at ? <Answers check={at} /> : null}
     </section>
   );

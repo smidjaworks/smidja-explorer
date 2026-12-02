@@ -1,17 +1,24 @@
 // Over the missing files (design boards 18 and 36): files that came back
 // matching more than one missing file wait for the owner. The banner counts
 // them; Choose asks about one at a time, its candidates a group of radio
-// buttons drawn as table rows.
+// buttons drawn as the Table's rows under its header (board 68): a question
+// with one answer, so the arrow keys go round the group as radio buttons do.
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import type { IdentityChoice, MissingFile } from "../api";
 import { formatDate, formatSize, t } from "../i18n";
 import * as identity from "../identity";
-import { Banner, Button, ListRow, type ListCell } from "../ui";
+import { Banner, Button, ListRow, TableHead, tableCells, tableTracks, type TableColumn } from "../ui";
 
-/** The name, folder and missing since. The header and every row share them. */
-const COLUMNS = "minmax(0, 2fr) minmax(0, 3fr) minmax(0, 1.4fr)";
+type Column = "name" | "folder" | "since";
+
+/** The name, folder and missing since; nothing sorts. */
+const columns = (): TableColumn<Column>[] => [
+  { key: "name", label: t("identity.col.name"), width: "minmax(0, 2fr)" },
+  { key: "folder", label: t("identity.col.folder"), width: "minmax(0, 3fr)", mono: true },
+  { key: "since", label: t("identity.col.since"), width: "minmax(0, 1.4fr)" },
+];
 
 export interface CandidateRowProps {
   file: MissingFile;
@@ -39,11 +46,8 @@ function CandidateRow({ file, selected }: CandidateRowProps): JSX.Element {
     e.preventDefault();
     identity.pick(file.id);
   };
-  const cells: ListCell[] = [
-    { text: file.name },
-    { text: file.dir, mono: true },
-    { text: file.missingMs > 0 ? formatDate(file.missingMs) : "" },
-  ];
+  const cols = columns();
+  const cells = tableCells([file.name, file.dir, file.missingMs > 0 ? formatDate(file.missingMs) : ""], cols);
   return (
     <div
       class="missing__row"
@@ -54,7 +58,7 @@ function CandidateRow({ file, selected }: CandidateRowProps): JSX.Element {
       onClick={() => identity.pick(file.id)}
       onKeyDown={onKeyDown}
     >
-      <ListRow columns={COLUMNS} cells={cells} selected={selected} />
+      <ListRow columns={tableTracks(cols)} cells={cells} selected={selected} />
     </div>
   );
 }
@@ -81,7 +85,6 @@ function stepped(e: KeyboardEvent, ids: readonly number[], picked: number): numb
 /** The missing files it could be: one radio group, the arrow keys move the selection and the focus with it. The header is drawn only; each radio names its file and folder. */
 function Candidates({ choice, picked }: CandidatesProps): JSX.Element {
   const group = useRef<HTMLDivElement>(null);
-  const head = [t("identity.col.name"), t("identity.col.folder"), t("identity.col.since")];
   useEffect(() => {
     const el = group.current;
     if (el && focusIsAround(el)) el.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
@@ -99,7 +102,7 @@ function Candidates({ choice, picked }: CandidatesProps): JSX.Element {
   return (
     <div class="identity__candidates">
       <div aria-hidden="true">
-        <ListRow header columns={COLUMNS} cells={head} />
+        <TableHead columns={columns()} />
       </div>
       <div ref={group} role="radiogroup" aria-label={t("identity.question")} onKeyDown={onKeyDown}>
         {choice.candidates.map((c) => (

@@ -2,8 +2,9 @@
 // made to the owner's files, newest first, read back from the log a page
 // at a time for a day or a range of days, with filters, the days'
 // summary, and the chosen entry at the right. Only the rows on screen are
-// drawn. Up and Down choose a row; Escape goes back. The only markup
-// written here is layout.
+// drawn: the header and the rows are the Table's (board 68), the window
+// stays this list's own. Up and Down choose a row; Escape goes back. The
+// only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { FileLogEntry } from "../api";
@@ -11,15 +12,35 @@ import * as fv from "../filelogview";
 import { t } from "../i18n";
 import { isTyping } from "../keymap";
 import { closeFileLog, fileLogShown } from "../tabs";
-import { Button, EmptyState, ListRow, Progress, VirtualGrid, type GridSection } from "../ui";
+import {
+  Button,
+  EmptyState,
+  ListRow,
+  Progress,
+  TableHead,
+  VirtualGrid,
+  tableCells,
+  tableTracks,
+  type GridSection,
+  type TableColumn,
+} from "../ui";
 import { FileLogChosen } from "./FileLogChosen";
 import { FileLogTop } from "./FileLogTop";
 import { cellsOf, toneOf } from "./fileLogText";
 import { Problem } from "./Problem";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
 
-/** Time, what was done, file, by, result, took: as board 62 draws them. */
-export const COLUMNS = "76px 150px minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 64px";
+type Column = "time" | "what" | "file" | "by" | "result" | "took";
+
+/** Time, what was done, file, by, result, took at the right: as board 62 draws them; nothing sorts, newest first. */
+const columns = (): TableColumn<Column>[] => [
+  { key: "time", label: t("filelog.col.time"), width: "76px", mono: true },
+  { key: "what", label: t("filelog.col.what"), width: "150px" },
+  { key: "file", label: t("filelog.col.file"), width: "minmax(0, 2.2fr)" },
+  { key: "by", label: t("filelog.col.by"), width: "minmax(0, 1fr)" },
+  { key: "result", label: t("filelog.col.result"), width: "minmax(0, 1.4fr)" },
+  { key: "took", label: t("filelog.col.took"), width: "64px", align: "end", mono: true },
+];
 const ROW = 32 + 2; // the `row` token and the space under it
 
 /** Escape goes back. */
@@ -99,7 +120,7 @@ export interface EntryTableProps {
 
 /** The table of entries, a screen of rows at a time. */
 function EntryTable({ entries }: EntryTableProps): JSX.Element {
-  const head = ["time", "what", "file", "by", "result", "took"] as const;
+  const cols = columns();
   const sections: GridSection<FileLogEntry>[] = [
     { key: "entries", items: entries, cellWidth: Infinity, rowHeight: ROW },
   ];
@@ -107,13 +128,13 @@ function EntryTable({ entries }: EntryTableProps): JSX.Element {
   return (
     <div class="files files--details filelog__table" role="table" aria-label={t("filelog.label")}>
       <div class="details-head" role="rowgroup">
-        <ListRow header columns={COLUMNS} cells={head.map((c) => t(`filelog.col.${c}`))} />
+        <TableHead columns={cols} />
       </div>
       <VirtualGrid
         sections={sections}
         listKey={JSON.stringify([fv.days.value, fv.filters.value, fv.step.value])}
         itemKey={(e) => e.seq}
-        renderItem={(e) => <EntryLine entry={e} chosen={e.seq === chosen} />}
+        renderItem={(e) => <EntryLine entry={e} chosen={e.seq === chosen} columns={cols} />}
         cursor={fv.cursor.value}
         onMove={(index) => fv.choose(index)}
         role="rowgroup"
@@ -126,15 +147,16 @@ function EntryTable({ entries }: EntryTableProps): JSX.Element {
 export interface EntryLineProps {
   entry: FileLogEntry;
   chosen: boolean;
+  columns: readonly TableColumn<Column>[];
 }
 
 /** One entry: a click chooses it. A failure or refusal carries a danger bar, stopped and unfinished a warn bar; a read is muted. */
-function EntryLine({ entry, chosen }: EntryLineProps): JSX.Element {
+function EntryLine({ entry, chosen, columns: cols }: EntryLineProps): JSX.Element {
   return (
     <div role="none" class="filelog__row" onClick={() => (fv.chosen.value = entry.seq)}>
       <ListRow
-        columns={COLUMNS}
-        cells={cellsOf(entry)}
+        columns={tableTracks(cols)}
+        cells={tableCells(cellsOf(entry), cols)}
         {...toneOf(entry)}
         selected={chosen}
         muted={entry.kind === "read"}

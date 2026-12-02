@@ -12,12 +12,27 @@ import * as set from "../settings";
 import type { AboutRow, AboutSection } from "../about";
 import type { Problem } from "../api";
 import { errorText, t } from "../i18n";
-import { Banner, Button, ListRow, Status, Heading } from "../ui";
+import { Banner, Button, Status, Heading, Table, type TableColumn, type TableRow } from "../ui";
 import { LibraryCheckCard } from "./LibraryCheck";
 import { LicencesCard } from "./Licences";
 
-/** The columns of the recent problems: when, what kind, what happened. */
-const PROBLEM_COLUMNS = "160px 140px minmax(0, 1fr)";
+/** The columns of the recent problems: when, what kind, what happened; nothing sorts, newest first. */
+const problemColumns = (): TableColumn<"when" | "kind" | "what">[] => [
+  { key: "when", label: t("about.problems.head.when"), width: "160px", mono: true },
+  { key: "kind", label: t("about.problems.head.kind"), width: "140px" },
+  { key: "what", label: t("about.problems.head.what"), width: "minmax(0, 1fr)" },
+];
+
+/** A problem and its place in the list, which names its row. */
+interface ProblemAt {
+  problem: Problem;
+  at: number;
+}
+
+/** A problem as a row: when, what kind, what happened. */
+function problemRow({ problem, at }: ProblemAt): TableRow {
+  return { key: at, cells: about.problemLine(problem) };
+}
 
 /** The page: its buttons, the four sections and the recent problems. */
 export function AboutPage(): JSX.Element {
@@ -95,21 +110,18 @@ export interface ProblemsProps {
   problems: readonly Problem[];
 }
 
-/** The recent problems, newest first, or a line saying there were none. */
+/** The recent problems, newest first; with none, the table says there were none. */
 function Problems({ problems }: ProblemsProps): JSX.Element {
   return (
     <div class="about__card">
       <Heading title={t("about.problems")} />
-      {problems.length === 0 ? (
-        <p class="hint">{t("about.problems.none")}</p>
-      ) : (
-        <div role="table" aria-label={t("about.problems")}>
-          {problems.map((p, i) => {
-            const [when, kind, text] = about.problemLine(p);
-            return <ListRow key={i} columns={PROBLEM_COLUMNS} cells={[{ text: when, mono: true }, kind, text]} />;
-          })}
-        </div>
-      )}
+      <Table
+        aria-label={t("about.problems")}
+        columns={problemColumns()}
+        rows={problems.map((problem, at) => ({ problem, at }))}
+        draw={problemRow}
+        empty={{ title: t("about.problems.none") }}
+      />
     </div>
   );
 }

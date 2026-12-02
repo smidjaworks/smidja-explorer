@@ -62,13 +62,28 @@ function card(name: string): HTMLElement {
   return found;
 }
 
+/** The kinds the groups are listed under, in order: the headings of the table of groups. */
+const kinds = (): (string | null)[] =>
+  within(screen.getByRole("grid", { name: "Groups of copies" }))
+    .getAllByRole("rowgroup")
+    .map((g) => g.getAttribute("aria-label"));
+
 describe("the duplicates", () => {
   it("open in a tab from the sidebar, the same file first", async () => {
     const { tabs } = await started([exact(), chain()]);
     await open();
     expect(tabs.activeTab()?.kind).toBe("duplicates");
-    const kinds = screen.getAllByRole("table").map((t) => t.getAttribute("aria-label"));
-    expect(kinds).toEqual(["The same file", "The same picture"]);
+    expect(kinds()).toEqual(["The same file", "The same picture"]);
+    const grid = screen.getByRole("grid", { name: "Groups of copies" });
+    const heads = within(grid).getAllByRole("columnheader");
+    expect(heads[1]?.className).toContain("is-end");
+    expect(grid.querySelector(".ap-heading")?.textContent).toContain("Identical bytes");
+    const rows = within(grid).getAllByRole("row").slice(1);
+    expect(rows.map((r) => r.getAttribute("aria-selected"))).toEqual(["true", "false"]);
+    fireEvent.keyDown(rows[0] ?? grid, { key: "ArrowDown" });
+    await vi.waitFor(() => expect(within(grid).getAllByRole("row")[2]?.getAttribute("aria-selected")).toBe("true"));
+    fireEvent.keyDown(within(grid).getAllByRole("row")[2] ?? grid, { key: "ArrowUp" });
+    await vi.waitFor(() => expect(within(grid).getAllByRole("row")[1]?.getAttribute("aria-selected")).toBe("true"));
     expect(screen.getByText("2 copies of the same file")).toBeTruthy();
     expect(within(card("hands.png")).getByText("Keep · suggested: the longest on this disk")).toBeTruthy();
     expect(within(card("hands copy.png")).getByText("Goes to the recycle bin")).toBeTruthy();
@@ -118,6 +133,11 @@ describe("the duplicates", () => {
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Move 2 copies" }));
     expect(await screen.findByText("1 of 2 copies was not moved.")).toBeTruthy();
     const results = screen.getByRole("table", { name: "What became of each copy" });
+    expect(
+      within(results)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Copy", "Result"]);
     expect(within(results).getByText("In the recycle bin")).toBeTruthy();
     expect(within(results).getByText("Not moved: it is too large for the recycle bin")).toBeTruthy();
   });
@@ -149,14 +169,14 @@ describe("an undo run elsewhere", () => {
   it("reads the groups again when the import is undone from its toast in Settings", async () => {
     const { api, fake } = await started([exact(), chain()]);
     await open();
-    expect(screen.getAllByRole("table")).toHaveLength(2);
+    expect(kinds()).toHaveLength(2);
     const ex = await import("../exchange");
     fake.exchange.undoable = 9;
     fake.duplicates.groups = [chain()];
     api.duplicateGroups.mockClear();
     await ex.undoImport(9);
     expect(api.undoStep).toHaveBeenCalledWith(9);
-    await vi.waitFor(() => expect(screen.getAllByRole("table")).toHaveLength(1));
+    await vi.waitFor(() => expect(kinds()).toHaveLength(1));
     expect(api.duplicateGroups).toHaveBeenCalled();
   });
 });
@@ -194,9 +214,7 @@ describe("one copy at a time (board 51)", () => {
     fireEvent.click(
       within(screen.getByRole("group", { name: "Which duplicates" })).getByRole("button", { name: "The same picture" }),
     );
-    await vi.waitFor(() =>
-      expect(screen.getAllByRole("table").map((t) => t.getAttribute("aria-label"))).toEqual(["The same picture"]),
-    );
+    await vi.waitFor(() => expect(kinds()).toEqual(["The same picture"]));
   });
 });
 

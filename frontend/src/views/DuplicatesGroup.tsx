@@ -14,10 +14,25 @@ import { allowDelete, section } from "../settings";
 import { openSettings } from "../tabs";
 import { tagById } from "../tagging";
 import * as tiles from "../tilesize";
-import { Banner, Button, Dialog, GridTile, Heading, ListRow, PropertyList, Status, type PropertyItem } from "../ui";
+import {
+  Banner,
+  Button,
+  Dialog,
+  GridTile,
+  Heading,
+  PropertyList,
+  Status,
+  Table,
+  type PropertyItem,
+  type TableColumn,
+} from "../ui";
 
 /** Copy, result. The header and every row share them. */
-const RESULT_COLUMNS = "minmax(0, 1.2fr) minmax(0, 2fr)";
+/** The copy and what became of it; nothing sorts, the group's order. */
+const resultColumns = (): TableColumn<"copy" | "result">[] => [
+  { key: "copy", label: t("dupes.result.copy"), width: "minmax(0, 1.2fr)" },
+  { key: "result", label: t("dupes.result.result"), width: "minmax(0, 2fr)" },
+];
 /** How many names the question shows before it counts the rest. */
 const NAMES_SHOWN = 3;
 
@@ -257,7 +272,6 @@ function Results(): JSX.Element | null {
   const list = dupes.results.value;
   if (!list) return null;
   const notMoved = list.filter((r) => !r.recycled).length;
-  const head = [t("dupes.result.copy"), t("dupes.result.result")];
   return (
     <div class="dupes__results">
       {notMoved > 0 ? (
@@ -269,12 +283,12 @@ function Results(): JSX.Element | null {
           {t("dupes.result.notFolded", { count: list.filter((r) => r.reason !== "").length })}
         </Banner>
       )}
-      <div role="table" aria-label={t("dupes.result.table")}>
-        <ListRow header columns={RESULT_COLUMNS} cells={head} />
-        {list.map((r) => (
-          <ListRow key={r.id} columns={RESULT_COLUMNS} cells={[r.name, resultText(r)]} />
-        ))}
-      </div>
+      <Table
+        aria-label={t("dupes.result.table")}
+        columns={resultColumns()}
+        rows={list}
+        draw={(r) => ({ key: r.id, cells: [r.name, resultText(r)] })}
+      />
     </div>
   );
 }

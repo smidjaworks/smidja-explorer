@@ -31,6 +31,9 @@ describe("Settings, about and diagnostics", () => {
     expect(screen.getByText("154,246")).toBeTruthy();
     expect(screen.getByText(/^library\.db, 412 MB$/)).toBeTruthy();
     const problems = screen.getByRole("table", { name: "Recent problems" });
+    const heads = within(problems).getAllByRole("columnheader");
+    expect(heads.map((h) => h.textContent)).toEqual(["When", "Kind", "What happened"]);
+    expect(within(problems).queryAllByRole("button")).toHaveLength(0); // nothing sorts
     expect(within(problems).getByText("scan_0412.psd: this kind of file has no preview")).toBeTruthy();
     expect(within(problems).getByText(/^E:\\backup: the folder cannot be read/)).toBeTruthy();
   });
@@ -75,5 +78,6 @@ describe("Settings, about and diagnostics", () => {
     render(<Settings />);
     fireEvent.click(await screen.findByRole("button", { name: "About and diagnostics" }));
     await screen.findByText("No problems since the app started.");
+    expect(within(screen.getByRole("table", { name: "Recent problems" })).getAllByRole("columnheader")).toHaveLength(3);
   });
 });

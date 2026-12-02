@@ -75,6 +75,8 @@ describe("a file that came back", () => {
     if (!first || !second) throw new Error("no candidates");
     expect(first.getAttribute("aria-checked")).toBe("true");
     expect(second.getAttribute("aria-checked")).toBe("false");
+    const head = document.querySelectorAll(".identity__candidates [role='columnheader']");
+    expect([...head].map((h) => h.textContent)).toEqual(["Name", "Folder", "Missing since"]);
     await vi.waitFor(() => expect(document.activeElement).toBe(first));
     fireEvent.keyDown(first, { key: "ArrowDown" });
     await vi.waitFor(() => expect(second.getAttribute("aria-checked")).toBe("true"));

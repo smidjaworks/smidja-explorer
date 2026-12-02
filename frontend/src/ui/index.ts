@@ -37,7 +37,17 @@ export { Slider, type SliderProps } from "./Slider";
 export { SourceChip, type Source, type SourceChipProps } from "./SourceChip";
 export { Status, type StatusProps, type Tone } from "./Status";
 export { Switch, type SwitchProps } from "./Switch";
-export { Table, type TableColumn, type TableEmpty, type TableGroup, type TableProps, type TableRow } from "./Table";
+export {
+  Table,
+  TableHead,
+  tableCells,
+  type TableColumn,
+  type TableEmpty,
+  type TableGroup,
+  type TableHeadProps,
+  type TableProps,
+  type TableRow,
+} from "./Table";
 export { nextSort, stepTo, tableTracks, type SortColumn, type SortDir, type TableSort } from "./tableSort";
 export { Tabs, type TabDrop, type TabItem, type TabsProps } from "./Tabs";
 export { Toast, type ToastAction, type ToastProps } from "./Toast";
