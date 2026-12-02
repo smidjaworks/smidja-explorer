@@ -9,6 +9,7 @@ import * as fs from "../findsimilar";
 import { t } from "../i18n";
 import { complain } from "../state";
 import type { MenuEntry } from "../ui";
+import { offHint } from "./similarText";
 
 /** What the first lines run. */
 export type PictureCommand = "open" | "similar" | "reveal";
@@ -24,7 +25,7 @@ function similarLine(asked: readonly number[], rows: readonly api.FileRow[]): Me
   const label = t(files.length > 1 ? "action.findLikeThese" : "action.findSimilar");
   const block = fs.blockOf(files);
   if (block) {
-    const hint = t(block === "noModel" ? "similar.off.hint.noModel" : "similar.off.hint.notRead");
+    const hint = offHint(block);
     return [{ value: "similar", label, hint, disabled: true }];
   }
   return [{ value: "similar", label, hint: t("key.similar") }];

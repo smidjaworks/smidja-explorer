@@ -36,6 +36,9 @@ func (k *Core) Routes(next http.Handler) http.Handler {
 		case strings.HasPrefix(r.URL.Path, api.RouteIcon):
 			k.serveIcon(w, r)
 			return
+		case strings.HasPrefix(r.URL.Path, api.RouteOutside):
+			k.serveOutside(w, r)
+			return
 		}
 		next.ServeHTTP(w, r)
 	})

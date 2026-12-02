@@ -111,8 +111,12 @@ func pickFile(wails *application.App, d app.FileDialog) (string, error) {
 		return wails.Dialog.SaveFile().SetMessage(d.Title).SetDirectory(d.Dir).SetFilename(d.Name).
 			PromptForSingleSelection()
 	}
+	pattern := d.Pattern
+	if pattern == "" {
+		pattern = "*.jsonl"
+	}
 	return wails.Dialog.OpenFile().CanChooseFiles(true).CanChooseDirectories(false).SetDirectory(d.Dir).
-		AddFilter(d.Name, "*.jsonl").SetTitle(d.Title).PromptForSingleSelection()
+		AddFilter(d.Name, pattern).SetTitle(d.Title).PromptForSingleSelection()
 }
 
 // startAgainIfAsked starts a new copy of the app once this one has

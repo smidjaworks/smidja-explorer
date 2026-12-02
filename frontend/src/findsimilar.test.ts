@@ -110,6 +110,17 @@ describe("the one command", () => {
     expect(notice.notice.value).toEqual({ kind: "similarOff", block: "noModel" });
   });
 
+  it("says the graphics card's reason first while the model features are off", async () => {
+    const { api, fs, tabs, notice } = await started();
+    const models = await import("./models");
+    const st = await api.models();
+    models.state.value = { ...st, features: { ...st.features, on: false, reason: "driver_old" } };
+    expect(fs.blockOf([7])).toBe("noCard");
+    await fs.findSimilarOf([dupRow(7, "a.png")]);
+    expect(tabs.similarShown()).toBeUndefined();
+    expect(notice.notice.value).toEqual({ kind: "similarOff", block: "noCard" });
+  });
+
   it("does nothing for a file that is not an image", async () => {
     const { fs, tabs } = await started();
     await fs.findSimilarOf([{ ...dupRow(7, "a.pdf"), kind: "document" }]);

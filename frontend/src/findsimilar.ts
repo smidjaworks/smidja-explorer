@@ -8,11 +8,24 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { featureLook } from "./gpupack";
+import * as models from "./models";
 import { say } from "./notice";
 import { openSimilar } from "./tabs";
 
-/** Why Find similar cannot run: no image similarity model in use, or none of the files read by it yet. */
-export type Block = "noModel" | "notRead";
+/**
+ * Why Find similar cannot run: no supported graphics card (the model
+ * features are off, ADR 0047 §16), no image similarity model in use, or none
+ * of the files read by it yet. The search with an outside image (board 72)
+ * says the card's reason in the same words.
+ */
+export type Block = "noCard" | "noModel" | "notRead";
+
+/** Whether the model features are off on this computer: no supported NVIDIA card, driver or runtime, as Models says. Unknown until Models is read. */
+export function cardOff(): boolean {
+  const features = models.state.value?.features;
+  return features !== undefined && featureLook(features) !== "on";
+}
 
 /** What Go said: whether the model is in use (null until asked), and of each file asked about, whether it is read. */
 export interface Known {
@@ -68,6 +81,7 @@ export function findable(files: readonly number[], rows: readonly api.FileRow[])
 
 /** Why Find similar on these files cannot run; undefined while it can, or while Go has not said yet. Asks about the files not known. */
 export function blockOf(files: readonly number[]): Block | undefined {
+  if (cardOff()) return "noCard";
   const k = known.value;
   if (k.inUse === false) return "noModel";
   need(files);

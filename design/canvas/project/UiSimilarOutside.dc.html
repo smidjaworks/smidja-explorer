@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Agreed 2026-12-02, round 4d: an image from outside the library (ADR 0055 point 3) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" icon="pencil" detail="Agreed 2026-12-02, round 4d: search with an image dropped, pasted or chosen, not added to the library" style="display: flex">Agreed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-02, round 4d, and built in phase 4d: search with an image dropped, pasted or chosen, not added to the library" style="display: flex">Built</x-import></div>
 
 <!-- The toolbar, as board 1 draws it, with one button after the search -->
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
@@ -48,7 +48,7 @@ body{margin:0}
 <span style="color: var(--mute)">The image is not added to the library, and nothing of it is kept once its tab is closed.</span>
 </div>
 </x-import>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. A plain icon button after the search field, as the pin is after the address; its tooltip names the drop and the paste. The popover is a second way in, for an owner who has not learnt them: its area takes a drop, Ctrl+V pastes while it is open, Choose a file opens Windows' own dialog.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. A plain icon button after the search field, as the pin is after the address; its tooltip names the drop and the paste. The popover is a second way in, for an owner who has not learnt them: its area takes a drop, Ctrl+V pastes while it is open, Choose a file opens Windows' own dialog. Built 2026-12-02 (ImageSearch.tsx).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -58,20 +58,20 @@ body{margin:0}
 <div style="position: absolute; left: 4px; right: 4px; top: 12px; height: 40px; border: 2px dashed var(--text); border-radius: 10px; pointer-events: none"></div>
 <div style="position: absolute; left: 46%; top: 50px; display: flex; flex-direction: column; padding: 6px 10px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 6px 16px rgba(0, 0, 0, 0.12)"><span style="font-weight: 600">Find images like this one</span><span style="color: var(--mute)">It is not added to the library</span></div>
 </div>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. An image dragged in from Explorer or a browser and let go on the search field, or on the button after it, is searched with. The field takes board 23's drop look: the dashed outline, and the label by the pointer saying what the drop does. Anywhere else the drop does what it does today: on the open folder, a folder or a tab, it copies into that folder (board 23). Something that is not an image: "Only an image can be searched with", and the field takes no drop.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. An image dragged in from Explorer or a browser and let go on the search field, or on the button after it, is searched with. The field takes board 23's drop look: the dashed outline, and the label by the pointer saying what the drop does. Anywhere else the drop does what it does today: on the open folder, a folder or a tab, it copies into that folder (board 23). Something that is not an image: "Only an image can be searched with", and the field takes no drop. Built 2026-12-02: the field and the button carry data-drop-similar, Go's drop reads it (window.go, app/outside.go); the label by the pointer is DragHint's. A picture dragged from a browser is taken when the browser hands Windows a file; Go checks the kind again.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Pasted</span>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)"><span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl V</x-import> A picture on the Windows clipboard: Find images like it</span></div>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{paste}}"></x-import>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. Only a picture (a bitmap, such as a browser's "Copy image" or a screenshot) is pasted this way. Files copied in Explorer are not: the app pastes only what was cut or copied in it (board 23). Text pasted in a field stays text.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. Only a picture (a bitmap, such as a browser's "Copy image" or a screenshot) is pasted this way. Files copied in Explorer are not: the app pastes only what was cut or copied in it (board 23). Text pasted in a field stays text. Built 2026-12-02: the clipboard's PNG, else its bitmap (platform/clipboard_windows.go); a tool open over the browser takes Ctrl+V too, the viewer and a question do not.</span>
 </div>
 </div>
 
 <!-- The tab it opens: board 25's, with the outside image as its header -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="The tab it opens" meta="board 25's, with the outside image as its header" style="display: block">Agreed 2026-12-02, round 4d. The same tab as Find similar, opened after the active one, never kept between runs. The header shows the image from memory, says that it is not in the library, and offers the one way to keep it.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The tab it opens" meta="board 25's, with the outside image as its header" style="display: block">Agreed 2026-12-02, round 4d. The same tab as Find similar, opened after the active one, never kept between runs. The header shows the image from memory, says that it is not in the library, and offers the one way to keep it. Built 2026-12-02 (SimilarOutside.tsx): a small picture and the vector are held in memory while the tab is open, nothing in the databases.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="out" aria-label="Open tabs" style="display: block"></x-import>
 <div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#85665c" style="flex: 0 0 96px"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Similar to a pasted image" count="200 files" style="flex: 1; display: block">Most alike first, by the image similarity model. 1280 × 720, pasted at 14:02; not in the library, held only while this tab is open.</x-import>
@@ -86,23 +86,23 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Other headers</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Similar to sketch_0412.png" count="200 files" style="display: block">Dropped from D:\Downloads; not in the library.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Like these 3 images" count="200 files" style="display: block">Alike to all of them together. Two are not in the library.</x-import>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. A file dropped from the disk is read where it is. A file that is already in the library is searched as Find similar on it, with its usual header. Several images, up to 20, are searched together, as "Find images like these".</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. A file dropped from the disk is read where it is. A file that is already in the library is searched as Find similar on it, with its usual header. Several images, up to 20, are searched together, as "Find images like these". Built 2026-12-02.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">While it is read, and when it cannot be</span>
 <x-import component-from-global-scope="AtelierPaper.Status">Reading the image · about a second</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" style="display: block">This image could not be read: its format is not one the app opens. Nothing was kept.</x-import>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. The worker reads it as it reads a file of the library; the tab shows the reading, then the results, or the reason in place of the files. "Loading the image index" comes first after a rest, as on board 25.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. The worker reads it as it reads a file of the library; the tab shows the reading, then the results, or the reason in place of the files. "Loading the image index" comes first after a rest, as on board 25. Built 2026-12-02: an on-demand worker job, not the backlog, so it runs while background work is paused; the active image embedder, whichever it is. A pasted image is a temporary file in the data folder, removed once read; the log notes only that an outside image was searched.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without the image similarity model</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" action="Open Models" style="display: block">Searching with an image needs the image similarity model. Download it in Models.</x-import>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. The button stays, disabled, with this as its tooltip; the popover shows the banner in place of the drop area, a drop on the field says it by the pointer, and Ctrl+V says it in a toast. Without a supported graphics card the reason is that one (ADR 0047 §16).</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. The button stays, disabled, with this as its tooltip; the popover shows the banner in place of the drop area, a drop on the field says it by the pointer, and Ctrl+V says it in a toast. Without a supported graphics card the reason is that one (ADR 0047 §16). Built 2026-12-02: without a supported card (Models' reason, ADR 0047 §16) the button, the banner, the label by the pointer and the toast say "Find similar needs a supported NVIDIA graphics card", the words of board 71's disabled button and line.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Kept, only when asked</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Show">Saved as pasted 2026-12-02 1402.png in Inbox</x-import></div>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. "Save it to a folder…" opens the folder picker of board 23 and writes a new file through the file log (ADR 0050), never over one. A dropped file is copied. Once saved, it is a library file: the tab's header becomes it, and it is read in the background like any new file.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. "Save it to a folder…" opens the folder picker of board 23 and writes a new file through the file log (ADR 0050), never over one. A dropped file is copied. Once saved, it is a library file: the tab's header becomes it, and it is read in the background like any new file. Built 2026-12-02 in part: the file is written through the file log, never over one, and a toast names it with Show; the header stays the image held until the tab closes.</span>
 </div>
 </div>
 </div>

@@ -48,6 +48,7 @@ type Fake struct {
 	FreeBytes  int64                       // returned by FreeSpace; 0 means a terabyte
 	DriveBytes int64                       // the size DriveSpace gives every drive; 0 means two terabytes
 	NoWebView  bool                        // WebViewVersion reports none
+	Clipboard  []byte                      // the PNG ClipboardImage gives; nil: no picture on the clipboard
 	NoIcons    bool                        // FileIcon answers ErrNoIcons, as on a system without icons
 	WatchErr   error                       // returned by Watch when set, as by a system without watching
 	RenameErr  error                       // returned by Rename when set, as when a file is in use
@@ -354,6 +355,13 @@ func (f *Fake) OpenURL(address string) error {
 }
 
 func (f *Fake) DataDir() (string, error) { return f.DataFolder, f.Err }
+
+// ClipboardImage is the picture set in Clipboard, nil for none.
+func (f *Fake) ClipboardImage() ([]byte, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.Clipboard, f.Err
+}
 
 func (f *Fake) WebViewVersion() (string, error) {
 	if f.NoWebView {

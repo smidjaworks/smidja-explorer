@@ -98,6 +98,9 @@ type Core struct {
 	// Classifier fits the tags' rules and scores the vectors (ADR 0044);
 	// nil means none: set it with UseClassifier.
 	Classifier *Classifier
+	// Outside holds the images from outside the library searched with
+	// (ADR 0055); nil means none: set it with UseOutside.
+	Outside *Outside
 	// DataDir is where the app keeps its databases. A library folder may not
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string

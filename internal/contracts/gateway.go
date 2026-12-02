@@ -157,6 +157,7 @@ const (
 	ByBrowse    = "ui.browse" // what a screen reads: a folder's listing, a pin, an icon, a preview
 	ByExport    = "ui.export"
 	BySaveList  = "ui.save-list"
+	BySaveImage = "ui.save-image" // an image searched with from outside the library, saved to a folder (ADR 0055)
 	ByImport    = "job.import"
 	ByTransfer  = "job.transfer"
 	ByScan      = "job.scan"

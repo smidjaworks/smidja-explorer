@@ -82,6 +82,8 @@ import { fakeStorage } from "./fakeStorage";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
+import { fakeOutside, type OutsideData } from "./fakeOutside";
+import type { OutsideImage } from "../api";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
 import { fakeCompare, type CompareData } from "./fakeCompare";
@@ -241,6 +243,10 @@ export interface Controls {
   lookalikes: LookalikeData;
   /** Sends lookalikes.changed. */
   lookalikesChanged: () => void;
+  /** What the search with an outside image answers (board 72). */
+  outside: OutsideData;
+  /** Sends similar.outside: files dropped on the search field, or the reason they were not taken. */
+  outsideDropped: (over: Partial<OutsideImage>, reason?: string) => void;
   /** The export and the import: what the calls answer. */
   exchange: ExchangeData;
   /** Sends exchange.progress. */
@@ -1736,6 +1742,7 @@ export function fakeApi() {
   const sources = fakeSources(refused.act, rejection);
   const duplicates = fakeDuplicates(refused.act);
   const lookalikes = fakeLookalikes(hooks);
+  const outside = fakeOutside(refused.act, rejection);
   const review = fakeReview(refused.act);
   const exchange = fakeExchange();
   const fileWork = fakeFileWork();
@@ -1763,6 +1770,7 @@ export function fakeApi() {
     sources,
     duplicates,
     lookalikes,
+    outside,
     search,
     review,
     undo,
@@ -1786,6 +1794,7 @@ export function fakeApi() {
     ...sources.spies,
     ...duplicates.spies,
     ...lookalikes.spies,
+    ...outside.spies,
     ...search.spies,
     ...review.spies,
     ...undo.spies,
@@ -1838,6 +1847,8 @@ export function fakeApi() {
     duplicates: duplicates.data,
     lookalikes: lookalikes.data,
     lookalikesChanged: lookalikes.changed,
+    outside: outside.data,
+    outsideDropped: outside.dropped,
     search: search.data,
     searchIndex: search.send,
     review: review.data,

@@ -289,6 +289,7 @@ func (sh *shell) useModels(core *app.Core) {
 	lookHeld := sh.backlog.HeldFor(api.JobLookalike)
 	look.Held = func() bool { return lookHeld() || heavy() } // as the classifier
 	core.UseLookalikes(look)
+	core.UseOutside(sh.emit)
 	sh.useLines(core)
 }
 
@@ -434,6 +435,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewFileLogService(core)),
 		application.NewService(app.NewFolderImportService(core)),
 		application.NewService(app.NewStorageService(core)),
+		application.NewService(app.NewOutsideService(core)),
 	}
 }
 
@@ -573,11 +575,12 @@ func (sh *shell) stop() {
 }
 
 // useDataFolder gives the core the data folder, has undo write its step lines to the file log, and removes
-// the scratches an export left when the app ended in the middle of it.
+// the scratches an export left when the app ended in the middle of it, and a pasted image's file.
 func (sh *shell) useDataFolder(core *app.Core) {
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder
 	core.StepLine = sh.gw.log.Step
 	core.UseFileLog(sh.gw.log, sh.gw.setReads, sh.emit)
 	app.DropStaleScratch(sh.dataDir)
+	app.DropStalePasted(sh.dataDir)
 }

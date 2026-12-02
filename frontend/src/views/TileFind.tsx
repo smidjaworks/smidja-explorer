@@ -8,6 +8,7 @@ import type { FileRow, SimilarFolder } from "../api";
 import * as fs from "../findsimilar";
 import { t } from "../i18n";
 import { Button } from "../ui";
+import { offText } from "./similarText";
 
 export interface TileFindProps {
   row: FileRow;
@@ -19,9 +20,7 @@ export interface TileFindProps {
 
 /** The tooltip: what it does and its key, or why it cannot run. */
 function titleOf(block: fs.Block | undefined): string {
-  if (block === "noModel") return t("similar.off.noModel");
-  if (block === "notRead") return t("similar.off.notRead");
-  return t("viewer.findSimilar");
+  return block === undefined ? t("viewer.findSimilar") : offText(block);
 }
 
 /** Find similar on one file, as GridTile's action; nothing for a file it cannot be offered on. */

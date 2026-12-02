@@ -249,6 +249,62 @@ textarea {
   top: calc(100% + var(--space-6) + var(--space-3));
 }
 
+/* Search with an image (board 72): files from Explorer held over the search
+   field, the button after it or the popover's area take board 23's drop
+   look, the dashed outline; the area is dashed while nothing is over it.
+   While files are held over the field its floating error or hint gives way:
+   the label by the pointer says what the drop does, and the outline runs
+   where the message would float. */
+.search-field.file-drop-target-active,
+.toolbar__image.file-drop-target-active {
+  outline: 2px dashed var(--text);
+  outline-offset: 2px;
+  border-radius: var(--radius-lg);
+}
+
+.search-field.file-drop-target-active .ap-field--float > .ap-field__error,
+.search-field.file-drop-target-active .ap-field--float > .ap-field__hint {
+  visibility: hidden;
+}
+
+.toolbar__image {
+  display: inline-flex;
+  flex: none;
+}
+
+.image-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.image-search__note {
+  color: var(--mute);
+}
+
+.image-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-3);
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.image-drop.file-drop-target-active {
+  border-color: var(--text);
+}
+
+.image-drop__title {
+  font: var(--type-body-strong);
+}
+
+.image-drop__hint {
+  color: var(--mute);
+}
+
 .search-strip {
   display: flex;
   flex-wrap: wrap;

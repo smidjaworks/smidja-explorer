@@ -356,6 +356,11 @@ export function openSimilar(asked: similar.Asked): void {
   void similar.begin(similarTab().id, asked);
 }
 
+/** Opens the search with an image from outside the library in find similar's tab (board 72). */
+export function openOutside(img: api.OutsideImage, from: { dir: number; dirName: string }): void {
+  void similar.beginOutside(similarTab().id, img, from);
+}
+
 /** Opens a look-alike group's files as a view in a tab of their own (board 11), or other files under a view's own title. */
 export function openGroupView(rows: readonly api.FileRow[], view?: similar.GroupView): void {
   if (rows.length > 0) similar.showGroup(similarTab().id, rows, view);

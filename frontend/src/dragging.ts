@@ -19,7 +19,12 @@ export interface Hint {
   outside: boolean;
   /** The open folder itself: it is drawn over the folder, not by the pointer. */
   whole: boolean;
+  /** Over the search field or the button after it (board 72): the files are searched with, not copied; or why not. */
+  search?: SearchDrop;
 }
+
+/** What a drop on the search field would do: search with an image, or several; or why it would not. */
+export type SearchDrop = "image" | "images" | "notImage" | "noModel" | "noCard";
 
 /** A folder the items can be dropped on: by its ID, or for a tab by its path, which only Explorer's files take. */
 export interface Target {
@@ -39,10 +44,16 @@ let carried: transfers.Items | null = null;
 /** What of a drag's DataTransfer is read and set here. */
 export interface DragData {
   readonly types: readonly string[];
-  readonly items: { readonly length: number };
+  readonly items: { readonly length: number; readonly [index: number]: DragItem | undefined };
   dropEffect: DataTransfer["dropEffect"];
   effectAllowed: DataTransfer["effectAllowed"];
   setData: (format: string, data: string) => void;
+}
+
+/** One thing dragged: a file or a string, and its type, such as image/png; empty when the system does not say. */
+export interface DragItem {
+  readonly kind: string;
+  readonly type: string;
 }
 
 /** What a drag event reads: the keys held, where the pointer is, and the transfer data. */
@@ -141,6 +152,40 @@ export function drop(event: DragPress, dest: Target): void {
 export function dropTarget(dest: { id: number } | { path: string }): Record<string, string> {
   const at = "id" in dest ? { "data-drop-dir": String(dest.id) } : { "data-drop-path": dest.path };
   return { "data-file-drop-target": "", ...at };
+}
+
+// ---- the search field and the button after it (board 72) ----
+
+/** The attributes that make the search field and its button take files from Explorer to search with; Go reads data-drop-similar. */
+export const searchDropTarget: Readonly<Record<string, string>> = {
+  "data-file-drop-target": "",
+  "data-drop-similar": "1",
+};
+
+/** Whether every file dragged is an image, as far as the system says: a type it does not give is let through, and Go checks. */
+function allImages(data: DragData): boolean {
+  for (let i = 0; i < data.items.length; i++) {
+    const item = data.items[i];
+    if (item && item.kind === "file" && item.type !== "" && !item.type.startsWith("image/")) return false;
+  }
+  return true;
+}
+
+/** What a drop on the search field would do: search with the images, unless there is no card or no model (`blocked`) or a file is not an image. */
+export function searchDropOf(data: DragData, blocked?: "noCard" | "noModel"): SearchDrop {
+  if (blocked) return blocked;
+  if (!allImages(data)) return "notImage";
+  return data.items.length > 1 ? "images" : "image";
+}
+
+/** Files from Explorer over the search field or its button: they are searched with (board 72); the app's own items are not taken. */
+export function overSearch(event: DragPress, blocked?: "noCard" | "noModel"): void {
+  if (event.defaultPrevented || !fromOutside(event) || !event.dataTransfer) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+  const search = searchDropOf(event.dataTransfer, blocked);
+  const count = event.dataTransfer.items.length;
+  hint.value = { x: event.clientX, y: event.clientY, op: "copy", count, dest: "", outside: true, whole: false, search };
 }
 
 /** The drag ended, dropped or not. */

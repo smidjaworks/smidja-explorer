@@ -270,6 +270,11 @@ type Platform interface {
 	ProcessRunning(pid int) bool
 	// CheckName says whether name may name a file or folder on this system.
 	CheckName(name string) NameCheck
+	// ClipboardImage is the picture on the system's clipboard, a bitmap
+	// such as a browser's "Copy image" or a screenshot puts there, as PNG;
+	// nil when the clipboard holds none. Files copied in the file manager
+	// are not a picture (ADR 0055).
+	ClipboardImage() ([]byte, error)
 }
 
 // DriveSpace is a drive by the root of its volume (C:\, or the folder

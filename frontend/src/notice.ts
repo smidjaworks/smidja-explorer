@@ -162,6 +162,21 @@ export interface RunningNow {
   untilMs: number;
 }
 
+/** A search with an outside image not taken (board 72): without the model, not an image, or too many. */
+export interface ImageRefused {
+  kind: "imageSearch";
+  refusal: "noCard" | "noModel" | "notImage" | "tooMany";
+}
+
+/** An outside image saved to a folder (board 72): its name and the folder, which Show opens. */
+export interface ImageSaved {
+  kind: "imageSaved";
+  name: string;
+  folder: string;
+  /** The folder's ID when the library knows it, 0 otherwise. */
+  dir: number;
+}
+
 /** Find similar could not run (board 71): Shift+S says why, as the disabled line and button do. */
 export interface SimilarOff {
   kind: "similarOff";
@@ -169,6 +184,8 @@ export interface SimilarOff {
 }
 
 export type Notice =
+  | ImageRefused
+  | ImageSaved
   | SimilarOff
   | Counted
   | Renamed
