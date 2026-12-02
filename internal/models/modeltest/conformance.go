@@ -112,6 +112,11 @@ func RunEmbedder(t *testing.T, newEmbedder func() c.Embedder) {
 			t.Errorf("an empty batch: %d results, %v", len(res), err)
 		}
 	})
+	t.Run("AShortTextFits", func(t *testing.T) {
+		if !newEmbedder().TextFits("a cat") {
+			t.Error("a text of two words is cut")
+		}
+	})
 	t.Run("TheSameInputTheSameVector", func(t *testing.T) {
 		e := newEmbedder()
 		in := Inputs(t, e.Info(), false)

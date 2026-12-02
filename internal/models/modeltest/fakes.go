@@ -152,13 +152,23 @@ func cmpDesc(a, b float32) int {
 // FakeEmbedder is an embedder made from a ModelInfo: vectors of Info.Dim
 // numbers from a hash, L2-normalised; a text lands beside nothing in
 // particular, but always on the same vector.
-type FakeEmbedder struct{ fake }
+type FakeEmbedder struct {
+	fake
+	// TextLimit is how many bytes of a text the fake reads whole; 0 reads
+	// any text whole.
+	TextLimit int
+}
 
 var _ c.Embedder = (*FakeEmbedder)(nil)
 
 // NewFakeEmbedder is a fake embedder of info.
 func NewFakeEmbedder(info c.ModelInfo) *FakeEmbedder {
-	return &FakeEmbedder{fake{info: info, Fail: map[string]error{}}}
+	return &FakeEmbedder{fake: fake{info: info, Fail: map[string]error{}}}
+}
+
+// TextFits says whether the text is within TextLimit.
+func (f *FakeEmbedder) TextFits(text string) bool {
+	return f.TextLimit == 0 || len(text) <= f.TextLimit
 }
 
 func (f *FakeEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResult, error) {

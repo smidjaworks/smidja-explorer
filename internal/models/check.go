@@ -247,22 +247,23 @@ func checkPhrases(ctx context.Context, emb *WorkerEmbedder, tok *tokenize.Tokeni
 	if err != nil {
 		return "", err
 	}
-	in := make([]c.Input, len(known.Phrases))
+	texts := make([]string, len(known.Phrases))
 	for i, p := range known.Phrases {
 		if !slices.Equal(tok.Encode(p.Text), p.IDs) {
 			return "tokens:" + strconv.Itoa(i), nil
 		}
-		in[i] = c.Input{View: c.View{Ref: c.ViewRef{Kind: c.ViewText}, Text: p.Text}}
+		texts[i] = p.Text
 	}
-	res, err := emb.Embed(ctx, in)
+	vecs, err := EmbedTexts(ctx, emb, texts)
+	var failedText *TextFailed
+	if errors.As(err, &failedText) {
+		return "error:phrase:" + strconv.Itoa(failedText.At), nil
+	}
 	if err != nil {
 		return "", err
 	}
-	for i, r := range res {
-		if failed(r.Err) {
-			return "error:phrase:" + strconv.Itoa(i), nil
-		}
-		if cos := vectors.Cosine(r.Vector, known.Phrases[i].Embedding); cos < e.Check.MinCosine {
+	for i, vec := range vecs {
+		if cos := vectors.Cosine(vec, known.Phrases[i].Embedding); cos < e.Check.MinCosine {
 			return "cosine:" + strconv.FormatFloat(cos, 'f', 4, 64) + ":phrase:" + strconv.Itoa(i), nil
 		}
 	}

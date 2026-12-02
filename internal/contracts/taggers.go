@@ -109,4 +109,8 @@ type EmbedResult struct {
 type Embedder interface {
 	Info() ModelInfo
 	Embed(ctx context.Context, in []Input) ([]EmbedResult, error)
+	// TextFits reports whether the model reads the whole of a text: false
+	// when its token limit cuts it (ADR 0059 §3). An embedder that reads no
+	// text says true.
+	TextFits(text string) bool
 }

@@ -234,17 +234,14 @@ func TestReadsTextNeedsImagesTextAndACalibration(t *testing.T) {
 	}
 }
 
-// cutting is an embedder whose token limit cuts texts longer than five bytes.
-type cutting struct{ *modeltest.FakeEmbedder }
-
-func (cutting) TextFits(text string) bool { return len(text) <= 5 }
-
-func TestFitsAsksTheEmbedderWhenItCanSay(t *testing.T) {
+func TestFitsAsksTheEmbedder(t *testing.T) {
 	plain := ImageSpace{Embedder: modeltest.NewFakeEmbedder(imageInfo())}
 	if !plain.Fits("a very long sentence indeed") {
-		t.Error("an embedder that cannot say cuts")
+		t.Error("an embedder without a limit cuts")
 	}
-	cut := ImageSpace{Embedder: cutting{modeltest.NewFakeEmbedder(imageInfo())}}
+	emb := modeltest.NewFakeEmbedder(imageInfo())
+	emb.TextLimit = 5
+	cut := ImageSpace{Embedder: emb}
 	if cut.Fits("a knight") || !cut.Fits("dusk") {
 		t.Error("the embedder's limit is not asked")
 	}
