@@ -35,10 +35,12 @@ export interface ListRowProps {
   place?: number;
   /** In a Table: 0 for the one row in the tab order, -1 for the others. */
   tabIndex?: number;
-  /** In a Table: a press on the row. */
-  onClick?: () => void;
+  /** In a Table: a press on the row; the event tells whether Ctrl was held. */
+  onClick?: (event: MouseEvent) => void;
   /** In a Table: a double click on the row. */
   onDblClick?: () => void;
+  /** In a Table: a right click on the row, for its menu. */
+  onContextMenu?: (event: MouseEvent) => void;
 }
 
 export interface HeaderCellProps {
@@ -118,6 +120,7 @@ export function ListRow({
   tabIndex,
   onClick,
   onDblClick,
+  onContextMenu,
 }: ListRowProps): JSX.Element {
   const classes = cx(
     "ap-lrow",
@@ -136,6 +139,7 @@ export function ListRow({
       tabIndex={tabIndex}
       onClick={onClick}
       onDblClick={onDblClick}
+      onContextMenu={onContextMenu}
     >
       {cells
         .map(asCell)

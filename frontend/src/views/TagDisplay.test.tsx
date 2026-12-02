@@ -125,7 +125,7 @@ describe("Applies to", () => {
     const choice = within(await screen.findByRole("group", { name: "Applies to" }));
     fireEvent.click(choice.getByRole("button", { name: "Images" }));
     await vi.waitFor(() => expect(api.setTagMedia).toHaveBeenCalledWith(1, "image"));
-    const table = within(screen.getByRole("table"));
+    const table = within(screen.getByRole("grid"));
     expect(table.getByRole("columnheader", { name: "Applies to" })).toBeTruthy();
     await vi.waitFor(() => expect(table.getByText("Images")).toBeTruthy());
   });

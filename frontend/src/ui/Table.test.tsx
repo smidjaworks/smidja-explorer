@@ -127,24 +127,24 @@ describe("Table", () => {
   });
 
   it("is a grid with one row in the tab order, moved by the arrow keys, Home and End", () => {
-    const choose = vi.fn<(t: Tag) => void>();
+    const choose = vi.fn<(t: Tag, extend: boolean) => void>();
     render(<Table aria-label="Tags" columns={columns} rows={tags} draw={draw} onChoose={choose} />);
     expect(screen.getByRole("grid", { name: "Tags" })).toBeTruthy();
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows.map((r) => r.getAttribute("tabindex"))).toEqual(["0", "-1", "-1"]);
     rows[0]?.focus();
     fireEvent.keyDown(rows[0] ?? document.body, { key: "ArrowDown" });
-    expect(choose).toHaveBeenLastCalledWith(tags[0]);
+    expect(choose).toHaveBeenLastCalledWith(tags[0], false);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "ArrowDown" });
-    expect(choose).toHaveBeenLastCalledWith(tags[1]);
+    expect(choose).toHaveBeenLastCalledWith(tags[1], false);
     expect(document.activeElement).toBe(screen.getAllByRole("row")[2]);
     expect(screen.getAllByRole("row")[2]?.getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "End" });
-    expect(choose).toHaveBeenLastCalledWith(tags[2]);
+    expect(choose).toHaveBeenLastCalledWith(tags[2], false);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Home" });
-    expect(choose).toHaveBeenLastCalledWith(tags[0]);
+    expect(choose).toHaveBeenLastCalledWith(tags[0], false);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "ArrowUp" });
-    expect(choose).toHaveBeenLastCalledWith(tags[0]);
+    expect(choose).toHaveBeenLastCalledWith(tags[0], false);
   });
 
   it("chooses a row on a click and opens it on Enter or a double click", () => {
@@ -192,5 +192,50 @@ describe("Table", () => {
     const table = screen.getByRole("table");
     expect(table.className).toBe("ap-table ap-table--sticky ap-table--scroll");
     expect(table.style.maxHeight).toBe("296px");
+  });
+
+  it("picks a row beside the chosen one with Ctrl and a click or Ctrl+Space, and draws a picked row as chosen", () => {
+    const choose = vi.fn<(t: Tag, extend: boolean) => void>();
+    const picked = (t: Tag): ReturnType<typeof draw> & { selected?: boolean } => ({
+      ...draw(t),
+      ...(t.name === "dusk" ? { selected: true } : {}),
+    });
+    render(<Table aria-label="Tags" columns={columns} rows={tags} draw={picked} chosen="aemeath" onChoose={choose} />);
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.map((r) => r.getAttribute("aria-selected"))).toEqual(["true", "false", "true"]);
+    fireEvent.click(rows[1] ?? document.body, { ctrlKey: true });
+    expect(choose).toHaveBeenLastCalledWith(tags[1], true);
+    fireEvent.click(rows[1] ?? document.body);
+    expect(choose).toHaveBeenLastCalledWith(tags[1], false);
+    fireEvent.keyDown(rows[2] ?? document.body, { key: " ", ctrlKey: true });
+    expect(choose).toHaveBeenLastCalledWith(tags[2], true);
+    fireEvent.keyDown(rows[0] ?? document.body, { key: " " });
+    expect(choose).toHaveBeenLastCalledWith(tags[0], false);
+  });
+
+  it("opens a row's menu on a right click", () => {
+    const menu = vi.fn<(t: Tag, e: MouseEvent) => void>();
+    render(<Table aria-label="Tags" columns={columns} rows={tags} draw={draw} onChoose={() => {}} onMenu={menu} />);
+    fireEvent.contextMenu(screen.getAllByRole("row")[2] ?? document.body, { clientX: 5, clientY: 6 });
+    expect(menu).toHaveBeenCalledTimes(1);
+    expect(menu.mock.calls[0]?.[0]).toBe(tags[1]);
+    expect(menu.mock.calls[0]?.[1].clientX).toBe(5);
+  });
+
+  it("draws rows under group headings with their counts, the keys moving across the groups", () => {
+    const choose = vi.fn<(t: Tag, extend: boolean) => void>();
+    const grouped = (t: Tag): ReturnType<typeof draw> & { group: { key: string; title: string; count: string } } => ({
+      ...draw(t),
+      group: t.name === "dusk" ? { key: "b", title: "Later", count: "1" } : { key: "a", title: "First", count: "2" },
+    });
+    render(<Table aria-label="Tags" columns={columns} rows={tags} draw={grouped} chosen="armor" onChoose={choose} />);
+    const groups = screen.getAllByRole("rowgroup");
+    expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual(["First", "Later"]);
+    expect(within(groups[0] ?? document.body).getAllByRole("row")).toHaveLength(2);
+    expect(groups[1]?.querySelector(".ap-heading")?.textContent).toContain("Later");
+    const armor = within(groups[0] ?? document.body).getAllByRole("row")[1] ?? document.body;
+    fireEvent.keyDown(armor, { key: "ArrowDown" });
+    expect(choose).toHaveBeenLastCalledWith(tags[2], false);
+    expect(document.activeElement).toBe(within(groups[1] ?? document.body).getByRole("row"));
   });
 });

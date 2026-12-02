@@ -2085,9 +2085,9 @@ textarea {
   margin-left: auto;
 }
 
-/* A suggested count is a button in count type, its digits where the column's others are. */
-.tagman__row .ap-mono > .ap-btn {
-  margin-left: calc(-1 * var(--space-2));
+/* A suggested count is a button in count type, its digits at the right edge where the column's others are. */
+.tagman__list .ap-lrow .is-end > .ap-btn {
+  margin-right: calc(-1 * var(--space-2));
   font: inherit;
 }
 

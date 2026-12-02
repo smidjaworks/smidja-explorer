@@ -89,7 +89,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag" style="flex: 1 1 200px; min-width: 0"></x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{tmCols}}" rows="{{tmRows}}" sort="{{tmSort}}" chosen="t2" hovered="t5" sticky="{{yes}}" max-height="360" style="display: flex"></x-import>
-<span style="color: var(--mute)">The tag manager's list (TagManager.tsx): ListRows today, in a tagman__table with its own Up, Down and Enter and its own header cells (listview.ts headCells). The Table takes the header, the keys and the sticky header; listview.ts keeps the order, the find and the row chosen.</span>
+<span style="color: var(--mute)">The tag manager's list: the Table takes the header, the keys and the sticky header; listview.ts keeps the order, the find and the row chosen, the sort kept as the list tags. Files and Suggested at the right in count type, a suggested count a button to its review; a tag on no file muted. Enter goes to the tag's panel, Escape there comes back to the row. Every tag is drawn, as before: a few thousand rows of ListRow, no window. Built 2026-12-02 (TagManager.tsx, TagTable).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">

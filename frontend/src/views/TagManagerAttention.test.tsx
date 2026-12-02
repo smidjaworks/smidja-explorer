@@ -25,7 +25,7 @@ async function opened() {
   const { TagManager } = await import("./TagManager");
   tabs.openTags();
   render(<TagManager />);
-  await screen.findByRole("table");
+  await screen.findByRole("grid");
   return { ...app, tabs, review };
 }
 
