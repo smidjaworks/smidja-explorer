@@ -123,8 +123,8 @@ export interface ChipProps {
   variant?: 'tag' | 'suggested' | 'filter' | 'excluded';
   /** 0 to 100; shown on a suggested tag. */
   confidence?: number;
-  /** How many images carry the tag. */
-  count?: string | number;
+  /** How many images carry the tag, as text the screen formatted (2,104). */
+  count?: string;
   /** For a suggestion below the review threshold. */
   muted?: boolean;
   /** Makes the name a press: a click, Enter or Space. The cross stays a control of its own for the pointer; the chip is one stop for Tab, and Backspace on the press does what the cross does, Delete does not. */
@@ -161,7 +161,7 @@ export declare function Chip(props: ChipProps): JSX.Element;
 export interface RelationListProps {
   /** The relation, as a label: Drawn by, Cosplayed by, Appears with. */
   title?: string;
-  /** The related tags, the most files first; count is the files they share, detail an optional word in mute such as a kind. */
+  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. */
   items?: {name, count, detail?}[];
   /** A row is a button: it opens the files with both tags. */
   onOpen?: (index: number) => void;
@@ -197,8 +197,8 @@ export interface SidebarRowProps {
   label?: string;
   /** Left of the label; dropped on nested rows. */
   icon?: IconName;
-  /** Shown right in count type. */
-  count?: string | number;
+  /** Shown right in count type, as text the screen formatted (2,104). */
+  count?: string;
   /** The place the user is in. */
   current?: boolean;
   /** Depth in the folder tree: 0, 1, 2. Each level indents 16px. */
@@ -508,6 +508,8 @@ export declare function PropertyList(props: PropertyListProps): JSX.Element;
 export interface DownloadRowProps {
   /** What is downloaded: a model, the GPU pack, a part of it. */
   name?: string;
+  /** A few words beside the name that set it apart, such as Recommended: outlined in line, 12px. Never a state: the state is the status. */
+  mark?: string;
   /** Its sizes in mono type, such as 1.27 GB · 2.5 GB of GPU memory. */
   detail?: string;
   /** Sets the colour of the word and the bar. Default waiting. */
@@ -557,6 +559,8 @@ export interface LicenceBlockProps {
   onCard?: () => void;
   /** Show the text under the block. */
   open?: boolean;
+  /** No ground and no padding, when it sits inside a raised row, such as a model's DownloadRow on the Models tab. */
+  plain?: boolean;
   /** The licence text, shown as written in a scrolling well while open. */
   children?: ReactNode;
 }
@@ -569,8 +573,8 @@ export interface HeadingProps {
   title?: string | ReactNode;
   /** A few words beside the title, in mute, such as the kind and the place. */
   meta?: string;
-  /** How many, beside the title: count type at levels 1 to 3, a count Badge at level 4. */
-  count?: string | number;
+  /** How many, beside the title, as text the screen formatted (2,104): count type at levels 1 to 3, a count Badge at level 4. */
+  count?: string;
   /** Short text at the right, in mute. */
   note?: string;
   /** With it, or with defaultOpen or onToggle, the heading folds: the chevron and the title are one button. Leave out to let it keep its own state. */
@@ -609,7 +613,7 @@ export interface DisclosureProps {
   /** As Heading. */
   meta?: string;
   /** As Heading. */
-  count?: string | number;
+  count?: string;
   /** Leave out to let it keep its own state. */
   open?: boolean;
   /** Default closed. */

@@ -17,7 +17,7 @@ One heading, four levels: the title of a page, of a panel, of a group in a sideb
 | `level` | `1 \| 2 \| 3 \| 4` | 1: the title of a tab's page (20px). 2: what a panel shows (15px, the default). 3: the label over a group of a sidebar or a panel (12px, `mute`). 4: the header over a group of items in a grid or a list (13px strong, a line under it). |
 | `title` | `string \| ReactNode` | The heading's words. |
 | `meta` | `string` | A few words beside the title, in `mute`, such as the kind and the place. |
-| `count` | `string \| number` | How many, beside the title: `count` type at levels 1 to 3, a count Badge at level 4. |
+| `count` | `string` | How many, beside the title, as text the screen formatted (`2,104`): `count` type at levels 1 to 3, a count Badge at level 4. |
 | `note` | `string` | Short text at the right, in `mute`. |
 | `open` | `boolean` | With it, or with `defaultOpen` or `onToggle`, the heading folds: the chevron and the title are one button. Leave out to let it keep its own state. |
 | `defaultOpen` | `boolean` | Open at first, keeping its own state. |

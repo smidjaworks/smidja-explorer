@@ -96,7 +96,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Take it out of Favourites">Favourites</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Take it out of Coat project">Coat project</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Take it out of Armor sheets">Armor sheets</x-import></div>
 <span style="color: var(--mute)">A click on a name opens the collection at this file; the cross takes the file out of that one only.</span>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Note" value="Fold direction for the back panel." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" value="Fold direction for the back panel." style="display: block"></x-import></x-import>
 <div style="margin-top: auto; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keys</span>
 <span style="color: var(--mute)">S: add to favourites, again to take it out · T: add a tag · Left and Right: previous and next · Esc: back</span></div>
 </div>

@@ -299,12 +299,14 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-download{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 12px;border-radius:$rmd;background:$raised}
 .ap-download__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
 .ap-download__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.ap-download__mark{padding:0 6px;border-radius:$rsm;box-shadow:inset 0 0 0 1px $line;color:$text;font-size:12px;line-height:18px;white-space:nowrap}
 .ap-download__detail{min-width:0;color:$mute;font-family:$mono;font-size:12px;line-height:16px}
 .ap-download__actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .ap-download__body{color:$mute;overflow-wrap:anywhere}
 .ap-download--failed .ap-download__body{color:$danger}
 
 .ap-licence{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 12px;border-radius:$rmd;background:$raised}
+.ap-licence--plain{padding:0;background:transparent}
 .ap-licence__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
 .ap-licence__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
 .ap-licence__id{padding:0 6px;border-radius:$rsm;background:$chip;font-family:$mono;font-size:12px;line-height:20px;white-space:nowrap}
@@ -561,7 +563,7 @@ add("Field", "Inputs", 250, [
 add("Chip", "Inputs", 150, [
     ("variant", "'tag' | 'suggested' | 'filter' | 'excluded'", "Default `tag` (confirmed by a person)."),
     ("confidence", "number", "0 to 100; shown on a suggested tag."),
-    ("count", "string | number", "How many images carry the tag."),
+    ("count", "string", "How many images carry the tag, as text the screen formatted (`2,104`)."),
     ("muted", "boolean", "For a suggestion below the review threshold."),
     ("onClick", "() => void", "Makes the name a press: a click, Enter or Space. The cross stays a control of its own for the pointer; the chip is one stop for Tab, and Backspace on the press does what the cross does, Delete does not."),
     ("pressLabel", "string", "Names the press when the name alone does not say what it does."),
@@ -581,12 +583,12 @@ add("Chip", "Inputs", 150, [
     None, None)
 add("RelationList", "Content", 210, [
     ("title", "string", "The relation, as a label: `Drawn by`, `Cosplayed by`, `Appears with`."),
-    ("items", "{name, count, detail?}[]", "The related tags, the most files first; `count` is the files they share, `detail` an optional word in `mute` such as a kind."),
+    ("items", "{name, count, detail?}[]", "The related tags, the most files first; `count` is the files they share as text the screen formatted, `detail` an optional word in `mute` such as a kind."),
     ("onOpen", "(index: number) => void", "A row is a button: it opens the files with both tags."),
     ("moreLabel", "string", "The last line when there are more than the rows shown, such as `and 14 more`."),
     ("onMore", "() => void", "Shows the rest."),
     ("empty", "string", "Shown when there are no rows, such as `No artist on its files yet`."),
-], """h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',items:[{name:'xyz',count:34},{name:'abc',count:12},{name:'def',count:9},{name:'mori_k',count:7},{name:'tsubasa',count:5}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',items:[{name:'mira cos',count:6,detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})))""",
+], """h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',items:[{name:'xyz',count:'34'},{name:'abc',count:'12'},{name:'def',count:'9'},{name:'mori_k',count:'7'},{name:'tsubasa',count:'5'}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',items:[{name:'mira cos',count:'6',detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})))""",
     "What a tag goes with on the files, worked out from the confirmed tags: a relation's label, then a row per related tag with the files they share.",
     ["The label in the `label` type and `mute`, like a level 3 Heading without a fold.",
      "A row is a 28px button: the name, an optional word in `mute`, and the count in mono `mute` at the right; `raised` on hover. It opens the files that have both tags.",
@@ -610,7 +612,7 @@ add("Tabs", "Navigation", 80, [
 add("SidebarRow", "Navigation", 170, [
     ("label", "string", ""),
     ("icon", "IconName", "Left of the label; dropped on nested rows."),
-    ("count", "string | number", "Shown right in `count` type."),
+    ("count", "string", "Shown right in `count` type, as text the screen formatted (`2,104`)."),
     ("current", "boolean", "The place the user is in."),
     ("level", "number", "Depth in the folder tree: 0, 1, 2. Each level indents 16px."),
     ("alert", "boolean", "Show the count as something that needs attention."),
@@ -839,6 +841,7 @@ add("PropertyList", "Content", 200, [
 
 add("DownloadRow", "Feedback", 300, [
     ("name", "string", "What is downloaded: a model, the GPU pack, a part of it."),
+    ("mark", "string", "A few words beside the name that set it apart, such as `Recommended`: outlined in `line`, 12px. Never a state: the state is the status."),
     ("detail", "string", "Its sizes in mono type, such as `1.27 GB · 2.5 GB of GPU memory`."),
     ("state", "'waiting' | 'downloading' | 'paused' | 'checking' | 'done' | 'failed'", "Sets the colour of the word and the bar. Default `waiting`."),
     ("status", "string", "The state in words, beside the name: `Downloading`, `Paused`, `Checking`, `Ready`, `Failed check`."),
@@ -853,12 +856,13 @@ add("DownloadRow", "Feedback", 300, [
     ("primary", "boolean", "Make that button primary, when it is the one thing to do."),
     ("onAction", "() => void", ""),
     ("children", "ReactNode", "A line under it: what failed, what happens next."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:620}},h(A.DownloadRow,{name:'PixAI tagger v0.9',detail:'1.27 GB',state:'downloading',status:'Downloading',value:41,progress:'520 MB of 1.27 GB · about 1 min left',pauseLabel:'Pause'}),h(A.DownloadRow,{name:'JoyTag',detail:'366 MB',state:'paused',status:'Paused',value:63,progress:'231 MB of 366 MB · paused by you',resumeLabel:'Resume'}),h(A.DownloadRow,{name:'SigLIP 2 so400m',detail:'2.28 GB',state:'checking',status:'Checking',value:80,progress:'Checking the files'}),h(A.DownloadRow,{name:'WD EVA02-Large v3',detail:'1.26 GB',state:'failed',status:'Failed check',action:'Try again'},'model.onnx is not the file the catalogue names. It was not used.'),h(A.DownloadRow,{name:'GPU pack',detail:'1.9 GB',state:'done',status:'Ready'}))""",
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:620}},h(A.DownloadRow,{name:'PixAI tagger v0.9',detail:'1.27 GB',state:'downloading',status:'Downloading',value:41,progress:'520 MB of 1.27 GB · about 1 min left',pauseLabel:'Pause'}),h(A.DownloadRow,{name:'JoyTag',detail:'366 MB',state:'paused',status:'Paused',value:63,progress:'231 MB of 366 MB · paused by you',resumeLabel:'Resume'}),h(A.DownloadRow,{name:'SigLIP 2 so400m',detail:'2.28 GB',state:'checking',status:'Checking',value:80,progress:'Checking the files'}),h(A.DownloadRow,{name:'WD EVA02-Large v3',detail:'1.26 GB',state:'failed',status:'Failed check',action:'Try again'},'model.onnx is not the file the catalogue names. It was not used.'),h(A.DownloadRow,{name:'GPU pack',detail:'1.9 GB',state:'done',status:'Ready'}),h(A.DownloadRow,{name:'SigLIP 2 so400m/16, 384 px',mark:'Recommended',detail:'2.28 GB · about 1.8 GB of GPU memory',state:'waiting',status:'Not installed',action:'Accept and download',primary:true}))""",
     "One download in a list: its name and sizes, its state in words, a bar while it runs, and pause and resume.",
     ["A `raised` row, `radius-md`. The name in the strong body weight, the sizes in mono, the state as a Status: `idle` while waiting, downloading or checking, `warn` paused, `ok` done, `danger` failed.",
      "The bar is a Progress under the line, `warn` while paused, with the counts and the time left under it.",
      "While it downloads the row has Pause; while paused, Resume. One more button may follow, such as `Try again` on a failed check.",
-     "A line under the row says what failed or what comes next; on a failed row it is in `danger`.",
+     "A line under the row says what failed or what comes next; on a failed row it is in `danger`. On the Models tab the body holds the model's description, its licence as a plain LicenceBlock and a level 3 Disclosure for getting the files by hand.",
+     "A mark beside the name, such as `Recommended`, outlined in `line`: what sets the row apart, never its state.",
      "The words are the screen's: the row writes no text of its own."])
 
 add("LicenceBlock", "Content", 300, [
@@ -873,6 +877,7 @@ add("LicenceBlock", "Content", 300, [
     ("cardLabel", "string", "Label of the plain button that opens the model card."),
     ("onCard", "() => void", ""),
     ("open", "boolean", "Show the text under the block."),
+    ("plain", "boolean", "No ground and no padding, when it sits inside a raised row, such as a model's DownloadRow on the Models tab."),
     ("children", "ReactNode", "The licence text, shown as written in a scrolling well while open."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:620}},h(A.LicenceBlock,{name:'PixAI tagger v0.9',licence:'Apache-2.0',summary:'Use, change and share it for anything, keeping its notices.',source:'deepghs/pixai-tagger-v0.9-onnx @ d8cf666',readLabel:'Read the licence',cardLabel:'Model card'}),h(A.LicenceBlock,{name:'cuDNN 9',licence:'NVIDIA cuDNN SLA',summary:'Proprietary. Used on this computer with an NVIDIA GPU; not shared further.',readLabel:'Hide the licence',open:true},'NVIDIA cuDNN SOFTWARE LICENSE AGREEMENT\\n\\nThis license agreement, including exhibits attached ("Agreement") is a legal agreement between you and NVIDIA Corporation ...'),h(A.LicenceBlock,{name:'my-tagger',licence:'CC-BY-NC-4.0',note:'Non-commercial licence',summary:'Added by hand. Not for any use that earns money.',readLabel:'Read the licence'}))""",
     "The terms of a download, shown before it starts and in About › Licences: the licence's name, a plain line, the source, and the text.",
@@ -880,6 +885,7 @@ add("LicenceBlock", "Content", 300, [
      "Under it the plain line in `mute`, then the source in mono: repository and commit.",
      "A licence that is non-commercial or not clear carries a note in `warn`, in words. Once accepted, the date in `ok`.",
      "Plain buttons for the text and the model card. The text opens under the block, in mono on the `panel` ground, scrolling after 200px; it can be focused and read with the keys.",
+     "Plain: no ground and no padding, inside a raised row such as a model's DownloadRow.",
      "The words are the screen's: the block writes no text of its own."])
 
 # Round A (item 15): the kept components and what was merged into them. Decisions in ADR 0023, "One pattern, one component".
@@ -888,7 +894,7 @@ add("Heading", "Content", 420, [
     ("level", "1 | 2 | 3 | 4", "1: the title of a tab's page (20px). 2: what a panel shows (15px, the default). 3: the label over a group of a sidebar or a panel (12px, `mute`). 4: the header over a group of items in a grid or a list (13px strong, a line under it)."),
     ("title", "string | ReactNode", "The heading's words."),
     ("meta", "string", "A few words beside the title, in `mute`, such as the kind and the place."),
-    ("count", "string | number", "How many, beside the title: `count` type at levels 1 to 3, a count Badge at level 4."),
+    ("count", "string", "How many, beside the title, as text the screen formatted (`2,104`): `count` type at levels 1 to 3, a count Badge at level 4."),
     ("note", "string", "Short text at the right, in `mute`."),
     ("open", "boolean", "With it, or with `defaultOpen` or `onToggle`, the heading folds: the chevron and the title are one button. Leave out to let it keep its own state."),
     ("defaultOpen", "boolean", "Open at first, keeping its own state."),
@@ -919,7 +925,7 @@ add("Disclosure", "Content", 420, [
     ("title", "string", "The name of the section."),
     ("level", "2 | 3", "The Heading's level: 2 in a panel (default), 3 for a section of a sidebar, its rows indented under the heading's words."),
     ("meta", "string", "As Heading."),
-    ("count", "string | number", "As Heading."),
+    ("count", "string", "As Heading."),
     ("open", "boolean", "Leave out to let it keep its own state."),
     ("defaultOpen", "boolean", "Default closed."),
     ("onToggle", "(open: boolean) => void", "Called with the new state when the heading is pressed."),

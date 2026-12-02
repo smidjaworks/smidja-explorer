@@ -93,6 +93,8 @@ export const flipY = signal(false);
 export const grey = signal(false);
 /** The note of the file shown; null until it has been read. */
 export const note = signal<Note | null>(null);
+/** The file whose note the owner folded although it has one; null when none. A file with a note is shown with it open. */
+export const noteFolded = signal<number | null>(null);
 /** The path of the file shown, from its detail: a batch or a site lists files of other folders than the open one. */
 export const filePath = signal<{ file: number; path: string } | null>(null);
 /** The tags the owner put on the file shown; null until they have been read. */
@@ -192,6 +194,7 @@ function show(index: number): void {
     at.value = index;
     vz.nextFile();
     note.value = null;
+    noteFolded.value = null;
     fileTags.value = null;
     natural.value = null;
   });
@@ -343,6 +346,23 @@ export function setNote(text: string): void {
   unsaved = true;
   clearTimeout(saving);
   saving = setTimeout(saveNote, NOTE_MS);
+}
+
+/** Whether a file has a note, as read or typed. */
+export function hasNote(id: number): boolean {
+  const now = note.value;
+  return now?.file === id && now.text.trim() !== "";
+}
+
+/** Whether the note's fold is open: always for a file with a note, until the owner folds it; else as the owner left it (board 20). */
+export function noteOpen(id: number): boolean {
+  return hasNote(id) ? noteFolded.value !== id : meta.panel.value.note;
+}
+
+/** Opens or folds the note: for a file with a note, only while it is shown; for one without, kept with the panel's folds. */
+export function setNoteOpen(id: number, open: boolean): void {
+  if (hasNote(id)) noteFolded.value = open ? null : id;
+  else meta.setOpen("note", open);
 }
 
 /** Saves the note now if it has changed: before another file is shown, and on the way out. */

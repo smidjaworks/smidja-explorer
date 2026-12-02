@@ -62,7 +62,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{swatches}}" as="s" hint-placeholder-count="5"><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Swatch" color="{{s.hex}}" size="sm" label="{{s.hex}}" share="{{s.share}}" title="{{s.tip}}"></x-import></div></sc-for></div>
 </div>
 
-<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Note" value="The warm sun against the cold hills." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" value="The warm sun against the cold hills." style="display: block"></x-import></x-import>
 <span style="font-size: 12px; color: var(--mute)">The new part is outlined here only; in the app it has no edge.</span>
 </div>
 </div>
