@@ -120,6 +120,9 @@ func TestOverridesWithoutAGovernor(t *testing.T) {
 	if err := s.PauseFor(10); !errors.As(err, &apiErr) {
 		t.Errorf("pause: %v", err)
 	}
+	if err := s.RunNowPastHolds(); !errors.As(err, &apiErr) {
+		t.Errorf("run now past the holds: %v", err)
+	}
 	if d, err := s.Describe(); err != nil || d.Models == nil {
 		t.Errorf("describe without a scheduler: %+v, %v", d, err)
 	}

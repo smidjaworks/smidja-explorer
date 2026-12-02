@@ -193,14 +193,14 @@ function BackgroundWork(): JSX.Element | null {
     );
   }
   if (pill.kind === "held") {
-    // On battery the pill offers Resume now, which asks first (board 61, rule 10).
+    // On battery the pill offers Run now, which asks first (board 61, rule 10).
     return pill.reason === "battery" ? (
       <Status
         shape="pill"
         tone="warn"
         icon="pause"
-        action={t("lines.resumeNow")}
-        onAction={() => void resume.resumeNow("", "", "held")}
+        action={t("work.runNow")}
+        onAction={() => void resume.runNow()}
         onOpen={tabs.openQueue}
       >
         {t("jobs.held.battery")}

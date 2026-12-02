@@ -69,20 +69,22 @@ type Governor struct {
 	rules  BackgroundRules // the heavy work's mode, hours and programs
 	limits limits          // the numbers of the settings
 
-	state     sync.Mutex
-	sig       signals
-	gpu       gpuWatch
-	card      c.GPUUsage // the last reading, MemFreeMB -1 when none
-	readable  bool       // the last look read the card
-	runUntil  time.Time  // "Run now"
-	runKind   string     // the kind "Resume now" started it for; "" for "Run now"
-	pastHolds bool       // "Run now" also runs past a full-screen program and the battery
-	pauseTill time.Time  // "Pause for an hour"
-	light     string     // why light work is held now, or empty
-	heavy     string     // why heavy work is held now, or empty
-	listeners []func(c.WorkClass, c.Allowance, string)
-	inForce   string   // the owner's override in force at the last decision
-	overrides []func() // told when the override in force changes
+	state    sync.Mutex
+	sig      signals
+	gpu      gpuWatch
+	card     c.GPUUsage // the last reading, MemFreeMB -1 when none
+	readable bool       // the last look read the card
+	runUntil time.Time  // "Run now": heavy work past its own holds
+	// holdsUntil is when all work stops running past a full-screen program
+	// and the battery, as the owner chose after the question of "Resume
+	// now" or "Run now" (ADR 0021). It lifts no hold of heavy work's own.
+	holdsUntil time.Time
+	pauseTill  time.Time // "Pause for an hour"
+	light      string    // why light work is held now, or empty
+	heavy      string    // why heavy work is held now, or empty
+	listeners  []func(c.WorkClass, c.Allowance, string)
+	inForce    inForce  // the owner's override in force at the last decision
+	overrides  []func() // told when the override in force changes
 
 	looks periodic
 }
@@ -135,8 +137,12 @@ func (g *Governor) SetLimits(l api.BackgroundLimits) bool {
 	g.mu.Unlock()
 	if changed {
 		g.override(func(now time.Time) {
-			if end := now.Add(limits(l).runNow()); g.runUntil.After(end) {
+			end := now.Add(limits(l).runNow())
+			if g.runUntil.After(end) {
 				g.runUntil = end
+			}
+			if g.holdsUntil.After(end) {
+				g.holdsUntil = end
 			}
 		})
 	}
@@ -217,51 +223,59 @@ func (g *Governor) OnOverride(fn func()) {
 // RunNow lets heavy work run for d, at most the run-now limit, whatever
 // the card, the program list, the hours and the mode say; not for a
 // full-screen program or on battery. It ends a pause.
-func (g *Governor) RunNow(d time.Duration) { g.runNow(d, "", false) }
-
-// ResumeNow is "Run now" for the whole run-now limit, started by "Resume
-// now" for a kind: with pastHolds it also runs past a full-screen program
-// and the battery (ADR 0021). It ends a pause, and ends at the limit.
-func (g *Governor) ResumeNow(kind string, pastHolds bool) {
-	g.runNow(g.limitsNow().runNow(), kind, pastHolds)
-}
-
-// runNow starts "Run now" for d, held to the limit.
-func (g *Governor) runNow(d time.Duration, kind string, pastHolds bool) {
+func (g *Governor) RunNow(d time.Duration) {
 	most := g.limitsNow().runNow()
 	g.override(func(now time.Time) {
 		g.runUntil = now.Add(min(d, most))
-		g.runKind, g.pastHolds = kind, pastHolds
 		g.pauseTill = time.Time{}
 	})
 }
 
-// PauseFor holds all background work for d ("Pause for an hour"); it ends
-// "Run now". d of 0 ends the pause.
-func (g *Governor) PauseFor(d time.Duration) {
+// RunNowPastHolds is "Run now" for the run-now limit that also lets all
+// work run past a full-screen program and the battery until the limit,
+// after the owner said yes to the question (ADR 0021). It ends a pause.
+func (g *Governor) RunNowPastHolds() {
+	most := g.limitsNow().runNow()
 	g.override(func(now time.Time) {
-		g.pauseTill = now.Add(d)
-		g.endRun()
+		g.runUntil, g.holdsUntil = now.Add(most), now.Add(most)
+		g.pauseTill = time.Time{}
 	})
 }
 
-// EndRunNow ends "Run now", leaving a pause as it is.
-func (g *Governor) EndRunNow() { g.override(func(time.Time) { g.endRun() }) }
-
-// ModelsDrained ends "Run now" once the model work ran out: the
-// scheduler's call. A "Resume now" for a kind that is not model work runs
-// on until its limit.
-func (g *Governor) ModelsDrained() {
-	g.override(func(time.Time) {
-		if g.runKind == "" || heavyKinds[g.runKind] {
-			g.endRun()
+// ResumeNow is the governor's part of "Resume now" on a paused kind: it
+// ends a pause, and with pastHolds lets all work run past a full-screen
+// program and the battery until the run-now limit (ADR 0021). It lifts
+// none of heavy work's own holds: that is "Run now".
+func (g *Governor) ResumeNow(pastHolds bool) {
+	most := g.limitsNow().runNow()
+	g.override(func(now time.Time) {
+		g.pauseTill = time.Time{}
+		if pastHolds {
+			g.holdsUntil = now.Add(most)
 		}
 	})
 }
 
-// endRun ends "Run now". The caller holds state.
-func (g *Governor) endRun() {
-	g.runUntil, g.runKind, g.pastHolds = time.Time{}, "", false
+// PauseFor holds all background work for d ("Pause for an hour"); it ends
+// "Run now" and the run past the holds. d of 0 ends the pause.
+func (g *Governor) PauseFor(d time.Duration) {
+	g.override(func(now time.Time) {
+		g.pauseTill = now.Add(d)
+		g.runUntil, g.holdsUntil = time.Time{}, time.Time{}
+	})
+}
+
+// EndRunNow ends "Run now" and the run past the holds (Stop), leaving a
+// pause as it is.
+func (g *Governor) EndRunNow() {
+	g.override(func(time.Time) { g.runUntil, g.holdsUntil = time.Time{}, time.Time{} })
+}
+
+// ModelsDrained ends "Run now" once the model work ran out: the
+// scheduler's call. A run past the holds goes on until its limit, for
+// the light work it was asked for.
+func (g *Governor) ModelsDrained() {
+	g.override(func(time.Time) { g.runUntil = time.Time{} })
 }
 
 // EndPause ends "Pause for an hour" early (Resume), leaving "Run now" as
@@ -280,16 +294,28 @@ func (g *Governor) override(set func(now time.Time)) {
 	g.announce(changes)
 }
 
-// overrideAt is the owner's override in force at now, and when it ends.
-// The caller holds state.
-func (g *Governor) overrideAt(now time.Time) (string, time.Time) {
+// inForce is the owner's override in force: "Pause for an hour" or "Run
+// now" (an Override constant, or empty), whether all work runs past a
+// full-screen program and the battery, and when the first of them ends.
+type inForce struct {
+	override string
+	holds    bool
+	until    time.Time
+}
+
+// overrideAt is the owner's override in force at now. The caller holds
+// state.
+func (g *Governor) overrideAt(now time.Time) inForce {
+	holds := now.Before(g.holdsUntil)
 	switch {
 	case now.Before(g.pauseTill):
-		return api.OverridePause, g.pauseTill
+		return inForce{override: api.OverridePause, until: g.pauseTill}
 	case now.Before(g.runUntil):
-		return api.OverrideRunNow, g.runUntil
+		return inForce{override: api.OverrideRunNow, holds: holds, until: g.runUntil}
+	case holds:
+		return inForce{holds: true, until: g.holdsUntil}
 	}
-	return "", time.Time{}
+	return inForce{}
 }
 
 // Fill adds the heavy work's hold and the owner's override to a state of
@@ -303,11 +329,10 @@ func (g *Governor) Fill(st *api.BackgroundState) {
 	} else if st.Heavy == "paused" {
 		st.HeavyReason = st.Reason
 	}
-	ov, until := g.overrideAt(now)
-	st.Override, st.UntilMs = ov, 0
-	st.OverrideHolds = ov == api.OverrideRunNow && g.pastHolds
-	if ov != "" {
-		st.UntilMs = until.UnixMilli()
+	in := g.overrideAt(now)
+	st.Override, st.OverrideHolds, st.UntilMs = in.override, in.holds, 0
+	if !in.until.IsZero() {
+		st.UntilMs = in.until.UnixMilli()
 	}
 }
 
@@ -445,17 +470,17 @@ func (g *Governor) decide(now time.Time) []change {
 		out = append(out, change{class: c.WorkHeavy, from: g.heavy, to: heavy, listeners: g.listeners})
 		g.heavy = heavy
 	}
-	if ov, _ := g.overrideAt(now); ov != g.inForce {
+	if in := g.overrideAt(now); in != g.inForce {
 		out = append(out, change{overrides: g.overrides, isOverride: true})
-		g.inForce = ov
+		g.inForce = in
 	}
 	return out
 }
 
-// baseAt is the full-screen or battery hold at now: none while a "Run
-// now" past them is in force. The caller holds state.
+// baseAt is the full-screen or battery hold at now: none while the owner
+// runs the work past them. The caller holds state.
 func (g *Governor) baseAt(now time.Time) string {
-	if g.pastHolds && now.Before(g.runUntil) {
+	if now.Before(g.holdsUntil) {
 		return ""
 	}
 	return g.sig.base

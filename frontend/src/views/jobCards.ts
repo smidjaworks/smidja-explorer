@@ -1,8 +1,9 @@
 // What a card of the Queue holds (board 61): one JobCard per kind of
 // work, its state in one status style, since when, its count and bar, what
 // it does now, and its own buttons: Pause on a kind with a pause of its
-// own, Resume now on a paused or held card, a failure's way out, "N failed"
-// and Open. The models share one pause, on their heading (Q1).
+// own, Resume now on a paused card and Run now on a held one, a failure's
+// way out, "N failed" and Open. The models share one pause, on their
+// heading (Q1).
 
 import type * as api from "../api";
 import * as exchange from "../exchange";
@@ -53,13 +54,12 @@ function failAction(l: api.JobStatus): JobAction | null {
   return null;
 }
 
-/** Pause, or Resume now in its place on a paused or held card; the models' Pause is on their heading. */
+/** Pause; in its place Resume now on a paused card, which ends that kind's pause, and Run now on a held one; the models' Pause is on their heading. */
 function pauseAction(l: api.JobStatus, state: lines.CardState): JobAction | null {
   if (!lines.pausable(l.kind) || state === "failed") return null;
-  if (state === "paused" || state === "held") {
-    const resumes = state === "paused" ? "paused" : "held";
-    return { label: t("lines.resumeNow"), onClick: () => void resume.resumeNow(l.kind, cardName(l), resumes) };
-  }
+  if (state === "paused")
+    return { label: t("lines.resumeNow"), onClick: () => void resume.resumeNow(l.kind, cardName(l)) };
+  if (state === "held") return { label: t("work.runNow"), onClick: () => void resume.runNow() };
   if (l.kind === "describe") return null;
   return { label: t("jobs.pause"), icon: "pause", onClick: () => void jobs.pauseKind(l.kind) };
 }

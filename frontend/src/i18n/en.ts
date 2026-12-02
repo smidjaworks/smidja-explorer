@@ -3746,6 +3746,7 @@ export const en = defineMessages({
   "facts.models.detail": "on the graphics card",
   "facts.paused.none": "Pause is on each card",
   "facts.override.holds": "Run now, on battery too",
+  "facts.override.holdsOnly": "Resumed, on battery too",
   "facts.override.none": "Run now or Pause all end on their own",
   "facts.why.game": "a full-screen program is in front",
   "facts.why.battery": "on battery",
@@ -3757,14 +3758,22 @@ export const en = defineMessages({
   "resume.battery.title": "Resume on battery?",
   "resume.battery.confirm": "Resume on battery",
   "resume.battery.text":
-    'This computer is running on battery. Resuming now runs all background work, not only "{name}", on battery and past a full-screen program until {time}, the run-now limit. Then it stops on its own.',
+    'This computer is running on battery. Resuming now lets all background work, not only "{name}", run on battery and past a full-screen program until {time}, the run-now limit. The models still wait for a busy graphics card and the set hours.',
   "resume.battery.textAll":
-    "This computer is running on battery. Resuming now runs all background work on battery and past a full-screen program until {time}, the run-now limit. Then it stops on its own.",
+    "This computer is running on battery. Resuming now lets all background work run on battery and past a full-screen program until {time}, the run-now limit. The models still wait for a busy graphics card and the set hours.",
   "resume.game.title": "Resume while a full-screen program is in front?",
   "resume.game.confirm": "Resume now",
   "resume.game.text":
-    "A full-screen program is in front. Resuming now runs all background work past it, and past the battery, until {time}, the run-now limit. The program may run slower meanwhile.",
+    "A full-screen program is in front. Resuming now lets all background work run past it, and past the battery, until {time}, the run-now limit. The program may run slower meanwhile.",
   "resume.cancel": "Cancel",
+  "runNow.battery.title": "Run now on battery?",
+  "runNow.battery.confirm": "Run on battery",
+  "runNow.battery.text":
+    "This computer is running on battery. Running now runs the models whatever the graphics card and the hours say, and all background work on battery and past a full-screen program, until {time}, the run-now limit. Then it stops on its own.",
+  "runNow.game.title": "Run now while a full-screen program is in front?",
+  "runNow.game.confirm": "Run now",
+  "runNow.game.text":
+    "A full-screen program is in front. Running now runs the models and all background work past it, and past the battery, until {time}, the run-now limit. The program may run slower meanwhile.",
   // ---- Settings › Background work › Limits (board 61) ----
   "limits.title": "Limits",
   "limits.reset": "Back to the defaults",
@@ -3790,7 +3799,7 @@ export const en = defineMessages({
   "limits.hint.gpuWindowSeconds":
     "How long other programs' use is averaged over. Default {default}, from {min} to {max}.",
   "limits.hint.runNowMinutes":
-    "How long Run now and Resume now last, also past the battery. Default {default}, from {min} to {max}.",
+    "How long Run now lasts, and how long work runs on battery or past a full-screen program once you allow it. Default {default}, from {min} to {max}.",
   "limits.hint.modelHeadroomMb":
     "The card's memory a model leaves free when it loads. Default {default}, from {min} to {max}.",
   "limits.changed": "Changed. {hint}",

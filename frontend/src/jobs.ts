@@ -97,11 +97,10 @@ function kindsPill(): Pill {
 /** The kinds the owner paused one by one (board 61). */
 export const pausedKinds = (): readonly string[] => background.value?.pausedKinds ?? [];
 
-/** Whether "Resume now" runs past the battery and a full-screen program now (ADR 0021). */
-export const overriding = (): boolean =>
-  background.value?.override === api.OVERRIDE_RUN_NOW && background.value.overrideHolds;
+/** Whether all work runs past the battery and a full-screen program now, as the owner chose after "Resume now" or "Run now" asked (ADR 0021). */
+export const overriding = (): boolean => background.value?.overrideHolds === true;
 
-/** The hold "Resume now" would override, which it asks about first: the battery or a full-screen program; null for none (board 61, rule 6). */
+/** The hold "Resume now" or "Run now" would override, which it asks about first: the battery or a full-screen program; null for none (board 61, rule 6). */
 export function overridable(): HoldReason | null {
   const bg = background.value;
   return holdReason(bg?.reason) ?? holdReason(bg?.heavyReason);
@@ -191,6 +190,11 @@ export async function runNow(): Promise<void> {
   await api.runNow(runNowMinutes()).catch(() => undefined);
 }
 
+/** "Run now" with all work also past the battery and a full-screen program until the run-now limit; the UI asks first. */
+export async function runNowPastHolds(): Promise<void> {
+  await api.runNowPastHolds().catch(() => undefined);
+}
+
 // ---- the owner's pause of one kind (board 61, ADR 0021) ----
 
 /** Pauses one kind; the event that follows marks its card. */
@@ -203,7 +207,7 @@ export async function resumeKind(kind: string): Promise<void> {
   await api.resumeKind(kind).catch(() => undefined);
 }
 
-/** "Resume now" on a kind ("" all): ends its pause and runs now until the run-now limit; past the battery and a full-screen program only with overrideHolds, which the UI asks about first. */
+/** "Resume now" on a kind ("" all): ends its pause and a timed pause, nothing more; with overrideHolds, which the UI asks about first, all work also runs past the battery and a full-screen program until the run-now limit. */
 export async function resumeNow(kind: string, overrideHolds: boolean): Promise<void> {
   await api.resumeNow(kind, overrideHolds).catch(() => undefined);
 }
