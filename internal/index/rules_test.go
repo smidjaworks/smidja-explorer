@@ -100,8 +100,12 @@ func TestRefreshFollowsAnIgnoreFile(t *testing.T) {
 	if err := os.Rename(filepath.Join(quiet, IgnoreFile), filepath.Join(root, "moved-ignore")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Refresh(ctx, Refresh{Root: root, Dirs: []string{quiet}}); err != nil {
+	back, err := s.Refresh(ctx, Refresh{Root: root, Dirs: []string{quiet}})
+	if err != nil {
 		t.Fatal(err)
+	}
+	if back.Added != 2 { // q.png walked into the library, moved-ignore in the root listed again
+		t.Errorf("added %d, want 2", back.Added)
 	}
 	if found := names(t, lib, inLib); !slices.Contains(found, "q.png") {
 		t.Errorf("after the .ignore file went: %v", found)
@@ -117,7 +121,7 @@ func TestRefreshFollowsAnIgnoreFile(t *testing.T) {
 	}
 	write(t, filepath.Join(root, "keep", "new.png"), "n")
 	listed, err := s.Refresh(ctx, Refresh{Root: root, Dirs: []string{filepath.Join(root, "keep")}})
-	if err != nil || len(listed) != 0 {
+	if err != nil || len(listed.Dirs) != 0 || listed.Added != 0 {
 		t.Errorf("a change in an excluded folder was listed: %v, %v", listed, err)
 	}
 }

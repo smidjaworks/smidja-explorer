@@ -1,12 +1,13 @@
 // The library folders in the settings as they are drawn, over a fake API.
 
-import { fireEvent, screen } from "@testing-library/preact";
+import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { openSettingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 const ART = "C:\\Users\\me\\Pictures\\Art";
+const OTHER = "C:\\Users\\me\\Downloads";
 
 /** The settings open on their first section, over a new fake disk. */
 async function opened() {
@@ -24,11 +25,37 @@ describe("Settings, library folders", () => {
     expect(screen.getByRole("heading", { name: "Library folders" })).toBeTruthy();
     expect(screen.queryByText(ART)).toBeNull();
 
+    expect(screen.getByText("No library folders yet. Add one to tag and search its files.")).toBeTruthy();
     fake.pick(ART);
     fireEvent.click(add);
     await screen.findByText(ART);
-    expect(screen.getByText("60 files")).toBeTruthy();
-    expect(screen.getByText("Waiting to be scanned")).toBeTruthy();
+    const table = within(screen.getByRole("table", { name: "Library folders" }));
+    const row = within(table.getAllByRole("row")[1] ?? document.body);
+    expect(row.getAllByRole("cell").map((c) => c.textContent)).toEqual([ART, "60", "Waiting to be scanned", "Remove"]);
+  });
+
+  it("sorts the folders by path at first, by Files most first on a press", async () => {
+    const { add, fake } = await opened();
+    fake.pick(ART);
+    fireEvent.click(add);
+    await screen.findByText(ART);
+    fake.pick(OTHER);
+    fireEvent.click(add);
+    await screen.findByText(OTHER);
+    const table = within(screen.getByRole("table", { name: "Library folders" }));
+    const paths = (): (string | null)[] =>
+      table
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => r.firstElementChild?.textContent ?? null);
+    await vi.waitFor(() => expect(paths()).toEqual([OTHER, ART]));
+    expect(table.getByRole("columnheader", { name: "Folder" }).getAttribute("aria-sort")).toBe("ascending");
+    fireEvent.click(table.getByRole("button", { name: "Files" }));
+    expect(table.getByRole("columnheader", { name: "Files" }).getAttribute("aria-sort")).toBe("descending");
+    expect(paths()[0]).toBe(ART);
+    fireEvent.click(table.getByRole("button", { name: "Folder" }));
+    fireEvent.click(table.getByRole("button", { name: "Folder" }));
+    expect(paths()).toEqual([ART, OTHER]);
   });
 
   it("shows how far the walk is, that the folder is watched, and nothing when it is neither", async () => {
@@ -70,7 +97,8 @@ describe("Settings, library folders", () => {
 
   it("moves to the other section from the list at the left", async () => {
     await opened();
-    fireEvent.click(screen.getByRole("button", { name: "Files" }));
+    const sections = within(screen.getByRole("navigation", { name: "Sections of the settings" }));
+    fireEvent.click(sections.getByRole("button", { name: "Files" }));
     await screen.findByRole("switch", { name: "Allow deleting files" });
     expect(screen.queryByRole("button", { name: "Add a folder" })).toBeNull();
   });

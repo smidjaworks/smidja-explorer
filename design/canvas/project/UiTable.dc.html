@@ -62,21 +62,21 @@ body{margin:0}
 <!-- The hand-laid settings rows, on the Table -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Settings, on the Table" style="display: block">Three lists the settings lay out by hand today, each a raised row of spans and a button. On the Table they share the header, the widths, the right-aligned counts and the keyboard.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Settings, on the Table" style="display: block">Three lists the settings laid out by hand, each a raised row of spans and a button. On the Table they share the header, the widths, the right-aligned counts and the keyboard. Built 2026-12-02.</x-import>
 <div style="max-width: 980px; display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Library folders" action="Add a folder" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Library folders" columns="{{libCols}}" rows="{{libRows}}" sort="{{libSort}}" chosen="d1" style="display: flex"></x-import>
-<span style="color: var(--mute)">Settings › Folders (Settings.tsx, LibraryFolder: settings__row). The path in count type, the files at the right, the walk as a Status, Remove in the last column.</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Library folders" columns="{{libCols}}" rows="{{libRows}}" sort="{{libSort}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Settings › Folders. The path in count type, the files at the right, the walk as a Status, Remove in the last column. By path at first; Folder and Files sort, the sort kept while the settings are open. A list that only shows and acts: no row is chosen, as in Settings › Storage. With none, the empty state says to add one. Built 2026-12-02 (Settings.tsx, FolderTable).</span>
 </div>
 <div style="max-width: 980px; display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Excluded from the library" action="Exclude a folder" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Excluded from the library" columns="{{exCols}}" rows="{{exRows}}" sort="{{exSort}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Settings › Folders (Exclusions.tsx, ExcludedRow: settings__row). The excluded names stay chips.</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Excluded folders" columns="{{exCols}}" rows="{{exRows}}" sort="{{exSort}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Settings › Folders. By path at first; Folder and Why sort. The excluded names stay chips. Built 2026-12-02 (Exclusions.tsx, ExcludedTable).</span>
 </div>
 <div style="max-width: 980px; display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Which tags show, kind by kind" action="Back to the defaults" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Which tags show, kind by kind" columns="{{showCols}}" rows="{{showRows}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Settings › Tags (TagSettings.tsx: a ListRow header over hand-laid tagshow rows). A table of settings: the kinds in their fixed order, nothing sorts, each row's SegmentedControls in its cells.</span>
+<span style="color: var(--mute)">Settings › Tags. A table of settings: the kinds in their fixed order, nothing sorts, each row's SegmentedControls in its cells, each choice's column as wide as its widest control so the rows line up. Built 2026-12-02 (TagSettings.tsx, KindTable).</span>
 </div>
 </div>
 </div>
@@ -195,7 +195,7 @@ const exRows = [
   { key: 'e2', cells: ['D:\\Refs\\Archive\\raw', 'Has a .ignore file', button('Show the file')] },
 ];
 const exSort = { key: 'path', dir: 'ascending' };
-const showCols = [col('kind', 'Kind', { width: '140px' }), col('sidebar', 'Sidebar'), col('tiles', 'Tiles'), col('viewer', 'Viewer')];
+const showCols = [col('kind', 'Kind', { width: '140px' }), col('sidebar', 'Sidebar', { width: '280px' }), col('tiles', 'Tiles', { width: '300px' }), col('viewer', 'Viewer', { width: 'max-content' })];
 const SB = ['All', 'Pinned only', 'Off'], TI = ['None', 'Confirmed', 'Suggested too'], VI = ['Confirmed', 'Suggested too'];
 const show = (key, kind, sb, ti, vi) => ({ key, cells: [kind, seg(SB, sb, kind + ' in the sidebar'), seg(TI, ti, kind + ' on the tiles'), seg(VI, vi, kind + ' in the viewer')] });
 const showRows = [
@@ -229,7 +229,7 @@ const tmShown = tmRows.slice().sort((a, b) => Number(String(b.cells[4]).replace(
 
 const moves = [
   { label: '1 Queue', value: 'Built 2026-12-02: Could not be processed (Queue.tsx FailureTable) and Recent activity (QueueActivity.tsx)' },
-  { label: '2 Settings', value: 'Library folders (Settings.tsx LibraryFolder), Excluded from the library (Exclusions.tsx ExcludedRow), Which tags show (TagSettings.tsx tagshow rows)' },
+  { label: '2 Settings', value: 'Built 2026-12-02: Library folders (Settings.tsx FolderTable), Excluded from the library (Exclusions.tsx ExcludedTable), Which tags show (TagSettings.tsx KindTable)' },
   { label: '3 Tags', value: 'The tag manager\'s tags (TagManager.tsx), its possible duplicates (TagManagerPairs.tsx), Review\'s names (ReviewGroups.tsx), History (History.tsx): ListRows in a tagman__table with their own keys' },
   { label: '4 The other lists', value: 'Duplicates (Duplicates.tsx), Missing files (Missing.tsx, IdentityChoice.tsx), Batches (Batches.tsx), the file log (FileLog.tsx), the details view (Details.tsx), the import dialogs (ImportDialogs.tsx, ImportPreview.tsx, FolderImport.tsx), a duplicate group\'s result (DuplicatesGroup.tsx), Look-alikes\' comparison (Lookalikes.tsx), About\'s problems (About.tsx)' },
   { label: 'Windowed', value: 'Batches, the file log and the details view draw a window of rows (VirtualGrid); they take the Table\'s header and rows, the window stays theirs' },

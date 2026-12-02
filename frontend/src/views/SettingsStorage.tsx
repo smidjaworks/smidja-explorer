@@ -34,7 +34,7 @@ const col = (key: string, label: string, more: Partial<Column> = {}): Column => 
 const number = (key: string, label: string): Column =>
   col(key, label, { width: "96px", align: "end", mono: true, sortable: true, first: "descending" });
 /** The column of the actions. */
-const act = (): Column => col("act", t("storage.col.action"), { width: "220px" });
+const act = (): Column => col("act", "", { width: "220px" });
 
 /** The app's own files: what, where, size, note, action. */
 const itemColumns = (): readonly Column[] => [
