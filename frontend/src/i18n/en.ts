@@ -2365,7 +2365,6 @@ export const en = defineMessages({
   "error.review_kind": "This is not a kind of review",
   "error.review_pick": "That is not one of the answers to this question",
   "error.tag_not_described": "This tag has no description and too few examples to find images by",
-  "error.tag_not_duplicates": "These two tags are not listed as possible duplicates",
   "error.pin_unknown": "This pin is no longer there",
   "error.pin_icon": "A pin does not take this icon or colour",
   "error.collection_unknown": "This collection is no longer there",
@@ -2387,6 +2386,9 @@ export const en = defineMessages({
   "error.bad_choice": '"{choice}" is not an answer to a name that is taken',
   "error.nothing_to_move": "There is nothing to copy or move",
   "error.busy": "Something else is using this. Try again in a moment.",
+  "error.kind_not_pausable": "This kind of work has no pause of its own.",
+  "error.limit_out_of_range": "A limit is out of its range: it takes {min} to {max}.",
+  "error.too_few_files": "An answer needs two different files.",
 
   // About and diagnostics (board UiAbout)
   "about.hint":

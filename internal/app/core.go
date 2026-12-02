@@ -249,11 +249,11 @@ func (k *Core) UseBacklog(b *Backlog) {
 	b.Skip = func(name string) bool { return k.Scan.Rules().SkipsName(name) }
 	b.ShowHidden = k.showsHidden
 	b.RefillDone = k.refillDone
-	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
+	k.Scans.OnFound(func(ctx context.Context, root string, dirs []c.DirID) {
 		if err := b.Queue(ctx, root, dirs); err != nil && ctx.Err() == nil {
 			log.Printf("backlog of %s: %v", root, err)
 		}
-	}
+	})
 }
 
 func ms(t time.Time) int64 {

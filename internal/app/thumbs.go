@@ -463,12 +463,8 @@ func (t *Thumbs) folderGone(ctx context.Context, path string) bool {
 // errNoThumb. Anything else (no worker, a deadline) may pass, and is tried
 // again at the next request.
 func thumbError(err error) error {
-	var w *c.WorkerError
-	if errors.As(err, &w) {
-		switch w.Code {
-		case c.ErrDecodeFailed, c.ErrUnsupported, c.ErrNotFound:
-			return fmt.Errorf("%w: %w", errNoThumb, err)
-		}
+	if fileFault(err) {
+		return fmt.Errorf("%w: %w", errNoThumb, err)
 	}
 	return err
 }

@@ -138,14 +138,14 @@ The tag field (the viewer's panel, the selection's tag editor of board 24) takes
 |---|---|
 | `character:` | Character |
 | `series:`, `copyright:` | Series (`copyright:` is the booru word the sidecars use) |
-| `person:` | Person |
+| `person:`, `cosplayer:`, `model:` | Person (`cosplayer:` and `model:` are namespaces the sidecars use) |
 | `artist:` | Artist |
 | `medium:` | Medium |
 | `subject:` | Subject |
 | `general:` | General |
 | `meta:` | Meta |
 
-- **One table, in Go**: `internal/search` holds the keys (`search.TagKind(key) (TagType, bool)`); search's `tag:` (any kind) and the kind keys read it, so search gains `person:`, `medium:`, `subject:`, `general:`, `meta:` and `copyright:`. The UI never has its own copy: the tag field's list asks Go (`TagAPI.Complete(text)`), which answers the kind the prefix names with the tags found.
+- **One table, in Go**: the namespaces a tag carries are one table in `internal/tagkey` (`tagkey.NamespaceKind`, `tagkey.SplitNamespace`), read by the read of sources, the merge and search; `internal/search` adds the kinds no namespace states, `medium:` and `subject:` (`search.TagKind(key) (TagType, bool)`). Search's `tag:` (any kind) and the kind keys read it, so search gains `person:`, `cosplayer:`, `model:`, `medium:`, `subject:`, `general:`, `meta:` and `copyright:`. The UI never has its own copy: the tag field's list asks Go (`TagAPI.Complete(text)`), which answers the kind the prefix names with the tags found.
 - **Case and space**: the key is read without regard to case, before the first `:`; the name after it is trimmed and may be quoted (`artist:"xyz art"`), as in search.
 - **With a prefix**: the tag of that kind by name, then by an other name of a tag of that kind; else a **new tag of that kind**, even when another kind has the name ("New artist tag “Shenhe”" says so). A stated kind is never crossed, as in the merge (§8). A new character typed this way has no series; the tag manager sets them.
 - **Without a prefix**: as now: the tag of the name in any kind, General first and then in the kind order, the list showing each with its kind and the tags an other name finds; else a new General tag.

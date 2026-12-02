@@ -147,7 +147,7 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 | `-sketch` | Files without the word |
 | `tag:rim_light`, `tag:"rim light"` | The tag, by name or alias, confirmed on the file |
 | `-tag:wip` | Without the tag |
-| `character:`, `series:` (or `copyright:`), `person:`, `artist:`, `subject:`, `general:`, `meta:` | A tag of that kind; the keys are one table in Go (`search.TagKind`), which the tag field's prefix reads too ([0049](0049-tag-identity-aliases-and-relations.md) §6) |
+| `character:`, `series:` (or `copyright:`), `person:` (or `cosplayer:`, `model:`), `artist:`, `subject:`, `general:`, `meta:` | A tag of that kind; the keys are one table in Go (`search.TagKind`, over the sidecars' namespaces in `tagkey.NamespaceKind`), which the tag field's prefix reads too ([0049](0049-tag-identity-aliases-and-relations.md) §6) |
 | `medium:photo`, `medium:art`, `medium:ai`, `medium:screenshot`, `medium:sketch` | A group of media (board 58: art is illustration, sketch, 3D render and pixel art; `search.MediumGroups`), or one medium tag by name or alias. A file's medium is its medium tag confirmed, or suggested while it has none confirmed; several `medium:` take the files of any of them, and a minus leaves one out |
 | `site:pixiv`, `site:-` | A site; `-` is "not known" |
 | `batch:"armor references"` | A batch by its label |

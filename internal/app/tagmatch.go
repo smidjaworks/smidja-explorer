@@ -92,10 +92,7 @@ func (s *TagService) FindImages(tag int64, limit int) (api.TagMatches, error) {
 	if s.core.Classifier == nil {
 		return api.TagMatches{}, errEmbedderNotInUse()
 	}
-	if limit <= 0 {
-		limit = tagMatchLimit
-	}
-	limit = min(limit, tagMatchMax)
+	limit = pageLimit(limit, tagMatchLimit, tagMatchMax)
 	answered, err := s.core.answeredFiles(ctx, c.TagID(tag))
 	if err != nil {
 		return api.TagMatches{}, storeError(err, errTagUnknown())

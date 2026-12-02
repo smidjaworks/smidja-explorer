@@ -408,9 +408,7 @@ func (b *JobBoard) Activity(limit int) []api.Activity {
 	if b == nil {
 		return []api.Activity{}
 	}
-	if limit <= 0 || limit > api.ActivityKept {
-		limit = api.ActivityKept
-	}
+	limit = pageLimit(limit, api.ActivityKept, api.ActivityKept)
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	out := make([]api.Activity, 0, min(limit, len(b.activity)))

@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"reflib/internal/tagkey"
+
 	c "reflib/internal/contracts"
 )
 
@@ -13,7 +15,7 @@ func tags(ns string, words ...string) []c.RawTag {
 	out := []c.RawTag{}
 	for _, w := range words {
 		t := c.RawTag{Text: w, Namespace: ns, Score: 1, From: c.FromSidecarTag}
-		if kind, ok := namespaceKinds[ns]; ok {
+		if kind, ok := tagkey.NamespaceKind(ns); ok {
 			t.Kind, t.KindSource = kind, c.KindStated
 		}
 		out = append(out, t)

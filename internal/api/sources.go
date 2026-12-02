@@ -149,7 +149,8 @@ type SourceAPI interface {
 	// order of the site list, then SiteUnknown; a site with no file is
 	// left out.
 	Sites() ([]SiteCount, error)
-	// Batches returns the batches newest first, from offset, at most limit.
+	// Batches returns the batches newest first, from offset, at most limit:
+	// 500 for 0 or less, 500 at most.
 	Batches(offset, limit int) (BatchPage, error)
 	// BatchSummary counts the batches a query picks: in all, by site, and
 	// by month (design board 52).

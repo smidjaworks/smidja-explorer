@@ -23,8 +23,8 @@ type IDHub struct {
 	emit  Emit
 	every time.Duration
 
+	revs    sequence // taken before mu
 	mu      sync.Mutex
-	rev     int64
 	ids     []int64
 	seen    map[int64]bool
 	reset   bool
@@ -112,16 +112,18 @@ func (h *IDHub) gather(ids []int64) {
 	}
 }
 
-// flush sends what was gathered as one event.
+// flush sends what was gathered as one event, taken and sent under the
+// sequence's lock: events leave in the order of their revisions.
 func (h *IDHub) flush() {
 	defer h.pending.Done()
-	h.mu.Lock()
-	h.rev++
-	event := api.IDsChanged{Rev: api.Rev{Rev: h.rev}, IDs: h.ids, Reset: h.reset}
-	if event.IDs == nil {
-		event.IDs = []int64{}
-	}
-	h.ids, h.seen, h.reset, h.timer = nil, map[int64]bool{}, false, nil
-	h.mu.Unlock()
-	h.emit(h.name, event)
+	h.revs.send(h.emit, h.name, func(rev api.Rev) (any, bool) {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		event := api.IDsChanged{Rev: rev, IDs: h.ids, Reset: h.reset}
+		if event.IDs == nil {
+			event.IDs = []int64{}
+		}
+		h.ids, h.seen, h.reset, h.timer = nil, map[int64]bool{}, false, nil
+		return event, true
+	})
 }

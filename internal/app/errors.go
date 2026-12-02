@@ -12,6 +12,24 @@ import (
 	c "reflib/internal/contracts"
 )
 
+// fileFault says whether the worker refused the file itself: it is not
+// there, it cannot be decoded, or its format is not one the worker reads.
+// Asking again cannot help. Any other error (no worker, a deadline, the
+// card) may pass. bad_request is not among them: the worker sends it for
+// a request Go made wrong (a relative path, a missing field, a model
+// loaded with other parameters), which says nothing of the file.
+func fileFault(err error) bool {
+	var w *c.WorkerError
+	if !errors.As(err, &w) {
+		return false
+	}
+	switch w.Code {
+	case c.ErrNotFound, c.ErrDecodeFailed, c.ErrUnsupported:
+		return true
+	}
+	return false
+}
+
 // An error for the UI is built in one place per reason, so its code, its
 // reason and the values of its sentence cannot drift apart. The English
 // message is for the log and for a UI that does not know the reason.

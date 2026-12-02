@@ -29,6 +29,12 @@ const (
 	similarMax   = 1000
 )
 
+// The size of a page of look-alike groups.
+const (
+	lookalikePage    = 20
+	lookalikePageMax = 100
+)
+
 func errEmbedderNotInUse() error {
 	return fail(api.APIUnavailable, api.ReasonNoEmbedder, "No embedding model is in use", nil)
 }
@@ -62,11 +68,7 @@ func (s *LookalikeService) FindSimilar(q api.SimilarQuery) (api.SimilarResult, e
 	if err != nil {
 		return api.SimilarResult{}, storeError(err, errNotBuilt())
 	}
-	limit := q.Limit
-	if limit <= 0 {
-		limit = similarLimit
-	}
-	hits, err := held.Similar(ctx, query, min(limit, similarMax), keep)
+	hits, err := held.Similar(ctx, query, pageLimit(q.Limit, similarLimit, similarMax), keep)
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
@@ -228,7 +230,7 @@ func (s *LookalikeService) LookalikeGroups(offset, limit int, order string) (api
 	for _, g := range all {
 		out.Files += g.Size
 	}
-	if out.Groups, err = s.pageRows(ctx, model, pageOf(all, offset, limit)); err != nil {
+	if out.Groups, err = s.pageRows(ctx, model, pageOf(all, offset, pageLimit(limit, lookalikePage, lookalikePageMax))); err != nil {
 		return api.LookalikePage{}, err
 	}
 	made := madeWith{model: model, name: s.core.modelName(model), tau: tau}

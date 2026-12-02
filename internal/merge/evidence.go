@@ -2,7 +2,8 @@ package merge
 
 import (
 	"encoding/json"
-	"strings"
+
+	"reflib/internal/tagkey"
 
 	"reflib/internal/metadata"
 
@@ -92,8 +93,8 @@ func rawTags(e c.Evidence) []observation {
 	out := make([]observation, 0, len(tags))
 	for _, t := range tags {
 		ns, text := t.Namespace, t.Text
-		if prefix, rest, ok := strings.Cut(text, ":"); ok && ns == "" && t.Kind == "" && namespaces[strings.ToLower(prefix)] != "" {
-			ns, text = strings.ToLower(prefix), rest
+		if prefix, rest, ok := tagkey.SplitNamespace(text); ok && ns == "" && t.Kind == "" {
+			ns, text = prefix, rest
 		}
 		score := float64(t.Score)
 		if score <= 0 {
@@ -101,7 +102,7 @@ func rawTags(e c.Evidence) []observation {
 		}
 		kind, stated := nameKind(t)
 		if kind == "" {
-			kind = namespaces[strings.ToLower(ns)]
+			kind, _ = tagkey.NamespaceKind(ns)
 			stated = kind
 		}
 		out = append(out, observation{

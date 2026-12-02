@@ -65,8 +65,9 @@ func open(ctx context.Context, dir string, plat c.Platform, logs io.Writer) (*ha
 	core.Thumbs = app.NewThumbs(thumbs, h.host, lib, files)
 	h.backlog = app.NewBacklog(lib, core.Thumbs, h.host.Available)
 	h.host.Changed = h.backlog.Kick
+	h.timeFound(core, &h.listed) // told before the backlog queues
 	core.UseBacklog(h.backlog)
-	h.timeFound(core)
+	h.timeFound(core, &h.queued) // and after
 	if err := core.LoadThumbSettings(ctx); err != nil {
 		log.Print("the thumbnail settings: ", err)
 	}
@@ -76,22 +77,16 @@ func open(ctx context.Context, dir string, plat c.Platform, logs io.Writer) (*ha
 	return h, nil
 }
 
-// timeFound notes when a walk ended and when its images were queued.
-func (h *harness) timeFound(core *app.Core) {
-	found := core.Scans.Found
-	core.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
+// timeFound notes in at when a walk ended: added before the backlog's
+// hook, when the walk listed its images; after it, when they were queued.
+func (h *harness) timeFound(core *app.Core, at *time.Time) {
+	core.Scans.OnFound(func(_ context.Context, _ string, dirs []c.DirID) {
 		if dirs == nil {
 			h.mu.Lock()
-			h.listed = time.Now()
+			*at = time.Now()
 			h.mu.Unlock()
 		}
-		found(ctx, root, dirs)
-		if dirs == nil {
-			h.mu.Lock()
-			h.queued = time.Now()
-			h.mu.Unlock()
-		}
-	}
+	})
 }
 
 // start runs the worker and the backlog, held by the owner's pause, and

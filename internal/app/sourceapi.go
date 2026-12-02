@@ -56,10 +56,7 @@ func siteCounts(counts []c.SiteCount) []api.SiteCount {
 
 func (s *SourceService) Batches(offset, limit int) (api.BatchPage, error) {
 	ctx := context.Background()
-	if limit < 0 || limit > maxBatchPage {
-		limit = maxBatchPage
-	}
-	page, total, err := s.core.Lib.BatchPage(ctx, offset, limit)
+	page, total, err := s.core.Lib.BatchPage(ctx, offset, pageLimit(limit, maxBatchPage, maxBatchPage))
 	if err != nil {
 		return api.BatchPage{}, storeError(err, errNotBuilt())
 	}

@@ -178,7 +178,7 @@ func (d *Describe) failed(ctx context.Context, j c.Job, err error) {
 	switch {
 	case d.away(ctx, j.File):
 		rerr = d.lib.Postpone(ctx, j.ID, time.Now().Add(backlogRetry), c.JobErrAway)
-	case errors.As(err, &werr) && permanent(werr.Code):
+	case errors.As(err, &werr) && permanent(err):
 		d.line(j.Model).Failed(1)
 		rerr = d.lib.Fail(ctx, j.ID, werr.Code)
 	default:
@@ -196,13 +196,13 @@ func (d *Describe) away(ctx context.Context, id c.FileID) bool {
 	return err == nil && awayIn(ctx, d.lib, d.files, path) != ""
 }
 
-// permanent are the codes of a file no retry can help.
-func permanent(code string) bool {
-	switch code {
-	case c.ErrNotFound, c.ErrDecodeFailed, c.ErrUnsupported, c.ErrBadRequest:
-		return true
-	}
-	return false
+// permanent says whether no retry can help a file's job: the file itself
+// is bad, or the worker refused the request made for it (bad_request),
+// which would be made the same way again. The job fails under the
+// worker's code, so the two stay apart.
+func permanent(err error) bool {
+	var w *c.WorkerError
+	return fileFault(err) || (errors.As(err, &w) && w.Code == c.ErrBadRequest)
 }
 
 // finish ends a job that needs nothing more.

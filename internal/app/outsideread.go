@@ -172,7 +172,7 @@ func readError(err error) error {
 		return err
 	case !errors.As(err, &werr):
 		log.Printf("find similar: reading an image from outside the library: %v", err)
-	case werr.Code == c.ErrDecodeFailed, werr.Code == c.ErrUnsupported, werr.Code == c.ErrNotFound:
+	case fileFault(err):
 		return errCannotRead()
 	default:
 		log.Printf("find similar: reading an image from outside the library: the worker answered %s", werr.Code)
@@ -201,11 +201,7 @@ func (o *Outside) find(ctx context.Context, q api.OutsideQuery) (api.SimilarResu
 	if err != nil {
 		return api.SimilarResult{}, storeError(err, errNotBuilt())
 	}
-	limit := q.Limit
-	if limit <= 0 {
-		limit = similarLimit
-	}
-	hits, err := held.Similar(ctx, query, min(limit, similarMax), keep)
+	hits, err := held.Similar(ctx, query, pageLimit(q.Limit, similarLimit, similarMax), keep)
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
