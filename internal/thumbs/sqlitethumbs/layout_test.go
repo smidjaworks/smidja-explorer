@@ -9,7 +9,7 @@ import (
 func autoVacuum(t *testing.T, s *Store) int {
 	t.Helper()
 	var mode int
-	must(t, s.db.QueryRowContext(ctx, "PRAGMA auto_vacuum").Scan(&mode))
+	must(t, s.DB.QueryRowContext(ctx, "PRAGMA auto_vacuum").Scan(&mode))
 	return mode
 }
 
@@ -22,7 +22,7 @@ func TestAFileThatLostIncrementalVacuumTakesItAgainAtOpen(t *testing.T) {
 	if mode := autoVacuum(t, s); mode != 2 {
 		t.Fatalf("a new file has auto_vacuum %d, want 2", mode)
 	}
-	conn, err := s.db.Conn(ctx)
+	conn, err := s.DB.Conn(ctx)
 	must(t, err)
 	for _, step := range []string{"PRAGMA auto_vacuum = NONE", "VACUUM"} {
 		_, err := conn.ExecContext(ctx, step)

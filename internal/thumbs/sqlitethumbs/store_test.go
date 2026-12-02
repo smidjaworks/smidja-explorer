@@ -59,7 +59,7 @@ func TestPutKeepsOneRowPerFileAndSize(t *testing.T) {
 		must(t, s.Put(ctx, 1, c.ThumbNormal, version, []byte(version)))
 	}
 	must(t, s.Put(ctx, 1, c.ThumbLarge, "v1", []byte("l")))
-	n, err := s.db.NewSelect().Model((*thumbRow)(nil)).Count(ctx)
+	n, err := s.DB.NewSelect().Model((*thumbRow)(nil)).Count(ctx)
 	must(t, err)
 	if n != 2 {
 		t.Errorf("%d rows, want 2", n)

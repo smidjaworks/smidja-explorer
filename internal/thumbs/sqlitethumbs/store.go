@@ -53,7 +53,7 @@ type previewRow struct {
 
 // Store implements contracts.ThumbStore. Create it with Open.
 type Store struct {
-	db *bun.DB
+	sqlitedb.Store
 }
 
 var _ c.ThumbStore = (*Store)(nil)
@@ -65,18 +65,15 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{db: db}, nil
+	return &Store{sqlitedb.Store{DB: db}}, nil
 }
-
-// Close flushes and closes the file.
-func (s *Store) Close() error { return sqlitedb.Close(s.db) }
 
 func (s *Store) Put(ctx context.Context, id c.FileID, size c.ThumbSize, version string, webp []byte) error {
 	if webp == nil {
 		webp = []byte{} // nil would be written as NULL
 	}
 	row := thumbRow{FileID: int64(id), Size: string(size), Version: version, WebP: webp}
-	_, err := s.db.NewInsert().Model(&row).
+	_, err := s.DB.NewInsert().Model(&row).
 		On("CONFLICT (file_id, size) DO UPDATE").
 		Set("version = EXCLUDED.version").
 		Set("webp = EXCLUDED.webp").
@@ -86,7 +83,7 @@ func (s *Store) Put(ctx context.Context, id c.FileID, size c.ThumbSize, version 
 
 func (s *Store) Get(ctx context.Context, id c.FileID, size c.ThumbSize, version string) ([]byte, bool, error) {
 	var row thumbRow
-	err := s.db.NewSelect().Model(&row).Column("webp").
+	err := s.DB.NewSelect().Model(&row).Column("webp").
 		Where("file_id = ?", int64(id)).
 		Where("size = ?", string(size)).
 		Where("version = ?", version).
@@ -102,7 +99,7 @@ func (s *Store) Get(ctx context.Context, id c.FileID, size c.ThumbSize, version 
 
 func (s *Store) StoredVersion(ctx context.Context, id c.FileID, size c.ThumbSize) (string, bool, error) {
 	var row thumbRow
-	err := s.db.NewSelect().Model(&row).Column("version").
+	err := s.DB.NewSelect().Model(&row).Column("version").
 		Where("file_id = ?", int64(id)).
 		Where("size = ?", string(size)).
 		Scan(ctx)
@@ -122,7 +119,7 @@ func (s *Store) Delete(ctx context.Context, ids []c.FileID) error {
 		return nil
 	}
 	list := bun.List(sqlitedb.IDs(ids))
-	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+	return s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewDelete().Model((*thumbRow)(nil)).Where("file_id IN (?)", list).Exec(ctx); err != nil {
 			return err
 		}
@@ -140,7 +137,7 @@ func (s *Store) PutPreview(ctx context.Context, id c.FileID, version string, jpe
 		jpeg = []byte{} // nil would be written as NULL
 	}
 	row := previewRow{FileID: int64(id), Version: version, JPEG: jpeg, Bytes: int64(len(jpeg))}
-	_, err := s.db.NewInsert().Model(&row).
+	_, err := s.DB.NewInsert().Model(&row).
 		Value("used", nextUse).
 		On("CONFLICT (file_id) DO UPDATE").
 		Set("version = EXCLUDED.version").
@@ -154,7 +151,7 @@ func (s *Store) PutPreview(ctx context.Context, id c.FileID, version string, jpe
 // GetPreview reads the preview and marks it used, in one transaction.
 func (s *Store) GetPreview(ctx context.Context, id c.FileID, version string) ([]byte, bool, error) {
 	var row previewRow
-	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+	err := s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		err := tx.NewSelect().Model(&row).Column("jpeg").
 			Where("file_id = ?", int64(id)).
 			Where("version = ?", version).
@@ -181,7 +178,7 @@ func (s *Store) GetPreview(ctx context.Context, id c.FileID, version string) ([]
 // at most maxBytes, and at least the last one used.
 func (s *Store) TrimPreviews(ctx context.Context, maxBytes int64) error {
 	var rows []previewRow
-	err := s.db.NewSelect().Model(&rows).Column("file_id", "bytes").Order("used DESC").Scan(ctx)
+	err := s.DB.NewSelect().Model(&rows).Column("file_id", "bytes").Order("used DESC").Scan(ctx)
 	if err != nil {
 		return err
 	}
@@ -196,7 +193,7 @@ func (s *Store) TrimPreviews(ctx context.Context, maxBytes int64) error {
 	if len(gone) == 0 {
 		return nil
 	}
-	_, err = s.db.NewDelete().Model((*previewRow)(nil)).
+	_, err = s.DB.NewDelete().Model((*previewRow)(nil)).
 		Where("file_id IN (?)", bun.List(sqlitedb.IDs(gone))).
 		Exec(ctx)
 	return err
@@ -206,19 +203,13 @@ func (s *Store) TrimPreviews(ctx context.Context, maxBytes int64) error {
 // one, in order of ID. Both tables are read through their keys.
 func (s *Store) FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.FileID, error) {
 	var ids []int64
-	err := s.db.NewRaw(`SELECT file_id FROM thumbs WHERE file_id > ?
+	err := s.DB.NewRaw(`SELECT file_id FROM thumbs WHERE file_id > ?
 		UNION SELECT file_id FROM previews WHERE file_id > ?
 		ORDER BY file_id LIMIT ?`, int64(after), int64(after), limit).Scan(ctx, &ids)
 	if err != nil {
 		return nil, err
 	}
 	return sqlitedb.Typed[c.FileID](ids), nil
-}
-
-// Space is the size of thumbs.db and the room deleted rows left in it.
-func (s *Store) Space(ctx context.Context) (c.StoreSpace, error) {
-	size, free, err := sqlitedb.Space(ctx, s.db)
-	return c.StoreSpace{Bytes: size, Free: free}, err
 }
 
 // sizeBytes is the bytes of the pictures of one size.
@@ -231,7 +222,7 @@ type sizeBytes struct {
 // length() of a blob reads its length from the row, not the picture.
 func (s *Store) Bytes(ctx context.Context) (c.ThumbBytes, error) {
 	var sizes []sizeBytes
-	err := s.db.NewSelect().Model((*thumbRow)(nil)).ColumnExpr("size, COALESCE(SUM(length(webp)), 0) AS bytes").
+	err := s.DB.NewSelect().Model((*thumbRow)(nil)).ColumnExpr("size, COALESCE(SUM(length(webp)), 0) AS bytes").
 		Group("size").Scan(ctx, &sizes)
 	if err != nil {
 		return c.ThumbBytes{}, err
@@ -244,12 +235,6 @@ func (s *Store) Bytes(ctx context.Context) (c.ThumbBytes, error) {
 			out.Normal += r.Bytes
 		}
 	}
-	err = s.db.NewSelect().Model((*previewRow)(nil)).ColumnExpr("COALESCE(SUM(bytes), 0)").Scan(ctx, &out.Previews)
+	err = s.DB.NewSelect().Model((*previewRow)(nil)).ColumnExpr("COALESCE(SUM(bytes), 0)").Scan(ctx, &out.Previews)
 	return out, err
-}
-
-// Compact gives free pages back to the disk, step bytes at most; the file's
-// auto_vacuum is INCREMENTAL, so each step is short.
-func (s *Store) Compact(ctx context.Context, step int64) (int64, error) {
-	return sqlitedb.Shrink(ctx, s.db, step)
 }

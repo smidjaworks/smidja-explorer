@@ -545,12 +545,9 @@ type VectorStore interface {
 	// false when it is in none.
 	GroupOf(ctx context.Context, model string, file FileID) (g LookalikeGroup, ok bool, err error)
 
-	// The sweep (ADR 0031), as ThumbStore's: FileIDs lists the files that
-	// have anything stored, any model, in order of ID after the given one;
-	// Space and Compact as there.
-	FileIDs(ctx context.Context, after FileID, limit int) ([]FileID, error)
-	Space(ctx context.Context) (StoreSpace, error)
-	Compact(ctx context.Context, step int64) (free int64, err error)
+	// The sweep (ADR 0031): FileIDs lists the files that have anything
+	// stored, any model.
+	Swept
 	// ModelBytes sums the bytes of each model's vectors as stored, by
 	// model ID, for Settings › Storage (board 70). A model without vectors
 	// is left out.
@@ -683,18 +680,25 @@ type ThumbStore interface {
 	// of those left are at most maxBytes. The one used last is always kept.
 	TrimPreviews(ctx context.Context, maxBytes int64) error
 
-	// The sweep (ADR 0031, amended 2026-11-25). FileIDs lists the files
-	// that have a thumbnail or a preview, in order of ID, after the given
-	// one, at most limit of them; a negative limit lists them all. Space says how large the store is and how
-	// much of it is free: room deleted rows left, which later writes reuse.
-	// Compact gives up to step bytes of that room back to the disk and
-	// returns how much is still free; a store that has none returns 0.
-	FileIDs(ctx context.Context, after FileID, limit int) ([]FileID, error)
-	Space(ctx context.Context) (StoreSpace, error)
-	Compact(ctx context.Context, step int64) (free int64, err error)
+	// The sweep (ADR 0031): FileIDs lists the files that have a thumbnail
+	// or a preview.
+	Swept
 	// Bytes sums the pictures stored, by size, and the previews, for
 	// Settings › Storage (board 70). It reads no picture.
 	Bytes(ctx context.Context) (ThumbBytes, error)
+}
+
+// Swept is a store the sweep goes through (ADR 0031): thumbs.db or
+// vectors.db. FileIDs lists the files that have anything stored, in order
+// of ID, after the given one, at most limit of them; a negative limit lists
+// them all. Space says how large the store is and how much of it is free:
+// room deleted rows left, which later writes reuse. Compact gives up to
+// step bytes of that room back to the disk and returns how much is still
+// free; a store that has none returns 0.
+type Swept interface {
+	FileIDs(ctx context.Context, after FileID, limit int) ([]FileID, error)
+	Space(ctx context.Context) (StoreSpace, error)
+	Compact(ctx context.Context, step int64) (free int64, err error)
 }
 
 // ThumbBytes is what the thumbnails of each size and the previews take.

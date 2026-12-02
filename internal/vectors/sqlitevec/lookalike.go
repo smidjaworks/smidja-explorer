@@ -77,12 +77,12 @@ func (s *Store) PutCells(ctx context.Context, model string, centres [][]float32)
 	for i, centre := range centres {
 		rows[i] = cellRow{ModelID: model, Cell: int64(i), Centre: vectors.Encode(centre)}
 	}
-	return replaceAll(ctx, s.db, model, rows)
+	return replaceAll(ctx, s.DB, model, rows)
 }
 
 func (s *Store) Cells(ctx context.Context, model string) ([][]float32, error) {
 	var rows []cellRow
-	if err := s.db.NewSelect().Model(&rows).Where("model_id = ?", model).Order("cell").Scan(ctx); err != nil {
+	if err := s.DB.NewSelect().Model(&rows).Where("model_id = ?", model).Order("cell").Scan(ctx); err != nil {
 		return nil, err
 	}
 	out := make([][]float32, len(rows))
@@ -101,14 +101,14 @@ func (s *Store) PutNeighbours(ctx context.Context, model string, lists []c.Neigh
 	for i, n := range lists {
 		rows[i] = neighbourRow{ModelID: model, FileID: int64(n.File), Cell: int64(n.Cell), List: vectors.EncodeNeighbours(n.List)}
 	}
-	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+	return s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		return insertRows(ctx, tx, rows)
 	})
 }
 
 // EachNeighbours reads the rows from an open cursor, as EachVector does.
 func (s *Store) EachNeighbours(ctx context.Context, model string, fn func(c.Neighbours) error) error {
-	rows, err := s.db.NewSelect().Model((*neighbourRow)(nil)).
+	rows, err := s.DB.NewSelect().Model((*neighbourRow)(nil)).
 		Where("model_id = ?", model).Order("file_id").Rows(ctx)
 	if err != nil {
 		return err
@@ -116,7 +116,7 @@ func (s *Store) EachNeighbours(ctx context.Context, model string, fn func(c.Neig
 	defer rows.Close()
 	for rows.Next() {
 		var row neighbourRow
-		if err := s.db.ScanRow(ctx, rows, &row); err != nil {
+		if err := s.DB.ScanRow(ctx, rows, &row); err != nil {
 			return err
 		}
 		list, err := vectors.DecodeNeighbours(row.List)
@@ -135,7 +135,7 @@ func (s *Store) NeighboursOf(ctx context.Context, model string, files []c.FileID
 	out := []c.Neighbours{}
 	for start := 0; start < len(files); start += insertBatch {
 		var rows []neighbourRow
-		err := s.db.NewSelect().Model(&rows).Where("model_id = ?", model).
+		err := s.DB.NewSelect().Model(&rows).Where("model_id = ?", model).
 			Where("file_id IN (?)", bun.List(sqlitedb.IDs(files[start:min(start+insertBatch, len(files))]))).
 			Scan(ctx)
 		if err != nil {
@@ -162,7 +162,7 @@ func (s *Store) ReplaceGroups(ctx context.Context, model string, groups []c.Look
 			})
 		}
 	}
-	return replaceAll(ctx, s.db, model, rows)
+	return replaceAll(ctx, s.DB, model, rows)
 }
 
 // groupSize is a group and its size, as Groups reads them.
@@ -175,7 +175,7 @@ type groupSize struct {
 
 func (s *Store) Groups(ctx context.Context, model string, offset, limit int) ([]c.LookalikeGroup, error) {
 	var sizes []groupSize
-	err := s.db.NewSelect().Model((*groupRow)(nil)).
+	err := s.DB.NewSelect().Model((*groupRow)(nil)).
 		Column("group_id").ColumnExpr("COUNT(*) AS size").ColumnExpr("MAX(alike) AS alike").ColumnExpr("MAX(tau) AS tau").
 		Where("model_id = ?", model).Group("group_id").
 		OrderExpr("size DESC, group_id").Offset(int64(offset)).Limit(int64(limit)).
@@ -192,14 +192,14 @@ func (s *Store) Groups(ctx context.Context, model string, offset, limit int) ([]
 
 func (s *Store) GroupOf(ctx context.Context, model string, file c.FileID) (c.LookalikeGroup, bool, error) {
 	var place []groupRow
-	err := s.db.NewSelect().Model(&place).Column("group_id", "alike", "tau").
+	err := s.DB.NewSelect().Model(&place).Column("group_id", "alike", "tau").
 		Where("model_id = ?", model).Where("file_id = ?", int64(file)).
 		Scan(ctx)
 	if err != nil || len(place) == 0 {
 		return c.LookalikeGroup{}, false, err
 	}
 	var members []int64
-	err = s.db.NewSelect().Model((*groupRow)(nil)).Column("file_id").
+	err = s.DB.NewSelect().Model((*groupRow)(nil)).Column("file_id").
 		Where("model_id = ?", model).Where("group_id = ?", place[0].GroupID).Order("file_id").
 		Scan(ctx, &members)
 	if err != nil {

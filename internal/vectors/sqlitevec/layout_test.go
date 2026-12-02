@@ -13,8 +13,8 @@ import (
 // pageSize reads the file's page size and vacuum mode.
 func pageSize(t *testing.T, s *Store) (size, vacuum int) {
 	t.Helper()
-	must(t, s.db.QueryRowContext(ctx, "PRAGMA page_size").Scan(&size))
-	must(t, s.db.QueryRowContext(ctx, "PRAGMA auto_vacuum").Scan(&vacuum))
+	must(t, s.DB.QueryRowContext(ctx, "PRAGMA page_size").Scan(&size))
+	must(t, s.DB.QueryRowContext(ctx, "PRAGMA auto_vacuum").Scan(&vacuum))
 	return size, vacuum
 }
 
@@ -70,7 +70,7 @@ func insertMany(t *testing.T, s *Store, model string, n, dim int) {
 	for i := range rows {
 		rows[i] = vectorRow{ModelID: model, FileID: int64(i + 1), ViewKind: string(c.ViewImage), Vec: vectors.Encode(make([]float32, dim))}
 	}
-	tx, err := s.db.BeginTx(ctx, nil)
+	tx, err := s.DB.BeginTx(ctx, nil)
 	must(t, err)
 	must(t, insertRows(ctx, tx, rows))
 	must(t, tx.Commit())

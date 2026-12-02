@@ -62,7 +62,7 @@ func TestAVectorTakesTwoBytesPerNumber(t *testing.T) {
 	s := open(t, filepath.Join(t.TempDir(), FileName))
 	must(t, s.PutVector(ctx, "m", 1, c.ViewRef{Kind: c.ViewImage}, make([]float32, 768)))
 	var size int
-	must(t, s.db.NewSelect().Model((*vectorRow)(nil)).ColumnExpr("LENGTH(vec)").Scan(ctx, &size))
+	must(t, s.DB.NewSelect().Model((*vectorRow)(nil)).ColumnExpr("LENGTH(vec)").Scan(ctx, &size))
 	if size != 768*vectors.BytesPerDim {
 		t.Errorf("a vector of 768 numbers is stored in %d bytes", size)
 	}
@@ -73,7 +73,7 @@ func TestAVectorTakesTwoBytesPerNumber(t *testing.T) {
 func TestADamagedVectorIsAnError(t *testing.T) {
 	s := open(t, filepath.Join(t.TempDir(), FileName))
 	must(t, s.PutVector(ctx, "m", 1, c.ViewRef{Kind: c.ViewImage}, []float32{1, 2}))
-	_, err := s.db.NewUpdate().Model((*vectorRow)(nil)).Set("vec = ?", []byte{1, 2, 3}).Where("file_id = 1").Exec(ctx)
+	_, err := s.DB.NewUpdate().Model((*vectorRow)(nil)).Set("vec = ?", []byte{1, 2, 3}).Where("file_id = 1").Exec(ctx)
 	must(t, err)
 	err = s.EachVector(ctx, "m", func(c.FileID, c.ViewRef, []float32) error { return nil })
 	if err == nil {

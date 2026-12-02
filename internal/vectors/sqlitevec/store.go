@@ -51,7 +51,7 @@ func (r vectorRow) view() c.ViewRef {
 
 // Store implements contracts.VectorStore. Create it with Open.
 type Store struct {
-	db *bun.DB
+	sqlitedb.Store
 }
 
 var _ c.VectorStore = (*Store)(nil)
@@ -63,11 +63,8 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{db: db}, nil
+	return &Store{sqlitedb.Store{DB: db}}, nil
 }
-
-// Close flushes and closes the file.
-func (s *Store) Close() error { return sqlitedb.Close(s.db) }
 
 func (s *Store) PutVector(ctx context.Context, model string, file c.FileID, view c.ViewRef, vec []float32) error {
 	row := vectorRow{
@@ -75,7 +72,7 @@ func (s *Store) PutVector(ctx context.Context, model string, file c.FileID, view
 		ViewKind: string(view.Kind), ViewIndex: int64(view.Index), TimeMs: view.TimeMs,
 		Vec: vectors.Encode(vec),
 	}
-	_, err := s.db.NewInsert().Model(&row).
+	_, err := s.DB.NewInsert().Model(&row).
 		On("CONFLICT (model_id, file_id, view_kind, view_index) DO UPDATE").
 		Set("time_ms = EXCLUDED.time_ms").
 		Set("vec = EXCLUDED.vec").
@@ -86,7 +83,7 @@ func (s *Store) PutVector(ctx context.Context, model string, file c.FileID, view
 // EachVector reads the rows one at a time from an open cursor: memory use
 // does not grow with the number of vectors. fn gets a slice of its own.
 func (s *Store) EachVector(ctx context.Context, model string, fn func(c.FileID, c.ViewRef, []float32) error) error {
-	rows, err := s.db.NewSelect().Model((*vectorRow)(nil)).
+	rows, err := s.DB.NewSelect().Model((*vectorRow)(nil)).
 		Column("file_id", "view_kind", "view_index", "time_ms", "vec").
 		Where("model_id = ?", model).
 		Rows(ctx)
@@ -96,7 +93,7 @@ func (s *Store) EachVector(ctx context.Context, model string, fn func(c.FileID, 
 	defer rows.Close()
 	for rows.Next() {
 		var row vectorRow
-		if err := s.db.ScanRow(ctx, rows, &row); err != nil {
+		if err := s.DB.ScanRow(ctx, rows, &row); err != nil {
 			return err
 		}
 		vec, err := vectors.Decode(row.Vec)
@@ -111,7 +108,7 @@ func (s *Store) EachVector(ctx context.Context, model string, fn func(c.FileID, 
 }
 
 func (s *Store) CountVectors(ctx context.Context, model string) (int, error) {
-	n, err := s.db.NewSelect().Model((*vectorRow)(nil)).Where("model_id = ?", model).Count(ctx)
+	n, err := s.DB.NewSelect().Model((*vectorRow)(nil)).Where("model_id = ?", model).Count(ctx)
 	return int(n), err
 }
 
@@ -121,7 +118,7 @@ func (s *Store) HasVectors(ctx context.Context, model string, files []c.FileID) 
 		return out, nil
 	}
 	var have []int64
-	err := s.db.NewSelect().Model((*vectorRow)(nil)).Distinct().Column("file_id").
+	err := s.DB.NewSelect().Model((*vectorRow)(nil)).Distinct().Column("file_id").
 		Where("model_id = ?", model).
 		Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
 		Scan(ctx, &have)
@@ -141,7 +138,7 @@ func (s *Store) DeleteFileVectors(ctx context.Context, files []c.FileID) error {
 		return nil
 	}
 	ids := bun.List(sqlitedb.IDs(files))
-	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+	return s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		for _, model := range []any{(*vectorRow)(nil), (*neighbourRow)(nil), (*groupRow)(nil)} {
 			if _, err := tx.NewDelete().Model(model).Where("file_id IN (?)", ids).Exec(ctx); err != nil {
 				return err

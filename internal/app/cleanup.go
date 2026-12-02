@@ -66,18 +66,11 @@ func (k *Core) dropThumbs(ctx context.Context, files []c.FileID) {
 	}
 }
 
-// swept is a store the sweep goes through: thumbs.db or vectors.db.
-type swept interface {
-	FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.FileID, error)
-	Space(ctx context.Context) (c.StoreSpace, error)
-	Compact(ctx context.Context, step int64) (free int64, err error)
-}
-
 // sweeper is the sweep over one library and one store of thumbnails or
 // vectors.
 type sweeper struct {
 	lib   c.FileStore
-	store swept
+	store c.Swept
 	drop  func(ctx context.Context, files []c.FileID) error // deletes what the store has of the files
 	name  string                                            // the file, for the log
 	turn  func(ctx context.Context) error                   // waits while background work is held
