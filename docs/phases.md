@@ -14,7 +14,7 @@ The short form of the [plan](plan.md#phases): what each phase delivers, what it 
 | 3b | Saved views and collections, undo, export and the update path | Medium | Built |
 | 4 | Automatic tags, suggestions learned from your examples, "find similar", groups | Large | Built; the owner's measurements and the comparison of taggers on request; the round of `next-phase.md` finishing |
 | 4b | Tags that say what they name: artists apart from characters, a person kind for cosplayers and models, several series per character, several artists per file, kind prefixes in the tag field | Medium | Built |
-| 4c | Hardening: what is built made solid, the owner's list of problems, failure paths, a backup of the library | Medium | Next |
+| 4c | Hardening: what is built made solid, the owner's list of problems, failure paths | Medium | Next |
 | 4d | Find similar from every picture and from an outside image; search by a sentence; merging tags | Small to medium | Planned |
 | 4e | Thumbnails and everything else for PSD, Clip Studio Paint and camera raw; colour palettes and search by colour | Medium to large | Planned; starts with research |
 | 5 | Descriptions of every image by a local model (MiniCPM-V 4.6 or Qwen3.5-2B), searchable by words and meaning | Medium | Planned; starts with a spike |
@@ -144,7 +144,7 @@ Checked by an automated test, with a rename of their folder in the app between (
 
 ## Phase 4c: hardening
 
-**Delivers:** what is built made solid before new features: the owner's list of what fails or is slow, fixed; the data race and the flaky test gone, `-race` on Windows; failure paths (corrupt files, a killed worker or app, a full disk, a missing folder) tested; a scheduled backup of `library.db` with a restore; the Queue's leftovers; the downloader's leftover code removed; stale checks and documents brought up to date.
+**Delivers:** what is built made solid before new features: the owner's list of what fails or is slow, fixed; the data race and the flaky test gone, `-race` on Windows; failure paths (corrupt files, a killed worker or app, a full disk, a missing folder) tested; the Queue's leftovers; the downloader's leftover code removed; stale checks and documents brought up to date.
 
 **Needs:**
 
@@ -153,7 +153,7 @@ Checked by an automated test, with a rename of their folder in the app between (
 | The current round | Items A4 to A7 of `next-phase.md`, finished by the session building them |
 | You | Your list of what hurts in daily use |
 
-**Done when:** your list is closed, `-race` passes, each failure path has a test or a written reason, and a library is brought back from its backup.
+**Done when:** your list is closed, `-race` passes, and each failure path has a test or a written reason.
 
 ## Phase 4d: find similar everywhere, search by a sentence, merging tags
 

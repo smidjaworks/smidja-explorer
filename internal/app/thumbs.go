@@ -362,15 +362,24 @@ func (t *Thumbs) wasProbed(key thumbKey) bool {
 
 // keepProbe stores what a probe read: the size, hashes and format on the
 // file's row, and the embedded metadata, when there is any, as evidence, so
-// phase 2 does not read the file again (docs/plan.md).
+// phase 2 does not read the file again (docs/plan.md). The metadata goes
+// first: the row's probe marks the file read, so a write that fails or a
+// kill between the two leaves the file to be read again, never marked read
+// without its metadata. Putting the evidence again replaces it.
 func (t *Thumbs) keepProbe(ctx context.Context, id c.FileID, res c.ThumbnailResult) error {
-	if err := t.Probes.SetProbe(ctx, id, probeInfo(res)); err != nil {
+	if err := t.keepMetadata(ctx, id, res.Metadata); err != nil {
 		return err
 	}
-	if len(res.Metadata) == 0 {
+	return t.Probes.SetProbe(ctx, id, probeInfo(res))
+}
+
+// keepMetadata stores a probe's embedded metadata as evidence; none
+// stores nothing.
+func (t *Thumbs) keepMetadata(ctx context.Context, id c.FileID, meta map[string]string) error {
+	if len(meta) == 0 {
 		return nil
 	}
-	payload, err := json.Marshal(res.Metadata)
+	payload, err := json.Marshal(meta)
 	if err != nil {
 		return err
 	}

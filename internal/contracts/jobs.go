@@ -143,6 +143,10 @@ type JobQueue interface {
 	// Retry puts a job back to pending for a temporary failure (out of GPU
 	// memory, model not ready, network) and counts an attempt.
 	Retry(ctx context.Context, id JobID, notBefore time.Time, reason string) error
+	// Postpone puts a running job back to pending until notBefore with its
+	// reason and counts no attempt: what it waits for is not the file's
+	// fault, as a library folder on a drive that is unplugged (JobErrAway).
+	Postpone(ctx context.Context, id JobID, notBefore time.Time, reason string) error
 	// Fail marks a job permanently failed (the file cannot be decoded).
 	Fail(ctx context.Context, id JobID, reason string) error
 

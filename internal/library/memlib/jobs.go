@@ -159,6 +159,12 @@ func (l *Library) Retry(_ context.Context, id c.JobID, notBefore time.Time, reas
 	})
 }
 
+func (l *Library) Postpone(_ context.Context, id c.JobID, notBefore time.Time, reason string) error {
+	return edit(l, l.jobs, id, func(j *c.Job) {
+		j.State, j.NotBefore, j.LastError = c.JobPending, notBefore, reason
+	})
+}
+
 func (l *Library) Fail(_ context.Context, id c.JobID, reason string) error {
 	return edit(l, l.jobs, id, func(j *c.Job) { j.State, j.LastError = c.JobFailed, reason })
 }

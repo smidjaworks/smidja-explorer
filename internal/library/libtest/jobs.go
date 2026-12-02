@@ -80,6 +80,25 @@ func testRetryWaitsAndGivesUp(t *testing.T, l Store) {
 	}
 }
 
+// A job postponed waits for its time as one retried does, but however
+// often, it never fails for it.
+func testPostponeWaitsAndNeverGivesUp(t *testing.T, l Store) {
+	now := t0
+	l.SetClock(func() time.Time { return now })
+	a, _, _ := fill(t, l)
+	must(t, l.Ensure(ctx, []c.Job{{File: a, Kind: c.JobThumbnail}}, false))
+	id := jobFor(t, l, a).ID
+	for range c.MaxJobAttempts + 2 {
+		same(t, "taken once its time came", take(t, l, 1), []c.FileID{a})
+		must(t, l.Postpone(ctx, id, now.Add(time.Minute), c.JobErrAway))
+		same(t, "not before its time", take(t, l, 1), nil)
+		now = now.Add(2 * time.Minute)
+	}
+	if j := jobFor(t, l, a); j.State != c.JobPending || j.Attempts != 0 || j.LastError != c.JobErrAway {
+		t.Errorf("after %d postponements: %+v", c.MaxJobAttempts+2, j)
+	}
+}
+
 func testCrashWithSeveralInFlight(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
 	must(t, l.Ensure(ctx, []c.Job{

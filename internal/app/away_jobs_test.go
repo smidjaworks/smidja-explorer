@@ -43,6 +43,12 @@ func TestThumbnailJobsOfAnUnpluggedDriveWait(t *testing.T) {
 	if n := bt.counts(t); n.Failed != 0 || n.Pending != 3 {
 		t.Errorf("after the jobs ran: %+v, want all 3 waiting", n)
 	}
+	// However long the drive is away, the wait costs no attempt.
+	for _, j := range jobs {
+		if got := bt.job(t, j.ID); got.Attempts != 0 || got.LastError != c.JobErrAway {
+			t.Errorf("a job waiting for its drive: %+v", got)
+		}
+	}
 	if n := bt.maker.calls.Load(); n != 0 {
 		t.Errorf("the worker was asked %d times", n)
 	}

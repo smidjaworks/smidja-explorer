@@ -669,7 +669,8 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
   - Review's suggested tags (reported 2026-12-01): the number of images keeps changing while the owner scrolls and selects; a double-click on an image resets the whole view; the number changes at random and the tiles are drawn again. Suspects to check first: the background recount of ADR 0051 (`counts.changed`) or a merge pass reloading the list under the owner, and the look-only viewer (board 57) replacing the screen's state instead of opening over it. The list must hold still while the owner works: new or gone items are shown as a notice, not by moving the grid.
 - [ ] The data race between `JobBoard.send` and `Core.UseEvents`, and the flaky `TestRequestsForOneThumbnailShareOneCall` (with the round above); `go test -race` run on Windows where the toolchain allows, not only in WSL.
 - [ ] The Go review's remaining proposals on counts, duplicates and look-alikes ([measured-targets.md](measured-targets.md)): each confirmed still open or closed.
-- [ ] Failure paths checked against the code: a corrupt or truncated file of every read format, the worker killed mid-batch, the app killed during a write of each database, a full or read-only disk, a library folder that goes away. Each ends in a stated state, never a lost or half-written row.
+- [x] Failure paths checked against the code: a corrupt or truncated file of every read format, the worker killed mid-batch, the app killed during a write of each database, a full or read-only disk, a library folder that goes away. Each ends in a stated state, never a lost or half-written row: each case with its test or reason in [phase-4c.md](phase-4c.md#failure-paths-what-the-code-does). Fixed on the way: a probe marked read before its metadata was kept; jobs of an unplugged drive failing for good (`JobQueue.Postpone`); a model's job stopped by the worker kept the reason `failed`; the flaky `TestMoveKeepsTheRowAndItsNote`.
+  - [ ] Left: a copy killed mid-file leaves the file cut short under its final name (every copy through a part name); an import from a folder killed mid-folder leaves that folder's copies untagged (the plan kept in library.db).
 - The scheduled backup of `library.db` moved to phase 8 by the owner on 2026-12-02.
 - [ ] The Queue's leftovers: the merge's line says what it updates and counts its new suggestions; folder scans count the files the watch adds.
 - [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
@@ -687,7 +688,7 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
 - [ ] Upkeep: the folders under `.claude/worktrees/` that are no longer worktrees removed; `phases.md` and this plan ticked as built.
 - [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, memory in the tray, a run on a clean machine.
 
-Done when the owner's list is closed, `-race` passes, each failure path above has a test or a written reason why not, and a library is brought back from its backup.
+Done when the owner's list is closed, `-race` passes, and each failure path above has a test or a written reason why not.
 
 ### Phase 4d: find similar everywhere, search by a sentence, merging tags
 
