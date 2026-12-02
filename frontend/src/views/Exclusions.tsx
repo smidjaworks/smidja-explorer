@@ -1,13 +1,16 @@
 // The part of the folder settings that says what is left out of the
-// library (design board 19): the excluded folders, the excluded names, and
-// the .ignore file. The only markup written here is layout.
+// library (design board 19): the excluded folders as a Table (board 68),
+// the excluded names, and the .ignore file. The only markup written here is
+// layout.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { ExcludedDir } from "../api";
 import * as ex from "../exclusions";
 import { t } from "../i18n";
-import { Button, Chip, Field, Heading } from "../ui";
+import { sortRows, type Columns } from "../listview";
+import { Button, Chip, Field, Heading, Table } from "../ui";
+import type { TableColumn, TableRow, TableSort } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
 
 /** The excluded folders and names, with what was refused last. */
@@ -21,36 +24,68 @@ export function Exclusions(): JSX.Element {
       </div>
       <p class="hint">{t("settings.excluded.hint")}</p>
       <RefusedBanner title={t("settings.excluded.refused")} error={refused} onDismiss={ex.dismiss} />
-      {ex.current.value.dirs.map((dir) => (
-        <ExcludedRow key={dir.path} dir={dir} />
-      ))}
+      <ExcludedTable />
       <ExcludedNames />
       <p class="hint">{t("settings.excluded.ignore", { file: ".ignore" })}</p>
     </section>
   );
 }
 
-export interface ExcludedRowProps {
+/** The columns of the excluded folders that sort. */
+type ExcludedSort = "path" | "why";
+
+/** The excluded folders' columns (board 68): the path in count type, why, and the way back. */
+const excludedColumns = (): readonly TableColumn<ExcludedSort | "act">[] => [
+  { key: "path", label: t("settings.excluded.col.folder"), mono: true, sortable: true },
+  { key: "why", label: t("settings.excluded.col.why"), width: "minmax(0, 1fr)", sortable: true },
+  { key: "act", label: "", width: "120px" },
+];
+
+/** Why a folder is excluded, in words. */
+const whyText = (dir: ExcludedDir): string =>
+  t(dir.why === "setting" ? "settings.excluded.chosen" : "settings.excluded.byIgnore");
+
+/** What each sortable column of the excluded folders sorts by. */
+const excludedValues: Columns<ExcludedDir, ExcludedSort> = { path: (d) => d.path, why: whyText };
+
+/** One excluded folder as a row: its path, why, and the way back. A folder with a .ignore file comes back when the file goes. */
+const excludedRow = (dir: ExcludedDir): TableRow => ({
+  key: dir.path,
+  cells: [dir.path, whyText(dir), { text: <ExcludedAction dir={dir} /> }],
+});
+
+export interface ExcludedActionProps {
   dir: ExcludedDir;
 }
 
-/** One excluded folder: its path, why, and the way back. A folder with a .ignore file comes back when the file goes. */
-function ExcludedRow({ dir }: ExcludedRowProps): JSX.Element {
-  const chosen = dir.why === "setting";
+/** The way back of an excluded folder: Include again when it was chosen here, else Show the file. */
+function ExcludedAction({ dir }: ExcludedActionProps): JSX.Element {
+  return dir.why === "setting" ? (
+    <Button variant="plain" size="xs" onClick={() => void ex.includeDir(dir.path)}>
+      {t("settings.excluded.include")}
+    </Button>
+  ) : (
+    <Button variant="plain" size="xs" onClick={() => void ex.showIgnoreFile(dir.path)}>
+      {t("settings.excluded.showFile")}
+    </Button>
+  );
+}
+
+/** The excluded folders as a Table, by path at first, sorted again by a press on Folder or Why. */
+function ExcludedTable(): JSX.Element {
+  const [sort, setSort] = useState<TableSort<ExcludedSort>>({ key: "path", dir: "ascending" });
   return (
-    <div class="settings__row">
-      <span class="settings__path">{dir.path}</span>
-      <span class="settings__why">{t(chosen ? "settings.excluded.chosen" : "settings.excluded.byIgnore")}</span>
-      {chosen ? (
-        <Button variant="quiet" size="sm" onClick={() => void ex.includeDir(dir.path)}>
-          {t("settings.excluded.include")}
-        </Button>
-      ) : (
-        <Button variant="quiet" size="sm" onClick={() => void ex.showIgnoreFile(dir.path)}>
-          {t("settings.excluded.showFile")}
-        </Button>
-      )}
-    </div>
+    <Table
+      aria-label={t("settings.excluded.table")}
+      columns={excludedColumns()}
+      rows={sortRows(ex.current.value.dirs, sort, excludedValues, (d) => d.path)}
+      draw={excludedRow}
+      sort={sort}
+      onSort={(key, dir) => {
+        if (key !== "act") setSort({ key, dir });
+      }}
+      empty={{ title: t("settings.excluded.none") }}
+    />
   );
 }
 

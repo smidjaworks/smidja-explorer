@@ -1657,10 +1657,6 @@ textarea {
   margin-top: var(--space-6);
 }
 
-.settings__why {
-  color: var(--mute);
-}
-
 .settings__names {
   display: flex;
   flex-direction: column;
@@ -3390,19 +3386,6 @@ textarea {
   display: flex;
   flex-direction: column;
   max-width: 980px;
-}
-
-.tagshow__row {
-  display: grid;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 44px;
-  padding: 0 10px;
-  border-bottom: 1px solid var(--raised);
-}
-
-.tagshow__kind {
-  font: var(--type-body-strong);
 }
 
 .tagshow__hint {
