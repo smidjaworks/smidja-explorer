@@ -6,9 +6,9 @@
 // Ctrl+Space picks several.
 
 import type { JSX } from "preact";
-import type { ReviewGroup } from "../api";
+import type { ReviewGroup, ReviewKind } from "../api";
 import { KINDS } from "../kinds";
-import { formatNumber, formatPercent, t } from "../i18n";
+import { formatList, formatNumber, formatPercent, t } from "../i18n";
 import * as review from "../review";
 import {
   Banner,
@@ -46,6 +46,7 @@ export function ReviewGroups({ groups, chosen }: ReviewGroupsProps): JSX.Element
       class={`panel dupes__list review__groups${names ? " review__groups--names" : ""}`}
       aria-label={t("review.groups")}
     >
+      <Arrived />
       <ReviewFind />
       {names ? <NameTable groups={groups} chosen={chosen} /> : <TagTable groups={groups} chosen={chosen} />}
       {left > 0 ? (
@@ -59,8 +60,40 @@ export function ReviewGroups({ groups, chosen }: ReviewGroupsProps): JSX.Element
   );
 }
 
-/** The find over the groups, with the Kind, Site and Found from filters (no Site for suggestions, which have none of their own). */
+/** "40 new suggestions since this list was read." of the kind shown, by kind. */
+const arrivedText: Readonly<Record<ReviewKind, (count: number) => string>> = {
+  suggested: (count) => t("review.arrived.suggested", { count }),
+  unsure: (count) => t("review.arrived.unsure", { count }),
+  conflict: (count) => t("review.arrived.conflict", { count }),
+  unresolved: (count) => t("review.arrived.unresolved", { count }),
+  recheck: (count) => t("review.arrived.recheck", { count }),
+};
+
+/** While the list holds still: how many of the kind shown arrived since it was read, and "Show them" (board 4, round C). */
+function Arrived(): JSX.Element | null {
+  const count = review.arrived.value;
+  if (count === 0) return null;
+  return (
+    <Banner action={t("review.arrived.show", { count })} onAction={() => void review.showArrived()}>
+      {arrivedText[review.kind.value](count)}
+    </Banner>
+  );
+}
+
+/** The find over the groups, with the Kind, Site and Found from filters. */
 function ReviewFind(): JSX.Element {
+  return (
+    <ListFind
+      label={review.kind.value === "unresolved" ? t("review.find.names") : t("review.find")}
+      text={review.findShown()}
+      onText={review.findText}
+      filters={reviewFilters()}
+    />
+  );
+}
+
+/** The Kind, Site and Found from filters of the kind shown (no Site for suggestions, which have none of their own). */
+function reviewFilters(): FindFilter[] {
   const f = review.filtersShown();
   const filters: FindFilter[] = [
     {
@@ -80,14 +113,7 @@ function ReviewFind(): JSX.Element {
     options: foundFromOptions(review.sources.value, f.from),
     onChange: (v) => void review.setFilter("from", v),
   });
-  return (
-    <ListFind
-      label={review.kind.value === "unresolved" ? t("review.find.names") : t("review.find")}
-      text={review.findShown()}
-      onText={review.findText}
-      filters={filters}
-    />
-  );
+  return filters;
 }
 
 /** The Site filter: the sites files came from, by their own names. */
@@ -104,12 +130,40 @@ function siteFilter(value: string): FindFilter {
   };
 }
 
-/** Nothing the find and the filters keep: what was looked for, and "Clear the find". */
+/** The filters on, each by the words of its button: Found from "Tagger: PixAI v0.9". */
+function filtersOn(): string[] {
+  return reviewFilters().flatMap((f) => {
+    const on = f.value === "" ? undefined : f.options.find((o) => o.value === f.value);
+    return on ? [t("review.noMatch.filter", { label: f.label, value: on.label })] : [];
+  });
+}
+
+/**
+ * Nothing the find and the filters keep (board 4, round C): the title says
+ * what was looked for, the find's sentence shows only when something is
+ * typed, the filters on are named, and the one button clears what is to
+ * blame, the find first.
+ */
 function noGroup(): TableEmpty {
   const text = review.findShown().trim();
-  if (text === "") return { title: t("review.noMatch.filters"), body: t("review.noMatch.body") };
-  return { title: noMatchTitle(text), body: t("review.noMatch.body"), action: t("list.clearFind") };
+  const on = filtersOn();
+  const count = on.length;
+  const filters = formatList(on);
+  if (text === "")
+    return {
+      title: t("review.noMatch.filters"),
+      ...(count > 0 ? { body: t("review.noMatch.on", { count, filters }) } : {}),
+      action: t("review.noMatch.clearFilters"),
+    };
+  return {
+    title: noMatchTitle(text),
+    body: count > 0 ? t("review.noMatch.bodyOn", { count, filters }) : t("review.noMatch.body"),
+    action: t("list.clearFind"),
+  };
 }
+
+/** The empty list's button: the find goes first, then the filters. */
+const clearToBlame = (): void => (review.findShown().trim() !== "" ? review.findText("") : void review.clearFilters());
 
 /** "Show 40 more tags", or names. */
 const moreLabel = (names: boolean, count: number): string =>
@@ -185,7 +239,7 @@ function NameTable({ groups, chosen }: GroupTableProps): JSX.Element {
         onChoose={showGroup}
         onOpen={(g) => showGroup(g)}
         empty={noGroup()}
-        onEmptyAction={() => review.findText("")}
+        onEmptyAction={clearToBlame}
       />
     </>
   );
@@ -218,7 +272,7 @@ function TagTable({ groups, chosen }: GroupTableProps): JSX.Element {
       onChoose={showGroup}
       onOpen={(g) => showGroup(g)}
       empty={noGroup()}
-      onEmptyAction={() => review.findText("")}
+      onEmptyAction={clearToBlame}
     />
   );
 }

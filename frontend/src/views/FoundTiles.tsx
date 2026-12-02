@@ -4,7 +4,8 @@
 // tiles also have captions (board 64): the name, the likeness and the reason,
 // with the whole sentence as the tooltip. A click selects, with
 // Ctrl adds, with Shift stretches; the arrow keys move the cursor; a double
-// click or Enter (the screen's key) opens; a right click opens the menu of the files selected.
+// click or Enter (the screen's key) opens; a right click opens the menu of the files selected,
+// at the pointer; the menu key or Shift+F10, that of the file under the cursor, at its tile.
 // The selection is the screen's own, in its state module.
 
 import type { JSX } from "preact";
@@ -50,7 +51,20 @@ export interface FoundTilesProps {
   onMenu: (index: number, at: Point) => void;
 }
 
-/** The files, in a grid that draws only the rows on screen. */
+/** The middle of the tile of a file, while it is drawn. */
+function tileMiddle(grid: EventTarget | null, file: number): Point | undefined {
+  const box = grid instanceof Element ? grid.querySelector(`[data-file="${file}"]`) : null;
+  if (!box) return undefined;
+  const r = box.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/**
+ * The files, in a grid that draws only the rows on screen. The menu key or
+ * Shift+F10, pressed on the grid itself, opens the menu of the file under the
+ * cursor at the middle of its tile, as the file grid does; with no file under
+ * the cursor, nothing opens.
+ */
 export function FoundTiles({
   rows,
   badges,
@@ -64,8 +78,15 @@ export function FoundTiles({
   onMenu,
 }: FoundTilesProps): JSX.Element {
   const tile = size.value;
+  const onGridMenu = (e: MouseEvent): void => {
+    const at = selection.cursor;
+    const row = rows[at];
+    if (e.defaultPrevented || e.button === 2 || !row) return;
+    e.preventDefault();
+    onMenu(at, tileMiddle(e.currentTarget, row.id) ?? { x: e.clientX, y: e.clientY });
+  };
   return (
-    <div class="found__files">
+    <div class="found__files" onContextMenu={onGridMenu}>
       <VirtualGrid
         sections={[
           {
