@@ -154,6 +154,7 @@ describe("saving", () => {
       name: "pasted 2026-12-02 1402.png",
       folder: "D:\\Inbox",
       dir: 0,
+      file: 0,
     };
     const img = {
       ...(await import("./test/fakeOutside")).outsideImage(7),

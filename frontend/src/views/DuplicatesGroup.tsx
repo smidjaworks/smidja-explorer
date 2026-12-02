@@ -47,7 +47,7 @@ export interface GroupPanelProps {
 export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
   const kept = dupes.keptOf(group);
   return (
-    <section class="panel dupes__group" aria-label={heading(group)}>
+    <section class="panel tool__main dupes__group" aria-label={heading(group)}>
       <Heading title={heading(group)}>{t(group.exact ? "dupes.group.exactBody" : "dupes.group.nearBody")}</Heading>
       <span class="hint">{t("dupes.copy.about")}</span>
       {allowDelete() ? null : <DeletingOff exact={group.exact} />}

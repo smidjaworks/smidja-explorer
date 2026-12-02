@@ -147,7 +147,7 @@ function BatchTable(): JSX.Element {
   const cursor = bl.cursor.value;
   const cols = columns();
   return (
-    <div class="files files--details batches__table" role="table" aria-label={t("batches.list")}>
+    <div class="files grid-fill files--details batches__table" role="table" aria-label={t("batches.list")}>
       <div class="details-head" role="rowgroup">
         <TableHead columns={cols} sort={sortOf()} onSort={(k) => void bl.sortBy(k)} />
       </div>

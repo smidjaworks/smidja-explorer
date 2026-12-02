@@ -45,7 +45,7 @@ export interface GroupPanelProps {
 export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
   const title = t("lookalikes.group.title", { count: group.size });
   return (
-    <section class="panel lookalikes__group" aria-label={title}>
+    <section class="panel tool__main lookalikes__group" aria-label={title}>
       <div class="lookalikes__head">
         <span class="lookalikes__heading">
           <Heading title={title} meta={t("lookalikes.group.meta", { name: group.show.name })}>
