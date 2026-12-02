@@ -199,7 +199,6 @@ function workerFacts(): PropertyItem[] {
     {
       label: t("queue.worker.restarts"),
       value: t("queue.worker.restartCount", { count: w?.restarts ?? 0 }),
-      mono: true,
     },
     ...(stop ? [{ label: t("queue.worker.lastStop"), value: stop }] : []),
     {
