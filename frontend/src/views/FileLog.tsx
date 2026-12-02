@@ -32,9 +32,13 @@ import { escapeCloses, useTakesKeys } from "./takesKeys";
 
 type Column = "time" | "what" | "file" | "by" | "result" | "took";
 
-/** Time, what was done, file, by, result, took at the right: as board 62 draws them; nothing sorts, newest first. */
+/**
+ * Time, what was done, file, by, result, took at the right: as board 62 draws
+ * them; nothing sorts, newest first. The time column is sized in the type's
+ * own units, so a 12-hour time with seconds ("10:03:07 AM") fits.
+ */
 const columns = (): TableColumn<Column>[] => [
-  { key: "time", label: t("filelog.col.time"), width: "76px", mono: true },
+  { key: "time", label: t("filelog.col.time"), width: "12ch", mono: true },
   { key: "what", label: t("filelog.col.what"), width: "150px" },
   { key: "file", label: t("filelog.col.file"), width: "minmax(0, 2.2fr)" },
   { key: "by", label: t("filelog.col.by"), width: "minmax(0, 1fr)" },

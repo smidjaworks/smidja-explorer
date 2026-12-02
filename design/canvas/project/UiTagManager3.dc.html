@@ -41,8 +41,7 @@ body{margin:0}
 
 <!-- The table: a long list, suggested beside confirmed -->
 <div style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px">
-<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
-<sc-for list="{{rows}}" as="r" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" muted="{{r.muted}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{tagCols}}" rows="{{rows}}" sort="{{tagSort}}" chosen="hatsune miku" sticky="{{yes}}" style="display: flex"></x-import>
 </div>
 
 <!-- The chosen tag -->
@@ -68,13 +67,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Possible duplicates: a long list</span>
-<div style="display: flex; flex-direction: column; gap: 2px">
-<sc-for list="{{dupes}}" as="g" hint-placeholder-count="3">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.reason}}" count="{{g.count}}"></x-import>
-<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{dcols}}" style="display: block"></x-import></sc-for>
-<div style="height: 6px"></div>
-</sc-for>
-</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Possible duplicates" columns="{{pairCols}}" rows="{{dupes}}" sort="{{pairSort}}" chosen="rim lite" sticky="{{yes}}" style="display: flex"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into rim light</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Merge into rim lite</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not the same</x-import></div>
 <span style="color: var(--mute)">The row chosen shows its pair in the panel at the right, each tag with its kind and files, and the buttons under them act on it. Two tags of different kinds show their kinds and offer "Not the same" first, then "Change the kind and merge"; never a plain merge. A person and an artist of the same name are not listed. The first button keeps the tag on more files. "Not the same" is kept as the pair, until either tag is deleted or merged.</span>
 </div>
@@ -88,7 +81,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Names from sites: in the review screen</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,New names 380" default-value="New names 380" aria-label="What to review"></x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">From sites</x-import></div>
-<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{nHead}}" columns="{{ncols}}"></x-import><sc-for list="{{names}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{ncols}}"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="New names" columns="{{nameCols}}" rows="{{names}}" sort="{{nameSort}}" chosen="初音ミク" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" label="Same as the tag" value="hatsu" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{sameAs}}"></x-import>
 <span style="color: var(--mute)">The sidebar row opens the review tab on New names with the filter on; the chip takes it off. Mapping 初音ミク makes it another name of "hatsune miku", and its 64 files get the tag suggested.</span>
@@ -96,7 +89,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Ignored names</span>
-<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{iHead}}" columns="{{icols}}"></x-import><sc-for list="{{ignored}}" as="r" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{icols}}"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Ignored names" columns="{{ignoredCols}}" rows="{{ignored}}" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Ignore a name" style="display: block"></x-import>
 <span style="color: var(--mute)">In the middle panel while "Ignored names" is chosen; the panel at the right says what ignoring does. Built-in names are site housekeeping and come with the app; "You" are the names answered "Not a tag" or added here. "Stop ignoring" is not asked first, for either.</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">"オリジナル" is no longer ignored. The library is merged again in the background.</x-import></div>
@@ -104,7 +97,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Suggested beside confirmed</span>
-<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}"></x-import><sc-for list="{{sugg}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" muted="{{r.muted}}" columns="{{cols}}"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{tagCols}}" rows="{{sugg}}" sort="{{tagSort}}" style="display: flex"></x-import>
 <span style="color: var(--mute)">"Files" counts the files that have the tag confirmed; "Suggested" those that have it only suggested, not yet answered. A click on a suggested count opens the review tab on that tag's group. A tag made from a site name starts with suggestions alone, like "kagamine rin"; "On no file" and "Delete them all" spare it.</span>
 </div>
 
@@ -113,6 +106,11 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">初音ミク</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">miku</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="鏡音リン" error="&quot;鏡音リン&quot; is another name of &quot;kagamine rin&quot; already." style="display: block"></x-import>
 <span style="color: var(--mute)">Taking off a name mapped from a site makes the files that have it merged again: they lose the suggestion, and the name is back in New names. A name another tag has is refused, naming that tag.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-02</span>
+<span style="color: var(--mute)">Every list here is the design system's Table (board 68). The tags: Tag, Kind, Applies to, Other names, Files and Suggested, most files first, a sticky header, Files and Suggested at the right in count type, a suggested count a button to its review, a tag on no file muted (TagManager.tsx). Suggested is 12ch wide, so its header fits with the arrow. Possible duplicates: one table, each reason under its heading with the count; Tag, Like and Files sort, by Tag at first (TagManagerPairs.tsx). Other names to check: a grid, the row chosen answered under it; Ignored names: a plain table, Stop ignoring in the last column; nothing sorts in either (TagManagerChecks.tsx, TagManagerIgnored.tsx). The new names from sites: Review's table, most files first (ReviewGroups.tsx).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -145,8 +143,8 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Phase 4: how each tag is scored" style="display: block; padding: 8px 4px 0"></x-import>
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">How a tag is scored, in the table</span>
-<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{p4sh}}" columns="{{p4scols}}"></x-import><sc-for list="{{p4srows}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{p4scols}}"></x-import></sc-for></div>
-<span style="color: var(--mute)">A column of the table, shown while an image similarity model is in use. "Not scored" says what it lacks. The table has no sorting yet; when it has, "Not scored" sorts first (Q3).</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{p4scols}}" rows="{{p4srows}}" sort="{{tagSort}}" chosen="hatsune miku" style="display: flex"></x-import>
+<span style="color: var(--mute)">The last column of the table, 160px, shown while an image similarity model is in use. "Not scored" says what it lacks. The other columns sort; Scored does not yet, and when it does "Not scored" sorts first (Q3).</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The chosen tag: how it is scored</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="hatsune miku" meta="Character · vocaloid"></x-import>
@@ -197,7 +195,7 @@ body{margin:0}
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Other names to check</span>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to check" count="4" current="{{yes}}" style="display: block"></x-import>
-<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{idCheckHead}}" columns="{{idCheckCols}}"></x-import><sc-for list="{{idCheck}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{idCheckCols}}"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Other names to check" columns="{{idCheckCols}}" rows="{{idCheck}}" chosen="c1" style="display: flex"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">This is a different tag…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is the same</x-import></div>
 <span style="color: var(--mute)">Listed when the sources state the text as another kind, when it is another kind's tag name, when it is a site account the sources recorded, or when it was made before ADR 0049 on a character or series the sources call an artist. While listed it gives at most Not sure. "It is the same" keeps it off the list until its count doubles.</span>
 </div>
@@ -212,7 +210,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{idMergeTo}}"></x-import>
 <span style="color: var(--mute)">The field lists only tags of the same kind.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="A possible duplicate of two kinds" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{idPair}}" columns="minmax(0, 1fr) minmax(0, 1fr) 70px" selected="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Possible duplicates" columns="{{pairCols}}" rows="{{idPair}}" sort="{{pairSort}}" chosen="kind1" style="display: flex"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not the same</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Change the kind and merge</x-import></div>
 <span style="color: var(--mute)">"Change the kind and merge" is one undo step; there is no plain merge across kinds.</span>
 </div>
@@ -250,7 +248,6 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3790}}'>
 class Component extends DCLogic {
 renderVals() {
-const n = (text) => ({ text, mono: true });
 // A small button inside a row, from the design system (ListRow takes a node as a cell's text).
 const act = (label) => {
   const A = window.AtelierPaper;
@@ -268,14 +265,22 @@ const kinds = [
   { label: 'General', count: '1,130' },
   { label: 'Meta', count: '18' },
 ];
-const cols = 'minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px';
-const head = ['Tag', 'Kind', 'Other names', 'Files', 'Suggested'];
-const row = (name, kind, aka, files, sugg, selected) => ({ selected: !!selected, muted: files === '0', cells: [name, kind, aka, n(files), n(sugg)] });
+// The tag table as built (TagManager.tsx, board 68): Tag, Kind, Applies to, Other names, Files and Suggested; Files and Suggested at
+// the right in count type, Suggested 12ch wide so its header and arrow fit, a suggested count a button to its review. Most files first.
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const num = (key, label, width, o) => col(key, label, Object.assign({ width, align: 'end', mono: true, sortable: true, first: 'descending' }, o || {}));
+const tagCols = [
+  col('name', 'Tag', { width: 'minmax(0, 1fr)', sortable: true }), col('kind', 'Kind', { width: '90px', sortable: true }),
+  col('media', 'Applies to', { width: '80px', sortable: true }), col('aliases', 'Other names', { width: 'minmax(0, 1fr)' }),
+  num('files', 'Files', '64px'), num('suggested', 'Suggested', '12ch'),
+];
+const tagSort = { key: 'files', dir: 'descending' };
+const suggested = (count) => (count === '0' ? count : act(count));
+const row = (name, kind, aka, files, sugg, media) => Object.assign({ key: name, cells: [name, kind, media || '', aka, files, suggested(sugg)] }, files === '0' ? { muted: true } : {});
 const rows = [
-  row('hatsune miku', 'Character', '初音ミク, 初音未来, miku, ...', '412', '38', true),
+  row('hatsune miku', 'Character', '初音ミク, 初音未来, miku, ...', '412', '38'),
   row('aemeath', 'Character', 'アエメス', '96', '24'),
   row('frieren', 'Character', 'フリーレン', '88', '6'),
-  row('kagamine rin', 'Character', '鏡音リン', '0', '11'),
   row('jinx', 'Character', '', '71', '0'),
   row('saber', 'Character', 'artoria pendragon', '64', '3'),
   row('ganyu', 'Character', '甘雨', '52', '0'),
@@ -288,40 +293,58 @@ const rows = [
   row('nahida', 'Character', 'ナヒーダ', '12', '0'),
   row('lucy', 'Character', '', '4', '0'),
   row('aemeth', 'Character', '', '2', '0'),
+  row('kagamine rin', 'Character', '鏡音リン', '0', '11'),
 ];
 const sugg = [
   row('kafka', 'Character', '', '17', '14'),
   row('kagamine rin', 'Character', '鏡音リン', '0', '11'),
 ];
-const dcols = 'minmax(0, 1fr) minmax(0, 1fr) 70px';
-const pair = (a, b, files, selected) => ({ selected: !!selected, cells: [a, b, n(files)] });
+// The possible duplicates as built (TagManagerPairs.tsx): one Table, each reason's pairs under its heading with the count; Tag, Like and
+// Files sort, by Tag at first.
+const pairCols = [col('tag', 'Tag', { width: 'minmax(0, 1fr)', sortable: true }), col('like', 'Like', { width: 'minmax(0, 1fr)', sortable: true }), num('files', 'Files', '96px')];
+const pairSort = { key: 'tag', dir: 'ascending' };
+const reason = (key, title, count) => ({ key, title, count });
+const alike = reason('alike', 'Names alike', '5'), otherKind = reason('kind', 'Same name, another kind', '2'), alias = reason('alias', 'A name is another tag\'s other name', '2');
+const pair = (group, a, b, files, key) => ({ key: key || a, group, cells: [a, b, files] });
 const dupes = [
-  { reason: 'Names alike', count: '5', rows: [pair('rim lite', 'rim light', '3 · 212', true), pair('longhair', 'long hair', '14 · 880'), pair('aemeth', 'aemeath', '2 · 96'), pair('some-artist', 'someartist', '19 · 6'), pair('greg rutkowsky', 'greg rutkowski', '1 · 40')] },
-  { reason: 'Same name, another kind', count: '2', rows: [pair('aemeath · General', 'aemeath · Character', '4 · 96'), pair('fate · General', 'fate · Series', '7 · 120')] },
-  { reason: 'A name is another tag\'s other name', count: '2', rows: [pair('from behind · General', 'back view, also from behind', '9 · 71'), pair('ei · Character', 'raiden shogun, also ei', '3 · 28')] },
+  pair(alike, 'aemeth', 'aemeath', '2 · 96'),
+  pair(alike, 'greg rutkowsky', 'greg rutkowski', '1 · 40'),
+  pair(alike, 'longhair', 'long hair', '14 · 880'),
+  pair(alike, 'rim lite', 'rim light', '3 · 212'),
+  pair(alike, 'some-artist', 'someartist', '19 · 6'),
+  pair(otherKind, 'aemeath · General', 'aemeath · Character', '4 · 96'),
+  pair(otherKind, 'fate · General', 'fate · Series', '7 · 120'),
+  pair(alias, 'ei · Character', 'raiden shogun, also ei', '3 · 28'),
+  pair(alias, 'from behind · General', 'back view, also from behind', '9 · 71'),
 ];
-const ncols = 'minmax(0, 1fr) 72px 56px 44px';
-const nHead = ['Name as found', 'Kind', 'Site', 'Files'];
+// The new names as built (ReviewGroups.tsx): Name as found, Kind, Series proposed, Site, Files; all but the series sort, most files first.
+const nameCols = [
+  col('name', 'Name as found', { width: 'minmax(0, 1fr)', sortable: true }), col('type', 'Kind', { width: '72px', sortable: true }),
+  col('series', 'Series proposed', { width: 'minmax(0, 1fr)' }), col('site', 'Site', { width: '72px', sortable: true }), num('files', 'Files', '56px'),
+];
+const nameSort = { key: 'files', dir: 'descending' };
+const name = (text, kind, series, site, files) => ({ key: text, cells: [text, kind, series, site, files] });
 const names = [
-  { selected: true, cells: ['初音ミク', 'Character', 'Pixiv', n('64')] },
-  { cells: ['チェンソーマン', 'Series', 'Pixiv', n('29')] },
-  { cells: ['kafka_(honkai:_star_rail)', 'Character', 'Danbooru', n('14')] },
-  { cells: ['wlop', 'Artist', 'Danbooru', n('11')] },
+  name('初音ミク', 'Character', 'vocaloid', 'Pixiv', '64'),
+  name('チェンソーマン', 'Series', '', 'Pixiv', '29'),
+  name('kafka_(honkai:_star_rail)', 'Character', 'honkai: star rail', 'Danbooru', '14'),
+  name('wlop', 'Artist', '', 'Danbooru', '11'),
 ];
 const sameAs = [
   { label: 'hatsune miku', hint: 'Character · 412', active: true },
   { label: 'hatsune miku (append)', hint: 'Character · 3' },
 ];
-const icols = 'minmax(0, 1fr) 64px 96px';
-const iHead = ['Name', 'Ignored by', ''];
+// Ignored names as built (TagManagerIgnored.tsx): a plain table, nothing sorts, the owner's first, Stop ignoring in the last column.
+const ignoredCols = [col('name', 'Name', { width: 'minmax(0, 1fr)' }), col('by', 'Ignored by', { width: '96px' }), col('act', '', { width: '120px' })];
+const ignoredRow = (text, by) => ({ key: text, cells: [text, by, act('Stop ignoring')] });
 const ignored = [
-  ['オリジナル', 'You', act('Stop ignoring')],
-  ['1girl', 'You', act('Stop ignoring')],
-  ['highres', 'Built in', act('Stop ignoring')],
-  ['absurdres', 'Built in', act('Stop ignoring')],
-  ['commentary request', 'Built in', act('Stop ignoring')],
-  ['translated', 'Built in', act('Stop ignoring')],
-  ['bad id', 'Built in', act('Stop ignoring')],
+  ignoredRow('オリジナル', 'You'),
+  ignoredRow('1girl', 'You'),
+  ignoredRow('highres', 'Built in'),
+  ignoredRow('absurdres', 'Built in'),
+  ignoredRow('commentary request', 'Built in'),
+  ignoredRow('translated', 'Built in'),
+  ignoredRow('bad id', 'Built in'),
 ];
 const goCalls = [
   { label: 'Ready', value: 'Managed, Rename, SetKind, SetSeries, AddAlias, RemoveAlias, Merge, Delete, DeleteEmpty; review: MapName, CreateTags, NotATag, StopIgnoring, Ignored', mono: false },
@@ -346,14 +369,15 @@ const questions = [
   { n: 'Q2', text: 'The rule\'s threshold ("Suggests from 67 %") is shown.' },
   { n: 'Q3', text: 'Sorting by "Scored" puts "Not scored" first.' },
 ];
-const p4scols = 'minmax(0, 1fr) 120px 200px';
-const p4sh = ['Tag', 'Files', 'Scored'];
+// The tag table with its Scored column (160px), as built; Scored does not sort.
+const p4scols = [col('name', 'Tag', { width: 'minmax(0, 1fr)', sortable: true }), num('files', 'Files', '64px'), num('suggested', 'Suggested', '12ch'), col('scored', 'Scored', { width: '160px' })];
+const scoredRow = (text, files, sugg, scored) => ({ key: text, cells: [text, files, suggested(sugg), scored] });
 const p4srows = [
-  { cells: ['hatsune miku', { text: '412', mono: true }, 'From 412 examples'], selected: true },
-  { cells: ['rim light', { text: '214', mono: true }, 'From 12 examples'] },
-  { cells: ['backlighting', { text: '3', mono: true }, 'From its description'] },
-  { cells: ['coat folds', { text: '2', mono: true }, 'Not scored: 2 of 5 examples'] },
-  { cells: ['portrait', { text: '1,204', mono: true }, 'From 1,204 examples'] },
+  scoredRow('portrait', '1,204', '40', 'From 1,204 examples'),
+  scoredRow('hatsune miku', '412', '38', 'From 412 examples'),
+  scoredRow('rim light', '214', '12', 'From 12 examples'),
+  scoredRow('backlighting', '3', '0', 'From its description'),
+  scoredRow('coat folds', '2', '0', 'Not scored: 2 of 5 examples'),
 ];
 const p4scored = [
   { label: 'Scored', value: 'From 412 examples: 412 confirmed, 19 rejected' },
@@ -446,38 +470,14 @@ const idAliasMenu = [
   "danger": true
  }
 ];
-const idCheckCols = 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr)';
-const idCheckHead = ['Other name', 'Of the tag', 'Why'];
+// Other names to check as built (TagManagerChecks.tsx): a grid, the row chosen answered under it; nothing sorts, the order is the merge's.
+const idCheckCols = [col('name', 'Other name', { width: 'minmax(0, 1fr)' }), col('tag', 'Of the tag', { width: 'minmax(0, 1fr)' }), col('why', 'Why', { width: 'minmax(0, 1.4fr)' })];
+const check = (key, text, tag, why) => ({ key, cells: [text, tag, why] });
 const idCheck = [
- {
-  "selected": true,
-  "cells": [
-   "xyz",
-   "Shenhe · Character",
-   "Named as an artist on 34 files"
-  ]
- },
- {
-  "cells": [
-   "abc",
-   "Shenhe · Character",
-   "Named as an artist on 12 files"
-  ]
- },
- {
-  "cells": [
-   "ganyu_art",
-   "Ganyu · Character",
-   "A pixiv account the sources recorded"
-  ]
- },
- {
-  "cells": [
-   "wlop",
-   "ghostblade · Series",
-   "The name of the artist wlop"
-  ]
- }
+  check('c1', 'xyz', 'Shenhe · Character', 'Named as an artist on 34 files'),
+  check('c2', 'abc', 'Shenhe · Character', 'Named as an artist on 12 files'),
+  check('c3', 'ganyu_art', 'Ganyu · Character', 'A pixiv account the sources recorded'),
+  check('c4', 'wlop', 'ghostblade · Series', 'The name of the artist wlop'),
 ];
 const idMergeTo = [
  {
@@ -490,14 +490,7 @@ const idMergeTo = [
   "hint": "Character · 3"
  }
 ];
-const idPair = [
- "aemeath · General",
- "aemeath · Character",
- {
-  "text": "4 · 96",
-  "mono": true
- }
-];
+const idPair = [pair(otherKind, 'aemeath · General', 'aemeath · Character', '4 · 96', 'kind1')];
 const idSeriesDrawn = [
  {
   "name": "xyz",
@@ -626,7 +619,7 @@ const idDecided = [
   "text": "A suspicious other name gives no suggestion until answered."
  }
 ];
-return {  idDrawn, idCosplayed, idWith, idAliasMenu, idCheckCols, idCheckHead, idCheck, idMergeTo, idPair, idSeriesDrawn, idCosplays, idPhotographed, idDraws, idRules, idDecided, yes: true, kinds, cols, head, rows, sugg, dcols, dupes, ncols, nHead, names, sameAs, icols, iHead, ignored, goCalls, rules, questions, p4scols, p4sh, p4srows, p4scored, p4none, p4after, p4rules, p4questions };
+return {  idDrawn, idCosplayed, idWith, idAliasMenu, idCheckCols, idCheck, idMergeTo, idPair, idSeriesDrawn, idCosplays, idPhotographed, idDraws, idRules, idDecided, yes: true, kinds, tagCols, tagSort, rows, sugg, pairCols, pairSort, dupes, nameCols, nameSort, names, sameAs, ignoredCols, ignored, goCalls, rules, questions, p4scols, p4srows, p4scored, p4none, p4after, p4rules, p4questions };
 }
 }
 </script>

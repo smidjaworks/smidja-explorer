@@ -191,13 +191,17 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
   );
 }
 
-/** The columns: the copy suggested to keep, the copies and the largest copy's size at the right; each sorts. */
+/**
+ * The columns: the copy suggested to keep, the copies and the largest copy's
+ * size at the right; each sorts. Copies is sized in the type's units, so its
+ * header and its sort arrow fit.
+ */
 const groupColumns = (): TableColumn<dupes.DupSort>[] => [
   { key: "name", label: t("dupes.head.name"), width: "minmax(0, 1fr)", sortable: true },
   {
     key: "copies",
     label: t("dupes.head.copies"),
-    width: "56px",
+    width: "9ch",
     align: "end",
     mono: true,
     sortable: true,

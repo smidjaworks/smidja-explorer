@@ -208,7 +208,7 @@ const showRows = [
 // The tag manager.
 const tmCols = [
   col('tag', 'Tag', { sortable: true }), col('kind', 'Kind', { width: '90px', sortable: true }), col('applies', 'Applies to', { width: '80px', sortable: true }),
-  col('aliases', 'Other names'), num('files', 'Files', '64px', { sortable: true, first: 'descending' }), num('suggested', 'Suggested', '84px', { sortable: true, first: 'descending' }),
+  col('aliases', 'Other names'), num('files', 'Files', '64px', { sortable: true, first: 'descending' }), num('suggested', 'Suggested', '12ch', { sortable: true, first: 'descending' }),
 ];
 const tm = (key, name, kind, applies, aliases, files, sugg) => ({ key, cells: [name, kind, applies, aliases, files, sugg] });
 const tmRows = [
