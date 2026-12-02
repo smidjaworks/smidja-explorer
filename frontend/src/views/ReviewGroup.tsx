@@ -15,7 +15,7 @@ import { lookInReview } from "../looks";
 import * as answers from "../reviewAnswers";
 import { allState } from "../reviewTicks";
 import { openTags } from "../tabs";
-import { portraitWidth, size, wantsLargeAt } from "../tilesize";
+import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import { Badge, Button, Checkbox, GridTile, Heading, ListRow, VirtualGrid, type DrawnRange } from "../ui";
 import { ReviewName } from "./ReviewNames";
 import { conflictTitle, foundFrom, groupBody, groupMeta, tagName } from "./reviewText";
@@ -23,8 +23,7 @@ import { kindName } from "./kindText";
 import { SourceChips } from "./SourceChips";
 import { producerSources } from "./sourceText";
 
-/** The cell a tile sits in at a picture height (the one size, board 66), with the gap beside and under it. */
-const cellOf = (tile: number): number => portraitWidth(tile) + 8;
+/** The row a tile sits in at a picture height (the one size, board 66), with the gap under it. */
 const rowOf = (tile: number): number => tile + 8;
 
 export interface ReviewGroupProps {
@@ -210,7 +209,7 @@ function Files({ group, ticks }: FilesProps): JSX.Element | null {
   return (
     <div class="review__files">
       <VirtualGrid
-        sections={[{ key: group.key, items: list, cellWidth: cellOf(tile), rowHeight: rowOf(tile) }]}
+        sections={[{ key: group.key, items: list, cellWidth: cellWidth(tile), fixed: true, rowHeight: rowOf(tile) }]}
         listKey={group.key}
         itemKey={(f) => f.file}
         cursor={review.cursor.value}

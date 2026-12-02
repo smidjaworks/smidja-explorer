@@ -15,7 +15,7 @@ import { captionLine, matchOf } from "../searching";
 import { row, searched } from "../state";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
-import { size, wantsLargeAt } from "../tilesize";
+import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import { Button, Chip, FolderTile, GridTile, Marked, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
 import { tileType } from "./kind";
@@ -24,7 +24,6 @@ import { NameField } from "./NameField";
 import { groupSections } from "./DateHeader";
 import { FILES, FOLDERS, type CellProps, type Files, type Item } from "./sections";
 
-const cellOf = (picture: number): number => picture + 8; // the narrowest a tile may be, with the gap beside it
 const rowOf = (picture: number): number => picture + 6 + 20 + 12; // picture, the tile's own gap, one line of name, the space under it
 const CAPTION = 20; // the line under the name that says where a search matched (board 37)
 
@@ -75,7 +74,7 @@ function SectionHead({ title, count }: SectionHeadProps): JSX.Element {
 /** Folders and files as sections of tiles: the folders under their heading, the files under theirs or under their date groups' headers. */
 export function gridSections(dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
   const picture = size.value;
-  const tiles = { cellWidth: cellOf(picture), rowHeight: rowFor(picture) };
+  const tiles = { cellWidth: cellWidth(picture), fixed: true, rowHeight: rowFor(picture) };
   const folders: GridSection<Item> = {
     key: FOLDERS,
     items: dirs,

@@ -12,14 +12,12 @@ import type { FileRow } from "../api";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import type { Point } from "../ui";
 import * as sel from "../selection";
-import { portraitWidth, size, wantsLargeAt } from "../tilesize";
+import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import { GridTile, VirtualGrid } from "../ui";
 
-/** The cell a tile sits in at a picture height (the one size, board 66), with the gap beside and under it. */
-const cellOf = (tile: number): number => portraitWidth(tile) + 8;
+/** The row a tile sits in at a picture height (the one size, board 66), with the gap under it. */
 const rowOf = (tile: number): number => tile + 8;
-/** With captions: wider, for the words, and two lines taller (the name, then the likeness and reason), each with the tile's gap. */
-const captionedCellOf = (tile: number): number => tile + 8;
+/** With captions: two lines taller (the name, then the likeness and reason), each with the tile's gap. */
 const captionedRowOf = (tile: number): number => tile + 6 + 20 + 6 + 20 + 12;
 
 /** The words under a tile, with the whole sentence as its tooltip. */
@@ -73,7 +71,8 @@ export function FoundTiles({
           {
             key: "files",
             items: rows,
-            cellWidth: captions ? captionedCellOf(tile) : cellOf(tile),
+            cellWidth: cellWidth(tile),
+            fixed: true,
             rowHeight: captions ? captionedRowOf(tile) : rowOf(tile),
           },
         ]}

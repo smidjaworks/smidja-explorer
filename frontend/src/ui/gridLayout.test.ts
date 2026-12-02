@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  columnsOf,
   isMoveKey,
   layoutGrid,
   locate,
@@ -382,5 +383,15 @@ describe("date groups as sections", () => {
     expect(layout.count).toBe(BIG);
     expect(layout.height).toBe(60 * 36 + (BIG / 5) * 100);
     expect(locate(layout, BIG - 1)).toEqual({ section: 59, row: 499, col: 4 });
+  });
+});
+
+describe("columnsOf", () => {
+  it("shares the width between columns that are not fixed", () => {
+    expect(columnsOf(5, 200, false)).toBe("repeat(5, minmax(0, 1fr))");
+  });
+
+  it("keeps fixed cells at their width less the gap, never wider than the box", () => {
+    expect(columnsOf(3, 232, true)).toBe("repeat(3, min(100%, calc(232px - var(--space-2))))");
   });
 });

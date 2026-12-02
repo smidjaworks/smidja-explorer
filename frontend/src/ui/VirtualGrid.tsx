@@ -2,12 +2,14 @@
 // the same as one of 50. It is made of sections, each a run of equal cells
 // under an optional heading: folders above files, or one section for a plain
 // list (a cell wider than the box gives one column, which is a list of rows).
+// The columns share the width, or, for cells of a fixed width, are centred.
 // The scroll height is set by an empty spacer. It is layout and movement
 // only: what a cell looks like, and what is selected, is the caller's.
 
 import type { ComponentChildren, CSSProperties, JSX, RefObject, TargetedEvent } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
+  columnsOf,
   isMoveKey,
   layoutGrid,
   moveIndex,
@@ -23,8 +25,10 @@ export interface GridSection<T> {
   /** Names the section among the others. It stays the same while the section does. */
   key: string;
   items: readonly T[];
-  /** The narrowest a cell may be, in px, with the gap beside it. Columns share the width equally. */
+  /** The narrowest a cell may be, in px, with the gap beside it. Columns share the width equally, unless `fixed`. */
   cellWidth: number;
+  /** Every cell is `cellWidth` wide, with the gap: as many columns as fit, centred, the space left over around them. */
+  fixed?: boolean;
   /** Height of a row in px, with the space under it. */
   rowHeight: number;
   /** Drawn above the rows. A section without items has no heading. */
@@ -149,8 +153,9 @@ function SectionRows<T>({
   const start = first * box.cols;
   const placed: CSSProperties = {
     transform: `translateY(${first * box.rowHeight}px)`,
-    gridTemplateColumns: `repeat(${box.cols}, minmax(0, 1fr))`,
+    gridTemplateColumns: columnsOf(box.cols, section.cellWidth, section.fixed ?? false),
     gridAutoRows: `${box.rowHeight}px`,
+    ...(section.fixed ? { justifyContent: "center" } : {}),
   };
   // A sticky heading sticks within its section, which is then as tall as all its rows.
   const where: CSSProperties = box.sticky
