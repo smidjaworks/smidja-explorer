@@ -29,16 +29,17 @@ type SearchWord struct {
 	Negated bool // -word: files without it
 }
 
-// Match is the word as one FTS5 string: in double quotes, a quote in it
-// doubled, with * after it for a prefix. It is "" when the word holds no
-// letter or digit: the index has no token for it, and only names are
-// searched for it.
+// Match is the word as one FTS5 string: its Terms in double quotes, a
+// quote in it doubled, with * after it for a prefix. It is "" when the
+// word holds no letter or digit: the index has no token for it, and only
+// names are searched for it.
 func (w SearchWord) Match() string {
 	if !strings.ContainsFunc(w.Text, isTokenRune) {
 		return ""
 	}
-	quoted := `"` + strings.ReplaceAll(w.Text, `"`, `""`) + `"`
-	if w.Prefix {
+	text, prefix := w.Terms()
+	quoted := `"` + strings.ReplaceAll(text, `"`, `""`) + `"`
+	if prefix {
 		quoted += "*"
 	}
 	return quoted

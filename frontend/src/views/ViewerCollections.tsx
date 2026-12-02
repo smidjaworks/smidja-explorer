@@ -28,6 +28,7 @@ export function ViewerCollections({ id }: ViewerCollectionsProps): JSX.Element {
     <section class="viewer__collections" aria-label={t("viewer.collections")}>
       <Heading
         level={3}
+        flush
         title={t("viewer.collections")}
         end={
           <PickerButton label={t("viewer.collections.add")} files={() => [id]} size="xs" variant="plain" icon="plus" />

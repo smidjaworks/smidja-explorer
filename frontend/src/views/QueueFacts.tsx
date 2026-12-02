@@ -117,7 +117,7 @@ export interface FactBoxProps {
 function FactBox({ label, fact }: FactBoxProps): JSX.Element {
   return (
     <div class="queue__fact">
-      <Heading level={3} title={label} />
+      <Heading level={3} flush title={label} />
       <Status tone={fact.tone} {...(fact.icon ? { icon: fact.icon } : {})} detail={fact.detail}>
         {fact.state}
       </Status>

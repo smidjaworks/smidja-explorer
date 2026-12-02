@@ -15,8 +15,8 @@ import * as resume from "../resumenow";
 import { section } from "../settings";
 import * as s from "../state";
 import { openSettings } from "../tabs";
-import { Button, Heading, MenuButton } from "../ui";
 import { heldText } from "../holds";
+import { Button, Heading, MenuButton, type PropertyItem } from "../ui";
 import { hourText, leftText } from "./workText";
 
 export interface HeadingTextProps {
@@ -172,19 +172,9 @@ function memoryText(): string | null {
   return m ? t("work.worker.memoryFree", { free: formatNumber(m.free), total: formatNumber(m.total) }) : null;
 }
 
-/** The worker's models and the card's memory, as rows of its list. */
-export function WorkerModels(): JSX.Element {
+/** The worker's models and the card's memory, as rows of its PropertyList. */
+export function workerModelFacts(): PropertyItem[] {
   const memory = memoryText();
-  return (
-    <>
-      <dt>{t("work.worker.models")}</dt>
-      <dd>{loadedText()}</dd>
-      {memory ? (
-        <>
-          <dt>{t("work.worker.memory")}</dt>
-          <dd>{memory}</dd>
-        </>
-      ) : null}
-    </>
-  );
+  const models = { label: t("work.worker.models"), value: loadedText() };
+  return memory ? [models, { label: t("work.worker.memory"), value: memory }] : [models];
 }

@@ -18,6 +18,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/sqlitedb/` | How each of the three database files is opened and migrated; `dbtest/`: the tests every schema must pass |
 | `internal/thumbs/` | `ThumbStore` in memory; `sqlitethumbs/`: `thumbs.db` and its `migrations/`; `thumbtest/`: the tests both run |
 | `internal/vectors/` | `VectorStore`, the half-precision form in memory and find similar's exact scan over it (`similar.go`, ADR 0047 §5); `sqlitevec/`: `vectors.db` and its `migrations/`; `vectest/`: the tests both run |
+| `internal/palette/` | Each image's colour palette from its decoded thumbnail (median cut and k-means in OKLab, deterministic, `Version`), hex codes, the cells a colour is filed in, and the tests of a colour and of a palette like another (ADR 0057); pure. The job and its service are `internal/app/palettes.go`, `paletteapi.go` |
 | `internal/phash/` | The perceptual hash from the worker's 32 by 32 grey image; its definition never changes |
 | `internal/metadata/` | Sorts the embedded metadata the probe stored (EXIF, XMP, IPTC, PNG text) into the parts of the viewer's panel, with codes for the well-known fields |
 | `internal/dupes/` | Duplicate groups: exact by size and MD5, near by the perceptual hash within `NearDistance` bits, found by multi-index hashing on four 16-bit bands; kept between calls by `Finder`, an answer grouping again only its part; the copy suggested to keep (ADR 0043) |
@@ -36,8 +37,8 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/audit/` | The file log (ADR 0050): `audit.Wrap` records every change to the owner's files in `logs/files.jsonl` before and after it, refusing the change when it cannot; reads as the setting says; rotation at 10 MB, ten kept. The shell wraps `Files` once (`gateway.go`) |
 | `internal/index/` | The scanner: lists a folder, walks a library folder, gathers what a watch reports (`watch.go`) |
 | `internal/transfer/` | Copy and move (board 23): one at a time, the clash question, progress, failures |
-| `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it; the supervisor replays the runtime and the models after a restart and counts exits per model; `workertest/`: the scripted fake worker the tests start |
-| `internal/models/` | The worker runners `WorkerTagger` and `WorkerEmbedder`, made from a catalogue entry (ADR 0047 §15); the models folder's own part files (`part.go`: downloads, the pack, the write probe), outside the gateway (ADR 0050 §6); `modeltest/`: the fakes and the conformance tests every tagger and embedder runs |
+| `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it; the supervisor replays the runtime and the models after a restart and counts exits per model; `process.go`: starts `llama-server` beside it (ADR 0059); `workertest/`: the scripted fake worker the tests start |
+| `internal/models/` | The worker runners `WorkerTagger` and `WorkerEmbedder`, made from a catalogue entry (ADR 0047 §15); the server runners `ServerCaptioner` and `ServerEmbedder` on a `ModelServer`, `LlamaServer` (run by the app) or `OwnServer` (the owner's), the entry's `server` part, and `HoldServer`, the governor's hold (ADR 0059 §2); the models folder's own part files (`part.go`: downloads, the pack, the write probe), outside the gateway (ADR 0050 §6); `modeltest/`: the fakes, the fake model server and fake `llama-server`, and the conformance tests every tagger, embedder, captioner and model server runs |
 | `internal/platform/` | OS-specific operations behind `contracts.Platform` (the machine) and `contracts.Files` (the owner's files, ADR 0050): `*_windows.go`, `other.go`, `files.go`; `fake.go` (`Fake`, both, on the real disk), `fakefiles.go` (`FakeFiles`, in memory, every call recorded with its actor); `filestest/`: the tests every `Files` runs |
 | `internal/ownfiles/` | Copies the app's own files: the databases of the data folder, and in the tools the build's and scratch folders' files; never a file of the owner's |
 | `internal/notices/` | `licences.json`, the shipped components and their licences, embedded and shown under Licences; a test fails when a dependency is missing |
@@ -138,8 +139,8 @@ export function Badge({ variant = "count", children }: BadgeProps): JSX.Element 
 
 | Design | Artifact | Sources |
 |---|---|---|
-| Design canvas: every screen, boards 1 to 74 on seven pages: Exploration, then six by function (Browse and view, Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
-| Design system "Atelier Paper": tokens, 39 components and 49 icons | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
+| Design canvas: every screen, boards 1 to 77 on seven pages: Exploration, then six by function (Browse and view, Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
+| Design system "Atelier Paper": tokens, 42 components and 49 icons | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
 | Architecture diagrams, ten on one page | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 | `design/diagram-page.html`, `docs/diagrams/` |
 
 ### Documents

@@ -243,7 +243,7 @@ describe("one copy at a time (board 51)", () => {
     expect(await within(binned).findAllByText("In the recycle bin")).toHaveLength(2);
     expect(binned.querySelector(".ap-tile--gone .ap-tile__gone")?.textContent).toBe("In the recycle bin");
     expect(binned.querySelector(".ap-tile--cut")).toBeNull();
-    expect(binned.className).toBe("dupes__card");
+    expect(binned.className).toBe("dupes__card ap-ring-inset");
     expect(api.removeDuplicates).toHaveBeenCalledWith(11, [13]);
   });
 

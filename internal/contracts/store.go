@@ -98,6 +98,9 @@ type Query struct {
 	Kinds       []MediaKind
 	Site        string
 	Batch       BatchID // 0 = any
+	// Colours are the colours a search names (ADR 0057): a file has each
+	// one not negated and none of the negated ones.
+	Colours []ColourTerm
 	// Collection lists the files of a collection (ADR 0046 §2), from every
 	// folder, in place of Dirs; its missing files are in it too, in their
 	// place. 0 = off.
@@ -625,6 +628,7 @@ type Library interface {
 	CensusStore
 	LookalikeStore
 	SpaceStore
+	PaletteStore
 }
 
 // SpaceStore tells what the library's pictures and its own tables take on

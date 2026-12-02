@@ -158,6 +158,7 @@ func (m *matcher) rest(f *c.File) bool {
 	case m.q.Site != "" && !m.l.fromSite(f.ID, m.q.Site):
 	case m.q.NeedsReview && !m.l.needsReview(f.ID):
 	case !m.l.matchesWords(f, m.q.Words):
+	case !m.l.colours(f.ID, m.q.Colours):
 	default:
 		return true
 	}

@@ -97,7 +97,7 @@ function ExcludedNames(): JSX.Element {
   };
   return (
     <div class="settings__names">
-      <Heading level={3} title={t("settings.excluded.names")} />
+      <Heading level={3} flush title={t("settings.excluded.names")} />
       <form class="settings__chips" onSubmit={submit}>
         {ex.current.value.patterns.map((name) => (
           <Chip

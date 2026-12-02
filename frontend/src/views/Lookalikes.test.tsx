@@ -292,8 +292,22 @@ describe("without the model", () => {
     });
     expect(screen.queryByRole("button", { name: /Look-alikes/ })).toBeNull();
     tabs.openLookalikes();
-    await screen.findByText("No look-alike groups yet");
-    expect(screen.getByText(/They come from the image similarity model/)).toBeTruthy();
+    await screen.findByText("Look-alike groups need the image similarity model");
+    expect(screen.getByText(/groups appear once your images are read/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open Models" }));
+    expect(tabs.modelsShown()).toBe(true);
+  });
+
+  it("shows a read that failed in danger with Try again, which reads again", async () => {
+    const { tabs, fake } = await started([group(100, 4, 0.9)], (f) => {
+      f.lookalikes.groupsFail = rejection("internal", "disk_gone");
+    });
+    tabs.openLookalikes();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("The look-alike groups could not be loaded.");
+    fake.lookalikes.groupsFail = null;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });
 

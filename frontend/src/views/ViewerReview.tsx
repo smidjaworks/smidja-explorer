@@ -25,7 +25,7 @@ export function ViewerReview({ id }: ViewerReviewProps): JSX.Element | null {
   const ticks = review.ticksFiles(group);
   return (
     <section class="viewer__review" aria-label={t("viewer.inReview", { name })}>
-      <Heading level={3} title={t("viewer.inReview", { name })} />
+      <Heading level={3} flush title={t("viewer.inReview", { name })} />
       {entry ? (
         <div class="viewer__review-item">
           <Chip variant="suggested" confidence={entryScore(entry)}>

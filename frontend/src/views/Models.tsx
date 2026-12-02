@@ -13,14 +13,14 @@ import { countOf, modelsIn, pendingIn, ROLES, usedBytes, type Role } from "../mo
 import * as models from "../models";
 import * as folder from "../modelsfolder";
 import { closeModelTool, modelsShown } from "../tabs";
-import { Banner, Button, EmptyState, Heading, Progress, Status } from "../ui";
+import { Banner, Button, EmptyState, Heading, Progress, Status, TabState } from "../ui";
 import { FeatureBanner, FolderBanner, FolderNotes, MoveDialog } from "./ModelBanners";
 import { ModelDialogs } from "./ModelDialogs";
 import { ModelRow } from "./ModelRow";
 import { RefusedBanner } from "./RefusedBanner";
 import { roleText } from "./modelText";
 import { escapeCloses } from "./takesKeys";
-import { ToolTab } from "./ToolTab";
+import { TabFailed, ToolTab } from "./ToolTab";
 
 /** Escape goes back. */
 const onKey = escapeCloses(() => closeModelTool("models"));
@@ -38,8 +38,14 @@ function OpenModels(): JSX.Element {
     <ToolTab name="models" onKey={onKey}>
       <section class="panel models__panel" aria-label={t("models.title")}>
         <Top />
-        {failed ? <Banner tone="danger">{errorText(failed)}</Banner> : null}
-        {st ? <Body st={st} /> : <p class="hint">{t("models.loading")}</p>}
+        {failed ? (
+          <TabFailed
+            title={t(st ? "models.failedAgain" : "models.failed")}
+            error={failed}
+            onRetry={() => void models.load()}
+          />
+        ) : null}
+        {st ? <Body st={st} /> : failed ? null : <TabState title={t("models.loading")} />}
       </section>
       <ModelDialogs />
       <MoveDialog />
@@ -142,7 +148,7 @@ function Cards({ st }: BodyProps): JSX.Element {
   return (
     <div class="models__cards">
       <div class="models__card">
-        <Heading level={3} title={t("models.card.gpu")} />
+        <Heading level={3} flush title={t("models.card.gpu")} />
         <span>{st.features.card || t("about.unknown")}</span>
         <span class="models__mono-mute">
           {st.features.driver ? t("models.card.driver", { driver: st.features.driver }) : ""}
@@ -151,6 +157,7 @@ function Cards({ st }: BodyProps): JSX.Element {
       <div class="models__card">
         <Heading
           level={3}
+          flush
           title={t("models.card.pack")}
           end={pack?.state === "ready" ? <Status tone="ok">{t("models.status.ready")}</Status> : null}
         />
@@ -160,6 +167,7 @@ function Cards({ st }: BodyProps): JSX.Element {
       <div class="models__card">
         <Heading
           level={3}
+          flush
           title={t("models.card.folder")}
           action={t("models.folder.change")}
           onAction={() => void folder.choose(t("models.folder.pick"))}
@@ -232,7 +240,7 @@ function Switching({ role }: SwitchingProps): JSX.Element | null {
   const reading = models.readingOf(next.id, role);
   return (
     <div class="models__switch">
-      <Heading level={3} title={t("models.switching.title", { name: next.name })} />
+      <Heading level={3} flush title={t("models.switching.title", { name: next.name })} />
       {reading ? (
         <Progress
           value={reading.done}

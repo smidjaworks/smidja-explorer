@@ -17,7 +17,7 @@ Where a drag can be let go: a dashed outline in `text` while something it takes 
 | `edge` | `'inside' \| 'outside' \| 'area'` | `inside` (default): the outline 2px inside the edge, for rows, tiles, tabs, a tree line, a sidebar section, so a scrolling box does not cut it. `outside`: 2px beyond the edge, for a field or a button whose own edge must stay seen (the search field). `area`: a box that waits for a drop, dashed in `line`, then in `text` while something is over it (the image search's popover). |
 | `veil` | `string` | What the drop does, in the `title` type, on a veil over the target while `over`, such as `Copy 14 items to Characters`: for a large target, the open folder. |
 | `how` | `string` | A line under the veil's words, in `mute`, such as `Hold Shift to move them instead`. |
-| `as` | `'div' \| 'span'` | The element. Default `div`. |
+| `as` | `'div' \| 'span' \| 'main'` | The element. Default `div`; `main` for the open folder. |
 | `onDragEnter` | `(event) => void` |  |
 | `onDragOver` | `(event) => void` |  |
 | `onDragLeave` | `(event) => void` |  |

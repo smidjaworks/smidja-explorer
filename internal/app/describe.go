@@ -48,6 +48,9 @@ type Describe struct {
 	files   c.Files       // the owner's files: whether a library folder can be reached
 	roles   func() *models.Registry
 	extract c.Extractor
+	// exts are the extensions the worker decodes (probedExts): a file of
+	// another gets no describe job.
+	exts []string
 	// Held says whether background work is held: the owner's pause, the
 	// light hold, a failed write. nil holds never. Set it before Start.
 	Held func() bool
@@ -88,6 +91,7 @@ type Describe struct {
 func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files) *Describe {
 	return &Describe{
 		lib: lib, vectors: vectors, files: files, roles: roles, extract: imageExtractor{files: files},
+		exts:    probedExts(),
 		jobLoop: newLoop(), sent: throttle{every: progressEvery},
 		caught: map[string]bool{}, done: map[string]int{},
 	}

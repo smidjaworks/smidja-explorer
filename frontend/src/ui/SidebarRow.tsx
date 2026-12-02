@@ -7,7 +7,7 @@ export interface SidebarRowProps {
   /** Left of the label; dropped on nested rows. */
   icon?: IconName;
   /** Shown right in count type. */
-  count?: string | number;
+  count?: string;
   /** The place the user is in. */
   current?: boolean;
   /** Depth in the folder tree: 0, 1, 2. Each level indents 16px. */

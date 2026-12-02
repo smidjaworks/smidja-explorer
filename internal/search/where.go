@@ -78,14 +78,15 @@ func ordered(d Document) Document {
 // partMatches is where the words occur in a part, sorted and joined where
 // they overlap, and how many of the words do.
 func partMatches(p Part, words []c.SearchWord) ([]Span, int) {
-	tokens := Tokens(p.Text)
+	tokens := IndexTokens(p.Text)
 	var spans []Span
 	count := 0
 	for _, w := range words {
 		if w.Negated {
 			continue
 		}
-		found := phraseSpans(tokens, Keys(w.Text), w.Prefix)
+		terms, prefix := w.Terms()
+		found := phraseSpans(tokens, Keys(terms), prefix)
 		if p.Column == ColName {
 			found = append(found, foldedIndexes(p.Text, w.Text)...)
 		}
@@ -106,10 +107,19 @@ func phraseSpans(tokens []Token, keys []string, prefix bool) []Span {
 	}
 	for i := 0; i+len(keys) <= len(tokens); i++ {
 		if phraseAt(tokens[i:i+len(keys)], keys, prefix) {
-			out = append(out, Span{tokens[i].Start, tokens[i+len(keys)-1].End})
+			out = append(out, Span{tokens[i].Start, phraseEnd(tokens[i+len(keys)-1], keys[len(keys)-1], prefix)})
 		}
 	}
 	return out
+}
+
+// phraseEnd is where a phrase found ends: at its last token's end, or,
+// when a lone CJK character searched starts a pair, at that character's.
+func phraseEnd(last Token, key string, prefix bool) int {
+	if prefix && utf8.RuneCountInString(key) == 1 && c.IsCJK([]rune(key)[0]) {
+		return last.Head
+	}
+	return last.End
 }
 
 func phraseAt(tokens []Token, keys []string, prefix bool) bool {
@@ -236,9 +246,10 @@ func UTF16(text string, spans []Span) []Span {
 	return out
 }
 
-// Count is how often a word occurs in a text as the index finds it: as
-// whole words, the last one of a prefix as its start. The in-memory store
-// searches with it.
+// Count is how often a word occurs in a text the index holds (in its
+// form, contracts.IndexForm) as the index finds it: as whole words, the
+// last one of a prefix as its start. The in-memory store searches with it.
 func Count(text string, w c.SearchWord) int {
-	return len(phraseSpans(Tokens(text), Keys(w.Text), w.Prefix))
+	terms, prefix := w.Terms()
+	return len(phraseSpans(Tokens(text), Keys(terms), prefix))
 }

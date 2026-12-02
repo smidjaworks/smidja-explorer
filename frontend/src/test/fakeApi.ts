@@ -1940,6 +1940,7 @@ export function fakeApi() {
       "thumbnail",
       "sources",
       "hash",
+      "palette",
       "describe",
       "classify",
       "merge",

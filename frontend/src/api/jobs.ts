@@ -14,6 +14,7 @@ export type LineKind =
   | "thumbnail"
   | "sources"
   | "hash"
+  | "palette"
   | "describe"
   | "classify"
   | "merge"
@@ -33,6 +34,7 @@ export const LINE_KINDS: readonly LineKind[] = [
   "thumbnail",
   "sources",
   "hash",
+  "palette",
   "describe",
   "classify",
   "merge",
