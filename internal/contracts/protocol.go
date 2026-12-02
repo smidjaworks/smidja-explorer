@@ -108,6 +108,11 @@ type LoadRuntimeResult struct {
 	Providers  []string `json:"providers"`   // "cuda", "cpu"
 }
 
+// UnloadModelParams names the model unload_model frees.
+type UnloadModelParams struct {
+	Model string `json:"model"`
+}
+
 // LoadModelParams is the part of a catalogue entry the worker needs. The app
 // builds it from the installed manifest; download addresses, licences,
 // vocabulary and trust stay in the app.

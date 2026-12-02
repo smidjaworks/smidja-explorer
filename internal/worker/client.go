@@ -421,7 +421,7 @@ func (cl *Client) LoadModel(ctx context.Context, p c.LoadModelParams) error {
 }
 
 func (cl *Client) UnloadModel(ctx context.Context, model string) error {
-	return cl.call(ctx, c.MethodUnloadModel, "", map[string]string{"model": model}, nil)
+	return cl.call(ctx, c.MethodUnloadModel, "", c.UnloadModelParams{Model: model}, nil)
 }
 
 func (cl *Client) Embed(ctx context.Context, p c.EmbedParams) (r c.EmbedReply, err error) {
