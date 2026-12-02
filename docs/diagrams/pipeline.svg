@@ -72,7 +72,7 @@ text{fill:#e7ebf3}
 <text x="1185" y="229" class="s" text-anchor="middle">image: itself. Later: video frames, PDF pages, text chunks</text>
 <rect x="850" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="930" y="316" class="t" text-anchor="middle">Embedder</text>
-<text x="930" y="334" class="s" text-anchor="middle">SigLIP or CLIP</text>
+<text x="930" y="334" class="s" text-anchor="middle">SigLIP 2</text>
 <rect x="1020" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="1100" y="316" class="t" text-anchor="middle">Tagger</text>
 <text x="1100" y="334" class="s" text-anchor="middle">PixAI, WD, JoyTag</text>

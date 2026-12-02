@@ -15,6 +15,10 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 - **A viewer** with flip and greyscale that never change the file, and a note on each file.
 - **A full file explorer**: rename, new folder, copy, move, cut and paste, drag between folders, files dropped in from Explorer. Delete goes to the recycle bin, and only once switched on in the settings.
 - **Tags by hand** on one file or a selection; the tags in use in the sidebar.
+- **Where each image came from**: site, artist, post and batch from the download record, the file name and sidecar files; exact and near duplicates.
+- **Suggested tags** from local models (SigLIP 2, PixAI, JoyTag for photos) and from what you confirm, a review screen, search with its own syntax, and a tag manager.
+- **Find similar** from any picture, from an image pasted or dropped in from outside, or from a sentence; groups of look-alikes.
+- **Saved views, collections, undo** and an export of your work.
 - **A library that remembers.** Library folders are indexed into local SQLite files and watched. Files that disappear are marked missing, not forgotten.
 - **A separate worker process** decodes images; a crash loses no job.
 
@@ -24,14 +28,11 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 
 | Phase | You get |
 |---|---|
-| 1a, 1b, 1c | Built: see [What works today](#what-works-today) |
-| 2 | Where each image came from, duplicates, safe renames |
-| 3 | Suggested tags, a review screen, search, the tag manager |
-| 3b | Saved views and collections, undo, export and restore |
-| 4 | Automatic tags, suggestions learned from your examples, "find similar", groups |
-| 5 | Saving from a web address, captions from a vision model |
-| 6 | Video, documents, a browser extension, Linux, other interface languages |
-| 7 | A command line and an MCP server |
+| 1a to 4d | Built: see [What works today](#what-works-today) |
+| 4e | PSD, Clip Studio Paint and camera raw files; colour palettes and search by colour |
+| 5 | A description of every image by a local model, searchable by words and meaning |
+| 7 | The app's own name; a command line and an MCP server |
+| 8 | The release: an installer, updates, a Linux package, a second interface language |
 
 ## Getting started
 
@@ -71,10 +72,10 @@ wails3 dev          # development, with hot reload of the UI
 | App | Go, [Wails v3](https://v3.wails.io) | The window, the services the UI calls, the library, the job queue |
 | UI | [Preact](https://preactjs.com), signals, Vite | Everything you see; runs in the system webview |
 | Library | SQLite through [Bun](https://bun.uptrace.dev), pure Go | Files, folders, tags, sources, jobs; schema kept as SQL migrations |
-| Worker | Zig | Image decoding and, later, model inference with ONNX Runtime on CUDA |
+| Worker | Zig | Image decoding and model inference with ONNX Runtime on CUDA |
 
 - **Go first.** Anything that can be Go is Go; the app builds without a C compiler. Native work lives in the worker, a separate process the app can restart.
-- **Local only by default.** Nothing leaves the machine unless a feature you turned on needs it, and what was sent is recorded per file.
+- **Local only.** No image, and nothing about one, leaves the machine; the only connections are the downloads you start.
 - **Your files are never changed** without you asking. The library is an index beside them.
 - **NVIDIA GPUs only** for the model features, through CUDA.
 
@@ -84,9 +85,10 @@ Each decision has a record with its reasons: [docs/adr](docs/adr/README.md).
 
 | What | Where |
 |---|---|
-| The library (`library.db`) and the thumbnails (`thumbs.db`) | `%LocalAppData%\reflib\` |
+| The library (`library.db`), the thumbnails (`thumbs.db`) and the image vectors (`vectors.db`) | `%LocalAppData%\reflib\` |
 | The copies made before a schema change, the last three | `library.db.before-migration-<time>.bak`, beside it |
-| The log | `logs\reflib.log`, beside it |
+| The log, and the file log of every change to your files | `logs\reflib.log` and `logs\files.jsonl`, beside it |
+| The models and the GPU pack | `models\` beside the app, unless changed in Settings |
 | Your images | Where they already are |
 
 Settings › Data and thumbnails moves the data folder; `data-folder.json` in the default folder then says where it is. `REFLIB_DATA` replaces the default folder. Deleting the data folder removes everything the app knows; your files are untouched.
@@ -97,9 +99,9 @@ Settings › Data and thumbnails moves the data folder; `data-folder.json` in th
 |---|---|
 | [docs/plan.md](docs/plan.md), [docs/phases.md](docs/phases.md) | The full plan; the phases in brief |
 | [docs/adr](docs/adr/README.md) | Decision records |
-| [docs/build.md](docs/build.md) | Toolchains, dependencies, repository layout |
+| [docs/build.md](docs/build.md) | Toolchains, dependencies, the build, what is on disk |
 | [docs/wails.md](docs/wails.md), [docs/worker.md](docs/worker.md) | The shell and the worker in detail |
-| [docs/measured-targets.md](docs/measured-targets.md) | The phase 0 targets as measured |
+| [docs/measured-targets.md](docs/measured-targets.md), [docs/failure-paths.md](docs/failure-paths.md) | The targets as measured; what the code does when something fails |
 | [docs/diagrams](docs/diagrams) | Architecture, pipeline and dependency diagrams |
 | [design/README.md](design/README.md) | The design canvas and the design system "Atelier Paper" |
 | [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) | How a change gets in; the rules the code follows |

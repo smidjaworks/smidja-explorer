@@ -35,6 +35,6 @@ Text chosen by a code from Go (an error code, a worker state, a file kind) has a
 
 ## Adding a language
 
-1. Write `sk.ts` beside `en.ts`: `export const sk = defineLanguage({ ... })`, with every key of `en.ts`, a sentence where English has one, and plural forms where English has them (with the forms the language needs: `one`, `few`, `many`, `other`). A missing or extra key, or an unknown value name, fails the type check.
+1. Write `cs.ts` beside `en.ts` (Czech, the first planned, phase 8): `export const cs = defineLanguage({ ... })`, with every key of `en.ts`, a sentence where English has one, and plural forms where English has them (with the forms the language needs: `one`, `few`, `many`, `other`). A missing or extra key, or an unknown value name, fails the type check.
 2. In `language.ts`, add the code to `Language` and `languages`.
 3. In `index.ts`, add it to `catalogues`; the type check fails until it is there.

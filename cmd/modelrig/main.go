@@ -1,7 +1,7 @@
 // Command modelrig drives the phase 4 integration on scratch folders only
-// (docs/phase4-integration.md): there is no UI for the models yet, so it
-// installs the runtime pack and the models through the model manager,
-// puts them in their roles, and reads back what the app wrote. It never
+// (docs/build.md, "The models on scratch folders"): it installs the
+// runtime pack and the models through the model manager, puts them in
+// their roles, and reads back what the app wrote. It never
 // downloads: the files are linked in from a folder that holds them already
 // (the phase 4 spike's), and the manager checks each by size and SHA-256
 // as after a download.
