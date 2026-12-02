@@ -100,7 +100,7 @@ Size: small.
 | Gone tile | A tile state of its own for a gone or unreachable file, in place of "cut" in `DuplicatesGroup.tsx:81` (dimmed twice there today) | Agreed 2026-12-02 (boards 8, 40, 51) |
 | Table | One table component, sortable, for Queue and the hand-laid settings and tag rows | Agreed 2026-12-02 (board 68; `Table` in the design system, 42 components): the arrow on the sorted header; Recent activity's header with no sorting; the Queue first, then Settings, then the tag lists; Which tags show a table of settings with its segmented controls in the cells |
 | Sweep findings | Panel titles on one Heading level; the sort popover and keyboard help on Popover and Dialog; "Add a program" on MenuButton; the renaming row on ListRow; 39 boards off SectionLabel, GroupHeader and StatusPill | Agreed and built 2026-12-02 (board 69; boards 7, 13, 15, 26 redrawn; all 38 boards off the aliases; `Dialog` takes `width`): panel and bar titles at level 2, card labels at level 3; `SectionLabel`, `GroupHeader` and `StatusPill` removed, 39 components |
-| Storage page | Phase 4d's page, drawn now so the backup's numbers fit it | Drawn 2026-12-02 (board 70): a Settings section or a tab, library.db by table, which proposed actions |
+| Storage page | Built in 4c: Settings › Storage after Data and thumbnails (`views/SettingsStorage.tsx`, `internal/app/storage*.go`) | Decided 2026-12-02 (board 70): a Settings section; library.db by table, measured in the background; of the proposed actions only Measure again; the pictures by folder and by format |
 | Settings › Downloader | Removed from the canvas | |
 
 ### 8. Building after the boards, in parallel worktrees

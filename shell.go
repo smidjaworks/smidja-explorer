@@ -246,6 +246,7 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
 	}
 	sh.roles = app.NewModelRoles(sh.lib, sh.manager.Reader(), app.WorkerRunners(sh.host))
 	sh.roles.Announce = sh.manager.RolesMoved
+	core.ModelsDir = func() string { return sh.manager.FolderPath(context.Background()) }
 	core.Held = vectors.NewLoader(sh.vectors)
 	core.Vectors = core.Held.Watch(sh.vectors) // the vectors held follow the writes
 	core.Cleanup.UseVectors(core.Vectors, sh.roles.KeepModels)
@@ -432,6 +433,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewRoleService(core)),
 		application.NewService(app.NewFileLogService(core)),
 		application.NewService(app.NewFolderImportService(core)),
+		application.NewService(app.NewStorageService(core)),
 	}
 }
 

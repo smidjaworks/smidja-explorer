@@ -144,7 +144,7 @@ Checked by an automated test, with a rename of their folder in the app between (
 
 ## Phase 4c: hardening
 
-**Delivers:** what is built made solid before new features: the owner's list of what fails or is slow, fixed; the data race and the flaky test gone, `-race` on Windows; failure paths (corrupt files, a killed worker or app, a full disk, a missing folder) tested; the Queue's leftovers; the downloader's leftover code removed; stale checks and documents brought up to date.
+**Delivers:** what is built made solid before new features: the owner's list of what fails or is slow, fixed; the data race and the flaky test gone, `-race` on Windows; failure paths (corrupt files, a killed worker or app, a full disk, a missing folder) tested; the Queue's leftovers; the downloader's leftover code removed; stale checks and documents brought up to date; Settings › Storage, what the library takes on disk (board 70).
 
 **Needs:**
 

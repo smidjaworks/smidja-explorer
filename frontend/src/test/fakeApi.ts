@@ -78,6 +78,7 @@ import { fakeIdentity, matchOf, splitKind, type IdentityData } from "./fakeIdent
 import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
 import { fakeQueue, PAUSABLE_KINDS, type LimitsData } from "./fakeQueue";
 import { fakePins } from "./fakePins";
+import { fakeStorage } from "./fakeStorage";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
@@ -138,6 +139,8 @@ export const activityOf = (a: Pick<Activity, "kind"> & Partial<Activity>): Activ
 
 /** What a test steers the fake with. */
 export interface Controls {
+  /** Puts the slow part of Settings › Storage in and sends storage.measured (board 70). */
+  storageMeasured: () => void;
   /** Sends background.state with the models held, or an override in force (phase 4). */
   heavy: (state: HeavyState) => void;
   /** Sends worker.state ready with these models loaded. */
@@ -1709,7 +1712,9 @@ export function fakeApi() {
   const modelParts = fakeModels(refused.act, rejection, events.heavy);
   const compareParts = fakeCompare(refused.act, rejection);
   const queueParts = fakeQueue(rejection, events.patchBackground);
+  const storageParts = fakeStorage();
   const parts = [
+    storageParts,
     queueParts,
     modelParts,
     compareParts,
@@ -1761,6 +1766,7 @@ export function fakeApi() {
     ...modelParts.spies,
     ...compareParts.spies,
     ...queueParts.spies,
+    ...storageParts.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1829,6 +1835,7 @@ export function fakeApi() {
     compare: compareParts.data,
     limits: queueParts.data,
     compared: compareParts.send,
+    storageMeasured: storageParts.measured,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());

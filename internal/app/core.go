@@ -113,6 +113,9 @@ type Core struct {
 	// starting in the dialog's folder. An empty answer means cancelled; nil
 	// means there is no dialog.
 	PickFile func(d FileDialog) (string, error)
+	// ModelsDir is the models folder as set, whatever its state, for
+	// Settings › Storage. main.go sets it; nil means there is none.
+	ModelsDir func() string
 	// Version is the app's version, written in each export.
 	Version string
 	// Transfers copies and moves for the owner. Set it with UseTransfers.
@@ -154,10 +157,11 @@ type Core struct {
 	look  looks       // the look through a folder before a copy, and the last plan made
 	// folderImport is the import from a folder that runs or ran last.
 	folderImport folderImports
-	life         group      // the core's own background work: refills being queued after the thumbnail settings changed
-	icons        iconCache  // the system's icons the /icon/ route gave
-	dupes        dupeFinder // the duplicate groups kept between calls
-	folderMu     sync.Mutex // guards Folder once the services run
+	life         group        // the core's own background work: refills being queued after the thumbnail settings changed
+	icons        iconCache    // the system's icons the /icon/ route gave
+	dupes        dupeFinder   // the duplicate groups kept between calls
+	storage      storageMeter // Settings › Storage: the last measurement
+	folderMu     sync.Mutex   // guards Folder once the services run
 }
 
 // folder is Folder as it is now.
@@ -216,6 +220,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.undo = changeEvent{name: api.EvUndoChanged, emit: emit}
 	k.views = changeEvent{name: api.EvViewsChanged, emit: emit}
 	k.colls = changeEvent{name: api.EvCollectionsChanged, emit: emit}
+	k.storage.done = changeEvent{name: api.EvStorageMeasured, emit: emit}
 	k.exch.emit, k.exch.sent.every = emit, exchangeEvery
 	k.look.emit = emit
 	k.folderImport.emit, k.folderImport.sent.every = emit, exchangeEvery

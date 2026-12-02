@@ -35,6 +35,7 @@ func Run(t *testing.T, open func(t *testing.T) c.ThumbStore) {
 		"FileIDsLimitZeroAndNegative":     testFileIDsLimitZeroAndNegative,
 		"SpaceCountsWhatIsStored":         testSpaceCountsWhatIsStored,
 		"CompactLeavesNothingFree":        testCompactLeavesNothingFree,
+		"BytesAreSummedBySize":            testBytesAreSummedBySize,
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) { test(t, open(t)) })
@@ -338,5 +339,28 @@ func testFileIDsLimitZeroAndNegative(t *testing.T, s c.ThumbStore) {
 	}
 	if got := fileIDs(t, s, 0, -1); !slices.Equal(got, []c.FileID{2, 5}) {
 		t.Errorf("limit -1: %v, want every one", got)
+	}
+}
+
+func testBytesAreSummedBySize(t *testing.T, s c.ThumbStore) {
+	if got, err := s.Bytes(ctx); err != nil || got != (c.ThumbBytes{}) {
+		t.Errorf("an empty store: %+v, %v", got, err)
+	}
+	put(t, s, 1, c.ThumbNormal, "v1", "aaaa")
+	put(t, s, 2, c.ThumbNormal, "v1", "bbbbbb")
+	put(t, s, 1, c.ThumbLarge, "v1", "cccccccc")
+	put(t, s, 2, c.ThumbNormal, "v2", "dd") // replaces the six bytes
+	if err := s.PutPreview(ctx, 1, "p1", []byte("eeeeeeeeee")); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Bytes(ctx)
+	if want := (c.ThumbBytes{Normal: 6, Large: 8, Previews: 10}); err != nil || got != want {
+		t.Errorf("bytes: %+v, %v; want %+v", got, err, want)
+	}
+	if err := s.Delete(ctx, []c.FileID{1}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.Bytes(ctx); err != nil || got != (c.ThumbBytes{Normal: 2}) {
+		t.Errorf("after file 1 went: %+v, %v", got, err)
 	}
 }
