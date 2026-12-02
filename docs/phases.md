@@ -15,7 +15,7 @@ The short form of the [plan](plan.md#phases): what each phase gives, and for the
 | 4 | Automatic tags, suggestions learned from your examples, "find similar", look-alike groups | Built; the owner's measurements on request |
 | 4b | Tags that say what they name: artists apart from characters, a person kind, several series per character, kind prefixes in the tag field | Built |
 | 4c | Hardening: what is built made solid, the owner's list of problems, failure paths, Settings › Storage | Built but for the upkeep of old worktree folders and the owner's checks on request |
-| 4d | Find similar from every picture and from an outside image; search by a sentence; merging tags | Planned |
+| 4d | Find similar from every picture and from an outside image; search by a sentence; merging tags | Built (2026-12-02); open: the outside image's tab after "Save it to a folder…", keyboard picking in tables (owner) |
 | 4e | PSD, Clip Studio Paint and camera raw; colour palettes and search by colour | Planned; starts with research |
 | 5 | Descriptions of every image by a local model, searchable by words and meaning | Planned; starts with a spike |
 | 7 | The app's own name and icon; a command line (`rl ls`, `rl find`) and an MCP server | Planned |
