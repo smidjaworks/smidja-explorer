@@ -105,6 +105,7 @@ type Library struct {
 	nextView    c.ViewID
 	steps       []*memStep // the undo log, oldest first (ADR 0046)
 	nextStep    c.StepID
+	taggings    map[string]map[c.TagID]bool // the copies of imports waiting for their tags (ADR 0052); made on first use
 
 	phase4 // the models, their roles and the classifier's tables (ADR 0047); models.go
 

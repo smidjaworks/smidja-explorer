@@ -462,6 +462,7 @@ func (sh *shell) start() {
 	sh.core.Lookalikes.Start()
 	sh.repair.Start()
 	sh.core.Index.Start()
+	sh.core.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
 	sh.startTray()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)

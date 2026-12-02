@@ -150,4 +150,22 @@ type UndoStore interface {
 	// ImportResult reads what PutImportResult kept for the step; false
 	// when there is nothing.
 	ImportResult(ctx context.Context, step StepID) (string, bool, error)
+	// PutImportTaggings keeps copies an import from a folder made, each with
+	// the tags it gets, until DropImportTaggings: a stop of the app before
+	// their folder was tagged leaves them to tag at the next start (ADR 0052
+	// §3). A path kept already gets the tags given too.
+	PutImportTaggings(ctx context.Context, copies []ImportTagging) error
+	// ImportTaggings is every copy kept, by path, each with its tags in
+	// ascending order.
+	ImportTaggings(ctx context.Context) ([]ImportTagging, error)
+	// DropImportTaggings forgets the copies at paths; a path not kept is
+	// no error.
+	DropImportTaggings(ctx context.Context, paths []string) error
+}
+
+// ImportTagging is a copy an import from a folder made that waits for its
+// tags (PutImportTaggings).
+type ImportTagging struct {
+	Path string // where the copy landed
+	Tags []TagID
 }

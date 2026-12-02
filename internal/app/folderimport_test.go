@@ -108,6 +108,9 @@ func TestImportFromAFolderCopiesTagsAndSkips(t *testing.T) {
 	if got := tags[rows["2.png"]]; len(got) != 3 {
 		t.Errorf("2.png's tags: %v", got)
 	}
+	if left, err := r.core.Lib.ImportTaggings(tctx); err != nil || len(left) != 0 {
+		t.Errorf("copies still listed to tag: %+v, %v", left, err)
+	}
 	steps, err := r.core.Lib.Steps(tctx, 5)
 	if err != nil || len(steps) == 0 || steps[0].Action != "file.import" || steps[0].Args["from"] != "gallery" {
 		t.Errorf("the step: %+v, %v", steps, err)
@@ -143,6 +146,34 @@ func keptWithItsStep(t *testing.T, r *importRig, step c.StepID) {
 	}
 	if _, err := r.svc.Result(int64(step) + 100); reason(err) != api.ReasonStepUnknown {
 		t.Errorf("a step with no result: %v", err)
+	}
+}
+
+// The copies an import made before the app stopped, kept in library.db
+// with their tags, are tagged at the next start; one gone since is
+// forgotten, and one whose folder cannot be listed is kept.
+func TestCopiesLeftByAStoppedImportAreTaggedAtTheNextStart(t *testing.T) {
+	r := newImportRig(t)
+	ref, err := NewTagService(r.core).Create("general", "reference")
+	must(t, err)
+	tag := []c.TagID{c.TagID(ref.ID)}
+	into := filepath.Join(r.root, "sub", "gallery")
+	putFiles(t, into, map[string]string{"x.png": "x"})
+	copied, gone := filepath.Join(into, "x.png"), filepath.Join(into, "gone.png")
+	away := filepath.Join(r.root, "away", "y.png")
+	must(t, r.core.Lib.PutImportTaggings(tctx, []c.ImportTagging{{Path: copied, Tags: tag}, {Path: gone, Tags: tag}, {Path: away, Tags: tag}}))
+	r.core.tagLeftCopies(tctx)
+	rows, err := r.core.rowsIn(tctx, into)
+	must(t, err)
+	tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{rows["x.png"]})
+	must(t, err)
+	if got := tags[rows["x.png"]]; rows["x.png"] == 0 || len(got) != 1 || got[0] != tag[0] {
+		t.Errorf("the copy's tags: %+v", got)
+	}
+	left, err := r.core.Lib.ImportTaggings(tctx)
+	must(t, err)
+	if len(left) != 1 || left[0].Path != away {
+		t.Errorf("still listed to tag: %+v", left)
 	}
 }
 
