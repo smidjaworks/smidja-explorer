@@ -30,6 +30,7 @@ import {
 import { BinDialog, GroupPanel, RemoveDialog } from "./DuplicatesGroup";
 import { ListFind, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
+import { ShowMore } from "./ShowMore";
 import { escapeCloses, questionOpen, useTakesKeys } from "./takesKeys";
 
 /** What each key does to the group shown (board 51): Left and Right choose a copy, K keeps it, Delete moves it to the bin, N says not a duplicate, Up and Down show another group, Enter opens the copy in the look-only viewer (board 57). */
@@ -191,13 +192,12 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
         onEmptyAction={() => dupes.findText("")}
         sticky
       />
-      {left > 0 ? (
-        <span class="dupes__more">
-          <Button variant="plain" size="sm" onClick={() => void dupes.more()}>
-            {t("dupes.more", { count: Math.min(left, dupes.PAGE) })}
-          </Button>
-        </span>
-      ) : null}
+      <ShowMore
+        left={left}
+        page={dupes.PAGE}
+        label={(count) => t("dupes.more", { count })}
+        onMore={() => void dupes.more()}
+      />
     </section>
   );
 }

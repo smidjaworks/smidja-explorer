@@ -33,6 +33,7 @@ import {
 } from "../ui";
 import { GroupPanel } from "./LookalikeGroup";
 import { Problem } from "./Problem";
+import { ShowMore } from "./ShowMore";
 import { alikeText } from "./similarText";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
@@ -173,13 +174,12 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
           <GroupRow key={g.id} group={g} selected={g.id === chosen} />
         ))}
       </div>
-      {left > 0 ? (
-        <span class="dupes__more">
-          <Button variant="plain" size="sm" onClick={() => void lk.more()}>
-            {t("lookalikes.more", { count: Math.min(left, lk.PAGE) })}
-          </Button>
-        </span>
-      ) : null}
+      <ShowMore
+        left={left}
+        page={lk.PAGE}
+        label={(count) => t("lookalikes.more", { count })}
+        onMore={() => void lk.more()}
+      />
       <Against />
     </section>
   );
