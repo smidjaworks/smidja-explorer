@@ -1,0 +1,321 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"path/filepath"
+	"strconv"
+	"sync"
+	"time"
+
+	"reflib/internal/standin"
+
+	c "reflib/internal/contracts"
+)
+
+// The stand-ins (ADR 0056): for a file whose format the worker does not
+// decode, an adapter of internal/standin makes a picture it does, usually
+// the preview the file embeds. The worker reads files, not bytes, so the
+// picture is written to the data folder's standins\ and its path is what
+// the thumbnail, the probe, the viewer's preview and the models are given.
+// A file's thumbnail, probe and models of one pass are made one after the
+// other, so a stand-in is kept while it is used and standInKeep after,
+// the oldest going first once they pass standInCap; all of them go at
+// shutdown and at the next start.
+
+const (
+	standInKeep = time.Minute
+	standInCap  = 256 << 20
+)
+
+// StandIn is a stand-in's file and what it says of the original. Format
+// is empty, and Path the file itself, for a file the worker reads.
+type StandIn struct {
+	Path   string
+	Format string // the adapter's name: the probe's Format
+	Size   int64  // the original's size when the stand-in was made
+	standin.About
+}
+
+// StandIns makes and keeps the stand-ins. The zero value is not usable;
+// call NewStandIns.
+type StandIns struct {
+	dir   string
+	files c.Files // the originals are read through it (ADR 0050)
+	keep  time.Duration
+	cap   int64
+
+	mu     sync.Mutex
+	made   map[string]*standInEntry // by name: file, size, time and adapter
+	bytes  int64
+	closed bool
+}
+
+// standInEntry is one stand-in, made or being made.
+type standInEntry struct {
+	ready chan struct{} // closed once made or failed
+	in    StandIn
+	err   error
+	refs  int       // takers that have not released it
+	last  time.Time // when the last one did
+	size  int64     // its bytes on disk
+}
+
+// errStandInsClosed says the app is stopping.
+var errStandInsClosed = errors.New("the stand-ins are closed")
+
+// NewStandIns keeps the stand-ins in dataDir's standins\, reading the
+// originals through files.
+func NewStandIns(dataDir string, files c.Files) *StandIns {
+	return &StandIns{
+		dir: filepath.Join(dataDir, standInsFolder), files: files,
+		keep: standInKeep, cap: standInCap, made: map[string]*standInEntry{},
+	}
+}
+
+// Reads is the adapter of the file at path, when one reads it.
+func (s *StandIns) Reads(path string) (standin.Adapter, bool) {
+	if s == nil {
+		return nil, false
+	}
+	return standin.For(c.FileExt(path))
+}
+
+// Take returns the stand-in of file id at path, making it or joining the
+// one made, and the function that says the caller is done with it. A
+// file without a usable picture fails as the worker's unsupported, one
+// whose structure breaks the adapter as decode_failed.
+func (s *StandIns) Take(ctx context.Context, id c.FileID, path string) (StandIn, func(), error) {
+	a, ok := s.Reads(path)
+	if !ok {
+		return StandIn{}, nil, &c.WorkerError{Code: c.ErrUnsupported, Message: "no stand-in adapter reads this file"}
+	}
+	file, err := s.files.Open(ctx, path)
+	if err != nil {
+		return StandIn{}, nil, standInError(err)
+	}
+	defer func() { _ = file.Close() }() // read only
+	info, err := file.Stat()
+	if err != nil {
+		return StandIn{}, nil, standInError(err)
+	}
+	key := standInName(id, info, a)
+	e, mine, err := s.join(key)
+	if err != nil {
+		return StandIn{}, nil, err
+	}
+	if mine {
+		// Not stopped by the caller: the others that joined want it too.
+		s.make(context.WithoutCancel(ctx), key, e, a, file, info.Size())
+	}
+	select {
+	case <-e.ready:
+	case <-ctx.Done():
+		s.release(e)
+		return StandIn{}, nil, ctx.Err()
+	}
+	if e.err != nil {
+		s.release(e)
+		return StandIn{}, nil, e.err
+	}
+	return e.in, func() { s.release(e) }, nil
+}
+
+// standIns are the core's stand-ins, kept with its thumbnails; nil before
+// they are built.
+func (k *Core) standIns() *StandIns {
+	if k.Thumbs == nil {
+		return nil
+	}
+	return k.Thumbs.StandIns
+}
+
+// extractor is the describe jobs' extractor when it is the images' own,
+// to give it the stand-ins; a test's fake is left as it is.
+func (d *Describe) extractor() (imageExtractor, bool) {
+	if d == nil {
+		return imageExtractor{}, false
+	}
+	x, ok := d.extract.(imageExtractor)
+	return x, ok
+}
+
+// standInName names a stand-in by the file, its state and the adapter, so
+// a changed file or a better adapter makes another.
+func standInName(id c.FileID, info fs.FileInfo, a standin.Adapter) string {
+	return fmt.Sprintf("%d-%s-%s-%s%d", id, strconv.FormatInt(info.Size(), 36),
+		strconv.FormatInt(info.ModTime().UnixNano(), 36), a.Name(), a.Version())
+}
+
+// join returns the entry of key, counting the caller in; mine says the
+// caller makes it.
+func (s *StandIns) join(key string) (e *standInEntry, mine bool, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil, false, errStandInsClosed
+	}
+	if e, ok := s.made[key]; ok {
+		e.refs++
+		return e, false, nil
+	}
+	e = &standInEntry{ready: make(chan struct{}), refs: 1}
+	s.made[key] = e
+	return e, true, nil
+}
+
+// make extracts the stand-in and writes its file. One that failed leaves
+// the map, so a later call tries again.
+func (s *StandIns) make(ctx context.Context, key string, e *standInEntry, a standin.Adapter, r io.ReadSeeker, size int64) {
+	defer close(e.ready)
+	pic, err := standin.Extract(ctx, a, readerAt(r), size)
+	var path string
+	if err == nil {
+		path, err = writeStandIn(s.dir, key+pictureExt(pic.Data), pic.Data)
+	}
+	s.mu.Lock()
+	if err != nil {
+		e.err = standInError(err)
+		delete(s.made, key)
+	} else {
+		e.in = StandIn{Path: path, Format: a.Name(), Size: size, About: pic.About}
+		e.size = int64(len(pic.Data))
+		s.bytes += e.size
+	}
+	s.mu.Unlock()
+	if err == nil {
+		s.sweep()
+	}
+}
+
+// release counts a taker out; the stand-in goes standInKeep later unless
+// another takes it meanwhile.
+func (s *StandIns) release(e *standInEntry) {
+	s.mu.Lock()
+	e.refs--
+	e.last = time.Now()
+	s.mu.Unlock()
+	time.AfterFunc(s.keep, s.sweep)
+}
+
+// sweep removes the stand-ins no one has used for standInKeep, then the
+// oldest unused ones while they take more than standInCap.
+func (s *StandIns) sweep() {
+	s.mu.Lock()
+	var drop []string
+	now := time.Now()
+	for key, e := range s.made {
+		if s.idle(e) && now.Sub(e.last) >= s.keep {
+			drop = append(drop, s.forget(key, e))
+		}
+	}
+	for s.bytes > s.cap {
+		key, e := s.oldestIdle()
+		if e == nil {
+			break
+		}
+		drop = append(drop, s.forget(key, e))
+	}
+	s.mu.Unlock()
+	for _, p := range drop {
+		dropStandIn(p)
+	}
+}
+
+// idle says a stand-in is made and no one uses it. Under s.mu.
+func (s *StandIns) idle(e *standInEntry) bool {
+	return e.refs == 0 && e.in.Path != ""
+}
+
+// oldestIdle is the unused stand-in released first. Under s.mu.
+func (s *StandIns) oldestIdle() (string, *standInEntry) {
+	var key string
+	var old *standInEntry
+	for k, e := range s.made {
+		if s.idle(e) && (old == nil || e.last.Before(old.last)) {
+			key, old = k, e
+		}
+	}
+	return key, old
+}
+
+// forget takes a stand-in out of the map and returns its file's path.
+// Under s.mu.
+func (s *StandIns) forget(key string, e *standInEntry) string {
+	delete(s.made, key)
+	s.bytes -= e.size
+	return e.in.Path
+}
+
+// Close makes no more stand-ins and removes every one: the worker has
+// stopped when it is called.
+func (s *StandIns) Close() {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	s.closed = true
+	clear(s.made)
+	s.bytes = 0
+	s.mu.Unlock()
+	dropStandIns(s.dir)
+}
+
+// The extensions of a stand-in's file.
+const (
+	standInJPEG = ".jpg"
+	standInPNG  = ".png"
+)
+
+// pictureExt is the extension of a stand-in's bytes: JPEG or PNG.
+func pictureExt(data []byte) string {
+	if len(data) > 1 && data[0] == 0xFF && data[1] == 0xD8 {
+		return standInJPEG
+	}
+	return standInPNG
+}
+
+// standInError turns an adapter's failure into the worker's code for the
+// same failure, so the thumbnails and the describe jobs record it alike.
+// Anything else (the file locked, a read that failed) may pass.
+func standInError(err error) error {
+	code := ""
+	switch {
+	case errors.Is(err, standin.ErrNoPreview):
+		code = c.ErrUnsupported
+	case errors.Is(err, standin.ErrMalformed):
+		code = c.ErrDecodeFailed
+	case errors.Is(err, fs.ErrNotExist):
+		code = c.ErrNotFound
+	default:
+		return err
+	}
+	return &c.WorkerError{Code: code, Message: err.Error()}
+}
+
+// readerAt reads r at offsets: itself when it can, otherwise by seeking,
+// one read at a time.
+func readerAt(r io.ReadSeeker) io.ReaderAt {
+	if ra, ok := r.(io.ReaderAt); ok {
+		return ra
+	}
+	return &seekReader{r: r}
+}
+
+// seekReader is an io.ReaderAt over an io.ReadSeeker.
+type seekReader struct {
+	mu sync.Mutex
+	r  io.ReadSeeker
+}
+
+func (s *seekReader) ReadAt(p []byte, off int64) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, err := s.r.Seek(off, io.SeekStart); err != nil {
+		return 0, err
+	}
+	return io.ReadFull(s.r, p)
+}

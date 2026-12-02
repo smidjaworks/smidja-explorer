@@ -111,7 +111,8 @@ func (k *Comparison) read(ctx context.Context, t int, tagger c.Tagger, sample []
 // as a whole is tried again a few times. A file that cannot be read, or
 // with an error in any view, is left out.
 func (k *Comparison) batch(ctx context.Context, tagger c.Tagger, files []c.FileID) (map[c.FileID][]c.TagResult, error) {
-	inputs, err := k.inputs(ctx, files)
+	inputs, release, err := k.inputs(ctx, files)
+	defer release()
 	if err != nil || len(inputs) == 0 {
 		return nil, err
 	}
@@ -136,11 +137,19 @@ func (k *Comparison) batch(ctx context.Context, tagger c.Tagger, files []c.FileI
 	}
 }
 
-// inputs are the views of the files still in the library.
-func (k *Comparison) inputs(ctx context.Context, ids []c.FileID) ([]c.Input, error) {
+// inputs are the views of the files still in the library; release frees
+// what made them, a stand-in's file (ADR 0056), once the tagger has read
+// them.
+func (k *Comparison) inputs(ctx context.Context, ids []c.FileID) (_ []c.Input, release func(), _ error) {
+	var made []c.Extracted
+	release = func() {
+		for _, got := range made {
+			got.Done()
+		}
+	}
 	rows, err := k.lib.Files(ctx, ids)
 	if err != nil {
-		return nil, err
+		return nil, release, err
 	}
 	var out []c.Input
 	for _, f := range rows {
@@ -155,11 +164,12 @@ func (k *Comparison) inputs(ctx context.Context, ids []c.FileID) ([]c.Input, err
 		if err != nil {
 			continue
 		}
+		made = append(made, got)
 		for _, v := range got.Views {
 			out = append(out, c.Input{File: f.ID, View: v})
 		}
 	}
-	return out, nil
+	return out, release, nil
 }
 
 // byFile groups the results by file, leaving out a file with an error or

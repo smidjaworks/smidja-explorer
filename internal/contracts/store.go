@@ -342,6 +342,13 @@ type EvidenceStore interface {
 	// DeleteEvidenceOf is DeleteEvidence for many files in one
 	// transaction; a file not known is passed over.
 	DeleteEvidenceOf(ctx context.Context, files []FileID, producer, model string) error
+	// DropDescribedByExtension deletes what the models said of the files
+	// of these extensions (the evidence of the embedder, the taggers, the
+	// captioner and the classifier), so the describe jobs read them
+	// again, and marks their merge due. Done once per extension, when its
+	// first stand-in adapter comes (ADR 0056): the worker read some of
+	// them as their tiny thumbnail. It says how many files lost evidence.
+	DropDescribedByExtension(ctx context.Context, exts []string) (int, error)
 	// EvidenceOf is the producer's evidence of each of the files, by file,
 	// in the order EvidenceFor gives; a file with none, or unknown, is left
 	// out.

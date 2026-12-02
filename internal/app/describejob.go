@@ -23,6 +23,7 @@ const errNoRole = "model_not_running"
 type batchFile struct {
 	job   c.Job
 	views []c.View
+	got   c.Extracted // what made the views, released after the batch
 }
 
 // batch runs one model's jobs. Its error is a write that failed; every
@@ -33,6 +34,11 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 		return nil
 	}
 	files, err := d.prepare(ctx, b)
+	defer func() {
+		for _, f := range files {
+			f.got.Done()
+		}
+	}()
 	if err != nil || len(files) == 0 {
 		return err
 	}
@@ -102,12 +108,12 @@ func (d *Describe) prepare(ctx context.Context, b modelBatch) ([]batchFile, erro
 			d.finish(ctx, j)
 			continue
 		}
-		views, err := d.views(ctx, f)
+		got, err := d.views(ctx, f)
 		if err != nil {
 			d.failed(ctx, j, err)
 			continue
 		}
-		out = append(out, batchFile{job: j, views: views})
+		out = append(out, batchFile{job: j, views: got.Views, got: got})
 	}
 	return out, nil
 }
@@ -141,14 +147,14 @@ func (d *Describe) stillMatching(ctx context.Context, role models.Role, ids []c.
 	return keep, nil
 }
 
-// views are a file's views, from the extractor of its kind.
-func (d *Describe) views(ctx context.Context, f c.File) ([]c.View, error) {
+// views are a file's views, from the extractor of its kind; Done releases
+// them once the model has read them.
+func (d *Describe) views(ctx context.Context, f c.File) (c.Extracted, error) {
 	path, err := d.lib.Path(ctx, f.ID)
 	if err != nil {
-		return nil, err
+		return c.Extracted{}, err
 	}
-	got, err := d.extract.Extract(ctx, path, f)
-	return got.Views, err
+	return d.extract.Extract(ctx, path, f)
 }
 
 // batchFailed records an error of the whole batch: a cancelled context,
@@ -218,14 +224,23 @@ func (d *Describe) finish(ctx context.Context, j c.Job) {
 }
 
 // imageExtractor is the extractor of images: the file itself is its one
-// view (ADR 0015).
+// view (ADR 0015), or its stand-in for a format the worker does not decode
+// (ADR 0056).
 type imageExtractor struct {
-	files c.Files // the path handed to the worker is noted there (ADR 0050)
+	files    c.Files   // the path handed to the worker is noted there (ADR 0050)
+	standIns *StandIns // nil hands the worker every file itself
 }
 
 func (x imageExtractor) Kinds() []c.MediaKind { return []c.MediaKind{c.KindImage} }
 
-func (x imageExtractor) Extract(ctx context.Context, path string, _ c.File) (c.Extracted, error) {
+func (x imageExtractor) Extract(ctx context.Context, path string, f c.File) (c.Extracted, error) {
+	if _, ok := x.standIns.Reads(path); ok {
+		in, done, err := x.standIns.Take(ctx, f.ID, path)
+		if err != nil {
+			return c.Extracted{}, err
+		}
+		return c.Extracted{Views: []c.View{{Ref: c.ViewRef{Kind: c.ViewImage}, ImagePath: in.Path}}, Release: done}, nil
+	}
 	x.files.HandOver(ctx, path)
 	return c.Extracted{Views: []c.View{{Ref: c.ViewRef{Kind: c.ViewImage}, ImagePath: path}}}, nil
 }

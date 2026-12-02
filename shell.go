@@ -437,6 +437,11 @@ func (sh *shell) ownPIDs() []int { return sh.own.PIDs() }
 // start runs the worker, the backlog and its governor, and walks every
 // library folder again, as at each start.
 func (sh *shell) start() {
+	// Before the backlog and the scan: the files a new stand-in adapter
+	// reads are marked unread, and the scan's backlog takes them (ADR 0056).
+	if err := sh.core.SweepStandIns(context.Background()); err != nil {
+		log.Print("reading the files of the stand-in adapters again: ", err)
+	}
 	sh.core.Counts.Start() // every count once, in the background (ADR 0051)
 	sh.core.Integrity.Damaged = sh.backlog.Damaged
 	sh.core.Integrity.Start()
@@ -554,8 +559,9 @@ func (sh *shell) stop() {
 	sh.core.TagsChanged.Close()
 	sh.core.SourcesChanged.Close()
 	sh.host.Stop()
-	sh.core.Integrity.Stop() // a check on its read connection, before the library closes
-	sh.core.Jobs.Close()     // jobs.progress reads the library
+	sh.core.Thumbs.StandIns.Close() // the stand-ins' files, once the worker has stopped (ADR 0056)
+	sh.core.Integrity.Stop()        // a check on its read connection, before the library closes
+	sh.core.Jobs.Close()            // jobs.progress reads the library
 	if err := sh.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)
 	}

@@ -17,6 +17,7 @@ It is a summary, not legal advice. The full list, with the version and the licen
 | [golang.org/x/image](https://pkg.go.dev/golang.org/x/image) | Decoding the WebP thumbnails in Go, for each image's colour palette (`webp`, [ADR 0057](docs/adr/0057-colour-palette-and-search-by-colour.md)) | BSD-3-Clause |
 | [go-sentencepiece](https://github.com/eliben/go-sentencepiece), with [protobuf](https://pkg.go.dev/google.golang.org/protobuf) | SigLIP 2's tokenizer: text into the text model's token IDs (`internal/tokenize`, [ADR 0047](docs/adr/0047-phase-4-fast-models.md) §2); in the generated list once the embedder calls it | Apache-2.0; protobuf BSD-3-Clause |
 | [Preact](https://github.com/preactjs/preact) and `@preact/signals` | The UI | MIT |
+| [Compact ICC Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles): `AdobeCompat-v2.icc` (374 bytes) | Put into the stand-in of a camera raw whose preview is in Adobe RGB, so the worker shows its colours right (`internal/standin`, [ADR 0056](docs/adr/0056-stand-in-images-for-more-formats.md)) | CC0-1.0; the text is `internal/standin/profiles/CC0.txt` |
 | [Geist and Geist Mono](https://github.com/vercel/geist-font) | The interface's fonts, shipped as files | SIL Open Font License 1.1; the text is `frontend/src/ui/fonts/OFL.txt` |
 | The Go and Zig standard libraries | Everything else | BSD-3-Clause; MIT |
 | The mingw-w64 runtime, as Zig builds it into the worker | The worker's start-up and C runtime on Windows | ZPL-2.1, with parts in the public domain |
