@@ -1,4 +1,4 @@
-<!-- @dsCard group="Content" height=200 -->
+<!-- @dsCard group="Content" height=420 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Disclosure,{title:'File',summary:'JPEG · 2.4 MB · 2480 × 3508'},'Hidden while closed.'),h(A.Disclosure,{title:'Metadata',defaultOpen:true,action:'Copy all'},h(A.PropertyList,{items:[{label:'Camera',value:'Canon EOS R6'},{label:'Lens',value:'RF 50mm F1.8 STM'}]}))));
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Disclosure,{title:'File',summary:'JPEG · 2.4 MB · 2480 × 3508'},'Hidden while closed.'),h(A.Disclosure,{title:'Metadata',defaultOpen:true,action:'Copy all'},h(A.PropertyList,{items:[{label:'Camera',value:'Canon EOS R6'},{label:'Lens',value:'RF 50mm F1.8 STM'}]})),h('div',{style:{width:228,display:'flex',flexDirection:'column'}},h(A.Disclosure,{level:3,title:'Pinned',defaultOpen:true},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'palette',tint:'cool',label:'Colour keys'})),h(A.Disclosure,{level:3,title:'To sort out',defaultOpen:true},h(A.SidebarRow,{icon:'tag',label:'Review',count:'1,204'}),h(A.SidebarRow,{icon:'images',label:'Duplicates',count:'38'})),h(A.Disclosure,{level:3,title:'This PC',defaultOpen:false}))));
 })();
 </script>
 </body>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tabs: close on hover, focus and middle click</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="flex: 1 1 1700px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="The Tabs component; every tab strip of the app" style="display: flex">Proposed</x-import></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">At rest: the close button on the active tab only; every other tab keeps its room</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{rest}}" value="aemeath"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Under the pointer: Environments shows its close button, and its name turns from mute to text; no tab moves</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{hover}}" value="aemeath"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keyboard focus: Tab reaches Review's name, its close button shows; Tab again reaches the button</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{focus}}" value="aemeath"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A middle click on Poses ...</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{before}}" value="aemeath"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">... closes it, as its close button would; the tabs after it move left</span><div style="padding: 8px 8px 0; border-radius: 10px 10px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{after}}" value="aemeath"></x-import></div><div style="height: 24px; margin-top: -2px; border-radius: 0 10px 10px 10px; background: var(--panel)"></div></div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const t = (value, label, extra) => Object.assign({ value, label }, extra || {});
+const base = [t('aemeath', 'aemeath'), t('env', 'Environments'), t('poses', 'Poses'), t('review', 'Review'), t('queue', 'Queue'), t('dupes', 'Duplicates')];
+const rest = base;
+const hover = base.map((x) => (x.value === 'env' ? Object.assign({}, x, { hovered: true }) : x));
+const focus = base.map((x) => (x.value === 'review' ? Object.assign({}, x, { focused: true }) : x));
+const before = base.map((x) => (x.value === 'poses' ? Object.assign({}, x, { hovered: true }) : x));
+const after = base.filter((x) => x.value !== 'poses');
+const rules = [
+  { n: '1', text: 'Every tab has its close button. It shows on the active tab, on the tab under the pointer and on the tab that holds the keyboard focus; elsewhere it is hidden but keeps its room, so tabs never widen or jump when it appears.' },
+  { n: '2', text: 'A middle click on any tab closes it, the active one or another, exactly as its close button does; the press does not start the browser\'s scroll. A middle click on the + does nothing.' },
+  { n: '3', text: 'Closing the active tab opens its neighbour as today; closing another leaves the active tab where it is.' },
+  { n: '4', text: 'Ctrl+W still closes the active tab; the close button\'s tooltip says "Close tab".' },
+  { n: '5', text: 'In the design system: Tabs draws the button on every tab and closes on a middle click (onClose); hovered and focused draw those states on a still board.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Agreed: the close button on hover and focus, room kept, and the middle click?' },
+  { n: 'Q2', text: 'A middle click closes the active tab too (drawn), or only the others?' },
+];
+return { rest, hover, focus, before, after, rules, questions };
+}
+}
+</script>
+</body>
+</html>

@@ -162,12 +162,12 @@ export interface RelationListProps {
 export declare function RelationList(props: RelationListProps): JSX.Element;
 
 export interface TabsProps {
-  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. */
-  items?: (string | {value, label})[];
+  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. hovered and focused draw a tab under the pointer or with the keyboard focus, for a still board. */
+  items?: (string | {value, label, hovered?, focused?})[];
   /** The value of the active tab. Leave out to let it keep its own state. */
   value?: string;
   onChange?: (value: string) => void;
-  /** The close button on the active tab. */
+  /** The close button of a tab, and a middle click on it. */
   onClose?: (value: string) => void;
   /** Names the close button. Default Close tab. */
   closeLabel?: string;
@@ -224,7 +224,8 @@ export interface GridTileProps {
   /** The thumbnail. Without one the tile is a flat placeholder. */
   src?: string;
   alt?: string;
-  state?: 'default' | 'hover' | 'selected' | 'focus' | 'loading' | 'error' | 'cut';
+  /** cut: on the clipboard, waiting for paste. gone: the file or folder is no longer there or cannot be reached: in the recycle bin, not found, its drive not connected. */
+  state?: 'default' | 'hover' | 'selected' | 'focus' | 'loading' | 'error' | 'cut' | 'gone';
   /** CSS aspect ratio of the image. Default 3 / 4. */
   ratio?: string;
   /** Format badge, bottom left: GIF, a video length, a page count. */
@@ -251,7 +252,7 @@ export interface GridTileProps {
   onIconError?: () => void;
   /** File name under the tile, in text colour. */
   name?: string;
-  /** For error: why. Default No preview. */
+  /** For error: why; default No preview. For gone: where it went, in a few words at the top left, such as In the recycle bin or Not connected; none when left out. */
   reason?: string;
   /** Tooltip, such as the full name. */
   title?: string;
@@ -374,7 +375,12 @@ export interface SliderProps {
   min?: number;
   /** Default 100. */
   max?: number;
+  /** A slider over a few steps (tile sizes) runs over their indices, 0 to the count less one, with step 1. */
   step?: number;
+  /** The value in words, for a screen reader and the tooltip, such as 320 pixels. */
+  valueText?: string;
+  /** Tooltip; default the value in words. */
+  title?: string;
   onChange?: (value: number) => void;
 }
 export declare function Slider(props: SliderProps): JSX.Element;
@@ -573,7 +579,7 @@ export declare function GroupHeader(props: GroupHeaderProps): JSX.Element;
 export interface DisclosureProps {
   /** The name of the section. */
   title?: string;
-  /** The Heading's level: 2 in a panel (default), 3 in a sidebar. */
+  /** The Heading's level: 2 in a panel (default), 3 for a section of a sidebar, its rows indented under the heading's words. */
   level?: 2 | 3;
   /** As Heading. */
   meta?: string;
@@ -590,6 +596,10 @@ export interface DisclosureProps {
   /** Label of one small button at the right, such as Copy all. */
   action?: string;
   onAction?: () => void;
+  /** As Heading: one control at the right in place of action, such as a MenuButton. */
+  end?: ReactNode;
+  /** As Heading: the fold's tooltip, such as Hide pinned. */
+  toggleLabel?: string;
   /** The body, drawn only while it is open. */
   children?: ReactNode;
 }

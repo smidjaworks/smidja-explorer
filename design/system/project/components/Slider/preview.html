@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h(A.Slider,{label:'Size',value:55}));
+ReactDOM.createRoot(document.getElementById('root')).render(h(A.Slider,{label:'Size',value:3,min:0,max:5,step:1,valueText:'320 pixels'}));
 })();
 </script>
 </body>

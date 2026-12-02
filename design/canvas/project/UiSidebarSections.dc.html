@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar: sections that read as sections</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1960px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<!-- Proposed: space and indent, in the window -->
+<div style="flex: 1 1 1500px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="A: space and indent, no lines" style="display: flex">Proposed</x-import></div>
+<div style="padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="aemeath"></x-import></div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs\Characters\aemeath" style="flex: 2 1 260px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl+D)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Search this folder by name" style="flex: 2 1 200px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders" value="This folder" aria-label="Which files"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Images,Video,Other" value="All" aria-label="Kind of file"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Newest,Name,Size" value="Newest" aria-label="Sort by"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" value="Grid" aria-label="View"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="Size of the tiles: 168 pixels. Ctrl+ and Ctrl− step it"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New folder</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+</div>
+
+<div style="display: flex; gap: 8px; align-items: flex-start">
+<nav style="flex: 0 0 228px; box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Pinned" toggle-label="Hide pinned" open="{{yes}}" style="display: block"><sc-for list="{{pins}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Collections" toggle-label="Show collections" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Saved views" toggle-label="Show saved views" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" toggle-label="Hide to sort out" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{work}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Library folders" toggle-label="Hide library folders" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{lib}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Medium" toggle-label="Show medium" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Sites" toggle-label="Show sites" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Batches" toggle-label="Show batches" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="This PC" toggle-label="Hide this PC" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{pc}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" toggle-label="Hide tags in this view" open="{{yes}}" style="display: block; margin-top: 16px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{tagHead}}" columns="{{tagCols}}" style="display: block"></x-import>
+<sc-for list="{{tagPinned}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Character" count="2" end="{{charMenu}}" style="display: block; margin-top: 8px"></x-import>
+<sc-for list="{{tagChar}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Series" count="1" end="{{seriesMenu}}" style="display: block; margin-top: 8px"></x-import>
+<sc-for list="{{tagSeries}}" as="t" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Pinned only here: General" open="{{no}}" toggle-label="Show all of General here for now" style="display: block; margin-top: 8px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Hidden here: Artist, Meta" open="{{no}}" toggle-label="Show them here for now" style="display: block"></x-import>
+<div style="height: 6px"></div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Choose tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import></x-import>
+</nav>
+
+<div style="flex: 1 1 600px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="aemeath" meta="in Refs › Characters" count="1,204 files" style="display: block">The open folder; the sidebar is the subject of this board.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{tiles}}" as="t" hint-placeholder-count="18"><x-import component-from-global-scope="AtelierPaper.GridTile" height="168" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.badge}}" medium="{{t.medium}}" medium-state="{{t.mstate}}" style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0"></x-import></sc-for></div>
+</div>
+
+</div>
+</div>
+
+<!-- Today and option B -->
+<div style="flex: 1 1 1200px; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; padding-top: 8px">
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="As built 2026-12-01" style="display: flex">Today</x-import></div><nav style="flex: 0 0 228px; box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Pinned" open="{{yes}}" style="display: block"></x-import><sc-for list="{{pins}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Collections" open="{{no}}" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Saved views" open="{{no}}" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column"><sc-for list="{{workToday}}" as="r" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Library folders" open="{{yes}}" style="display: block"></x-import><sc-for list="{{lib}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Medium" open="{{no}}" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Sites" open="{{no}}" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Batches" open="{{no}}" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="This PC" open="{{yes}}" style="display: block"></x-import><sc-for list="{{pc}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags in this view" open="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{tagHead}}" columns="{{tagCols}}" style="display: block"></x-import>
+<sc-for list="{{tagPinned}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Character" count="2" style="display: block"></x-import>
+<sc-for list="{{tagChar}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Series" count="1" style="display: block"></x-import>
+<sc-for list="{{tagSeries}}" as="t" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="General" count="212" style="display: block"></x-import>
+<sc-for list="{{tagGeneral}}" as="t" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Hidden here: Artist, Meta" style="display: block"></x-import>
+<div style="height: 6px"></div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Choose tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import></div>
+</nav>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="B: A with a hairline between sections" style="display: flex">Option</x-import></div><nav style="flex: 0 0 228px; box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Pinned" toggle-label="Hide pinned" open="{{yes}}" style="display: block"><sc-for list="{{pins}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<div style="height: 1px; margin: 12px 4px; background: var(--line)"></div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Collections" toggle-label="Show collections" open="{{no}}" style="display: block"></x-import>
+<div style="height: 1px; margin: 12px 4px; background: var(--line)"></div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Saved views" toggle-label="Show saved views" open="{{no}}" style="display: block"></x-import>
+<div style="height: 1px; margin: 12px 4px; background: var(--line)"></div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="To sort out" toggle-label="Hide to sort out" open="{{yes}}" style="display: block"><sc-for list="{{work}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<div style="height: 1px; margin: 12px 4px; background: var(--line)"></div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Library folders" toggle-label="Hide library folders" open="{{yes}}" style="display: block"><sc-for list="{{lib}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<div style="height: 1px; margin: 12px 4px; background: var(--line)"></div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Medium" toggle-label="Show medium" open="{{no}}" style="display: block"></x-import>
+<div style="height: 1px; margin: 12px 4px; background: var(--line)"></div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Sites" toggle-label="Show sites" open="{{no}}" style="display: block"></x-import>
+<div style="height: 1px; margin: 12px 4px; background: var(--line)"></div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Batches" toggle-label="Show batches" open="{{no}}" style="display: block"></x-import>
+<div style="height: 1px; margin: 12px 4px; background: var(--line)"></div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="This PC" toggle-label="Hide this PC" open="{{yes}}" style="display: block"><sc-for list="{{pc}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
+<div style="height: 1px; margin: 12px 4px; background: var(--line)"></div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" toggle-label="Hide tags in this view" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{tagHead}}" columns="{{tagCols}}" style="display: block"></x-import>
+<sc-for list="{{tagPinned}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Character" count="2" end="{{charMenu}}" style="display: block; margin-top: 8px"></x-import>
+<sc-for list="{{tagChar}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Series" count="1" end="{{seriesMenu}}" style="display: block; margin-top: 8px"></x-import>
+<sc-for list="{{tagSeries}}" as="t" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Pinned only here: General" open="{{no}}" toggle-label="Show all of General here for now" style="display: block; margin-top: 8px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Hidden here: Artist, Meta" open="{{no}}" toggle-label="Show them here for now" style="display: block"></x-import>
+<div style="height: 6px"></div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Choose tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import></x-import>
+</nav>
+</div>
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What changes" style="display: block"></x-import>
+<sc-for list="{{changes}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="One section, measured" style="display: block"></x-import>
+<div style="display: flex; gap: 16px; align-items: flex-start"><div style="flex: 0 0 228px; box-sizing: border-box; padding: 8px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line)"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Library folders" toggle-label="Hide library folders" open="{{yes}}" style="display: block"><sc-for list="{{libShort}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="This PC" toggle-label="Hide this PC" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{pcShort}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import></div><div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><sc-for list="{{measures}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for></div></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1960}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const AP = window.AtelierPaper;
+const node = (f, alt) => (R && AP ? f() : alt);
+const right = (text, color) => node(() => R.createElement('span', { style: { display: 'block', textAlign: 'right', color } }, text), text);
+const n = (text) => ({ text: right(text), mono: true });
+const light = (text) => ({ text: text ? right(text, 'var(--mute)') : '', mono: true });
+const icon = (name, label) => node(() => R.createElement('span', { title: label, style: { display: 'flex', justifyContent: 'flex-end' } }, R.createElement(AP.Icon, { name, label })), label);
+const pinned = (name) => node(() => R.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 4 } }, R.createElement(AP.Icon, { name: 'pin', size: 12, label: 'Pinned' }), name), name);
+const menu = (kind) => node(() => R.createElement(AP.MenuButton, { icon: 'chevron-down', iconOnly: true, variant: 'plain', size: 'xs', align: 'end', 'aria-label': 'More for ' + kind, items: [{ label: 'Choose tags' }, '-', { label: kind + ' in Settings › Tags' }] }), null);
+const row = (o) => Object.assign({ icon: '', tint: '', label: '', count: '', level: 0, current: false, muted: false, note: '', alert: false, title: '' }, o);
+const tagCols = 'minmax(0, 1fr) 36px 36px';
+const tagHead = ['Tag', { text: icon('images', 'Files') }, { text: icon('sparkle', 'Suggested') }];
+const tr = (name, files, sugg) => ({ selected: false, cells: [name, n(files), light(sugg)] });
+const pins = [
+  row({ icon: 'star', tint: 'warm', label: 'Poses to study', title: 'D:\\Refs\\Poses\\Gesture' }),
+  row({ icon: 'palette', tint: 'cool', label: 'Colour keys', title: 'D:\\Refs\\Colour\\Keys' }),
+  row({ icon: 'user', label: 'Aemeath', title: 'D:\\Refs\\Characters\\aemeath' }),
+];
+const work = [
+  row({ icon: 'tag', label: 'To review', count: '1,204' }),
+  row({ icon: 'images', label: 'Duplicates', count: '38' }),
+  row({ icon: 'layers', label: 'Look-alikes', count: '112' }),
+  row({ icon: 'file', label: 'Missing files', count: '3', alert: true }),
+];
+const workToday = [
+  row({ label: 'Missing files', count: '3', alert: true }),
+  row({ icon: 'images', label: 'Duplicates', count: '38' }),
+  row({ icon: 'layers', label: 'Look-alikes', count: '112' }),
+  row({ icon: 'tag', label: 'To review', count: '1,204' }),
+];
+const lib = [
+  row({ icon: 'folder', label: 'Refs', count: '148,212' }),
+  row({ label: 'Characters', count: '12,480', level: 1 }),
+  row({ label: 'aemeath', count: '1,204', level: 2, current: true }),
+  row({ label: 'Environments', count: '23,405', level: 1 }),
+  row({ label: 'Poses', count: '8,930', level: 1 }),
+  row({ icon: 'folder', label: 'Screenshots', count: '6,034' }),
+];
+const pc = [
+  row({ icon: 'folder', label: 'Desktop' }),
+  row({ icon: 'download', label: 'Downloads' }),
+  row({ icon: 'images', label: 'Pictures' }),
+  row({ icon: 'box', label: 'Local Disk (C:)' }),
+  row({ icon: 'box', label: 'Data (D:)' }),
+  row({ icon: 'box', label: 'Backup (E:)', note: 'Not connected', muted: true }),
+];
+const tagPinned = [tr(pinned('rim light'), '96', '12'), tr(pinned('armor'), '64', '')];
+const tagChar = [tr('aemeath', '1,190', '24'), tr('frieren', '8', '6')];
+const tagSeries = [tr('wuthering waves', '1,190', '')];
+const tagGeneral = [tr('full body', '402', '36'), tr('portrait', '377', '12'), tr('white hair', '1,104', '')];
+const charMenu = menu('Character');
+const seriesMenu = menu('Series');
+const tones = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
+const ars = [0.75, 0.7, 1.33, 0.75, 0.66, 1, 0.75, 1.5, 0.7, 0.8, 0.75, 1.33];
+const tilesAt = (h, count, sel) => Array.from({ length: count }, (_, i) => {
+  const ar = ars[i % ars.length];
+  return { tone: tones[(i * 3) % tones.length], ar, w: Math.round(ar * h) + 'px', state: i === sel ? 'selected' : 'default', badge: i === 5 ? 'GIF' : '', medium: i % 4 === 1 ? 'Art' : '', mstate: i === 5 ? 'suggested' : 'confirmed' };
+});
+const tabs = [{ value: 'aemeath', label: 'aemeath' }, { value: 'env', label: 'Environments' }, { value: 'review', label: 'Review' }];
+const tiles = tilesAt(168, 18, 2);
+const libShort = [row({ icon: 'folder', label: 'Refs', count: '148,212' }), row({ label: 'Characters', count: '12,480', level: 1 })];
+const pcShort = [row({ icon: 'folder', label: 'Desktop' }), row({ icon: 'download', label: 'Downloads' })];
+const changes = [
+  { n: '1', text: 'Each group of the sidebar is a section: a level 3 Disclosure, its heading folding it, its rows 12px in, so a row\'s icon sits under the heading\'s words.' },
+  { n: '2', text: 'More room above a heading than below it: 16px above, 2px below, 1px between rows. Today it is 12px between groups and 1px inside, so a heading reads as one more row.' },
+  { n: '3', text: 'The four rows of work that floated alone (To review, Duplicates, Look-alikes, Missing files) go under one heading, "To sort out", in that order. Each row shows while it has a count, the section while any row does. Missing files gets the file icon; its count stays an alert.' },
+  { n: '4', text: 'The tag kinds under Tags in this view are level 3 headings like every other heading of the sidebar: the label type in mute, no line under, 8px above, the count and the small menu at the right. The folded lines (Pinned only here, Hidden here) are the same heading, folded.' },
+  { n: '5', text: 'No line between sections in A: space separates groups and lines are rare (the design system\'s principles). B adds a 1px line with 12px each side, for comparison.' },
+  { n: '6', text: 'Every heading still folds and each fold is kept (board 34); a folded section is its heading alone. Order unchanged: Pinned, Collections, Saved views, To sort out, Library folders, Medium, Sites, Batches, This PC, Tags in this view.' },
+];
+const measures = [
+  { n: 'a', text: '16px from the last row of a section to the next heading.' },
+  { n: 'b', text: '2px from a heading to its first row; 1px between rows (32px each).' },
+  { n: 'c', text: 'Rows 12px in: the icon at 22px from the panel\'s edge, under the heading\'s words (chevron 12px, gap 6px, 4px in).' },
+  { n: 'd', text: 'A nested heading inside a section (a tag kind) takes 8px above it and stays at the section\'s indent.' },
+  { n: 'e', text: 'In the design system: Disclosure at level 3 carries these; the sidebar sets no gap of its own.' },
+];
+const questions = [
+  { n: 'Q1', text: 'A (space and indent) or B (also a hairline between sections)? Proposed: A.' },
+  { n: 'Q2', text: 'The heading over the four rows of work: "To sort out" proposed. Other names: "Library work", "To do", "Needs a look".' },
+  { n: 'Q3', text: 'Where To sort out sits: where the four rows are today, after Saved views (drawn), or first, above Pinned, since its counts ask for work?' },
+  { n: 'Q4', text: 'Tag kinds as headings that do not fold (drawn), each with its menu; or a fold per kind as well?' },
+];
+return { yes: true, no: false, pins, work, workToday, lib, pc, tagCols, tagHead, tagPinned, tagChar, tagSeries, tagGeneral, charMenu, seriesMenu, tabs, tiles, libShort, pcShort, changes, measures, questions };
+}
+}
+</script>
+</body>
+</html>

@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-01T22:00:00Z",
+    "at": "2026-12-02T12:00:00Z",
     "via": "Claude Code",
-    "note": "Final sweep (item 15): the typings and pages list every prop the screens use. Button takes muted, type and aria-label; Field aria-label and rounded; Chip and SidebarRow onContextMenu; GridTile mediumTitle; Picker expanded; IconPicker iconLabel."
+    "note": "Phase 4c design round: Tabs show the close button on every tab on hover and focus, its room kept, and close on a middle click; GridTile gains the gone state (grey, veiled, dashed edge, the reason in words), apart from cut; Slider takes valueText and title for a slider over steps; Disclosure at level 3 is a section of a sidebar (16px above, rows indented 12px) and passes end and toggleLabel."
   }
 }
