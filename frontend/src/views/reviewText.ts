@@ -103,18 +103,25 @@ function scoreBody(g: ReviewGroup, scores: readonly number[]): string {
 export const conflictTitle = (g: ReviewGroup): string =>
   t("review.conflict.title", { kind: kindName(g.type), names: groupName(g) });
 
+/** A model's line in Why: the tagger, the tag's description or your examples, each named as what it is. */
+function modelWhy(p: Evidence): PropertyItem {
+  const score = formatPercent(p.score);
+  if (p.producer === "tagger")
+    return { label: t("review.why.tagger"), value: t("review.why.value", { text: evidenceLabel(p), score }) };
+  if (p.rule === "phrase") {
+    const model = p.model ? nameOf(p.model) : evidenceLabel(p);
+    return { label: t("review.why.description"), value: t("review.why.value", { text: model, score }) };
+  }
+  return { label: t("review.why.classifier"), value: t("review.why.value", { text: evidenceLabel(p), score }) };
+}
+
 /** Why an item is on the file: the evidence of its candidate, the sum, and those that disagreed; for a conflict, each candidate. */
 export function whyRows(e: ReviewEntry): PropertyItem[] {
   if (e.kind === "conflict") return e.candidates.map(candidateRow);
   const c = e.candidates[0];
   if (!c) return [];
   const pieces = c.evidence.map((p) =>
-    fromModel(p)
-      ? {
-          label: t(`review.why.${p.producer === "tagger" ? "tagger" : "classifier"}`),
-          value: t("review.why.value", { text: evidenceLabel(p), score: formatPercent(p.score) }),
-        }
-      : { label: evidenceLabel(p), value: evidenceValue(p) },
+    fromModel(p) ? modelWhy(p) : { label: evidenceLabel(p), value: evidenceValue(p) },
   );
   const sum = {
     label: t("review.why.together"),

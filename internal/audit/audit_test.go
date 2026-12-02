@@ -220,6 +220,21 @@ func TestARefusedChangeHasItsCode(t *testing.T) {
 	}
 }
 
+func TestARenameIntoAnotherFolderIsAMove(t *testing.T) {
+	r := newRig(t)
+	r.put(t, "a.png", "a")
+	must(t, r.files.MakeDir(ctx, r.at("cats")))
+	must(t, r.files.Rename(ctx, r.at("a.png"), r.at("b.png")))
+	must(t, r.files.Rename(ctx, r.at("b.png"), r.at(`cats\b.png`)))
+	all := lines(t, r.dir)
+	if rn := ofOp(all, "rename"); len(rn) != 2 || rn[1].From != "a.png" || rn[1].To != "b.png" {
+		t.Errorf("the rename in its folder: %+v", rn)
+	}
+	if mv := ofOp(all, "move"); len(mv) != 2 || mv[1].From != "b.png" || mv[1].To != `cats\b.png` || mv[1].Result != "ok" {
+		t.Errorf("the rename into another folder: %+v", mv)
+	}
+}
+
 func TestTheActorIsWritten(t *testing.T) {
 	r := newRig(t)
 	ac := c.WithActor(ctx, c.Actor{By: "ui.rename", Action: "a1-7", Job: "transfer"})

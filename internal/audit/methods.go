@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"path/filepath"
 	"time"
 
 	c "reflib/internal/contracts"
@@ -88,10 +89,22 @@ func (w *audited) MakeDir(ctx context.Context, path string) error {
 	})
 }
 
+// Rename is written as a rename when the name changes in its folder, and as
+// a move when the file goes to another folder: a move on one drive is one
+// rename, and the log says what the owner sees happen (ADR 0050's line of a
+// transfer's move).
 func (w *audited) Rename(ctx context.Context, from, to string) error {
-	return w.change(ctx, "rename", at{from: from, to: to}, false, func() (int64, error) {
+	return w.change(ctx, renameOp(from, to), at{from: from, to: to}, false, func() (int64, error) {
 		return 0, w.inner.Rename(ctx, from, to)
 	})
+}
+
+// renameOp is "rename" within a folder, "move" into another.
+func renameOp(from, to string) string {
+	if filepath.Dir(filepath.Clean(from)) == filepath.Dir(filepath.Clean(to)) {
+		return "rename"
+	}
+	return "move"
 }
 
 func (w *audited) CopyFile(ctx context.Context, from, to string, progress func(done int64) bool) error {
