@@ -244,8 +244,8 @@ func (l *Library) FilesAt(ctx context.Context, paths []string) ([]c.FileAt, erro
 	}
 	out := []c.FileAt{}
 	for part := range slices.Chunk(paths, idChunk) {
-		dirs := mapSlice(part, func(p string) string { return key(c.CleanDirPath(filepath.Dir(p))) })
-		names := mapSlice(part, func(p string) string { return key(filepath.Base(p)) })
+		dirs := mapSlice(part, func(p string) string { return c.PathKey(filepath.Dir(p)) })
+		names := mapSlice(part, func(p string) string { return c.NameKey(filepath.Base(p)) })
 		var rows []fileAtRow
 		if err := l.filesOnDisk().Where("d.path_key IN (?)", bun.List(dirs)).
 			Where("f.name_key IN (?)", bun.List(names)).Scan(ctx, &rows); err != nil {

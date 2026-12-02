@@ -183,7 +183,7 @@ func before(order []c.SortBy, scores map[c.FileID]float64, a, b *c.File) bool {
 func compare(key c.SortKey, a, b *c.File) int {
 	switch key {
 	case c.SortName:
-		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+		return strings.Compare(c.NameKey(a.Name), c.NameKey(b.Name))
 	case c.SortSize:
 		return cmp.Compare(a.Size, b.Size)
 	case c.SortModified:

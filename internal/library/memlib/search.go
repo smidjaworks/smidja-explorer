@@ -204,7 +204,7 @@ func (l *Library) matchesWords(f *c.File, words []c.SearchWord) bool {
 }
 
 func (l *Library) hasWord(f *c.File, w c.SearchWord) bool {
-	if strings.Contains(strings.ToLower(f.Name), w.Text) {
+	if strings.Contains(c.NameKey(f.Name), w.Text) {
 		return true
 	}
 	doc, ok := l.search.docs[f.ID]

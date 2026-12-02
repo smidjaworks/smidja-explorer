@@ -3,7 +3,6 @@ package memlib
 import (
 	"context"
 	"slices"
-	"strings"
 
 	c "reflib/internal/contracts"
 )
@@ -230,7 +229,7 @@ func (l *Library) moveRest(from, into c.FileID) {
 // takePlace gives the row into the place, the listing and the probe of the
 // file was, whose row is gone, and the note and turn of both.
 func (l *Library) takePlace(was c.File, into *c.File) {
-	if k := (fileKey{into.Dir, strings.ToLower(into.Name)}); l.fileByKey[k] == into.ID {
+	if k := (fileKey{into.Dir, c.NameKey(into.Name)}); l.fileByKey[k] == into.ID {
 		delete(l.fileByKey, k)
 	}
 	id, note, turn := into.ID, c.JoinNotes(into.Note, was.Note), into.Turn
@@ -239,7 +238,7 @@ func (l *Library) takePlace(was c.File, into *c.File) {
 	}
 	*into = was
 	into.ID, into.Note, into.Turn = id, note, turn
-	l.fileByKey[fileKey{was.Dir, strings.ToLower(was.Name)}] = id
+	l.fileByKey[fileKey{was.Dir, c.NameKey(was.Name)}] = id
 	delete(l.fresh, id)
 }
 

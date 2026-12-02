@@ -2,7 +2,6 @@ package sqlitelib
 
 import (
 	"encoding/json"
-	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -32,9 +31,6 @@ func fromNanos(n int64) time.Time {
 	}
 	return time.Unix(0, n)
 }
-
-// key is the form names and paths are compared in.
-func key(s string) string { return strings.ToLower(s) }
 
 // toJSON stores a list or a struct in a TEXT column.
 func toJSON[T any](v T) string {
@@ -177,7 +173,7 @@ func scanRow(dir int64, e c.ScanEntry) fileRow {
 	return fileRow{
 		DirID:      dir,
 		Name:       e.Name,
-		NameKey:    key(e.Name),
+		NameKey:    c.NameKey(e.Name),
 		Ext:        c.FileExt(e.Name),
 		Kind:       string(e.Kind),
 		Size:       e.Size,
@@ -245,7 +241,7 @@ func newSourceRow(s c.Source) sourceRow {
 	return sourceRow{
 		ID:           int64(s.ID),
 		Site:         s.Site,
-		SiteKey:      key(s.Site),
+		SiteKey:      c.NameKey(s.Site),
 		PostURL:      s.PostURL,
 		MediaURL:     s.MediaURL,
 		Author:       s.Author,

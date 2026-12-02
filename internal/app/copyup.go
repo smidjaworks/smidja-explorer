@@ -4,7 +4,6 @@ import (
 	"context"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"sync"
 
 	"reflib/internal/api"
@@ -194,7 +193,7 @@ func (p *copyUpPlan) choose(here, below []found) {
 		if k := f.contentKey(); k != "" {
 			seen[k] = true
 		}
-		names[strings.ToLower(f.rel)] = true
+		names[c.NameKey(f.rel)] = true
 	}
 	for _, f := range below {
 		if k := f.contentKey(); k != "" && seen[k] {
@@ -203,7 +202,7 @@ func (p *copyUpPlan) choose(here, below []found) {
 		} else if k != "" {
 			seen[k] = true
 		}
-		name := strings.ToLower(filepath.Base(f.rel))
+		name := c.NameKey(filepath.Base(f.rel))
 		if names[name] {
 			p.Taken++
 		}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	c "reflib/internal/contracts"
 )
@@ -124,7 +123,7 @@ func (l *Library) link(p *c.Pin) {
 		return
 	}
 	if dir, ok := l.dirByPath[c.PathKey(filepath.Dir(p.Path))]; ok {
-		p.File = l.fileByKey[fileKey{dir, strings.ToLower(filepath.Base(p.Path))}]
+		p.File = l.fileByKey[fileKey{dir, c.NameKey(filepath.Base(p.Path))}]
 	}
 }
 

@@ -15,7 +15,6 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
-	"strings"
 	"sync"
 	"time"
 
@@ -362,7 +361,7 @@ func (l *Library) ChildDirs(_ context.Context, parent c.DirID) ([]c.Dir, error) 
 			out = append(out, l.view(d))
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
+	sort.Slice(out, func(i, j int) bool { return c.NameKey(out[i].Name) < c.NameKey(out[j].Name) })
 	return out, nil
 }
 
@@ -515,7 +514,7 @@ func (l *Library) dropFile(id c.FileID) {
 	if f == nil {
 		return
 	}
-	if k := (fileKey{f.Dir, strings.ToLower(f.Name)}); l.fileByKey[k] == id {
+	if k := (fileKey{f.Dir, c.NameKey(f.Name)}); l.fileByKey[k] == id {
 		delete(l.fileByKey, k) // a row set aside no longer holds its name
 	}
 	delete(l.files, id)
@@ -560,7 +559,7 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 	d.ListedAt = l.Clock()
 	d.Denied, d.Missing = false, false
 	for _, e := range entries {
-		k := fileKey{d.ID, strings.ToLower(e.Name)}
+		k := fileKey{d.ID, c.NameKey(e.Name)}
 		if id, ok := l.fileByKey[k]; ok {
 			f := l.files[id]
 			if f.Size != e.Size || !f.ModifiedAt.Equal(e.ModifiedAt) {

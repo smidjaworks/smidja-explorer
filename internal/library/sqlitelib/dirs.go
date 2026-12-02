@@ -95,11 +95,11 @@ const keptDirs = `
 func ensureDir(ctx context.Context, db bun.IDB, path string, now int64) (dirRow, error) {
 	path = c.CleanDirPath(path)
 	var row dirRow
-	err := db.NewSelect().Model(&row).Where("path_key = ?", key(path)).Scan(ctx)
+	err := db.NewSelect().Model(&row).Where("path_key = ?", c.NameKey(path)).Scan(ctx)
 	if err == nil || !errors.Is(err, sql.ErrNoRows) {
 		return row, err
 	}
-	row = dirRow{Name: path, Path: path, PathKey: key(path), VisitedAt: now} // a drive root has no last element worth showing
+	row = dirRow{Name: path, Path: path, PathKey: c.NameKey(path), VisitedAt: now} // a drive root has no last element worth showing
 	if up := filepath.Dir(path); up != path {
 		parent, err := ensureDir(ctx, db, up, now)
 		if err != nil {
@@ -229,7 +229,7 @@ func (l *Library) Dir(ctx context.Context, id c.DirID) (c.Dir, error) {
 
 func (l *Library) DirByPath(ctx context.Context, path string) (c.Dir, error) {
 	var row dirRow
-	if err := l.db.NewSelect().Model(&row).Where("path_key = ?", key(c.CleanDirPath(path))).Scan(ctx); err != nil {
+	if err := l.db.NewSelect().Model(&row).Where("path_key = ?", c.PathKey(path)).Scan(ctx); err != nil {
 		return c.Dir{}, found(err)
 	}
 	return view(ctx, l.db, row)

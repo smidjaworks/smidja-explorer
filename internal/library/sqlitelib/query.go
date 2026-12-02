@@ -169,7 +169,7 @@ func bySource(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 		return sel.Where(`f.id IN (SELECT sr.file_id FROM source_reads AS sr WHERE sr.site = '')`)
 	}
 	if q.Site != "" {
-		sel = sel.Where("f.id IN "+fromSite, key(q.Site))
+		sel = sel.Where("f.id IN "+fromSite, c.NameKey(q.Site))
 	}
 	return sel
 }

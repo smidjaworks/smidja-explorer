@@ -137,7 +137,7 @@ func linkPin(ctx context.Context, db bun.IDB, row *pinRow) error {
 	}
 	var ids []int64
 	err = db.NewSelect().Model((*fileRow)(nil)).Column("f.id").
-		Where("f.dir_id = ?", dir).Where("f.name_key = ?", key(filepath.Base(row.Path))).Scan(ctx, &ids)
+		Where("f.dir_id = ?", dir).Where("f.name_key = ?", c.NameKey(filepath.Base(row.Path))).Scan(ctx, &ids)
 	if err == nil && len(ids) > 0 {
 		row.FileID = ids[0]
 	}

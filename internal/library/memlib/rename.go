@@ -17,7 +17,7 @@ func (l *Library) MoveFile(_ context.Context, id c.FileID, dir c.DirID, name str
 	if f == nil {
 		return ErrNotFound
 	}
-	from, to := fileKey{f.Dir, strings.ToLower(f.Name)}, fileKey{dir, strings.ToLower(name)}
+	from, to := fileKey{f.Dir, c.NameKey(f.Name)}, fileKey{dir, c.NameKey(name)}
 	if from != to {
 		if other, ok := l.fileByKey[to]; ok {
 			o := l.files[other]
@@ -45,7 +45,7 @@ func (l *Library) SetFileAside(_ context.Context, id c.FileID) (err error) {
 	if f == nil {
 		return ErrNotFound
 	}
-	k := fileKey{f.Dir, strings.ToLower(f.Name)}
+	k := fileKey{f.Dir, c.NameKey(f.Name)}
 	if l.fileByKey[k] != id {
 		return nil // set aside already
 	}

@@ -29,7 +29,7 @@ func (l *Library) MoveFile(ctx context.Context, id c.FileID, dir c.DirID, name s
 		if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
 			return found(err)
 		}
-		k := key(name)
+		k := c.NameKey(name)
 		if k != row.NameKey || int64(dir) != row.DirID {
 			if err := setFileAside(ctx, tx, int64(dir), k); err != nil {
 				return err

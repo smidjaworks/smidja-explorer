@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log"
 	"path/filepath"
-	"strings"
 	"sync"
 
 	"reflib/internal/api"
@@ -244,7 +243,7 @@ func (k *Core) tagCopies(ctx context.Context, dir string, copies []c.ImportTaggi
 	var done []string
 	byTag := map[c.TagID][]c.FileID{}
 	for _, cp := range copies {
-		id := rows[strings.ToLower(filepath.Base(cp.Path))]
+		id := rows[c.NameKey(filepath.Base(cp.Path))]
 		if id != 0 || listed {
 			done = append(done, cp.Path)
 		}
