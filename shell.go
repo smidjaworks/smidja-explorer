@@ -353,13 +353,14 @@ func (sh *shell) quitToRestart() {
 	sh.wails.Quit()
 }
 
-// useBackground makes the reading of sources, the search indexer and the
-// governor that holds them and the thumbnail backlog, with their stored
-// settings.
+// useBackground makes the reading of sources, the search indexer, the
+// palettes and the governor that holds them and the thumbnail backlog,
+// with their stored settings.
 func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
 	core.UseSources(app.NewSources(core.Lib, sh.gw.files))
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(app.NewSearchIndexer(core.Lib))
+	core.UsePalettes(app.NewPalettes(core.Lib, sh.thumbs))
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
 		log.Print("the thumbnail settings: ", err)
 	}
@@ -425,6 +426,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewFolderImportService(core)),
 		application.NewService(app.NewStorageService(core)),
 		application.NewService(app.NewOutsideService(core)),
+		application.NewService(app.NewPaletteService(core)),
 	}
 }
 
@@ -445,6 +447,7 @@ func (sh *shell) start() {
 	sh.gov.Start()
 	sh.prune.Start()
 	sh.hash.Start()
+	sh.core.Palettes.Start()
 	sh.purge.Start()
 	sh.backlog.Start()
 	sh.core.Sources.Start()
@@ -533,6 +536,7 @@ func (sh *shell) stop() {
 	sh.core.Classifier.Stop() // between two batches, before the worker and vectors.db
 	sh.core.Lookalikes.Stop() // between two steps, before vectors.db
 	sh.hash.Stop()            // within a chunk of the file it reads; it needs only the library
+	sh.core.Palettes.Stop()   // between two files, before thumbs.db closes
 	sh.core.Index.Stop()      // between two chunks; it needs only the library
 	sh.core.Scans.Stop()
 	sh.core.Walks.Close()

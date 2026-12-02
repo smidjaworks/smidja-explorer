@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"reflib/internal/palette"
+
 	c "reflib/internal/contracts"
 )
 
@@ -115,5 +117,29 @@ func TestMatchQuotesEachTerm(t *testing.T) {
 func TestEmpty(t *testing.T) {
 	if !Parse("  ").Empty() || Parse("kind:x").Empty() || Parse("a").Empty() || Parse(`like:"a"`).Empty() {
 		t.Error("Empty is wrong")
+	}
+}
+
+func TestParseColours(t *testing.T) {
+	red, _ := palette.FromHex("#ff0000")
+	blue, _ := palette.FromHex("#0000ff")
+	cases := []struct {
+		in   string
+		want Parsed
+	}{
+		{"color:#ff0000", Parsed{Colours: []c.ColourTerm{{Lab: red}}}},
+		{"COLOUR:FF0000 color:f00", Parsed{Colours: []c.ColourTerm{{Lab: red}}}},
+		{"color:ff0000,#00f", Parsed{Colours: []c.ColourTerm{{Lab: red}, {Lab: blue}}}},
+		{"-color:#0000ff sky", Parsed{Words: []c.SearchWord{word("sky")}, Colours: []c.ColourTerm{{Lab: blue, Negated: true}}}},
+		{"color:red color:#12", Parsed{BadColours: []string{"red", "#12"}}},
+		{"color:", Parsed{}},
+	}
+	for _, tc := range cases {
+		if got := Parse(tc.in); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("Parse(%q) = %+v, want %+v", tc.in, got, tc.want)
+		}
+	}
+	if Parse("color:zzz").Empty() {
+		t.Error("a colour that is not one is not nothing: the search finds nothing")
 	}
 }

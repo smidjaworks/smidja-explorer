@@ -64,6 +64,7 @@ const (
 	JobThumbnail = "thumbnail" // thumbnails and embedded metadata
 	JobSources   = "sources"   // download sources and sidecar files
 	JobHash      = "hash"      // fingerprints of videos and other files
+	JobPalette   = "palette"   // the colour palettes of the images (ADR 0057)
 	JobDescribe  = "describe"  // a model's line, with Model and Role
 	JobClassify  = "classify"  // tags from your examples
 	JobMerge     = "merge"     // suggestions for review

@@ -90,6 +90,9 @@ type Core struct {
 	// Index keeps the search index in step, in the background. nil means
 	// it is not kept: set it with UseSearchIndex.
 	Index *SearchIndexer
+	// Palettes makes the images' colour palettes (ADR 0057). nil means
+	// none are made: set it with UsePalettes.
+	Palettes *Palettes
 	// Models holds the models in their roles (ADR 0047 §15); Describe runs
 	// them over the library's files; Census counts the taggers' names for
 	// the gate of New names. nil means none: set them with UseModels.
