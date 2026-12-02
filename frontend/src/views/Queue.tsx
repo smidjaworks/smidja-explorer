@@ -7,13 +7,25 @@ import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { JobFailure } from "../api";
 import * as bg from "../bgrules";
-import { formatList, t, textFor } from "../i18n";
+import { heldText, stoppedText } from "../holds";
+import { formatList, formatNumber, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
 import * as lines from "../queuelines";
 import * as s from "../state";
 import { queueShown } from "../tabs";
-import { Button, Heading, SegmentedControl, Status, Table, type TableColumn, type TableRow, type Tone } from "../ui";
+import {
+  Button,
+  Heading,
+  PropertyList,
+  SegmentedControl,
+  Status,
+  Table,
+  type PropertyItem,
+  type TableColumn,
+  type TableRow,
+  type Tone,
+} from "../ui";
 import { cardName, lastText, lineName, stateText, stepText } from "./linesText";
 import { Problem } from "./Problem";
 import { QueueActivity } from "./QueueActivity";
@@ -28,9 +40,9 @@ import {
   RunNowButton,
   RunNowHeading,
   SettingsButton,
-  WorkerModels,
+  workerModelFacts,
 } from "./QueueModels";
-import { stopText } from "./StopBanner";
+import { stopAdvice } from "./StopBanner";
 
 /** The queue over the browser while its tab is shown, or nothing. */
 export function Queue(): JSX.Element | null {
@@ -92,7 +104,7 @@ function headingParts(h: queue.Heading): JSX.Element {
     case "paused":
       return (
         <>
-          <HeadingText title={t("jobs.paused")} text={t("queue.text.paused")} />
+          <HeadingText title={t("hold.paused")} text={t("queue.text.paused")} />
           <Button variant="primary" onClick={() => void jobs.resume()}>
             {t("jobs.resumeAll")}
           </Button>
@@ -102,7 +114,7 @@ function headingParts(h: queue.Heading): JSX.Element {
     case "held":
       return (
         <>
-          <HeadingText title={t(`jobs.held.${h.reason}`)} text={t(`queue.text.held.${h.reason}`)} />
+          <HeadingText title={heldText(h.reason)} text={t(`work.text.${h.reason}`)} />
           <RunNowButton />
           <OverrideButtons />
         </>
@@ -161,7 +173,7 @@ export interface StoppedHeadingProps {
 function StoppedHeading({ stop }: StoppedHeadingProps): JSX.Element {
   return (
     <>
-      <HeadingText title={t(`jobs.stopped.${stop}`)} text={stopText(stop)} />
+      <HeadingText title={stoppedText(stop)} text={stopAdvice(stop)} />
       {stop === "library_damaged" ? null : stop === "worker" ? (
         <Button variant="primary" onClick={() => void jobs.restartWorker()}>
           {t("stop.restart")}
@@ -180,30 +192,36 @@ const workerTones: Readonly<Record<string, Tone>> = {
   failed: "danger",
 };
 
-/** The worker: its state, how often it was started again, why it last stopped, its priority. */
-function Worker(): JSX.Element {
+/** The worker's facts: how often it was started again, why it last stopped, its priority, its models and the card's memory. */
+function workerFacts(): PropertyItem[] {
   const w = s.worker.value;
-  const state = w?.state ?? "starting";
   const stop = w?.stop ? textFor(`queue.worker.stop.${w.stop}`) : undefined;
+  return [
+    {
+      label: t("queue.worker.restarts"),
+      value: t("queue.worker.restartCount", { count: w?.restarts ?? 0 }),
+    },
+    ...(stop ? [{ label: t("queue.worker.lastStop"), value: stop }] : []),
+    {
+      label: t("queue.worker.priority"),
+      value: w?.lowered ? t("queue.worker.priority.lowered") : t("queue.worker.priority.normal"),
+    },
+    ...workerModelFacts(),
+  ];
+}
+
+/** The worker (board 29): a flush level 3 Heading with its state at the end, and its facts. */
+function Worker(): JSX.Element {
+  const state = s.worker.value?.state ?? "starting";
   return (
     <div class="panel queue__worker">
-      <div class="queue__worker-head">
-        <span class="queue__job-name">{t("queue.worker")}</span>
-        <Status tone={workerTones[state] ?? "idle"}>{textFor(`queue.worker.state.${state}`) ?? state}</Status>
-      </div>
-      <dl class="queue__facts">
-        <dt>{t("queue.worker.restarts")}</dt>
-        <dd class="queue__count">{t("queue.worker.restartCount", { count: w?.restarts ?? 0 })}</dd>
-        {stop ? (
-          <>
-            <dt>{t("queue.worker.lastStop")}</dt>
-            <dd>{stop}</dd>
-          </>
-        ) : null}
-        <dt>{t("queue.worker.priority")}</dt>
-        <dd>{w?.lowered ? t("queue.worker.priority.lowered") : t("queue.worker.priority.normal")}</dd>
-        <WorkerModels />
-      </dl>
+      <Heading
+        level={3}
+        flush
+        title={t("queue.worker")}
+        end={<Status tone={workerTones[state] ?? "idle"}>{textFor(`queue.worker.state.${state}`) ?? state}</Status>}
+      />
+      <PropertyList items={workerFacts()} />
     </div>
   );
 }
@@ -243,7 +261,7 @@ function Failures(): JSX.Element {
     <section class="panel queue__failures" aria-label={t("queue.failed")}>
       <div class="queue__failures-head">
         <div class="queue__failures-title">
-          <Heading title={t("queue.failed")} count={count} />
+          <Heading title={t("queue.failed")} count={formatNumber(count)} />
         </div>
         {list.length > 0 ? (
           <Button variant="quiet" size="sm" onClick={() => void queue.retryAll()}>

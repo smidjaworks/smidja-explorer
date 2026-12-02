@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { cx } from "./cx";
 import { useTakeFocus } from "./focus";
 import { Icon } from "./Icon";
-import { moveFocus } from "./keys";
+import { keepKeys, moveFocus, wrapping } from "./keys";
+import { Swatch } from "./Swatch";
 
 export interface MenuItem<V extends string | number> {
   /** What onSelect is called with. */
@@ -16,6 +17,8 @@ export interface MenuItem<V extends string | number> {
   disabled?: boolean;
   /** The current choice, when the menu chooses among values. */
   active?: boolean;
+  /** A colour as `#rrggbb`, drawn as a small Swatch before the label: a colour offered for the search (board 78). */
+  swatch?: string;
 }
 
 /** An item that opens a menu of its own beside it, such as "Add to a collection". */
@@ -79,6 +82,9 @@ const ITEM = ':scope > [role="menuitem"]:not(:disabled), :scope > [role="none"] 
 /** The keys that open a submenu and move the focus into it. */
 const OPENERS: ReadonlySet<string> = new Set(["ArrowRight", "Enter", " "]);
 
+/** Up and Down move among the items, wrapping at the ends. */
+const UP_DOWN = wrapping("vertical");
+
 const usable = <V extends string | number>(entry: MenuEntry<V>): boolean => entry !== "-" && !entry.disabled;
 
 /** Where focus starts: the active item, or else the first one that can be chosen. */
@@ -115,7 +121,7 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect, onHover
       onClick={onSelect}
       onMouseEnter={onHover}
     >
-      <span>{item.label}</span>
+      {item.swatch ? <Swatch color={item.swatch} size="sm" label={item.label} /> : <span>{item.label}</span>}
       {item.hint ? <kbd>{item.hint}</kbd> : null}
     </button>
   );
@@ -180,14 +186,13 @@ function SubmenuRow<V extends string | number>({
  * submenu, Left closes it as Escape does.
  */
 function onKey(event: KeyboardEvent, onClose: (() => void) | undefined, onBack: (() => void) | undefined): void {
-  const close = event.key === "ArrowLeft" ? onBack : event.key === "Escape" ? onClose : undefined;
-  if (event.key !== "Escape" || close) event.stopPropagation();
-  if (!close) {
-    moveFocus(event, ITEM, "vertical");
+  if (event.key === "ArrowLeft" && onBack) {
+    event.stopPropagation();
+    event.preventDefault();
+    onBack();
     return;
   }
-  event.preventDefault();
-  close();
+  if (!keepKeys(event, onClose)) moveFocus(event, ITEM, UP_DOWN);
 }
 
 /** A menu or a submenu: its entries, at most one submenu open among them. */

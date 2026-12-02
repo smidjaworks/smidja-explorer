@@ -24,9 +24,15 @@ import (
 // pins go.
 const keyPinsUsed = "pinsUsed"
 
+// The icons a new pin takes: a folder's, and a file's.
+const (
+	iconFolder = "folder"
+	iconImage  = "image"
+)
+
 // pinIcons are the icons a pin may take, as the design system offers them.
 var pinIcons = []string{
-	"folder", "star", "heart", "bookmark", "pin", "image", "images", "palette", "brush", "pencil", "user", "users",
+	iconFolder, "star", "heart", "bookmark", "pin", iconImage, "images", "palette", "brush", "pencil", "user", "users",
 	"camera", "film", "book", "flag", "tag", "box", "home", "download", "cloud", "sparkle", "eye", "layers",
 }
 
@@ -195,9 +201,9 @@ func (k *Core) pin(ctx context.Context, p c.Pin, at int) (api.PinDTO, error) {
 	if had := slices.IndexFunc(pins, func(q c.Pin) bool { return samePin(q, p) }); had >= 0 {
 		return k.pinOut(ctx, pins[had]), nil
 	}
-	p.Icon, p.Tint = "image", api.TintInk
+	p.Icon, p.Tint = iconImage, api.TintInk
 	if p.Kind == c.PinDir {
-		p.Icon = "folder"
+		p.Icon = iconFolder
 	}
 	stored, err := k.Lib.AddPin(ctx, p, at)
 	if err != nil {

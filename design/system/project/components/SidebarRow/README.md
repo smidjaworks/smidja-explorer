@@ -10,7 +10,7 @@ One folder, tag or saved search in the sidebar.
 |---|---|---|
 | `label` | `string` |  |
 | `icon` | `IconName` | Left of the label; dropped on nested rows. |
-| `count` | `string \| number` | Shown right in `count` type. |
+| `count` | `string` | Shown right in `count` type, as text the screen formatted (`2,104`). |
 | `current` | `boolean` | The place the user is in. |
 | `level` | `number` | Depth in the folder tree: 0, 1, 2. Each level indents 16px. |
 | `alert` | `boolean` | Show the count as something that needs attention. |

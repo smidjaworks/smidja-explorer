@@ -11,9 +11,11 @@ const (
 	ScopeLibrary = "library" // every library folder
 )
 
-// SortMatch is the order key "Best match": offered while words or a
-// sentence are searched (SearchState.Words, Sentence.Asked), and only as
-// the first key. With a sentence it is the sentence's order.
+// SortMatch is the order key "Best match": offered while words, a
+// sentence or a colour are searched (SearchState.Words, Sentence.Asked,
+// Colours), and only as the first key. With a sentence it is the
+// sentence's order; with colours and no words, how much of each image the
+// colours cover, the most first.
 const SortMatch = "match"
 
 // SortPosition is "Your order", the owner's order of a collection's files
@@ -26,6 +28,10 @@ type SearchState struct {
 	Active bool `json:"active"`
 	// Words says words are searched: "Best match" is offered.
 	Words bool `json:"words"`
+	// Colours says a colour a file must have is searched (ADR 0057):
+	// "Best match" is offered, by how much of each image the colours cover
+	// when no words are searched, and the tiles show their palettes.
+	Colours bool `json:"colours"`
 	// Scope is the scope used, a Scope constant; empty when none is.
 	Scope string `json:"scope"`
 	// What the text names that the library does not have: tags (tag:,
@@ -34,6 +40,9 @@ type SearchState struct {
 	UnknownTags    []string `json:"unknownTags"`
 	UnknownBatches []string `json:"unknownBatches"`
 	UnknownKinds   []string `json:"unknownKinds"`
+	// UnknownColours are color: values that are not hex codes, as typed
+	// (ADR 0057); they too make the search find nothing.
+	UnknownColours []string `json:"unknownColours"`
 	// Sentence is search by a sentence, like:"…" (ADR 0059, board 73).
 	Sentence SentenceState `json:"sentence"`
 }

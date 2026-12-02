@@ -90,7 +90,9 @@ func (d Document) add(column, field, text string) Document {
 }
 
 // Doc is the document as the index stores it: the parts of each column
-// folded and joined by line ends. The name is split at case changes too.
+// folded, in the index's form (runs of CJK characters as their pieces,
+// contracts.IndexForm) and joined by line ends. The name is split at case
+// changes too.
 func (d Document) Doc(file c.FileID) c.SearchDoc {
 	by := map[string][]string{}
 	for _, p := range d {
@@ -98,7 +100,7 @@ func (d Document) Doc(file c.FileID) c.SearchDoc {
 		if p.Column == ColName {
 			text = splitCase(text)
 		}
-		by[p.Column] = append(by[p.Column], Fold(text))
+		by[p.Column] = append(by[p.Column], c.IndexForm(Fold(text)))
 	}
 	col := func(name string) string { return strings.Join(by[name], "\n") }
 	return c.SearchDoc{

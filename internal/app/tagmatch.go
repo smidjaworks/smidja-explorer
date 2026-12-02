@@ -35,7 +35,7 @@ const dueAtMost = 1 << 20
 
 func errTagNotDescribed(tag c.TagID) error {
 	return fail(api.APIUnavailable, api.ReasonTagNotDescribed,
-		"The tag has no description and too few examples", map[string]string{"tag": strconv.FormatInt(int64(tag), 10)})
+		"The tag has no description and too few examples", map[string]string{api.ValueTag: strconv.FormatInt(int64(tag), 10)})
 }
 
 // Scoring says how each tag is scored by the classifier of the embedding

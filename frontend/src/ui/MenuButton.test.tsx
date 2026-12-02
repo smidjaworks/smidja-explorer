@@ -47,6 +47,28 @@ describe("MenuButton", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("closes on a right click outside", () => {
+    render(<MenuButton label="Kind" value="General" items={ITEMS} onSelect={() => undefined} />);
+    fireEvent.click(trigger());
+    const overlay = document.querySelector(".overlay");
+    if (!overlay) throw new Error("no overlay");
+    fireEvent.contextMenu(overlay);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("gives its whole value as the tooltip with a value, a Picker cut with an ellipsis, and a Button's look without", () => {
+    const { rerender } = render(
+      <MenuButton label="Model" value="siglip2-so400m-patch16-512" items={ITEMS} onSelect={() => undefined} />,
+    );
+    const picker = screen.getByRole("button");
+    expect(picker.title).toBe("siglip2-so400m-patch16-512");
+    expect(picker.className).toBe("ap-picker");
+    rerender(<MenuButton label="Kind" items={ITEMS} onSelect={() => undefined} size="sm" variant="plain" />);
+    const button = screen.getByRole("button");
+    expect(button.className).toBe("ap-btn ap-btn--plain ap-btn--sm");
+    expect(button.title).toBe("");
+  });
+
   it("opens from the keyboard with Down", () => {
     render(<MenuButton label="Kind" items={ITEMS} onSelect={() => undefined} />);
     fireEvent.keyDown(trigger(), { key: "ArrowDown" });

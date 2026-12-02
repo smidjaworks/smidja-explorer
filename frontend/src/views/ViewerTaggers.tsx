@@ -17,7 +17,8 @@ import * as sugg from "../suggestions";
 import { openModels } from "../tabs";
 import { Banner, Disclosure, PropertyList } from "../ui";
 import { evidenceLabel, fromModel } from "./reviewText";
-import { heldText, roleWork } from "./workText";
+import { heldText } from "../holds";
+import { roleWork } from "./workText";
 import { SourceChips } from "./SourceChips";
 import { evidenceSources } from "./sourceText";
 

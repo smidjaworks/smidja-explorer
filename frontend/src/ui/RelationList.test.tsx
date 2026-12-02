@@ -9,7 +9,7 @@ describe("RelationList", () => {
       <RelationList
         title="Drawn by"
         items={[
-          { name: "xyz", count: 34 },
+          { name: "xyz", count: "34" },
           { name: "mira cos", count: "2", detail: "artist" },
         ]}
         onOpen={opened}
@@ -24,7 +24,7 @@ describe("RelationList", () => {
 
   it("shows the rest behind its last line", () => {
     const more = vi.fn<() => void>();
-    render(<RelationList items={[{ name: "xyz", count: 34 }]} moreLabel="and 14 more" onMore={more} />);
+    render(<RelationList items={[{ name: "xyz", count: "34" }]} moreLabel="and 14 more" onMore={more} />);
     fireEvent.click(screen.getByRole("button", { name: "and 14 more" }));
     expect(more).toHaveBeenCalledTimes(1);
   });

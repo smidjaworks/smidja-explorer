@@ -10,10 +10,12 @@ const words = (text: string): Filter => ({ ...none, text });
 const searched: SearchState = {
   active: true,
   words: true,
+  colours: false,
   scope: "below",
   unknownTags: [],
   unknownBatches: [],
   unknownKinds: [],
+  unknownColours: [],
   sentence: { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0 },
 };
 

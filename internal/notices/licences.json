@@ -128,6 +128,14 @@
       "text": "a989a335a93e"
     },
     {
+      "name": "golang.org/x/image",
+      "version": "v0.45.0",
+      "licence": "BSD-3-Clause",
+      "part": "go",
+      "url": "https://pkg.go.dev/golang.org/x/image",
+      "text": "22975ebe4136"
+    },
+    {
       "name": "golang.org/x/sys",
       "version": "v0.49.0",
       "licence": "BSD-3-Clause",

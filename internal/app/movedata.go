@@ -108,7 +108,7 @@ func (s *AppService) HideKeptCopy() error {
 // in use, one inside it, one that holds databases already, one that is not
 // a folder, and one on a drive without room for need and a tenth more.
 func (k *Core) checkMoveTarget(to string, need int64) error {
-	at := map[string]string{"path": to}
+	at := map[string]string{api.ValuePath: to}
 	switch {
 	case c.PathKey(to) == c.PathKey(k.DataDir):
 		return fail(api.APIInvalid, api.ReasonMoveSameFolder, "The data folder is there already: "+to, at)

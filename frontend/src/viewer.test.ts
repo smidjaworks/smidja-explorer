@@ -136,6 +136,7 @@ describe("opening and walking", () => {
       mergeHelp: false,
       taggers: false,
       note: false,
+      coloursFolded: false,
     });
     v.run("navigator");
     expect(meta.panel.value.navigatorOff).toBe(false);

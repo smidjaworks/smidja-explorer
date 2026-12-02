@@ -174,18 +174,7 @@ func (l *Library) PutNameKinds(ctx context.Context, kinds []c.NameKind) error {
 			rows = append(rows, nameKindRow{Key: k.Key, Kind: string(k.Kind), Files: k.Files})
 		}
 	}
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewDelete().Model((*nameKindRow)(nil)).Where("1 = 1").Exec(ctx); err != nil {
-			return err
-		}
-		for start := 0; start < len(rows); start += censusChunk {
-			part := rows[start:min(start+censusChunk, len(rows))]
-			if _, err := tx.NewInsert().Model(&part).Exec(ctx); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	return replaceAll(l, ctx, rows)
 }
 
 // NameKinds reads the stated kinds of the keys.

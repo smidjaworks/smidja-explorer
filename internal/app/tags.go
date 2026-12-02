@@ -150,7 +150,7 @@ func inViewList(uses map[c.TagID]c.TagUse, vocab map[c.TagID]c.Tag) []api.TagInV
 // SetDescription stores what an image with the tag shows. Blanks around it go.
 func (s *TagService) SetDescription(tag int64, text string) error {
 	ctx := context.Background()
-	return s.core.inStep(ctx, s.core.tagStep(ctx, "tag.description", 0, tagArg{"tag", c.TagID(tag)}), func(step c.StepID) error {
+	return s.core.inStep(ctx, s.core.tagStep(ctx, "tag.description", 0, tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
 		return tagError(s.core.Lib.SetTagDescription(ctx, step, c.TagID(tag), strings.TrimSpace(text)))
 	})
 }
@@ -175,7 +175,7 @@ func (s *TagService) SetMedia(tag int64, media string) error {
 	if from.Media.Or() == to {
 		return nil
 	}
-	err = s.core.inStep(ctx, s.core.tagStep(ctx, "tag.media", 0, tagArg{"tag", c.TagID(tag)}), func(step c.StepID) error {
+	err = s.core.inStep(ctx, s.core.tagStep(ctx, "tag.media", 0, tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
 		return tagError(s.core.Lib.SetTagMedia(ctx, step, c.TagID(tag), to))
 	})
 	if err != nil {
@@ -204,7 +204,7 @@ func countList(counts map[c.TagID]int) []api.TagCount {
 // Add puts a tag on files by hand: confirmed at once.
 func (s *TagService) Add(files []int64, tag int64) error {
 	ctx := context.Background()
-	return s.core.inStep(ctx, s.core.tagStep(ctx, "tags.add", len(files), tagArg{"tag", c.TagID(tag)}), func(step c.StepID) error {
+	return s.core.inStep(ctx, s.core.tagStep(ctx, "tags.add", len(files), tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
 		return s.add(step, files, c.TagID(tag))
 	})
 }
@@ -231,7 +231,7 @@ func (s *TagService) AddMany(files []int64, tags []int64) error {
 		}
 	}
 	// The label names the first two tags; the toast of two names both (board 64).
-	info := s.core.tagStep(ctx, "tags.addMany", len(files), tagArg{"tag", c.TagID(tags[0])}, tagArg{"second", c.TagID(tags[1])})
+	info := s.core.tagStep(ctx, "tags.addMany", len(files), tagArg{api.ValueTag, c.TagID(tags[0])}, tagArg{"second", c.TagID(tags[1])})
 	info.Args["tags"] = strconv.Itoa(len(tags))
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
 		for _, tag := range tags {
@@ -328,7 +328,7 @@ func (s *TagService) counted(t api.TagDTO) (api.TagDTO, error) {
 // TakeOff takes a tag off files by hand.
 func (s *TagService) TakeOff(files []int64, tag int64) error {
 	ctx := context.Background()
-	return s.core.inStep(ctx, s.core.tagStep(ctx, "tags.off", len(files), tagArg{"tag", c.TagID(tag)}), func(step c.StepID) error {
+	return s.core.inStep(ctx, s.core.tagStep(ctx, "tags.off", len(files), tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
 		err := s.core.Lib.TakeOff(ctx, step, conv.Typed[c.FileID](files), c.TagID(tag))
 		if err == nil {
 			s.core.TagsChanged.Add(files...)

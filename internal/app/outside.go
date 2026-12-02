@@ -68,7 +68,7 @@ func errNotImage() error {
 
 func errTooMany(count int) error {
 	return fail(api.APIInvalid, api.ReasonTooMany, "Too many images to search with together",
-		map[string]string{"count": strconv.Itoa(count), "most": strconv.Itoa(api.OutsideMost)})
+		map[string]string{api.ValueCount: strconv.Itoa(count), "most": strconv.Itoa(api.OutsideMost)})
 }
 
 func errCannotRead() error {

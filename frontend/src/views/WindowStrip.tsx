@@ -8,6 +8,7 @@ import type { JSX } from "preact";
 import * as api from "../api";
 import * as closing from "../closing";
 import * as drag from "../dragging";
+import { heldText, stoppedText } from "../holds";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
 import { tabCommandAt } from "../keymap";
@@ -159,7 +160,7 @@ function BackgroundWork(): JSX.Element | null {
   if (!pill) return null;
   if (isModelPill(pill)) return <ModelPill pill={pill} />;
   if (pill.kind === "stopped") {
-    const text = t(`jobs.stopped.${pill.stop}`);
+    const text = stoppedText(pill.stop);
     // A worker that gave up has nothing paused to show: a dot, not the pause sign.
     return pill.stop === "worker" ? (
       <Status shape="pill" tone="danger" onOpen={tabs.openQueue}>
@@ -181,7 +182,7 @@ function BackgroundWork(): JSX.Element | null {
         onAction={() => void jobs.resume()}
         onOpen={tabs.openQueue}
       >
-        {t("jobs.paused")}
+        {heldText("user_pause")}
       </Status>
     );
   }
@@ -203,11 +204,11 @@ function BackgroundWork(): JSX.Element | null {
         onAction={() => void resume.runNow()}
         onOpen={tabs.openQueue}
       >
-        {t("jobs.held.battery")}
+        {heldText(pill.reason)}
       </Status>
     ) : (
       <Status shape="pill" tone="warn" icon="pause" onOpen={tabs.openQueue}>
-        {t(`jobs.held.${pill.reason}`)}
+        {heldText(pill.reason)}
       </Status>
     );
   }

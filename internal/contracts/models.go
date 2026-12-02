@@ -13,6 +13,8 @@ const (
 	RoleEmbedderImage    ModelRole = "embedder:image"
 	RoleTaggerImage      ModelRole = "tagger:image"
 	RoleTaggerImagePhoto ModelRole = "tagger:image:photo" // runs where its When holds (ADR 0047 §3)
+	RoleCaptionerImage   ModelRole = "captioner:image"    // the description model (ADR 0008, 0059)
+	RoleEmbedderText     ModelRole = "embedder:text"      // embeds the descriptions (ADR 0008, 0059)
 )
 
 // RemoteFile is one downloadable file.
@@ -50,20 +52,21 @@ type ModelManifest struct {
 	Preprocess Preprocess   `json:"preprocess"`
 }
 
-// ModelEndpoint configures a chat-style model on an OpenAI-compatible local
-// server: the captioner, and the leftover resolver. Locality is derived from
-// BaseURL, never set by hand.
-type ModelEndpoint struct {
-	BaseURL   string // "http://localhost:8080/v1"
-	Model     string
-	Prompt    string
-	MaxTokens int
-	MaxEdge   int // captioner: downscale the image to this first, via the worker
-	Parallel  int // concurrent requests
-}
-
-// ModelServer lists the models a caption server offers, where its API can
-// say. The owner runs the server; the app never starts it or pulls into it.
+// ModelServer is a server that answers OpenAI-style requests (ADR 0059
+// §1): one the app runs (LlamaServer) or one the owner runs (OwnServer).
+// Everything particular to a model is in its catalogue entry; locality
+// comes from the address (ADR 0016), never from a setting.
 type ModelServer interface {
-	List(ctx context.Context) ([]string, error)
+	// Start makes the server ready to answer: one the app runs is started
+	// when it is not running and waited for until healthy; the owner's is
+	// only checked. Starting a running server is a no-op.
+	Start(ctx context.Context) error
+	// Stop ends a server the app runs and waits for it to exit; the
+	// owner's is left alone. Stopping a stopped server is a no-op.
+	Stop(ctx context.Context) error
+	// Health says whether the server answers now: nil when it does.
+	Health(ctx context.Context) error
+	// BaseURL is the address of its OpenAI-style API,
+	// "http://127.0.0.1:41234/v1"; empty while one the app runs is stopped.
+	BaseURL() string
 }

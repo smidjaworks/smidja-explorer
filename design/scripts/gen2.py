@@ -299,12 +299,14 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-download{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 12px;border-radius:$rmd;background:$raised}
 .ap-download__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
 .ap-download__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.ap-download__mark{padding:0 6px;border-radius:$rsm;box-shadow:inset 0 0 0 1px $line;color:$text;font-size:12px;line-height:18px;white-space:nowrap}
 .ap-download__detail{min-width:0;color:$mute;font-family:$mono;font-size:12px;line-height:16px}
 .ap-download__actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .ap-download__body{color:$mute;overflow-wrap:anywhere}
 .ap-download--failed .ap-download__body{color:$danger}
 
 .ap-licence{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 12px;border-radius:$rmd;background:$raised}
+.ap-licence--plain{padding:0;background:transparent}
 .ap-licence__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
 .ap-licence__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
 .ap-licence__id{padding:0 6px;border-radius:$rsm;background:$chip;font-family:$mono;font-size:12px;line-height:20px;white-space:nowrap}
@@ -367,6 +369,28 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-source__score{font-family:$mono;font-size:11px}
 .ap-source.is-pressable{cursor:pointer}
 .ap-source.is-pressable:hover{background:$chip}
+
+.ap-swatch{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:0;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;white-space:nowrap;box-sizing:border-box}
+.ap-swatch.is-pressable{margin:-2px;padding:2px;cursor:pointer}
+.ap-swatch.is-pressable:hover{background:$raised}
+.ap-swatch:focus-visible{outline:0;box-shadow:$ring}
+.ap-swatch__colour{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:$rsm;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 22%,transparent);box-sizing:border-box}
+.ap-swatch--xs .ap-swatch__colour{width:12px;height:12px;border-radius:3px}
+.ap-swatch--sm .ap-swatch__colour{width:20px;height:20px;border-radius:4px}
+.ap-swatch--lg .ap-swatch__colour{width:40px;height:40px;border-radius:$rmd}
+.ap-swatch__colour.is-none{box-shadow:none;border:1px dashed $mute}
+.ap-swatch__text{display:inline-flex;align-items:baseline;gap:6px;min-width:0}
+.ap-swatch__label{font-family:$mono;font-size:12px}
+.ap-swatch__share{font-family:$mono;font-size:11px;color:$mute}
+.ap-chip .ap-swatch{margin-left:-2px}
+
+.ap-strip{display:flex;gap:1px;width:100%;height:24px;padding:1px;border-radius:$rsm;background:$line;box-sizing:border-box;overflow:hidden}
+.ap-strip--sm{height:8px;border-radius:3px}
+.ap-strip.is-none{padding:0;border:1px dashed $mute;background:transparent}
+.ap-strip__band{flex:1 1 0;min-width:4px;height:100%;padding:0;border:0;border-radius:0}
+.ap-strip__band.is-pressable{cursor:pointer}
+.ap-strip__band.is-selected{box-shadow:inset 0 0 0 2px $panel,inset 0 0 0 3px $accent}
+.ap-strip__band:focus-visible{outline:$ringin;outline-offset:-2px}
 
 .ap-popover{display:inline-flex;flex-direction:column;gap:8px;min-width:240px;max-width:100%;padding:10px 12px 12px;border-radius:$rmd;background:$panel;color:$text;box-shadow:$sfloat;box-sizing:border-box}
 .ap-popover__head{display:flex;align-items:center;gap:8px;min-height:24px}
@@ -539,12 +563,13 @@ add("Field", "Inputs", 250, [
 add("Chip", "Inputs", 150, [
     ("variant", "'tag' | 'suggested' | 'filter' | 'excluded'", "Default `tag` (confirmed by a person)."),
     ("confidence", "number", "0 to 100; shown on a suggested tag."),
-    ("count", "string | number", "How many images carry the tag."),
+    ("count", "string", "How many images carry the tag, as text the screen formatted (`2,104`)."),
     ("muted", "boolean", "For a suggestion below the review threshold."),
     ("onClick", "() => void", "Makes the name a press: a click, Enter or Space. The cross stays a control of its own for the pointer; the chip is one stop for Tab, and Backspace on the press does what the cross does, Delete does not."),
     ("pressLabel", "string", "Names the press when the name alone does not say what it does."),
     ("onRemove", "() => void", "Adds the remove button."),
     ("removeLabel", "string", "Names the remove button. Default `Remove tag`."),
+    ("swatch", "string", "A colour as `#rrggbb`: a 12px Swatch before the name, for a colour in the search line."),
     ("kind", "string", "The tag's kind in words, before the name in `mute`, where tags of several kinds are mixed: `artist`, `person`. Never a colour."),
     ("warning", "boolean", "A warning mark in `warn` before the name: something about the tag waits for the owner's answer."),
     ("warningLabel", "string", "What the mark means, in words; its tooltip and accessible name, such as `Named as an artist on 34 files`. Required with `warning`."),
@@ -554,16 +579,16 @@ add("Chip", "Inputs", 150, [
     ("menuLabel", "string", "Names the menu button, such as `More for 申鶴`. Default `More`."),
     ("menuOpen", "boolean", "The menu is open: `aria-expanded` on the button."),
     ("children", "ReactNode", "The tag name."),
-], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')),row(h(A.Chip,{kind:'artist'},'xyz'),h(A.Chip,{kind:'person',variant:'suggested',confidence:72},'mira cos'),h(A.Chip,{title:'Answered in Review',onMenu:function(){},menuLabel:'More for 申鶴'},'申鶴'),h(A.Chip,{warning:true,warningLabel:'Named as an artist on 34 files',title:'Made before 30 Nov 2026',onMenu:function(){},menuLabel:'More for xyz',onRemove:function(){},removeLabel:'Remove xyz'},'xyz')))""",
+], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded'),h(A.Chip,{variant:'filter',swatch:'#b3402a',removable:true},'#b3402a'),h(A.Chip,{variant:'excluded',swatch:'#2f6f8f',removable:true},'#2f6f8f')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')),row(h(A.Chip,{kind:'artist'},'xyz'),h(A.Chip,{kind:'person',variant:'suggested',confidence:72},'mira cos'),h(A.Chip,{title:'Answered in Review',onMenu:function(){},menuLabel:'More for 申鶴'},'申鶴'),h(A.Chip,{warning:true,warningLabel:'Named as an artist on 34 files',title:'Made before 30 Nov 2026',onMenu:function(){},menuLabel:'More for xyz',onRemove:function(){},removeLabel:'Remove xyz'},'xyz')))""",
     None, None)
 add("RelationList", "Content", 210, [
     ("title", "string", "The relation, as a label: `Drawn by`, `Cosplayed by`, `Appears with`."),
-    ("items", "{name, count, detail?}[]", "The related tags, the most files first; `count` is the files they share, `detail` an optional word in `mute` such as a kind."),
+    ("items", "{name, count, detail?}[]", "The related tags, the most files first; `count` is the files they share as text the screen formatted, `detail` an optional word in `mute` such as a kind."),
     ("onOpen", "(index: number) => void", "A row is a button: it opens the files with both tags."),
     ("moreLabel", "string", "The last line when there are more than the rows shown, such as `and 14 more`."),
     ("onMore", "() => void", "Shows the rest."),
     ("empty", "string", "Shown when there are no rows, such as `No artist on its files yet`."),
-], """h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',items:[{name:'xyz',count:34},{name:'abc',count:12},{name:'def',count:9},{name:'mori_k',count:7},{name:'tsubasa',count:5}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',items:[{name:'mira cos',count:6,detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})))""",
+], """h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',items:[{name:'xyz',count:'34'},{name:'abc',count:'12'},{name:'def',count:'9'},{name:'mori_k',count:'7'},{name:'tsubasa',count:'5'}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',items:[{name:'mira cos',count:'6',detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})))""",
     "What a tag goes with on the files, worked out from the confirmed tags: a relation's label, then a row per related tag with the files they share.",
     ["The label in the `label` type and `mute`, like a level 3 Heading without a fold.",
      "A row is a 28px button: the name, an optional word in `mute`, and the count in mono `mute` at the right; `raised` on hover. It opens the files that have both tags.",
@@ -587,7 +612,7 @@ add("Tabs", "Navigation", 80, [
 add("SidebarRow", "Navigation", 170, [
     ("label", "string", ""),
     ("icon", "IconName", "Left of the label; dropped on nested rows."),
-    ("count", "string | number", "Shown right in `count` type."),
+    ("count", "string", "Shown right in `count` type, as text the screen formatted (`2,104`)."),
     ("current", "boolean", "The place the user is in."),
     ("level", "number", "Depth in the folder tree: 0, 1, 2. Each level indents 16px."),
     ("alert", "boolean", "Show the count as something that needs attention."),
@@ -600,12 +625,12 @@ add("SidebarRow", "Navigation", 170, [
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
 
 add("Menu", "Navigation", 250, [
-    ("items", "(string | {label, value?, hint?, danger?, disabled?, active?, items?, open?} | '-')[]", "`'-'` is a divider. Put destructive items last. An item with `items` opens a submenu of them; `open` draws its submenu open, for a still board."),
+    ("items", "(string | {label, value?, hint?, danger?, disabled?, active?, swatch?, items?, open?} | '-')[]", "`'-'` is a divider. Put destructive items last. An item with `items` opens a submenu of them; `open` draws its submenu open, for a still board. `swatch`, a colour as `#rrggbb`, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text."),
     ("onSelect", "(value: string) => void", "Gets the `value` of the item, or its label when it has none."),
     ("onClose", "() => void", "Called on Escape."),
     ("autoFocus", "boolean", "Move keyboard focus into the menu when it appears."),
     ("aria-label", "string", "What the menu is for."),
-], """h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Add to a collection',open:true,items:[{label:'Coat project',hint:'64',active:true},{label:'Armor sheets',hint:'212'},'-','New collection…']},{label:'Paste',hint:'Ctrl V',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]})""")
+], """h('div',{style:{display:'flex',alignItems:'flex-start',gap:264}},h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Add to a collection',open:true,items:[{label:'Coat project',hint:'64',active:true},{label:'Armor sheets',hint:'212'},'-','New collection…']},{label:'Paste',hint:'Ctrl V',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]}),h(A.Menu,{'aria-label':'Colours for the search',items:[{label:'#b3402a',swatch:'#b3402a',hint:'Recent'},{label:'#b34a3c',swatch:'#b34a3c',hint:'Recent'},'-',{label:'Pick a colour…',active:true}]}))""")
 
 add("GridTile", "Content", 800, [
     ("src", "string", "The thumbnail. Without one the tile is a flat placeholder."),
@@ -816,6 +841,7 @@ add("PropertyList", "Content", 200, [
 
 add("DownloadRow", "Feedback", 300, [
     ("name", "string", "What is downloaded: a model, the GPU pack, a part of it."),
+    ("mark", "string", "A few words beside the name that set it apart, such as `Recommended`: outlined in `line`, 12px. Never a state: the state is the status."),
     ("detail", "string", "Its sizes in mono type, such as `1.27 GB · 2.5 GB of GPU memory`."),
     ("state", "'waiting' | 'downloading' | 'paused' | 'checking' | 'done' | 'failed'", "Sets the colour of the word and the bar. Default `waiting`."),
     ("status", "string", "The state in words, beside the name: `Downloading`, `Paused`, `Checking`, `Ready`, `Failed check`."),
@@ -830,12 +856,13 @@ add("DownloadRow", "Feedback", 300, [
     ("primary", "boolean", "Make that button primary, when it is the one thing to do."),
     ("onAction", "() => void", ""),
     ("children", "ReactNode", "A line under it: what failed, what happens next."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:620}},h(A.DownloadRow,{name:'PixAI tagger v0.9',detail:'1.27 GB',state:'downloading',status:'Downloading',value:41,progress:'520 MB of 1.27 GB · about 1 min left',pauseLabel:'Pause'}),h(A.DownloadRow,{name:'JoyTag',detail:'366 MB',state:'paused',status:'Paused',value:63,progress:'231 MB of 366 MB · paused by you',resumeLabel:'Resume'}),h(A.DownloadRow,{name:'SigLIP 2 so400m',detail:'2.28 GB',state:'checking',status:'Checking',value:80,progress:'Checking the files'}),h(A.DownloadRow,{name:'WD EVA02-Large v3',detail:'1.26 GB',state:'failed',status:'Failed check',action:'Try again'},'model.onnx is not the file the catalogue names. It was not used.'),h(A.DownloadRow,{name:'GPU pack',detail:'1.9 GB',state:'done',status:'Ready'}))""",
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:620}},h(A.DownloadRow,{name:'PixAI tagger v0.9',detail:'1.27 GB',state:'downloading',status:'Downloading',value:41,progress:'520 MB of 1.27 GB · about 1 min left',pauseLabel:'Pause'}),h(A.DownloadRow,{name:'JoyTag',detail:'366 MB',state:'paused',status:'Paused',value:63,progress:'231 MB of 366 MB · paused by you',resumeLabel:'Resume'}),h(A.DownloadRow,{name:'SigLIP 2 so400m',detail:'2.28 GB',state:'checking',status:'Checking',value:80,progress:'Checking the files'}),h(A.DownloadRow,{name:'WD EVA02-Large v3',detail:'1.26 GB',state:'failed',status:'Failed check',action:'Try again'},'model.onnx is not the file the catalogue names. It was not used.'),h(A.DownloadRow,{name:'GPU pack',detail:'1.9 GB',state:'done',status:'Ready'}),h(A.DownloadRow,{name:'SigLIP 2 so400m/16, 384 px',mark:'Recommended',detail:'2.28 GB · about 1.8 GB of GPU memory',state:'waiting',status:'Not installed',action:'Accept and download',primary:true}))""",
     "One download in a list: its name and sizes, its state in words, a bar while it runs, and pause and resume.",
     ["A `raised` row, `radius-md`. The name in the strong body weight, the sizes in mono, the state as a Status: `idle` while waiting, downloading or checking, `warn` paused, `ok` done, `danger` failed.",
      "The bar is a Progress under the line, `warn` while paused, with the counts and the time left under it.",
      "While it downloads the row has Pause; while paused, Resume. One more button may follow, such as `Try again` on a failed check.",
-     "A line under the row says what failed or what comes next; on a failed row it is in `danger`.",
+     "A line under the row says what failed or what comes next; on a failed row it is in `danger`. On the Models tab the body holds the model's description, its licence as a plain LicenceBlock and a level 3 Disclosure for getting the files by hand.",
+     "A mark beside the name, such as `Recommended`, outlined in `line`: what sets the row apart, never its state.",
      "The words are the screen's: the row writes no text of its own."])
 
 add("LicenceBlock", "Content", 300, [
@@ -850,6 +877,7 @@ add("LicenceBlock", "Content", 300, [
     ("cardLabel", "string", "Label of the plain button that opens the model card."),
     ("onCard", "() => void", ""),
     ("open", "boolean", "Show the text under the block."),
+    ("plain", "boolean", "No ground and no padding, when it sits inside a raised row, such as a model's DownloadRow on the Models tab."),
     ("children", "ReactNode", "The licence text, shown as written in a scrolling well while open."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:620}},h(A.LicenceBlock,{name:'PixAI tagger v0.9',licence:'Apache-2.0',summary:'Use, change and share it for anything, keeping its notices.',source:'deepghs/pixai-tagger-v0.9-onnx @ d8cf666',readLabel:'Read the licence',cardLabel:'Model card'}),h(A.LicenceBlock,{name:'cuDNN 9',licence:'NVIDIA cuDNN SLA',summary:'Proprietary. Used on this computer with an NVIDIA GPU; not shared further.',readLabel:'Hide the licence',open:true},'NVIDIA cuDNN SOFTWARE LICENSE AGREEMENT\\n\\nThis license agreement, including exhibits attached ("Agreement") is a legal agreement between you and NVIDIA Corporation ...'),h(A.LicenceBlock,{name:'my-tagger',licence:'CC-BY-NC-4.0',note:'Non-commercial licence',summary:'Added by hand. Not for any use that earns money.',readLabel:'Read the licence'}))""",
     "The terms of a download, shown before it starts and in About › Licences: the licence's name, a plain line, the source, and the text.",
@@ -857,6 +885,7 @@ add("LicenceBlock", "Content", 300, [
      "Under it the plain line in `mute`, then the source in mono: repository and commit.",
      "A licence that is non-commercial or not clear carries a note in `warn`, in words. Once accepted, the date in `ok`.",
      "Plain buttons for the text and the model card. The text opens under the block, in mono on the `panel` ground, scrolling after 200px; it can be focused and read with the keys.",
+     "Plain: no ground and no padding, inside a raised row such as a model's DownloadRow.",
      "The words are the screen's: the block writes no text of its own."])
 
 # Round A (item 15): the kept components and what was merged into them. Decisions in ADR 0023, "One pattern, one component".
@@ -865,7 +894,7 @@ add("Heading", "Content", 420, [
     ("level", "1 | 2 | 3 | 4", "1: the title of a tab's page (20px). 2: what a panel shows (15px, the default). 3: the label over a group of a sidebar or a panel (12px, `mute`). 4: the header over a group of items in a grid or a list (13px strong, a line under it)."),
     ("title", "string | ReactNode", "The heading's words."),
     ("meta", "string", "A few words beside the title, in `mute`, such as the kind and the place."),
-    ("count", "string | number", "How many, beside the title: `count` type at levels 1 to 3, a count Badge at level 4."),
+    ("count", "string", "How many, beside the title, as text the screen formatted (`2,104`): `count` type at levels 1 to 3, a count Badge at level 4."),
     ("note", "string", "Short text at the right, in `mute`."),
     ("open", "boolean", "With it, or with `defaultOpen` or `onToggle`, the heading folds: the chevron and the title are one button. Leave out to let it keep its own state."),
     ("defaultOpen", "boolean", "Open at first, keeping its own state."),
@@ -896,7 +925,7 @@ add("Disclosure", "Content", 420, [
     ("title", "string", "The name of the section."),
     ("level", "2 | 3", "The Heading's level: 2 in a panel (default), 3 for a section of a sidebar, its rows indented under the heading's words."),
     ("meta", "string", "As Heading."),
-    ("count", "string | number", "As Heading."),
+    ("count", "string", "As Heading."),
     ("open", "boolean", "Leave out to let it keep its own state."),
     ("defaultOpen", "boolean", "Default closed."),
     ("onToggle", "(open: boolean) => void", "Called with the new state when the heading is pressed."),
@@ -1070,15 +1099,15 @@ add("MediumBadge", "Content", 190, [
      "Which tiles show it follows Settings › Tags for the medium kind: none, confirmed only, or suggested too."])
 
 add("SourceChip", "Content", 200, [
-    ("source", "'filename' | 'metadata' | 'sidecar' | 'origin' | 'tagger' | 'description' | 'examples' | 'hand' | 'other'", "Where it came from; sets the icon."),
+    ("source", "'filename' | 'metadata' | 'sidecar' | 'origin' | 'tagger' | 'description' | 'examples' | 'image' | 'caption' | 'hand' | 'other'", "Where it came from; sets the icon. `image` and `caption` are the two sources of a search by meaning: the picture itself and its description."),
     ("label", "string", "The source in words: `File name`, `Metadata`, `Sidecar .txt`, `Download record`, `Tagger`, `Image model (SigLIP)`."),
     ("detail", "string", "What more it says, in `mute`: the model's name, `description`, `your examples`, the site."),
     ("score", "string", "Its own score, such as `92%`."),
     ("title", "string", "Tooltip: the whole evidence in a line."),
     ("onClick", "() => void", "Makes it a button, such as one that opens Why."),
-], """col(row(h(A.SourceChip,{source:'filename',label:'File name'}),h(A.SourceChip,{source:'metadata',label:'Metadata',detail:'XMP keyword'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'}),h(A.SourceChip,{source:'origin',label:'Download record',detail:'Danbooru'})),row(h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9',score:'92%'}),h(A.SourceChip,{source:'description',label:'Image model (SigLIP)',detail:'description',score:'71%'}),h(A.SourceChip,{source:'examples',label:'Image model (SigLIP)',detail:'your examples',score:'88%'})),row(h(A.Chip,{variant:'suggested',confidence:92},'hatsune miku'),h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'})))""",
+], """col(row(h(A.SourceChip,{source:'filename',label:'File name'}),h(A.SourceChip,{source:'metadata',label:'Metadata',detail:'XMP keyword'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'}),h(A.SourceChip,{source:'origin',label:'Download record',detail:'Danbooru'})),row(h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9',score:'92%'}),h(A.SourceChip,{source:'description',label:'Image model (SigLIP)',detail:'description',score:'71%'}),h(A.SourceChip,{source:'examples',label:'Image model (SigLIP)',detail:'your examples',score:'88%'})),row(h(A.SourceChip,{source:'image',label:'By the picture',score:'84%'}),h(A.SourceChip,{source:'caption',label:'By the description',score:'71%'})),row(h(A.Chip,{variant:'suggested',confidence:92},'hatsune miku'),h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'})))""",
     "Where a suggestion came from, beside it: the source in words, the model or the format, and that source's own score.",
-    ["20px, `raised`, 4px corners, 12px text: the source in `text`, the rest in `mute`, the score in mono. A stroke icon at the left: a page for a file name or a sidecar, a box for metadata, a download for an origin, a sparkle for a tagger, an eye for the image model.",
+    ["20px, `raised`, 4px corners, 12px text: the source in `text`, the rest in `mute`, the score in mono. A stroke icon at the left: a page for a file name or a sidecar, a box for metadata, a download for an origin, a sparkle for a tagger, an eye for the image model; in a search by meaning, a picture for the picture's own source and a book for the descriptions' source.",
      "Not a tag: it is never filled or dashed, so it never reads as one. It follows the suggestion it explains.",
      "One chip per source; a suggestion found three ways has three. The words come from the evidence: the image model is named with the embedding model's name, and says whether it matched the tag's description or the owner's examples.",
      "The same words split the Found from filter in Review.",
@@ -1089,7 +1118,7 @@ add("DropTarget", "Feedback", 330, [
     ("edge", "'inside' | 'outside' | 'area'", "`inside` (default): the outline 2px inside the edge, for rows, tiles, tabs, a tree line, a sidebar section, so a scrolling box does not cut it. `outside`: 2px beyond the edge, for a field or a button whose own edge must stay seen (the search field). `area`: a box that waits for a drop, dashed in `line`, then in `text` while something is over it (the image search's popover)."),
     ("veil", "string", "What the drop does, in the `title` type, on a veil over the target while `over`, such as `Copy 14 items to Characters`: for a large target, the open folder."),
     ("how", "string", "A line under the veil's words, in `mute`, such as `Hold Shift to move them instead`."),
-    ("as", "'div' | 'span'", "The element. Default `div`."),
+    ("as", "'div' | 'span' | 'main'", "The element. Default `div`; `main` for the open folder, the window's main landmark."),
     ("onDragEnter", "(event) => void", ""),
     ("onDragOver", "(event) => void", ""),
     ("onDragLeave", "(event) => void", ""),
@@ -1134,6 +1163,39 @@ add("LoadFailed", "Feedback", 170, [
      "In place of the content when nothing was loaded, under the tab's heading where a TabState would be; above the content when only a reload failed, so what was shown stays.",
      "The lead-in says what could not be loaded, the words after it why, in the error's own words (Go sends a code; the screen words it). One button, Try again, where trying again can help; a file the app cannot open has none.",
      "One look in every tab: Models, About, Licences, Storage, Duplicates, Look-alikes, Review, Find images for a tag, Find similar (board 75)."])
+
+add("Swatch", "Content", 200, [
+    ("color", "string", "The colour as `#rrggbb`. Leave out for no colour: a dashed empty square."),
+    ("size", "'xs' | 'sm' | 'md' | 'lg'", "12, 20, 28 or 40px. `xs` sits in a Chip, `sm` in a row of text, `md` in the viewer's panel, `lg` in the picker's grid. Default `md`."),
+    ("label", "string", "Beside it in mono: the hex code, as `#b3402a`."),
+    ("share", "string", "After the label in `mute`: how much of the image it covers, formatted by the screen: `34%`."),
+    ("selected", "boolean", "Picked: a check on the colour, in `panel` or `text`, whichever reads on it. Makes a pressable swatch a toggle (`aria-pressed`)."),
+    ("onClick", "() => void", "Makes it a button: search by the colour, or pick it."),
+    ("title", "string", "Tooltip: what a press does, `Search by #b3402a`."),
+    ("aria-label", "string", "Names it when it has no label."),
+], """col(row(h(A.Swatch,{color:'#b3402a',size:'xs'}),h(A.Swatch,{color:'#b3402a',size:'sm'}),h(A.Swatch,{color:'#b3402a'}),h(A.Swatch,{color:'#b3402a',size:'lg'}),h(A.Swatch,{color:'#f4f1ea',size:'lg'}),h(A.Swatch,{size:'lg','aria-label':'No colour'})),row(h(A.Swatch,{color:'#b3402a',label:'#b3402a',share:'34%',onClick:function(){},title:'Search by #b3402a'}),h(A.Swatch,{color:'#e9d8b4',label:'#e9d8b4',share:'27%',onClick:function(){}}),h(A.Swatch,{color:'#2f3b4a',label:'#2f3b4a',share:'18%',onClick:function(){}})),row(h(A.Swatch,{color:'#b3402a',size:'lg',selected:true,onClick:function(){},'aria-label':'#b3402a'}),h(A.Swatch,{color:'#f4f1ea',size:'lg',selected:true,onClick:function(){},'aria-label':'#f4f1ea'}),h(A.Swatch,{color:'#2f6f8f',size:'lg',selected:false,onClick:function(){},'aria-label':'#2f6f8f'})))""",
+    "One colour: a square of it, and when given its hex code and how much of the image it covers. The one way the app shows a colour.",
+    ["A square with a fine edge in the text colour at 22%, so white and near-white still show on a panel. 12, 20, 28 or 40px; the corners follow the size.",
+     "The colour is the file's own, never a token: the one place a view sets a colour from data.",
+     "With `label` and `share`, both in mono after the square: the hex code in `text`, the share in `mute`. The screen formats the share (format module).",
+     "Pressable with `onClick`: hover is a `raised` fill around it, focus the `ring`. In the viewer a press searches by the colour; in the picker it picks it.",
+     "Picked (`selected`): a check on the colour in `panel` or `text`, whichever has more contrast with it; never a ring, which is focus.",
+     "No colour (`color` left out): a dashed `mute` square, for a palette with no colour.",
+     "In a Chip through `swatch` (size `xs`), in a Menu item through `swatch` (size `sm`, the label as its code); a whole palette as one bar is PaletteStrip."])
+
+add("PaletteStrip", "Content", 150, [
+    ("colors", "{hex, share, title?}[]", "The palette, largest share first. `share` in any unit (the API's thousandths); each band is as wide as its share, 4px at least. Empty: a dashed bar, no colour."),
+    ("size", "'sm' | 'md'", "8 or 24px tall. `sm` under a tile, `md` in a panel or a heading. Default `md`."),
+    ("selected", "string", "The hex of the band picked: a `panel` and `accent` edge inside it."),
+    ("onPick", "(hex: string) => void", "Makes each band a button: search by that colour."),
+    ("aria-label", "string", "What the palette is: `Palette of dusk_patrol.png`."),
+], """col(h('div',{style:{width:320}},h(A.PaletteStrip,{'aria-label':'Palette',colors:[{hex:'#b3402a',share:340,title:'#b3402a · 34%'},{hex:'#e9d8b4',share:270,title:'#e9d8b4 · 27%'},{hex:'#2f3b4a',share:180,title:'#2f3b4a · 18%'},{hex:'#7a8f6a',share:130,title:'#7a8f6a · 13%'},{hex:'#f4f1ea',share:80,title:'#f4f1ea · 8%'}],onPick:function(){},selected:'#2f3b4a'})),h('div',{style:{width:160}},h(A.PaletteStrip,{size:'sm',colors:[{hex:'#4f5d72',share:520},{hex:'#c9d4de',share:300},{hex:'#151515',share:180}]})),h('div',{style:{width:160}},h(A.PaletteStrip,{size:'sm',colors:[]})))""",
+    "A palette as one bar: each colour as wide as the share of the image it covers. A band can be pressed to search by its colour.",
+    ["24px in a panel or a heading, 8px under a tile. A 1px `line` edge and 1px `line` gaps between the bands, so neighbours alike and white stay apart.",
+     "Each band's tooltip is its hex and share (`#b3402a · 34%`), given by the screen in `title`.",
+     "With `onPick` every band is a button: a press searches by its colour, as a Swatch's does; focus is the inset ring. The band of the colour searched by is `selected`.",
+     "No colours: a dashed `mute` bar, the same as the empty Swatch.",
+     "The colours of a palette one by one, with their hex and share, are Swatches; the strip is the palette at a glance."])
 
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
@@ -1200,14 +1262,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Forty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Forty-four coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Status, Progress, Icon |
 | Feedback | SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -1224,7 +1286,7 @@ Rules that hold across all of them:
 - What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
 - A drop is one look, DropTarget: the dashed outline in `text`.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget. A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget, one Swatch for a colour and one PaletteStrip for a palette. A view never draws its own copy.
 
 """
 s = s[:a] + new + s[b:]

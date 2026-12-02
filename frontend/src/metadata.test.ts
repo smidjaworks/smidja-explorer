@@ -55,6 +55,7 @@ describe("reading", () => {
       mergeHelp: false,
       taggers: false,
       note: false,
+      coloursFolded: false,
     });
     m.takePanel({
       file: true,
@@ -64,6 +65,7 @@ describe("reading", () => {
       mergeHelp: false,
       taggers: false,
       note: false,
+      coloursFolded: false,
     });
     m.takePanel(undefined); // a store from before the setting
     expect(m.panel.value).toEqual({
@@ -74,6 +76,7 @@ describe("reading", () => {
       mergeHelp: false,
       taggers: false,
       note: false,
+      coloursFolded: false,
     });
     m.setOpen("metadata", true);
     expect(api.savePanel).toHaveBeenCalledWith({
@@ -84,6 +87,7 @@ describe("reading", () => {
       mergeHelp: false,
       taggers: false,
       note: false,
+      coloursFolded: false,
     });
     m.setNavigatorOff(false);
     expect(api.savePanel).toHaveBeenLastCalledWith({
@@ -94,6 +98,7 @@ describe("reading", () => {
       mergeHelp: false,
       taggers: false,
       note: false,
+      coloursFolded: false,
     });
   });
 });

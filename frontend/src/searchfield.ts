@@ -5,6 +5,7 @@
 // matches names as it always did, with no chips and no list.
 
 import * as api from "./api";
+import * as colours from "./colours";
 import { listsCollection, searching, type Filter } from "./filter";
 import { t } from "./i18n";
 import * as scope from "./scope";
@@ -21,13 +22,24 @@ export function inLibrary(): boolean {
   return Boolean(dir?.library && !dir.excluded);
 }
 
-/** The filter with a chip added and the text left; a sentence picks Best match, its order (board 73). */
-const withTerm = (f: Filter, done: terms.Completed): Filter => ({
-  ...f,
-  terms: terms.addTerm(f.terms, done.term),
-  text: done.text,
-  bestMatch: done.term.key === "like" ? true : f.bestMatch,
-});
+/** The chips a completed term makes: one, or one per colour typed at once. */
+const madeOf = (done: terms.Completed): terms.SearchTerm[] => [done.term, ...(done.more ?? [])];
+
+/** A chip that picks Best match: a sentence (board 73), or a colour the files must have (board 78). */
+const picksBestMatch = (term: terms.SearchTerm): boolean =>
+  term.key === "like" || (term.key === "color" && !term.negated);
+
+/** The filter with the chips added and the text left; a sentence or a colour picks Best match, its order. A colour is remembered among the recent ones. */
+function withTerm(f: Filter, done: terms.Completed): Filter {
+  const made = madeOf(done);
+  colours.rememberAll(made);
+  return {
+    ...f,
+    terms: made.reduce<terms.SearchTerm[]>((all, term) => terms.addTerm(all, term), [...f.terms]),
+    text: done.text,
+    bestMatch: made.some(picksBestMatch) ? true : f.bestMatch,
+  };
+}
 
 /** The text typed: a finished tag, site, batch or sentence becomes a chip in a library folder; the files follow a moment after. */
 export function typeText(text: string): void {
@@ -51,6 +63,23 @@ export function pickSuggestion(suggestion: terms.Suggestion): void {
   const f = s.filter.value;
   s.changeFilter(withTerm(f, terms.pick(f.text, suggestion)));
 }
+
+/** A recent colour picked from the list under the field while color: is typed. */
+export function pickRecentColour(hex: string): void {
+  const f = s.filter.value;
+  s.changeFilter(withTerm(f, terms.pickColour(f.text, hex)));
+}
+
+/** "Pick a colour…" in the list: the color: being typed goes, and the picker opens under its button. */
+export function openColourPicker(): void {
+  const text = s.filter.value.text;
+  s.setFilterText(text.slice(0, terms.lastTokenStart(text)));
+  colours.open();
+}
+
+/** The recent colours the color: being typed may be meant as; undefined while no color: is typed, or outside the library. */
+export const colourSuggestions = (): string[] | undefined =>
+  inLibrary() ? terms.suggestColours(s.filter.value.text, colours.recent()) : undefined;
 
 /** The list's last line: the text typed becomes a sentence's chip, ordering the files by what the pictures show (board 73). */
 export function pickSentence(): void {
@@ -93,6 +122,7 @@ export function chipName(term: terms.SearchTerm): string {
   if (term.key === "like") return t("search.chip.like", { text: term.value });
   if (term.key === "site") return src.siteNamed(term.value);
   if (term.key === "medium") return termName(term.value);
+  if (term.key === "color") return t("search.chip.colour", { hex: term.value });
   return terms.tagChipName(term, tagging.vocabulary.value);
 }
 
@@ -104,8 +134,14 @@ export function unknownText(search: api.SearchState): string | undefined {
   const batch = search.unknownBatches[0];
   if (batch !== undefined) return t("search.unknown.batch", { name: batch });
   const kind = search.unknownKinds[0];
-  return kind === undefined ? undefined : t("search.unknown.kind", { name: kind });
+  if (kind !== undefined) return t("search.unknown.kind", { name: kind });
+  const colour = search.unknownColours[0];
+  return colour === undefined ? undefined : t("search.unknown.colour", { name: colour });
 }
+
+/** The error under the field outside the library while a color: is typed: palettes are kept for library files only (board 78). */
+export const colourOutside = (): string | undefined =>
+  terms.typesColour(s.filter.value.text) ? t("colour.libraryOnly") : undefined;
 
 /** The hint under the field while the sentence is longer than the model reads. */
 export const sentenceHint = (search: api.SearchState): string | undefined =>
@@ -123,9 +159,11 @@ export function foundText(search: api.SearchState, count: number, folder: string
   return t(where === "folder" ? "search.found.folder" : "search.found.below", { count, folder });
 }
 
-/** The title of the empty state of a search, named after where it looked. */
+/** The title of the empty state of a search, named after where it looked; of a colour search, naming the colours (board 78). */
 export function emptyTitle(search: api.SearchState, folder: string): string {
   const where = usedScope(search);
+  const count = colours.picked().length;
+  if (search.colours && count > 0) return t(`colour.empty.${where}`, { count, folder });
   if (where === "library") return t("search.empty.library");
   return t(where === "folder" ? "search.empty.folder" : "search.empty.below", { folder });
 }

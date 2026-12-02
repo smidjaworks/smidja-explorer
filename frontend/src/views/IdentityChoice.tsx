@@ -50,7 +50,7 @@ function CandidateRow({ file, selected }: CandidateRowProps): JSX.Element {
   const cells = tableCells([file.name, file.dir, file.missingMs > 0 ? formatDate(file.missingMs) : ""], cols);
   return (
     <div
-      class="missing__row"
+      class="missing__row ap-ring-inset"
       role="radio"
       aria-checked={selected}
       tabIndex={selected ? 0 : -1}

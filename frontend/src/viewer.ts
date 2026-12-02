@@ -20,6 +20,7 @@ import * as sel from "./selection";
 import * as s from "./state";
 import * as sugg from "./suggestions";
 import { findSimilarOf } from "./findsimilar";
+import { likePaletteOf } from "./palettelike";
 import { showFile } from "./tabs";
 import * as tagging from "./tagging";
 import * as tf from "./transform";
@@ -410,6 +411,7 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   confirmAll: () => void sugg.confirmAll(),
   favourite: toggleFavourite,
   similar: findSimilar,
+  palette: likePalette,
 };
 
 /** The commands that change the file or leave for another screen: the look-only viewer does nothing on them (board 57). */
@@ -419,6 +421,7 @@ const CHANGES_FILE: ReadonlySet<ViewerCommand> = new Set<ViewerCommand>([
   "confirmAll",
   "favourite",
   "similar",
+  "palette",
 ]);
 
 /** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. From another screen the scope's folder is the file's own (board 71). */
@@ -430,7 +433,17 @@ export function findSimilar(): void {
   if (found) void findSimilarOf([found], dir ? { dir: dir.id, name: dir.name } : undefined);
 }
 
+/** Shift+C and the Colours' button (board 80): Like this palette for the file shown, in a new tab, as Find similar opens its own. */
+export function likePalette(): void {
+  const id = file();
+  if (id === undefined) return;
+  const dir = list.value.from === undefined ? s.location.value?.dir : undefined;
+  const found = row(id);
+  if (found) void likePaletteOf([found], dir ? { dir: dir.id, name: dir.name } : undefined);
+}
+
 /** Escape: out of full screen first, then back to the folder or the screen. */
+
 function back(): void {
   if (fullScreen.value) setFullScreen(false);
   else close();

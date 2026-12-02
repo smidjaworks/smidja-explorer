@@ -12,8 +12,8 @@
 //   - A read that can be slow takes a context first and passes it down:
 //     the listings (NavAPI.Open, OpenDir, Children, Stored), LibraryAPI.Query,
 //     PinAPI.Pins, the pages of groups (DuplicateGroups, ReviewAPI.Groups,
-//     LookalikeGroups) and the searches by vector (FindSimilar,
-//     FindSimilarOutside, FindImages). Wails ends the context when the UI
+//     LookalikeGroups), the searches by vector (FindSimilar,
+//     FindSimilarOutside, FindImages) and by palette (PaletteLike). Wails ends the context when the UI
 //     cancels the call; the UI cancels a one-call read that a newer one
 //     replaces (frontend/src/latest.ts). Work that runs on in the
 //     background has a Cancel or Stop call of its own instead.
@@ -102,6 +102,7 @@ const (
 	ReasonThumbSetting       = "thumb_setting"         // values: size, quality; a thumbnail size or quality the settings do not offer
 	ReasonCleanupSetting     = "cleanup_setting"       // values: every; an interval of the thumbnail clean-up the settings do not offer
 	ReasonTileSize           = "tile_size"             // values: size; a tile size the grids do not offer (board 66)
+	ReasonNotColour          = "not_colour"            // values: value; a colour that is not a hex code (board 78)
 	ReasonTagDisplaySetting  = "tag_display_setting"   // values: kind, sidebar, tiles, viewer; where tags show, a value the settings do not offer (ADR 0054)
 	ReasonTagNameTaken       = "tag_name_taken"        // values: tag (the other tag's ID), name, kind; the UI offers to merge into it
 	ReasonTagNameIsAlias     = "tag_name_is_alias"     // values: tag (the tag whose other name it is), name, kind, alias; one text, one tag (ADR 0049 §3)
@@ -148,6 +149,20 @@ type APIError struct {
 }
 
 func (e *APIError) Error() string { return e.Code + ": " + e.Message }
+
+// The names of the values most errors and steps carry (APIError.Values,
+// an undo step's arguments), as the UI's sentences name them: {path},
+// {name}, {tag}, ...
+const (
+	ValuePath   = "path"
+	ValueName   = "name"
+	ValueTag    = "tag" // a tag's ID
+	ValueKind   = "kind"
+	ValueDetail = "detail"
+	ValueAlias  = "alias"
+	ValueCount  = "count"
+	ValueInto   = "into"
+)
 
 // AsAPIError is the error as the UI words it: an *APIError as it is, any
 // other as internal, without its text.

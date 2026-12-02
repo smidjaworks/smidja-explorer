@@ -99,6 +99,7 @@ type Library struct {
 	steps       []*memStep // the undo log, oldest first (ADR 0046)
 	nextStep    c.StepID
 	taggings    map[string]map[c.TagID]bool // the copies of imports waiting for their tags (ADR 0052); made on first use
+	palettes    map[c.FileID]c.Palette      // each file's palette (ADR 0057); made on first use
 
 	phase4 // the models, their roles and the classifier's tables (ADR 0047); models.go
 
@@ -520,6 +521,7 @@ func (l *Library) dropFile(id c.FileID) {
 	delete(l.fresh, id)
 	delete(l.choices, id)
 	delete(l.due, id)
+	delete(l.palettes, id)
 	maps.DeleteFunc(l.inColl, func(k member, _ memberRow) bool { return k.file == id })
 	l.dropAnswers(id)
 	l.dropPhase4File(id)

@@ -107,7 +107,7 @@ func (s *TagService) KeepAlias(tag int64, alias string) error {
 	if err != nil {
 		return err
 	}
-	info := s.core.tagStep(ctx, "tag.keepAlias", 0, tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(ctx, "tag.keepAlias", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["alias"] = text
 	err = s.core.inStep(ctx, info, func(step c.StepID) error {
 		return s.vocabularyChanged(s.core.Lib.CheckAlias(ctx, step, text), c.TagID(tag), text)
@@ -174,7 +174,7 @@ func (s *TagService) SplitAlias(tag int64, alias, kind, name string) (api.TagDTO
 	if err != nil {
 		return api.TagDTO{}, err
 	}
-	info := s.core.tagStep(ctx, stepSplit, 0, tagArg{"tag", sp.from.ID})
+	info := s.core.tagStep(ctx, stepSplit, 0, tagArg{api.ValueTag, sp.from.ID})
 	info.Args["alias"], info.Args["name"] = sp.text, sp.name
 	info.Args[argSplitTag] = strconv.FormatInt(int64(sp.from.ID), 10)
 	made, err := asStep(ctx, s.core, info, func(step c.StepID) (c.TagID, error) { return s.splitIn(ctx, step, sp) })

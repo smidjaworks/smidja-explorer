@@ -132,7 +132,7 @@ func (k *Core) nameTag(ctx context.Context, run *folderRun, n api.FolderName, a 
 	case api.BecomesNew:
 		return k.tagFor(ctx, run, c.TagType(n.Kind), n.Name, 0)
 	}
-	return 0, fail(api.APIInvalid, api.ReasonImportUnanswered, "A subfolder's name waits for an answer", map[string]string{"name": n.Name})
+	return 0, fail(api.APIInvalid, api.ReasonImportUnanswered, "A subfolder's name waits for an answer", map[string]string{api.ValueName: n.Name})
 }
 
 // typedTag is the tag typed as an answer, read as the tag field reads it.

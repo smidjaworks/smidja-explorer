@@ -7,7 +7,7 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { FolderImport, FolderLevel } from "../api";
-import { errorText, formatSize, t } from "../i18n";
+import { errorText, formatSize, namesAndMore, t } from "../i18n";
 import * as fi from "../folderimport";
 import { isKind, KINDS } from "../kinds";
 import {
@@ -199,9 +199,7 @@ const SHOWN_NAMES = 3;
 
 /** One level: its names, a few and how many more, and its kind. */
 function LevelRow({ index, level, kind }: LevelRowProps): JSX.Element {
-  const shown = level.names.slice(0, SHOWN_NAMES).join(", ");
-  const more = level.names.length - SHOWN_NAMES;
-  const names = more > 0 ? t("folderImport.levelNamesMore", { names: shown, count: more }) : shown;
+  const names = namesAndMore(level.names.slice(0, SHOWN_NAMES), level.names.length);
   return (
     <ListRow
       columns="64px minmax(0, 1fr) 150px"

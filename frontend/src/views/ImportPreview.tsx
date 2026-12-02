@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { useRef, useState } from "preact/hooks";
 import type { FolderImport, FolderImportPlan, FolderName, FolderNameAnswer } from "../api";
 import * as fi from "../folderimport";
-import { formatSize, t } from "../i18n";
+import { formatList, formatNumber, formatSize, t } from "../i18n";
 import { kindOf } from "../kinds";
 import type { Point } from "../ui";
 import {
@@ -106,7 +106,7 @@ function planItems(
     },
   ];
   if (plan.tags.length > 0)
-    items.push({ label: t("folderImport.plan.forAll"), value: plan.tags.map(typedName).join(", ") });
+    items.push({ label: t("folderImport.plan.forAll"), value: formatList(plan.tags.map(typedName)) });
   if (plan.names.length > 0) items.push({ label: t("folderImport.plan.fromNames"), value: fromNames(plan) });
   return items;
 }
@@ -333,7 +333,7 @@ function Tree({ plan, into }: TreeProps): JSX.Element | null {
           icon="folder"
           label={f.label}
           level={f.level}
-          count={f.files}
+          count={formatNumber(f.files)}
           {...(f.new ? { note: t("folderImport.tree.new") } : {})}
         />
       ))}

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"reflib/internal/api"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -36,7 +37,7 @@ func (s *TagService) MergeMany(from []int64, into int64, name string) error {
 		return err
 	}
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, "tag.mergeMany", 0, tagArg{"into", set.into.ID})
+	info := s.core.tagStep(ctx, "tag.mergeMany", 0, tagArg{api.ValueInto, set.into.ID})
 	info.Args["tags"] = strconv.Itoa(len(set.from) + 1)
 	if set.name != "" {
 		info.Args["into"] = set.name // the label names the tag as it is called after

@@ -90,6 +90,13 @@ describe("the new names' table", () => {
     await vi.waitFor(() => expect(review.chosen.value).toBe(xyz.key));
     expect(review.picked.value.size).toBe(0);
     expect(within(table).getAllByRole("columnheader")[4]?.className).toContain("is-end");
+    fireEvent.click(rowOf("shenhe (genshin impact)"), { shiftKey: true });
+    await vi.waitFor(() => expect([...review.picked.value].sort()).toEqual([guessed.key, xyz.key].sort()));
+    expect(review.chosen.value).toBe(xyz.key);
+    fireEvent.click(rowOf("xyz"));
+    await vi.waitFor(() => expect(review.picked.value.size).toBe(0));
+    fireEvent.keyDown(rowOf("xyz"), { key: "a", ctrlKey: true });
+    await vi.waitFor(() => expect(review.picked.value.size).toBe(2));
   });
 });
 

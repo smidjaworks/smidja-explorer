@@ -14,11 +14,14 @@ import (
 // and the key its licences are accepted by.
 
 // Producer is the evidence's producer of the entry's model: embedder for
-// an embedding role, tagger otherwise.
+// an embedding role, captioner for a describing one, tagger otherwise.
 func (e CatalogueEntry) Producer() string {
 	for _, r := range e.Roles {
-		if strings.HasPrefix(string(r), "embedder:") {
+		switch {
+		case strings.HasPrefix(string(r), "embedder:"):
 			return c.ProducerEmbedder
+		case strings.HasPrefix(string(r), "captioner:"):
+			return c.ProducerCaptioner
 		}
 	}
 	return c.ProducerTagger
@@ -33,6 +36,9 @@ func (e CatalogueEntry) Info(dir string, labels []c.Label) c.ModelInfo {
 			Labels: labels, Namespaces: e.Vocabulary.Namespaces, Ignored: e.Vocabulary.Ignored,
 			Thresholds: e.Vocabulary.Thresholds, Floor: e.Vocabulary.Floor,
 		},
+	}
+	if e.Server != nil {
+		info.PromptVersion = e.Server.PromptVersion
 	}
 	if len(e.Licences) > 0 {
 		l := e.Licences[0]

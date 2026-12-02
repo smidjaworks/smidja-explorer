@@ -27,7 +27,7 @@ const keyJobsLast = "jobs.last"
 
 // boardKinds are the lines in the order of the Queue.
 var boardKinds = []string{
-	api.JobScan, api.JobThumbnail, api.JobSources, api.JobHash, api.JobDescribe,
+	api.JobScan, api.JobThumbnail, api.JobSources, api.JobHash, api.JobPalette, api.JobDescribe,
 	api.JobClassify, api.JobMerge, api.JobCensus, api.JobLookalike,
 	api.JobSearch, api.JobCleanup, api.JobCheck, api.JobPrune,
 	api.JobExport, api.JobImport, api.JobDownload, api.JobTransfer, api.JobCompare,
@@ -294,7 +294,7 @@ func (b *JobBoard) overlay(lines []api.JobStatus, bg api.BackgroundState) {
 		st := &lines[i]
 		key := jobKey(st.Kind, st.Model)
 		st.LastMs = b.last[key]
-		st.Paused = bg.Light == "paused" || slices.Contains(bg.PausedKinds, st.Kind)
+		st.Paused = bg.Light == api.BackgroundPaused || slices.Contains(bg.PausedKinds, st.Kind)
 		st.Pausable = slices.Contains(pausableKinds, st.Kind)
 		if busy && waitsForEmbedder[st.Kind] && st.State != api.JobWorking {
 			st.State, st.Reason = api.JobWaiting, api.JobWaitsFor+api.JobDescribe
@@ -330,7 +330,7 @@ func held(st *api.JobStatus, bg api.BackgroundState) {
 // when nothing holds it.
 func holdOf(kind string, bg api.BackgroundState) string {
 	switch {
-	case bg.Light == "paused":
+	case bg.Light == api.BackgroundPaused:
 		return bg.Reason
 	case slices.Contains(bg.PausedKinds, kind):
 		return api.ReasonUserPause
@@ -394,7 +394,7 @@ func (b *JobBoard) HoldReason(heavy bool) string {
 		return ""
 	}
 	bg := b.background()
-	if bg.Light == "paused" {
+	if bg.Light == api.BackgroundPaused {
 		return bg.Reason
 	}
 	if heavy {

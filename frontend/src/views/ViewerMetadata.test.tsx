@@ -83,6 +83,7 @@ describe("the metadata part", () => {
       mergeHelp: false,
       taggers: false,
       note: false,
+      coloursFolded: false,
     });
   });
 

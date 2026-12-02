@@ -95,10 +95,10 @@ func (k *Core) importPlaces(ctx context.Context, opts api.FolderImportOptions) (
 	}
 	library := k.libraryRootOf(ctx, opts.Into)
 	if library == "" {
-		return "", fail(api.APIInvalid, api.ReasonImportIntoOutside, "Into is not in a library folder", map[string]string{"path": opts.Into})
+		return "", fail(api.APIInvalid, api.ReasonImportIntoOutside, "Into is not in a library folder", map[string]string{api.ValuePath: opts.Into})
 	}
 	if c.Within(opts.From, opts.Into) || c.Within(opts.Into, opts.From) {
-		return "", fail(api.APIInvalid, api.ReasonImportFromInto, "From is inside Into, or holds it", map[string]string{"path": opts.From})
+		return "", fail(api.APIInvalid, api.ReasonImportFromInto, "From is inside Into, or holds it", map[string]string{api.ValuePath: opts.From})
 	}
 	return library, nil
 }

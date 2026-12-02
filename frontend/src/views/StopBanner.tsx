@@ -39,7 +39,7 @@ function bannerFor(stop: jobs.Stop): JSX.Element {
   if (stop === "worker") {
     return (
       <Banner tone="danger" action={t("stop.restart")} primary onAction={() => void jobs.restartWorker()}>
-        {stopText(stop)}
+        {stopAdvice(stop)}
       </Banner>
     );
   }
@@ -50,13 +50,13 @@ function bannerFor(stop: jobs.Stop): JSX.Element {
       action={t("stop.tryAgain")}
       onAction={() => void jobs.tryAgain()}
     >
-      {stopText(stop)}
+      {stopAdvice(stop)}
     </Banner>
   );
 }
 
 /** What a stop means and what to do, as the banner and the queue say it. */
-export function stopText(stop: jobs.Stop): string {
+export function stopAdvice(stop: jobs.Stop): string {
   if (stop === "worker") return t("stop.worker.text");
   if (stop === "library_damaged") return t("stop.library_damaged.text");
   return stop === "disk_full" ? fullText() : t("stop.write_failed.text");

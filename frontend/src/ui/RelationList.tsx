@@ -5,7 +5,7 @@ import { has } from "./cx";
 /** A related tag: its name, the files it shares with the tag, and an optional word in mute such as a kind. */
 export interface RelationItem {
   name: string;
-  count?: string | number;
+  count?: string;
   detail?: string;
 }
 

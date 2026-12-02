@@ -18,9 +18,9 @@ import { pointOf } from "../ui";
 import { closeTagMatch, showFile, tagMatchShown } from "../tabs";
 import * as tagging from "../tagging";
 import * as tm from "../tagmatch";
-import { Banner, Button, EmptyState, GridTile, Heading, SelectionBar, Status, VirtualGrid } from "../ui";
+import { Banner, Button, GridTile, Heading, SelectionBar, TabState, VirtualGrid } from "../ui";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { tagName } from "./reviewText";
 import { escapeCloses, questionOpen } from "./takesKeys";
 import { tileAction } from "./TileFind";
@@ -70,13 +70,7 @@ function Body(): JSX.Element {
   const problem = tm.problem.value;
   if (problem) return <Refused problem={problem} />;
   const found = tm.found.value;
-  if (!found) {
-    return (
-      <div class="panel dupes__state">
-        <Status>{t("tagmatch.reading")}</Status>
-      </div>
-    );
-  }
+  if (!found) return <ToolState title={t("tagmatch.reading")} />;
   const name = tagName(tm.tag.value);
   return (
     <div class="panel tagmatch__body">
@@ -89,9 +83,9 @@ function Body(): JSX.Element {
         </Banner>
       ) : null}
       {found.files.length === 0 ? (
-        <EmptyState plain icon="search" title={t("tagmatch.none")}>
+        <TabState state="empty" icon="search" title={t("tagmatch.none")}>
           {t("tagmatch.noneBody")}
-        </EmptyState>
+        </TabState>
       ) : (
         <Images files={found.files} scores={found.similarity} />
       )}
@@ -116,15 +110,14 @@ function Refused({ problem }: RefusedProps): JSX.Element {
       </div>
     );
   }
-  return (
-    <div class="panel dupes__state">
-      <EmptyState
-        plain
-        icon="search"
-        title={t(`tagmatch.problem.${problem === "no_embedder" ? "noEmbedder" : "failed"}`)}
-      />
-    </div>
-  );
+  if (problem === "no_embedder") {
+    return (
+      <NeedsModel title={t("tagmatch.needs")} cardTitle={t("tagmatch.needsCard")}>
+        {t("tabstate.needsModel")}
+      </NeedsModel>
+    );
+  }
+  return <ToolFailed title={t("tagmatch.failed")} error={tm.failure.value} onRetry={() => void tm.again()} />;
 }
 
 export interface ImagesProps {
