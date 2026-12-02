@@ -43,9 +43,9 @@ func (r *modelRig) addFile(t *testing.T, name string) c.FileID {
 func TestOnlyFilesTheWorkerOrAnAdapterDecodesAreDescribed(t *testing.T) {
 	r := newModelRig(t, 2)
 	raw := r.addFile(t, "shot.nef")
-	psd := r.addFile(t, "layers.psd")
+	tga := r.addFile(t, "layers.tga")
 	r.install(t, taggerInfo(pixaiID, 0.9), c.RoleTaggerImage)
-	must(t, r.describe.EnsureFiles(tctx, []c.FileID{raw, psd}))
+	must(t, r.describe.EnsureFiles(tctx, []c.FileID{raw, tga}))
 	if counts, err := r.lib.CountModelJobs(tctx, c.ProducerTagger, pixaiID); err != nil || counts.Pending != 1 {
 		t.Errorf("the jobs of files just claimed: %+v, %v; want the raw file's alone", counts, err)
 	}
@@ -55,7 +55,7 @@ func TestOnlyFilesTheWorkerOrAnAdapterDecodesAreDescribed(t *testing.T) {
 			t.Errorf("file %d was not described", f)
 		}
 	}
-	if ev := r.evidenceOf(t, psd, pixaiID); len(ev) != 0 {
-		t.Errorf("the PSD, which nothing decodes yet, was described: %+v", ev)
+	if ev := r.evidenceOf(t, tga, pixaiID); len(ev) != 0 {
+		t.Errorf("the TGA, which nothing decodes, was described: %+v", ev)
 	}
 }

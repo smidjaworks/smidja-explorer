@@ -144,19 +144,19 @@ func ownFacts(d []byte) tiffFacts {
 
 // finish puts what the stand-in must carry into its header: the original's
 // orientation as an EXIF APP1 in place of the JPEG's own, when orient is
-// 1 to 8, and the Adobe RGB profile when adobe is set and the JPEG has no
-// profile. A header that does not read is left as it is.
-func finish(d []byte, orient int, adobe bool) []byte {
+// 1 to 8, and profile as APP2 segments when it is not empty and the JPEG
+// has no profile. A header that does not read is left as it is.
+func finish(d []byte, orient int, profile []byte) []byte {
 	segs, scan, ok := header(d)
 	if !ok {
 		return d
 	}
 	turn := orient >= 1 && orient <= 8
-	profile := adobe && !hasProfile(d, segs)
-	if !turn && !profile {
+	addProfile := len(profile) > 0 && len(profile) <= maxProfile && !hasProfile(d, segs)
+	if !turn && !addProfile {
 		return d
 	}
-	out := make([]byte, 0, len(d)+len(adobeRGB)+64)
+	out := make([]byte, 0, len(d)+len(profile)+64)
 	out = append(out, 0xFF, 0xD8)
 	i := 0
 	for ; i < len(segs) && segs[i].marker == 0xE0; i++ { // JFIF stays first
@@ -165,8 +165,8 @@ func finish(d []byte, orient int, adobe bool) []byte {
 	if turn {
 		out = append(out, exifSegment(uint16(orient))...)
 	}
-	if profile {
-		out = append(out, iccSegment(adobeRGB)...)
+	if addProfile {
+		out = appendICC(out, profile)
 	}
 	for _, g := range segs[i:] {
 		if !turn || !g.isExif(d) {
@@ -199,14 +199,28 @@ func exifSegment(orient uint16) []byte {
 	return seg
 }
 
-// iccSegment is an APP2 holding a whole ICC profile, one part of one.
-func iccSegment(profile []byte) []byte {
-	seg := []byte{0xFF, 0xE2, 0, 0}
-	seg = append(seg, iccTag...)
-	seg = append(seg, 1, 1)
-	seg = append(seg, profile...)
-	binary.BigEndian.PutUint16(seg[2:], uint16(len(seg)-2))
-	return seg
+// iccPart is the most of a profile one APP2 holds: a segment's 65,533
+// bytes less its tag and its two numbers.
+const iccPart = 0xFFFF - 2 - 12 - 2
+
+// maxProfile is the largest profile put into a stand-in: 255 parts.
+const maxProfile = 255 * iccPart
+
+// appendICC appends a profile of at most maxProfile bytes as APP2
+// segments, numbered from 1.
+func appendICC(out, profile []byte) []byte {
+	count := (len(profile) + iccPart - 1) / iccPart
+	for n := 1; len(profile) > 0; n++ {
+		part := profile[:min(len(profile), iccPart)]
+		profile = profile[len(part):]
+		start := len(out)
+		out = append(out, 0xFF, 0xE2, 0, 0)
+		out = append(out, iccTag...)
+		out = append(out, byte(n), byte(count))
+		out = append(out, part...)
+		binary.BigEndian.PutUint16(out[start+2:], uint16(len(out)-start-2))
+	}
+	return out
 }
 
 // adobeRGB is a profile compatible with Adobe RGB (1998):
