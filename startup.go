@@ -75,21 +75,25 @@ func runStartupSized(dataDir string, size windowSize, newService newStartup) {
 		wails.Quit()
 	}
 	svc := newService(pick, restart, quit)
-	wails = application.New(application.Options{
+	opts := application.Options{
 		Name:     "Reference library",
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Services: []application.Service{application.NewService(svc)},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: instanceID(dataDir) + "-startup",
 		},
-	})
-	wails.Window.NewWithOptions(application.WebviewWindowOptions{
+	}
+	backgroundApp(&opts, dataDir)
+	wails = application.New(opts)
+	win := application.WebviewWindowOptions{
 		Title:            "Reference library",
 		Width:            size.width,
 		Height:           size.height,
 		BackgroundColour: application.NewRGB(0xe7, 0xe7, 0xe7), // Paper "bg"
 		URL:              "/?startup",
-	})
+	}
+	backgroundWindow(&win)
+	wails.Window.NewWithOptions(win)
 	if err := wails.Run(); err != nil {
 		log.Print(err)
 	}
