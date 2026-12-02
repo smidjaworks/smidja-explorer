@@ -6,13 +6,12 @@
 
 import type { JSX } from "preact";
 import { SITE_UNKNOWN, type Batch, type SiteCount } from "../api";
-import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as s from "../state";
 import * as src from "../sources";
 import { batchesShown, openBatches } from "../tabs";
 import { SidebarRow } from "../ui";
-import { SidebarHeading } from "./SidebarHeading";
+import { SidebarSection } from "./SidebarHeading";
 
 export interface SiteRowProps {
   site: SiteCount;
@@ -41,10 +40,11 @@ function SitesGroup(): JSX.Element | null {
   const list = src.sites.value;
   if (list.length === 0) return null;
   return (
-    <section class="sidebar__group" aria-label={t("sources.sites")}>
-      <SidebarHeading heading="sites" title={t("sources.sites")} />
-      {folds.isFolded("sites") ? null : list.map((site) => <SiteRow key={site.site} site={site} />)}
-    </section>
+    <SidebarSection heading="sites" title={t("sources.sites")}>
+      {list.map((site) => (
+        <SiteRow key={site.site} site={site} />
+      ))}
+    </SidebarSection>
   );
 }
 
@@ -85,17 +85,12 @@ function BatchesGroup(): JSX.Element | null {
   const list = src.batches.value;
   if (list.length === 0) return null;
   return (
-    <section class="sidebar__group" aria-label={t("sources.batches")}>
-      <SidebarHeading heading="batches" title={t("sources.batches")} />
-      {folds.isFolded("batches") ? null : (
-        <>
-          {list.map((b) => (
-            <BatchRow key={b.id} batch={b} />
-          ))}
-          <AllBatches />
-        </>
-      )}
-    </section>
+    <SidebarSection heading="batches" title={t("sources.batches")}>
+      {list.map((b) => (
+        <BatchRow key={b.id} batch={b} />
+      ))}
+      <AllBatches />
+    </SidebarSection>
   );
 }
 

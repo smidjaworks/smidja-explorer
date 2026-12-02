@@ -39,12 +39,14 @@ describe("Settings › Tags", () => {
     await openSettingsAt("Tags");
     const table = within(await screen.findByRole("table", { name: "Which tags show, kind by kind" }));
     expect(table.getAllByRole("row").length).toBe(9);
-    fireEvent.click(table.getByRole("switch", { name: "Artist in the sidebar" }));
-    await vi.waitFor(() => expect(show.display().artist.sidebar).toBe(false));
+    const sidebar = within(table.getByRole("group", { name: "Artist in the sidebar" }));
+    expect(sidebar.getAllByRole("button").map((b) => b.textContent)).toEqual(["All", "Pinned only", "Off"]);
+    fireEvent.click(sidebar.getByRole("button", { name: "Pinned only" }));
+    await vi.waitFor(() => expect(show.display().artist.sidebar).toBe("pinned"));
     const tiles = within(table.getByRole("group", { name: "Character on the tiles" }));
     fireEvent.click(tiles.getByRole("button", { name: "Confirmed" }));
     await vi.waitFor(() => expect(show.display().character.tiles).toBe("confirmed"));
-    expect(vi.mocked(api.saveSettings).mock.lastCall?.[0].tagDisplay?.["artist"]?.sidebar).toBe(false);
+    expect(vi.mocked(api.saveSettings).mock.lastCall?.[0].tagDisplay?.["artist"]?.sidebar).toBe("pinned");
     fireEvent.click(screen.getByRole("button", { name: "Back to the defaults" }));
     await vi.waitFor(() => expect(show.isDefault(show.display())).toBe(true));
   });
@@ -63,10 +65,10 @@ describe("Settings › Tags", () => {
 });
 
 describe("the sidebar's tags in view", () => {
-  it("lists a pinned tag first, names a hidden kind on the folded line, and shows it for now", async () => {
+  it("lists a pinned tag first, names a kind set to Off on the folded line, and shows it for now", async () => {
     const { show, side } = await drawn();
     await show.togglePin(1);
-    await show.setKind("artist", { sidebar: false });
+    await show.setKind("artist", { sidebar: "off" });
     await vi.waitFor(() => expect(side.getByRole("img", { name: "Pinned" })).toBeTruthy());
     expect(side.queryByRole("button", { name: "xyz" })).toBeNull();
     const line = side.getByRole("button", { name: "Hidden here: Artist" });
@@ -84,12 +86,23 @@ describe("the sidebar's tags in view", () => {
     expect(show.focusKind.value === "general" || show.focusKind.value === null).toBe(true);
   });
 
-  it("chooses tags in a popover: the kinds ticked are the Settings switches", async () => {
+  it("keeps the heading of a kind set to Pinned only, with its pinned tags alone under it", async () => {
+    const { show, side } = await drawn();
+    await show.setKind("general", { sidebar: "pinned" });
+    await vi.waitFor(() => expect(side.queryByRole("button", { name: "dusk" })).toBeNull());
+    expect(side.getByRole("heading", { level: 3, name: /General/ })).toBeTruthy();
+    await show.togglePin(1);
+    await vi.waitFor(() => expect(side.getByRole("button", { name: "Pinned dusk" })).toBeTruthy());
+    expect(side.getAllByRole("img", { name: "Pinned" }).length).toBe(1);
+  });
+
+  it("chooses tags in a popover: each kind's choice is the one of Settings", async () => {
     const { side, show } = await drawn();
     fireEvent.click(side.getByRole("button", { name: "Choose tags" }));
     const pop = within(await screen.findByRole("dialog", { name: "Choose tags" }));
-    fireEvent.click(pop.getByRole("checkbox", { name: "Meta" }));
-    await vi.waitFor(() => expect(show.display().meta.sidebar).toBe(false));
+    const meta = within(pop.getByRole("group", { name: "Meta in the sidebar" }));
+    fireEvent.click(meta.getByRole("button", { name: "Off" }));
+    await vi.waitFor(() => expect(show.display().meta.sidebar).toBe("off"));
   });
 });
 

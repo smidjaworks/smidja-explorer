@@ -1,14 +1,16 @@
-// The panel at the left: the pins (board 34), the collections and saved
-// views (board 40), the missing files (board 18)
-// the duplicates (board 12) and what waits for review (board 4), the folder tree under a heading
-// per group of roots with the sites and batches of the library below its
-// library folders (board 36), the Medium section (board 58), and the tags of the open folder with the way
-// to the tag manager. Every heading folds, and the folds are kept.
+// The panel at the left (board 65): a section per group, each a level 3
+// Disclosure with its rows indented under its heading and space, not lines,
+// between them. The pins (board 34), the collections and saved views (board
+// 40), "To sort out": what waits for review (board 4), the duplicates (board
+// 12), the look-alikes (board 11) and the missing files (board 18); the
+// folder tree under a heading per group of roots with the sites and batches
+// of the library below its library folders (board 36), the Medium section
+// (board 58), and the tags of the open folder with the way to the tag
+// manager. Every heading folds, and the folds are kept.
 
 import type { JSX } from "preact";
 import type { DirNode } from "../api";
 import * as dupes from "../duplicates";
-import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as missing from "../missing";
 import * as review from "../review";
@@ -17,11 +19,12 @@ import { duplicatesShown, openDuplicates, openReview, reviewShown } from "../tab
 import { lookalikesShown, openLookalikes } from "../tabs";
 import * as lookalikes from "../lookalikes";
 import { SidebarRow, Status } from "../ui";
+import type * as folds from "../folds";
 import { Collections } from "./Collections";
 import { FolderTree } from "./FolderTree";
 import { Pins } from "./Pins";
 import { SavedViews } from "./SavedViews";
-import { SidebarHeading } from "./SidebarHeading";
+import { SidebarSection } from "./SidebarHeading";
 import { SidebarMedium } from "./SidebarMedium";
 import { SourcesGroups } from "./Sources";
 import { TagsInView } from "./SidebarTags";
@@ -42,10 +45,7 @@ export function Sidebar(): JSX.Element {
           <Pins />
           <Collections />
           <SavedViews />
-          <MissingRow />
-          <DuplicatesRow />
-          <LookalikesRow />
-          <ReviewRow />
+          <ToSortOut />
           <TreeGroup heading="library" title={t("sidebar.library")} roots={p.library ?? []} />
           <SidebarMedium />
           <SourcesGroups />
@@ -59,72 +59,93 @@ export function Sidebar(): JSX.Element {
   );
 }
 
-/** The missing files of the library (board 18): a click shows them over the open folder, or the folder again. Nothing while none is missing. */
-function MissingRow(): JSX.Element | null {
-  const count = missing.count.value;
-  const shown = missing.shown.value;
-  if (count === 0 && !shown) return null;
+/** The counts of "To sort out", each row shown while it has one. */
+interface WorkCounts {
+  review: number;
+  dupes: number;
+  lookalikes: number;
+  /** null while none is missing and they are not shown. */
+  missing: number | null;
+}
+
+/** What "To sort out" counts now; the missing files' row also stays while they are shown. */
+function workCounts(): WorkCounts {
+  return {
+    review: review.counts.value.total,
+    dupes: dupes.count.value,
+    lookalikes: lookalikes.count.value,
+    missing: missing.count.value > 0 || missing.shown.value ? missing.count.value : null,
+  };
+}
+
+/** "To sort out" (board 65): To review, Duplicates, Look-alikes and Missing files, in that order; nothing while none has a count. */
+function ToSortOut(): JSX.Element | null {
+  const n = workCounts();
+  if (n.review <= 0 && n.dupes <= 0 && n.lookalikes <= 0 && n.missing === null) return null;
   return (
-    <section class="sidebar__group">
-      <SidebarRow
-        label={t("missing.label")}
-        count={formatNumber(count)}
-        alert={count > 0}
-        current={shown}
-        onClick={missing.toggle}
-      />
-    </section>
+    <SidebarSection heading="work" title={t("sidebar.work")}>
+      {n.review > 0 ? <ReviewRow count={n.review} /> : null}
+      {n.dupes > 0 ? <DuplicatesRow count={n.dupes} /> : null}
+      {n.lookalikes > 0 ? <LookalikesRow count={n.lookalikes} /> : null}
+      {n.missing === null ? null : <MissingRow count={n.missing} />}
+    </SidebarSection>
   );
 }
 
-/** The duplicates of the library (board 12): a click opens their tab. Nothing while there is no group; the count is no alert. */
-function DuplicatesRow(): JSX.Element | null {
-  const count = dupes.count.value;
-  if (count === 0) return null;
+export interface WorkRowProps {
+  count: number;
+}
+
+/** What waits for review (board 4): a click opens its tab; the count is every item, no alert. */
+function ReviewRow({ count }: WorkRowProps): JSX.Element {
   return (
-    <section class="sidebar__group">
-      <SidebarRow
-        icon="images"
-        label={t("dupes.title")}
-        count={formatNumber(count)}
-        current={duplicatesShown()}
-        onClick={openDuplicates}
-      />
-    </section>
+    <SidebarRow
+      icon="tag"
+      label={t("review.sidebar")}
+      count={formatNumber(count)}
+      current={reviewShown()}
+      onClick={openReview}
+    />
   );
 }
 
-/** The look-alike groups (board 11): a click opens their tab. Nothing while there is none, as without the model; the count is no alert. */
-function LookalikesRow(): JSX.Element | null {
-  const count = lookalikes.count.value;
-  if (count === 0) return null;
+/** The duplicates of the library (board 12): a click opens their tab; the count is no alert. */
+function DuplicatesRow({ count }: WorkRowProps): JSX.Element {
   return (
-    <section class="sidebar__group">
-      <SidebarRow
-        icon="layers"
-        label={t("lookalikes.tab")}
-        count={formatNumber(count)}
-        current={lookalikesShown()}
-        onClick={openLookalikes}
-      />
-    </section>
+    <SidebarRow
+      icon="images"
+      label={t("dupes.title")}
+      count={formatNumber(count)}
+      current={duplicatesShown()}
+      onClick={openDuplicates}
+    />
   );
 }
 
-/** What waits for review (board 4): a click opens its tab. Nothing while nothing waits; the count is every item, no alert. */
-function ReviewRow(): JSX.Element | null {
-  const count = review.counts.value.total;
-  if (count === 0) return null;
+/** The look-alike groups (board 11): a click opens their tab; the count is no alert. */
+function LookalikesRow({ count }: WorkRowProps): JSX.Element {
   return (
-    <section class="sidebar__group">
-      <SidebarRow
-        icon="tag"
-        label={t("review.sidebar")}
-        count={formatNumber(count)}
-        current={reviewShown()}
-        onClick={openReview}
-      />
-    </section>
+    <SidebarRow
+      icon="layers"
+      label={t("lookalikes.tab")}
+      count={formatNumber(count)}
+      current={lookalikesShown()}
+      onClick={openLookalikes}
+    />
+  );
+}
+
+/** The missing files of the library (board 18): a click shows them over the open folder, or the folder again; the count is an alert. */
+function MissingRow({ count }: WorkRowProps): JSX.Element {
+  return (
+    <SidebarRow
+      icon="file"
+      label={t("missing.label")}
+      count={formatNumber(count)}
+      alert={count > 0}
+      current={missing.shown.value}
+      onClick={missing.toggle}
+    />
   );
 }
 
@@ -132,9 +153,8 @@ function ReviewRow(): JSX.Element | null {
 function TreeGroup({ heading, title, roots }: TreeGroupProps): JSX.Element | null {
   if (roots.length === 0) return null;
   return (
-    <section class="sidebar__group">
-      <SidebarHeading heading={heading} title={title} />
-      {folds.isFolded(heading) ? null : <FolderTree roots={roots} />}
-    </section>
+    <SidebarSection heading={heading} title={title}>
+      <FolderTree roots={roots} />
+    </SidebarSection>
   );
 }

@@ -10,11 +10,10 @@ import type { Collection } from "../api";
 import * as coll from "../collections";
 import * as drag from "../dragging";
 import * as ex from "../exchange";
-import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as tabs from "../tabs";
 import { Floating, Field, Menu, SidebarRow, type MenuEntry } from "../ui";
-import { SidebarHeading } from "./SidebarHeading";
+import { SidebarSection } from "./SidebarHeading";
 
 export interface CollectionLineProps {
   collection: Collection;
@@ -33,17 +32,12 @@ export function Collections(): JSX.Element | null {
   const list = coll.list.value;
   if (list.length === 0) return null;
   return (
-    <section class="sidebar__group" aria-label={t("collections.title")}>
-      <SidebarHeading heading="collections" title={t("collections.title")} />
-      {folds.isFolded("collections") ? null : (
-        <>
-          {list.map((c) => (
-            <CollectionLine key={c.id} collection={c} />
-          ))}
-          <SidebarRow icon="plus" label={t("collections.new")} muted onClick={() => coll.askNew([])} />
-        </>
-      )}
-    </section>
+    <SidebarSection heading="collections" title={t("collections.title")}>
+      {list.map((c) => (
+        <CollectionLine key={c.id} collection={c} />
+      ))}
+      <SidebarRow icon="plus" label={t("collections.new")} muted onClick={() => coll.askNew([])} />
+    </SidebarSection>
   );
 }
 

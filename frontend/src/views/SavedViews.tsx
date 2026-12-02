@@ -6,14 +6,13 @@
 
 import type { JSX } from "preact";
 import type { SavedView } from "../api";
-import * as folds from "../folds";
 import { formatNumber, t, textFor } from "../i18n";
 import * as views from "../savedviews";
 import * as s from "../state";
 import * as tabs from "../tabs";
 import { Floating, Menu, SidebarRow, type MenuEntry } from "../ui";
 import { NameField } from "./Collections";
-import { SidebarHeading } from "./SidebarHeading";
+import { SidebarSection } from "./SidebarHeading";
 
 export interface ViewLineProps {
   view: SavedView;
@@ -24,10 +23,11 @@ export function SavedViews(): JSX.Element | null {
   const list = views.list.value;
   if (list.length === 0) return null;
   return (
-    <section class="sidebar__group" aria-label={t("views.title")}>
-      <SidebarHeading heading="views" title={t("views.title")} />
-      {folds.isFolded("views") ? null : list.map((v) => <ViewLine key={v.id} view={v} />)}
-    </section>
+    <SidebarSection heading="views" title={t("views.title")}>
+      {list.map((v) => (
+        <ViewLine key={v.id} view={v} />
+      ))}
+    </SidebarSection>
   );
 }
 

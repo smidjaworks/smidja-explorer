@@ -4,9 +4,9 @@ import { useFold } from "./fold";
 import { Heading } from "./Heading";
 
 export interface DisclosureProps {
-  /** The name of the section. */
+  /** The name of the section; the section is named by it. */
   title: string;
-  /** The heading's level: 2 in a panel (default), 3 in a sidebar. */
+  /** The heading's level: 2 in a panel (default), 3 for a section of a sidebar, its rows indented under the heading's words. */
   level?: 2 | 3;
   /** As Heading: a few words beside the title. */
   meta?: string;
@@ -23,17 +23,21 @@ export interface DisclosureProps {
   /** Label of one small button at the right, such as Copy all. */
   action?: string;
   onAction?: () => void;
+  /** As Heading: one control at the right in place of action, such as a MenuButton. */
+  end?: ComponentChildren;
+  /** As Heading: the fold's tooltip, such as Hide pinned. */
+  toggleLabel?: string;
   /** The body, drawn only while it is open. */
   children?: ComponentChildren;
 }
 
-/** A section that folds: a folding Heading and its body, drawn only while open. */
+/** A section that folds: a folding Heading and its body, drawn only while open; at level 3 a section of a sidebar. */
 export function Disclosure(props: DisclosureProps): JSX.Element {
-  const { open, defaultOpen = false, onToggle, children } = props;
+  const { title, level = 2, open, defaultOpen = false, onToggle, children } = props;
   const fold = useFold(open, defaultOpen, onToggle);
   return (
-    <section class={cx("ap-disclosure", fold.open && "is-open")}>
-      <Heading {...props} open={fold.open} onToggle={fold.toggle}>
+    <section class={cx("ap-disclosure", level === 3 && "ap-disclosure--l3", fold.open && "is-open")} aria-label={title}>
+      <Heading {...props} level={level} open={fold.open} onToggle={fold.toggle}>
         {null}
       </Heading>
       {fold.open && children ? <div class="ap-disclosure__body">{children}</div> : null}

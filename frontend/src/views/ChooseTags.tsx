@@ -1,7 +1,7 @@
 // "Choose tags" (board 59, variant 2): a popover beside the sidebar's
 // "Tags in this view" to find and pin tags, untick the pinned ones, and
-// tick the kinds the sidebar lists; the same switches as Settings › Tags,
-// nearer at hand. "Pin a tag" in Settings is its first part alone. The only
+// set what the sidebar lists of each kind (All, Pinned only, Off); the same
+// choices as Settings › Tags, nearer at hand. "Pin a tag" in Settings is its first part alone. The only
 // markup written here is layout.
 
 import type { JSX } from "preact";
@@ -13,7 +13,7 @@ import * as set from "../settings";
 import { openSettings } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
-import { Button, Checkbox, Field, Heading, Popover, type Point } from "../ui";
+import { Button, Checkbox, Field, Heading, Popover, SegmentedControl, type Point } from "../ui";
 import { kindName } from "./kindText";
 
 /** Where a popover opens: under the element, at its left edge; null without one. */
@@ -23,7 +23,7 @@ export function under(el: Element | null): Point | null {
   return { x: box.left, y: box.bottom + 4 };
 }
 
-/** Opens Settings › Tags at a kind's row: the row is brought into sight and its switch focused. */
+/** Opens Settings › Tags at a kind's row: the row is brought into sight and its first choice focused. */
 export function openKindSettings(kind: TagKind | null): void {
   set.section.value = "tags";
   show.focusKind.value = kind;
@@ -74,20 +74,35 @@ function PinnedChecks(): JSX.Element | null {
   );
 }
 
-/** Each kind ticked when the sidebar lists it: the switch of Settings › Tags. */
-function KindChecks(): JSX.Element {
+export interface SidebarChoiceProps {
+  kind: TagKind;
+  value: show.SidebarShow;
+}
+
+/** What the sidebar lists of a kind: All, Pinned only or Off, saved at once; Settings › Tags and Choose tags show the same. */
+export function SidebarChoice({ kind, value }: SidebarChoiceProps): JSX.Element {
+  return (
+    <SegmentedControl
+      aria-label={t("settings.tags.sidebarOf", { kind: kindName(kind) })}
+      options={show.SIDEBAR_SHOWS.map((v) => ({ value: v, label: t(`settings.tags.sidebar.${v}`) }))}
+      value={value}
+      onChange={(sidebar) => void show.setKind(kind, { sidebar })}
+    />
+  );
+}
+
+/** Each kind with its choice for the sidebar, as in Settings › Tags. */
+function KindChoices(): JSX.Element {
   const d = show.display();
   return (
     <>
       <Heading level={3} title={t("tags.choose.kinds")} />
       <div class="choosetags__kinds">
         {KINDS.map((kind) => (
-          <Checkbox
-            key={kind}
-            label={kindName(kind)}
-            checked={d[kind].sidebar}
-            onChange={(on) => void show.setKind(kind, { sidebar: on === true })}
-          />
+          <div key={kind} class="choosetags__kind">
+            <span>{kindName(kind)}</span>
+            <SidebarChoice kind={kind} value={d[kind].sidebar} />
+          </div>
         ))}
       </div>
     </>
@@ -99,7 +114,7 @@ export interface ChooseTagsPopoverProps {
   onClose: () => void;
 }
 
-/** "Choose tags": what to pin, which kinds the sidebar lists, and the way to Settings › Tags. */
+/** "Choose tags": what to pin, what the sidebar lists of each kind, and the way to Settings › Tags. */
 export function ChooseTagsPopover({ at, onClose }: ChooseTagsPopoverProps): JSX.Element {
   const more = (): void => {
     onClose();
@@ -108,7 +123,7 @@ export function ChooseTagsPopover({ at, onClose }: ChooseTagsPopoverProps): JSX.
   return (
     <Popover
       title={t("tags.choose.title")}
-      width={320}
+      width={400}
       at={at}
       onClose={onClose}
       closeLabel={t("tags.choose.close")}
@@ -117,7 +132,7 @@ export function ChooseTagsPopover({ at, onClose }: ChooseTagsPopoverProps): JSX.
       <div class="choosetags">
         <PinFinder />
         <PinnedChecks />
-        <KindChecks />
+        <KindChoices />
         <span>
           <Button size="sm" variant="plain" onClick={more}>
             {t("tags.choose.more")}

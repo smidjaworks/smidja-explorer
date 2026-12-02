@@ -64,7 +64,7 @@ func errTagMediaUnknown(media string) error {
 
 func errTagDisplaySetting(kind string, show api.TagShowDTO) error {
 	return fail(api.APIInvalid, api.ReasonTagDisplaySetting, "Tags of "+kind+" cannot show so",
-		map[string]string{"kind": kind, "tiles": show.Tiles, "viewer": show.Viewer})
+		map[string]string{"kind": kind, "sidebar": show.Sidebar, "tiles": show.Tiles, "viewer": show.Viewer})
 }
 
 func errTagNotCharacter() error {

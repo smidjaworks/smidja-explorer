@@ -1,5 +1,6 @@
-// Which tags show where (ADR 0054, board 59): per kind, listed in the
-// sidebar's "Tags in this view" or not, drawn on the tiles (none, the
+// Which tags show where (ADR 0054, board 59): per kind, what the sidebar's
+// "Tags in this view" lists (all its tags, only its pinned ones, or none of
+// it), drawn on the tiles (none, the
 // confirmed ones, the suggested ones too) and in the viewer's panel (the
 // confirmed ones, the suggested ones too); and the tags pinned to the top of
 // "Tags in this view". Go stores and checks them; this module reads them
@@ -12,18 +13,21 @@ import { KINDS, kindOf } from "./kinds";
 import { updateSettings } from "./settings";
 import * as s from "./state";
 
+/** What "Tags in this view" lists of a kind: its heading with every tag, its heading with only its pinned tags, or nothing of it. */
+export type SidebarShow = "all" | "pinned" | "off";
 /** What the tiles draw of a kind's tags. */
 export type TileShow = "none" | "confirmed" | "suggested";
 /** What the viewer's panel shows of a kind's tags. */
 export type ViewerShow = "confirmed" | "suggested";
 
-/** The choices of the tiles and of the viewer, in the order Settings offers them. */
+/** The choices of the sidebar, the tiles and the viewer, in the order Settings offers them. */
+export const SIDEBAR_SHOWS: readonly SidebarShow[] = ["all", "pinned", "off"];
 export const TILE_SHOWS: readonly TileShow[] = ["none", "confirmed", "suggested"];
 export const VIEWER_SHOWS: readonly ViewerShow[] = ["confirmed", "suggested"];
 
 /** Where one kind's tags show. */
 export interface KindShow {
-  sidebar: boolean;
+  sidebar: SidebarShow;
   tiles: TileShow;
   viewer: ViewerShow;
 }
@@ -31,8 +35,8 @@ export interface KindShow {
 /** Every kind's choices, by kind. */
 export type Display = Readonly<Record<api.TagKind, KindShow>>;
 
-/** As before the setting: listed in the sidebar, none on the tiles, the suggested ones too in the viewer. */
-export const DEFAULT_SHOW: KindShow = { sidebar: true, tiles: "none", viewer: "suggested" };
+/** As before the setting: all listed in the sidebar, none on the tiles, the suggested ones too in the viewer. */
+export const DEFAULT_SHOW: KindShow = { sidebar: "all", tiles: "none", viewer: "suggested" };
 
 /** A stored value as one of the choices; anything else is the default. */
 const choice = <V extends string>(choices: readonly V[], value: string | undefined, fallback: V): V =>
@@ -42,7 +46,7 @@ const choice = <V extends string>(choices: readonly V[], value: string | undefin
 function showOf(stored: api.TagShow | undefined): KindShow {
   if (!stored) return DEFAULT_SHOW;
   return {
-    sidebar: stored.sidebar,
+    sidebar: choice(SIDEBAR_SHOWS, stored.sidebar, DEFAULT_SHOW.sidebar),
     tiles: choice(TILE_SHOWS, stored.tiles, DEFAULT_SHOW.tiles),
     viewer: choice(VIEWER_SHOWS, stored.viewer, DEFAULT_SHOW.viewer),
   };
@@ -111,13 +115,14 @@ export function togglePin(tag: number): Promise<void> {
 
 // ---- the sidebar: "Tags in this view" ----
 
-/** The tags of one kind under its header. */
+/** The tags of one kind under its heading; `pinnedOnly` when the kind lists only its pinned tags, which then carry the pin. */
 export interface KindTags {
   kind: api.TagKind;
   tags: api.TagInView[];
+  pinnedOnly: boolean;
 }
 
-/** What "Tags in this view" lists: the pinned tags a file here has, then the kinds that show, and the kinds hidden here. */
+/** What "Tags in this view" lists: the pinned tags of the kinds listed whole, then the kinds that show, and the kinds hidden here. */
 export interface InViewLayout {
   pinned: api.TagInView[];
   groups: KindTags[];
@@ -126,10 +131,12 @@ export interface InViewLayout {
 }
 
 /**
- * Lays out the tags in view: the pinned ones first in the owner's order,
- * then each kind in the kind order, a pinned tag not again under its kind.
- * A kind the setting leaves out is named in `hidden`, its tags listed only
- * when `showHidden` (the folded line opened for now).
+ * Lays out the tags in view (ADR 0054). The pinned tags of the kinds set to
+ * All come first, in the owner's order; then each kind in the kind order:
+ * one set to All with its other tags, one set to Pinned only with its
+ * pinned tags alone, in the owner's order. A kind set to Off is named in
+ * `hidden`, its pinned tags too, and its tags are listed whole only when
+ * `showHidden` (the folded line opened for now).
  */
 export function inViewLayout(
   list: readonly api.TagInView[],
@@ -138,16 +145,38 @@ export function inViewLayout(
   showHidden: boolean,
 ): InViewLayout {
   const byTag = new Map(list.map((u) => [u.tag, u]));
-  const first = pins.flatMap((id) => byTag.get(id) ?? []);
-  const groups: KindTags[] = [];
-  const hidden: api.TagKind[] = [];
+  const pinsHere = pins.flatMap((id) => byTag.get(id) ?? []);
+  const of =
+    (kind: api.TagKind) =>
+    (u: api.TagInView): boolean =>
+      kindOf(u.kind) === kind;
+  const out: InViewLayout = {
+    pinned: pinsHere.filter((u) => d[kindOf(u.kind)].sidebar === "all"),
+    groups: [],
+    hidden: [],
+  };
   for (const kind of KINDS) {
-    const tags = list.filter((u) => kindOf(u.kind) === kind && !pins.includes(u.tag));
-    if (tags.length === 0) continue;
-    if (!d[kind].sidebar) hidden.push(kind);
-    if (d[kind].sidebar || showHidden) groups.push({ kind, tags });
+    const mine = list.filter(of(kind));
+    if (mine.length === 0) continue;
+    const group = groupOf(kind, d[kind].sidebar, mine, pinsHere.filter(of(kind)), showHidden);
+    if (d[kind].sidebar === "off") out.hidden.push(kind);
+    if (group) out.groups.push(group);
   }
-  return { pinned: first, groups, hidden };
+  return out;
+}
+
+/** The group of one kind with tags here: All lists those not pinned (none when all are), Pinned only its pinned ones, Off all of them while shown for now. */
+function groupOf(
+  kind: api.TagKind,
+  choice: SidebarShow,
+  mine: readonly api.TagInView[],
+  pinnedMine: readonly api.TagInView[],
+  showHidden: boolean,
+): KindTags | null {
+  if (choice === "pinned") return { kind, tags: [...pinnedMine], pinnedOnly: true };
+  if (choice === "off") return showHidden ? { kind, tags: [...mine], pinnedOnly: false } : null;
+  const rest = mine.filter((u) => !pinnedMine.includes(u));
+  return rest.length === 0 ? null : { kind, tags: rest, pinnedOnly: false };
 }
 
 /** The hidden kinds' tags are listed for now: the folded "Hidden here" line opened. Forgotten when the app starts again. */

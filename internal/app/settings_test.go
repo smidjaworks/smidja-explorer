@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -209,14 +210,18 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	before := api.TagShowDTO{Sidebar: true, Tiles: "none", Viewer: "suggested"}
+	before := api.TagShowDTO{Sidebar: "all", Tiles: "none", Viewer: "suggested"}
 	if len(got.TagDisplay) != 8 || got.TagDisplay["artist"] != before || len(got.SidebarTags) != 0 {
 		t.Fatalf("defaults: %+v, %v", got.TagDisplay, got.SidebarTags)
 	}
-	got.TagDisplay = map[string]api.TagShowDTO{"artist": {Sidebar: false, Tiles: "confirmed", Viewer: "confirmed"}}
+	got.TagDisplay = map[string]api.TagShowDTO{
+		"artist":  {Sidebar: "off", Tiles: "confirmed", Viewer: "confirmed"},
+		"general": {Sidebar: "pinned", Tiles: "none", Viewer: "suggested"},
+	}
 	must(t, set.Set(got))
 	back, _ := set.Get()
-	if back.TagDisplay["artist"] != got.TagDisplay["artist"] || back.TagDisplay["general"] != before {
+	if back.TagDisplay["artist"] != got.TagDisplay["artist"] || back.TagDisplay["general"] != got.TagDisplay["general"] ||
+		back.TagDisplay["meta"] != before {
 		t.Errorf("kept %+v", back.TagDisplay)
 	}
 	back.TagDisplay = nil // left as it is
@@ -230,8 +235,10 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 		reason string
 	}{
 		{"colour", before, api.ReasonTagKindUnknown},
-		{"artist", api.TagShowDTO{Tiles: "all", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
-		{"artist", api.TagShowDTO{Tiles: "none", Viewer: "none"}, api.ReasonTagDisplaySetting},
+		{"artist", api.TagShowDTO{Sidebar: "all", Tiles: "all", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
+		{"artist", api.TagShowDTO{Sidebar: "all", Tiles: "none", Viewer: "none"}, api.ReasonTagDisplaySetting},
+		{"artist", api.TagShowDTO{Sidebar: "", Tiles: "none", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
+		{"artist", api.TagShowDTO{Sidebar: "hidden", Tiles: "none", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
 	} {
 		back.TagDisplay = map[string]api.TagShowDTO{bad.kind: bad.show}
 		back.Theme = "graphite"
@@ -257,5 +264,33 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 	must(t, set.Set(back))
 	if again, _ := set.Get(); !slices.Equal(again.SidebarTags, []int64{blue.ID}) {
 		t.Errorf("Set changed the pins: %v", again.SidebarTags)
+	}
+}
+
+// The sidebar's choice was a switch (ADR 0054): a stored on reads as all,
+// an off as pinned only; a value no setting offers reads as the default.
+func TestStoredSidebarSwitchReadsAsAChoice(t *testing.T) {
+	core, _, _ := newCore(t)
+	stored := `{"artist":{"sidebar":true,"tiles":"confirmed","viewer":"confirmed"},` +
+		`"general":{"sidebar":false,"tiles":"none","viewer":"confirmed"},` +
+		`"meta":{"sidebar":"off","tiles":"none","viewer":"suggested"},` +
+		`"series":{"sidebar":"some","tiles":"none","viewer":"confirmed"},` +
+		`"subject":{"sidebar":3,"tiles":"none","viewer":"confirmed"}}`
+	must(t, core.Lib.PutSetting(context.Background(), keyTagDisplay, stored))
+	got, err := NewSettingsService(core).Get()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]api.TagShowDTO{
+		"artist":  {Sidebar: "all", Tiles: "confirmed", Viewer: "confirmed"},
+		"general": {Sidebar: "pinned", Tiles: "none", Viewer: "confirmed"},
+		"meta":    {Sidebar: "off", Tiles: "none", Viewer: "suggested"},
+		"series":  defaultTagShow,
+		"subject": defaultTagShow,
+	}
+	for kind, show := range want {
+		if got.TagDisplay[kind] != show {
+			t.Errorf("%s: %+v, want %+v", kind, got.TagDisplay[kind], show)
+		}
 	}
 }

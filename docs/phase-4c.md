@@ -108,7 +108,7 @@ Size: small.
 | Item | Where | Size |
 |---|---|---|
 | Tile size everywhere | `tilesize.ts` with the new steps and a stored setting; `ReviewGroup.tsx:26-28`, `TagMatch.tsx:21-23` and `FoundTiles.tsx:18-23` read it instead of their 136/110 constants; Duplicates, Look-alikes, Similar and the import result size from it; `savedviews.ts` `sizeOf` | Medium |
-| Sidebar layout and pinned-only | `Sidebar.tsx`, `SidebarHeading.tsx`, `SidebarTags.tsx`, `tagdisplay.ts` `inViewLayout`, `internal/app/tagdisplay.go` with the old bool read, `TagSettings.tsx`, `ChooseTags.tsx`, tests | Medium |
+| [x] Sidebar layout and pinned-only (built 2026-12-02, boards 65 and 59: each group a level 3 `Disclosure`, "To sort out", tag kinds as level 3 headings; All, Pinned only, Off) | `Sidebar.tsx`, `SidebarHeading.tsx`, `SidebarTags.tsx`, `tagdisplay.ts` `inViewLayout`, `internal/app/tagdisplay.go` with the old bool read, `TagSettings.tsx`, `ChooseTags.tsx`, tests | Medium |
 | Tabs | `Tabs.tsx`, `components.css:123-126`, `Tabs.test.tsx` | Small |
 | Gone tile | `GridTile.tsx:10`, `components.css:161`, `DuplicatesGroup.tsx:81`, tests | Small |
 | Table component | `ui/` with its test, then Queue first | Medium |
@@ -152,6 +152,6 @@ Fix what does not work.
 
 1. What happened to `TODO.md`? This decides when the plan branch merges.
 2. Decided 2026-12-02 and built (step 4): "Resume now" ends only its own kind's pause; held cards get Run now.
-3. Sidebar tags: pinned-only per kind, or a hide per tag.
-4. The sidebar screenshot.
+3. Decided 2026-12-02 and built (step 8): sidebar tags per kind are All, Pinned only or Off; Pinned only keeps the kind's heading with its pinned tags alone, Off hides the kind and its pinned tags.
+4. Decided 2026-12-02 and built (step 8): the sidebar's sections are proposal A of board 65, space and indent, no lines, the rows of work under "To sort out".
 5. A C compiler for `-race` on Windows, or WSL only.

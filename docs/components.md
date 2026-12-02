@@ -90,7 +90,7 @@ Details in [wails.md](wails.md).
 | Drop target | Files dragged in from Explorer go into the folder under the pointer | 1b |
 | Tag editor | Add and remove on a selection | 1c |
 | Tag manager, first version | A tab of its own (board 32): tags by kind and on no file, found by name or another name; rename, kind, a character's series, other names, description, merge, delete; `tagmanager.ts`, `views/TagManager*.tsx` | 1c |
-| Sidebar | Folder tree and tags; pins (1d); later sites, batches, saved views | 1 onwards |
+| Sidebar | Folder tree and tags; pins (1d); later sites, batches, saved views; each group a level 3 `Disclosure`, the rows of work under "To sort out" (board 65) | 1 onwards |
 | Pins | Folders and files at the top of the sidebar with the owner's label, icon and tint; the `pins` table of `library.db`; `IconPicker` (board 34, [0041](adr/0041-pinned-items-in-the-sidebar.md)) | 1d |
 | Batch labelling, duplicates screen | | 2 |
 | Tag manager's suggestions, review screen, search box | | 3 |

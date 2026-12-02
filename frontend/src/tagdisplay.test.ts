@@ -35,14 +35,18 @@ describe("the setting", () => {
   it("is as before until changed: every kind in the sidebar, none on the tiles, suggested too in the viewer", () => {
     const d = show.displayOf(null);
     expect(Object.keys(d)).toEqual(["character", "series", "person", "artist", "medium", "subject", "general", "meta"]);
-    expect(d.artist).toEqual({ sidebar: true, tiles: "none", viewer: "suggested" });
+    expect(d.artist).toEqual({ sidebar: "all", tiles: "none", viewer: "suggested" });
     expect(show.isDefault(d)).toBe(true);
     expect(show.tilesHaveChips(d)).toBe(false);
   });
 
   it("reads a value no longer offered as the default, and a kind left out as the default", () => {
-    const d = show.displayOf({ artist: { sidebar: false, tiles: "all", viewer: "confirmed" } });
-    expect(d.artist).toEqual({ sidebar: false, tiles: "none", viewer: "confirmed" });
+    const d = show.displayOf({
+      artist: { sidebar: "pinned", tiles: "all", viewer: "confirmed" },
+      meta: { sidebar: "some", tiles: "none", viewer: "confirmed" },
+    });
+    expect(d.artist).toEqual({ sidebar: "pinned", tiles: "none", viewer: "confirmed" });
+    expect(d.meta).toEqual({ sidebar: "all", tiles: "none", viewer: "confirmed" });
     expect(d.general).toEqual(show.DEFAULT_SHOW);
     expect(show.isDefault(d)).toBe(false);
   });
@@ -59,11 +63,31 @@ describe("the sidebar's tags in view", () => {
       ["general", [3]],
       ["meta", [5]],
     ]);
+    expect(out.groups.every((g) => !g.pinnedOnly)).toBe(true);
     expect(out.hidden).toEqual([]);
   });
 
-  it("names the kinds the setting leaves out, and lists them only while shown for now", () => {
-    const d = withKinds({ artist: { sidebar: false }, meta: { sidebar: false }, series: { sidebar: false } });
+  it("keeps the heading of a kind set to Pinned only, with its pinned tags alone, in the owner's order", () => {
+    const more = [...list, use(6, "general")];
+    const d = withKinds({ general: { sidebar: "pinned" } });
+    const out = show.inViewLayout(more, d, [6, 1, 4], false);
+    expect(out.pinned.map((u) => u.tag)).toEqual([1]);
+    expect(out.groups.map((g) => [g.kind, g.tags.map((u) => u.tag), g.pinnedOnly])).toEqual([
+      ["artist", [2], false],
+      ["general", [6, 4], true],
+      ["meta", [5], false],
+    ]);
+    expect(out.hidden).toEqual([]);
+  });
+
+  it("keeps the heading of a kind set to Pinned only when none of its tags here is pinned", () => {
+    const d = withKinds({ general: { sidebar: "pinned" } });
+    const out = show.inViewLayout(list, d, [], false);
+    expect(out.groups.find((g) => g.kind === "general")).toEqual({ kind: "general", tags: [], pinnedOnly: true });
+  });
+
+  it("names the kinds set to Off, and lists them only while shown for now", () => {
+    const d = withKinds({ artist: { sidebar: "off" }, meta: { sidebar: "off" }, series: { sidebar: "off" } });
     const out = show.inViewLayout(list, d, [], false);
     expect(out.groups.map((g) => g.kind)).toEqual(["character", "general"]);
     expect(out.hidden).toEqual(["artist", "meta"]);
@@ -72,11 +96,14 @@ describe("the sidebar's tags in view", () => {
     expect(now.hidden).toEqual(["artist", "meta"]);
   });
 
-  it("keeps a pinned tag of a hidden kind at the top", () => {
-    const d = withKinds({ artist: { sidebar: false } });
-    const out = show.inViewLayout(list, d, [2], false);
-    expect(out.pinned.map((u) => u.tag)).toEqual([2]);
-    expect(out.hidden).toEqual([]);
+  it("leaves out the pinned tags of a kind set to Off too, and lists them under it while shown for now", () => {
+    const d = withKinds({ artist: { sidebar: "off" } });
+    const out = show.inViewLayout(list, d, [2, 1], false);
+    expect(out.pinned.map((u) => u.tag)).toEqual([1]);
+    expect(out.groups.map((g) => g.kind)).toEqual(["general", "meta"]);
+    expect(out.hidden).toEqual(["artist"]);
+    const now = show.inViewLayout(list, d, [2, 1], true);
+    expect(now.groups.find((g) => g.kind === "artist")?.tags.map((u) => u.tag)).toEqual([2]);
   });
 });
 
@@ -136,12 +163,12 @@ describe("changes", () => {
   it("store one kind with the others as they are, and go back to the defaults", async () => {
     const { api } = await startedApp();
     const fresh = await import("./tagdisplay");
-    await fresh.setKind("artist", { sidebar: false });
+    await fresh.setKind("artist", { sidebar: "off" });
     await fresh.setKind("general", { tiles: "suggested" });
     const stored = vi.mocked(api.saveSettings).mock.lastCall?.[0].tagDisplay;
-    expect(stored?.["artist"]).toEqual({ sidebar: false, tiles: "none", viewer: "suggested" });
-    expect(stored?.["general"]).toEqual({ sidebar: true, tiles: "suggested", viewer: "suggested" });
-    expect(fresh.display().artist.sidebar).toBe(false);
+    expect(stored?.["artist"]).toEqual({ sidebar: "off", tiles: "none", viewer: "suggested" });
+    expect(stored?.["general"]).toEqual({ sidebar: "all", tiles: "suggested", viewer: "suggested" });
+    expect(fresh.display().artist.sidebar).toBe("off");
     await fresh.resetDefaults();
     expect(fresh.isDefault(fresh.display())).toBe(true);
   });

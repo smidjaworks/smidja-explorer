@@ -59,6 +59,18 @@ describe("missing files", () => {
     expect(missing.shown.value).toBe(false);
   });
 
+  it("are a row of To sort out, a level 3 section that folds and keeps its fold (board 65)", async () => {
+    await started();
+    const section = await screen.findByRole("region", { name: "To sort out" });
+    expect(section.classList.contains("ap-disclosure--l3")).toBe(true);
+    const row = within(section).getByRole("button", { name: /Missing files/ });
+    expect(row.querySelector(".ap-icon")).not.toBeNull();
+    const folds = await import("../folds");
+    fireEvent.click(within(section).getByRole("button", { name: "To sort out" }));
+    await vi.waitFor(() => expect(folds.isFolded("work")).toBe(true));
+    expect(screen.queryByRole("button", { name: /Missing files/ })).toBeNull();
+  });
+
   it("are chosen and removed; one back on disk is kept and the toast says so", async () => {
     const { api, missing } = await started();
     fireEvent.click(await screen.findByRole("button", { name: /Missing files/ }));

@@ -16,9 +16,9 @@ body{margin:0}
 </style>
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1960px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
-<!-- Proposed: space and indent, in the window -->
+<!-- Agreed: space and indent, in the window -->
 <div style="flex: 1 1 1500px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="A: space and indent, no lines" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="A: space and indent, no lines; agreed 2026-12-02" style="display: flex">Agreed</x-import></div>
 <div style="padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="aemeath"></x-import></div>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
@@ -47,13 +47,13 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Batches" toggle-label="Show batches" open="{{no}}" style="display: block; margin-top: 16px"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="This PC" toggle-label="Hide this PC" open="{{yes}}" style="display: block; margin-top: 16px"><sc-for list="{{pc}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" toggle-label="Hide tags in this view" open="{{yes}}" style="display: block; margin-top: 16px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{tagHead}}" columns="{{tagCols}}" style="display: block"></x-import>
-<sc-for list="{{tagPinned}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Character" count="2" end="{{charMenu}}" style="display: block; margin-top: 8px"></x-import>
 <sc-for list="{{tagChar}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Series" count="1" end="{{seriesMenu}}" style="display: block; margin-top: 8px"></x-import>
 <sc-for list="{{tagSeries}}" as="t" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Pinned only here: General" open="{{no}}" toggle-label="Show all of General here for now" style="display: block; margin-top: 8px"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Hidden here: Artist, Meta" open="{{no}}" toggle-label="Show them here for now" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="General" count="2" end="{{generalMenu}}" style="display: block; margin-top: 8px"></x-import>
+<sc-for list="{{tagPinned}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Hidden here: Artist, Meta" open="{{no}}" toggle-label="Show them here for now" style="display: block; margin-top: 8px"></x-import>
 <div style="height: 6px"></div>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Choose tags" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import></x-import>
@@ -113,13 +113,13 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="This PC" toggle-label="Hide this PC" open="{{yes}}" style="display: block"><sc-for list="{{pc}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" tint="{{r.tint}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" note="{{r.note}}" alert="{{r.alert}}" title="{{r.title}}" style="display: block"></x-import></sc-for></x-import>
 <div style="height: 1px; margin: 12px 4px; background: var(--line)"></div>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" toggle-label="Hide tags in this view" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{tagHead}}" columns="{{tagCols}}" style="display: block"></x-import>
-<sc-for list="{{tagPinned}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Character" count="2" end="{{charMenu}}" style="display: block; margin-top: 8px"></x-import>
 <sc-for list="{{tagChar}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Series" count="1" end="{{seriesMenu}}" style="display: block; margin-top: 8px"></x-import>
 <sc-for list="{{tagSeries}}" as="t" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Pinned only here: General" open="{{no}}" toggle-label="Show all of General here for now" style="display: block; margin-top: 8px"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Hidden here: Artist, Meta" open="{{no}}" toggle-label="Show them here for now" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="General" count="2" end="{{generalMenu}}" style="display: block; margin-top: 8px"></x-import>
+<sc-for list="{{tagPinned}}" as="t" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{t.cells}}" columns="{{tagCols}}" selected="{{t.selected}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Hidden here: Artist, Meta" open="{{no}}" toggle-label="Show them here for now" style="display: block; margin-top: 8px"></x-import>
 <div style="height: 6px"></div>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Choose tags" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import></x-import>
@@ -136,7 +136,7 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Decided 2026-12-02" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -198,6 +198,7 @@ const tagSeries = [tr('wuthering waves', '1,190', '')];
 const tagGeneral = [tr('full body', '402', '36'), tr('portrait', '377', '12'), tr('white hair', '1,104', '')];
 const charMenu = menu('Character');
 const seriesMenu = menu('Series');
+const generalMenu = menu('General');
 const tones = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
 const ars = [0.75, 0.7, 1.33, 0.75, 0.66, 1, 0.75, 1.5, 0.7, 0.8, 0.75, 1.33];
 const tilesAt = (h, count, sel) => Array.from({ length: count }, (_, i) => {
@@ -212,7 +213,7 @@ const changes = [
   { n: '1', text: 'Each group of the sidebar is a section: a level 3 Disclosure, its heading folding it, its rows 12px in, so a row\'s icon sits under the heading\'s words.' },
   { n: '2', text: 'More room above a heading than below it: 16px above, 2px below, 1px between rows. Today it is 12px between groups and 1px inside, so a heading reads as one more row.' },
   { n: '3', text: 'The four rows of work that floated alone (To review, Duplicates, Look-alikes, Missing files) go under one heading, "To sort out", in that order. Each row shows while it has a count, the section while any row does. Missing files gets the file icon; its count stays an alert.' },
-  { n: '4', text: 'The tag kinds under Tags in this view are level 3 headings like every other heading of the sidebar: the label type in mute, no line under, 8px above, the count and the small menu at the right. The folded lines (Pinned only here, Hidden here) are the same heading, folded.' },
+  { n: '4', text: 'The tag kinds under Tags in this view are level 3 headings like every other heading of the sidebar: the label type in mute, no line under, 8px above, the count and the small menu at the right. A kind set to Pinned only keeps its heading with its pinned tags alone under it (General here); the folded line Hidden here, naming the kinds set to Off, is the same heading, folded.' },
   { n: '5', text: 'No line between sections in A: space separates groups and lines are rare (the design system\'s principles). B adds a 1px line with 12px each side, for comparison.' },
   { n: '6', text: 'Every heading still folds and each fold is kept (board 34); a folded section is its heading alone. Order unchanged: Pinned, Collections, Saved views, To sort out, Library folders, Medium, Sites, Batches, This PC, Tags in this view.' },
 ];
@@ -224,12 +225,12 @@ const measures = [
   { n: 'e', text: 'In the design system: Disclosure at level 3 carries these; the sidebar sets no gap of its own.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'A (space and indent) or B (also a hairline between sections)? Proposed: A.' },
-  { n: 'Q2', text: 'The heading over the four rows of work: "To sort out" proposed. Other names: "Library work", "To do", "Needs a look".' },
-  { n: 'Q3', text: 'Where To sort out sits: where the four rows are today, after Saved views (drawn), or first, above Pinned, since its counts ask for work?' },
-  { n: 'Q4', text: 'Tag kinds as headings that do not fold (drawn), each with its menu; or a fold per kind as well?' },
+  { n: 'Q1', text: 'Decided 2026-12-02: A, space and indent; no hairline between sections.' },
+  { n: 'Q2', text: 'Decided 2026-12-02: the heading over the four rows of work is "To sort out".' },
+  { n: 'Q3', text: 'Decided 2026-12-02: To sort out sits where the four rows were, after Saved views.' },
+  { n: 'Q4', text: 'Decided 2026-12-02: tag kinds are level 3 headings that do not fold, each with its menu.' },
 ];
-return { yes: true, no: false, pins, work, workToday, lib, pc, tagCols, tagHead, tagPinned, tagChar, tagSeries, tagGeneral, charMenu, seriesMenu, tabs, tiles, libShort, pcShort, changes, measures, questions };
+return { yes: true, no: false, pins, work, workToday, lib, pc, tagCols, tagHead, tagPinned, tagChar, tagSeries, tagGeneral, charMenu, seriesMenu, generalMenu, tabs, tiles, libShort, pcShort, changes, measures, questions };
 }
 }
 </script>
