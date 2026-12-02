@@ -87,7 +87,7 @@ textarea {
 }
 
 .window-strip .ap-pill {
-  margin-bottom: 2px;
+  margin-bottom: var(--space-half);
 }
 
 .window-strip__buttons {
@@ -329,7 +329,7 @@ textarea {
 /* Its sections are level 3 Disclosures (board 65), which space themselves: the sidebar sets no gap of its own. */
 .sidebar {
   display: flex;
-  flex: 0 0 228px;
+  flex: 0 0 var(--rail);
   flex-direction: column;
   box-sizing: border-box;
   padding: var(--space-2);
@@ -406,10 +406,6 @@ textarea {
   cursor: default;
 }
 
-.sidebar__tagpress:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
 
 .sidebar__tags .ap-lrow .sidebar__conf {
   color: var(--text);
@@ -440,7 +436,7 @@ textarea {
 }
 
 .pins__rename {
-  padding: 2px var(--space-1) 2px 0;
+  padding: var(--space-half) var(--space-1) var(--space-half) 0;
 }
 
 .pins.file-drop-target-active {
@@ -457,7 +453,7 @@ textarea {
 .tree__expander {
   position: absolute;
   top: var(--space-1);
-  z-index: 1;
+  z-index: var(--layer-raised);
   color: var(--mute);
 }
 
@@ -489,9 +485,10 @@ textarea {
   min-height: 0;
 }
 
+/* The grid is the focus target VirtualGrid draws inside the screen's box: the ring token on it. */
 .grid-fill--ring > .ap-vgrid:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: 0;
+  box-shadow: var(--ring);
 }
 
 /* The entries fill what the path above and the selection bar below leave, and scroll inside (grid-fill). */
@@ -518,7 +515,7 @@ textarea {
 }
 
 .files:focus-within .entry.is-cursor {
-  outline: 2px solid var(--accent);
+  outline: var(--ring-inset);
   outline-offset: -2px;
 }
 
@@ -702,7 +699,7 @@ textarea {
 .queue {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: var(--layer-screen);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -865,9 +862,7 @@ textarea {
   padding: var(--space-1);
   border-radius: var(--radius-md);
   background: var(--panel);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 8px 24px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--shadow-float);
 }
 
 .viewer__map {
@@ -889,16 +884,14 @@ textarea {
 
 .viewer__map-frame {
   position: absolute;
-  box-shadow:
-    0 0 0 2px var(--panel),
-    0 0 0 3px var(--accent);
+  box-shadow: var(--ring);
   pointer-events: none;
 }
 
 /* Full screen: the window over the whole screen, only the stage, on the Graphite ground. */
 .viewer--full-screen {
   position: fixed;
-  z-index: 20;
+  z-index: var(--layer-fullscreen);
   padding: 0;
 }
 
@@ -1187,7 +1180,7 @@ textarea {
 }
 
 .settings__sections {
-  flex: 0 0 220px;
+  flex: 0 0 var(--rail);
   box-sizing: border-box;
   padding: var(--space-3) var(--space-2);
 }
@@ -1308,10 +1301,10 @@ textarea {
 .queue__fact {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
   box-sizing: border-box;
-  padding: var(--space-2) 10px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--raised);
 }
@@ -1459,7 +1452,7 @@ textarea {
   position: absolute;
   right: 0;
   left: 0;
-  z-index: 3;
+  z-index: var(--layer-edit);
   border-radius: var(--radius-sm);
   background: var(--panel);
 }
@@ -1476,13 +1469,13 @@ textarea {
 
 .list-entry__field {
   position: relative;
-  z-index: 3;
+  z-index: var(--layer-edit);
   flex: 1;
   min-width: 0;
 }
 
 .tree__rename {
-  padding: 2px var(--space-1) 2px 0;
+  padding: var(--space-half) var(--space-1) var(--space-half) 0;
 }
 
 .rename-banner {
@@ -1534,7 +1527,7 @@ textarea {
 
 .drag-hint {
   position: fixed;
-  z-index: 20;
+  z-index: var(--layer-drag);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -1557,7 +1550,7 @@ textarea {
 .drop-overlay {
   position: absolute;
   inset: var(--space-2);
-  z-index: 10;
+  z-index: var(--layer-drop);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1610,10 +1603,6 @@ textarea {
   border-radius: var(--radius-sm);
 }
 
-.missing__row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
 
 /* ---- the batch the view is filtered by (board 36) ---- */
 .batch-head {
@@ -1719,7 +1708,7 @@ textarea {
   display: flex;
   flex: 1 1 240px;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1744,7 +1733,7 @@ textarea {
 .storage__fact {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
@@ -1813,7 +1802,7 @@ textarea {
   display: flex;
   flex: 1 1 200px;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
 }
 
@@ -1961,7 +1950,7 @@ textarea {
 .tagman {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: var(--layer-screen);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -2035,7 +2024,7 @@ textarea {
 
 .tagman__kinds {
   display: flex;
-  flex: 0 1 230px;
+  flex: 0 1 var(--rail);
   flex-direction: column;
   gap: 1px;
   box-sizing: border-box;
@@ -2135,13 +2124,13 @@ textarea {
 
 .dupes__list {
   flex: 0 1 360px;
-  gap: 2px;
-  padding: 10px var(--space-2);
+  gap: var(--space-half);
+  padding: var(--space-3) var(--space-2);
 }
 
 .dupes__more {
   align-self: flex-start;
-  margin: 6px 0 0 var(--space-1);
+  margin: var(--space-2) 0 0 var(--space-1);
 }
 
 .dupes__group {
@@ -2170,7 +2159,7 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: 10px;
+  padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--raised);
 }
@@ -2178,7 +2167,7 @@ textarea {
 .dupes__card-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
   margin-top: auto;
 }
 
@@ -2503,7 +2492,7 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .models__cards {
@@ -2588,7 +2577,7 @@ textarea {
   display: flex;
   flex: 1 1 320px;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -2696,7 +2685,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px;
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   cursor: default;
 }
@@ -2705,16 +2694,12 @@ textarea {
   background: var(--chip);
 }
 
-.lookalikes__row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
 
 .lookalikes__thumbs {
   display: grid;
   flex: 0 0 120px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .lookalikes__what {
@@ -2789,10 +2774,10 @@ textarea {
 .lookalikes__fact {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
   box-sizing: border-box;
-  padding: var(--space-2) 10px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--raised);
 }
@@ -3046,12 +3031,6 @@ textarea {
   margin-bottom: var(--space-2);
 }
 
-.tool__row:focus-visible,
-.dupes__card:focus-visible,
-.dupes__card--under {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
 
 /* ---- One copy at a time (board 51) ---- */
 
@@ -3064,7 +3043,7 @@ textarea {
   display: flex;
   flex: 1 1 240px;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
 }
 
@@ -3203,7 +3182,7 @@ textarea {
   position: absolute;
   top: calc(100% + var(--space-1));
   left: 0;
-  z-index: 6;
+  z-index: var(--layer-float);
 }
 
 .filelog__path {
@@ -3223,7 +3202,7 @@ textarea {
   gap: var(--space-1);
   min-width: 0;
   box-sizing: border-box;
-  padding: var(--space-2) 10px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--raised);
 }
@@ -3249,7 +3228,7 @@ textarea {
 .filelog__count {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .filelog__table {
@@ -3287,7 +3266,7 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 /* Settings › Tags (board 59): one row per kind under the table's header, the pinned tags under it; as wide as the board draws it. */
@@ -3331,7 +3310,7 @@ textarea {
 .choosetags__kinds {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .choosetags__kind {

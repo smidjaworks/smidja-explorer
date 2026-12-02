@@ -206,7 +206,7 @@ function GroupRow({ group, selected }: GroupRowProps): JSX.Element {
   const name = group.show.name;
   return (
     <div
-      class={selected ? "lookalikes__row is-selected" : "lookalikes__row"}
+      class={selected ? "lookalikes__row ap-ring is-selected" : "lookalikes__row ap-ring"}
       role="listitem"
       tabIndex={0}
       aria-current={selected}

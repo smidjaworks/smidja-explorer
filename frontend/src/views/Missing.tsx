@@ -60,7 +60,7 @@ function MissingRow({ file, chosen, columns: cols }: MissingRowProps): JSX.Eleme
   ];
   return (
     <div
-      class="missing__row"
+      class="missing__row ap-ring-inset"
       tabIndex={0}
       aria-label={t("missing.choose", { name: file.name })}
       onClick={() => missing.flip(file.id)}

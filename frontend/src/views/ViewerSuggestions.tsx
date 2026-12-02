@@ -262,7 +262,7 @@ function NameRow({ entry, selected }: NameRowProps): JSX.Element {
   };
   return (
     <div
-      class="tool__row"
+      class="tool__row ap-ring-inset"
       tabIndex={0}
       aria-label={t("viewer.suggest.names.choose", { name: entry.name })}
       onClick={choose}
