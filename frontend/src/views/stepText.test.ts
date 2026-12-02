@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Step, UndoHistory } from "../api";
 import { inside } from "../i18n";
-import { cut, dayOf, partlyText, redoEntry, refusedText, stateText, stepText, undoEntry, whenText } from "./stepText";
+import { cut, partlyText, redoEntry, refusedText, stateText, stepText, undoEntry, whenText } from "./stepText";
 
 const step = (over: Partial<Step>): Step => ({
   id: 1,
@@ -113,11 +113,5 @@ describe("when a step was made (board 42)", () => {
     expect(whenText(new Date(2026, 10, 30, 14, 31).getTime(), now)).toMatch(/14:31|2:31/);
     expect(whenText(new Date(2026, 10, 29, 23, 59).getTime(), now)).toBe("Yesterday");
     expect(whenText(new Date(2026, 10, 26, 9, 0).getTime(), now)).toMatch(/26/);
-  });
-
-  it("tells which day a moment was on", () => {
-    expect(dayOf(new Date(2026, 10, 30, 0, 0).getTime(), now)).toBe("today");
-    expect(dayOf(new Date(2026, 10, 29, 0, 0).getTime(), now)).toBe("yesterday");
-    expect(dayOf(new Date(2026, 10, 28, 23, 59).getTime(), now)).toBe("earlier");
   });
 });

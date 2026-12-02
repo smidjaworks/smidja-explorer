@@ -16,7 +16,7 @@ import { isTyping } from "../keymap";
 import { stepByKey } from "../tilesize";
 import * as lk from "../lookalikes";
 import { lookInLookalikes } from "../looks";
-import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { pictureProps } from "../picture";
 import * as sel from "../selection";
 import { closeLookalikes, lookalikesShown } from "../tabs";
 import {
@@ -233,15 +233,8 @@ export interface ThumbProps {
 
 /** A small square picture of a file of a group. */
 function Thumb({ row }: ThumbProps): JSX.Element {
-  const src = pictureUrl(row, failedPictures.value);
-  return (
-    <GridTile
-      ratio="1"
-      title={row.name}
-      alt={row.name}
-      {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
-    />
-  );
+  const picture = pictureProps(row);
+  return <GridTile ratio="1" title={row.name} alt={row.name} {...picture} />;
 }
 
 /** The label, the duplicates' column and the look-alikes' of one row of the table. */

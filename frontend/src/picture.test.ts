@@ -4,6 +4,7 @@ import {
   forgetFailedPictures,
   iconUrl,
   pictureFailed,
+  pictureProps,
   pictureUrl,
   fullUrl,
   type Pictured,
@@ -60,6 +61,23 @@ describe("pictureUrl", () => {
     expect(after).not.toBe(before);
     pictureFailed("/file/1");
     expect(failedPictures.value).toBe(after);
+  });
+});
+
+describe("pictureProps", () => {
+  afterEach(forgetFailedPictures);
+
+  it("gives a tile the address and a call that remembers its failure, then nothing", () => {
+    const tile = pictureProps(image({ thumbV: "abc" }), true);
+    expect(tile.src).toBe("/thumb/7?v=abc&s=l");
+    tile.onPictureError?.();
+    expect(failedPictures.value.has("/thumb/7?v=abc&s=l")).toBe(true);
+    expect(pictureProps(image({ thumbV: "abc" }), true)).toEqual({});
+  });
+
+  it("gives nothing for a row not read yet or a file without a picture", () => {
+    expect(pictureProps(undefined)).toEqual({});
+    expect(pictureProps(image({ kind: "text" }))).toEqual({});
   });
 });
 

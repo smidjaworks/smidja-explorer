@@ -10,11 +10,12 @@ import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import { showFileInFolder } from "../actions";
 import type { FileRow, FolderImport, FolderImportResult, SimilarFolder, Step } from "../api";
+import { dayFrom } from "../days";
 import { findSimilarOf, isFindKey } from "../findsimilar";
 import * as fi from "../folderimport";
 import { formatDayMonth, formatNumber, formatTime, t } from "../i18n";
 import { lookInImport } from "../looks";
-import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { pictureProps } from "../picture";
 import { pointOf, showMenu } from "../picturemenu";
 import * as s from "../state";
 import * as tiles from "../tilesize";
@@ -23,7 +24,6 @@ import * as undo from "../undo";
 import { SameRows } from "./FolderImport";
 import { PictureMenu } from "./PictureMenu";
 import { tileAction } from "./TileFind";
-import { dayOf } from "./stepText";
 
 export interface ImportResultProps {
   now: FolderImport;
@@ -128,7 +128,7 @@ export interface MadeLineProps {
 function MadeLine({ step, from }: MadeLineProps): JSX.Element {
   const at = step.createdMs;
   const values = { time: formatTime(at), from };
-  const day = dayOf(at);
+  const day = dayFrom(at);
   let text = t("folderImport.result.madeEarlier", { ...values, day: formatDayMonth(at) });
   if (day === "today") text = t("folderImport.result.madeToday", values);
   if (day === "yesterday") text = t("folderImport.result.madeYesterday", values);
@@ -138,7 +138,7 @@ function MadeLine({ step, from }: MadeLineProps): JSX.Element {
 /** When an import was undone, after "Undone". */
 function undoneAt(ms: number): string {
   const time = formatTime(ms);
-  const day = dayOf(ms);
+  const day = dayFrom(ms);
   if (day === "today") return t("folderImport.result.undoneToday", { time });
   if (day === "yesterday") return t("folderImport.result.undoneYesterday", { time });
   return t("folderImport.result.undoneEarlier", { time, day: formatDayMonth(ms) });
@@ -191,7 +191,6 @@ function ResultPictures({ dest, place, fresh, onLeave }: ResultPicturesProps): J
         onKeyDown={(e) => findKey(e, got.rows, folder, onLeave)}
       >
         {got.rows.map((r) => {
-          const url = pictureUrl(r, failedPictures.value, large);
           return (
             <div key={r.id} data-file={r.id} onContextMenu={(e) => menu(e, r)}>
               <GridTile
@@ -201,7 +200,7 @@ function ResultPictures({ dest, place, fresh, onLeave }: ResultPicturesProps): J
                 alt={r.name}
                 onDblClick={() => open(r.id)}
                 {...tileAction(r, folder, onLeave)}
-                {...(url === undefined ? {} : { src: url, onPictureError: () => pictureFailed(url) })}
+                {...pictureProps(r, large)}
               />
             </div>
           );

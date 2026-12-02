@@ -5,6 +5,11 @@
 import { defineConfig } from "vitest/config";
 import preact from "@preact/preset-vite";
 
+// One time zone for every run, set before the workers start so they all
+// share it: one whose clocks change, so the days are tested across a change
+// (src/days.test.ts) whatever the machine's zone.
+process.env["TZ"] = "Europe/Prague";
+
 export default defineConfig({
   plugins: [preact()],
   test: {

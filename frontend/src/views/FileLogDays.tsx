@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
+import { addDays } from "../days";
 import * as fl from "../filelog";
 import * as fv from "../filelogview";
 import { formatLongDay, formatSize, t } from "../i18n";
@@ -19,7 +20,7 @@ const BACK: readonly DayChoice[] = ["d0", "d1", "d2", "d3"];
 /** The items of the Day menu, as board 62 draws them. */
 function dayItems(now: number): MenuEntry<DayChoice>[] {
   return [
-    ...BACK.map((v, i) => ({ value: v, label: dayName(fv.addDays(now, -i), now) })),
+    ...BACK.map((v, i) => ({ value: v, label: dayName(addDays(now, -i), now) })),
     "-",
     { value: "last7", label: t("filelog.day.last7") },
     { value: "last30", label: t("filelog.day.last30") },
@@ -33,7 +34,7 @@ function dayItems(now: number): MenuEntry<DayChoice>[] {
 function daysFor(choice: DayChoice, now: number): fv.Days | null {
   if (choice === "choose") return null;
   if (choice === "last7" || choice === "last30" || choice === "all") return fv.presetDays(choice, now);
-  return fv.dayOf(fv.addDays(now, -BACK.indexOf(choice)));
+  return fv.dayOf(addDays(now, -BACK.indexOf(choice)));
 }
 
 /** The arrows, the Day menu, and the popover while it is open. */

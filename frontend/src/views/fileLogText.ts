@@ -3,8 +3,8 @@
 // the catalogue, and the cells of a row.
 
 import type { FileLogEntry } from "../api";
+import { dayFrom } from "../days";
 import type { Days } from "../filelogview";
-import { midnight } from "../filelogview";
 import {
   formatClock,
   formatDayRange,
@@ -115,12 +115,9 @@ export function cellsOf(e: FileLogEntry): ListCell[] {
 
 /** A day as the Day menu names it: today and yesterday by name, else by its weekday. */
 export function dayName(ms: number, now: number): string {
-  const today = midnight(now);
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  if (midnight(ms) === today) return t("filelog.day.today", { day: formatLongDay(ms) });
-  if (midnight(ms) === yesterday.getTime()) return t("filelog.day.yesterday", { day: formatLongDay(ms) });
-  return formatWeekday(ms);
+  const day = dayFrom(ms, now);
+  if (day === "earlier") return formatWeekday(ms);
+  return t(day === "today" ? "filelog.day.today" : "filelog.day.yesterday", { day: formatLongDay(ms) });
 }
 
 /** The days shown, as the Day button says them. */

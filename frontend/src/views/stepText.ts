@@ -4,6 +4,7 @@
 // codes; every sentence is in the catalogue.
 
 import type { Step, UndoHistory, UndoLeft } from "../api";
+import { dayFrom } from "../days";
 import { formatDayMonth, formatTime, inside, t, textFor } from "../i18n";
 
 /** A menu entry names the step cut at this many characters. */
@@ -33,18 +34,9 @@ export function stepText(step: Step): string {
   return textFor(labelKey(step), valuesOf(step)) ?? t("undo.step.other", { count: step.files });
 }
 
-/** Which day a moment was on, as the history tells it: today, yesterday, or an earlier day. */
-export function dayOf(ms: number, now = Date.now()): "today" | "yesterday" | "earlier" {
-  const today = new Date(now).setHours(0, 0, 0, 0);
-  if (ms >= today) return "today";
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  return ms >= yesterday.getTime() ? "yesterday" : "earlier";
-}
-
 /** When a step was made, as the history's first column says it: the time today, "Yesterday", else the day. */
 export function whenText(ms: number, now = Date.now()): string {
-  const day = dayOf(ms, now);
+  const day = dayFrom(ms, now);
   if (day === "today") return formatTime(ms);
   return day === "yesterday" ? t("history.yesterday") : formatDayMonth(ms);
 }
