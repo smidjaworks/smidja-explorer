@@ -2,7 +2,8 @@
 // of the search field, the text of a file the index holds, and where a
 // file matched. It folds and splits text as the index's tokenizer does
 // (unicode61 with remove_diacritics 2, over text folded to NFKC and lower
-// case), so what Go finds is what SQLite finds. It is pure: the stores and
+// case, its runs of CJK characters written as pairs: contracts.IndexForm),
+// so what Go finds is what SQLite finds. It is pure: the stores and
 // the indexer feed it.
 package search
 
@@ -18,7 +19,7 @@ import (
 
 // Version names the columns, the tokenizer and the way the text of a file
 // is made. When it changes, the whole index is made again.
-const Version = "1:name,note,tags,source,meta,sidecar,caption;unicode61 remove_diacritics 2;nfkc-lower"
+const Version = "2:name,note,tags,source,meta,sidecar,caption;unicode61 remove_diacritics 2;nfkc-lower;cjk-pairs"
 
 // Fold is text as the index stores it: NFKC (full-width Latin and digits
 // to their usual form, half-width katakana to full-width), then lower case. It is
@@ -29,6 +30,7 @@ func Fold(s string) string { return tagkey.Fold(s) }
 // compared in.
 type Token struct {
 	Start, End int
+	Head       int // where its first character ends: a pair of CJK characters marks only that for a lone one searched
 	Key        string
 }
 
@@ -56,7 +58,7 @@ func Tokens(text string) []Token {
 }
 
 func newToken(text string, start, end int) Token {
-	return Token{Start: start, End: end, Key: Key(text[start:end])}
+	return Token{Start: start, End: end, Head: end, Key: Key(text[start:end])}
 }
 
 // isWordRune is a character unicode61 keeps in a word. Combining marks
