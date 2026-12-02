@@ -330,6 +330,7 @@ function TagTable(): JSX.Element {
         }}
         chosen={tm.chosen.value}
         onChoose={chooseTag}
+        onPick={(tags) => picks.pickRun(tags.map((tag) => tag.id))}
         onOpen={focusPanel}
         onContextMenu={openPickedMenu}
         empty={noTags()}

@@ -405,6 +405,12 @@ export function choose(key: string, adding = false): Promise<void> {
   return stale ? load() : loadFiles();
 }
 
+/** Picks these new names in place of those picked: Shift and a click or the keys, Ctrl+A (board 76). The name shown stays shown; a run of one is that name alone. Only new names are picked together. */
+export function pickRun(keys: readonly string[]): void {
+  if (kind.value !== "unresolved") return;
+  picked.value = new Set(keys.length > 1 ? keys : []);
+}
+
 /** Shows the next group (1) or the one before (-1); the ends stop it. */
 export function step(by: -1 | 1): Promise<void> {
   const list = groups.value ?? [];
