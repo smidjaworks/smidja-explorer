@@ -384,3 +384,17 @@
 .ap-lrow span.ap-lrow__cell--ok{color:var(--ok, #1f7a45)}
 .ap-lrow span.ap-lrow__cell--warn{color:var(--warn, #8a5a00)}
 .ap-lrow span.ap-lrow__cell--danger{color:var(--danger, #b3261e);font-weight:600}
+
+/* Round 4c: Table, one sortable table over ListRows; a ListRow cell set at the end for numbers, and the sort's arrow. */
+.ap-lrow span.is-end{text-align:right}
+.ap-lrow__dir{display:inline-block;margin-left:4px;vertical-align:-1px}
+.ap-lrow span.is-end .ap-lrow__dir{margin:0 4px 0 0}
+.ap-lrow__dir.is-down{transform:rotate(180deg)}
+.ap-table{display:flex;flex-direction:column;width:100%;min-width:0;box-sizing:border-box}
+.ap-table--scroll{overflow:auto}
+.ap-table--sticky>.ap-lrow.is-header{position:sticky;top:0;z-index:1;background:var(--panel, #ffffff)}
+.ap-table__body{display:flex;flex-direction:column;min-width:0}
+.ap-table__body>.ap-lrow{cursor:default}
+.ap-table__body>.ap-lrow:not(.is-selected):hover,.ap-table__body>.ap-lrow.is-hover:not(.is-selected){background:var(--raised, #f2f2f2)}
+.ap-table__body>.ap-lrow:focus-visible,.ap-table__body>.ap-lrow.is-focus{outline:2px solid var(--accent, #151515);outline-offset:-2px}
+.ap-table__body>.ap-empty{padding:16px}

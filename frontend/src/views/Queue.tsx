@@ -13,7 +13,7 @@ import * as queue from "../queue";
 import * as lines from "../queuelines";
 import * as s from "../state";
 import { queueShown } from "../tabs";
-import { Button, SegmentedControl, Status, type Tone, Heading } from "../ui";
+import { Button, Heading, SegmentedControl, Status, Table, type TableColumn, type TableRow, type Tone } from "../ui";
 import { cardName, lastText, lineName, stateText, stepText } from "./linesText";
 import { Problem } from "./Problem";
 import { QueueActivity } from "./QueueActivity";
@@ -43,6 +43,7 @@ function OpenQueue(): JSX.Element {
   useEffect(() => void queue.load(), [failed]);
   useEffect(() => void lines.load(), []); // the whole state when opened (rule 16)
   useEffect(() => bg.watch(), []); // the card's reading, for why the models are held and its memory
+  useEffect(() => queue.failList.restore(), []); // the failed files' sort, as kept
   return (
     <div class="queue">
       <Problem />
@@ -254,59 +255,61 @@ function Failures(): JSX.Element {
         </Button>
       </div>
       <FailChoice />
-      {list.length > 0 ? <FailureTable rows={list} /> : <p class="queue__mute">{t("queue.failed.none")}</p>}
+      <FailureTable />
       {count > list.length ? <p class="queue__mute">{t("queue.failed.more", { shown: list.length, count })}</p> : null}
       <p class="queue__hint">{t("queue.failed.hint")}</p>
     </section>
   );
 }
 
-export interface FailureTableProps {
-  rows: readonly JobFailure[];
-}
+/** The failed files' columns (board 68): the file, its folder, the step, why, and the tries at the right. */
+const failColumns = (): readonly TableColumn<queue.FailSort | "reason">[] => [
+  { key: "file", label: t("queue.failed.file"), sortable: true },
+  { key: "folder", label: t("queue.failed.folder"), sortable: true },
+  { key: "step", label: t("queue.failed.step"), width: "140px", sortable: true },
+  { key: "reason", label: t("queue.failed.reason"), width: "minmax(0, 1.6fr)" },
+  {
+    key: "tries",
+    label: t("queue.failed.tries"),
+    width: "64px",
+    align: "end",
+    mono: true,
+    sortable: true,
+    first: "descending",
+  },
+];
 
-/** The failed files; a double-click or Enter on a row shows the file in its folder. */
-function FailureTable({ rows }: FailureTableProps): JSX.Element {
+/** One failed file as a row: its reason in words. */
+const failRow = (f: JobFailure): TableRow => ({
+  key: f.file,
+  cells: [
+    f.name,
+    f.dir,
+    stepText(f.kind),
+    textFor(`queue.reason.${f.code}`) ?? t("queue.reason.other"),
+    queue.triesOf(f),
+  ],
+});
+
+/** The height past which the failed files scroll under their header (board 68). */
+const FAIL_HEIGHT = 296;
+
+/** The failed files, sorted by a press on a header; a double click or Enter on a row shows the file in its folder. */
+function FailureTable(): JSX.Element {
   return (
-    <table class="queue__table">
-      <thead>
-        <tr>
-          <th>{t("queue.failed.file")}</th>
-          <th>{t("queue.failed.folder")}</th>
-          <th>{t("queue.failed.step")}</th>
-          <th>{t("queue.failed.reason")}</th>
-          <th class="queue__tries">{t("queue.failed.tries")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((f) => (
-          <FailureRow key={f.file} failure={f} />
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-export interface FailureRowProps {
-  failure: JobFailure;
-}
-
-/** One failed file. */
-function FailureRow({ failure: f }: FailureRowProps): JSX.Element {
-  const show = (): void => void queue.showFile(f);
-  return (
-    <tr
-      tabIndex={0}
-      onDblClick={show}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") show();
+    <Table
+      aria-label={t("queue.failed")}
+      columns={failColumns()}
+      rows={queue.sortedFailures(stepText)}
+      draw={failRow}
+      sort={queue.failList.sort.value}
+      onSort={(key, dir) => {
+        if (key !== "reason") queue.failList.press(key, dir);
       }}
-    >
-      <td class="queue__cell">{f.name}</td>
-      <td class="queue__cell queue__path">{f.dir}</td>
-      <td class="queue__cell">{stepText(f.kind)}</td>
-      <td>{textFor(`queue.reason.${f.code}`) ?? t("queue.reason.other")}</td>
-      <td class="queue__tries queue__count">{Math.max(f.attempts, 1)}</td>
-    </tr>
+      onOpen={(f) => void queue.showFile(f)}
+      empty={{ title: t("queue.failed.none") }}
+      sticky
+      maxHeight={FAIL_HEIGHT}
+    />
   );
 }

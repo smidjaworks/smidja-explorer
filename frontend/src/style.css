@@ -1463,57 +1463,6 @@ textarea {
   flex: 1;
 }
 
-.queue__table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-}
-
-.queue__table th {
-  padding: var(--space-2) var(--space-2);
-  color: var(--mute);
-  font: var(--type-label);
-  text-align: left;
-}
-
-.queue__table td {
-  height: 36px;
-  padding: 0 var(--space-2);
-}
-
-.queue__table tbody tr:nth-child(odd) {
-  background: var(--raised);
-}
-
-.queue__table tbody tr:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.queue__table td:first-child {
-  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-}
-
-.queue__table td:last-child {
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-}
-
-.queue__table .queue__tries {
-  width: 15%;
-  text-align: right;
-}
-
-.queue__cell {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.queue__path {
-  color: var(--mute);
-  font: var(--type-count);
-}
-
 .queue__hint {
   margin: auto 0 0;
   color: var(--mute);
