@@ -31,8 +31,9 @@ import type {
   TagScoringState,
 } from "../api";
 
-/** What the models' part sends as background.state: the heavy hold and the override; the rest as it runs. */
-export type HeavyState = Pick<BackgroundState, "light" | "heavy" | "heavyReason" | "override" | "untilMs">;
+/** What the models' part sends as background.state: the heavy hold and the override, with the run past the holds and the hold it runs past if given; the rest as it runs. */
+export type HeavyState = Pick<BackgroundState, "light" | "heavy" | "heavyReason" | "override" | "untilMs"> &
+  Partial<Pick<BackgroundState, "overrideHolds" | "overriddenReason">>;
 
 /** What the fake answers, set by a test. */
 export interface ModelsData {

@@ -11,7 +11,7 @@ import * as jobs from "../jobs";
 import * as resume from "../resumenow";
 import { openQueue } from "../tabs";
 import { Status } from "../ui";
-import { heldText } from "../holds";
+import { heldText, pastText } from "../holds";
 import { leftText, roleCount } from "./workText";
 
 /** The kinds of the pill this file draws. */
@@ -73,7 +73,7 @@ export function ModelPill({ pill }: ModelPillProps): JSX.Element {
           onAction={() => void jobs.stopRunNow()}
           onOpen={openQueue}
         >
-          {t(`work.override.${resume.overrode.value ?? "battery"}`)}
+          {pastText(jobs.background.value?.overriddenReason)}
         </Status>
       );
     case "heavyHeld":

@@ -144,3 +144,53 @@ func TestTheBacklogsStateCarriesTheHeavyHold(t *testing.T) {
 		t.Errorf("the owner's pause beside the card: %+v", st)
 	}
 }
+
+func TestTheOverrideSaysTheHoldItRunsPast(t *testing.T) {
+	gt := newGovTest(t)
+	s := jobsOn(gt)
+	told := 0
+	gt.g.OnOverride(func() { told++ })
+	past := func(what, want string) {
+		t.Helper()
+		if got := state(t, s).OverriddenReason; got != want {
+			t.Errorf("%s: the override runs past %q, want %q", what, got, want)
+		}
+	}
+	gt.plat.Now.OnBattery = true
+	gt.wait(governorEvery)
+	past("no override", "")
+	must(t, s.RunNowPastHolds())
+	past("run now on battery", api.ReasonBattery)
+	gt.plat.Now.OnBattery, gt.plat.Now.FullScreenBusy = false, true
+	before := told
+	gt.wait(governorEvery)
+	past("run now before a full-screen program", api.ReasonGame)
+	if told == before {
+		t.Error("the listeners were not told the override runs past another hold")
+	}
+	gt.plat.Now.FullScreenBusy = false
+	gt.wait(governorQuiet + governorEvery)
+	past("run now with nothing in the way", "")
+	gt.use(gamePID, 50, 0)
+	gt.wait(gpuWindow + governorEvery)
+	past("run now past a busy card", api.ReasonGPUBusy)
+	gt.use(gamePID, 0, 0)
+	gt.plat.Programs = []string{"game.exe"}
+	gt.g.SetRules(BackgroundRules{Mode: ModeAuto, Hours: [2]int{1, 7}, Programs: []string{"Game.EXE"}})
+	gt.wait(governorEvery)
+	past("run now past a listed program", api.ReasonProgram+"Game.EXE")
+	gt.plat.Programs = nil
+	gt.g.SetRules(BackgroundRules{Mode: ModeScheduled, Hours: [2]int{1, 7}})
+	gt.wait(governorQuiet + gpuWindow + governorEvery) // the card quiet again
+	past("run now outside the hours", api.ReasonSchedule)
+	gt.g.SetRules(BackgroundRules{Mode: ModeManual, Hours: [2]int{1, 7}})
+	past("run now when only you say", api.ReasonManual)
+	must(t, s.RunNow(0)) // Stop
+	past("stopped", "")
+	gt.plat.Now.OnBattery = true
+	gt.wait(governorEvery)
+	must(t, s.ResumeNow(api.JobThumbnail, true))
+	past("resumed past the battery", api.ReasonBattery)
+	must(t, s.PauseFor(60))
+	past("paused for an hour", "")
+}

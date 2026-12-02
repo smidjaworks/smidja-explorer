@@ -1302,6 +1302,7 @@ function fakeEvents() {
     heavyReason: "",
     override: "",
     overrideHolds: false,
+    overriddenReason: "",
     pausedKinds: [],
   };
   let last = idleBackground;
@@ -1310,10 +1311,13 @@ function fakeEvents() {
     last = state;
     background.send(state);
   };
-  /** Sends background.state with these fields changed, the rest as last sent. */
+  /** Sends background.state with these fields changed, the rest as last sent; a run past the holds says the one it overrides, as Go does. */
   const patchBackground = (patch: Partial<BackgroundState>): void => {
     rev++;
-    sendBackground({ ...last, ...patch, rev });
+    const past = [last.reason, last.heavyReason].find((r) => r === "game" || r === "battery") ?? "";
+    const overridden =
+      patch.overrideHolds === true && patch.overriddenReason === undefined ? { overriddenReason: past } : {};
+    sendBackground({ ...last, ...patch, ...overridden, rev });
   };
   const workers = listeners<[WorkerState]>();
   const thumbs = listeners<[number[], boolean]>();
@@ -1341,6 +1345,7 @@ function fakeEvents() {
           heavyReason: "",
           override: "",
           overrideHolds: false,
+          overriddenReason: "",
           pausedKinds: [],
         }
       : {
@@ -1352,6 +1357,7 @@ function fakeEvents() {
           heavyReason: "",
           override: "",
           overrideHolds: false,
+          overriddenReason: "",
           pausedKinds: [],
         };
     sendBackground(state);
@@ -1369,13 +1375,14 @@ function fakeEvents() {
       heavyReason: "",
       override: "",
       overrideHolds: false,
+      overriddenReason: "",
       pausedKinds: [],
     });
   };
-  /** Sends background.state with the models held, or an override, as phase 4's governor does. */
+  /** Sends background.state with the models held, or an override and the hold it runs past, as phase 4's governor does. */
   const heavy = (h: HeavyState): void => {
     rev++;
-    sendBackground({ rev, reason: "", overrideHolds: false, pausedKinds: [], ...h });
+    sendBackground({ rev, reason: "", overrideHolds: false, overriddenReason: "", pausedKinds: [], ...h });
   };
   const spies = {
     onDirsChanged: vi.fn(dirs.on),
@@ -1436,6 +1443,7 @@ function fakeEvents() {
       heavyReason: "",
       override: "",
       overrideHolds: false,
+      overriddenReason: "",
       pausedKinds: [],
     })),
     pauseBackground: vi.fn(() => pauseAll(true)),

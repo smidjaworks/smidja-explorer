@@ -222,6 +222,12 @@ type BackgroundState struct {
 	// battery, as the owner chose by ResumeNow or RunNowPastHolds; with
 	// Override empty, UntilMs is when that ends.
 	OverrideHolds bool `json:"overrideHolds"`
+	// OverriddenReason is the hold the owner's override runs the work past
+	// now, a Reason constant: ReasonGame or ReasonBattery with
+	// OverrideHolds, else with "Run now" one of heavy work's own
+	// (ReasonGPUBusy, ReasonSchedule, ReasonManual, ReasonProgram and the
+	// name). Empty when no hold is in the way, or with no such override.
+	OverriddenReason string `json:"overriddenReason"`
 	// PausedKinds are the kinds the owner paused one by one, sorted; never
 	// nil. The pause of all work is Reason ReasonUserPause.
 	PausedKinds []string `json:"pausedKinds"`

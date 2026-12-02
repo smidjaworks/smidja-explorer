@@ -79,6 +79,18 @@ export function heldText(hold: Hold, program = ""): string {
   return hold === "user_pause" ? t("hold.paused") : t("hold.held", { why: holdWhy(hold, program) });
 }
 
+/** The hold your override runs the work past (BackgroundState.overriddenReason), in a few words; null while none is in the way, or for one with no words. */
+export function pastWhy(reason: string | undefined): string | null {
+  const held = holdOf(reason);
+  return held && held.hold !== "user_pause" ? holdWhy(held.hold, held.program) : null;
+}
+
+/** The work run past a hold by your override, in a sentence, as the pill and the Queue's heading say it: "Running past the hold: a full-screen program is in front"; "Running past the holds" while none is in the way. */
+export function pastText(reason: string | undefined): string {
+  const why = pastWhy(reason);
+  return why ? t("hold.past", { why }) : t("hold.pastNone");
+}
+
 /** The words of a hold Go sent as a reason; "Held" for one this UI has no words for. */
 export function heldFor(reason: string): string {
   const held = holdOf(reason);
