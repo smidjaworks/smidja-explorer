@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
+import { Field } from "./Field";
 import { ListRow } from "./ListRow";
 
 describe("ListRow", () => {
@@ -16,6 +17,22 @@ describe("ListRow", () => {
     const row = screen.getByRole("row");
     expect(row.getAttribute("aria-selected")).toBe("true");
     expect(row.className).toContain("is-selected");
+  });
+
+  it("holds a Field in its name cell, the row being renamed, typing into it", () => {
+    const onChange = vi.fn<(text: string) => void>();
+    render(
+      <ListRow
+        selected
+        cells={[{ text: <Field aria-label="New name" value="a" onChange={onChange} /> }, "3.1 MB", "Today"]}
+      />,
+    );
+    const [name, size] = screen.getAllByRole("cell");
+    const field = screen.getByRole("textbox", { name: "New name" });
+    expect(name?.contains(field)).toBe(true);
+    expect(size?.textContent).toBe("3.1 MB");
+    fireEvent.input(field, { target: { value: "b" } });
+    expect(onChange).toHaveBeenLastCalledWith("b");
   });
 
   it("draws the header's cells as column headers, plain text without onClick", () => {

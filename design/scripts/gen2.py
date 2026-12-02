@@ -18,7 +18,7 @@ T = {
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:$mono;font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
@@ -265,12 +265,6 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-disclosure--l3 > .ap-disclosure__body{gap:1px;padding-left:12px}
 .ap-disclosure--l3 > .ap-disclosure__body > .ap-heading--l3:not(:first-child){margin-top:8px}
 
-.ap-group{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:10px 2px 4px;border:0;border-bottom:1px solid $line;border-radius:0;background:transparent;color:$text;font:inherit;text-align:left;box-sizing:border-box}
-.ap-group__name{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ap-group__note{margin-left:auto;color:$mute;white-space:nowrap}
-.ap-group--sticky{position:sticky;top:0;z-index:1;background:$panel}
-.ap-group--button{border-radius:$rsm $rsm 0 0;cursor:pointer}
-.ap-group--button:hover{background:$raised}
 
 .ap-heading{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ap-heading__line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-width:0}
@@ -539,7 +533,7 @@ add("RelationList", "Content", 210, [
     ("empty", "string", "Shown when there are no rows, such as `No artist on its files yet`."),
 ], """h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',items:[{name:'xyz',count:34},{name:'abc',count:12},{name:'def',count:9},{name:'mori_k',count:7},{name:'tsubasa',count:5}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',items:[{name:'mira cos',count:6,detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})))""",
     "What a tag goes with on the files, worked out from the confirmed tags: a relation's label, then a row per related tag with the files they share.",
-    ["The label in the `label` type and `mute`, like a SectionLabel without a fold.",
+    ["The label in the `label` type and `mute`, like a level 3 Heading without a fold.",
      "A row is a 28px button: the name, an optional word in `mute`, and the count in mono `mute` at the right; `raised` on hover. It opens the files that have both tags.",
      "The most files first; the screen shows five and puts the rest behind the last line, a plain button such as `and 14 more`.",
      "Never an other name and never a stored link: the rows say what the files show, and change with them. A stored relation (a character's series) is shown with Chips, not here.",
@@ -851,35 +845,12 @@ add("Heading", "Content", 420, [
     "One heading, four levels: the title of a page, of a panel, of a group in a sidebar, of a group of items. Any level can fold.",
     ["Level 1 is the one title of a tab's page, such as a section of Settings: 20/28, 600.",
      "Level 2 is what a panel shows (a group of duplicates, a batch, a tag): the `title` type, with a few words in `mute` and a count beside it, and one or two lines under it. One per panel, at its top.",
-     "Level 3 is the label over a group of a sidebar or a panel: the `label` type in `mute`, sentence case, no letter spacing. It replaces SectionLabel and the raw `section-label` spans.",
-     "Level 4 is the header over a group of items in a grid or a list: the strong body weight, a count Badge, the `line` divider under it; `sticky` keeps it at the top while its group scrolls, `onClick` makes it a button. It replaces GroupHeader.",
+     "Level 3 is the label over a group of a sidebar or a panel: the `label` type in `mute`, sentence case, no letter spacing. The raw `section-label` spans are gone.",
+     "Level 4 is the header over a group of items in a grid or a list: the strong body weight, a count Badge, the `line` divider under it; `sticky` keeps it at the top while its group scrolls, `onClick` makes it a button.",
      "Folding is the same at every level: the chevron (right when folded, down when open) and the title are one button with `aria-expanded`. The heading folds nothing itself; the screen draws the group only while it is open, or uses Disclosure, which does that.",
      "At the right, at most: a note, the summary while folded, and one small button or control.",
      "Levels are the heading tags `h1` to `h4`. Never a raw `h2` or a styled span in a view.",
-     "SectionLabel and GroupHeader are kept as names for level 3 and level 4, so the screens that use them keep working until the sweep of part 7."])
-
-add("SectionLabel", "Content", 110, [
-    ("title", "string", "The name of the group."),
-    ("open", "boolean", "As Heading."),
-    ("defaultOpen", "boolean", "As Heading."),
-    ("onToggle", "(open: boolean) => void", "As Heading."),
-    ("toggleLabel", "string", "As Heading."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:4,width:248}},h(A.SectionLabel,{title:'Tags in the results'}),h(A.SidebarRow,{icon:'tag',label:'rim light',count:'214'}),h(A.SectionLabel,{title:'Sites',defaultOpen:true}),h(A.SidebarRow,{icon:'cloud',label:'Pixiv',count:'41,208'}),h(A.SectionLabel,{title:'Batches',defaultOpen:false}))""",
-    "Kept name: a Heading at level 3. New screens use `Heading level={3}`.",
-    ["Merged into Heading (round A, item 15). It draws exactly a level 3 Heading, fold included.",
-     "The fold is now the chevron and the title as one button, the same as every other fold; before, it was a separate icon button."])
-
-add("GroupHeader", "Content", 150, [
-    ("name", "string", "The name of the group: the Heading's title."),
-    ("count", "string | number", "As Heading."),
-    ("note", "string", "As Heading."),
-    ("sticky", "boolean", "As Heading."),
-    ("title", "string", "Tooltip: the Heading's `tooltip`."),
-    ("onClick", "() => void", "As Heading."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:520}},h(A.GroupHeader,{name:'Today',count:'38',note:'Selected by a click on the header',onClick:function(){}}),h(A.GroupHeader,{name:'October',count:'2,941'}))""",
-    "Kept name: a Heading at level 4. New screens use `Heading level={4}`.",
-    ["Merged into Heading (round A, item 15). It draws exactly a level 4 Heading.",
-     "Its `name` is the Heading's `title`, and its `title` the Heading's `tooltip`."])
+     "Round 4c: the old names SectionLabel (level 3) and GroupHeader (level 4) are removed; every screen uses Heading."])
 
 add("Disclosure", "Content", 420, [
     ("title", "string", "The name of the section."),
@@ -926,21 +897,8 @@ add("Status", "Content", 170, [
     "The one way to show a state: a coloured dot (or an icon) and a word, for a job, a model, a drive, a folder, a download.",
     ["An 8px dot in `ok`, `warn`, `danger` or `mute`, followed by the word in `text` colour; an icon may take the dot's place, in the same colour.",
      "One or two words: `Up to date`, `Paused`, `Failed`, `Waiting`. A `detail` in `mute` may say why; one small plain button may follow.",
-     "`shape: 'pill'` is the window's one summary of the background work, at the right of the tab strip, with at most one button (what StatusPill was).",
-     "Round A: Status and StatusPill are one component; a Badge never shows a state; raw coloured words (`color: var(--ok)`) in a view become a Status."])
-
-add("StatusPill", "Feedback", 130, [
-    ("tone", "'ok' | 'warn' | 'danger' | 'idle'", "As Status."),
-    ("icon", "IconName", "As Status."),
-    ("action", "string", "As Status."),
-    ("ground", "'raised'", "As Status."),
-    ("onAction", "() => void", ""),
-    ("onOpen", "() => void", "As Status."),
-    ("children", "ReactNode", "What the background work is doing, in a few words."),
-], """h('div',{style:{padding:12,borderRadius:8,background:'var(--bg)'}},row(h(A.StatusPill,{tone:'ok'},'Up to date'),h(A.StatusPill,{tone:'ok',action:'Pause',onOpen:function(){}},'Tagging 62 of 140'),h(A.StatusPill,{tone:'warn',icon:'pause',action:'Run now'},'Paused while you work'),h(A.StatusPill,{tone:'danger',action:'Show'},'3 files failed'),h(A.StatusPill,null,'Drive D: not connected')))""",
-    "Kept name: a Status with `shape: 'pill'`. New screens use `Status shape=\"pill\"`.",
-    ["Merged into Status (round A, item 15). It draws exactly a pill Status.",
-     "30px tall, fully rounded. A dot or an icon, a few words, and at most one button. One per window; details open in the Queue tool."])
+     "`shape: 'pill'` is the window's one summary of the background work, at the right of the tab strip, with at most one button.",
+     "Round A: a Badge never shows a state; raw coloured words (`color: var(--ok)`) in a view become a Status. Round 4c: the old name StatusPill is removed; the pill is `shape: 'pill'`."])
 
 add("Toast", "Feedback", 150, [
     ("children", "ReactNode", "What just happened, in one line."),
@@ -1140,17 +1098,15 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Forty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Thirty-nine coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading (SectionLabel, GroupHeader), PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
-| Feedback | StatusPill, SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, DownloadRow, JobCard |
-
-In brackets: names kept for the screens that use them, each drawn by the component before it. StatusPill is a Status with `shape: 'pill'` (round A, item 15).
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
+| Feedback | SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
 

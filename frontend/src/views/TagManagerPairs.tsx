@@ -161,7 +161,7 @@ export interface PairTagProps {
 function PairTag({ tag }: PairTagProps): JSX.Element {
   return (
     <div class="tagman__choice">
-      <span class="tagman__title">{tag.name}</span>
+      <Heading title={tag.name} />
       <span class="tagman__note">
         {t("tagman.pairs.tag", { kind: kindName(tag.type), count: tag.count, suggested: formatNumber(tag.suggested) })}
       </span>

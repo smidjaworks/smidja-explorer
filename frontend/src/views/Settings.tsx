@@ -43,7 +43,7 @@ function OpenSettings(): JSX.Element {
         <Button icon="chevron-left" onClick={closeSettings}>
           {t("settings.back")}
         </Button>
-        <span class="settings__title">{t("settings.title")}</span>
+        <Heading title={t("settings.title")} />
       </div>
       <div class="settings__body">
         <nav class="panel settings__sections" aria-label={t("settings.sections")}>

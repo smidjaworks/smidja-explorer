@@ -99,7 +99,7 @@ Size: small.
 | Tile size | Steps 120, 168, 240, 320, 480 and 640; the Slider (exists, unused) in the toolbar; one size for every grid of pictures; kept between starts | Decided 2026-12-02 (board 66): the large thumbnail stretched at 640; the slider hidden in List and Details; saved views keep their size |
 | Gone tile | A tile state of its own for a gone or unreachable file, in place of "cut" in `DuplicatesGroup.tsx:81` (dimmed twice there today) | Agreed 2026-12-02 (boards 8, 40, 51) |
 | Table | One table component, sortable, for Queue and the hand-laid settings and tag rows | Drawn 2026-12-02 (board 68; `Table` in the design system, 42 components): the arrow on the sorted header, Recent activity's new header, Which tags show as a table of settings, the build order |
-| Sweep findings | Panel titles on one Heading level; the sort popover and keyboard help on Popover and Dialog; "Add a program" on MenuButton; the renaming row on ListRow; 39 boards off SectionLabel, GroupHeader and StatusPill | Drawn 2026-12-02 (board 69; boards 7, 13, 15, 26 redrawn, 36 boards off the aliases, 8 and 51 left; `Dialog` takes `width`): panel titles at level 2, the aliases' removal |
+| Sweep findings | Panel titles on one Heading level; the sort popover and keyboard help on Popover and Dialog; "Add a program" on MenuButton; the renaming row on ListRow; 39 boards off SectionLabel, GroupHeader and StatusPill | Agreed and built 2026-12-02 (board 69; boards 7, 13, 15, 26 redrawn; all 38 boards off the aliases; `Dialog` takes `width`): panel and bar titles at level 2, card labels at level 3; `SectionLabel`, `GroupHeader` and `StatusPill` removed, 39 components |
 | Storage page | Phase 4d's page, drawn now so the backup's numbers fit it | Drawn 2026-12-02 (board 70): a Settings section or a tab, library.db by table, which proposed actions |
 | Settings › Downloader | Removed from the canvas | |
 
@@ -112,7 +112,7 @@ Size: small.
 | Tabs, done (`feat/tabs-gone-tiles`) | `Tabs.tsx`, `components.css:123-126`, `Tabs.test.tsx` | Small |
 | Gone tile, done (`feat/tabs-gone-tiles`): also the library folder not connected (`Entries.tsx`, no words), a missing or not-found file (`GridView.tsx`, `ListView.tsx`) | `GridTile.tsx:10`, `components.css:161`, `DuplicatesGroup.tsx:81`, tests | Small |
 | Table component | `ui/` with its test, then Queue first | Medium |
-| Sweep findings | One branch per finding | Small each |
+| [x] Sweep findings, done (`fix/sweep`, one branch for the five and the aliases' removal) | `Review`, `TagManager`, `TagManagerPairs`, `Duplicates`, `Settings`, `BatchesTop`, `Models`, `ModelsSettings`, `JoinHelp` (Heading); `SortOrder.tsx` (Popover); `KeysHelp.tsx` and `ui/Dialog.tsx` (`width`); `BackgroundGpu.tsx` (MenuButton); `Details.tsx` (ListRow with a Field); tests | Small each |
 
 ### 9. The scheduled backup, branch `feat/scheduled-backup`
 

@@ -17,7 +17,7 @@ import {
   Chip,
   EmptyState,
   Field,
-  Menu,
+  MenuButton,
   Progress,
   SegmentedControl,
   type MenuEntry,
@@ -90,7 +90,7 @@ export interface ProgramsProps {
 
 /** The programs that hold the models while they run: the list, and "Add a program". */
 function Programs({ programs }: ProgramsProps): JSX.Element {
-  const [adding, setAdding] = useState(false);
+  const [typing, setTyping] = useState(false);
   return (
     <div class="bg-programs">
       <div class="settings__row settings__row--plain">
@@ -98,10 +98,8 @@ function Programs({ programs }: ProgramsProps): JSX.Element {
           {t("bg.programs.title")} <span class="hint">{t("bg.programs.hint")}</span>
         </span>
         <span class="bg-programs__add">
-          <Button size="sm" icon="plus" onClick={() => setAdding(!adding)}>
-            {t("bg.programs.add")}
-          </Button>
-          {adding ? <AddProgram onDone={() => setAdding(false)} /> : null}
+          {typing ? <TypeProgram onDone={() => setTyping(false)} /> : null}
+          <AddProgram onType={() => setTyping(true)} />
         </span>
       </div>
       {programs.length === 0 ? (
@@ -122,49 +120,57 @@ function Programs({ programs }: ProgramsProps): JSX.Element {
 }
 
 export interface AddProgramProps {
-  onDone: () => void;
+  /** "Type a program name" was chosen. */
+  onType: () => void;
 }
 
-/** What "Add a program" offers: the programs running now, or a name typed. */
-function AddProgram({ onDone }: AddProgramProps): JSX.Element {
-  const [typing, setTyping] = useState(false);
-  const [name, setName] = useState("");
-  useEffect(() => void bg.loadRunning(), []);
-  const add = (program: string): void => {
-    void bg.addProgram(program);
-    onDone();
-  };
-  if (typing) {
-    return (
-      <form
-        class="bg-programs__type"
-        onSubmit={(e) => {
-          e.preventDefault();
-          add(name);
-        }}
-      >
-        <Field label={t("bg.programs.name")} value={name} spellcheck={false} onChange={setName} />
-        <Button size="sm" variant="primary" type="submit" disabled={name.trim() === ""}>
-          {t("bg.programs.addIt")}
-        </Button>
-      </form>
-    );
-  }
+/** "Add a program": a MenuButton with the programs running now, read when it opens, and "Type a program name". */
+function AddProgram({ onType }: AddProgramProps): JSX.Element {
   const items: MenuEntry<string>[] = [
     ...(bg.running.value ?? []).map((p): MenuEntry<string> => ({ value: `run:${p}`, label: p })),
     "-",
     { value: "type", label: t("bg.programs.type") },
   ];
   return (
-    <span class="bg-programs__menu">
-      <Menu
-        autoFocus
-        aria-label={t("bg.programs.running")}
-        items={items}
-        onSelect={(v) => (v === "type" ? setTyping(true) : add(v.slice("run:".length)))}
-        onClose={onDone}
-      />
-    </span>
+    <MenuButton
+      label={t("bg.programs.add")}
+      icon="plus"
+      size="sm"
+      align="end"
+      menuLabel={t("bg.programs.running")}
+      items={items}
+      onOpenChange={(open) => (open ? void bg.loadRunning() : undefined)}
+      onSelect={(v) => (v === "type" ? onType() : void bg.addProgram(v.slice("run:".length)))}
+    />
+  );
+}
+
+export interface TypeProgramProps {
+  /** The name was added, or Escape gave up. */
+  onDone: () => void;
+}
+
+/** A program's name typed, and Add; Escape gives up. */
+function TypeProgram({ onDone }: TypeProgramProps): JSX.Element {
+  const [name, setName] = useState("");
+  const submit = (event: Event): void => {
+    event.preventDefault();
+    void bg.addProgram(name);
+    onDone();
+  };
+  const escape = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    onDone();
+  };
+  return (
+    <form class="bg-programs__type" onSubmit={submit} onKeyDown={escape}>
+      <Field label={t("bg.programs.name")} value={name} spellcheck={false} onChange={setName} />
+      <Button size="sm" variant="primary" type="submit" disabled={name.trim() === ""}>
+        {t("bg.programs.addIt")}
+      </Button>
+    </form>
   );
 }
 

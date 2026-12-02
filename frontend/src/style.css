@@ -574,37 +574,9 @@ textarea {
   gap: var(--space-1);
 }
 
+/* "More": the button the sort's Popover opens under. */
 .sort-more {
-  position: relative;
-}
-
-.sort-more__veil {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-}
-
-.sort-panel {
-  position: absolute;
-  top: calc(100% + var(--space-1));
-  right: 0;
-  z-index: 11;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: max-content;
-  box-sizing: border-box;
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--panel);
-  /* The menu's own lift (ap-menu), so the two read as one kind of thing. */
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 8px 24px rgba(0, 0, 0, 0.14);
-}
-
-.sort-panel__title {
-  font-weight: 600;
 }
 
 .sort-rows {
@@ -1197,10 +1169,6 @@ textarea {
   padding: var(--space-2) var(--space-3);
 }
 
-.settings__title {
-  font: var(--type-body-strong);
-}
-
 .settings__body {
   display: flex;
   flex: 1;
@@ -1554,10 +1522,6 @@ textarea {
   z-index: 3;
   flex: 1;
   min-width: 0;
-}
-
-.details-renaming {
-  overflow: visible;
 }
 
 .tree__rename {
@@ -1935,12 +1899,11 @@ textarea {
 
 /* ---- the keyboard help (board 13) ---- */
 
+/* The body of the wide Dialog. */
 .keys-help {
-  width: min(1040px, calc(100vw - 2 * var(--space-6)));
-  max-width: none;
-  max-height: calc(100vh - 2 * var(--space-6));
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
-  overflow: auto;
 }
 
 .keys-help__head {
@@ -1948,10 +1911,6 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-}
-
-.keys-help__heading {
-  font: var(--type-heading);
 }
 
 .keys-help__mute {
@@ -1982,10 +1941,9 @@ textarea {
   gap: 2px;
 }
 
-.keys-help__title {
-  padding-bottom: 6px;
-  color: var(--mute);
-  font: var(--type-label);
+/* A group's level 3 Heading, in line with its rows. */
+.keys-help__group > .ap-heading--l3 .ap-heading__title {
+  padding: 0 0 6px;
 }
 
 .keys-help__row {
@@ -2022,10 +1980,6 @@ textarea {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2);
-}
-
-.tagman__title {
-  font: var(--type-body-strong);
 }
 
 .tagman__search {
@@ -2610,18 +2564,12 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-.models__card-title {
-  font: var(--type-body-strong);
-}
-
-.models__card-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.models__card-line > :last-child {
-  margin-left: auto;
+/* A card's label is a level 3 Heading (board 9), in line with the card's words. */
+.models__card > .ap-heading--l3 .ap-heading__title,
+.models__switch > .ap-heading--l3 .ap-heading__title,
+.models__folder-text > .ap-heading--l3 .ap-heading__title,
+.join-help__part > .ap-heading--l3 .ap-heading__title {
+  padding: 0;
 }
 
 .models__mono-mute {
@@ -3020,14 +2968,10 @@ textarea {
 }
 
 .bg-programs__add {
-  position: relative;
-}
-
-.bg-programs__menu {
-  position: absolute;
-  z-index: 5;
-  top: 100%;
-  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
 }
 
 .bg-programs__type,
@@ -3097,10 +3041,6 @@ textarea {
   gap: var(--space-1);
 }
 
-.join-help__title {
-  font: var(--type-body-strong);
-}
-
 /* ---- the Batches tab (board 52): laid out as the tag manager ---- */
 
 .batches__top {
@@ -3109,10 +3049,6 @@ textarea {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-}
-
-.batches__title {
-  font: var(--type-title);
 }
 
 .batches__lead {

@@ -71,7 +71,7 @@ Details in [wails.md](wails.md).
 
 | Component | Does | Phase |
 |---|---|---|
-| UI foundation | Tokens, Paper and Graphite themes, shipped fonts, the design system's stylesheet and its components, all but the three thin aliases, plus `Floating` and `VirtualGrid`: 40 in `frontend/src/ui`, listed in its README ([0023](adr/0023-ui-foundation-and-design-system.md)) | 1a |
+| UI foundation | Tokens, Paper and Graphite themes, shipped fonts, the design system's stylesheet and its components, one pattern to one component (panel and bar titles a level 2 `Heading`, a card's label level 3; the sort's `Popover`, the keyboard help a `Dialog` with `width`, "Add a program" a `MenuButton`, the renaming row a `ListRow` with a `Field`; board 69), plus `Floating` and `VirtualGrid`: 40 in `frontend/src/ui`, listed in its README ([0023](adr/0023-ui-foundation-and-design-system.md)) | 1a |
 | Tab strip, tab store, window buttons | Folder and tool tabs in place of the title bar; browser stores per tab; tabs restored at start ([0022](adr/0022-tabs-and-window-chrome.md)); every tab's close button shown on the active tab, on hover and on focus, its room kept, and a middle click closing any tab (board 67) | 1a; close on every tab 4c |
 | Gone tiles | `GridTile` state `gone` for a file no longer there or out of reach: the picture grey under a veil, a dashed edge, where it went at the top left; a copy in the recycle bin in Duplicates, a file missing from a collection or not found, every file of a library folder not connected (without words, under the banner) (boards 8, 40, 51) | 4c |
 | API module | The only code that calls Go; error parsing; a fake for unit tests | 1 |
@@ -85,7 +85,7 @@ Details in [wails.md](wails.md).
 | Viewer transforms | Turns kept per file (`files.turn`) and drawn in the grid, flip top to bottom, Fill, zoom steps, typed and around the pointer, pan, navigator, full screen (board 35, [0042](adr/0042-viewer-transforms.md)) | 1d |
 | Metadata in the viewer's panel | The file's part folded to kind, size and dimensions; the embedded metadata read-only in parts (camera, text in the file, description and rights), keywords as muted chips, other fields folded; Copy all; the folds kept between starts (`frontend/src/metadata.ts`, `views/ViewerMetadata.tsx`, `internal/metadata`, board 31) | 2 |
 | Selection model | Click, Shift-range, Ctrl-toggle, select all over the ID list; a date group's span from its header | 1 |
-| Keyboard map | One table of shortcuts with a help overlay ([key map](wails.md#key-map)) | 1 |
+| Keyboard map | One table of shortcuts with its help in a wide `Dialog` ([key map](wails.md#key-map)) | 1 |
 | Status pill and status line | Background work and why it waits, one pause and resume button; counts and worker state | 1 |
 | Banners, toasts, dialogs, menus | Driven by error codes and states; the start-up dialogs | 1 |
 | Settings and queue screens | Folders, data folder, appearance, background work, keyboard, about; jobs by kind, failures | 1 |

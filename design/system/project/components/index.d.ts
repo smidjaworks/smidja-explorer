@@ -582,36 +582,6 @@ export interface HeadingProps {
 }
 export declare function Heading(props: HeadingProps): JSX.Element;
 
-export interface SectionLabelProps {
-  /** The name of the group. */
-  title?: string;
-  /** As Heading. */
-  open?: boolean;
-  /** As Heading. */
-  defaultOpen?: boolean;
-  /** As Heading. */
-  onToggle?: (open: boolean) => void;
-  /** As Heading. */
-  toggleLabel?: string;
-}
-export declare function SectionLabel(props: SectionLabelProps): JSX.Element;
-
-export interface GroupHeaderProps {
-  /** The name of the group: the Heading's title. */
-  name?: string;
-  /** As Heading. */
-  count?: string | number;
-  /** As Heading. */
-  note?: string;
-  /** As Heading. */
-  sticky?: boolean;
-  /** Tooltip: the Heading's tooltip. */
-  title?: string;
-  /** As Heading. */
-  onClick?: () => void;
-}
-export declare function GroupHeader(props: GroupHeaderProps): JSX.Element;
-
 export interface DisclosureProps {
   /** The name of the section. */
   title?: string;
@@ -669,23 +639,6 @@ export interface StatusProps {
   children?: ReactNode;
 }
 export declare function Status(props: StatusProps): JSX.Element;
-
-export interface StatusPillProps {
-  /** As Status. */
-  tone?: 'ok' | 'warn' | 'danger' | 'idle';
-  /** As Status. */
-  icon?: IconName;
-  /** As Status. */
-  action?: string;
-  /** As Status. */
-  ground?: 'raised';
-  onAction?: () => void;
-  /** As Status. */
-  onOpen?: () => void;
-  /** What the background work is doing, in a few words. */
-  children?: ReactNode;
-}
-export declare function StatusPill(props: StatusPillProps): JSX.Element;
 
 export interface ToastProps {
   /** What just happened, in one line. */

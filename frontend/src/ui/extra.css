@@ -40,6 +40,13 @@ dialog.ap-dialog {
   border: 0;
 }
 
+/* A wide Dialog (width) is a modal over the whole window: never wider or taller than it, its body scrolling. */
+dialog.ap-dialog--wide {
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
 /* GridTile: a picture that is still being made or loaded stands on the ground of the loading tile
    ("Being made", board 8), not on the placeholder tone of the design system's mock-ups; the picture
    covers it once drawn. A tone given as a prop still wins. */
@@ -57,6 +64,18 @@ dialog.ap-dialog {
 
 .overlay__box {
   position: absolute;
+}
+
+/* A floating Menu longer than the window, such as the programs running now, scrolls inside it
+   rather than running past its edge; a menu with submenus does not, as they open beside it. */
+.overlay__box > .ap-menu:not(:has(.ap-menu__parent)) {
+  box-sizing: border-box;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+.overlay__box > .ap-menu:not(:has(.ap-menu__parent)) > * {
+  flex-shrink: 0;
 }
 
 /* MenuButton with fill: the wrapper stretches with the Picker it holds. */

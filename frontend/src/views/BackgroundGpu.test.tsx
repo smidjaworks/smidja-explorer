@@ -34,8 +34,10 @@ describe("Settings, the graphics card", () => {
   it("adds a program running now, or one typed, and takes one off", async () => {
     const { api } = await opened();
     expect(await screen.findByText("No programs yet")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Add a program" }));
+    const add = screen.getByRole("button", { name: "Add a program" });
+    fireEvent.click(add);
     const menu = await screen.findByRole("menu", { name: "Programs running now" });
+    expect(add.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(within(menu).getByRole("menuitem", { name: "blender.exe" }));
     await vi.waitFor(() =>
       expect(api.saveSettings).toHaveBeenLastCalledWith(
