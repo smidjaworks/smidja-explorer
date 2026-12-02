@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Find similar from every picture</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2240px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Agreed 2026-12-02, round 4d: one action on every picture (ADR 0055 points 1 and 2) -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" icon="pencil" detail="Agreed 2026-12-02, round 4d: one Find similar on every picture, and its button on the tile" style="display: flex">Agreed</x-import></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The button on the tile" meta="GridTile's action, new in the design system" style="display: block">Agreed 2026-12-02, round 4d. Find similar sits left of the heart in the tile's bottom-right corner, the same small plain icon button, on the same panel fill with a line edge. It shows while the pointer is over the tile or the focus is in it; a favourite at rest keeps its heart alone, and the heart never moves.</x-import>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px 12px">
+<sc-for list="{{states}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" kind="{{t.kind}}" action="{{t.action}}" corner="{{t.corner}}" corner-shown="{{t.shown}}" label="{{t.label}}" title="{{t.tip}}" style="display: block"></x-import></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)"><span><x-import component-from-global-scope="AtelierPaper.Icon" name="find-similar"></x-import></span><span>The new icon find-similar: a picture with a magnifier, on the 16px grid with the 1.5px stroke.</span><span>Tooltip: "Find similar (Shift+S)". Disabled: "Not read by the image similarity model yet" or "Find similar needs the image similarity model".</span></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The same menu on every picture" style="display: block">Agreed 2026-12-02, round 4d. A picture's menu starts with the same three lines everywhere, in the same order and words: Open, Find similar (Find images like these for several), Show in Explorer. The screen's own lines follow after a rule, as they are today. Shift+S on the focused tile does the same in every grid.</x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{screens}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{s.title}}" note="{{s.board}}" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{s.tiles}}" as="t" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.badge}}" action="{{t.action}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{s.menu}}" aria-label="{{s.title}}"></x-import></div>
+<span style="color: var(--mute)">{{s.note}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Where Find similar starts" count="13 places" style="display: block">Agreed 2026-12-02, round 4d. Every screen that shows a picture, with what is built and what this round adds. A list or details row has no button: its menu and Shift+S do the same.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where Find similar starts" columns="{{placeCols}}" rows="{{places}}" style="display: flex"></x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Several picked: Find images for a tag (board 27)</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="5 picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Add "rim light"</x-import></x-import>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. Where a screen picks several pictures and has a selection bar, "Find images like these" is its first button, as in the browser. Review's ticks answer a tag and are not a selection: Review offers it per picture only.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">When it cannot run</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{offMenu}}" aria-label="File"></x-import></div>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. Without the image similarity model in use, or for a file it has not read yet, the line and the tile's button stay where they are, disabled, with the reason as their hint and tooltip; Shift+S says the same in a toast. Nothing moves or hides, so the place is learnt once.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Where the results go</span>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="sim" style="display: block"></x-import>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. From every screen the same tab of board 25 opens after the one active, and the screen it came from stays as it was: Review keeps its place, Duplicates its group. The scope's folder is the one the picture is in when the screen has no open folder.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2240}}'>
+class Component extends DCLogic {
+renderVals() {
+// The tile's two controls, from the design system: Find similar (GridTile's action) and the heart (its corner).
+const A = window.AtelierPaper;
+const el = (props) => (A && A.Button ? window.React.createElement(A.Button, Object.assign({ variant: 'plain', size: 'xs', iconOnly: true }, props)) : null);
+const find = (disabled) => el(Object.assign({ icon: 'find-similar', 'aria-label': 'Find similar', title: disabled ? 'Not read by the image similarity model yet' : 'Find similar (Shift+S)' }, disabled ? { disabled: true } : {}));
+const heart = (fav) => el({ icon: fav ? 'heart-filled' : 'heart', pressed: fav, 'aria-label': 'Favourite', title: fav ? 'Take it out of favourites (S)' : 'Add to favourites (S)' });
+const tile = (tone, state, label, o) => Object.assign({ tone, state, label, kind: '', action: null, corner: null, shown: false, tip: '' }, o || {});
+const states = [
+  tile('#6b7f93', 'default', 'At rest: nothing on it', { action: find(false), corner: heart(false) }),
+  tile('#8c7767', 'hover', 'Under the pointer: Find similar, then the heart', { action: find(false), corner: heart(false) }),
+  tile('#5d7568', 'focus', 'Keyboard focus: both; Tab reaches Find similar, then the heart', { action: find(false), corner: heart(false) }),
+  tile('#7d6a85', 'default', 'A favourite at rest: the heart alone', { action: find(false), corner: heart(true), shown: true }),
+  tile('#9a8d7b', 'hover', 'A favourite under the pointer', { action: find(false), corner: heart(true), shown: true }),
+  tile('#4f5d72', 'hover', 'A grid with no heart (Review, Duplicates): Find similar alone', { action: find(false) }),
+  tile('#5f7c80', 'hover', 'Not read by the model yet: disabled, the reason as its tooltip', { action: find(true), corner: heart(false), tip: 'Not read by the image similarity model yet' }),
+  tile('#85665c', 'hover', 'Not an image: no button; its menu has no line either', { kind: 'PDF', corner: heart(false) }),
+];
+const core = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Shift S', active: true }, 'Show in Explorer'];
+const t3 = (tones, badge) => tones.map((tone, i) => ({ tone, state: i === 1 ? 'hover' : 'default', badge: badge ? badge[i] : '', action: i === 1 ? find(false) : null }));
+const screens = [
+  { title: 'Review', board: 'board 4', tiles: t3(['#6b7f93', '#8c7767', '#5d7568'], ['92%', '88%', '71%']), menu: core, note: 'New: Review had no menu on its pictures. The badge stays the suggestion\'s score; the button sits bottom right, clear of it.' },
+  { title: 'Duplicates', board: 'boards 12 and 51', tiles: t3(['#7d6a85', '#7d6a85', '#7d6a85']), menu: core, note: 'New: Find similar on any copy finds the same pictures, as the copies share their look. The copy\'s Keep and To the bin stay its buttons.' },
+  { title: 'Find images for a tag', board: 'board 27', tiles: t3(['#9a8d7b', '#4f5d72', '#85665c'], ['41%', '38%', '36%']), menu: core.concat(['-', 'Add "rim light"']), note: 'New: a picture found for a tag can start its own find. Several picked: the bar\'s first button.' },
+  { title: 'Import result', board: 'board 63', tiles: t3(['#5f7c80', '#6b7f93', '#8c7767']), menu: core, note: 'New: once read by the model; before that, the button and the line are disabled with the reason.' },
+];
+const col = (key, label, width) => ({ key, label, width });
+const placeCols = [col('screen', 'Screen', 'minmax(0, 1.6fr)'), col('board', 'Board', '120px'), col('menu', 'Menu and Shift+S', 'minmax(0, 1fr)'), col('tile', 'Button on the tile', 'minmax(0, 1fr)'), col('several', 'Several picked', 'minmax(0, 1fr)')];
+const built = 'Built';
+const added = 'New in 4d';
+const place = (screen, board, menu, tileCell, several, o) => Object.assign({ key: screen, cells: [screen, { text: board, mono: true }, menu, tileCell, several] }, o || {});
+const places = [
+  place('Browser: a folder, a search, a collection, a saved view, a batch opened', '1, 37, 40, 52', built, added, built + ': the selection bar'),
+  place('Viewer', '3, 35', built + ': the bar\'s button', 'No tile', '—'),
+  place('Viewer, look-only', '57', 'Left out, as agreed', 'No tile', '—', { muted: true }),
+  place('Find similar results, and the comparison\'s groups', '25, 47', built, added, built),
+  place('Look-alike groups and Why', '11, 64', built, added, built),
+  place('Review: the pictures of a group, a new name\'s pictures', '4', added, added, 'Per picture only'),
+  place('Duplicates: each copy', '12, 51', added, added, '—'),
+  place('Find images for a tag', '27', added, added, added + ': the bar\'s first button'),
+  place('Import result', '63', added, added, '—'),
+  place('Tags in this view, a tag\'s files', '53', built + ': the browser\'s grid', added, built),
+  place('All batches: a row\'s small pictures', '52', 'Open the batch, then its grid', 'Not tiles', '—', { muted: true }),
+  place('Missing files', '18', 'Not offered: the file is gone', 'None', '—', { muted: true }),
+  place('Search with an outside image; a search by a sentence', '72, 73', 'Board 25\'s tab; the browser\'s grid', added, built),
+];
+const offMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Needs the image model', disabled: true }, 'Show in Explorer', '-', { label: 'Tags', hint: 'T' }];
+const tabs = [{ value: 'review', label: 'Review' }, { value: 'sim', label: 'Similar to coat_back_01.jpg' }];
+const rules = [
+  { n: '1', text: 'One action: every picture offers Find similar through the same command (actions.findSimilar), whatever screen it is on; a screen gives only the files and, when it has one, the folder for the scope.' },
+  { n: '2', text: 'The menu of a picture starts Open, Find similar, Show in Explorer, everywhere, in those words; "Find images like these" in place of Find similar for two or more. The screen\'s own lines follow after a rule.' },
+  { n: '3', text: 'Shift+S on the focused tile or in the viewer, in every grid; S alone stays Favourites (board 41).' },
+  { n: '4', text: 'The tile\'s button is GridTile\'s action, one design-system part, given by every grid and row of pictures: the browser, Review, Duplicates, look-alikes, find similar, Find images for a tag, the import result. A list or details row has none.' },
+  { n: '5', text: 'It shows on hover and on keyboard focus, left of the heart; Tab from the tile reaches it first. A press neither selects nor opens the file, as the heart\'s.' },
+  { n: '6', text: 'Disabled, not hidden, when the image similarity model is not in use or the file is not read yet, the reason as its tooltip and as the menu line\'s hint. Not offered for a file that is not an image or is gone.' },
+  { n: '7', text: 'The results are board 25\'s tab, opened after the active one; the screen it came from stays as it was.' },
+  { n: '8', text: 'The scope: the folder open, else the folder the picture is in, else the whole library; the picker in the tab changes it.' },
+  { n: '9', text: 'In the design system: GridTile gains action (shown on hover and focus only, never by cornerShown) and Icon gains find-similar; the corner shows on a still board\'s focus state too.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Where on the tile? Recommended: bottom right, left of the heart, so every control of a tile is in one corner and the medium badge (top right) and format badge (bottom left) keep theirs. The alternative is the top left, alone, which is free but splits the tile\'s controls in two corners.' },
+  { n: 'Q2', text: 'Should Review get "Find images like these" for its ticked pictures? Recommended: no; ticks there answer a tag, and mixing a find into them would be confusing. Per picture only.' },
+];
+return { states, screens, placeCols, places, offMenu, tabs, rules, questions };
+}
+}
+</script>
+</body>
+</html>

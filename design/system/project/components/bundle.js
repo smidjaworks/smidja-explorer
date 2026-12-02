@@ -78,7 +78,9 @@
     // A mark that something waits for an answer, in warn beside its words.
     alert: [['path', { d: 'M8 2.5 14 13H2z' }], ['path', { d: 'M8 6.5v3M8 11.5v.01' }]],
     // A page: a file's name, a sidecar file (SourceChip).
-    file: [['path', { d: 'M4 2.5h5l3 3v8H4zM9 2.5v3h3M6 9h4M6 11h3' }]]
+    file: [['path', { d: 'M4 2.5h5l3 3v8H4zM9 2.5v3h3M6 9h4M6 11h3' }]],
+    // Find similar: a picture with a magnifier (GridTile's action).
+    'find-similar': [['rect', { x: 1.5, y: 2.5, width: 9, height: 7.5, rx: 1.5 }], ['path', { d: 'M1.5 8.5 4.5 5.5 7 8' }], ['circle', { cx: 11, cy: 11, r: 2.5 }], ['path', { d: 'M12.8 12.8 14.5 14.5' }]]
   };
 
   function Icon(p) {
@@ -435,13 +437,13 @@
         state !== 'error' && has(p.kind) ? h('span', { className: 'ap-mono' }, p.kind) : null,
         p.badge ? h('span', { className: 'ap-tile__badge' }, p.badge) : null,
         has(p.medium) && !flat ? h('span', { className: 'ap-tile__medium' }, h(MediumBadge, { state: p.mediumState, stateLabel: p.mediumStateLabel, title: p.mediumTitle }, p.medium)) : null,
-        p.corner ? h('span', {
+        p.corner || p.action ? h('span', {
           className: cx('ap-tile__corner', p.cornerShown && 'is-shown'),
           onMouseDown: function (e) { e.stopPropagation(); },
           onClick: function (e) { e.stopPropagation(); },
           onDoubleClick: function (e) { e.stopPropagation(); },
           onKeyDown: function (e) { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }
-        }, p.corner) : null),
+        }, p.action ? h('span', { className: 'ap-tile__action' }, p.action) : null, p.corner) : null),
       p.name ? h('span', { className: 'ap-tile__name' }, p.name) : null,
       p.label ? h('span', { className: 'ap-tile__label' }, p.label) : null);
   }

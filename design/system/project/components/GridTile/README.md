@@ -8,6 +8,7 @@ One image or file in the grid.
 - **Gone:** the file or folder is no longer there or cannot be reached: moved to the recycle bin, not found, its drive not connected. The picture turns grey under a 60% `panel` veil, the tile gets a 1px dashed `mute` edge inside, and the name turns `mute`. Where there is room, `reason` says where it went at the top left on a `panel` fill ("In the recycle bin", "Not connected"); in a small grid the screen's banner says it once. It replaces "cut" for files that are gone (board 51, board 8), and the screen does not dim the tile's card a second time.
 - A format badge (GIF, video length, page count) sits bottom left on a `panel` fill.
 - **Corner control:** one small control sits bottom right, such as the favourites heart: the smallest plain icon Button with `pressed`, on a `panel` fill with a `line` edge. It shows while the pointer is over the tile or the focus is in it, and always with `cornerShown` (a favourite's filled heart). A press on it stays in it: it neither selects nor opens the file.
+- **The tile's action:** Find similar, the smallest plain icon Button with the `find-similar` icon, sits left of the corner control in the same corner, 4px apart, on the same `panel` fill with a `line` edge. It shows only while the pointer is over the tile or the focus is in it, never by `cornerShown`: a favourite at rest shows its heart alone, and the heart never moves. Tab from the focused tile reaches Find similar, then the heart. Every grid and row of pictures gives it, the same button with the same tooltip ("Find similar (Shift+S)"); where the image similarity model is not in use, or the file is not read by it yet, it is drawn disabled with the reason as its tooltip.
 
 ## Props
 
@@ -36,5 +37,6 @@ One image or file in the grid.
 | `children` | `ReactNode` | Overlay inside the image box. |
 | `corner` | `ReactNode` | One control in the bottom-right corner of the image box, such as the favourites heart: a small plain icon Button with `pressed`. Shown while the pointer is over the tile or the focus is in it; presses, clicks, double clicks and Enter or Space on it stay in it, so they neither select nor open the file. |
 | `cornerShown` | `boolean` | Keep the corner control shown without the pointer, such as the filled heart of a favourite. |
+| `action` | `ReactNode` | The tile's own action, left of the corner control in the same corner: Find similar, the smallest plain icon Button with the `find-similar` icon. Shown only while the pointer is over the tile or the focus is in it, never by `cornerShown`; its presses stay in it, as the corner's do. |
 
 Mount it as `AtelierPaper.GridTile`.

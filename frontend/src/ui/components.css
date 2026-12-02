@@ -167,8 +167,10 @@
 .ap-tile--gone .ap-tile__img::after{content:"";position:absolute;inset:0;background:var(--panel, #ffffff);opacity:.6;pointer-events:none}
 .ap-tile__gone{position:absolute;left:6px;top:6px;z-index:1;max-width:calc(100% - 12px);box-sizing:border-box;padding:1px 6px;border-radius:4px;background:var(--panel, #ffffff);color:var(--text, #151515);font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-tile--gone .ap-tile__name,.ap-tile--gone .ap-tile__label{color:var(--mute, #5a5a5a)}
-.ap-tile__corner{position:absolute;right:6px;bottom:6px;display:flex;opacity:0}
-.ap-tile--hover .ap-tile__corner,.ap-tile:hover .ap-tile__corner,.ap-tile:focus-within .ap-tile__corner,.ap-tile__corner.is-shown{opacity:1}
+.ap-tile__corner{position:absolute;right:6px;bottom:6px;display:flex;gap:4px;opacity:0}
+.ap-tile--hover .ap-tile__corner,.ap-tile--focus .ap-tile__corner,.ap-tile:hover .ap-tile__corner,.ap-tile:focus-within .ap-tile__corner,.ap-tile__corner.is-shown{opacity:1}
+.ap-tile__action{display:flex;opacity:0}
+.ap-tile--hover .ap-tile__action,.ap-tile--focus .ap-tile__action,.ap-tile:hover .ap-tile__action,.ap-tile:focus-within .ap-tile__action{opacity:1}
 .ap-tile__corner .ap-btn,.ap-tile__corner .ap-btn[aria-pressed=true],.ap-tile__corner .ap-btn--plain:hover{background:var(--panel, #ffffff);color:var(--text, #151515);box-shadow:0 0 0 1px var(--line, #c4c4c4)}
 .ap-tile__corner .ap-btn:focus-visible{box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
 .ap-tile__badge{position:absolute;left:6px;bottom:6px;padding:1px 6px;border-radius:4px;background:var(--panel, #ffffff);color:var(--text, #151515);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:11px}
