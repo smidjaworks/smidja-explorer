@@ -79,11 +79,13 @@ export function pausedFact(): Fact {
   return { tone: "warn", icon: "pause", state: t("facts.kinds", { count: kinds.length }), detail: names };
 }
 
-/** Your override: Run now, Run now past the battery and a full-screen program, Pause all, or none. */
+/** Your override: Run now, the work run past the battery and a full-screen program (with Run now or after Resume now), Pause all, or none. */
 export function overrideFact(): Fact {
   const bg = jobs.background.value;
-  if (jobs.overriding() && bg)
-    return { tone: "warn", icon: "alert", state: t("facts.override.holds"), detail: until(bg.untilMs) };
+  if (jobs.overriding() && bg) {
+    const state = jobs.runningNow() ? t("facts.override.holds") : t("facts.override.holdsOnly");
+    return { tone: "warn", icon: "alert", state, detail: until(bg.untilMs) };
+  }
   if (jobs.runningNow() && bg) return { tone: "ok", state: t("work.runNow"), detail: until(bg.untilMs) };
   if (bg?.override === api.OVERRIDE_PAUSE)
     return { tone: "warn", icon: "pause", state: t("work.pauseAll"), detail: until(bg.untilMs) };

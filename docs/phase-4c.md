@@ -59,23 +59,18 @@ The design canvas still draws a Downloader section (`design/canvas/project/UiSet
 
 Size: small.
 
-### 4. "Resume now" ends only its own pause, branch `fix/resume-now`, once the owner agrees
+### 4. "Resume now" ends only its own pause, branch `fix/resume-now`: done
 
-Today `JobService.ResumeNow` (`internal/app/jobs.go:69-85`) also calls `Governor.ResumeNow`, which sets the run-now window for all heavy work. Inside that window `heavyReason` (`governor.go:466-487`) skips the mode, the program list, the GPU-busy check and set hours. So "Resume now" on thumbnails runs every model for two hours.
+The owner decided on 2026-12-02: "Resume now" on a Queue card ends only that kind's pause; Run now stays its own action.
 
-**Changes:**
+Built:
 
-- `ResumeNow` only resumes the kind.
-- Passing the battery and full-screen holds gets its own field (`holdsUntil`) instead of riding on `runUntil`.
-- On a held card the action becomes "Run now" (`frontend/src/views/jobCards.ts:56-65`), which already exists as `jobs.runNow()`.
-- Toasts in `resumenow.ts`; strings `resume.battery.*` and `resume.game.*`.
-- ADR 0021 line 51, `next-phase.md:169` and `plan.md` corrected; board 61 updated.
-- Tests: `backlogkinds_test.go:91-138`, `QueueCards.test.tsx:76-133`, `jobs.test.ts`, `fakeQueue.ts`.
-
-The other "Resume now" buttons (`ModelPill.tsx:115`, `Queue.tsx:105`, `QueueModels.tsx:146`, `WindowStrip.tsx:202`) resume a held state. Each is checked: it becomes Run now or stays.
-
-Size: small to medium.
-
+- `JobService.ResumeNow(kind, overrideHolds)` ends the kind's pause (all paused kinds for "") and a timed pause, nothing more. The models keep their mode, program list, GPU check and set hours.
+- Running past the battery and a full-screen program has its own field, `Governor.holdsUntil`, read only by `baseAt`; `heavyReason` reads only `runUntil`. `runKind` and `pastHolds` are gone. The model work running out (`ModelsDrained`) ends `runUntil` only; Stop, "Pause for an hour" and a lower run-now limit end or shorten both.
+- `JobService.RunNowPastHolds()` is Run now with the holds passed, after the question.
+- A paused card shows "Resume now"; a held card shows "Run now". The other held states (the pill's held models, the pill on battery, the Queue's held heading, the models' held heading) show "Run now" too. On battery or before a full-screen program, both ask first, each with its own words (`resume.*`, `runNow.*`). The override's fact says "Resumed, on battery too" when nothing runs now.
+- Tests: `backlogkinds_test.go` (resume now ends the pauses only; past the holds until the limit; one kind leaves the models under the GPU check and "Only when I say"; Run now past the holds outlives the models' work), `QueueCards.test.tsx`, `jobs.test.ts`, `BackgroundWork.test.tsx`, `fakeQueue.ts`.
+- ADR 0021, `plan.md`, `next-phase.md` and board 61 corrected.
 ### 5. `-race` on Windows, branch `chore/test-race`
 
 The Go first on `PATH` is windows/386, which has no race detector. The amd64 Go needs cgo with a C compiler; `zig cc` fails with ThreadSanitizer.
@@ -121,6 +116,8 @@ Size: small.
 
 ### 9. The scheduled backup, branch `feat/scheduled-backup`
 
+Moved to phase 8 by the owner on 2026-12-02. The findings below are kept for then.
+
 - **Copy:** `VACUUM INTO`, as `backUp` already does (`internal/sqlitedb/migrate.go:166-188`), exported as `sqlitedb.BackUpAs(ctx, db, path, infix)`, with a `CopyTo` on `sqlitelib.Library`.
 - **Name:** a second name, `.scheduled-<when>.bak`. `Backups`, `BackupGlob` and `SoundBackup` take both names, so the start-up window restores from either. Each name is pruned on its own.
 - **Schedule:** on the pattern of `Cleanup` (`internal/app/cleanupsched.go`): due daily by default, caught up after the machine was off, held like other work, copied only after a quick check passes (next to `Integrity`), with a line on the Queue.
@@ -154,7 +151,7 @@ Fix what does not work.
 ## Open for the owner
 
 1. What happened to `TODO.md`? This decides when the plan branch merges.
-2. "Resume now" ends only its own kind's pause; held cards get Run now.
+2. Decided 2026-12-02 and built (step 4): "Resume now" ends only its own kind's pause; held cards get Run now.
 3. Sidebar tags: pinned-only per kind, or a hide per tag.
 4. The sidebar screenshot.
 5. A C compiler for `-race` on Windows, or WSL only.

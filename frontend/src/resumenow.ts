@@ -1,16 +1,23 @@
-// "Resume now" (board 61, ADR 0021): on a paused card it ends the pause, on
-// a held card it runs the work now, both until the run-now limit. While the
-// battery or a full-screen program holds the work, it asks first; on yes
-// all background work, not only the kind pressed, runs past them until the
-// run-now limit. Without a hold to override it acts at once, with a toast.
+// "Resume now" and "Run now" from a card, the pill or the Queue's heading
+// (board 61, ADR 0021). "Resume now" on a paused card ends that kind's
+// pause, and a timed pause, nothing more: the models keep their own holds.
+// "Run now" on a held card runs the models now whatever the card, the list,
+// the hours and the mode say, until the run-now limit. While the battery or
+// a full-screen program holds the work, either asks first; on yes all
+// background work runs past them until the run-now limit. Without a hold
+// to override it acts at once, with a toast.
 
 import { signal } from "@preact/signals";
 import * as jobs from "./jobs";
 import { runNowMinutes } from "./limits";
 import { say } from "./notice";
 
-/** What "Resume now" asks about: the kind pressed ("" all), its name, and the hold it would override. */
+/** Which of the two a question is about: ending a kind's pause, or running held work now. */
+export type Action = "resume" | "run";
+
+/** What a question asks about: the action, the kind pressed ("" all), its name, and the hold it would override. */
 export interface Ask {
+  action: Action;
   kind: string;
   name: string;
   hold: jobs.HoldReason;
@@ -22,34 +29,39 @@ export const asking = signal<Ask | null>(null);
 /** The hold the owner last overrode, for the words while the override holds; null before any. */
 export const overrode = signal<jobs.HoldReason | null>(null);
 
-/** When a "Resume now" sent now ends: the run-now limit from now. */
+/** When a run past the holds sent now ends: the run-now limit from now. */
 export const endsAt = (now = Date.now()): number => now + runNowMinutes() * 60_000;
 
-/** Whether a press resumes a pause, or runs held work now: what its toast says. */
-export type Resumes = "paused" | "held";
-
-/**
- * "Resume now" on a kind ("" all work): asks first while the battery or a
- * full-screen program holds the work; else resumes at once and says so.
- */
-export async function resumeNow(kind: string, name: string, resumes: Resumes): Promise<void> {
+/** "Resume now" on a paused kind ("" all work): asks first while the battery or a full-screen program holds the work; else resumes at once and says so. */
+export async function resumeNow(kind: string, name: string): Promise<void> {
   const hold = jobs.overridable();
   if (hold) {
-    asking.value = { kind, name, hold };
+    asking.value = { action: "resume", kind, name, hold };
     return;
   }
   await jobs.resumeNow(kind, false);
-  if (resumes === "paused") say({ kind: "resumed", name });
-  else say({ kind: "runningNow", untilMs: endsAt() });
+  say({ kind: "resumed", name });
 }
 
-/** Yes: all background work runs past the hold until the run-now limit. */
+/** "Run now" on held work: asks first while the battery or a full-screen program holds it; else runs the models now and says until when. */
+export async function runNow(): Promise<void> {
+  const hold = jobs.overridable();
+  if (hold) {
+    asking.value = { action: "run", kind: "", name: "", hold };
+    return;
+  }
+  await jobs.runNow();
+  say({ kind: "runningNow", untilMs: endsAt() });
+}
+
+/** Yes: all background work runs past the hold until the run-now limit, with the kind resumed or the models run now. */
 export async function confirm(): Promise<void> {
   const ask = asking.value;
   asking.value = null;
   if (!ask) return;
   overrode.value = ask.hold;
-  await jobs.resumeNow(ask.kind, true);
+  if (ask.action === "resume") await jobs.resumeNow(ask.kind, true);
+  else await jobs.runNowPastHolds();
 }
 
 /** No: nothing changes. */

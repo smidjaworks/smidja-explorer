@@ -109,7 +109,29 @@ describe("the pill and the kinds paused one by one (board 61)", () => {
     await jobs.resumeNow("describe", true);
     expect(api.resumeNow).toHaveBeenCalledWith("describe", true);
     expect(jobs.overriding()).toBe(true);
+    expect(jobs.runningNow()).toBe(false); // Resume now runs nothing now
     expect(jobs.pill()?.kind).toBe("override");
+  });
+
+  it("resumes a kind now without running the models now", async () => {
+    const { api, fake, jobs } = await started();
+    fake.describe(tagging);
+    await jobs.pauseKind("lookalike");
+    await jobs.resumeNow("lookalike", false);
+    expect(api.resumeNow).toHaveBeenCalledWith("lookalike", false);
+    expect(jobs.pausedKinds()).toEqual([]);
+    expect(jobs.runningNow()).toBe(false);
+    expect(jobs.overriding()).toBe(false);
+    expect(jobs.pill()?.kind).toBe("models");
+  });
+
+  it("runs now past the battery, saying the override while it holds", async () => {
+    const { api, fake, jobs } = await started();
+    fake.governor("battery");
+    await jobs.runNowPastHolds();
+    expect(api.runNowPastHolds).toHaveBeenCalled();
+    expect(jobs.runningNow()).toBe(true);
+    expect(jobs.overriding()).toBe(true);
   });
 
   it("runs now for the run-now limit", async () => {

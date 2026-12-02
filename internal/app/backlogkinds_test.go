@@ -88,22 +88,17 @@ func TestResumingOneKindWhileAllArePausedLeavesTheOthersPaused(t *testing.T) {
 	}
 }
 
-func TestResumeNowEndsThePausesAndRunsNow(t *testing.T) {
+func TestResumeNowEndsThePausesAndNothingMore(t *testing.T) {
 	gt := newGovTest(t)
 	s := jobsOn(gt)
 	must(t, s.PauseFor(60))
 	must(t, s.ResumeNow(api.JobDescribe, false))
-	st := state(t, s)
-	if st.Override != api.OverrideRunNow || st.OverrideHolds || st.UntilMs != gt.now.Add(runNowAtMost).UnixMilli() {
+	if st := state(t, s); st.Override != "" || st.OverrideHolds || st.UntilMs != 0 {
 		t.Errorf("resume now: %+v", st)
 	}
 	gt.plat.Now.OnBattery = true
 	gt.wait(governorEvery)
 	gt.want("resume now without the override, on battery", api.ReasonBattery, api.ReasonBattery)
-	gt.g.ModelsDrained()
-	if st := state(t, s); st.Override != "" {
-		t.Errorf("resume now of the models after their work ran out: %+v", st)
-	}
 	wantReason(t, "resume now of a scan", s.ResumeNow(api.JobScan, true), api.ReasonKindNotPausable)
 }
 
@@ -123,7 +118,7 @@ func TestResumeNowPastTheHoldsEndsAtTheRunNowLimit(t *testing.T) {
 		t.Errorf("the backlog is still held for %q", gt.lightNow)
 	}
 	st := state(t, s)
-	if !st.OverrideHolds || st.Override != api.OverrideRunNow || st.UntilMs != start.Add(30*time.Minute).UnixMilli() {
+	if !st.OverrideHolds || st.Override != "" || st.UntilMs != start.Add(30*time.Minute).UnixMilli() {
 		t.Errorf("resume now past the holds: %+v", st)
 	}
 	gt.g.ModelsDrained() // the models' work running out does not end it
@@ -134,5 +129,51 @@ func TestResumeNowPastTheHoldsEndsAtTheRunNowLimit(t *testing.T) {
 	gt.want("at the limit", api.ReasonBattery, api.ReasonBattery)
 	if st := state(t, s); st.Override != "" || st.OverrideHolds || gt.lightNow != api.ReasonBattery {
 		t.Errorf("after the limit: %+v, the backlog held for %q", st, gt.lightNow)
+	}
+}
+
+func TestResumeNowOfOneKindLeavesTheModelsToTheirOwnHolds(t *testing.T) {
+	gt := newGovTest(t)
+	s := jobsOn(gt)
+	gt.use(gamePID, 50, 0)
+	gt.wait(gpuWindow + governorEvery)
+	gt.want("the card busy", "", reasonGPU)
+	must(t, s.ResumeNow(api.JobThumbnail, false))
+	gt.want("the thumbnails resumed", "", reasonGPU)
+	gt.plat.Now.OnBattery = true
+	gt.wait(governorEvery)
+	must(t, s.ResumeNow(api.JobThumbnail, true))
+	gt.want("the thumbnails resumed past the battery", "", reasonGPU)
+	gt.g.SetRules(BackgroundRules{Mode: ModeManual, Hours: [2]int{1, 7}})
+	gt.use(gamePID, 0, 0)
+	gt.wait(governorQuiet + governorEvery)
+	gt.want("only when I say, past the battery", "", reasonManual)
+	if st := state(t, s); st.Override == api.OverrideRunNow || !st.OverrideHolds {
+		t.Errorf("resume now of the thumbnails ran the models now: %+v", st)
+	}
+}
+
+func TestRunNowPastTheHoldsOutlivesTheModelsWork(t *testing.T) {
+	gt := newGovTest(t)
+	s := jobsOn(gt)
+	gt.plat.Now.OnBattery = true
+	gt.use(gamePID, 50, 0)
+	gt.wait(gpuWindow + governorEvery)
+	gt.want("on battery, the card busy", api.ReasonBattery, api.ReasonBattery)
+	must(t, s.RunNowPastHolds())
+	gt.want("run now past the battery", "", "")
+	st := state(t, s)
+	if st.Override != api.OverrideRunNow || !st.OverrideHolds || st.UntilMs != gt.now.Add(runNowAtMost).UnixMilli() {
+		t.Errorf("run now past the holds: %+v", st)
+	}
+	gt.g.ModelsDrained()
+	gt.want("the models' work ran out", "", reasonGPU)
+	if st := state(t, s); st.Override != "" || !st.OverrideHolds {
+		t.Errorf("after the models' work ran out: %+v", st)
+	}
+	must(t, s.RunNow(0)) // Stop
+	gt.want("stopped", api.ReasonBattery, api.ReasonBattery)
+	if st := state(t, s); st.Override != "" || st.OverrideHolds || st.UntilMs != 0 {
+		t.Errorf("after Stop: %+v", st)
 	}
 }

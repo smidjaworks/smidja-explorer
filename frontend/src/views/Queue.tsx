@@ -25,11 +25,11 @@ import {
   OverrideButtons,
   OverrideHeading,
   PausedUntilHeading,
+  RunNowButton,
   RunNowHeading,
   SettingsButton,
   WorkerModels,
 } from "./QueueModels";
-import * as resume from "../resumenow";
 import { stopText } from "./StopBanner";
 
 /** The queue over the browser while its tab is shown, or nothing. */
@@ -102,7 +102,7 @@ function headingParts(h: queue.Heading): JSX.Element {
       return (
         <>
           <HeadingText title={t(`jobs.held.${h.reason}`)} text={t(`queue.text.held.${h.reason}`)} />
-          <Button onClick={() => void resume.resumeNow("", "", "held")}>{t("lines.resumeNow")}</Button>
+          <RunNowButton />
           <OverrideButtons />
         </>
       );

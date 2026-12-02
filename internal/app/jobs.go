@@ -66,9 +66,10 @@ func (s *JobService) Resume(kind string) error {
 	})
 }
 
-// ResumeNow ends the kind's pause and a timed pause, and starts "Run now"
-// for the run-now limit; with overrideHolds also past a full-screen
-// program and the battery (ADR 0021).
+// ResumeNow ends the kind's pause ("" all) and a timed pause; with
+// overrideHolds all work also runs past a full-screen program and the
+// battery until the run-now limit (ADR 0021). Heavy work keeps its own
+// holds: lifting them is "Run now".
 func (s *JobService) ResumeNow(kind string, overrideHolds bool) error {
 	if s.core.Governor == nil {
 		return errNotBuilt()
@@ -80,7 +81,7 @@ func (s *JobService) ResumeNow(kind string, overrideHolds bool) error {
 		_ = s.Resume(kind) // the kind was checked: it cannot fail
 	}
 	log.Printf("jobs: resume %q now, past a full-screen program and the battery %v", kind, overrideHolds)
-	s.core.Governor.ResumeNow(kind, overrideHolds)
+	s.core.Governor.ResumeNow(overrideHolds)
 	return nil
 }
 
@@ -127,6 +128,18 @@ func (s *JobService) RunNow(minutes int) error {
 		return nil
 	}
 	g.RunNow(time.Duration(minutes) * time.Minute) // held to the limit
+	return nil
+}
+
+// RunNowPastHolds is "Run now" for the run-now limit, with all work also
+// past a full-screen program and the battery until then.
+func (s *JobService) RunNowPastHolds() error {
+	g := s.core.Governor
+	if g == nil {
+		return errNotBuilt()
+	}
+	log.Printf("jobs: run now, past a full-screen program and the battery")
+	g.RunNowPastHolds()
 	return nil
 }
 

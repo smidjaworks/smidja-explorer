@@ -198,15 +198,16 @@ type BackgroundState struct {
 	Light   string `json:"light"` // "run", "reduced" or "paused"
 	Heavy   string `json:"heavy"`
 	Reason  string `json:"reason"`  // why light work is held: "game", "battery", "user_pause", ...
-	UntilMs int64  `json:"untilMs"` // end of a run-now or pause override; 0 if none
+	UntilMs int64  `json:"untilMs"` // end of the override in force (Override, else the run past the holds); 0 if none
 	// HeavyReason is why heavy work (the models) is held, a Reason
 	// constant; empty while it may run. Heavy says "paused" with it.
 	HeavyReason string `json:"heavyReason"`
 	// Override is the owner's override in force, an Override constant, or
 	// empty; UntilMs is when it ends.
 	Override string `json:"override"`
-	// OverrideHolds says the "Run now" in force, started by ResumeNow, also
-	// runs past a full-screen program and the battery.
+	// OverrideHolds says all work runs past a full-screen program and the
+	// battery, as the owner chose by ResumeNow or RunNowPastHolds; with
+	// Override empty, UntilMs is when that ends.
 	OverrideHolds bool `json:"overrideHolds"`
 	// PausedKinds are the kinds the owner paused one by one, sorted; never
 	// nil. The pause of all work is Reason ReasonUserPause.
@@ -243,6 +244,11 @@ type JobAPI interface {
 	// ends a pause, and ends itself when the model work runs out. 0 ends it.
 	// The minutes are held to the run-now limit (BackgroundLimits).
 	RunNow(minutes int) error
+	// RunNowPastHolds is RunNow for the run-now limit with all work also
+	// running past a full-screen program and the battery until then; the
+	// UI asks the owner first. The model work running out ends the run of
+	// the models, not the run past the holds.
+	RunNowPastHolds() error
 	// PauseFor holds all background work for the minutes ("Pause for an
 	// hour"); it ends "Run now". 0 ends the pause (Resume).
 	PauseFor(minutes int) error
@@ -265,10 +271,10 @@ type JobAPI interface {
 	// paused (ADR 0026).
 	Pause(kind string) error
 	Resume(kind string) error
-	// ResumeNow ends the kind's pause ("" all) and a timed pause, and
-	// starts "Run now" for the run-now limit. With overrideHolds it also
-	// runs past a full-screen program and the battery; the UI asks the
-	// owner first. It ends at the run-now limit like any "Run now".
+	// ResumeNow ends the kind's pause ("" all) and a timed pause, nothing
+	// more: heavy work keeps its own holds ("Run now" lifts them). With
+	// overrideHolds all work also runs past a full-screen program and the
+	// battery until the run-now limit; the UI asks the owner first.
 	ResumeNow(kind string, overrideHolds bool) error
 	// Failures lists up to limit files a job of the kind failed for, the
 	// latest first; kind "" is the thumbnails, "all" every kind, and
