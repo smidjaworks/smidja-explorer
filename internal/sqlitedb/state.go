@@ -4,13 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"time"
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
+
+	"reflib/internal/ownfiles"
 )
 
 // State is where the schema of a file stands against this build.
@@ -127,7 +128,7 @@ func PutCopyBack(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return aside, copyFile(backup, path)
+	return aside, ownfiles.Copy(backup, path, ownfiles.CopyOptions{Exclusive: true})
 }
 
 // setAside renames a file when it is there.
@@ -136,26 +137,4 @@ func setAside(from, to string) error {
 		return nil
 	}
 	return os.Rename(from, to)
-}
-
-// copyFile copies from to a new file to, flushed to the disk.
-func copyFile(from, to string) (err error) {
-	in, err := os.Open(from)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = in.Close() }() // read only
-	out, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		if cerr := out.Close(); err == nil {
-			err = cerr
-		}
-	}()
-	if _, err = io.Copy(out, in); err != nil {
-		return err
-	}
-	return out.Sync()
 }

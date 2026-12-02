@@ -7,7 +7,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -24,7 +23,7 @@ import (
 // labels made tags. It may run while the app runs on the same data folder.
 func runAnswer(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("answer", flag.ContinueOnError)
-	data := fs.String("data", "", "the scratch data folder (required)")
+	data := dataFlag(fs)
 	n := fs.Int("n", 250, "how many files to answer")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -32,7 +31,7 @@ func runAnswer(ctx context.Context, args []string) error {
 	if *data == "" {
 		return errors.New("-data is required")
 	}
-	lib, err := sqlitelib.Open(ctx, filepath.Join(*data, sqlitelib.FileName))
+	lib, err := openLibrary(ctx, *data)
 	if err != nil {
 		return err
 	}

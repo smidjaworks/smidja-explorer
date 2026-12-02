@@ -6,7 +6,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,6 +17,7 @@ import (
 	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/ownfiles"
 )
 
 // badpack: a copy of the installed pack with one file's bytes changed (its
@@ -32,7 +32,7 @@ const damaged = "cudnn64_9.dll"
 
 func runBadPack(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("badpack", flag.ContinueOnError)
-	data := fs.String("data", "", "the scratch data folder whose pack is copied (required; the app stopped)")
+	data := dataFlag(fs) // its pack is copied; the app stopped
 	out := fs.String("out", "", "an empty scratch folder for the copies (required)")
 	exe := fs.String("worker", filepath.Join("bin", worker.ExeName), "the worker")
 	if err := fs.Parse(args); err != nil {
@@ -55,11 +55,11 @@ func runBadPack(ctx context.Context, args []string) error {
 func copyDataAndPack(ctx context.Context, data, out string) (*sqlitelib.Library, string, error) {
 	dataCopy := filepath.Join(out, "data")
 	for _, name := range []string{sqlitelib.FileName, sqlitelib.FileName + "-wal"} {
-		if err := copyFile(filepath.Join(data, name), filepath.Join(dataCopy, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := ownfiles.Copy(filepath.Join(data, name), filepath.Join(dataCopy, name), ownfiles.CopyOptions{MakeDirs: true}); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return nil, "", err
 		}
 	}
-	lib, err := sqlitelib.Open(ctx, filepath.Join(dataCopy, sqlitelib.FileName))
+	lib, err := openLibrary(ctx, dataCopy)
 	if err != nil {
 		return nil, "", err
 	}
@@ -105,33 +105,13 @@ func copyPack(from, to string) error {
 		case strings.HasSuffix(d.Name(), ".dll"): // never written: linked
 			return link(path, target)
 		default: // the record and the manifest, which a check may write
-			return copyFile(path, target)
+			return ownfiles.Copy(path, target, ownfiles.CopyOptions{MakeDirs: true})
 		}
-		if err := copyFile(path, target); err != nil {
+		if err := ownfiles.Copy(path, target, ownfiles.CopyOptions{MakeDirs: true}); err != nil {
 			return err
 		}
 		return flipByte(target, 4096)
 	})
-}
-
-func copyFile(from, to string) error {
-	src, err := os.Open(from)
-	if err != nil {
-		return err
-	}
-	defer src.Close()
-	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
-		return err
-	}
-	dst, err := os.Create(to)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(dst, src); err != nil {
-		_ = dst.Close()
-		return err
-	}
-	return dst.Close()
 }
 
 // flipByte inverts the byte at off.

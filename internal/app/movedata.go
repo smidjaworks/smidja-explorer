@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -14,6 +13,7 @@ import (
 	"reflib/internal/sqlitedb"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/ownfiles"
 )
 
 // Moving the data folder (design board 7 and the board "Start-up", ADR 0017):
@@ -181,7 +181,7 @@ func copyAll(from, to string, files []dbFile, progress func(api.MoveProgress)) e
 			done += n
 			progress(api.MoveProgress{File: f.name, Done: done, Total: total})
 		}
-		if err := copyFile(filepath.Join(from, f.name), filepath.Join(to, f.name), step); err != nil {
+		if err := ownfiles.Copy(filepath.Join(from, f.name), filepath.Join(to, f.name), ownfiles.CopyOptions{Progress: step}); err != nil {
 			return err
 		}
 	}
@@ -219,40 +219,4 @@ func setAside(to string, files []dbFile) {
 			log.Printf("data folder: set aside %s: %v", path, err)
 		}
 	}
-}
-
-// copyFile copies one file to a new one, written through to the disk.
-func copyFile(from, to string, step func(n int64)) error {
-	in, err := os.Open(from)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	out, err := os.Create(to)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, &counting{r: in, step: step}); err != nil {
-		_ = out.Close()
-		return err
-	}
-	if err := out.Sync(); err != nil {
-		_ = out.Close()
-		return err
-	}
-	return out.Close()
-}
-
-// counting is a reader that says how many bytes went through it.
-type counting struct {
-	r    io.Reader
-	step func(n int64)
-}
-
-func (r *counting) Read(p []byte) (int, error) {
-	n, err := r.r.Read(p)
-	if n > 0 {
-		r.step(int64(n))
-	}
-	return n, err
 }

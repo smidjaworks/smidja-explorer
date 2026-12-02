@@ -41,7 +41,7 @@ type rig struct {
 
 func runReport(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("report", flag.ContinueOnError)
-	data := fs.String("data", "", "the scratch data folder (required)")
+	data := dataFlag(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -70,7 +70,7 @@ func runReport(ctx context.Context, args []string) error {
 // openRig opens the data folder's library and vectors, and builds the
 // registry of the models in their roles as the app does.
 func openRig(ctx context.Context, data string) (*rig, func(), error) {
-	lib, err := sqlitelib.Open(ctx, filepath.Join(data, sqlitelib.FileName))
+	lib, err := openLibrary(ctx, data)
 	if err != nil {
 		return nil, nil, err
 	}

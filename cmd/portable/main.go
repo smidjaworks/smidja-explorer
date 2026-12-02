@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"reflib/internal/notices"
+	"reflib/internal/ownfiles"
 )
 
 // shipped are the files of the folder, from the checkout.
@@ -44,7 +45,7 @@ func run(root, name string) error {
 	}
 	written := []string{}
 	for _, f := range shipped {
-		if err := copyFile(filepath.Join(root, filepath.FromSlash(f)), filepath.Join(dir, filepath.Base(f))); err != nil {
+		if err := ownfiles.Copy(filepath.Join(root, filepath.FromSlash(f)), filepath.Join(dir, filepath.Base(f)), ownfiles.CopyOptions{}); err != nil {
 			return err
 		}
 		written = append(written, filepath.Base(f))
@@ -62,23 +63,6 @@ func run(root, name string) error {
 	}
 	fmt.Printf("portable: %s with %d licence files, and %s\n", dir, len(licences), zipped)
 	return nil
-}
-
-func copyFile(from, to string) error {
-	src, err := os.Open(from)
-	if err != nil {
-		return err
-	}
-	defer src.Close()
-	dst, err := os.Create(to)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(dst, src); err != nil {
-		_ = dst.Close()
-		return err
-	}
-	return dst.Close()
 }
 
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)

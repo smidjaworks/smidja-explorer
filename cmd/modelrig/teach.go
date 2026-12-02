@@ -5,7 +5,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"reflib/internal/library/sqlitelib"
@@ -18,7 +17,7 @@ import (
 // the answers. It may run while the app runs on the same data folder.
 func runTeach(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("teach", flag.ContinueOnError)
-	data := fs.String("data", "", "the scratch data folder (required)")
+	data := dataFlag(fs)
 	medium := fs.String("medium", "photo", "the medium tag")
 	state := fs.String("state", string(c.TagConfirmed), "confirmed or rejected")
 	names := fs.String("names", "", "the files' names, separated by commas (required)")
@@ -28,7 +27,7 @@ func runTeach(ctx context.Context, args []string) error {
 	if *data == "" || *names == "" {
 		return errors.New("-data and -names are required")
 	}
-	lib, err := sqlitelib.Open(ctx, filepath.Join(*data, sqlitelib.FileName))
+	lib, err := openLibrary(ctx, *data)
 	if err != nil {
 		return err
 	}

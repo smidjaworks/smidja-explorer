@@ -54,7 +54,7 @@ type installOptions struct {
 func parseInstall(args []string) (installOptions, error) {
 	var o installOptions
 	fs := flag.NewFlagSet("install", flag.ContinueOnError)
-	fs.StringVar(&o.data, "data", "", "the scratch data folder (required)")
+	data := dataFlag(fs)
 	fs.StringVar(&o.lib, "lib", "", "the folder to mark as a library folder (required)")
 	fs.StringVar(&o.models, "models", "", "the models folder (required)")
 	fs.StringVar(&o.from, "from", "", "the folder holding models\\ and dl\\ as the spike left them (required)")
@@ -63,6 +63,7 @@ func parseInstall(args []string) (installOptions, error) {
 	if err := fs.Parse(args); err != nil {
 		return o, err
 	}
+	o.data = *data
 	if o.data == "" || o.lib == "" || o.models == "" || o.from == "" {
 		return o, errors.New("-data, -lib, -models and -from are required")
 	}
@@ -77,7 +78,7 @@ func runInstall(ctx context.Context, args []string) error {
 	if err := os.MkdirAll(o.data, 0o755); err != nil {
 		return err
 	}
-	lib, err := sqlitelib.Open(ctx, filepath.Join(o.data, sqlitelib.FileName))
+	lib, err := openLibrary(ctx, o.data)
 	if err != nil {
 		return err
 	}
