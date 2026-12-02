@@ -143,6 +143,7 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
 2. zig build    worker/src + the libvips shim              -> bin/rlworker.exe, bin/libvips-42.dll
 3. wails3 build
      notices              cmd/notices                      -> internal/notices/licences.json
+     models:docs          cmd/modeldocs                    -> docs/models.md
      generate bindings    Go services                      -> frontend/bindings
      npm install, vite build                               -> frontend/dist
      go build (cgo off)   embeds frontend/dist             -> bin/reflib.exe
@@ -155,6 +156,7 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
 - **Worker.** `worker/build.zig` targets `x86_64-windows-gnu`, `ReleaseSafe` by default (bounds and overflow checks stay on in a process that must survive bad input), compiles `vips_shim.c` against the headers in `deps/vips` and `ort_shim.c` against the ONNX Runtime header in `deps/onnxruntime`, links `lib/libvips.lib`, and installs `libvips-42.dll` beside the worker. The app's build runs `zig build --release=safe --prefix .. --prefix-exe-dir bin`, straight into `bin/`.
 - **App.** Wails v3 builds through `Taskfile.yml` and the per-platform Taskfiles under `build/`; the Windows one sets `CGO_ENABLED=0` and `GOARCH=amd64`.
 - **Notices.** `cmd/notices` collects the Go modules compiled in, the UI's npm production packages, the libraries inside libvips' DLL and the fixed rows of `build/licenses/components.json`. Texts not found in a package are in `build/licenses/`: libvips' libraries in `vips/` (named in `vips/libraries.json`), `@wailsio/runtime` in `npm/`, the Go and Zig standard libraries and mingw-w64 at the top. A library added to libvips' build needs a row and a text there, or the generator stops.
+- **The models page.** `cmd/modeldocs` (`wails3 task models:docs`, also run by the build) writes [models.md](models.md) from `internal/models/catalogue.json`: each model by purpose, with its description, files, addresses, SHA-256, licences and how to get the files by hand; the licences' plain lines come from `frontend/src/i18n/en.ts`. Its test fails when the page differs from what it writes.
 - **Package.** `wails3 task portable` builds, writes its own files into `bin/portable/reflib/` over the last ones and writes `bin/portable/reflib-portable.zip` from those files only. It removes nothing, so a `models` folder the app made there stays and is not zipped ([ADR 0047](adr/0047-phase-4-fast-models.md) §4). Later, `wails3 package` builds an NSIS installer from a script under `build/windows/nsis` (Wails' template, with the WebView2 bootstrapper), edited to add the worker, the libvips DLL and the licences.
 
 ## Development loop

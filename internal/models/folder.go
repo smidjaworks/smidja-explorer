@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path"
 	"path/filepath"
 
 	"reflib/internal/api"
@@ -158,15 +159,38 @@ func existing(path string) string {
 	}
 }
 
-// modelDir and packDir are where a model's and a pack's files go.
-func modelDir(root, id string) string { return filepath.Join(root, "models", id) }
+// The folders of the models and the packs in the models folder.
+const (
+	modelsDir  = "models"
+	runtimeDir = "runtime"
+)
 
-func packDir(root, version string) string { return filepath.Join(root, "runtime", version) }
+// modelDir and packDir are where a model's and a pack's files go.
+func modelDir(root, id string) string { return filepath.Join(root, modelsDir, id) }
+
+func packDir(root, version string) string { return filepath.Join(root, runtimeDir, version) }
 
 // entryDir is where an entry's files go under root.
 func entryDir(root string, e CatalogueEntry) string {
+	return filepath.Join(root, filepath.FromSlash(e.Folder()))
+}
+
+// Folder is the entry's folder in the models folder, with forward
+// slashes: models/<ID> for a model, runtime/<version> for a pack.
+func (e CatalogueEntry) Folder() string {
 	if e.Kind == KindRuntime {
-		return packDir(root, e.Version)
+		return path.Join(runtimeDir, e.Version)
 	}
-	return modelDir(root, e.ID)
+	return path.Join(modelsDir, e.ID)
+}
+
+// Place is where a download is put in the models folder, with forward
+// slashes, for it to be found whole instead of fetched: a model's file
+// under its name in the entry's folder, an archive of the pack whole in
+// the folder its parts come into, from which the app takes its files.
+func (e CatalogueEntry) Place(f File) string {
+	if len(f.Extract) > 0 {
+		return path.Join(e.Folder(), archiveDir, f.Name)
+	}
+	return path.Join(e.Folder(), f.Name)
 }
