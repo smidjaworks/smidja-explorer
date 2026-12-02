@@ -3706,6 +3706,12 @@ export const en = defineMessages({
   "key.why": "I",
   "help.similar": "Find similar; on several files, images like these",
   "viewer.findSimilar": "Find similar (Shift S)",
+  // Find similar from every picture (board 71): why it cannot run, as the tooltip and the toast, and as a menu line's hint
+  "similar.off.noModel": "Find similar needs the image similarity model",
+  "similar.off.notRead": "Not read by the image similarity model yet",
+  "similar.off.hint.noModel": "Needs the image model",
+  "similar.off.hint.notRead": "Not read yet",
+  "menu.picture.label": "Menu of {name}",
   "similar.tab.one": "Similar to {name}",
   "similar.tab.many": { one: "Like this {count} file", other: "Like these {count} files" },
   "similar.tab.group": { one: "Look-alike group of {count} file", other: "Look-alike group of {count} files" },

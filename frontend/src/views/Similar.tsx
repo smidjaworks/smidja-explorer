@@ -12,13 +12,13 @@ import { t } from "../i18n";
 import { isTyping } from "../keymap";
 import { stepByKey } from "../tilesize";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
-import * as sel from "../selection";
 import * as similar from "../similar";
-import { complain } from "../state";
 import { lookInSimilar } from "../looks";
-import { closeActive, openSimilar, similarShown } from "../tabs";
+import { findSimilarOf } from "../findsimilar";
+import { closeActive, similarShown } from "../tabs";
 import { Floating, Banner, EmptyState, GridTile, Heading, Menu, Status, type MenuEntry, MenuButton } from "../ui";
 import { FoundTiles } from "./FoundTiles";
+import { pictureItems, runPicture, type PictureCommand } from "./pictureLines";
 import { Problem } from "./Problem";
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
 import { questionOpen, useTakesKeys } from "./takesKeys";
@@ -40,10 +40,15 @@ function openFirst(tab: number): void {
   if (first) lookInSimilar(tab, first.id);
 }
 
+/** The tab's folder, as the scope of a find from its files; none when it looks in the whole library. */
+function folderOf(tab: number): api.SimilarFolder | undefined {
+  const search = similar.searchOf(tab);
+  return search && search.dir > 0 ? { dir: search.dir, name: search.dirName } : undefined;
+}
+
 /** Find similar again, from the files selected here: their own tab. */
 function findAgain(tab: number): void {
-  const asked = similar.askedFrom(tab, similar.targets(tab));
-  if (asked) openSimilar(asked);
+  void findSimilarOf(similar.targets(tab), folderOf(tab));
 }
 
 /** The keys of the tab: Escape, Ctrl+A, Enter and Shift+S; Ctrl+ and Ctrl- step the size of the tiles. */
@@ -208,6 +213,7 @@ function Body({ tab, search }: BodyProps): JSX.Element {
           rows={found.files}
           badges={found.similarity.map(alikeText)}
           selection={search.selection}
+          folder={folderOf(tab)}
           listKey={`${search.scope}`}
           aria-label={t("similar.grid")}
           onClick={(i, held) => similar.click(tab, i, held)}
@@ -220,39 +226,16 @@ function Body({ tab, search }: BodyProps): JSX.Element {
   );
 }
 
-type FileCommand = "open" | "similar" | "reveal";
-
-/** Open, Find similar (or Find images like these on several), Show in Explorer: as the board's file menu. */
-function fileItems(count: number): MenuEntry<FileCommand>[] {
-  return [
-    { value: "open", label: t("action.open"), hint: t("key.open") },
-    {
-      value: "similar",
-      label: t(count > 1 ? "action.findLikeThese" : "action.findSimilar"),
-      hint: t("key.similar"),
-      active: true,
-    },
-    { value: "reveal", label: t("action.reveal") },
-  ];
-}
-
-/** Runs a command of the menu on the files selected. */
-function runFile(tab: number, command: FileCommand): void {
+/** Runs a line of the menu, the picture's first lines (board 71), on the files selected. */
+function runFile(tab: number, command: PictureCommand): void {
   similar.menu.value = null;
-  if (command === "open") openFirst(tab);
-  else if (command === "similar") findAgain(tab);
-  else {
-    const first = similar.targets(tab)[0];
-    if (first) void api.reveal(first.id).catch(complain);
-  }
+  runPicture(command, { rows: similar.targets(tab), open: () => openFirst(tab), folder: folderOf(tab) });
 }
 
 /** The menu of the files selected, while it is open. */
 function FileMenu({ tab }: SimilarTabProps): JSX.Element | null {
   const at = similar.menu.value;
   if (!at) return null;
-  const search = similar.searchOf(tab);
-  const count = search ? sel.size(search.selection) : 0;
   const close = (): void => {
     similar.menu.value = null;
   };
@@ -261,7 +244,7 @@ function FileMenu({ tab }: SimilarTabProps): JSX.Element | null {
       <Menu
         autoFocus
         aria-label={t("similar.menu.label")}
-        items={fileItems(count)}
+        items={pictureItems(similar.targets(tab))}
         onSelect={(c) => runFile(tab, c)}
         onClose={close}
       />

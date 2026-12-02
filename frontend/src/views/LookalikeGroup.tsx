@@ -10,14 +10,14 @@
 // one step of undo, which the toast offers. Nothing here deletes.
 
 import type { JSX } from "preact";
-import { reveal, type LookalikeGroup, type LookalikeMember } from "../api";
+import type { LookalikeGroup, LookalikeMember } from "../api";
 import { t } from "../i18n";
 import * as dupes from "../duplicates";
+import { findSimilarOf } from "../findsimilar";
 import * as lk from "../lookalikes";
 import { lookInLookalikes } from "../looks";
 import * as sel from "../selection";
-import { complain } from "../state";
-import { openDuplicates, openGroupView, openSimilar } from "../tabs";
+import { openDuplicates, openGroupView } from "../tabs";
 import { tagById } from "../tagging";
 import {
   Button,
@@ -34,6 +34,7 @@ import {
 } from "../ui";
 import { FoundTiles } from "./FoundTiles";
 import { copiesBadge, copiesNote, facts, tileCaption, whyItems } from "./lookalikeText";
+import { isPictureCommand, pictureItems, runPicture, type PictureCommand } from "./pictureLines";
 import { TagField } from "./TagField";
 
 export interface GroupPanelProps {
@@ -203,53 +204,40 @@ function Files({ group }: GroupPanelProps): JSX.Element {
   );
 }
 
-type FileCommand = "open" | "why" | "similar" | "copies" | "takeOut" | "reveal";
+type FileCommand = "why" | "copies" | "takeOut";
 
 /** Whether a file stands for copies of one picture: "Show the copies" opens their duplicates group. */
 const hasCopies = (file: number): boolean => (lk.memberOf(file)?.copies.length ?? 0) > 0;
 
-/** Open, Why it is here, Find similar, Show the copies, Take out of this group, Show in Explorer: as the board's menu. Why and Take out only for one file; Show the copies only for one with copies. */
-function fileItems(): MenuEntry<FileCommand>[] {
+/** The picture's first lines (board 71), then Why it is here, Show the copies and Take out of this group. Why and Take out only for one file; Show the copies only for one with copies. */
+function fileItems(): MenuEntry<FileCommand | PictureCommand>[] {
   const picked = lk.selectedFiles();
   const one = picked.length === 1 ? picked[0] : undefined;
   const copies: MenuEntry<FileCommand>[] =
     one !== undefined && hasCopies(one.id) ? [{ value: "copies", label: t("lookalikes.showCopies") }] : [];
-  return [
-    { value: "open", label: t("action.open"), hint: t("key.open") },
+  return pictureItems<FileCommand>(picked, [
     { value: "why", label: t("lookalikes.whyHere"), hint: t("key.why"), active: true, disabled: one === undefined },
-    {
-      value: "similar",
-      label: t(picked.length > 1 ? "action.findLikeThese" : "action.findSimilar"),
-      hint: t("key.similar"),
-    },
     ...copies,
     "-",
     { value: "takeOut", label: t("lookalikes.takeOut"), disabled: one === undefined || !lk.canTakeOut(one.id) },
-    "-",
-    { value: "reveal", label: t("action.reveal") },
-  ];
+  ]);
 }
 
-/** Find similar for the files given. */
+/** Find similar for the files given; the scope's folder is the one the first is in. */
 function similarTo(picked: readonly LookalikeMember["file"][]): void {
-  const first = picked[0];
-  if (!first) return;
-  const name = picked.length === 1 ? first.name : "";
-  openSimilar({ files: picked.map((r) => r.id), name, dir: 0, dirName: "", rows: [...picked] });
+  void findSimilarOf(picked);
 }
 
 /** Runs a command of the menu on the files selected. */
-function runFile(command: FileCommand): void {
+function runFile(command: FileCommand | PictureCommand): void {
   const at = lk.menu.value;
   lk.menu.value = null;
   const picked = lk.selectedFiles();
   const first = picked[0];
   if (!first) return;
-  if (command === "open") lookInLookalikes(first.id);
+  if (isPictureCommand(command)) runPicture(command, { rows: picked, open: () => lookInLookalikes(first.id) });
   else if (command === "why" && at) lk.openWhy(first.id, at);
   else if (command === "takeOut") void lk.takeOut(first.id);
-  else if (command === "reveal") void reveal(first.id).catch(complain);
-  else if (command === "similar") similarTo(picked);
   else if (command === "copies") showCopies(first);
 }
 

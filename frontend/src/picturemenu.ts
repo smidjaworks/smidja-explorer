@@ -1,0 +1,41 @@
+// The menu of a picture on a screen that had none of its own (design board
+// 71): Review, Duplicates, Find images for a tag and the import result. It
+// starts with the three lines every picture's menu starts with; a screen's
+// own lines follow after a rule. One menu is open at a time, at the pointer.
+
+import { signal } from "@preact/signals";
+import type { FileRow, SimilarFolder } from "./api";
+import type { MenuEntry, Point } from "./ui";
+
+/** An open picture menu: where, on which files, how the screen opens its file, and the screen's own lines. */
+export interface PictureMenuOpen {
+  at: Point;
+  rows: readonly FileRow[];
+  open: () => void;
+  /** The folder of the scope of its Find similar; none for the one the file is in. */
+  folder?: SimilarFolder | undefined;
+  /** The screen's own lines, after the rule; none for just the three. */
+  own?: readonly MenuEntry<string>[];
+  /** Runs one of the screen's own lines. */
+  onOwn?: (value: string) => void;
+  /** Called before Find similar opens its tab: the dialog it was asked from closes. */
+  leave?: (() => void) | undefined;
+  /** Drawn inside a dialog, which lies over everything else: the dialog draws it. */
+  inDialog?: boolean;
+}
+
+/** The picture menu that is open; null while none is. */
+export const shown = signal<PictureMenuOpen | null>(null);
+
+/** Opens the menu of the files, at the pointer, in place of one that is open. */
+export function showMenu(menu: PictureMenuOpen): void {
+  if (menu.rows.length > 0) shown.value = menu;
+}
+
+/** Closes the menu. */
+export function closeMenu(): void {
+  shown.value = null;
+}
+
+/** Where a right click asks for the menu. */
+export const pointOf = (e: MouseEvent): Point => ({ x: e.clientX, y: e.clientY });

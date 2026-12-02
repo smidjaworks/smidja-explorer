@@ -223,7 +223,7 @@ const whyFile = [
   { label: 'Why', value: 'Joined through others: it is close to other files of the group, not to aemeath_fullbody_03.jpg itself.' },
   { label: 'Made with', value: 'SigLIP 2 so400m, joined at 85 % or more' },
 ];
-const fileMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Why it is here', hint: 'I', active: true }, { label: 'Find similar', hint: 'Shift S' }, '-', 'Take out of this group', '-', 'Show in Explorer'];
+const fileMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Shift S' }, 'Show in Explorer', '-', { label: 'Why it is here', hint: 'I', active: true }, '-', 'Take out of this group'];
 const reasons = [
   { label: R.named, value: `named: ${T.named}. Always first; it cannot be taken out.` },
   { label: R.close, value: `mutual, Mutual true: ${T.close}.` },
@@ -272,7 +272,7 @@ const copyTiles = [
   { tone: '#788b9e', state: 'focus', badge: '3 copies', name: 'aemeath_ref_12.png', label: '96% · Close to it', title: '96% alike to the named file. 3 copies of the same picture: aemeath_ref_12.png, aemeath_ref_12 (1).png, 8841_p1.jpg' },
   { tone: '#6b7f93', state: 'default', badge: '', name: 'ww_aemeath_pose.jpg', label: '95% · Close to it', title: '95% alike to the named file' },
 ];
-const copyMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Why it is here', hint: 'I' }, { label: 'Find similar', hint: 'Shift S' }, { label: 'Show the copies', active: true }, '-', 'Take out of this group', '-', 'Show in Explorer'];
+const copyMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Shift S' }, 'Show in Explorer', '-', { label: 'Why it is here', hint: 'I' }, { label: 'Show the copies', active: true }, '-', 'Take out of this group'];
 const roundC = [
   { n: '3', text: 'Recommended: the tag field\'s list floats, everywhere the field is. Alternative: only this row changes, Tag all held to the top of the row (beside the field\'s box, not its foot); the list still pushes "Already on some" and the files down while one types.' },
   { n: '4', text: 'Recommended: copies under one tile with "N copies", the counts in files. Alternative: every copy its own tile, each with the badge "Copy of 3"; the grid is then longer by the copies and the medoid\'s nearest look like a run of one picture.' },

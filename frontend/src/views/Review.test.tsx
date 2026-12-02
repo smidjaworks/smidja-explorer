@@ -31,11 +31,13 @@ async function started(count: number) {
   const { Sidebar } = await import("./Sidebar");
   const { Review } = await import("./Review");
   const { Notice } = await import("./Notice");
+  const { PictureMenu } = await import("./PictureMenu");
   render(
     <>
       <Sidebar />
       <Review />
       <Notice />
+      <PictureMenu />
     </>,
   );
   return { ...app, review, tabs };
@@ -46,6 +48,35 @@ async function open(count: number): Promise<void> {
   fireEvent.click(await screen.findByRole("button", { name: /To review/ }));
   await screen.findByRole("button", { name: `Confirm ${count} ticked` });
 }
+
+describe("Find similar on Review's pictures (board 71)", () => {
+  it("starts each picture's menu with Open, Find similar and Show in Explorer, per picture only", async () => {
+    const { review, tabs } = await started(5);
+    await open(5);
+    const grid = screen.getByRole("list", { name: /portrait/ });
+    await vi.waitFor(() => expect(within(grid).getAllByRole("button", { name: "Find similar" }).length).toBe(5));
+    const tile = grid.querySelectorAll<HTMLElement>(".review__tile")[1];
+    if (!tile) throw new Error("no second tile");
+    fireEvent.contextMenu(tile);
+    const menu = await screen.findByRole("menu");
+    const lines = within(menu).getAllByRole("menuitem");
+    expect(lines.map((m) => m.textContent)).toEqual(["OpenEnter", "Find similarShift S", "Show in Explorer"]);
+    expect(review.cursor.value).toBe(1);
+    fireEvent.click(lines[1] ?? menu);
+    await vi.waitFor(() => expect(tabs.similarShown()).toBeDefined());
+    expect(screen.queryByText("Find images like these")).toBeNull();
+  });
+
+  it("finds similar to the file under the cursor with Shift+S, the screen kept as it was", async () => {
+    const { api, review } = await started(5);
+    await open(5);
+    await vi.waitFor(() => expect(review.rows.value.size).toBe(5));
+    fireEvent.keyDown(window, { key: "S", shiftKey: true });
+    await vi.waitFor(() => expect(api.findSimilar).toHaveBeenCalled());
+    expect(vi.mocked(api.findSimilar).mock.calls[0]?.[0].files).toEqual([1000]);
+    expect(review.ticked.value.size).toBe(5);
+  });
+});
 
 describe("the review screen", () => {
   it("opens from the sidebar row with the count, every file ticked", async () => {

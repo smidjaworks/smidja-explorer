@@ -1,0 +1,71 @@
+// The first lines of every picture's menu (design board 71): Open, Find
+// similar ("Find images like these" on several), Show in Explorer, in the
+// same words on every screen; the screen's own lines follow after a rule.
+// Find similar is disabled with the reason while it cannot run, and left out
+// for files that are not images or are gone.
+
+import * as api from "../api";
+import * as fs from "../findsimilar";
+import { t } from "../i18n";
+import { complain } from "../state";
+import type { MenuEntry } from "../ui";
+
+/** What the first lines run. */
+export type PictureCommand = "open" | "similar" | "reveal";
+
+/** Whether a menu's choice is one of the first lines. */
+export const isPictureCommand = (value: string): value is PictureCommand =>
+  value === "open" || value === "similar" || value === "reveal";
+
+/** "Find similar" on one, "Find images like these" on several; disabled with the reason as its hint while it cannot run; none for files that are not images. */
+function similarLine(asked: readonly number[], rows: readonly api.FileRow[]): MenuEntry<PictureCommand>[] {
+  const files = fs.findable(asked, rows);
+  if (files.length === 0) return [];
+  const label = t(files.length > 1 ? "action.findLikeThese" : "action.findSimilar");
+  const block = fs.blockOf(files);
+  if (block) {
+    const hint = t(block === "noModel" ? "similar.off.hint.noModel" : "similar.off.hint.notRead");
+    return [{ value: "similar", label, hint, disabled: true }];
+  }
+  return [{ value: "similar", label, hint: t("key.similar") }];
+}
+
+/**
+ * A picture's menu: Open, Find similar, Show in Explorer, then a rule and the
+ * screen's own lines, when it has any. files are the files it acts on when
+ * the screen may not have all their rows, such as a selection of a whole
+ * folder; by default those of the rows.
+ */
+export function pictureItems<V extends string | number = never>(
+  rows: readonly api.FileRow[],
+  own: readonly MenuEntry<V>[] = [],
+  files: readonly number[] = rows.map((r) => r.id),
+): MenuEntry<V | PictureCommand>[] {
+  const first: MenuEntry<PictureCommand>[] = [
+    { value: "open", label: t("action.open"), hint: t("key.open") },
+    ...similarLine(files, rows),
+    { value: "reveal", label: t("action.reveal") },
+  ];
+  return own.length > 0 ? [...first, "-", ...own] : first;
+}
+
+/** What a screen gives the first lines: how it opens its file, and the folder of the scope when it has one open. */
+export interface PictureTarget {
+  rows: readonly api.FileRow[];
+  open: () => void;
+  folder?: api.SimilarFolder | undefined;
+  /** Called before Find similar opens its tab: a dialog it was asked from closes. */
+  leave?: (() => void) | undefined;
+}
+
+/** Runs one of the first lines on the screen's files. */
+export function runPicture(command: PictureCommand, { rows, open, folder, leave }: PictureTarget): void {
+  if (command === "open") open();
+  else if (command === "similar") {
+    leave?.();
+    void fs.findSimilarOf(rows, folder);
+  } else {
+    const first = rows[0];
+    if (first) void api.reveal(first.id).catch(complain);
+  }
+}

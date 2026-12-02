@@ -19,7 +19,8 @@ import * as meta from "./metadata";
 import * as sel from "./selection";
 import * as s from "./state";
 import * as sugg from "./suggestions";
-import { openSimilar, showFile } from "./tabs";
+import { findSimilarOf } from "./findsimilar";
+import { showFile } from "./tabs";
 import * as tagging from "./tagging";
 import * as tf from "./transform";
 import * as vz from "./viewzoom";
@@ -400,19 +401,13 @@ const CHANGES_FILE: ReadonlySet<ViewerCommand> = new Set<ViewerCommand>([
   "similar",
 ]);
 
-/** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. */
+/** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. From another screen the scope's folder is the file's own (board 71). */
 export function findSimilar(): void {
   const id = file();
   if (id === undefined) return;
-  const dir = s.location.value?.dir;
+  const dir = list.value.from === undefined ? s.location.value?.dir : undefined;
   const found = row(id);
-  openSimilar({
-    files: [id],
-    name: found?.name ?? "",
-    dir: dir?.id ?? 0,
-    dirName: dir?.name ?? "",
-    rows: found ? [found] : [],
-  });
+  if (found) void findSimilarOf([found], dir ? { dir: dir.id, name: dir.name } : undefined);
 }
 
 /** Escape: out of full screen first, then back to the folder or the screen. */

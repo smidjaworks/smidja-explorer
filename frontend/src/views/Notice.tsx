@@ -68,6 +68,7 @@ function lookalikesText(told: Extract<Told, { kind: "lookalikes" }>): string {
 /** What the toast says. */
 function sentence(told: Told): string {
   if (isUndo(told)) return undoSentence(told);
+  if (told.kind === "similarOff") return t(told.block === "noModel" ? "similar.off.noModel" : "similar.off.notRead");
   if (told.kind === "photoRule") return photoRuleSentence(told);
   if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
   if (told.kind === "dataMoved") return t("toast.dataMoved");

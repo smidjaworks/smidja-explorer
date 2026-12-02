@@ -51,6 +51,8 @@ const NAMES: readonly IconName[] = [
   "full-screen",
   "exit-full-screen",
   "alert",
+  "file",
+  "find-similar",
 ];
 
 describe("Icon", () => {
