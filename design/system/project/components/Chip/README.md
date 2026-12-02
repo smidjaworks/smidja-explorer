@@ -16,7 +16,7 @@ A tag, or a filter built from one.
 |---|---|---|
 | `variant` | `'tag' \| 'suggested' \| 'filter' \| 'excluded'` | Default `tag` (confirmed by a person). |
 | `confidence` | `number` | 0 to 100; shown on a suggested tag. |
-| `count` | `string \| number` | How many images carry the tag. |
+| `count` | `string` | How many images carry the tag, as text the screen formatted (`2,104`). |
 | `muted` | `boolean` | For a suggestion below the review threshold. |
 | `onClick` | `() => void` | Makes the name a press: a click, Enter or Space. The cross stays a control of its own for the pointer; the chip is one stop for Tab, and Backspace on the press does what the cross does, Delete does not. |
 | `pressLabel` | `string` | Names the press when the name alone does not say what it does. |

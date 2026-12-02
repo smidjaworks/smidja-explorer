@@ -13,7 +13,7 @@ A section that folds: a folding Heading and its body. The one way to fold a sect
 | `title` | `string` | The name of the section. |
 | `level` | `2 \| 3` | The Heading's level: 2 in a panel (default), 3 for a section of a sidebar, its rows indented under the heading's words. |
 | `meta` | `string` | As Heading. |
-| `count` | `string \| number` | As Heading. |
+| `count` | `string` | As Heading. |
 | `open` | `boolean` | Leave out to let it keep its own state. |
 | `defaultOpen` | `boolean` | Default closed. |
 | `onToggle` | `(open: boolean) => void` | Called with the new state when the heading is pressed. |
