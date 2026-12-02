@@ -148,8 +148,8 @@ body{margin:0}
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="As built 2026-12-01" style="display: block"></x-import>
-<sc-for list="{{asBuilt}}" as="q" hint-placeholder-count="11"><span>{{q}}</span></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="As built 2026-12-02" style="display: block"></x-import>
+<sc-for list="{{asBuilt}}" as="q" hint-placeholder-count="13"><span>{{q}}</span></sc-for>
 </div>
 </div>
 
@@ -282,6 +282,8 @@ const asBuilt = [
   `The 2 hours in board 7's Run now hint and in the Queue's Run now text are the run-now limit with its value.`,
   `A paused kind leaves the pill: with the thumbnails paused the pill does not count them, and the Queue's heading reads "1 kind paused by you" with the kinds named ("Look-alike groups waits until you resume it. Everything else is up to date.").`,
   `Back to the defaults also clears a refused value from its field.`,
+  `Suggestions for review names the folder most of the files it merges now are in: "From new tags of PixAI, in D:\\Refs\\Poses" when a tagger's tags are the newest of them, else "Updating suggestions for review in D:\\Refs\\Poses". Each pass counts the suggestions it adds, for Recent activity ("804 files; 312 new suggestions").`,
+  `Folder scans keeps counting once the walk is done: the files a watch adds join "files found" while the card says it watches the library folders ("12,412 files found").`,
 ];
 return { yes: true, no: false, tabs, pauseAll, pauseOnly, facts, groups, states, sections, limitGroups, rules, goCalls, questions, asBuilt };
 }

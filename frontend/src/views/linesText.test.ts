@@ -31,6 +31,8 @@ describe("a line's words", () => {
     expect(countText(lineOf({ kind: "merge", state: "waiting", pending: 7 }), noon)).toBe("7 files due");
     expect(countText(lineOf({ kind: "scan", state: "working", done: 40 }), noon)).toBe("40 files found");
     expect(countText(lineOf({ kind: "classify", state: "waiting", done: 16 }), noon)).toBe("16 files");
+    const watching = lineOf({ kind: "scan", state: "waiting", reason: "watching", done: 6 }); // the walk's 4 and 2 the watch added
+    expect(countText(watching, noon)).toBe("6 files found");
     const last = new Date(2026, 10, 30, 9, 5).getTime();
     expect(countText(lineOf({ kind: "search", lastMs: last }), noon)).toBe(lastText(last, noon));
     expect(lastText(last, noon)).toMatch(/^Last finished /);
@@ -38,11 +40,18 @@ describe("a line's words", () => {
   });
 
   it("says what a line is doing now", () => {
-    expect(nowText(lineOf({ kind: "sources", now: { code: "readLater", path: "", count: 3 } }))).toBe(
+    expect(nowText(lineOf({ kind: "sources", now: { code: "readLater", path: "", count: 3, model: "" } }))).toBe(
       "3 in use by another program, read again later",
     );
     expect(nowText(lineOf({ kind: "scan" }))).toBeNull();
-    expect(nowText(lineOf({ kind: "compare", now: { code: "compare", path: "", count: 0 } }))).toBe(
+    const poses = "D:\\Refs\\Poses";
+    expect(
+      nowText(lineOf({ kind: "merge", now: { code: "fromModel", path: poses, count: 0, model: "pixai-tagger-v0.9" } })),
+    ).toBe("From new tags of pixai-tagger-v0.9, in D:\\Refs\\Poses");
+    expect(nowText(lineOf({ kind: "merge", now: { code: "folder", path: poses, count: 0, model: "" } }))).toBe(
+      "Updating suggestions for review in D:\\Refs\\Poses",
+    );
+    expect(nowText(lineOf({ kind: "compare", now: { code: "compare", path: "", count: 0, model: "" } }))).toBe(
       "The active tagger reads the sample",
     );
   });

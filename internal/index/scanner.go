@@ -44,22 +44,28 @@ func (s *Scanner) ShowsHidden() bool { return s.showHidden.Load() }
 // and every subfolder gets a row so the tree can show it. It does not go
 // into the subfolders.
 func (s *Scanner) ScanDir(ctx context.Context, path string) (c.Dir, error) {
-	path = c.CleanDirPath(path)
-	listing, err := s.Files.List(ctx, path)
-	if err != nil {
-		return c.Dir{}, err
-	}
-	l, err := s.store(ctx, path, listing, s.Listed, nil)
+	l, err := s.scanDir(ctx, path)
 	if err != nil {
 		return c.Dir{}, err
 	}
 	return s.Store.Dir(ctx, l.dir)
 }
 
+// scanDir is ScanDir, saying what the listing found.
+func (s *Scanner) scanDir(ctx context.Context, path string) (listed, error) {
+	path = c.CleanDirPath(path)
+	listing, err := s.Files.List(ctx, path)
+	if err != nil {
+		return listed{}, err
+	}
+	return s.store(ctx, path, listing, s.Listed, nil)
+}
+
 // listed is what storing one folder's listing found.
 type listed struct {
 	dir     c.DirID
 	files   int
+	added   int      // of those, the files the store did not list on disk before
 	subdirs []string // names of the subfolders a walk goes into
 }
 
@@ -79,27 +85,45 @@ func (s *Scanner) store(ctx context.Context, path string, listing []c.Entry, tel
 	if err := ctx.Err(); err != nil {
 		return listed{}, err
 	}
+	known, err := s.Store.FileNames(ctx, dir.ID)
+	if err != nil {
+		return listed{}, err
+	}
 	if err := s.upsert(ctx, path, files, tell); err != nil {
 		return listed{}, err
 	}
-	if err := s.markGone(ctx, dir.ID, files, onDisk); err != nil {
+	if err := s.markGone(ctx, dir.ID, known, files, onDisk); err != nil {
 		return listed{}, err
 	}
-	return listed{dir: dir.ID, files: len(files), subdirs: walk}, nil
+	return listed{dir: dir.ID, files: len(files), added: countAdded(known, files), subdirs: walk}, nil
+}
+
+// countAdded counts the files on disk that the store did not list on disk
+// before the listing: new ones, and ones back from missing or deleted.
+func countAdded(known []c.FileName, onDisk []c.ScanEntry) int {
+	had := make(map[string]bool, len(known))
+	for _, f := range known {
+		had[strings.ToLower(f.Name)] = true
+	}
+	n := 0
+	for _, e := range onDisk {
+		if !had[strings.ToLower(e.Name)] {
+			n++
+		}
+	}
+	return n
 }
 
 // markGone marks as missing, in one step, the subfolders and the files the
 // store knows in the folder that the disk no longer has: the rows one
-// listing found gone went missing at the same time (ADR 0043).
-func (s *Scanner) markGone(ctx context.Context, dir c.DirID, files []c.ScanEntry, onDisk map[string]bool) error {
+// listing found gone went missing at the same time (ADR 0043). known is
+// the folder's files the store listed before the listing was written.
+func (s *Scanner) markGone(ctx context.Context, dir c.DirID, known []c.FileName, files []c.ScanEntry, onDisk map[string]bool) error {
 	dirs, err := s.goneDirs(ctx, dir, onDisk)
 	if err != nil {
 		return err
 	}
-	gone, err := s.goneFiles(ctx, dir, files)
-	if err != nil {
-		return err
-	}
+	gone := goneFiles(known, files)
 	if len(dirs) == 0 && len(gone) == 0 {
 		return nil
 	}
@@ -181,6 +205,7 @@ func (s *Scanner) exclude(ctx context.Context, d c.Dir, why string) (string, err
 type Progress struct {
 	Folders int // listed
 	Files   int // found in them
+	Added   int // of those, the files the library did not list on disk before
 	Skipped int // folders below the root that could not be read
 }
 
@@ -243,6 +268,7 @@ func (s *Scanner) walk(ctx context.Context, root string, w Walk) (Progress, erro
 		}
 		p.Folders++
 		p.Files += l.files
+		p.Added += l.added
 		for _, name := range l.subdirs {
 			todo = append(todo, filepath.Join(path, name))
 		}
@@ -305,16 +331,12 @@ func (s *Scanner) goneDirs(ctx context.Context, dir c.DirID, onDisk map[string]b
 	return gone, nil
 }
 
-// goneFiles are the files the store lists in the folder that the disk no
+// goneFiles are the files the store listed in the folder that the disk no
 // longer has.
-func (s *Scanner) goneFiles(ctx context.Context, dir c.DirID, onDisk []c.ScanEntry) ([]c.FileID, error) {
+func goneFiles(known []c.FileName, onDisk []c.ScanEntry) []c.FileID {
 	seen := make(map[string]bool, len(onDisk))
 	for _, e := range onDisk {
 		seen[strings.ToLower(e.Name)] = true
-	}
-	known, err := s.Store.FileNames(ctx, dir)
-	if err != nil {
-		return nil, err
 	}
 	var gone []c.FileID
 	for _, f := range known {
@@ -322,7 +344,7 @@ func (s *Scanner) goneFiles(ctx context.Context, dir c.DirID, onDisk []c.ScanEnt
 			gone = append(gone, f.ID)
 		}
 	}
-	return gone, nil
+	return gone
 }
 
 var kinds = map[string]c.MediaKind{}

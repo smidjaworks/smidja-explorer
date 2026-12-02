@@ -47,6 +47,7 @@ type Scans struct {
 	status   map[string]api.ScanStatus // by path key; no entry means not walked in this run
 	watches  map[string]watching       // by path key
 	running  string                    // path key of the walk in progress
+	added    int                       // files the watches added since the line's pass began
 	cancel   context.CancelFunc        // stops that walk
 	busy     bool                      // the goroutine is alive
 	stopped  bool
@@ -198,11 +199,11 @@ func (s *Scans) walk(ctx context.Context, path string) {
 	p, err := s.scan.ScanTree(ctx, path, func(p index.Progress) {
 		if sent.due(false) {
 			s.progress(path, api.ScanScanning, p)
-			s.Line.Progress(p.Files, 0)
+			s.lineFound(p)
 		}
 	})
 	s.work.Unlock()
-	s.Line.Progress(p.Files, 0)
+	s.lineFound(p)
 	s.Line.End(err)
 	switch {
 	case err == nil:

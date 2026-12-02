@@ -127,8 +127,11 @@ func TestRefreshListsWhatChanged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(listed) != 2 {
-		t.Errorf("listed %v, want the folder a and the root", listed)
+	if len(listed.Dirs) != 2 {
+		t.Errorf("listed %v, want the folder a and the root", listed.Dirs)
+	}
+	if listed.Added != 2 {
+		t.Errorf("added %d, want two.png and three.png", listed.Added)
 	}
 	dir, _ := lib.EnsureDir(ctx, root)
 	found := names(t, lib, c.Query{Dirs: []c.DirID{dir.ID}, Recursive: true})

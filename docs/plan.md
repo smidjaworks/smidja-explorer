@@ -275,8 +275,8 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
   - [x] Settings: library folders and excluded folders sorted by path at first, which tags show as a table of settings (2026-12-02).
   - [ ] The tag lists: the tag manager's tags, its possible duplicates, Review's names, History.
   - [ ] The other lists of board 68.
-- [ ] The Queue: the merge's line says what it updates ("fromModel", the folder whose suggestions it updates) and counts the new suggestions of each pass; both need a read the merge does not make yet.
-- [ ] The Queue: a folder scan's "files found" counts the files the watch adds after the walk, not only those of the walk.
+- [x] The Queue: the merge's line says what it updates (the folder most of a chunk's files are in, "From new tags of" the tagger whose evidence is the newest) and counts the new suggestions of each pass for Recent activity: the folders and the suggested tags before and after are read only when the merge has a line (`internal/app/mergeline.go`; board 61).
+- [x] The Queue: a folder scan's "files found" counts the files the watch adds after the walk, not only those of the walk: a listing counts the files the library did not list on disk before (`index.Progress.Added`, `Refreshed.Added`).
 - [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
 - [ ] Find similar and look-alike groups seen working end to end with SigLIP 2, on a scratch library with the models installed (`cmd/modelrig`): boards 60 (source chips, "Found from" per model), 62 (the file log tab for moves and trashes) and 64 (the look-alikes' "why" and Tag all) seen live.
 - [x] The three diagrams ([architecture](diagrams/architecture.svg), [dependencies](diagrams/dependencies.svg), [pipeline](diagrams/pipeline.svg)) and the diagram page without gallery-dl, the caption server shown as the local `llama-server` of phase 5.
