@@ -15,18 +15,20 @@ export interface Shown {
   data: api.FileMetadata;
 }
 
-/** A part of the panel that folds and is remembered: "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49). */
-export type PanelPart = "file" | "metadata" | "why" | "mergeHelp";
+/** A part of the panel that folds and is remembered: "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49), "taggers" is "Taggers on this file" (boards 39 and 48), "note" is the note's fold for a file without a note (board 20). */
+export type PanelPart = "file" | "metadata" | "why" | "mergeHelp" | "taggers" | "note";
 
 /** The metadata of the file shown; null until it has been read. */
 export const shown = signal<Shown | null>(null);
-/** Which parts of the panel are open. Until the owner changes them: the file folded, the metadata open, Why and "Merge or other name?" closed. */
+/** Which parts of the panel are open. Until the owner changes them: the file folded, the metadata open, Why, "Merge or other name?", the taggers and the note closed. */
 export const panel = signal<api.Panel>({
   file: false,
   metadata: true,
   navigatorOff: false,
   why: false,
   mergeHelp: false,
+  taggers: false,
+  note: false,
   coloursFolded: false,
 });
 /** Whether "Other fields" is open. It is not kept. */
@@ -87,6 +89,8 @@ export function takePanel(kept: api.Panel | undefined): void {
       navigatorOff: kept.navigatorOff,
       why: kept.why,
       mergeHelp: kept.mergeHelp,
+      taggers: kept.taggers,
+      note: kept.note,
       coloursFolded: kept.coloursFolded,
     };
 }

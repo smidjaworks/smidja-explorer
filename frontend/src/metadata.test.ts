@@ -53,6 +53,8 @@ describe("reading", () => {
       navigatorOff: false,
       why: false,
       mergeHelp: false,
+      taggers: false,
+      note: false,
       coloursFolded: false,
     });
     m.takePanel({
@@ -61,6 +63,8 @@ describe("reading", () => {
       navigatorOff: true,
       why: false,
       mergeHelp: false,
+      taggers: false,
+      note: false,
       coloursFolded: false,
     });
     m.takePanel(undefined); // a store from before the setting
@@ -70,6 +74,8 @@ describe("reading", () => {
       navigatorOff: true,
       why: false,
       mergeHelp: false,
+      taggers: false,
+      note: false,
       coloursFolded: false,
     });
     m.setOpen("metadata", true);
@@ -79,6 +85,8 @@ describe("reading", () => {
       navigatorOff: true,
       why: false,
       mergeHelp: false,
+      taggers: false,
+      note: false,
       coloursFolded: false,
     });
     m.setNavigatorOff(false);
@@ -88,6 +96,8 @@ describe("reading", () => {
       navigatorOff: false,
       why: false,
       mergeHelp: false,
+      taggers: false,
+      note: false,
       coloursFolded: false,
     });
   });

@@ -1,10 +1,12 @@
-// A new name a tagger gave (board 39): "No tag has the name X.", the model
-// by its catalogue name and score, the kind as it reads in a sentence, the
-// series it proposes, and "Create it".
+// "Taggers on this file" (boards 39 and 48): closed at first, the choice
+// kept with the panel's folds, the banner for a missing photo tagger outside
+// the fold. A new name a tagger gave (board 39): "No tag has the name X.",
+// the model by its catalogue name and score, the kind as it reads in a
+// sentence, the series it proposes, and "Create it".
 
-import { render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import type { ReviewEntry } from "../api";
+import type { ModelOnFile, ReviewEntry } from "../api";
 import { freshApi } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -24,6 +26,36 @@ function newName(type: string, series: readonly string[]): ReviewEntry {
     disagreed: [],
   };
 }
+
+const model = (role: string, state: string): ModelOnFile => ({
+  role,
+  model: "",
+  state,
+  readMs: 0,
+  tags: 0,
+  why: "",
+  folder: "",
+  score: 0,
+  min: 0,
+  held: "",
+});
+
+describe("the taggers on a file", () => {
+  it("are folded at first, open on the heading, and the choice is kept", async () => {
+    const { api } = await freshApi();
+    const fm = await import("../filemodels");
+    const sugg = await import("../suggestions");
+    const { ViewerTaggers } = await import("./ViewerTaggers");
+    sugg.inLibrary.value = true;
+    fm.shown.value = { file: 7, models: [model("tagger:image", "failed"), model("tagger:image:photo", "not_present")] };
+    render(<ViewerTaggers id={7} />);
+    expect(screen.queryByText("Could not read it")).toBeNull();
+    expect(screen.getByRole("button", { name: "Open Models" })).toBeTruthy(); // the banner stays outside the fold
+    fireEvent.click(screen.getByRole("button", { name: "Taggers on this file" }));
+    expect(await screen.findByText("Could not read it")).toBeTruthy();
+    expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ taggers: true }));
+  });
+});
 
 describe("a tagger's new name", () => {
   it("names the model and the kind in a sentence, with the series", async () => {

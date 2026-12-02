@@ -50,6 +50,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="84">photo</x-import></div>
 <span style="color: var(--mute)">Confirm "photo" and JoyTag always reads this file; reject it and JoyTag never does. Your answer also teaches the photo rule.</span>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Taggers on this file" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{ran}}"></x-import></x-import>
+<span style="color: var(--mute)">Drawn opened: the fold is closed at first, and opening it is kept for the next file.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Other files"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{others}}"></x-import>
 </div>
@@ -153,7 +154,7 @@ const rules = [
 const questions = [
   { n: 'Q1', text: 'A folder\'s photo rule is a step of undo, with Undo in the toast.' },
   { n: 'Q2', text: 'The folder holding a rule shows a note in the sidebar ("Photos", "No photos").' },
-  { n: 'Q3', text: 'Taggers on this file is a section of the panel, open at first.' },
+  { n: 'Q3', text: 'Taggers on this file is a section of the panel, closed at first; the owner's choice is kept (2026-12-02).' },
   { n: 'Q4', text: 'The photo threshold of 50 % is fixed, not a setting.' },
 ];
 return { yes: true, tabs, crumbs, tiles, menu, ran, others, order, rcols, rh, rrows, rules, questions };
