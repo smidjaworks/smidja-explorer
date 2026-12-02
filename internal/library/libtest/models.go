@@ -73,6 +73,11 @@ func testModelsKeepStateProgressAndLicence(t *testing.T, l Store) {
 		t.Errorf("after the download, the licence and the check: %+v", got)
 	}
 
+	must(t, l.QueueModel(ctx, pixai, 1234))
+	if got = modelOf(t, l, pixai); got.State != c.ModelQueued || got.StateDetail != "" || got.QueuedAt != 1234 {
+		t.Errorf("queued: %+v", got)
+	}
+
 	checkCrashes(t, l)
 	all, err := l.Models(ctx)
 	must(t, err)

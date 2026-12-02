@@ -5,26 +5,25 @@ import (
 	"context"
 	"log"
 	"slices"
-	"strconv"
 
 	c "reflib/internal/contracts"
 )
 
 // The queue of downloads (ADR 0047 §4): one download at a time. An
-// accepted download is stored as queued, its state_detail the time it was
-// queued, so the queue outlives a restart; the runtime pack goes first,
+// accepted download is stored as queued with the time it was queued
+// (QueuedAt), so the queue outlives a restart; the runtime pack goes first,
 // then the rest in the order they were asked for. When a download ends,
 // however it ends, the next one starts. A move of the folder holds the
 // queue.
 
 // queueFirst is the place of a download that was running when the app
 // closed: it goes on first at the next start.
-const queueFirst = "0"
+const queueFirst = 0
 
 // enqueue stores a model as queued, at the end of the queue, and starts
 // the queue.
 func (m *Manager) enqueue(ctx context.Context, id string) {
-	m.setState(ctx, id, c.ModelQueued, strconv.FormatInt(m.clock().UnixNano(), 10))
+	m.queue(ctx, id, m.clock().UnixMilli())
 	m.pump(ctx)
 }
 
@@ -51,7 +50,7 @@ func (m *Manager) pump(ctx context.Context) {
 		m.mu.Lock()
 		m.fetching = ""
 		m.mu.Unlock()
-		m.setState(ctx, next, c.ModelQueued, queueFirst)
+		m.queue(ctx, next, queueFirst)
 	}
 }
 
@@ -100,16 +99,16 @@ func (m *Manager) nextQueued(ctx context.Context) (string, bool, error) {
 			}
 			return 1
 		}
-		return cmp.Compare(queuedAt(a), queuedAt(b))
+		return cmp.Compare(a.QueuedAt, b.QueuedAt)
 	})
 	return queued[0].ID, true, nil
 }
 
-// queuedAt is a queued row's place; a detail that does not read goes last.
-func queuedAt(r c.InstalledModel) int64 {
-	n, err := strconv.ParseInt(r.StateDetail, 10, 64)
-	if err != nil {
-		return 1<<63 - 1
+// queue stores a model as queued at its place and tells the UI.
+func (m *Manager) queue(ctx context.Context, id string, at int64) {
+	if err := m.store.QueueModel(context.WithoutCancel(ctx), id, at); err != nil {
+		log.Printf("models: %s: storing it queued: %v", id, err)
 	}
-	return n
+	m.changed(id)
+	m.rolesChanged()
 }

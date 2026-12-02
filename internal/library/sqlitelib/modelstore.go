@@ -31,6 +31,7 @@ type modelRow struct {
 	BytesTotal      int64  `bun:"bytes_total"`
 	Crashes         int    `bun:"crashes"`
 	Labels          string `bun:"labels"`
+	QueuedAt        int64  `bun:"queued_at"`
 }
 
 // storedLabel is a label as the labels column holds it: [name, ns, [series...]].
@@ -76,7 +77,7 @@ func (r modelRow) model() c.InstalledModel {
 		ID: r.ID, Role: c.ModelRole(r.Role), Manifest: json.RawMessage(r.Manifest), Labels: labelsOf(r.Labels),
 		InstalledAt: fromNanos(r.InstalledAt), State: c.ModelState(r.State), StateDetail: r.StateDetail,
 		LicenceSHA256: r.LicenceSHA256, LicenceAccepted: fromNanos(r.LicenceAccepted),
-		BytesDone: r.BytesDone, BytesTotal: r.BytesTotal, Crashes: r.Crashes,
+		BytesDone: r.BytesDone, BytesTotal: r.BytesTotal, Crashes: r.Crashes, QueuedAt: r.QueuedAt,
 	}
 }
 
@@ -89,7 +90,7 @@ func newModelRow(m c.InstalledModel) modelRow {
 		ID: m.ID, Role: string(m.Role), Manifest: manifest, InstalledAt: nanos(m.InstalledAt),
 		State: string(m.State), StateDetail: m.StateDetail, LicenceSHA256: m.LicenceSHA256,
 		LicenceAccepted: nanos(m.LicenceAccepted), BytesDone: m.BytesDone, BytesTotal: m.BytesTotal,
-		Crashes: m.Crashes, Labels: labelsJSON(m.Labels),
+		Crashes: m.Crashes, Labels: labelsJSON(m.Labels), QueuedAt: m.QueuedAt,
 	}
 }
 
@@ -145,6 +146,13 @@ func (l *Library) SetModelState(ctx context.Context, id string, state c.ModelSta
 	return l.setModel(ctx, id, func(q *bun.UpdateQuery) *bun.UpdateQuery {
 		return q.Set("crashes = CASE WHEN state = ?0 AND ?1 <> ?0 THEN 0 ELSE crashes END", string(c.ModelDisabled), string(state)).
 			Set("state = ?", string(state)).Set("state_detail = ?", detail)
+	})
+}
+
+func (l *Library) QueueModel(ctx context.Context, id string, at int64) error {
+	return l.setModel(ctx, id, func(q *bun.UpdateQuery) *bun.UpdateQuery {
+		return q.Set("crashes = CASE WHEN state = ? THEN 0 ELSE crashes END", string(c.ModelDisabled)).
+			Set("state = ?", string(c.ModelQueued)).Set("state_detail = ''").Set("queued_at = ?", at)
 	})
 }
 

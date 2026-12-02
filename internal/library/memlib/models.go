@@ -162,6 +162,15 @@ func (l *Library) SetModelState(_ context.Context, id string, state c.ModelState
 	})
 }
 
+func (l *Library) QueueModel(_ context.Context, id string, at int64) error {
+	return editValue(l, l.models, id, func(m *c.InstalledModel) {
+		if m.State == c.ModelDisabled {
+			m.Crashes = 0
+		}
+		m.State, m.StateDetail, m.QueuedAt = c.ModelQueued, "", at
+	})
+}
+
 func (l *Library) SetDownload(_ context.Context, id string, done, total int64) error {
 	return editValue(l, l.models, id, func(m *c.InstalledModel) { m.BytesDone, m.BytesTotal = done, total })
 }

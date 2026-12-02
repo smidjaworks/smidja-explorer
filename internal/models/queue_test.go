@@ -107,13 +107,13 @@ func TestTheQueueOutlivesARestart(t *testing.T) {
 func TestThePackGoesBeforeAnyModel(t *testing.T) {
 	m, _, lib := newTestManager(t)
 	ctx := context.Background()
-	put := func(id string, role c.ModelRole, at string) {
+	put := func(id string, role c.ModelRole, at int64) {
 		must(t, lib.PutModel(ctx, c.InstalledModel{ID: id, Role: role, Manifest: json.RawMessage(`{}`), State: c.ModelQueued}))
-		must(t, lib.SetModelState(ctx, id, c.ModelQueued, at))
+		must(t, lib.QueueModel(ctx, id, at))
 	}
-	put("tagger-b", c.RoleTaggerImage, "20")
-	put("tagger-a", c.RoleTaggerImage, "10")
-	put("gpu-pack", c.RoleRuntime, "30")
+	put("tagger-b", c.RoleTaggerImage, 20)
+	put("tagger-a", c.RoleTaggerImage, 10)
+	put("gpu-pack", c.RoleRuntime, 30)
 	next, ok, err := m.nextQueued(ctx)
 	must(t, err)
 	if !ok || next != "gpu-pack" {

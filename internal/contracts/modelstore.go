@@ -46,6 +46,9 @@ type InstalledModel struct {
 	BytesDone       int64
 	BytesTotal      int64
 	Crashes         int // worker exits during its load or its work
+	// QueuedAt is a queued download's place in the queue (ADR 0047 §4):
+	// when it was queued, in Unix milliseconds; 0 goes first.
+	QueuedAt int64
 }
 
 // RoleSlot is a role with the model in use and the one being switched to
@@ -69,6 +72,9 @@ type ModelStore interface {
 	// SetModelState sets a model's state and its detail. A disabled model
 	// set to another state starts again with no crashes ("Try again").
 	SetModelState(ctx context.Context, id string, state ModelState, detail string) error
+	// QueueModel sets a model queued at its place in the queue of
+	// downloads (QueuedAt), its detail emptied; otherwise as SetModelState.
+	QueueModel(ctx context.Context, id string, at int64) error
 	// SetDownload stores a download's progress.
 	SetDownload(ctx context.Context, id string, done, total int64) error
 	// AcceptLicence records the owner's acceptance of the licence text with
