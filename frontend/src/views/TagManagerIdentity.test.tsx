@@ -106,9 +106,18 @@ describe("an other name in the tag manager", () => {
     fireEvent.click(screen.getByRole("button", { name: /Other names to check/ }));
     expect(await screen.findByText("Named as an artist on 9 files")).toBeTruthy();
     expect(screen.getByText("Shenhe · character")).toBeTruthy();
+    const table = screen.getByRole("grid", { name: "Other names to check" });
+    const heads = within(table).getAllByRole("columnheader");
+    expect(heads.map((h) => h.textContent)).toEqual(["Other name", "Of the tag", "Why"]);
+    const row = within(table).getAllByRole("row")[1];
+    expect(row?.getAttribute("aria-selected")).toBe("true");
+    expect(row?.tabIndex).toBe(0);
     fireEvent.click(screen.getByRole("button", { name: "It is the same" }));
     await vi.waitFor(() => expect(api.keepAlias).toHaveBeenCalledWith(shenhe, "xyz"));
     expect(await screen.findByText("No other names to check")).toBeTruthy();
+    expect(
+      within(screen.getByRole("grid", { name: "Other names to check" })).getAllByRole("columnheader"),
+    ).toHaveLength(3);
   });
 
   it("puts a character in a series by chip, lists who drew it, and opens the files with both", async () => {

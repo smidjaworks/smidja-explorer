@@ -2014,18 +2014,6 @@ textarea {
   overflow: auto;
 }
 
-.tagman__table {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  outline: none;
-}
-
-.tagman__table:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .tagman__row {
   cursor: default;
 }
