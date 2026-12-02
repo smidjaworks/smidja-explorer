@@ -1,6 +1,6 @@
 # Reference library: implementation plan
 
-Status: phases 0 to 4b are built or closed; phase 4c's leftovers are open. Next, in this order: 4c, 4d, 4e, 5, 7, 8. What is built is described by its ADRs; this plan keeps what is open.
+Status: phases 0 to 4d are built or closed. Next, in this order: the code review's follow-up, then phases 4e, 5, 7 and 8 ([Next](#next)). What is built is described by its ADRs; this plan keeps what is open.
 
 Companion documents:
 
@@ -11,7 +11,7 @@ Companion documents:
 - [The worker](worker.md): everything written in Zig and C
 - [Worker protocol](design/protocol.md), with its [schema](design/protocol/schema.json) and [golden transcripts](design/protocol/golden)
 - [Failure paths](failure-paths.md): what the code does when something fails under it
-- [Measured targets](measured-targets.md), [phase 4 spike](phase4-spike.md), [phase 4 integration](phase4-integration.md)
+- [Measured targets](measured-targets.md), [phase 4 spike](phase4-spike.md)
 - [Go interfaces and structures](../internal/contracts)
 - Diagrams: [architecture](diagrams/architecture.svg), [description pipeline](diagrams/pipeline.svg), [dependencies and build](diagrams/dependencies.svg), [UI to app communication](diagrams/ui-bridge.svg), [inside the worker](diagrams/worker.svg), [the Wails part](diagrams/wails-app.svg), [background work](diagrams/background.svg), [the life of a file's row](diagrams/lifecycle.svg), [tags by hand](diagrams/tags.svg), [how the classifier learns from examples](diagrams/classifier.svg)
 
@@ -78,7 +78,7 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Indexer | Scan, watch, batch grouping | `Files`, `FileStore` |
 | File gateway | The one way to the owner's files; every change recorded in `logs/files.jsonl` before and after it ([0050](adr/0050-one-gateway-for-file-operations.md)) | `Files`, `internal/audit` |
 | Job queue and scheduler | Priorities, what is on screen, hand-out, retries, crash isolation | `JobQueue` |
-| Worker client | Starts and supervises the worker, speaks the protocol, enforces deadlines | `Worker` |
+| Worker client | Starts and supervises the worker, speaks the protocol, enforces deadlines; replays the runtime and the models after a restart | `worker.Supervisor`; the runners see it as `models.Worker` |
 | Pipeline | Extractors, taggers and embedders, the classifier (`internal/classify`), the merge (`internal/merge`), the leftover resolver (phase 5); aggregation over several views later, with video | `Extractor`, `Tagger`, `Embedder`, `LeftoverResolver` |
 | Sources | Recorded origin, file names with the site list and its patterns ([`internal/sites`](../internal/sites)), sidecar files, batches ([`internal/sources`](../internal/sources), [0043](adr/0043-sources-batches-and-file-identity.md)) | `Files.ReadOrigin` |
 | Model manager | Catalogues, downloads, the known-answer check, model states, active and pending selection, GPU pack, tools; a struct in `internal/models` ([0047](adr/0047-phase-4-fast-models.md) §16) | `ModelInfo` |
@@ -88,7 +88,7 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Policy | The "never send" rules (phase 7, for MCP); local or remote check before a job, and the log of what was sent, only if a remote producer is ever added ([0016](adr/0016-privacy-local-and-remote-producers.md)) | `PrivacyPolicy`, `SentLog` |
 | App layer | Services, event hub, HTTP routes ([0019](adr/0019-ui-to-app-communication.md)) | n/a |
 
-All of these are in [internal/contracts](../internal/contracts), with in-memory fakes for the library, the thumbnail store, the vector store, the platform and the owner's files.
+The interfaces are in [internal/contracts](../internal/contracts), but for `meaning.Source` and `models.Worker`, with in-memory fakes for the library, the thumbnail store, the vector store, the platform and the owner's files.
 
 ## Data model
 
@@ -99,13 +99,16 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `dirs` | Every folder the app has listed: path, parent, library flag, when listed and last visited | Each path stored once. The parent links answer "this folder and everything below". Non-library folders not visited for 30 days are pruned, with their thumbnails |
 | `files` | One narrow row per file: folder, name, kind, size, times, dimensions, hashes, note, the viewer's turn ([0042](adr/0042-viewer-transforms.md)), when it was deleted in the app | Indexed on created time; the hot table. The scanner writes only the scan columns, so a rescan never wipes probe results. To find the files gone from a folder it reads only their IDs and names (`FileNames`). The files with no MD5 are indexed by size and ID (`files_unhashed`) for the hasher's sweep. `fresh` marks a row the scan made until its first MD5 (the worker's probe or Go's hasher) has been matched against the missing files ([0043](adr/0043-sources-batches-and-file-identity.md)) |
 | `identity_choices` | A new file and the missing files it could be, when the tie rules could not choose | The owner chooses; goes with either row ([0043](adr/0043-sources-batches-and-file-identity.md)) |
+| `duplicate_answers` | Two files offered as duplicates and the owner's answer: copies kept, or not the same | A pair answered is not offered again; follows the rows ([0043](adr/0043-sources-batches-and-file-identity.md)) |
 | `origins` | Host and referrer URL per file | From `Zone.Identifier` |
 | `sources` | Posts: site, URL, author, caption, hashtags, dates | One post can cover many files |
 | `file_sources` | Which file came from which post | |
+| `source_reads` | What the last read of a file's sources settled on: site, how sure, the version of the reading | A file read with another version is read again ([0043](adr/0043-sources-batches-and-file-identity.md)) |
 | `batches`, `batch_files` | Download runs and their labels | Labels and membership are steps of undo ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
 | `tags` | Canonical tags: kind (character, series, person, artist, medium, subject, general, meta), name, description, which files it is for (`media`: any, image, video) | A name is unique within its kind; `parent_id` is unused and empty since [0049](adr/0049-tag-identity-aliases-and-relations.md); `media` steers only the merge ([0053](adr/0053-a-tag-says-which-files-it-is-for.md)) |
 | `aliases` | Other names of a tag: text, origin, site, when the owner said "It is the same" | Normalised text; one tag per text, never moved to another ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
 | `character_series` | A character's series, any number | Steps of undo; go with either tag ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
+| `tag_not_duplicates` | Two tags the owner said are not duplicates | Goes with either tag ([0045](adr/0045-phase-3-merge-review-and-search.md) §9) |
 | `name_kinds` | The name census' stated kinds: per key and kind, the files a source states it on | Replaced whole by each census ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
 | `file_tags` | Tag on a file: state, confidence, producers | Indexed both ways: by file and by tag |
 | `pins` | The sidebar's pinned folders and files: row, last known path, label, icon, tint, position | Follows the row; `ON DELETE SET NULL` keeps the pin with its path ([ADR 0041](adr/0041-pinned-items-in-the-sidebar.md)) |
@@ -126,6 +129,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `saved_views` | A stored search under a name, its folder by row and path, in the owner's order | Steps of undo ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
 | `collections`, `collection_files` | Hand-picked sets of files in the owner's order; Favourites built in | Steps of undo; a file's membership goes with its row ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
 | `undo_steps`, `undo_rows`, `undo_now` | The steps of undo: one per action, with the rows before and after, or the paths a file operation changed | The last 50 steps, none older than 30 days ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
+| `import_results`, `import_taggings` | What each import from a folder did, kept with its step of undo; the copies that wait for their tags | A copy's row goes once its folder is tagged; those left are tagged at the next start ([0052](adr/0052-import-from-a-folder-and-copy-from-subfolders.md)) |
 
 Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). Phase 3b's `undo_steps`, `undo_rows` and `undo_now` hold the steps of undo ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)). The medium tags of [0013](adr/0013-categorisation.md) are seeded by migrations, AI-generated by one of its own so existing libraries get it. Look-alike groups, made again from the vectors, live in `vectors.db` ([0047](adr/0047-phase-4-fast-models.md) §7).
 
@@ -212,7 +216,7 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 | Undo | Ctrl+Z and Ctrl+Y, the toast's Undo (board 42) | 3b |
 | Export and import | One file of the owner's work; import on another machine (board 43) | 3b |
 | Models | Catalogue per role, download progress, the GPU pack (4); the description models and `llama-server`, an own server's address (5) | 4 |
-| Look-alikes and find similar | Groups of visually similar images, why each file is there, tag them all at once; the files most like one or a selection | 4 |
+| Look-alikes and find similar | Groups of visually similar images, why each file is there, tag them all at once; the files most like one or a selection (4); from every picture, an image from outside the library, and a sentence (4d) | 4, 4d |
 
 ### States every 1a screen must draw
 
@@ -255,66 +259,73 @@ Each phase ends in something usable on its own. A one-page version, with what ea
 
 Each line names the decisions that describe what was built; git keeps the work lists.
 
-- **Phase 0, closed:** the risky parts proved: the worker links libvips, ONNX Runtime with CUDA from NuGet ([phase4-spike.md](phase4-spike.md)), the borderless window, files dropped from Explorer, `Zone.Identifier`, drive kinds, the perceptual hash, the watcher, the synthetic library, the lock file; the targets met on the synthetic library ([measured-targets.md](measured-targets.md)). The rest is judged in use (the test corpus, the thumbnail sizes, a route's speed into the grid and the viewer, the webview's largest scroll height) or left to the owner's checks (the real folder, the two targets that need the window, a borderless-window game, the 150,000-ID call). [0003](adr/0003-sqlite-single-store.md), [0005](adr/0005-worker-process.md), [0018](adr/0018-build-and-dependencies.md), [0039](adr/0039-measuring-performance-on-request.md).
+- **Phase 0, closed:** the risky parts proved and the targets met on the synthetic library ([measured-targets.md](measured-targets.md), [phase4-spike.md](phase4-spike.md)); [0003](adr/0003-sqlite-single-store.md), [0005](adr/0005-worker-process.md), [0018](adr/0018-build-and-dependencies.md), [0039](adr/0039-measuring-performance-on-request.md).
 - **Phase 1a, browse and view:** [0017](adr/0017-storage-layout-and-query-strategy.md), [0019](adr/0019-ui-to-app-communication.md), [0020](adr/0020-explorer-navigation.md), [0021](adr/0021-activity-aware-background-work.md), [0022](adr/0022-tabs-and-window-chrome.md), [0023](adr/0023-ui-foundation-and-design-system.md), [0024](adr/0024-deleted-and-missing-files.md), [0025](adr/0025-library-folder-rules-and-exclusions.md), [0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), [0029](adr/0029-bun-and-sql-migrations.md), [0030](adr/0030-interface-languages.md), [0031](adr/0031-stores-for-thumbnails-and-vectors.md), [0033](adr/0033-deleting-is-an-option-with-guards.md), [0035](adr/0035-sorting-by-several-keys.md), [0037](adr/0037-watching-library-folders.md), [0038](adr/0038-cleaning-up-thumbnails.md).
-- **Phase 1b, full explorer:** rename, new folder, copy and move, list and details views, date groups, the expanded view, the portable build ([0011](adr/0011-windows-first-portable.md), [0020](adr/0020-explorer-navigation.md)).
+- **Phase 1b, full explorer:** [0011](adr/0011-windows-first-portable.md), [0020](adr/0020-explorer-navigation.md).
 - **Phase 1c, tags by hand:** [0034](adr/0034-tags-added-by-hand.md), [0036](adr/0036-tags-with-a-description-matched-on-demand.md).
 - **Phase 1d, tray, pins and the viewer's tools:** [0040](adr/0040-the-app-keeps-running-in-the-tray.md), [0041](adr/0041-pinned-items-in-the-sidebar.md), [0042](adr/0042-viewer-transforms.md).
 - **Phase 2, sources:** [0043](adr/0043-sources-batches-and-file-identity.md).
 - **Phase 3, tags and search:** [0045](adr/0045-phase-3-merge-review-and-search.md).
 - **Phase 3b, views, undo and export:** [0046](adr/0046-phase-3b-views-undo-export-and-update-path.md).
-- **Phase 4, fast models:** [0047](adr/0047-phase-4-fast-models.md), [0044](adr/0044-the-classifier-learns-rules-not-models.md), [0048](adr/0048-one-line-per-kind-of-background-work.md); the integration on scratch folders in [phase4-integration.md](phase4-integration.md).
+- **Phase 4, fast models:** [0047](adr/0047-phase-4-fast-models.md), [0044](adr/0044-the-classifier-learns-rules-not-models.md), [0048](adr/0048-one-line-per-kind-of-background-work.md).
 - **Phase 4b, tag identity:** [0049](adr/0049-tag-identity-aliases-and-relations.md).
-- **Across phases:** one gateway for file operations with the file log ([0050](adr/0050-one-gateway-for-file-operations.md)) and its tab (board 62); counts held and counted again in the background ([0051](adr/0051-keep-the-last-count-recount-in-the-background.md)); import from a folder and copy from subfolders, with its result kept (boards 54, 55, 63; [0052](adr/0052-import-from-a-folder-and-copy-from-subfolders.md)); which files a tag is for and which tags show where, the medium filter and badge (boards 58, 59; [0053](adr/0053-a-tag-says-which-files-it-is-for.md), [0054](adr/0054-which-tags-show-where.md)); the governor's limits, a pause per kind, Resume now and Run now, the Queue's cards (board 61; [0021](adr/0021-activity-aware-background-work.md), [0048](adr/0048-one-line-per-kind-of-background-work.md)); the look-only viewer over a screen's own list (board 57); the source chips and "Found from" (board 60); sortable lists with a find, duplicates answered one copy at a time (boards 50, 51); crash-safe transfers and the failure paths ([failure-paths.md](failure-paths.md)); one tile size for every grid in 4:3 cells (board 66); the sidebar's sections and its tags per kind (boards 59, 65); a close button on every tab and the gone tile (board 67); the sweep onto the system's components (board 69); the Table, with the Queue on it (board 68); Settings › Storage (board 70); Review holding still while a merge runs; the job board's data race; the downloader's leftover code removed ([0032](adr/0032-no-reverse-lookup.md)).
+- **Phase 4c, hardening:** [0050](adr/0050-one-gateway-for-file-operations.md), [0051](adr/0051-keep-the-last-count-recount-in-the-background.md), [0052](adr/0052-import-from-a-folder-and-copy-from-subfolders.md), [0053](adr/0053-a-tag-says-which-files-it-is-for.md), [0054](adr/0054-which-tags-show-where.md), [0021](adr/0021-activity-aware-background-work.md), [0048](adr/0048-one-line-per-kind-of-background-work.md); the [failure paths](failure-paths.md) and the [slow paths](measured-targets.md#still-slow-and-what-would-make-it-cheaper).
+- **Phase 4d, find similar everywhere, search by a sentence, merging tags:** [0055](adr/0055-find-similar-from-anywhere.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md) §4, [0047](adr/0047-phase-4-fast-models.md) question 18; boards 71 to 74.
+- **The code review of 2026-12-02, rounds 1, 2, 3A and 3B:** in git (the `refactor/round*` merges).
 
-### Phase 4c: hardening
+### Next
 
-The owner's rule of 2026-12-01: what is built is made solid before new features. Built in it so far: the lines under "Across phases" above from Review holding still on.
+In this order: the code review's follow-up, then phases 4e, 5, 7 and 8.
 
-- [x] `go test -race`: run in WSL only. The Go first on `PATH` is 32-bit and has no race detector, and the 64-bit Go needs cgo with a C compiler for it; no compiler is installed for that ([build.md](build.md#the-race-detector)).
-- [x] The Table on the other lists, each in its own branch: Settings, then the tag lists, then the other lists of board 68.
-  - [x] Settings: library folders and excluded folders sorted by path at first, which tags show as a table of settings (2026-12-02).
-  - [x] The tag lists: the tag manager's tags, its possible duplicates, Review's groups and names, History; the Table picks rows with Ctrl, opens a row's menu and groups rows under headings (2026-12-02).
-  - [x] The tag manager's Other names to check and Ignored names (2026-12-02).
-  - [x] The other lists of board 68 (2026-12-02): the import dialogs' lists, a duplicate group's result, Look-alikes' comparison and About's problems as plain tables; Batches, the file log and the missing files keep their window under the Table's header (`TableHead`) and rows; a file that came back keeps its radio group under the header; Duplicates in one table with a note on each kind's heading.
-  - [x] Closed by the owner (2026-12-02): the details view keeps its own header, which sorts by several keys with each key's place ([0035](adr/0035-sorting-by-several-keys.md), board 26); the Table sorts by one, and the details view is not moved to it.
-  - [x] Closed by the owner (2026-12-02): the import dialog's kind picker per level of folders (`FolderImport.tsx`, `LevelRow`, board 54) stays a form, not a Table: each row is a field to set, not a record to sort or pick.
-- [x] The Queue: the merge's line says what it updates (the folder most of a chunk's files are in, "From new tags of" the tagger whose evidence is the newest) and counts the new suggestions of each pass for Recent activity: the folders and the suggested tags before and after are read only when the merge has a line (`internal/app/mergeline.go`; board 61).
-- [x] The Queue: a folder scan's "files found" counts the files the watch adds after the walk, not only those of the walk: a listing counts the files the library did not list on disk before (`index.Progress.Added`, `Refreshed.Added`).
-- [x] The medium AI-generated (2026-12-02). Do such images still skip the photo tagger unless confirmed photo? Yes, from the code: the photo tagger's condition (`FilesMatching`, `internal/library/sqlitelib/routing.go`) is the photo tag confirmed (yes) or rejected (no), then a folder's rule, then photo's condition score at 0.5 or more; that score is photo's share of the one softmax over every medium's rule (ADR 0047 §8), AI-generated among them, so an image ranked AI-generated has photo's share under a half and is passed over, and only a confirmed photo (or a folder set to always) runs it. The older general or meta tag `ai-generated`: the owner agreed to fold it into the medium as one undoable step, and the app never does it alone. Possible duplicates pairs it with the medium as the same name in two kinds (`internal/tagalike`; written `ai_generated`, as names alike across kinds), and "Change the kind and merge" folds it into the medium, kept whatever their files: its confirmed files have the medium confirmed, the tag goes, its other names stay with the medium, one step of undo (`TestAnOlderAiGeneratedTagFoldsIntoTheMedium`).
-- [x] Find similar and look-alike groups seen working end to end with SigLIP 2 on a scratch library with the models installed (`cmd/modelrig`), with boards 60, 62 and 64 and Review holding still while the backlog runs (2026-12-02). Fixed on the way: the menu key on the file grid opens the file's menu, the description rule's line in Why, a move on one drive logged as a move. Not seen: a real mouse, Tighter and Looser, "Not alike", Take out, a move to another drive.
-- [x] Found in that check, each needing its board first (one small design round):
-  - [x] Built (2026-12-02): a short name per catalogue model (`short_name`, `ModelDTO.shortName`) on the source chips, in Found from and in Why, the whole name where the model is the subject and in every tooltip; one score per source, the calibrated one, the model's own reading on a line of its own in Why (board 60); copies of one picture in a look-alike group stored with it and shown as one tile, the copy Duplicates suggests keeping, with "N copies", its tooltip naming the others and "Show the copies" in its menu, the counts in files and Tag all on every copy (board 64).
-  - [x] A long model name ("SigLIP 2 so400m/16, 384 px") squeezes the source chip's detail out and overflows the viewer's panel and Review's Found from button (board 60 draws "Image model (SigLIP 2)"): a short name, or a label that truncates.
-  - [x] The description source shows two scores: the raw one on its chip, the calibrated one in Why and the suggestion.
-  - [x] Tag all drops under the tag menu while the menu is open (board 64 keeps it beside the field). Built: the tag field's list floats at the field's foot everywhere the field is (`TagField`, `Floating` with `passThrough`).
-  - [x] The "2 copies" badge on look-alike tiles that board 64 draws: built as "N copies" with the short names above.
-  - [x] No notice in Review when items arrive while it holds still; only the tab's count changes. Built: a Banner at the top of the groups, "N new suggestions since this list was read." with "Show them", the kind shown only, after 5 seconds without change (`review.arrived`).
-  - [x] The hint of an empty filtered Review explains the find box even when only Found from is set. Built: the three texts of board 4 (the find, the filters named by their buttons, both) with Clear the find or Clear the filters.
-  - [x] The menu key in the find similar and look-alike grids. Built: the menu of the file under the cursor at the middle of its tile (`FoundTiles`).
-  - [x] Design round C (2026-12-02), agreed by the owner with every recommendation (short names "SigLIP 2" and "SigLIP 2 base", the raw reading kept in Why, the copy Duplicates suggests keeping stands for the others, the Review banner counts the kind shown and waits 5 seconds without change): board 60, a short name per catalogue model on the chips and in Found from, the whole name where the model is the subject and in the tooltip; one score per source, the calibrated one, the model's own reading only in Why. Board 64, the tag field's list floating over what is below in every place the field is, so Tag all stays beside it; copies of one picture under one tile with "N copies" and "Show the copies" in its menu; the menu key at the file's tile. Board 25, the menu key in Find similar's grid. Board 4, a Banner "40 new suggestions since this list was read" with "Show them" at the top of the list; the empty filtered list's three texts (the find, the filters, both).
-- [x] The three diagrams ([architecture](diagrams/architecture.svg), [dependencies](diagrams/dependencies.svg), [pipeline](diagrams/pipeline.svg)) and the diagram page without gallery-dl, the caption server shown as the local `llama-server` of phase 5.
-  - [x] The diagram artifact published again (2026-12-02).
-- [x] The Go review's slow paths, each marked open or closed in [measured-targets.md](measured-targets.md#still-slow-and-what-would-make-it-cheaper): the Duplicates page read in one pass (`SitesOf`), a stored vector's old one found in a map, the search index's chunk in two statements, closed; counts kept by triggers and the incremental name census left open with their reasons, each a change of its own.
-- [x] Boards brought to the built UI, the boards only (the design review's findings 10 and 24): the four browser boards (1 `Atelier`, 2 `UiFolder`, 18 `UiMissing`, 22 `UiListViews`) draw the one built `Toolbar` (`views/Toolbar.tsx`): back, forward and up, the address field, the pin, the search, then which files, the kind, the sort with More and Groups, the view, the size, New folder and Settings; boards 65 and 66 brought to the same kinds and sort. The viewer board (`AtelierViewer`) draws the built bar: the heart and "Add to a collection", Fit, Fill and 100% with the zoom, the turns and flips as buttons, Grey as a switch, full screen, Find similar, Show in Explorer and Delete; board 35's bar the same. The other boards that draw the toolbar or the viewer bar brought to the same: 14 `UiFirstRun`, 30 `UiDateGroups`, 34 `UiPins`, 37 `UiSearch`, 40 `UiViews`, 41 `UiCollect`, 53 `UiTagsInView`, 58 `UiMedium` (toolbar); 20 `UiViewerInfo`, 39 `UiViewerSuggestions`, 41 `UiCollect`, 57 `UiViewerLook` (viewer bar); the sort parts of 21 `UiDetails1a`, 26 `UiTagsSort` and 69 `UiSweep`.
+#### 1. The code review's follow-up
+
+Agreed with the owner on 2026-12-02. Each round is a branch of its own.
+
+Round 3C, the UI's seams:
+
+- [ ] `frontend/src/api.ts` (2,256 lines) split per service into `api/*.ts` behind one barrel, still the only module that calls Go.
+- [ ] The `ids`, `plain` and `mapSlice` wrappers of `internal/app/convert.go` replaced by `internal/conv` where they are called.
+- [ ] Export's and import's toasts moved onto `notice.ts`, and the double toast after an import fixed.
+
+Round 4, the design system and CSS; each item on its boards or in the design system first:
+
+- [ ] Lists under a field one way: the search field and the zoom on `Floating passThrough`, as TagField is, not absolute CSS and offsets.
+- [ ] Heading l3 without padding, restyled 16 times: a `flush` prop in the design system.
+- [ ] The focus ring, drawn 7 ways unlike the system's: one ring token or utility in the design system.
+- [ ] Missing tokens: 12 z-index values (Floating and the drop overlay both 10), the menu shadow copied by hand, 27 off-scale spacings, three rail widths.
+- [ ] The tag manager's layout class (`tagman__body`), reused by four other screens and copied: a neutral `.tool__*` block.
+- [ ] VirtualGrid's "fill" override (three copies) and the drop-target outline (five): a drop-target state in the design system.
+- [ ] Loading, empty and error states alike in every tab ("no image model" three ways; warn against danger): `TabState` and `LoadFailed` in the design system.
+- [ ] The Queue's worker panel draws its own `<dl>` and title: `PropertyList` and `Heading` instead.
+- [ ] `useControlled<T>` for the four copies of "controlled or own state"; dead props removed (SegmentedControl's `defaultValue` and string options, Toast's `action` and `closable`).
+- [ ] Arrow movement written once (four copies); Page Up and Page Down in `Table`, as the windowed tables have.
+- [ ] One `usePressOutside` (Popover closes on a right click too); Escape and the held keys written once (three copies).
+- [ ] MenuButton built on Button and Picker; Picker's label cut with an ellipsis (its CSS copied twice).
+- [ ] One `UiAction` shape for actions: `onMenu` is the chevron in one place and a right click in another, and actions come in four shapes.
+- [ ] Pins on a Disclosure with a `DropTarget`, not a Disclosure built by hand for the drop handlers.
+- [ ] Picking rows of a Table with the keyboard, as Windows Explorer does: Ctrl+arrow moves the focus without choosing, Ctrl+Space picks or unpicks the focused row; the design system's Table first, then the port (the owner, 2026-12-02).
+- [ ] After "Save it to a folder…", the outside image's tab switches to the saved file; board 72 first (the owner, 2026-12-02).
+
+Round 5, texts:
+
+- [ ] One key family per Go code for holds and stops (`hold.<code>`, `stop.<code>`), worded "a full-screen program is in front" (the owner's choice), one `heldText`, the reason constants of `api.ts` used.
+- [ ] The 27 or so unused keys deleted.
+- [ ] Plurals for `toast.favourited` (now by `=== 1`), `error.compare_few` and "{done} of {total} files"; `undo.partly` as one sentence; lists through `formatList`, not joined by `", "`; "names and N more" written once (four copies).
+- [ ] `count` props take a `string` only, so no raw number skips the digit grouping.
+
+Then:
+
+- [ ] The `dupl` and `goconst` linters turned on, and what they find fixed.
+- [ ] A test that fails on a key of `en.ts` no code reads.
+
+#### 2. The phases
+
+Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left for later or not done is under [Not doing, or later](#not-doing-or-later).
+
+### On request
+
+- [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, the photo condition on real photos, memory in the tray, a borderless-window game held, a run from a copied folder on a clean machine, and the pause seen after a model's first load (likely cuDNN choosing its kernels).
 - [ ] Upkeep: the folders under `.claude/worktrees/` that are no longer worktrees removed; those Windows keeps locked listed for the owner.
-- [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, the photo condition on real photos, memory in the tray, a borderless-window game held, a run from a copied folder on a clean machine.
-
-Done when each item above is built, closed with a reason, or moved to a later phase.
-
-### Phase 4d: find similar everywhere, search by a sentence, merging tags
-
-- [x] Find similar on every screen that shows a picture through one shared action, Review, Duplicates and Batches included ([0055](adr/0055-find-similar-from-anywhere.md)). Built 2026-12-02 (board 71): `findsimilar.ts` is the one command and says whether it can run (`SimilarReady`: the model in use, the files it has read); every picture's menu starts Open, Find similar, Show in Explorer (`views/pictureLines.ts`; `PictureMenu.tsx` for Review, Duplicates, Find images for a tag and the import result, which had none); Shift+S in every grid; "Find images like these" first on Find images for a tag's bar; the scope's folder is the picture's own (`SimilarFolder`) where no folder is open. Batches has no tiles: a batch opens in the browser's grid, as board 71 agreed.
-- [x] A Find similar button on the picture tile, on hover and keyboard focus, one design-system component: GridTile's `action` with the `find-similar` icon (`views/TileFind.tsx`), disabled with the reason as its tooltip.
-- [x] Search with an image dropped on the app or pasted, not added to the library (board 72): dropped on the search field or the button after it, pasted with Ctrl+V when nothing is cut or copied in the app, or chosen in the button's popover; up to 20 together, a file the library has alone is Find similar on it; read by the active image embedder as an on-demand job, even while paused; a small picture and the vector held in memory while the tab is open; "Save it to a folder…" through the file log; without a model or a supported graphics card the button, the popover and Ctrl+V give Find similar's own reason (board 71). Open: the header becoming the saved file.
-- [x] Search by a sentence, locally (board 73, [0059](adr/0059-model-contracts-and-search-by-meaning.md)): `like:"…"` in the search syntax and its chip "Looks like: …", the last line of the field's list; the image-space meaning source (any embedder whose text shares its image space) and the reciprocal rank fusion joiner in `internal/meaning`; the other terms narrow, the sentence orders the best 200; Best match is its order; the tile's badge is the model's own estimate, which Find images for a tag by its description shows too; a hint past the token limit; disabled, with an error and a banner to Models, without a capable model.
-- [x] Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18): board 74, `TagAPI.MergeMany`.
-
-Boards first: the tile trigger, the drop and paste target, the sentence search, the merge of tags.
-
-- [x] Design round 4d (2026-12-02), agreed by the owner with every recommendation (the tile button bottom right beside the heart; Review offers Find similar per picture only; Ctrl+V searches an outside image anywhere outside a text field; "Save it to a folder…" kept; the one outside image is read even while background work is paused; the key `like:`, the model's estimate as a percentage, the best 200; a merge keeps the name of the tag on most files at first). Search by a sentence is built on meaning sources (ADR 0059): 4d builds the image-space source, phase 5 adds the descriptions' source, joined by reciprocal rank fusion. Board 71, Find similar from every picture: the menu of a picture starts Open, Find similar, Show in Explorer on every screen, Review, Duplicates, Find images for a tag and the import result included; Shift+S in every grid; a Find similar button left of the heart on every tile, shown on hover and focus, disabled with the reason (the design system's GridTile gains `action` and Icon gains `find-similar`). Board 72, search with an outside image: dropped on the search field or the new button after it, pasted with Ctrl+V, or chosen in the button's popover; board 25's tab with the image as its header; nothing written unless "Save it to a folder…"; a drop elsewhere still copies (board 23). Board 73, search by a sentence: `like:"…"` in the search syntax, a "Looks like" chip, offered as the last line of the field's list; the other terms narrow, the sentence orders the best 200; the badge is the model's own estimate, which Find images for a tag by its description takes too. Board 74, merging several tags: picked with Ctrl in the tag manager, the panel names the tag kept and what moves, one step, not asked first, a toast with Undo; one kind only. Questions on each board.
-
-Done when Find similar starts from a picture on every screen, an outside image finds its look-alikes, and a sentence finds pictures matching it.
 
 ### Phase 4e: more formats and colour
 
@@ -330,12 +341,12 @@ Done when a PSD, a `.clip` and a DNG file get thumbnails, tags and find similar 
 
 ### Phase 5: descriptions
 
-Image descriptions by a local vision-language model, searchable by words and by meaning ([0008](adr/0008-two-tier-image-description.md)). The owner chose the models on 2026-12-01. Nothing leaves the machine: the server runs on a loopback address ([0016](adr/0016-privacy-local-and-remote-producers.md)).
+Image descriptions by a local vision-language model, searchable by words and by meaning ([0008](adr/0008-two-tier-image-description.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md)). The owner chose the models on 2026-12-01. Nothing leaves the machine: the server runs on a loopback address ([0016](adr/0016-privacy-local-and-remote-producers.md)).
 
 - [ ] A spike first: MiniCPM-V 4.6 and Qwen3.5-2B in `llama-server` on the owner's card, seconds per image, memory beside the taggers, the prompt, and their descriptions compared on a sample; the text embedding model chosen (EmbeddingGemma 2 proposed).
 - [ ] The models in the catalogue (MiniCPM-V 4.6 the default, Qwen3.5-2B beside it), each licence checked on its card and shown before download; `llama-server` for CUDA downloaded like the GPU pack; its licence in the notices.
 - [ ] The contracts of [0059](adr/0059-model-contracts-and-search-by-meaning.md): `Captioner` (`Describe`, `CaptionResult`) in `internal/contracts`, `ModelServer` rewritten (`Start`, `Stop`, `Health`); `LlamaServer`, `OwnServer`, `ServerEmbedder` and `ServerCaptioner`, each passing a conformance suite in `modeltest`; the roles `captioner:image` and `embedder:text`; the prompt, its version, the output schema, the image edge, the token limit, temperature 0 and the seed in the catalogue entry. Shown as "Description model".
-- [ ] The app starts and stops `llama-server` on a loopback address, held by the governor like the taggers; an address of the owner's own server as a setting.
+- [ ] The app starts and stops `llama-server` on a loopback address, held by the governor like the taggers; an address of the owner's own server as a setting (`EndpointAPI`, not registered yet).
 - [ ] Descriptions as a background job, newest first, pausable, with its line in the Queue; on demand for a selection; new files described as they arrive.
 - [ ] Descriptions in `library.db`, in the search index's `caption` column, in the viewer's panel and in `rl info`.
 - [ ] Description vectors in `vectors.db` from the text embedding model (`embedder:text`); the descriptions' meaning source, joined with 4d's image-space source by reciprocal rank fusion ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §4).
@@ -347,13 +358,13 @@ Done when a new file gets a description within minutes while the owner is not ga
 
 ### Phase 7: command line and MCP server
 
-After phase 5 ([ADR 0028](adr/0028-command-line-and-mcp-server.md)). It needs phases 3 to 4e; descriptions appear in `info` once phase 5 is built.
+After phase 5 ([ADR 0028](adr/0028-command-line-and-mcp-server.md)). Descriptions appear in `info` once phase 5 is built.
 
 - [ ] First, the app's own name and icon, given by the owner: window, tray, icons, interface text, documents, the program and command names, `REFLIB_*` variables, the user agent, and the default data folder with a safe move or fallback for the existing library. The name is public from here on.
 - [ ] `rl.exe`, a console program built from the same core: `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json` on every command.
 - [ ] Reads straight from `library.db`, read-only. Writes through the running app over a local named pipe; `rl` starts the app in the tray to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)).
 - [ ] `rl mcp`: an MCP server over stdin and stdout doing everything the app does on the library except delete: reading, tags, review answers, collections and views, moving and renaming inside the library through the gateway, with the file log and undo. `rl` and MCP reach library folders only.
-- [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, with their place in Settings and Privacy's screen. Phase 5 sends nothing, so this is the first part of [0016](adr/0016-privacy-local-and-remote-producers.md) that is built.
+- [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, with their place in Settings and Privacy's screen. This is the first part of [0016](adr/0016-privacy-local-and-remote-producers.md) that is built.
 - [ ] MCP is off until switched on, honours the "never send" rules, and returns thumbnails only.
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
 
@@ -366,14 +377,14 @@ Done when `rl ls -r --tags` on a library folder matches what the browser shows, 
 The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)).
 
 - [ ] The Linux build: the worker, libvips and ONNX Runtime with CUDA for Linux, through `cmd/fetchdeps` and `deps.lock.json`; whether Wails v3 on WebKitGTK is good enough, checked first.
-- [ ] `internal/platform` for Linux: the trash, folder watching, the tray, file icons, "Show in folder", the download origin from extended attributes, GPU use and game detection, the proxy, the single-instance lock and the socket for `rl`.
+- [ ] `internal/platform` for Linux: the trash, folder watching, the tray, file icons, "Show in folder", the download origin from extended attributes, GPU use and game detection, the proxy, the single-instance lock, and for `rl`'s writes a Unix socket in place of the named pipe.
 - [ ] What assumes Windows outside `internal/platform`: stored paths and drive letters, case-insensitive names, the UI splitting paths on `\` (`frontend/src/actions.ts`), interface text naming Explorer and the recycle bin.
 - [ ] A signed Windows installer and a Linux package; uninstall keeps the data folder unless asked.
 - [ ] Automatic updates, with the owner's agreement per update.
 - [ ] Slovak or Czech as the second interface language: the choice in Settings, the translation, the layouts checked with the longer text, the text outside the web UI (tray menu, system dialogs), and whether the shipped tag and category names (media, subjects) are translated.
 - [ ] The grid at 100, 150 and 200% scaling and on several monitors.
 - [ ] NVIDIA's terms for fetching CUDA and cuDNN for another user, read.
-- [ ] A scheduled backup of `library.db`, with a restore the owner starts from Settings. Today a copy is made only before a schema change (the last few kept), and the start-up window restores the newest sound copy when the quick check fails (board 44). What the code offers for it:
+- [ ] A scheduled backup of `library.db`, with a restore the owner starts from Settings; half built on the branch `feat/scheduled-backup`, which is kept for it. Today a copy is made only before a schema change (the last few kept), and the start-up window restores the newest sound copy when the quick check fails (board 44). The way there:
   - **Copy:** `VACUUM INTO`, as `backUp` already does (`internal/sqlitedb/migrate.go`), exported as `sqlitedb.BackUpAs(ctx, db, path, infix)`, with a `CopyTo` on `sqlitelib.Library`.
   - **Name:** a second name, `.scheduled-<when>.bak`. `Backups`, `BackupGlob` and `SoundBackup` take both names, so the start-up window restores from either. Each name is pruned on its own.
   - **Schedule:** on the pattern of `Cleanup` (`internal/app/cleanupsched.go`): due daily by default, caught up after the machine was off, held like other work, copied only after a quick check passes (next to `Integrity`), with a line on the Queue.
@@ -391,14 +402,13 @@ Agreed with the owner; no work planned.
 - The Medium section's counts are not cached (timed on the 150k library only on request).
 - The file log has no index, so a deep page can read all ten files (about 1 s).
 - "Show only this action's entries" in the file log only for entries with an undo step (Go has no action filter).
+- The details view keeps its own header, which sorts by several keys ([0035](adr/0035-sorting-by-several-keys.md)); the Table sorts by one. The import dialog's kind picker per level of folders stays a form, not a Table.
 
 ### Not doing, or later
 
 Later, not designed: video (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; tuning the thumbnail store for hard disks, after measuring; an approximate vector index and tag bitmaps past a million files; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
 
-Not doing: gallery-dl or any downloader, and reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS ([0011](adr/0011-windows-first-portable.md)); captions from the owner's own Qwen server as first planned, replaced by the local `llama-server` of phase 5 ([0008](adr/0008-two-tier-image-description.md)); reusing results across identical files; a Dialog with three actions; animated thumbnails; several separate libraries; library folders on network or removable drives; dragging files out to other programs; screen-reader support; telemetry.
-
-Moved: the scheduled backup from 4c to phase 8, with `rl restore` from phase 7.
+Not doing: gallery-dl or any downloader, and reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS ([0011](adr/0011-windows-first-portable.md)); reusing results across identical files; a Dialog with three actions; animated thumbnails; several separate libraries; library folders on network or removable drives; dragging files out to other programs; screen-reader support; telemetry.
 
 ## Not covered by any phase
 
@@ -418,7 +428,7 @@ None blocks use by the owner; each needs a decision before the app is given to a
 | Question | Blocks |
 |---|---|
 | Are MCP answers recorded in a sent list? Nothing else is sent, so there is no sent list yet | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
-| On Linux the named pipe for writes is a Unix socket, behind `internal/platform` | Phase 8 |
+| The second interface language: Slovak or Czech, not chosen yet | Phase 8 ([0058](adr/0058-release-installer-updates-and-languages.md)) |
 
 ### Settled
 
@@ -428,14 +438,12 @@ Each is a proposal the owner can overturn.
 |---|---|
 | The machine | GeForce RTX 3080 Ti (12 GB), Core i7-12700K, 128 GB, five SSDs and two hard disks. The data folder defaults to an SSD |
 | Where is the image folder? | Any folder can be marked as a library folder; measurements take a folder as an argument |
-| Which pause controls before phase 4? | Automatic pause for a game and on battery, and one pause and resume button |
 | When are thumbnails made? | At once for a folder that is opened, library or not; pauses hold only the backlog |
 | How are images described? | By MiniCPM-V 4.6 or Qwen3.5-2B in a local `llama-server` the app starts and stops (phase 5); an own server's address stays possible as a setting ([0008](adr/0008-two-tier-image-description.md)) |
 | How are images downloaded today? | Mostly "Save as" in the browser, so the recorded origin is what Windows attaches. A browser extension is acceptable (later) |
-| What are "tags from file"? | Metadata inside the image, and a file next to it with the same name (`.json`, `.txt`, `.yaml`); phase 2 |
+| What are "tags from file"? | Metadata inside the image, and a file next to it with the same name (`.json`, `.txt`, `.yaml`) |
 | Will the app be shared? | Later; nothing may block it: no hard-coded paths, notices kept, settings and data outside the program folder |
 | Folder tiles | The count of files directly inside, once listed; no size |
-| Which phase gets date groups in the browser? | Phase 1b, built after 1c as board 30 draws them |
 | When the window closes | The app keeps running in the tray ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)) |
 
 ## Risks
@@ -449,7 +457,7 @@ Each is a proposal the owner can overturn.
 | Corrupt files crash native decoders | Certain at 150k files | Worker isolation, requeue with attempt count |
 | Model input mismatch degrades results silently | Medium | Known-answer test per model family |
 | The tokenizer in Go differs from the reference | Low | `go-sentencepiece` held to golden token IDs; our own reader as the fallback ([0047](adr/0047-phase-4-fast-models.md)) |
-| VRAM contention with other GPU work | Medium The governor holds model work while other programs use the card; descriptions are pausable; models unload when idle |
+| VRAM contention with other GPU work | Medium | The governor holds model work while other programs use the card; descriptions are pausable; models unload when idle |
 | Language model invents names in the leftover resolver (phase 5) | High if unconstrained | Candidate list only; new names are proposals |
 | Wails v3 and Preact 11 are both recent releases | Medium | Exact version pins; the Go core does not import Wails; the shell is thin |
-| Scope: this is now a large project | High | Phase 1a is useful alone; every later phase is optional |
+| Scope: this is now a large project | High | Each phase is usable alone; every later phase is optional |

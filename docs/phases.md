@@ -1,6 +1,6 @@
 # Phases in brief
 
-The short form of the [plan](plan.md#phases): what each phase gives, and for the open ones what they need and how we know they are done. The plan has the open work lists; a done phase points to its ADRs.
+The short form of the [plan](plan.md#phases): what each phase gives, and for the open ones what they need and how we know they are done. The plan has the open work lists, the [next steps](plan.md#next) among them; a done phase points to its ADRs.
 
 | Phase | You get | Status |
 |---|---|---|
@@ -14,30 +14,15 @@ The short form of the [plan](plan.md#phases): what each phase gives, and for the
 | 3b | Saved views and collections, undo, export and the update path | Built |
 | 4 | Automatic tags, suggestions learned from your examples, "find similar", look-alike groups | Built; the owner's measurements on request |
 | 4b | Tags that say what they name: artists apart from characters, a person kind, several series per character, kind prefixes in the tag field | Built |
-| 4c | Hardening: what is built made solid, the owner's list of problems, failure paths, Settings › Storage | Built but for the upkeep of old worktree folders and the owner's checks on request |
-| 4d | Find similar from every picture and from an outside image; search by a sentence; merging tags | Built (2026-12-02); open: the outside image's tab after "Save it to a folder…", keyboard picking in tables (owner) |
+| 4c | Hardening: what is built made solid, the owner's list of problems, failure paths, Settings › Storage | Closed; the owner's checks on request |
+| 4d | Find similar from every picture and from an outside image; search by a sentence; merging tags | Built |
+| Review | The code review of 2026-12-02 followed up: the UI's seams, the design system and CSS, the texts, two more linters | Rounds 1 to 3B merged; 3C, 4 (with keyboard picking in tables and the outside image's tab after saving) and 5 next |
 | 4e | PSD, Clip Studio Paint and camera raw; colour palettes and search by colour | Planned; starts with research |
 | 5 | Descriptions of every image by a local model, searchable by words and meaning | Planned; starts with a spike |
 | 7 | The app's own name and icon; a command line (`rl ls`, `rl find`) and an MCP server | Planned |
 | 8 | The release: a scheduled backup, a signed installer, automatic updates, a Linux package, Slovak or Czech | Planned |
 
-No dates are set. The order is 4c, 4d, 4e, 5, 7, 8. There is no phase 6: what is left for later or not done is listed in the plan ([Not doing, or later](plan.md#not-doing-or-later)).
-
-## Phase 4c: hardening, the leftovers
-
-**Delivers:** the Table on the remaining lists; the Queue's merge and scan lines complete; the medium AI-generated settled; find similar and look-alikes seen working with SigLIP 2; the diagram artifact published again; the Go review's open slow paths built or left with a reason; the browser and viewer boards' toolbars brought to the built UI. The list is in the [plan](plan.md#phase-4c-hardening).
-
-**Needs:** your answer on the medium AI-generated; a scratch library with the models installed.
-
-**Done when:** each item of the plan's 4c list is built, closed with a reason, or moved to a later phase.
-
-## Phase 4d: find similar everywhere, search by a sentence, merging tags
-
-**Delivers:** Find similar from every screen with a picture, as one shared action and a button on the tile; search with an image dropped or pasted from outside the library; search by a sentence, locally through SigLIP 2; merging several tags into one as one step of undo ([0055](adr/0055-find-similar-from-anywhere.md), [0047](adr/0047-phase-4-fast-models.md) question 18).
-
-**Needs:** phase 4's vectors; boards agreed first.
-
-**Done when:** Find similar starts from a picture on every screen, an outside image finds its look-alikes, and a sentence finds pictures matching it.
+No dates are set. The order is the review's follow-up, then 4e, 5, 7, 8 ([Next](plan.md#next)). There is no phase 6: what is left for later or not done is listed in the plan ([Not doing, or later](plan.md#not-doing-or-later)).
 
 ## Phase 4e: more formats and colour
 
@@ -71,7 +56,7 @@ No dates are set. The order is 4c, 4d, 4e, 5, 7, 8. There is no phase 6: what is
 
 ## Phase 8: the release
 
-**Delivers:** a scheduled backup of the library with a restore from Settings and `rl restore`; a signed Windows installer and a Linux package, automatic updates with your agreement, uninstall that keeps the library, Slovak or Czech as the second interface language, the grid checked at 100, 150 and 200% scaling ([0058](adr/0058-release-installer-updates-and-languages.md)).
+**Delivers:** a scheduled backup of the library (half built on the branch `feat/scheduled-backup`) with a restore from Settings and `rl restore`; a signed Windows installer and a Linux package, automatic updates with your agreement, uninstall that keeps the library, Slovak or Czech as the second interface language, the grid checked at 100, 150 and 200% scaling ([0058](adr/0058-release-installer-updates-and-languages.md)).
 
 **Needs:** the name and icon (phase 7); a signing certificate; a place to publish updates; NVIDIA's terms read; your choice of Slovak or Czech.
 

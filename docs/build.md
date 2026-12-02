@@ -182,6 +182,19 @@ With both set, a fresh data folder has no library folders and no saved tabs, so 
 REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/reflib.exe
 ```
 
+### The models on scratch folders
+
+`cmd/modelrig` sets up and checks the real pack and models on generated data, with nothing downloaded and nothing timed ([ADR 0039](adr/0039-measuring-performance-on-request.md)); then `bin/reflib.exe` runs with `REFLIB_DATA` and `REFLIB_PLACES` on the scratch folders.
+
+| Command | Does |
+|---|---|
+| `modelrig images -out <folder>` | 24 generated photo-like landscapes (`photo_NN.jpg`), each with a smaller re-encoded copy (`_small`) and a cropped one (`_crop`) |
+| `modelrig install -data -lib -models -from [-hold]` | Marks `-lib` as a library folder, sets the models folder, puts `-hold` on the governor's program list, links the pack's archive and the model files in from a folder that holds them already, installs each through `models.Manager` with its licence accepted, so the known-answer checks run, and sets the roles |
+| `modelrig teach -data -names [-medium] [-state]` | Confirms or rejects a medium on files, as review does, while the app runs |
+| `modelrig answer -data [-n]` | Confirms each file's most confident suggestion and rejects its least confident one, for the comparison of the taggers |
+| `modelrig report -data` | Reads back what the app wrote and prints a verdict per check (the app stopped) |
+| `modelrig badpack -data -out` | Copies the data folder and the pack, damages one byte of one DLL in the copy, and asks a real worker for the runtime |
+
 ## What is on disk at run time
 
 ```

@@ -1,6 +1,6 @@
 # 0055: Find similar from any picture, from an outside image, and by a sentence
 
-Status: Accepted in principle (the owner asked for the capability on 2026-12-01; the details are a proposal until the boards are agreed)
+Status: Accepted. The owner agreed boards 71 to 74 with every recommendation; built in phase 4d.
 
 ## Context
 
@@ -20,7 +20,7 @@ Choosing what "similar" means (character, style, composition) is not planned; it
 
 ## Consequences
 
-- New boards before code: the hover trigger in the design system, the drop and paste target, and the sentence search.
+- Boards 71 to 74 draw it: the tile's button in the design system (GridTile's `action`), the drop and paste target, the sentence search, the merge of several tags.
 - The worker needs no new command: it already embeds an image file.
 - Only Windows-specific clipboard handling goes in `internal/platform`.
 - Needs the embedding model installed and a supported NVIDIA card, like the rest of 0047; without them, the actions are disabled with the reason.
