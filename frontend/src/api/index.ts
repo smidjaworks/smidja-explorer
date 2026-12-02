@@ -1,0 +1,35 @@
+// The only modules that talk to Go (ADR 0019) are the files of this folder,
+// one per service. Screens import from here, never from the generated
+// bindings or from @wailsio/runtime.
+
+export * from "./app";
+export * from "./background";
+export * from "./collections";
+export * from "./compare";
+export * from "./core";
+export * from "./copyup";
+export * from "./duplicates";
+export * from "./exchange";
+export * from "./filelog";
+export * from "./fileops";
+export * from "./files";
+export * from "./folderimport";
+export * from "./folders";
+export * from "./jobs";
+export * from "./metadata";
+export * from "./models";
+export * from "./nav";
+export * from "./outside";
+export * from "./pins";
+export * from "./review";
+export * from "./roles";
+export * from "./search";
+export * from "./settings";
+export * from "./similar";
+export * from "./sources";
+export * from "./startup";
+export * from "./storage";
+export * from "./tags";
+export * from "./types";
+export * from "./undo";
+export * from "./window";
