@@ -62,7 +62,11 @@ func picture(s *source, best preview, facts *tiffFacts) (Picture, error) {
 	if orient < 1 || orient > 8 {
 		orient = 0 // the JPEG's own EXIF stays
 	}
-	data = finish(data, orient, facts.adobe || best.adobe || own.adobe)
+	var profile []byte
+	if facts.adobe || best.adobe || own.adobe {
+		profile = adobeRGB
+	}
+	data = finish(data, orient, profile)
 	if orient == 0 {
 		orient = own.orientation
 	}

@@ -4,7 +4,8 @@
 // bytes through an io.ReaderAt and checks no OS; every offset and length it
 // reads from a file is checked against the file's size, and loops and
 // depth are bounded, since the files are untrusted and are parsed in the
-// app's process. It imports nothing from this module.
+// app's process. It imports nothing from this module but
+// internal/sqlitedb, which opens the database a .clip file embeds.
 package standin
 
 import (
@@ -32,9 +33,20 @@ type Adapter interface {
 // Source says where in the original a stand-in comes from.
 type Source string
 
-// SourceEmbeddedJPEG is a JPEG preview the file carries, as a camera
-// writes into its raw files.
-const SourceEmbeddedJPEG Source = "embedded-jpeg"
+const (
+	// SourceEmbeddedJPEG is a JPEG preview the file carries, as a camera
+	// writes into its raw files.
+	SourceEmbeddedJPEG Source = "embedded-jpeg"
+	// SourceMergedImage is a PSD's merged image, decoded and sampled down
+	// here.
+	SourceMergedImage Source = "merged-image"
+	// SourceEmbeddedThumbnail is a PSD's thumbnail resource, a JPEG of at
+	// most 160 pixels, when its merged image is not the picture.
+	SourceEmbeddedThumbnail Source = "embedded-thumbnail"
+	// SourceCanvasPreview is the preview of the canvas a Clip Studio Paint
+	// file keeps in its database.
+	SourceCanvasPreview Source = "canvas-preview"
+)
 
 // Picture is a stand-in and what the adapter knows of the original.
 type Picture struct {
@@ -66,9 +78,8 @@ var ErrMalformed = errors.New("the file's structure cannot be read")
 // file.
 const MaxPreview = 64 << 20
 
-// adapters are every registered adapter. PSD and Clip Studio Paint join
-// here (ADR 0056).
-var adapters = []Adapter{Raw{}}
+// adapters are every registered adapter (ADR 0056).
+var adapters = []Adapter{Raw{}, PSD{}, Clip{}}
 
 // byExt is the registry, built once from adapters.
 var byExt = func() map[string]Adapter {

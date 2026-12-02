@@ -174,8 +174,13 @@ func TestTheRegistry(t *testing.T) {
 	if _, ok := For("jpg"); ok {
 		t.Error("an adapter claims jpg, which the worker reads")
 	}
+	for ext, name := range map[string]string{"psd": "psd", "psb": "psd", "clip": "clip"} {
+		if a, ok := For(ext); !ok || a.Name() != name {
+			t.Errorf("%s: no %s adapter", ext, name)
+		}
+	}
 	exts := Extensions()
-	if !slices.IsSorted(exts) || len(exts) != len(Raw{}.Extensions()) {
+	if !slices.IsSorted(exts) || len(exts) != len(Raw{}.Extensions())+3 {
 		t.Errorf("extensions: %v", exts)
 	}
 	for _, a := range Adapters() {
