@@ -10,6 +10,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `docs/failure-paths.md` | What the code does when a file, the worker, the app or the disk fails, with the tests |
 | `docs/adr/` | Decision records; `README.md` is the index |
 | `docs/build.md` | Toolchains, dependencies, the build steps, what is on disk at run time |
+| `docs/models.md` | Every model the app can download, by purpose: what it is, its files with addresses and SHA-256, licences, how to get them by hand; written by `cmd/modeldocs`, never by hand |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/conv/` | The small generic helpers the standard library lacks, shared by the stores and the app: `Map`, IDs as plain numbers and back (`Plain`, `Typed`), `Set`, `PageOf`; standard library only |
 | `internal/suite/` | `suite.Run`: runs a shared test suite (`libtest`, `thumbtest`, `vectest`, `filestest`) over one implementation, in order of name |
@@ -47,6 +48,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `cmd/fetchdeps/`, `deps.lock.json` | Fetches libvips and the CPU build of ONNX Runtime (for the worker's tests) into `worker/deps/`, checked by size and SHA-256 |
 | `cmd/tinyonnx/` | Writes `worker/testdata`: tiny ONNX models, their labels and reference outputs, small images; a test keeps them in step |
 | `cmd/notices/` | Writes `internal/notices/licences.json` on every build |
+| `cmd/modeldocs/` | Writes `docs/models.md` from `internal/models/catalogue.json` on every build (`wails3 task models:docs`): each model by purpose, its files, licences and how to get them by hand; a test fails when they differ |
 | `cmd/portable/` | `wails3 task portable`: `bin/portable/reflib` and its zip |
 | `cmd/synthlib/`, `cmd/measure/` | The synthetic library (same tree for the same seed) and the measured targets, headless through the real worker ([results](docs/measured-targets.md)) |
 | `cmd/perfseed/`, `internal/library/sqlitelib/perf_test.go` | A `library.db` of the synthetic library with sites, posts, 6,000 batches, 3,000 tags and review items, and the timings and plans of the hot queries on a copy of it (`REFLIB_PERF_DB`; [results](docs/measured-targets.md#library-queries-on-a-large-library)) |
@@ -70,6 +72,7 @@ wails3 task test:full the same with the long scale tests of the thumbnail and ve
 wails3 task lint      golangci-lint (.golangci.yml) and the UI type check
 wails3 task fmt       gofumpt, goimports, prettier
 wails3 task worker:deps                 fetch libvips into worker/deps (the build runs it when missing)
+wails3 task models:docs                 docs/models.md from the catalogue (the build runs it)
 wails3 task synthlib CLI_ARGS="-out <folder> -n 150000"   the synthetic library
 wails3 task perf                        the phase 0 targets on the synthetic 150k in $REFLIB_PERF; only when the owner asks (ADR 0039)
 wails3 task db:status                   migrations of library.db, applied and pending
