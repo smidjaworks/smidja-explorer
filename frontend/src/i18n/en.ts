@@ -3791,11 +3791,12 @@ export const en = defineMessages({
   "lines.now.folder": "Working in {path}",
   "lines.now.folder.thumbnail": "Files found in {path}; what is on screen comes first",
   "lines.now.folder.sources": "Reading sources in {path}",
+  "lines.now.folder.merge": "Updating suggestions for review in {path}",
   "lines.now.readLater": {
     one: "{count} in use by another program, read again later",
     other: "{count} in use by another program, read again later",
   },
-  "lines.now.fromModel": "Updating suggestions for review in {path}; the Review tab's count follows",
+  "lines.now.fromModel": "From new tags of {model}, in {path}",
   "lines.now.fitting": { one: "Fitting {count} tag again", other: "Fitting {count} tags again" },
   "lines.now.batch": { one: "A batch of {count} file", other: "A batch of {count} files" },
   "lines.now.compare.active": "The active tagger reads the sample",

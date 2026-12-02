@@ -113,7 +113,7 @@ export const lineOf = (l: SentLine): JobStatus => ({
   running: 0,
   failed: 0,
   later: 0,
-  now: { code: "", path: "", count: 0 },
+  now: { code: "", path: "", count: 0, model: "" },
   lastMs: 0,
   nextMs: 0,
   sinceMs: 0,

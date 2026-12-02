@@ -177,64 +177,72 @@ func inAny(path string, roots []string) bool {
 	return false
 }
 
-// Refresh lists again what a watch gathered and returns the folders it
-// listed. A folder that is gone by now, cannot be read, lies outside the
-// root or below a hidden folder is passed over: the listing of its parent
-// takes care of it.
-func (s *Scanner) Refresh(ctx context.Context, r Refresh) ([]c.DirID, error) {
+// Refreshed is what a refresh listed: the folders it listed again, and how
+// many files it added to the library, as Progress.Added counts them.
+type Refreshed struct {
+	Dirs  []c.DirID
+	Added int
+}
+
+// Refresh lists again what a watch gathered and says what it listed. A
+// folder that is gone by now, cannot be read, lies outside the root or
+// below a hidden folder is passed over: the listing of its parent takes
+// care of it.
+func (s *Scanner) Refresh(ctx context.Context, r Refresh) (Refreshed, error) {
+	var out Refreshed
 	if r.All {
-		_, err := s.ScanTree(ctx, r.Root, nil)
-		return nil, err
+		p, err := s.ScanTree(ctx, r.Root, nil)
+		out.Added = p.Added
+		return out, err
 	}
-	var listed []c.DirID
 	for _, dir := range r.Dirs {
-		id, err := s.refreshDir(ctx, r.Root, dir)
-		if err != nil {
-			return listed, err
-		}
-		if id != 0 {
-			listed = append(listed, id)
+		if err := s.refreshDir(ctx, r.Root, dir, &out); err != nil {
+			return out, err
 		}
 	}
 	for _, dir := range r.Trees {
-		if err := s.refreshTree(ctx, r.Root, dir); err != nil {
-			return listed, err
+		if err := s.refreshTree(ctx, r.Root, dir, &out); err != nil {
+			return out, err
 		}
 	}
-	return listed, nil
+	return out, nil
 }
 
 // take reports whether a gathered folder is listed as it is: not passed
 // over, and not taken care of by a change of its exclusion.
-func (s *Scanner) take(ctx context.Context, root, dir string) (bool, error) {
+func (s *Scanner) take(ctx context.Context, root, dir string, out *Refreshed) (bool, error) {
 	if s.passOver(ctx, root, dir) {
 		return false, nil
 	}
-	done, err := s.markChanged(ctx, root, dir)
+	done, err := s.markChanged(ctx, root, dir, out)
 	return !done && err == nil, err
 }
 
-// refreshDir lists one folder again; 0 when it was not listed.
-func (s *Scanner) refreshDir(ctx context.Context, root, dir string) (c.DirID, error) {
-	if ok, err := s.take(ctx, root, dir); !ok {
-		return 0, err
+// refreshDir lists one folder again, unless it is passed over.
+func (s *Scanner) refreshDir(ctx context.Context, root, dir string, out *Refreshed) error {
+	if ok, err := s.take(ctx, root, dir, out); !ok {
+		return err
 	}
-	d, err := s.ScanDir(ctx, dir)
+	l, err := s.scanDir(ctx, dir)
 	if err != nil {
 		if IsPathError(err) {
-			return 0, nil
+			return nil
 		}
-		return 0, err
+		return err
 	}
-	return d.ID, nil
+	out.Dirs = append(out.Dirs, l.dir)
+	out.Added += l.added
+	return nil
 }
 
 // refreshTree walks one folder with everything below it again.
-func (s *Scanner) refreshTree(ctx context.Context, root, dir string) error {
-	if ok, err := s.take(ctx, root, dir); !ok {
+func (s *Scanner) refreshTree(ctx context.Context, root, dir string, out *Refreshed) error {
+	if ok, err := s.take(ctx, root, dir, out); !ok {
 		return err
 	}
-	if _, err := s.ScanTree(ctx, dir, nil); err != nil && !errors.Is(err, ErrRootUnreadable) {
+	p, err := s.ScanTree(ctx, dir, nil)
+	out.Added += p.Added
+	if err != nil && !errors.Is(err, ErrRootUnreadable) {
 		return err
 	}
 	return nil
@@ -245,8 +253,9 @@ func (s *Scanner) refreshTree(ctx context.Context, root, dir string) error {
 // file came or went, it lists the parent again, which sets the mark, and
 // walks the folder when it is back in the library. At an excluded folder
 // whose mark is right, it stops: what is below it is not the library's. It
-// reports whether it took care of the change.
-func (s *Scanner) markChanged(ctx context.Context, root, dir string) (bool, error) {
+// reports whether it took care of the change, and counts in out the files
+// it added.
+func (s *Scanner) markChanged(ctx context.Context, root, dir string, out *Refreshed) (bool, error) {
 	rules := s.Rules()
 	for _, at := range below(root, dir) {
 		if !s.exists(ctx, at) {
@@ -263,17 +272,28 @@ func (s *Scanner) markChanged(ctx context.Context, root, dir string) (bool, erro
 			}
 			continue
 		}
-		if _, err := s.ScanDir(ctx, filepath.Dir(at)); err != nil {
-			return true, err
-		}
-		if why == "" {
-			if _, err := s.ScanTree(ctx, at, nil); err != nil && !errors.Is(err, ErrRootUnreadable) {
-				return true, err
-			}
-		}
-		return true, nil
+		return true, s.exclusionChanged(ctx, at, why, out)
 	}
 	return false, nil
+}
+
+// exclusionChanged lists the parent of a folder whose exclusion changed
+// to why, and walks the folder when it is back in the library.
+func (s *Scanner) exclusionChanged(ctx context.Context, at, why string, out *Refreshed) error {
+	l, err := s.scanDir(ctx, filepath.Dir(at))
+	if err != nil {
+		return err
+	}
+	out.Added += l.added
+	if why != "" {
+		return nil
+	}
+	p, err := s.ScanTree(ctx, at, nil)
+	out.Added += p.Added
+	if err != nil && !errors.Is(err, ErrRootUnreadable) {
+		return err
+	}
+	return nil
 }
 
 // exists reports whether something is at the path.

@@ -132,7 +132,7 @@ function nowWords(l: api.JobStatus): string | null {
     case "readLater":
       return t("lines.now.readLater", { count });
     case "fromModel":
-      return t("lines.now.fromModel", { path });
+      return t("lines.now.fromModel", { model: nameOf(l.now.model), path });
     case "fitting":
       return t("lines.now.fitting", { count });
     case "batch":
@@ -183,7 +183,7 @@ const blankLine: api.JobStatus = {
   running: 0,
   failed: 0,
   later: 0,
-  now: { code: "", path: "", count: 0 },
+  now: { code: "", path: "", count: 0, model: "" },
   lastMs: 0,
   nextMs: 0,
   sinceMs: 0,
