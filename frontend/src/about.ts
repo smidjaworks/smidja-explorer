@@ -13,8 +13,13 @@ import type { Tone } from "./ui";
 /** What Go reported; null until it is read. */
 export const info = signal<Diagnostics | null>(null);
 const reading = failure();
-/** Why it could not be read, or why the last button failed; null when nothing did. */
+const refusal = failure();
+/** Why it could not be read; null once it was. */
 export const failed = reading.error;
+/** Why the last button failed; null when none did. */
+export const refused = refusal.error;
+/** Lets the last refusal go. */
+export const dismiss = refusal.dismiss;
 
 /** One line of a section: what it is, and its value. */
 export interface AboutRow {
@@ -47,12 +52,12 @@ export async function load(): Promise<void> {
 export async function copyDetails(now: number = Date.now()): Promise<void> {
   const d = info.value;
   if (!d) return;
-  await api.failInto(failed, () => api.copyText(detailsText(d, now)));
+  await refusal.run(() => api.copyText(detailsText(d, now)));
 }
 
 /** Opens the folder of the log in the file manager. */
 export async function openLogFolder(): Promise<void> {
-  await api.failInto(failed, api.showLog);
+  await refusal.run(api.showLog);
 }
 
 /** The four sections of the grid, in the board's order. */

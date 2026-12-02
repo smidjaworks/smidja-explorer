@@ -198,12 +198,13 @@ const paged = pagedGroups({
   until: (g, got) => g.seek === "" || got.some((x) => x.key === g.seek),
   took: tookGroups,
   more: "again",
-  fail: s.complain,
 });
 /** The groups of the kind read so far; null while they are read. */
 export const groups = paged.groups;
 /** How many groups of the kind there are. */
 export const total = paged.total;
+/** Why the last read of the groups failed; null once one succeeds. */
+export const loadFailed = paged.failed;
 
 /** Reads the groups shown again, at least a page, then the files of the group shown. */
 export async function load(): Promise<void> {

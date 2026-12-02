@@ -15,10 +15,8 @@ import * as s from "../state";
 import { closeDuplicates, duplicatesShown } from "../tabs";
 import {
   Button,
-  EmptyState,
   Heading,
   SegmentedControl,
-  Status,
   Table,
   type SegmentOption,
   type TableColumn,
@@ -29,7 +27,7 @@ import {
 import { BinDialog, GroupPanel, RemoveDialog } from "./DuplicatesGroup";
 import { ListFind, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
 import { escapeCloses, notForTab } from "./takesKeys";
 
@@ -84,6 +82,7 @@ function OpenDuplicates(): JSX.Element {
     <ToolTab name="dupes" onKey={onKey}>
       <Bar />
       <Problem />
+      <Failed />
       <Body />
       <RemoveDialog />
       <BinDialog />
@@ -107,16 +106,17 @@ function Bar(): JSX.Element {
   );
 }
 
+/** A read of the groups that failed, with Try again: in place of the list while none was read, above it after. */
+function Failed(): JSX.Element | null {
+  const failed = dupes.loadFailed.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("dupes.failed")} error={failed} onRetry={() => void dupes.load()} />;
+}
+
 /** While the groups are looked for, when there is none, or the list and the group chosen. */
-function Body(): JSX.Element {
+function Body(): JSX.Element | null {
   const list = dupes.groups.value;
-  if (list === null) {
-    return (
-      <div class="panel dupes__state">
-        <Status>{t("dupes.looking")}</Status>
-      </div>
-    );
-  }
+  if (list === null) return dupes.loadFailed.value ? null : <ToolState title={t("dupes.looking")} />;
   const group = dupes.current();
   if (!group && dupes.narrowed()) {
     return (
@@ -127,11 +127,9 @@ function Body(): JSX.Element {
   }
   if (!group) {
     return (
-      <div class="panel dupes__state">
-        <EmptyState plain icon="images" title={t("dupes.none")}>
-          {t("dupes.noneBody")}
-        </EmptyState>
-      </div>
+      <ToolState state="empty" icon="images" title={t("dupes.none")}>
+        {t("dupes.noneBody")}
+      </ToolState>
     );
   }
   return (

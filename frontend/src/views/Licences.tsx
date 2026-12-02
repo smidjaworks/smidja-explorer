@@ -6,9 +6,10 @@
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { LicensedPart, Licences } from "../api";
-import { errorText, t } from "../i18n";
+import { t } from "../i18n";
 import * as lic from "../licences";
-import { Banner, Heading } from "../ui";
+import { Heading, TabState } from "../ui";
+import { TabFailed } from "./ToolTab";
 import { DownloadedLicences } from "./DownloadedLicences";
 
 /** The card: a line on the app's own licence, then the components by part. */
@@ -20,11 +21,11 @@ export function LicencesCard(): JSX.Element {
     <div class="about__card">
       <Heading title={t("about.licences")} />
       <p class="hint">{t("about.licences.hint")}</p>
-      {failed ? <Banner tone="warn">{errorText(failed)}</Banner> : null}
+      {failed ? <TabFailed title={t("about.licences.failed")} error={failed} onRetry={() => void lic.load()} /> : null}
       {list ? (
         lic.groups(list).map((g) => <LicenceGroup key={g.part} group={g} list={list} />)
       ) : failed ? null : (
-        <p class="hint">{t("about.licences.loading")}</p>
+        <TabState title={t("about.licences.loading")} />
       )}
       <DownloadedLicences />
     </div>

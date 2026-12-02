@@ -78,7 +78,6 @@ describe("pagedGroups", () => {
         paged.total.value = page.total;
       },
       more,
-      fail: () => undefined,
     });
     return { paged, took };
   };
@@ -115,6 +114,22 @@ describe("pagedGroups", () => {
     older.answer({ groups: [99], total: 1 });
     await one;
     expect(took).toHaveBeenCalledOnce();
+    expect(paged.groups.value).toHaveLength(20);
+  });
+
+  it("keeps why a read failed until one works", async () => {
+    const list = served(45);
+    let fails = true;
+    const { paged } = options(
+      (_q, offset, n) => (fails ? Promise.reject(new Error("disk gone")) : list.read(offset, n)),
+      "after",
+    );
+    await paged.load();
+    expect(paged.failed.value?.message).toBe("disk gone");
+    expect(paged.groups.value).toBeNull();
+    fails = false;
+    await paged.load();
+    expect(paged.failed.value).toBeNull();
     expect(paged.groups.value).toHaveLength(20);
   });
 });

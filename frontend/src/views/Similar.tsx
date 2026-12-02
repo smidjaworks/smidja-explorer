@@ -15,12 +15,12 @@ import * as similar from "../similar";
 import { lookInSimilar } from "../looks";
 import { findSimilarOf } from "../findsimilar";
 import { closeActive, similarShown } from "../tabs";
-import { Banner, EmptyState, GridTile, Heading, Status, type MenuEntry, MenuButton } from "../ui";
+import { Banner, GridTile, Heading, TabState, type MenuEntry, MenuButton } from "../ui";
 import { FoundTiles } from "./FoundTiles";
 import { MenuAt } from "./MenuAt";
 import { pictureItems, runPicture, type PictureCommand } from "./pictureLines";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { NeedsModel, TabFailed, ToolTab } from "./ToolTab";
 import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarOutside";
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
 import { escapeCloses, notForTab } from "./takesKeys";
@@ -194,26 +194,25 @@ function Body({ tab, search }: BodyProps): JSX.Element {
   if (search.outside && outsideStops(search, search.outside)) {
     return <OutsideState search={search} img={search.outside} />;
   }
-  if (search.failed === api.REASON_NO_EMBEDDER) return <Banner>{t("similar.noModel")}</Banner>;
-  if (search.failed === api.REASON_NOT_EMBEDDED)
-    return <Banner tone="warn">{t("similar.notRead", { count: search.files.length })}</Banner>;
-  const found = search.found;
-  if (!found) {
+  if (search.failed === api.REASON_NO_EMBEDDER) {
     return (
-      <div class="similar__state">
-        <Status>{t("similar.loading")}</Status>
-      </div>
+      <NeedsModel panel={false} title={t("similar.needs")} cardTitle={t("similar.needsCard")}>
+        {t("tabstate.needsModel")}
+      </NeedsModel>
     );
   }
+  if (search.failed === api.REASON_NOT_EMBEDDED)
+    return <Banner tone="warn">{t("similar.notRead", { count: search.files.length })}</Banner>;
+  if (search.failure) {
+    return <TabFailed title={t("similar.failed")} error={search.failure} onRetry={() => void similar.look(tab)} />;
+  }
+  const found = search.found;
+  if (!found) return <TabState title={t("similar.loading")} />;
   return (
     <>
       {similar.partlyRead(found) ? <Banner tone="warn">{partlyText(found.read, found.inScope)}</Banner> : null}
       {found.files.length === 0 ? (
-        <div class="similar__state">
-          <EmptyState plain icon="images" title={t("similar.none")}>
-            {t("similar.noneBody")}
-          </EmptyState>
-        </div>
+        <Nothing tab={tab} search={search} />
       ) : (
         <FoundTiles
           rows={found.files}
@@ -229,6 +228,21 @@ function Body({ tab, search }: BodyProps): JSX.Element {
         />
       )}
     </>
+  );
+}
+
+/** Nothing alike in the scope: the action that widens it while it is not the whole library (board 75). */
+function Nothing({ tab, search }: BodyProps): JSX.Element {
+  const widen = search.scope !== "library";
+  return (
+    <TabState
+      state="empty"
+      icon="images"
+      title={t("similar.none")}
+      {...(widen ? { action: t("similar.widen"), onAction: () => void similar.setScope(tab, "library") } : {})}
+    >
+      {t("similar.noneBody")}
+    </TabState>
   );
 }
 

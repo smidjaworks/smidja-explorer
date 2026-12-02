@@ -12,7 +12,8 @@ import type { Storage } from "../api";
 import { errorText, formatList, formatDateTime, formatNumber, formatSize, t, textFor } from "../i18n";
 import * as models from "../models";
 import * as storage from "../storage";
-import { Banner, Button, Heading, Progress, Status, Table, useTableSort } from "../ui";
+import { Banner, Button, Heading, Progress, Status, TabState, Table, useTableSort } from "../ui";
+import { TabFailed } from "./ToolTab";
 import type { ListCell, TableColumn, TableRow, TableSort } from "../ui";
 import {
   dataRows,
@@ -93,9 +94,15 @@ export function StorageSection(): JSX.Element {
         {info?.measuring ? <Status tone="idle">{t("storage.measuring")}</Status> : null}
         <Button onClick={() => void storage.measureAgain()}>{t("storage.measureAgain")}</Button>
       </div>
-      {failed ? <Banner tone="warn">{errorText(failed)}</Banner> : null}
+      {failed ? (
+        <TabFailed
+          title={t(info ? "storage.failedAgain" : "storage.failed")}
+          error={failed}
+          onRetry={() => void storage.load()}
+        />
+      ) : null}
       {refused ? <Banner tone="warn">{errorText(refused)}</Banner> : null}
-      {info ? <StoragePage info={info} /> : <p class="hint">{t("storage.loading")}</p>}
+      {info ? <StoragePage info={info} /> : failed ? null : <TabState title={t("storage.loading")} />}
     </section>
   );
 }

@@ -2046,6 +2046,13 @@ textarea {
   cursor: default;
 }
 
+/* The panel a TabState stands in, where the content would be (board 75). */
+.tool__state {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
 /* ---- the tag manager ---- */
 
 .tagman__search {
@@ -2152,14 +2159,6 @@ textarea {
 
 .dupes__push {
   margin-left: auto;
-}
-
-.dupes__state {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
 }
 
 .dupes__list {
@@ -2699,13 +2698,6 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.similar__state {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
 }
 
 /* ---- the look-alike groups (board 11): laid out as the duplicates ---- */
