@@ -9,8 +9,8 @@ import type { ExcludedDir } from "../api";
 import * as ex from "../exclusions";
 import { t } from "../i18n";
 import { sortRows, type Columns } from "../listview";
-import { Button, Chip, Field, Heading, Table } from "../ui";
-import type { TableColumn, TableRow, TableSort } from "../ui";
+import { Button, Chip, Field, Heading, Table, useTableSort } from "../ui";
+import type { TableColumn, TableRow } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
 
 /** The excluded folders and names, with what was refused last. */
@@ -33,6 +33,7 @@ export function Exclusions(): JSX.Element {
 
 /** The columns of the excluded folders that sort. */
 type ExcludedSort = "path" | "why";
+const EXCLUDED_SORTS: readonly ExcludedSort[] = ["path", "why"];
 
 /** The excluded folders' columns (board 68): the path in count type, why, and the way back. */
 const excludedColumns = (): readonly TableColumn<ExcludedSort | "act">[] => [
@@ -73,7 +74,7 @@ function ExcludedAction({ dir }: ExcludedActionProps): JSX.Element {
 
 /** The excluded folders as a Table, by path at first, sorted again by a press on Folder or Why. */
 function ExcludedTable(): JSX.Element {
-  const [sort, setSort] = useState<TableSort<ExcludedSort>>({ key: "path", dir: "ascending" });
+  const [sort, onSort] = useTableSort<ExcludedSort>({ key: "path", dir: "ascending" }, EXCLUDED_SORTS);
   return (
     <Table
       aria-label={t("settings.excluded.table")}
@@ -81,9 +82,7 @@ function ExcludedTable(): JSX.Element {
       rows={sortRows(ex.current.value.dirs, sort, excludedValues, (d) => d.path)}
       draw={excludedRow}
       sort={sort}
-      onSort={(key, dir) => {
-        if (key !== "act") setSort({ key, dir });
-      }}
+      onSort={onSort}
       empty={{ title: t("settings.excluded.none") }}
     />
   );
