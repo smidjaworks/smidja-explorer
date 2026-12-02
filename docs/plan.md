@@ -670,7 +670,7 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
 - [ ] The data race between `JobBoard.send` and `Core.UseEvents`, and the flaky `TestRequestsForOneThumbnailShareOneCall` (with the round above); `go test -race` run on Windows where the toolchain allows, not only in WSL.
 - [ ] The Go review's remaining proposals on counts, duplicates and look-alikes ([measured-targets.md](measured-targets.md)): each confirmed still open or closed.
 - [ ] Failure paths checked against the code: a corrupt or truncated file of every read format, the worker killed mid-batch, the app killed during a write of each database, a full or read-only disk, a library folder that goes away. Each ends in a stated state, never a lost or half-written row.
-- [ ] Postponed by the owner on 2026-12-02, not in 4c: a scheduled backup of `library.db`. Today a copy is made only before a schema change (`internal/sqlitedb/backup.go`, the last few kept), and the start-up window already restores the newest sound copy when the quick check fails (board 44). Missing: copies on a schedule (planned in phase 2, never built), how many are kept, and a restore the owner starts from Settings. Moved here from phase 7: it protects the library now.
+- The scheduled backup of `library.db` moved to phase 8 by the owner on 2026-12-02.
 - [ ] The Queue's leftovers: the merge's line says what it updates and counts its new suggestions; folder scans count the files the watch adds.
 - [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
 - [x] The downloader left over from gallery-dl removed: `contracts.Fetcher`, `contracts.Settings` with the downloader's settings, `RuntimeManifest`, the jobs `enrich` and `capture`, `api.CaptureAPI` and the event `capture.progress` ([0032](adr/0032-no-reverse-lookup.md)). The sidecar reader keeps reading gallery-dl's `.json` files.
@@ -772,6 +772,7 @@ The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)).
 - [ ] Slovak or Czech as the second interface language: the choice in Settings, the translation, the layouts checked with the longer text, the text outside the web UI (tray menu, system dialogs), and whether the shipped tag and category names (media, subjects) are translated.
 - [ ] The grid at 100, 150 and 200% scaling and on several monitors.
 - [ ] NVIDIA's terms for fetching CUDA and cuDNN for another user, read.
+- [ ] A scheduled backup of `library.db`. Today a copy is made only before a schema change (`internal/sqlitedb/backup.go`, the last few kept), and the start-up window already restores the newest sound copy when the quick check fails (board 44). Missing: copies on a schedule (planned in phase 2, never built), how many are kept, and a restore the owner starts from Settings. Moved here from 4c by the owner on 2026-12-02; the code findings are in [phase-4c.md](phase-4c.md) step 9.
 
 Done when a clean Windows machine and a clean Linux machine install, update and uninstall the app, keeping the library.
 
