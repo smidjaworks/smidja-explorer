@@ -12,7 +12,7 @@ import type { FileRow } from "../api";
 import { findSimilarOf, isFindKey } from "../findsimilar";
 import { formatNumber, formatPercent, t } from "../i18n";
 import { isTyping } from "../keymap";
-import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { pictureProps } from "../picture";
 import { pointOf, showMenu } from "../picturemenu";
 import { closeTagMatch, showFile, tagMatchShown } from "../tabs";
 import * as tagging from "../tagging";
@@ -163,7 +163,7 @@ function openMenu(e: MouseEvent, file: FileRow): void {
 
 /** One image: a click picks it or takes it out of the pick; a double click opens it in the viewer; Find similar on its tile. */
 function Tile({ file, score }: TileProps): JSX.Element {
-  const src = pictureUrl(file, failedPictures.value);
+  const picture = pictureProps(file);
   const picked = tm.picked.value.has(file.id);
   return (
     <div
@@ -179,7 +179,7 @@ function Tile({ file, score }: TileProps): JSX.Element {
         badge={formatPercent(score)}
         onDblClick={() => void showFile(file.id)}
         {...tileAction(file)}
-        {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
+        {...picture}
       />
     </div>
   );

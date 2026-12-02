@@ -11,7 +11,7 @@
 import type { JSX } from "preact";
 import type { ReviewFile, ReviewGroup as Group } from "../api";
 import { formatPercent, t } from "../i18n";
-import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { pictureProps } from "../picture";
 import * as review from "../review";
 import { lookInReview } from "../looks";
 import * as answers from "../reviewAnswers";
@@ -236,7 +236,7 @@ export interface FileTileProps {
 function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
   const row = review.rows.value.get(file.file);
   const height = size.value;
-  const src = row ? pictureUrl(row, failedPictures.value, wantsLargeAt(height)) : undefined;
+  const picture = pictureProps(row, wantsLargeAt(height));
   const name = row?.name ?? "";
   const state = !row ? "loading" : index === review.cursor.value ? "focus" : "default";
   const onMenu = (e: MouseEvent): void => {
@@ -253,7 +253,7 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
         badge={formatPercent(file.score)}
         onDblClick={() => lookInReview(file.file)}
         {...(row ? tileAction(row) : {})}
-        {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
+        {...picture}
       >
         {ticks ? (
           <span class="review__over">

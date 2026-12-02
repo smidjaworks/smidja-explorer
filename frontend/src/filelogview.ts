@@ -7,6 +7,7 @@
 
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
+import { addDays, midnight } from "./days";
 import { latest } from "./latest";
 import * as s from "./state";
 
@@ -83,16 +84,6 @@ export const PAGE = 200;
 export const SLOW_MS = 500;
 
 // ---- days ----
-
-/** The local midnight that begins the day of ms. */
-export const midnight = (ms: number): number => new Date(ms).setHours(0, 0, 0, 0);
-
-/** The local midnight n days after (or before) the day of ms, whatever the clocks did between. */
-export function addDays(ms: number, n: number): number {
-  const d = new Date(midnight(ms));
-  d.setDate(d.getDate() + n);
-  return d.getTime();
-}
 
 /** How many days a range holds, both ends included. */
 const lengthOf = (d: Days): number => Math.round((d.last - d.first) / 86_400_000) + 1;

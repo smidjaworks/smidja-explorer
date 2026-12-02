@@ -10,7 +10,7 @@
 
 import type { JSX } from "preact";
 import type { FileRow, SimilarFolder } from "../api";
-import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { pictureProps } from "../picture";
 import type { Point } from "../ui";
 import * as sel from "../selection";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
@@ -154,7 +154,7 @@ function FoundTile({
   onOpen,
   onMenu,
 }: FoundTileProps): JSX.Element {
-  const src = pictureUrl(row, failedPictures.value, wantsLargeAt(height));
+  const picture = pictureProps(row, wantsLargeAt(height));
   const onContextMenu = (e: MouseEvent): void => {
     e.preventDefault();
     onMenu({ x: e.clientX, y: e.clientY });
@@ -175,7 +175,7 @@ function FoundTile({
         onDblClick={onOpen}
         {...(badge === "" ? {} : { badge })}
         {...tileAction(row, folder)}
-        {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
+        {...picture}
       />
     </div>
   );

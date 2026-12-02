@@ -60,13 +60,6 @@ describe("the days", () => {
     });
     expect(fv.chosenDays(day(24, 9), day(24, 20)).preset).toBe("day");
   });
-
-  it("count whole days over a change of the clocks", async () => {
-    const { fv } = await fresh(0);
-    const march = new Date(2026, 2, 28).getTime();
-    expect(new Date(fv.addDays(march, 2)).getDate()).toBe(30);
-    expect(new Date(fv.addDays(march, 2)).getHours()).toBe(0);
-  });
 });
 
 describe("the query", () => {
