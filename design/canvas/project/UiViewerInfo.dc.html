@@ -30,7 +30,7 @@ body{margin:0}
 <div style="display: flex; gap: 6px; padding: 10px; border-radius: 10px; background: var(--panel); overflow: hidden"><sc-for list="{{strip}}" as="t" hint-placeholder-count="16">
 <x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="flex: 0 0 {{t.w}}"></x-import>
 </sc-for></div></div>
-<div style="flex: 1 1 360px; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px"><span style="font-size: 15px; font-weight: 600">File</span>
+<div style="flex: 1 1 360px; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="File" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open with the default program</x-import></div>

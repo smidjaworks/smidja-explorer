@@ -238,7 +238,7 @@ All are built and drawn (board 8 unless named).
 The direction is "Atelier" in the Paper palette: a grey ground carrying white panels, no colour in the chrome, so the images are the only colour. Graphite is the dark theme with the same token names.
 
 - Design canvas, all screens: https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M
-- Design system "Atelier Paper", tokens and 41 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
+- Design system "Atelier Paper", tokens and 42 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
 
 The components are React 18 code in the design system. The app uses Preact, so they are ported, not imported; the tokens and the stylesheet carry over unchanged ([0023](adr/0023-ui-foundation-and-design-system.md)). Every screen is built from those components; only layout is drawn by hand. Text is sentence case and comes from the message catalogue; names the owner gave are shown as they are ([0030](adr/0030-interface-languages.md)).
 
@@ -696,7 +696,7 @@ Done when the owner's list is closed, `-race` passes, and each failure path abov
 - [ ] A Find similar button on the picture tile, on hover and keyboard focus, one design-system component.
 - [ ] Search with an image dropped on the app or pasted, not added to the library.
 - [ ] Search by a sentence through SigLIP 2's text half, locally.
-- [ ] A Storage page (asked 2026-12-01): what the library takes on disk, in bytes, in one place. The library folders' own files, by folder and by kind or format; `library.db` (with its journal, and by its largest tables if cheap); `thumbs.db`, normal and large sizes apart; `vectors.db` per model; the models and the GPU pack; the copies made before schema changes and the scheduled backups; the logs; the free space on each drive; and what can be won back: exact duplicates, thumbnails of gone files, a model out of its role. Today only About lists the three database files and the free space, and the model rows their sizes. Sizes are read in Go in the background and kept, never by walking 150,000 files while the page waits. A board first.
+- [ ] A Storage page (asked 2026-12-01): what the library takes on disk, in bytes, in one place. The library folders' own files, by folder and by kind or format; `library.db` (with its journal, and by its largest tables if cheap); `thumbs.db`, normal and large sizes apart; `vectors.db` per model; the models and the GPU pack; the copies made before schema changes and the scheduled backups; the logs; the free space on each drive; and what can be won back: exact duplicates, thumbnails of gone files, a model out of its role. Today only About lists the three database files and the free space, and the model rows their sizes. Sizes are read in Go in the background and kept, never by walking 150,000 files while the page waits. Drawn as board 70 (2026-12-02), waiting for the owner.
 - [ ] Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18).
 
 Boards first: the tile trigger, the drop and paste target, the sentence search, the merge of tags.

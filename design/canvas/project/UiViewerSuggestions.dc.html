@@ -46,34 +46,34 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="Danbooru · post 7104412" style="display: block"></x-import>
 
 <div style="display: flex; flex-direction: column; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">concert</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">stage lights</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Suggested" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="check">Confirm all 3</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Suggested" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="check">Confirm all 3</x-import></div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="90" removable="{{yes}}">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="90" removable="{{yes}}">vocaloid</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="80" removable="{{yes}}">long hair</x-import></div>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Not sure" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Not sure" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="50" muted="{{yes}}" removable="{{yes}}">twintails</x-import></div>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Why" default-open="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Why" default-open="{{yes}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{why}}" style="display: block"></x-import>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Conflict" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Conflict" style="display: block"></x-import>
 <span style="font-weight: 600">Medium: photo or illustration?</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{cands}}" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is photo</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is illustration</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Neither</x-import></div>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 4px">
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="New names" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="New names" style="display: block"></x-import>
 <sc-for list="{{names}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{ncols}}" style="display: block"></x-import></sc-for>
 <div style="display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Create the tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Another name for…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
 </div>
 
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Ignored (2)" default-open="{{no}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Ignored (2)" default-open="{{no}}" style="display: block"></x-import>
 
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" icon="tag">Review this file</x-import></div>
 
@@ -107,7 +107,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Review this file: the review tab, on this file</span>
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Inbox,Review" default-value="Review"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="hatsune miku" meta="Character · vocaloid" style="display: block">Suggested for 38 files. This file is under the cursor.</x-import>
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="On this file" count="7"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="On this file" count="7"></x-import>
 <div style="display: flex; flex-direction: column"><sc-for list="{{fileItems}}" as="r" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{fcols}}"></x-import></sc-for></div>
 <span style="color: var(--mute)">It opens the review tab, or goes to it, on the group of the file's first item in the screen's order (Suggested, Not sure, Conflicts, New names; by kind within each), with this file under the cursor, so the pane at the right lists all on it. Shown only while something waits on the file.</span>
 </div>
@@ -136,7 +136,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A file with nothing suggested</span>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">rim light</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
 <span style="color: var(--mute)">Nothing waits on this file.</span>
@@ -148,7 +148,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A file outside the library</span>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">hands</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
 <span style="color: var(--mute)">Tags are suggested only for files in the library folders.</span>
@@ -210,7 +210,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The tags, grouped by kind</span>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 1" tone="#7d6a85" name="__shenhe_ganyu_(genshin_impact)_genshin_impact_drawn_by_xyz_and_abc__5e1f.png" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags" style="display: block"></x-import>
 <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: start"><span style="font-size: 12px; line-height: 24px; color: var(--mute)">Characters</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Shenhe</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Ganyu</x-import></div></div>
 <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: start"><span style="font-size: 12px; line-height: 24px; color: var(--mute)">Series</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Genshin Impact</x-import></div></div>
 <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: start"><span style="font-size: 12px; line-height: 24px; color: var(--mute)">Artists</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">xyz</x-import></div></div>
@@ -219,17 +219,17 @@ body{margin:0}
 <span style="color: var(--mute)">In the kind order: characters, series, people, artists, then medium, subject, general and meta. A kind with nothing is left out. Within a kind, by name.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Suggested, grouped the same way</span>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Suggested" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="check">Confirm all 4</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Suggested" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="check">Confirm all 4</x-import></div>
 <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: start"><span style="font-size: 12px; line-height: 24px; color: var(--mute)">Characters</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="90" removable="{{yes}}">Ganyu</x-import></div></div>
 <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: start"><span style="font-size: 12px; line-height: 24px; color: var(--mute)">Artists</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="85" removable="{{yes}}">abc</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="72" removable="{{yes}}">def</x-import></div></div>
 <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: start"><span style="font-size: 12px; line-height: 24px; color: var(--mute)">General</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="80" removable="{{yes}}">hair ornament</x-import></div></div>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Not sure" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Not sure" style="display: block"></x-import>
 <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: start"><span style="font-size: 12px; line-height: 24px; color: var(--mute)">Artists</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="63" removable="{{yes}}" muted="{{yes}}">xyz_draws</x-import></div></div>
 <span style="color: var(--mute)">Several artists are suggested side by side: a collaboration is no conflict. A Twitter/X account alone (xyz_draws) is Not sure.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A cosplay photo</span>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 1" tone="#5f7386" name="shenhe_cosplay_0412.jpg" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags" style="display: block"></x-import>
 <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: start"><span style="font-size: 12px; line-height: 24px; color: var(--mute)">Characters</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Shenhe</x-import></div></div>
 <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: start"><span style="font-size: 12px; line-height: 24px; color: var(--mute)">Series</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Genshin Impact</x-import></div></div>
 <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: start"><span style="font-size: 12px; line-height: 24px; color: var(--mute)">People</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">mira cos</x-import></div></div>
@@ -239,7 +239,7 @@ body{margin:0}
 <span style="color: var(--mute)">People are who is shown (the cosplayer), artists who made it (the photographer), the character who is portrayed.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A New name in the panel</span>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="New names" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="New names" style="display: block"></x-import>
 <sc-for list="{{idNames}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{idNcols}}" style="display: block"></x-import></sc-for>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Create the tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Another name for…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
 <span style="color: var(--mute)">The kind says whether a source stated it or it is a guess. "Another name for…" opens Review's panel on the name (board 4): its kind first, a stated kind never crossed. "Create the tag" makes it as found, of the kind shown.</span>

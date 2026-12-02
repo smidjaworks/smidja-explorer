@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -458,17 +458,91 @@
       h('span', { className: 'ap-folder__text' }, h('span', { className: 'ap-folder__name' }, p.name || p.children), has(p.count) ? h('span', { className: 'ap-mono ap-folder__count' }, p.count) : null));
   }
 
-  function ListRow(p) {
+  // One header cell: a button when the column sorts the table; the column the table is in the order of has the arrow,
+  // before the words in a column set at the end.
+  function headCell(o, i, end) {
+    var dir = o.sort ? h(Icon, { key: 'd', name: 'arrow-up', size: 12, className: cx('ap-lrow__dir', o.sort === 'descending' && 'is-down') }) : null;
+    var label = end ? [dir, h(React.Fragment, { key: 't' }, o.text)] : [h(React.Fragment, { key: 't' }, o.text), dir];
+    return h('span', { key: i, role: 'columnheader', 'aria-sort': o.sort, className: cx(o.mono && 'ap-mono', end && 'is-end') },
+      o.onClick ? h('button', { type: 'button', className: cx('ap-lrow__sort', o.focused && 'ap-focus'), onClick: o.onClick }, label) : label);
+  }
+
+  // One row of a table, as ListRow and Table draw it; cols, when given, are the Table's columns.
+  function rowOf(p, cols, attrs) {
     var cells = list(p.cells);
-    return h('div', {
+    return h('div', Object.assign({
       className: cx('ap-lrow', p.header && 'is-header', p.selected && 'is-selected', p.muted && 'is-muted', !p.header && p.tone && 'ap-lrow--' + p.tone, p.className),
       style: { gridTemplateColumns: p.columns || 'minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)' }, role: 'row'
-    }, cells.map(function (c, i) {
-      var o = typeof c === 'string' || typeof c === 'number' ? { text: c } : c;
-      if (!p.header) return h('span', { key: i, role: 'cell', className: cx(o.mono && 'ap-mono', o.tone && 'ap-lrow__cell--' + o.tone) }, o.text);
-      return h('span', { key: i, role: 'columnheader', 'aria-sort': o.sort, className: cx(o.mono && 'ap-mono') },
-        o.onClick ? h('button', { type: 'button', className: 'ap-lrow__sort', onClick: o.onClick }, o.text) : o.text);
+    }, attrs), cells.map(function (c, i) {
+      var o = typeof c === 'string' || typeof c === 'number' ? { text: c } : (c || { text: '' });
+      var col = (cols && cols[i]) || {};
+      var end = (o.align || col.align) === 'end';
+      if (p.header) return headCell(o, i, end);
+      return h('span', { key: i, role: 'cell', className: cx((o.mono || col.mono) && 'ap-mono', o.tone && 'ap-lrow__cell--' + o.tone, end && 'is-end') }, o.text);
     }));
+  }
+
+  function ListRow(p) {
+    return rowOf(p, null, null);
+  }
+
+  // One table: a header whose columns sort, rows to choose and open from the keyboard, numbers at the right, an empty
+  // state, and a header that stays on top. The screen sorts the rows; the table draws them as ListRows.
+  function tableTracks(cols) {
+    return cols.map(function (c, i) { return has(c.width) ? c.width : i === 0 ? 'minmax(0, 2fr)' : 'minmax(0, 1fr)'; }).join(' ');
+  }
+  function nextSort(col, sort) {
+    if (sort && sort.key === col.key) return sort.dir === 'descending' ? 'ascending' : 'descending';
+    return col.first || 'ascending';
+  }
+  function tableStep(key, at, n) {
+    if (key === 'Home') return 0;
+    if (key === 'End') return n - 1;
+    if (key === 'ArrowDown') return Math.min(n - 1, at + 1);
+    if (key === 'ArrowUp') return Math.max(0, at - 1);
+    return -1;
+  }
+  function Table(p) {
+    var cols = Array.isArray(p.columns) ? p.columns : [];
+    var rows = Array.isArray(p.rows) ? p.rows : [];
+    var sort = p.sort && p.sort.key !== undefined ? p.sort : null;
+    var st = useValue(p.chosen, p.defaultChosen, p.onChoose);
+    var body = React.useRef(null);
+    var tracks = tableTracks(cols);
+    var keys = rows.map(function (r, i) { return has(r.key) ? r.key : i; });
+    var at = keys.indexOf(st[0]);
+    var grid = p.chosen !== undefined || p.defaultChosen !== undefined || !!p.onChoose || !!p.onOpen;
+    var head = cols.map(function (c) {
+      var o = { text: c.label, align: c.align, sort: sort && sort.key === c.key ? sort.dir : undefined, focused: p.focusedColumn === c.key };
+      if (c.sortable) o.onClick = function () { if (p.onSort) p.onSort(c.key, nextSort(c, sort)); };
+      return o;
+    });
+    function onKeyDown(e) {
+      if (e.key === 'Enter' && at >= 0) { e.preventDefault(); if (p.onOpen) p.onOpen(keys[at]); return; }
+      var to = keys.length ? tableStep(e.key, at, keys.length) : -1;
+      if (to < 0) return;
+      e.preventDefault();
+      st[1](keys[to]);
+      var el = body.current && body.current.querySelector('[data-row="' + to + '"]');
+      if (el) el.focus();
+    }
+    var drawn = rows.map(function (r, i) {
+      var key = keys[i], chosen = i === at;
+      return rowOf({ cells: r.cells, columns: tracks, selected: chosen || r.selected, muted: r.muted, tone: r.tone,
+        className: cx(p.hovered !== undefined && p.hovered === key && 'is-hover', p.focused !== undefined && p.focused === key && 'is-focus') }, cols, {
+        key: String(key), 'data-row': i, tabIndex: (at < 0 ? i === 0 : chosen) ? 0 : -1,
+        'aria-selected': grid ? !!(chosen || r.selected) : undefined,
+        onClick: function () { st[1](key); },
+        onDoubleClick: function () { if (p.onOpen) p.onOpen(key); }
+      });
+    });
+    var empty = !rows.length && p.empty ? h(EmptyState, { plain: true, title: p.empty.title, action: p.empty.action, onAction: p.onEmptyAction }, p.empty.body) : null;
+    return h('div', {
+      className: cx('ap-table', p.sticky && 'ap-table--sticky', has(p.maxHeight) && 'ap-table--scroll', p.className),
+      role: grid ? 'grid' : 'table', 'aria-label': p['aria-label'], style: has(p.maxHeight) ? { maxHeight: parseFloat(p.maxHeight) } : undefined
+    },
+      rowOf({ header: true, cells: head, columns: tracks }, cols, null),
+      h('div', { ref: body, className: 'ap-table__body', role: 'rowgroup', onKeyDown: onKeyDown }, rows.length ? drawn : empty));
   }
 
   // The ranges of text to mark: each cut to the text, empty ones dropped, in order, overlapping or touching ones joined.
@@ -542,7 +616,8 @@
   }
 
   function Dialog(p) {
-    return h('div', { className: cx('ap-dialog', p.className), role: 'dialog', 'aria-modal': true, 'aria-label': p.title, onKeyDown: function (e) { if (e.key === 'Escape' && p.onClose) p.onClose(); } },
+    var wide = has(p.width);
+    return h('div', { className: cx('ap-dialog', wide && 'ap-dialog--wide', p.className), role: 'dialog', 'aria-modal': true, 'aria-label': p.title, style: wide ? { width: parseFloat(p.width) } : undefined, onKeyDown: function (e) { if (e.key === 'Escape' && p.onClose) p.onClose(); } },
       h('span', { className: 'ap-dialog__title' }, p.title),
       p.children ? h('div', { className: 'ap-dialog__body' }, p.children) : null,
       h('div', { className: 'ap-dialog__actions' },
@@ -703,7 +778,7 @@
 
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
-    Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Marked: Marked,
+    Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
     Badge: Badge, Status: Status, StatusPill: StatusPill, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList,
     Heading: Heading, SectionLabel: SectionLabel, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,

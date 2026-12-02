@@ -94,7 +94,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">7 Importing: a job in the queue</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Importing gallery-dl into Artists" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Progress" value="1180" max="3600" label="Copying 1,180 of 3,600 files" style="display: block"></x-import><span style="color: var(--mute)">3.1 GB of 9.1 GB · about 4 minutes left</span><span style="color: var(--mute)">Each file gets its tags as it lands. Stop keeps what was copied, as one step you can undo.</span></span></x-import>
-<div style="display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Show">Importing · 33%</x-import></div>
+<div style="display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Show">Importing · 33%</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Progress" value="1180" max="3600" tone="warn" label="Paused while a game runs · 1,180 of 3,600 files" style="display: block"></x-import>
 </div>
 

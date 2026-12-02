@@ -43,7 +43,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Exporting: a job in the queue</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Exporting the library" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><span>You can keep working; the pill shows the progress.</span><x-import component-from-global-scope="AtelierPaper.Progress" value="12400" max="148210" label="Writing 12,400 of 148,210 files" style="display: block"></x-import></span></x-import>
 <x-import component-from-global-scope="AtelierPaper.Progress" value="12400" max="148210" tone="warn" label="Paused while a game runs · 12,400 of 148,210 files" style="display: block"></x-import>
-<div style="display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause">Exporting · 8%</x-import></div>
+<div style="display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Exporting · 8%</x-import></div>
 <span style="color: var(--mute)">Held by the pause and the governor like other background work. Stop leaves no file behind; the file gets its name only when whole.</span>
 </div>
 

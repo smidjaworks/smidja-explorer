@@ -21,11 +21,11 @@ body{margin:0}
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="cosplay" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
-<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause">Photo tagger 412 of 1,204</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Photo tagger 412 of 1,204</x-import>
 </div>
 <div style="flex: 1; display: flex; gap: 8px; min-height: 0">
 <div style="flex: 0 0 248px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Library"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Library"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Refs" count="148,212" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="anime" level="1" count="96,410" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="cosplay" level="1" count="1,204" note="Photos" current="{{yes}}" style="display: block"></x-import>
@@ -46,11 +46,11 @@ body{margin:0}
 </div>
 <div style="flex: 0 0 380px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="cos_raiden_014.jpg" meta="JPEG · 4.1 MB"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Medium"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Medium"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="84">photo</x-import></div>
 <span style="color: var(--mute)">Confirm "photo" and JoyTag always reads this file; reject it and JoyTag never does. Your answer also teaches the photo rule.</span>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Taggers on this file" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{ran}}"></x-import></x-import>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Other files"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Other files"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{others}}"></x-import>
 </div>
 </div>

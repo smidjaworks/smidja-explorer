@@ -21,7 +21,7 @@ body{margin:0}
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Settings" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
-<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok">Up to date</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok">Up to date</x-import>
 </div>
 <div style="flex: 1; display: flex; gap: 8px">
 <div style="flex: 0 0 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
@@ -58,7 +58,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">While it moves to another drive</span>
 <x-import component-from-global-scope="AtelierPaper.Progress" value="2.1" max="5.7" label="Copying the models to J:\RefLib\models · 2.1 GB of 5.7 GB" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="warn" icon="pause" ground="raised">Held: moving the models folder</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" ground="raised">Held: moving the models folder</x-import>
 <span style="color: var(--mute)">Browsing and everything without models goes on. Cancel stops the copy, keeps the old folder in use, and sends what was copied to the bin while deleting is allowed.</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Cancel</x-import></div>
 </div>
@@ -79,7 +79,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The folder is not there</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The models folder is not there." action="Choose a folder" style="display: block">E:\Models. Tagging and find similar wait, without counting a try; browsing and everything else works. Connect the drive, choose another folder, or download the models again.</x-import>
-<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="warn" icon="pause" ground="raised">Held: the models folder is not there</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" ground="raised">Held: the models folder is not there</x-import>
 <span style="color: var(--mute)">Nothing is downloaded again by itself. The banner is on Settings › Models and the Models tab.</span>
 </div>
 

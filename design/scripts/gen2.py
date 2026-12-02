@@ -400,6 +400,22 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-lrow span.ap-lrow__cell--ok{color:$ok}
 .ap-lrow span.ap-lrow__cell--warn{color:$warn}
 .ap-lrow span.ap-lrow__cell--danger{color:$danger;font-weight:600}
+
+/* Round 4c: Table, one sortable table over ListRows; a ListRow cell set at the end for numbers, and the sort's arrow. */
+.ap-lrow span.is-end{text-align:right}
+.ap-lrow__dir{display:inline-block;margin-left:4px;vertical-align:-1px}
+.ap-lrow span.is-end .ap-lrow__dir{margin:0 4px 0 0}
+.ap-lrow__dir.is-down{transform:rotate(180deg)}
+.ap-table{display:flex;flex-direction:column;width:100%;min-width:0;box-sizing:border-box}
+.ap-table--scroll{overflow:auto}
+.ap-table--sticky>.ap-lrow.is-header{position:sticky;top:0;z-index:1;background:$panel}
+.ap-table__body{display:flex;flex-direction:column;min-width:0}
+.ap-table__body>.ap-lrow{cursor:default}
+.ap-table__body>.ap-lrow:not(.is-selected):hover,.ap-table__body>.ap-lrow.is-hover:not(.is-selected){background:$raised}
+.ap-table__body>.ap-lrow:focus-visible,.ap-table__body>.ap-lrow.is-focus{outline:2px solid $accent;outline-offset:-2px}
+.ap-table__body>.ap-empty{padding:16px}
+.ap-dialog--wide{max-width:none}
+.ap-dialog--wide .ap-dialog__body{color:$text}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -591,13 +607,13 @@ add("GridTile", "Content", 800, [
 ], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{tone:'var(--thumb-cool)',label:'Heart, hidden',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Heart under the pointer',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'A favourite',cornerShown:true,corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-warm)',reason:'In the recycle bin',label:'Gone'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-cool)',label:'Gone, no words: a smaller tile'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
 
 add("ListRow", "Content", 170, [
-    ("cells", "(string | {text, mono?, tone?, onClick?, sort?})[]", "First cell is the name; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type; `tone` (`ok`, `warn`, `danger`) colours a cell that says a result in words. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by."),
+    ("cells", "(string | {text, mono?, tone?, align?, onClick?, sort?})[]", "First cell is the name; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type; `tone` (`ok`, `warn`, `danger`) colours a cell that says a result in words; `align: 'end'` sets a number at the right edge of its column. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end."),
     ("columns", "string", "CSS grid columns shared by every row of the table."),
     ("header", "boolean", "The header row."),
     ("selected", "boolean", ""),
     ("muted", "boolean", "For files the library does not manage."),
     ("tone", "'warn' | 'danger'", "A row that must stand out, such as a failed or unfinished entry of a log: a 3px bar at the left in the tone. Its words still say why."),
-], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:[{text:'Name, A to Z',sort:'ascending',onClick:function(){}},{text:'Size',onClick:function(){}},{text:'Changed',onClick:function(){}}]}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true},'12 Oct 2026']}),h(A.ListRow,{tone:'danger',cells:['scan_0412.psd',{text:'Failed',tone:'danger'},'Today']}))""")
+], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:[{text:'Name',sort:'ascending',onClick:function(){}},{text:'Size',align:'end',onClick:function(){}},{text:'Changed',onClick:function(){}}]}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true,align:'end'},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true,align:'end'},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true,align:'end'},'12 Oct 2026']}),h(A.ListRow,{tone:'danger',cells:['scan_0412.psd',{text:'Failed',tone:'danger'},'Today']}))""")
 
 add("Marked", "Content", 130, [
     ("text", "string", "The line of text, shown as it is."),
@@ -608,6 +624,34 @@ add("Marked", "Content", 130, [
      "Pass it where a GridTile takes its `label` or a ListRow cell its `text`.",
      "It takes text and ranges, never markup: the text is shown as it is, so nothing in it can become HTML.",
      "Ranges are offsets into the text as the script counts them. Overlapping ranges are joined; ranges out of the text are cut to it; empty ones are dropped."])
+
+add("Table", "Content", 520, [
+    ("columns", "{key, label, width?, align?, mono?, sortable?, first?}[]", "The columns, in order. `width` is a CSS grid track (`120px`, `minmax(0, 2fr)`); without it the first column takes `minmax(0, 2fr)` and the others `minmax(0, 1fr)`. `align: 'end'` with `mono` for a number: at the right, in `count` type, its header at the right too. `sortable` makes the header a button; `first` is the order its first press gives: `ascending` for names and dates, `descending` for counts and sizes. Default `ascending`."),
+    ("rows", "{key, cells, selected?, muted?, tone?}[]", "The rows. `cells` as ListRow takes them, one per column; `key` names the row for `chosen`, `onChoose` and `onOpen`. `muted` and `tone` as ListRow."),
+    ("sort", "{key, dir}", "The column the rows are in the order of, and which way (`ascending` or `descending`): its header in the strong weight with the arrow, and `aria-sort` on it. The table never sorts rows itself: the screen does, in Go or in its state."),
+    ("onSort", "(key, dir) => void", "A press on a sortable header: the first press on a column gives its `first`, a press on the column already sorted turns it."),
+    ("chosen", "string | number", "The key of the row chosen: the `chip` fill and the `accent` bar, and the row in the tab order. Leave out, with `defaultChosen`, for a table that keeps its own."),
+    ("defaultChosen", "string | number", ""),
+    ("onChoose", "(key) => void", "A click, or Up, Down, Home and End in the rows."),
+    ("onOpen", "(key) => void", "A double click or Enter on a row."),
+    ("empty", "{title, body?, action?}", "What the table shows with no rows, under its header: a plain EmptyState. Say what is the case and what to do; for a find that matched nothing, the action clears it."),
+    ("onEmptyAction", "() => void", ""),
+    ("sticky", "boolean", "The header stays on top while the rows scroll: in the table's own box (`maxHeight`) or in the panel's."),
+    ("maxHeight", "number", "Height in px past which the table scrolls in itself."),
+    ("hovered", "string | number", "The key of the row under the pointer, for a still board."),
+    ("focused", "string | number", "The key of the row holding the keyboard focus, for a still board."),
+    ("focusedColumn", "string", "The key of the header holding the keyboard focus, for a still board."),
+    ("aria-label", "string", "Names the table."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:16,maxWidth:640}},h(A.Table,{'aria-label':'Could not be processed',columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step',sortable:true},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true,sortable:true,first:'descending'}],sort:{key:'tries',dir:'descending'},chosen:'b',hovered:'c',sticky:true,maxHeight:200,rows:[{key:'a',cells:['scan_0412.psd','Thumbnails',3]},{key:'b',cells:['armor_sheet.tif','Thumbnails',2]},{key:'c',cells:['dusk_knight.jpg','Tags',1]},{key:'d',cells:['clip_0031.mp4','Fingerprints',1]},{key:'e',cells:['notes.heic','Thumbnails',1]},{key:'f',cells:['pose_ref_12.webp','Image similarity',1]}]}),h(A.Table,{columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step'},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true}],rows:[],empty:{title:'Every file was processed.'}}))""",
+    "One table: a header whose columns sort, rows to choose and open from the keyboard, numbers at the right, an empty state, and a header that stays on top. Its rows are ListRows.",
+    ["Every list of rows with columns is a Table: the Queue's lists, the tag manager, Review's names, Duplicates, the file log, Batches, the settings' lists of folders. A view never lays out a header and rows by hand.",
+     "A sortable header is a button in the tab order; the column the rows are in is in the strong weight with an arrow (up ascending, down descending) and carries `aria-sort`. A first press sorts names A to Z and counts most first; a second press turns it (board 50). The screen sorts; the table draws.",
+     "Numbers (counts, sizes, tries) sit at the right of their column in `count` type, their header too, so the digits line up.",
+     "Rows as ListRow: `row` height, `raised` under the pointer, the row chosen `chip` with the 3px `accent` bar. The rows are one stop in the tab order: Tab reaches the chosen row, Up, Down, Home and End move, Enter or a double click opens. With `chosen` or `onOpen` the table is a `grid` and its rows carry `aria-selected`; without, a plain `table`.",
+     "With no rows the header stays and a plain EmptyState under it says why; a find that matched nothing offers to clear it.",
+     "`sticky` keeps the header on top while the rows scroll, in the panel or in the table's own box (`maxHeight`). A long list is drawn a window at a time by the screen, with the same rows.",
+     "A cell may hold what acts on its row: a small plain Button (Remove, Include again) in the last column, a Status, or in a table of settings the row's SegmentedControl. Tab reaches those controls after the row.",
+     "The words are the screen's: the table writes no text of its own."])
 
 add("Progress", "Content", 120, [
     ("value", "number", "How far, from 0 to `max`."),
@@ -648,6 +692,7 @@ add("Dialog", "Feedback", 190, [
     ("onConfirm", "() => void", ""),
     ("onCancel", "() => void", ""),
     ("onClose", "() => void", "Called on Escape."),
+    ("width", "number", "Width in px, for a dialog that holds a reference rather than a question, such as the keyboard help: it may pass 440px, and its body takes `text`."),
 ], """h(A.Dialog,{title:'Move 128 files to the recycle bin?',confirm:'Move 128 files'},'Their tags and notes are kept for 30 days in case you restore them.')""")
 
 add("EmptyState", "Feedback", 160, [
@@ -1094,14 +1139,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Forty-one coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Forty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Marked, Heading (SectionLabel, GroupHeader), PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading (SectionLabel, GroupHeader), PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
 | Feedback | StatusPill, SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, DownloadRow, JobCard |
 
 In brackets: names kept for the screens that use them, each drawn by the component before it. StatusPill is a Status with `shape: 'pill'` (round A, item 15).
@@ -1117,7 +1162,7 @@ Rules that hold across all of them:
 - Filled chips were confirmed by a person; dashed outlined chips were proposed by a model.
 - Shadows appear only on things that float: menus, dialogs and toasts.
 - Keyboard focus is a 2px `panel` gap and a 2px `accent` ring.
-- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one ToastHost. A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost. A view never draws its own copy.
 
 """
 s = s[:a] + new + s[b:]

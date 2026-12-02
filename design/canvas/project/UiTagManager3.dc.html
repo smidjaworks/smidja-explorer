@@ -21,17 +21,17 @@ body{margin:0}
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Back</x-import>
-<span style="font-weight: 600">Tags</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tags" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag or another name" style="flex: 1 1 240px; min-width: 0; margin-left: auto"></x-import>
 </div>
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
 <!-- Kinds and what needs attention -->
 <div style="flex: 0 1 230px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Kind" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Kind" style="display: block"></x-import>
 <sc-for list="{{kinds}}" as="k" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{k.label}}" count="{{k.count}}" current="{{k.current}}" style="display: block"></x-import></sc-for>
 <div style="height: 12px"></div>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Needs attention" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Needs attention" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Possible duplicates" count="9" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to check" count="4" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Names from sites" count="380" note="Review" style="display: block"></x-import>
@@ -70,7 +70,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Possible duplicates: a long list</span>
 <div style="display: flex; flex-direction: column; gap: 2px">
 <sc-for list="{{dupes}}" as="g" hint-placeholder-count="3">
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="{{g.reason}}" count="{{g.count}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.reason}}" count="{{g.count}}"></x-import>
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{dcols}}" style="display: block"></x-import></sc-for>
 <div style="height: 6px"></div>
 </sc-for>
@@ -211,7 +211,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" label="Merge “shenhe genshin” into" value="shen" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{idMergeTo}}"></x-import>
 <span style="color: var(--mute)">The field lists only tags of the same kind.</span>
-<span style="font-weight: 600">A possible duplicate of two kinds</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="A possible duplicate of two kinds" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{idPair}}" columns="minmax(0, 1fr) minmax(0, 1fr) 70px" selected="{{yes}}"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not the same</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Change the kind and merge</x-import></div>
 <span style="color: var(--mute)">"Change the kind and merge" is one undo step; there is no plain merge across kinds.</span>

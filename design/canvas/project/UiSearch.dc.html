@@ -44,10 +44,10 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 1px">
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="To review" count="2,012" style="display: block"></x-import>
 </div>
-<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags in the results" open="{{yes}}" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags in the results" open="{{yes}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{tagHead}}" columns="{{tagCols}}" style="display: block"></x-import>
 <sc-for list="{{tags}}" as="g" hint-placeholder-count="2">
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="{{g.kind}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.kind}}"></x-import>
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{tagCols}}" style="display: block"></x-import></sc-for>
 </sc-for>
 <div style="height: 6px"></div>
@@ -99,7 +99,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">While the index is filled</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause" ground="raised">Indexing for search 31,960 of 148,212</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" ground="raised">Indexing for search 31,960 of 148,212</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Text search covers 31,960 of 148,212 files so far. Names and tags are searched in all of them.</x-import>
 <span style="color: var(--mute)">Shown above the results until the index is full; the first fill runs in the background like thumbnails, and its pill shows while no thumbnails are made.</span>
 </div>

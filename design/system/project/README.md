@@ -45,14 +45,14 @@ Sentence case everywhere.
 
 ## Components
 
-Forty-one coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Forty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Marked, Heading (SectionLabel, GroupHeader), PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading (SectionLabel, GroupHeader), PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
 | Feedback | StatusPill, SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, DownloadRow, JobCard |
 
 In brackets: names kept for the screens that use them, each drawn by the component before it. StatusPill is a Status with `shape: 'pill'` (round A, item 15).
@@ -68,7 +68,7 @@ Rules that hold across all of them:
 - Filled chips were confirmed by a person; dashed outlined chips were proposed by a model.
 - Shadows appear only on things that float: menus, dialogs and toasts.
 - Keyboard focus is a 2px `panel` gap and a 2px `accent` ring.
-- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one ToastHost. A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost. A view never draws its own copy.
 
 ## Icons
 

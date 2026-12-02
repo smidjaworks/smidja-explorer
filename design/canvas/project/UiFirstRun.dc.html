@@ -22,7 +22,7 @@ a{color:inherit}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Pictures" default-value="Pictures"></x-import>
-<x-import component-from-global-scope="AtelierPaper.StatusPill" style="margin-left: auto; align-self: center; display: flex">Nothing to do</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" style="margin-left: auto; align-self: center; display: flex">Nothing to do</x-import>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <div style="display: flex; gap: 2px">
@@ -53,12 +53,12 @@ a{color:inherit}
 </div>
 <div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px; border-radius: 8px; background: var(--raised)">
-<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; line-height: 22px; font-weight: 600">This works like a file explorer everywhere</span><span class="mute">To tag pictures and search by what is in them, add the folder that holds your references to the library. The files stay where they are.</span></div>
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="This works like a file explorer everywhere" style="display: block"></x-import><span class="mute">To tag pictures and search by what is in them, add the folder that holds your references to the library. The files stay where they are.</span></div>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Add this folder</x-import><x-import component-from-global-scope="AtelierPaper.Button">Choose another folder</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Not now</x-import>
 </div>
-<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Folders</span><span class="mono mute">3</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: baseline; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Folders" style="display: block"></x-import><span class="mono mute">3</span></div>
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{folders}}" as="f" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.FolderTile" name="{{f.name}}" count="{{f.count}}" style="display: block"></x-import></sc-for></div></div>
-<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Files</span><span class="mono mute">58</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: baseline; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Files" style="display: block"></x-import><span class="mono mute">58</span></div>
 <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 8px"><sc-for list="{{files}}" as="t" hint-placeholder-count="14"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.bg}}" name="{{t.name}}" style="display: block"></x-import></sc-for></div></div>
 </div>
 </div>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep findings: each on its system component</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="The final sweep's findings; the boards are fixed in this round, the code follows, one branch per finding" style="display: flex">Proposed</x-import></div>
+
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The findings, the component each moves to, the code to change" count="6" style="display: block">One pattern, one component: each finding is a view drawing its own copy of something the design system has.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Sweep findings" columns="{{cols}}" rows="{{rows}}" style="display: flex"></x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="1 Panel titles: one level" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Back</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Review" style="display: block"></x-import>
+<span style="color: var(--mute)">Tags found beside 1,204 files</span>
+</div>
+<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Graphics card" style="display: block; margin-left: -8px"></x-import>
+<span>NVIDIA GeForce RTX 3080 Ti</span>
+</div>
+<span style="color: var(--mute)">A panel's or a bar's title (Review, Tags, Duplicates, a tag pair, the Settings and Batches bars) is a level 2 Heading: 15px, strong. A card's label (model cards) and a part of a help (join help) is a level 3 Heading, as the Queue's facts. The keyboard help's title is the Dialog's. No 13px strong span is a title.</span>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 360px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="2 The sort panel behind More: Popover" style="display: block"></x-import>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added,Changed,Name,Size"></x-import><x-import component-from-global-scope="AtelierPaper.Button" pressed="{{yes}}">Kind, then Added</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Popover" title="Sort by" width="400" closable="{{yes}}" style="display: flex; align-self: flex-start">
+<div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 48px; color: var(--mute)">First</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Kind"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="A to Z,Z to A" default-value="A to Z"></x-import></div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 48px; color: var(--mute)">Then</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Added"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Newest first,Oldest first" default-value="Newest first"></x-import></div>
+</x-import>
+<span style="color: var(--mute)">Escape, a press outside or the close button closes it, and the focus goes back to More; no veil of its own (SortOrder.tsx sort-more__veil goes).</span>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 360px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="3 Add a program: MenuButton" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; min-height: 250px"><span style="flex: 1 1 200px">Also pause while these programs run</span><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Add a program" icon="plus" size="sm" align="end" items="{{programs}}" default-open="{{yes}}" menu-label="Programs running now"></x-import></div>
+<span style="color: var(--mute)">The button opens its Menu itself, with aria-expanded, and closes it on a choice, Escape or a press outside (BackgroundGpu.tsx AddProgram opens a Menu by hand today). "Type a program name" still turns the row into the field.</span>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="4 The renaming row: ListRow" style="display: block"></x-import>
+<div><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{rnHead}}" columns="{{rnCols}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{rnA}}" columns="{{rnCols}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" selected="{{yes}}" cells="{{rnB}}" columns="{{rnCols}}" style="display: block"></x-import></div>
+<span style="color: var(--mute)">The row being renamed is the ListRow chosen with the Field in its name cell, not a copy of its classes (Details.tsx details-renaming).</span>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="5 Keyboard help: Dialog" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Keyboard" width="420" cancel="Close" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tabs" style="display: block; margin-left: -8px"></x-import>
+<div style="display: flex; justify-content: space-between; gap: 12px; min-height: 28px; align-items: center"><span>Close the tab</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl W</x-import></div>
+<div style="display: flex; justify-content: space-between; gap: 12px; min-height: 28px; align-items: center"><span>New tab in this folder</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl T</x-import></div>
+</div>
+</x-import>
+<span style="color: var(--mute)">The Dialog takes a width for a reference (new: Dialog width); its body in text, Close its one button. Board 13 is redrawn on it (KeysHelp.tsx keys-help).</span>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="6 The aliases: Heading and Status" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="12 March 2026" count="48" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok" action="Pause">Thumbnails 380 of 2,410</x-import></div>
+<span style="color: var(--mute)">SectionLabel is a level 3 Heading, GroupHeader a level 4 (its name the title), StatusPill a Status with shape pill: the boards now name the component itself. The code has used them since round A; the aliases leave the design system once boards 8 and 51 move too.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 44px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Boards moved off SectionLabel, GroupHeader and StatusPill" count="36" style="display: block"></x-import>
+<span style="color: var(--mute)">The plan said 39; on 2026-12-02 38 boards used them: 36 moved in this round, 2 are left. The list, by board:</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Boards moved off the aliases" columns="{{bCols}}" rows="{{boards}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Left for the boards being redrawn in parallel: 8 States (8 uses) and 51 Duplicates: one copy at a time (2 uses). Exploration's board 6 Atelier: browser moved too.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Titles drawn by hand, now Heading" style="display: block"></x-import>
+<span>Screen titles in 20px on boards 5, 7, 17, 19, 29 and 56 are level 1 Headings; panel titles in 15px on boards 2, 4, 6, 7, 12, 14, 17, 20, 23, 25, 28, 29, 34, 35, 52 and 56 are level 2. The tag manager's bar and a possible duplicate (38, 49) are level 2; the model cards (9) and the parts of the join help (49) level 3.</span>
+<span style="color: var(--mute)">The small mute captions over a board's examples are the board's notes, not the screen's, and stay.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const AP = window.AtelierPaper;
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const cols = [
+  col('n', '', { width: '32px', align: 'end', mono: true }),
+  col('finding', 'Finding', { width: 'minmax(0, 1.6fr)' }),
+  col('component', 'Component', { width: 'minmax(0, 1fr)' }),
+  col('code', 'Code to change', { width: 'minmax(0, 3fr)' }),
+  col('boards', 'Boards', { width: 'minmax(0, 1fr)' }),
+];
+const row = (n, finding, component, code, boards) => ({ key: 'r' + n, cells: [n, finding, component, code, boards] });
+const rows = [
+  row(1, 'Panel titles drawn as 13px strong spans that match no Heading level', 'Heading, level 2; level 3 for a card\'s label', 'Review, TagManager, Duplicates, TagManagerPairs, Settings, BatchesTop, Models, ModelsSettings, JoinHelp .tsx; their __title rules in style.css', '4, 5, 7, 9, 12, 38, 49, 52 and the titles above'),
+  row(2, 'The sort panel behind More, a hand-made popover with its own veil', 'Popover', 'SortOrder.tsx (sort-panel, sort-more__veil, SortMore); style.css sort-panel', '26'),
+  row(3, 'Keyboard help, a hand-made dialog', 'Dialog, with width (new)', 'KeysHelp.tsx (keys-help__heading; group titles as level 3 Headings); style.css keys-help', '13'),
+  row(4, '"Add a program" opens its Menu by hand', 'MenuButton', 'BackgroundGpu.tsx (AddProgram: Menu and its open state); style.css bg-programs__menu', '7'),
+  row(5, 'The details view\'s renaming row copies ListRow\'s classes', 'ListRow, a Field in the name cell', 'Details.tsx (details-renaming); ui/ListRow.tsx takes a node as a cell already', '15'),
+  row(6, 'Boards still using SectionLabel, GroupHeader and StatusPill', 'Heading (3, 4), Status with shape pill', 'None in the code; the design system drops the aliases after boards 8 and 51', '36 boards, listed at the right'),
+];
+const programs = [{ label: 'blender.exe' }, 'obs64.exe', 'Photoshop.exe', 'steam.exe', '-', 'Type a program name'];
+const rnCols = 'minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)';
+const rnHead = ['Name', { text: 'Size', align: 'end' }, 'Changed'];
+const rnA = ['forest_path_02.png', { text: '3.1 MB', mono: true, align: 'end' }, 'Today'];
+const field = R && AP ? { text: R.createElement(AP.Field, { 'aria-label': 'New name', value: 'aemeath_fullbody_03', focused: true, ground: 'panel' }) } : 'aemeath_fullbody_03';
+const rnB = [field, { text: '2.4 MB', mono: true, align: 'end' }, 'Today'];
+const bCols = [col('n', 'Board', { width: '56px', align: 'end', mono: true }), col('title', 'Title'), col('moved', 'Moved', { width: 'minmax(0, 1fr)' })];
+const b = (n, title, moved) => ({ key: title, cells: [n, title, moved] });
+const boards = [
+  b('2', 'Browser: any folder', 'StatusPill 1'), b('4', 'Review', 'GroupHeader 4, StatusPill 1'), b('6', 'Queue: all background work', 'SectionLabel 1, StatusPill 1'),
+  b('9', 'Models', 'GroupHeader 4, StatusPill 1'), b('11', 'Look-alike groups', 'StatusPill 1'), b('12', 'Duplicates', 'GroupHeader 3, StatusPill 1'),
+  b('14', 'First run', 'StatusPill 1'), b('17', 'About and diagnostics', 'StatusPill 1'), b('18', 'Missing files', 'StatusPill 1'),
+  b('21', 'Phase 1a details', 'StatusPill 6'), b('22', 'List and details views (1b)', 'StatusPill 1'), b('23', 'File operations (1b)', 'StatusPill 1'),
+  b('27', 'Tags with a description, suggested on demand', 'StatusPill 1'), b('28', 'Banners across the app (1a)', 'StatusPill 4'), b('29', 'Queue (1a)', 'StatusPill 1'),
+  b('30', 'Date groups in the browser', 'GroupHeader 3'), b('36', 'Sources: sites, batches, a file that came back', 'GroupHeader 2, SectionLabel 4'), b('37', 'Search', 'GroupHeader 1, SectionLabel 1, StatusPill 1'),
+  b('38', 'Tag manager, phase 3', 'GroupHeader 1, SectionLabel 2'), b('39', 'Viewer: suggestions in the panel', 'GroupHeader 1, SectionLabel 14'), b('41', 'Adding to favourites and collections', 'SectionLabel 2'),
+  b('42', 'Undo and redo', 'StatusPill 1'), b('43', 'Export and import', 'StatusPill 1'), b('44', 'Start-up: the library check', 'StatusPill 1'),
+  b('45', 'Settings: the models folder', 'StatusPill 3'), b('46', 'The GPU pack and its licences', 'StatusPill 1'), b('47', 'Comparing the taggers', 'GroupHeader 2, StatusPill 2'),
+  b('48', 'The photo tagger\'s rule', 'SectionLabel 3, StatusPill 1'), b('49', 'Tag manager: new tags and the two ways to join names', 'SectionLabel 2'), b('50', 'Sorting and finding in every list', 'GroupHeader 4, SectionLabel 2'),
+  b('52', 'All batches', 'GroupHeader 1'), b('53', 'Tags in this view: suggested too', 'GroupHeader 2, SectionLabel 3'), b('54', 'Import from a folder', 'StatusPill 1'),
+  b('55', 'Copy files from subfolders', 'StatusPill 1'), b('', 'Components', 'StatusPill 3'), b('6', 'Atelier: browser (Exploration)', 'StatusPill 1'),
+  b('8, 51', 'States; Duplicates: one copy at a time', 'Left: redrawn in parallel'),
+];
+const questions = [
+  { n: 'Q1', text: 'Panel and bar titles at level 2 (15px), card labels at level 3, as drawn? Recommended: yes; level 2 is what the boards drew all along, and the code\'s 13px was the odd one.' },
+  { n: 'Q2', text: 'Dialog takes a width for the keyboard help (drawn), rather than a separate wide component? Recommended: the width; one Dialog.' },
+  { n: 'Q3', text: 'Remove SectionLabel, GroupHeader and StatusPill from the design system once boards 8 and 51 are off them (42 components become 39)? Recommended: yes, in the round after this one.' },
+  { n: 'Q4', text: 'Build: one branch per finding, as phase 4c planned, findings 1 to 5 after the Table. Agreed?' },
+];
+return { yes: true, cols, rows, programs, rnCols, rnHead, rnA, rnB, bCols, boards, questions };
+}
+}
+</script>
+</body>
+</html>

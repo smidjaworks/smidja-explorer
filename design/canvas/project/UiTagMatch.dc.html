@@ -50,7 +50,7 @@ body{margin:0}
 <span style="color: var(--mute)">The result is an ordinary folder view of the matches, ordered by score. Select the right ones and add the tag; the rest stay as they are. This is also how a description is tried out.</span></div>
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">While it runs</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause">Suggesting tags 36 of 420</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Suggesting tags 36 of 420</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Toast" action="Show them">Tags suggested for 420 files</x-import>
 <span style="color: var(--mute)">The run is a job in the queue, ahead of background work. It pauses and stops like any other. "Show them" opens the files that got a suggestion.</span></div>
 

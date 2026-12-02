@@ -20,16 +20,16 @@ a{color:inherit}
 </style>
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 40px; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
-<div style="width: 100%; max-width: 1040px; max-height: 100%; box-sizing: border-box; padding: 20px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Keyboard" width="1040" cancel="Close" style="display: block; max-height: 100%">
+<div style="display: flex; flex-direction: column; gap: 16px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
-<span style="font-size: 20px; line-height: 28px; font-weight: 600">Keyboard</span>
 <span class="mute">Press ? anywhere to open this, Esc to close it.</span>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a shortcut" focused="{{yes}}" style="flex: 1 1 240px; min-width: 0; margin-left: auto; max-width: 320px"></x-import>
 </div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 32px">
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="6">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<span class="cap" style="padding-bottom: 6px">{{g.title}}</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block; margin-left: -8px"></x-import>
 <sc-for list="{{g.keys}}" as="k" hint-placeholder-count="6">
 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px"><span>{{k.what}}</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">{{k.key}}</x-import></div>
 </sc-for>
@@ -38,6 +38,7 @@ a{color:inherit}
 </div>
 <span class="mute">The keys are fixed in the first version. Where Windows Explorer has a key for the same thing, this is the same key.</span>
 </div>
+</x-import>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>

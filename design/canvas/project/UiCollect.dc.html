@@ -53,11 +53,11 @@ body{margin:0}
 <div style="flex: 1 1 400px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPEG · 1.8 MB · 1600 × 2133" style="display: block"></x-import>
 <div style="display: flex; flex-direction: column; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">coat</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">cloth folds</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">winter</x-import></div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Collections" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="plus">Add</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Collections" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="plus">Add</x-import></div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Take it out of Favourites">Favourites</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Take it out of Coat project">Coat project</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Take it out of Armor sheets">Armor sheets</x-import></div>
 <span style="color: var(--mute)">A click on a name opens the collection at this file; the cross takes the file out of that one only.</span>
 </div>

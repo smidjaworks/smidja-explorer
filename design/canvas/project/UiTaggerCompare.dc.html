@@ -21,7 +21,7 @@ body{margin:0}
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Compare taggers" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
-<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok">Up to date</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok">Up to date</x-import>
 </div>
 <div style="flex: 1; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
@@ -37,11 +37,11 @@ body{margin:0}
 <span style="color: var(--mute)">Each tagger at its own floors (general 0.25, character 0.5) through the same merge, so a tag counts as given when it would be suggested (60 % or more). WD has no series; its column says so rather than zero.</span>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
 <div style="display: flex; flex-direction: column; gap: 6px">
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Characters only PixAI found" count="212" note="Open them"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Characters only PixAI found" count="212" note="Open them"></x-import>
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px"><sc-for list="{{tilesA}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" label="{{t.label}}" style="display: block"></x-import></sc-for></div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 6px">
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="General tags PixAI gave and you rejected" count="1,418" note="Open them"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="General tags PixAI gave and you rejected" count="1,418" note="Open them"></x-import>
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px"><sc-for list="{{tilesB}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" label="{{t.label}}" style="display: block"></x-import></sc-for></div>
 </div>
 </div>
@@ -60,7 +60,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">While it runs</span>
 <x-import component-from-global-scope="AtelierPaper.Progress" value="1240" max="4000" label="Comparing · PixAI 2,000 of 2,000 · WD 1,240 of 2,000 · about 1 min left" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Stop" ground="raised">Comparing taggers 3,240 of 4,000</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Stop" ground="raised">Comparing taggers 3,240 of 4,000</x-import>
 <span style="color: var(--mute)">A job ahead of the backlog, held by the pause rules like any other (board 7). Stop drops it; nothing to undo.</span>
 </div>
 

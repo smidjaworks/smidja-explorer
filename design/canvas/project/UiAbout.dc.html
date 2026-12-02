@@ -22,7 +22,7 @@ a{color:inherit}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Settings" default-value="Settings"></x-import>
-<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Tagging 31,960 of 148,212</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Tagging 31,960 of 148,212</x-import>
 </div>
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
 <div style="flex: 1 1 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
@@ -37,11 +37,11 @@ a{color:inherit}
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="About and diagnostics" current="{{yes}}" style="display: block"></x-import>
 </div>
 <div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-size: 20px; line-height: 28px; font-weight: 600">About and diagnostics</span><span style="margin-left: auto; display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Copy details</x-import><x-import component-from-global-scope="AtelierPaper.Button">Open the log folder</x-import></span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="About and diagnostics" style="display: block"></x-import><span style="margin-left: auto; display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Copy details</x-import><x-import component-from-global-scope="AtelierPaper.Button">Open the log folder</x-import></span></div>
 <span class="mute">Everything a bug report needs. Nothing here is sent anywhere; Copy details puts this page on the clipboard as text.</span>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start">
 <div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
-<span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">App</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="App" style="display: block; padding-bottom: 6px"></x-import>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Version</span><span class="mono" style="overflow-wrap: anywhere">[A.B.C], built [DATE]</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Database format</span><span class="mono" style="overflow-wrap: anywhere">7</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Windows</span><span class="mono" style="overflow-wrap: anywhere">11, build 26200</span></div>
@@ -49,7 +49,7 @@ a{color:inherit}
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Started</span><span class="" style="overflow-wrap: anywhere">Nov 25, 2026, 9:02 AM, running 3 h 14 min</span></div>
 </div>
 <div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
-<span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">Worker</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Worker" style="display: block; padding-bottom: 6px"></x-import>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">State</span><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Version</span><span class="mono" style="overflow-wrap: anywhere">[A.B.C], protocol 2</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Restarts this run</span><span class="mono" style="overflow-wrap: anywhere">0</span></div>
@@ -57,7 +57,7 @@ a{color:inherit}
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Last failure</span><span class="" style="overflow-wrap: anywhere">None</span></div>
 </div>
 <div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
-<span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">Data</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Data" style="display: block; padding-bottom: 6px"></x-import>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Data folder</span><span class="mono" style="overflow-wrap: anywhere">C:\Users\[YOU]\AppData\Local\reflib</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Database</span><span class="mono" style="overflow-wrap: anywhere">library.db, 412 MB</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Thumbnails</span><span class="mono" style="overflow-wrap: anywhere">thumbs.db, 1.8 GB</span></div>
@@ -65,7 +65,7 @@ a{color:inherit}
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Last copy of the database</span><span class="" style="overflow-wrap: anywhere">14 Nov 2026, before the last update</span></div>
 </div>
 <div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
-<span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">Library</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Library" style="display: block; padding-bottom: 6px"></x-import>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Library folders</span><span class="" style="overflow-wrap: anywhere">2, both connected</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Files</span><span class="mono" style="overflow-wrap: anywhere">154,246</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Missing</span><span class="mono" style="overflow-wrap: anywhere">340</span></div>
@@ -74,11 +74,11 @@ a{color:inherit}
 </div>
 </div>
 <div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
-<span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">Recent problems</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Recent problems" style="display: block; padding-bottom: 6px"></x-import>
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p1}}" columns="120px 140px minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p2}}" columns="120px 140px minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p3}}" columns="120px 140px minmax(0, 1fr)" style="display: block"></x-import></div>
 </div>
 <div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
-<span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">Licences</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Licences" style="display: block; padding-bottom: 6px"></x-import>
 <span class="mute">Reference library is under the MIT licence. It is built from the work of others, listed here with their licences; open a row for the text.</span>
 <span class="cap" style="padding: 12px 0 4px">This app</span>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>Reference library</span><span class="mono">0.1.0</span><span class="mute">MIT</span></div>

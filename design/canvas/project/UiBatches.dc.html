@@ -23,7 +23,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Batches" default-value="Batches"></x-import>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
-<span style="font-size: 15px; font-weight: 600">Batches</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Batches" style="display: block"></x-import>
 <span style="color: var(--mute)">2,904 of 6,214 batches in the library folders</span>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a label, a folder or a site" placeholder="Find a label, a folder or a site" key-hint="Ctrl K" style="flex: 1 1 240px; min-width: 0; margin-left: auto"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">This year</x-import></x-import>
 <x-import component-from-global-scope="AtelierPaper.Picker" label="Site" value="All sites"></x-import>
@@ -34,7 +34,7 @@ body{margin:0}
 <div style="flex: 1 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px">
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
 <sc-for list="{{months}}" as="m" hint-placeholder-count="2">
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="{{m.name}}" count="{{m.count}}" note="{{m.note}}" sticky="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{m.name}}" count="{{m.count}}" note="{{m.note}}" sticky="{{yes}}"></x-import>
 <sc-for list="{{m.rows}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
 <div style="height: 8px"></div>
 </sc-for>
@@ -174,7 +174,7 @@ const rules = [
   { n: '1', text: 'The sidebar lists the latest 8 batches as today, then "All batches" with the total, which opens the Batches tab. "Show all" in the sidebar goes.' },
   { n: '2', text: 'The tab is a tab of its own, never two of it, and covers the browser, sidebar included, like History and Duplicates: a sidebar click would act on a folder tab out of sight. The sidebar\'s latest 8 are on board 36.' },
   { n: '3', text: 'A find field (label, site), Site and When as Pickers, chips in the field for the filters on, sortable headings: board 50\'s pattern.' },
-  { n: '4', text: 'Sorted by date (the default, newest first) the rows are grouped by month under a GroupHeader with the month\'s count.' },
+  { n: '4', text: 'Sorted by date (the default, newest first) the rows are grouped by month under a level 4 Heading with the month\'s count.' },
   { n: '5', text: '"Label or where from" shows the label of a labelled batch, else its folder; a batch without a site shows "Not known".' },
   { n: '6', text: 'A row opens the batch as the sidebar row does; its menu is the same: Open, Open in a new tab, Rename the label, Clear the label.' },
   { n: '7', text: 'The list is windowed and paged from Go, so 6,000 or 60,000 batches cost the same to show.' },
