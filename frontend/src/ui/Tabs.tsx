@@ -1,7 +1,8 @@
 import type { JSX } from "preact";
 import { cx } from "./cx";
+import { useDrop } from "./drop";
 import { Icon } from "./Icon";
-import { moveFocus } from "./keys";
+import { moveFocus, wrapping } from "./keys";
 
 export interface TabItem<V extends string | number> {
   /** What tells this tab from the others; two tabs may share a label. */
@@ -13,8 +14,10 @@ export interface TabItem<V extends string | number> {
 
 /** A tab that takes drops: the attributes that mark it, and the drag handlers. */
 export interface TabDrop {
-  /** Attributes put on the tab, such as data-* marks for the window's file drop. */
+  /** Attributes put on the tab, such as data-* marks for the window's file drop; while Wails marks it, it is over. */
   attributes: Readonly<Record<string, string>>;
+  /** Something it takes is held over it: drawn as a DropTarget. */
+  over?: boolean;
   onDragOver: (event: DragEvent) => void;
   onDragLeave: (event: DragEvent) => void;
   onDrop: (event: DragEvent) => void;
@@ -52,6 +55,9 @@ export interface TabProps {
 
 const TAB = '[role="tab"]';
 
+/** Left and Right move among the tabs, wrapping at the ends. */
+const LEFT_RIGHT = wrapping("horizontal");
+
 /** The middle button's number in a mouse event. */
 const MIDDLE = 1;
 
@@ -75,16 +81,16 @@ function middleClose(onClose: (() => void) | undefined): (event: MouseEvent) => 
  * the tab too, the active one as well.
  */
 function Tab({ label, drop, active, reachable, closeLabel, onSelect, onClose }: TabProps): JSX.Element {
+  const target = useDrop<HTMLDivElement>(drop ? { ...drop, files: drop.attributes } : undefined);
   return (
     <div
-      {...drop?.attributes}
-      class={cx("ap-tab", active && "is-active")}
+      {...target.attributes}
+      ref={target.ref}
+      class={cx("ap-tab", active && "is-active", target.over && target.classes)}
       role="presentation"
       onMouseDown={keepMiddle}
       onAuxClick={middleClose(onClose)}
-      onDragOver={drop?.onDragOver}
-      onDragLeave={drop?.onDragLeave}
-      onDrop={drop?.onDrop}
+      {...target.handlers}
     >
       <button
         type="button"
@@ -118,7 +124,7 @@ export function Tabs<V extends string | number>({
 }: TabsProps<V>): JSX.Element {
   const reachable = items.some((item) => item.value === value) ? value : items[0]?.value;
   return (
-    <div class="ap-tabs" role="tablist" aria-label={ariaLabel} onKeyDown={(e) => moveFocus(e, TAB, "horizontal")}>
+    <div class="ap-tabs" role="tablist" aria-label={ariaLabel} onKeyDown={(e) => moveFocus(e, TAB, LEFT_RIGHT)}>
       {items.map((item) => (
         <Tab
           key={item.value}

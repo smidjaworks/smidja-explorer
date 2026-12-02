@@ -266,9 +266,11 @@ func TestSaveWritesANewFileAndNeverOverOne(t *testing.T) {
 	r.plat.Clipboard = []byte("png bytes")
 	img, err := r.svc.PasteImage()
 	must(t, err)
-	if saved, err := r.svc.SaveOutside(img.ID, "Save", "x"); err != nil || saved.Name != "x (2).png" {
+	saved, err := r.svc.SaveOutside(img.ID, "Save", "x")
+	if err != nil || saved.Name != "x (2).png" {
 		t.Fatalf("a pasted image next to x.png: %+v, %v", saved, err)
 	}
+	r.savedHasItsRow(t, saved)
 	body, err := os.ReadFile(filepath.Join(r.out, "x (2).png"))
 	if err != nil || string(body) != "png bytes" {
 		t.Errorf("written: %q, %v", body, err)
@@ -278,13 +280,28 @@ func TestSaveWritesANewFileAndNeverOverOne(t *testing.T) {
 	}
 	d := r.drop(t, filepath.Join(r.out, "y.jpg"))
 	r.picked = r.lib
-	saved, err := r.svc.SaveOutside(d.Image.ID, "Save", "")
+	saved, err = r.svc.SaveOutside(d.Image.ID, "Save", "")
 	if err != nil || saved.Path != filepath.Join(r.lib, "y.jpg") || saved.Dir == 0 {
 		t.Fatalf("a dropped file is copied: %+v, %v", saved, err)
 	}
+	r.savedHasItsRow(t, saved)
 	r.picked = ""
 	if saved, err := r.svc.SaveOutside(d.Image.ID, "Save", ""); err != nil || saved.Path != "" {
 		t.Errorf("a cancelled dialog: %+v, %v", saved, err)
+	}
+}
+
+// savedHasItsRow checks the saved file has its row at once, in its
+// folder's, so the tab can become its Find similar (board 72).
+func (r *outsideRig) savedHasItsRow(t *testing.T, saved api.OutsideSaved) {
+	t.Helper()
+	if saved.File == 0 || saved.Dir == 0 {
+		t.Fatalf("the saved file and its folder need rows: %+v", saved)
+	}
+	files, err := r.core.Lib.Files(tctx, []c.FileID{c.FileID(saved.File)})
+	must(t, err)
+	if len(files) != 1 || files[0].Name != saved.Name || int64(files[0].Dir) != saved.Dir {
+		t.Errorf("the saved file's row: %+v for %+v", files, saved)
 	}
 }
 

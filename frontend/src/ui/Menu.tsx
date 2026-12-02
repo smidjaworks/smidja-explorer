@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { cx } from "./cx";
 import { useTakeFocus } from "./focus";
 import { Icon } from "./Icon";
-import { moveFocus } from "./keys";
+import { keepKeys, moveFocus, wrapping } from "./keys";
 
 export interface MenuItem<V extends string | number> {
   /** What onSelect is called with. */
@@ -78,6 +78,9 @@ const ITEM = ':scope > [role="menuitem"]:not(:disabled), :scope > [role="none"] 
 
 /** The keys that open a submenu and move the focus into it. */
 const OPENERS: ReadonlySet<string> = new Set(["ArrowRight", "Enter", " "]);
+
+/** Up and Down move among the items, wrapping at the ends. */
+const UP_DOWN = wrapping("vertical");
 
 const usable = <V extends string | number>(entry: MenuEntry<V>): boolean => entry !== "-" && !entry.disabled;
 
@@ -180,14 +183,13 @@ function SubmenuRow<V extends string | number>({
  * submenu, Left closes it as Escape does.
  */
 function onKey(event: KeyboardEvent, onClose: (() => void) | undefined, onBack: (() => void) | undefined): void {
-  const close = event.key === "ArrowLeft" ? onBack : event.key === "Escape" ? onClose : undefined;
-  if (event.key !== "Escape" || close) event.stopPropagation();
-  if (!close) {
-    moveFocus(event, ITEM, "vertical");
+  if (event.key === "ArrowLeft" && onBack) {
+    event.stopPropagation();
+    event.preventDefault();
+    onBack();
     return;
   }
-  event.preventDefault();
-  close();
+  if (!keepKeys(event, onClose)) moveFocus(event, ITEM, UP_DOWN);
 }
 
 /** A menu or a submenu: its entries, at most one submenu open among them. */

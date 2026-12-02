@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import * as fi from "../folderimport";
 import { t } from "../i18n";
 import { openFileLog } from "../tabs";
-import { pointOf, type MenuEntry } from "../ui";
+import type { MenuEntry, Point } from "../ui";
 import { MenuAt } from "./MenuAt";
 import * as undo from "../undo";
 
@@ -24,10 +24,10 @@ function items(canUndo: boolean, hasResult: boolean): MenuEntry<StepCommand>[] {
 }
 
 /** Opens the menu of a step at the pointer; the step is chosen too. */
-export function openStepMenu(step: number, event: MouseEvent): void {
+export function openStepMenu(step: number, at: Point, event: Event): void {
   event.preventDefault();
   undo.chosen.value = step;
-  undo.openMenu({ step }, pointOf(event));
+  undo.openMenu({ step }, at);
 }
 
 /** Does what was chosen in a step's menu. */

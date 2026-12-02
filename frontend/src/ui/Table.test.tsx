@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { useState } from "preact/hooks";
 import type { JSX } from "preact";
 import { describe, expect, it, vi } from "vitest";
+import type { Point } from "./place";
 import { Table, TableHead, tableCells, type TableColumn } from "./Table";
 import { nextSort, stepTo, tableTracks, type TableSort } from "./tableSort";
 
@@ -29,6 +30,25 @@ const draw = (t: Tag): { key: string; cells: (string | number)[] } => ({
   cells: [t.name, "General", t.files],
 });
 
+/** The body row at a place. */
+function row(place: number): HTMLElement {
+  const found = screen.getAllByRole("row")[place + 1];
+  if (!found) throw new Error(`no row ${place}`);
+  return found;
+}
+
+/** Each body row's aria-selected, and its tabindex. */
+const selected = (): (string | null)[] =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((r) => r.getAttribute("aria-selected"));
+const stops = (): (string | null)[] =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((r) => r.getAttribute("tabindex"));
+
 describe("tableSort", () => {
   it("sorts a first press the column's first way, and turns the column in use", () => {
     expect(nextSort({ key: "tag" }, undefined)).toBe("ascending");
@@ -51,6 +71,15 @@ describe("tableSort", () => {
     expect(stepTo("Home", 2, 3)).toBe(0);
     expect(stepTo("a", 0, 3)).toBeUndefined();
     expect(stepTo("Home", -1, 0)).toBeUndefined();
+  });
+
+  it("moves the choice a page with Page Up and Page Down, held at both ends", () => {
+    expect(stepTo("PageDown", 0, 20, 5)).toBe(5);
+    expect(stepTo("PageDown", 17, 20, 5)).toBe(19);
+    expect(stepTo("PageUp", 7, 20, 5)).toBe(2);
+    expect(stepTo("PageUp", 3, 20, 5)).toBe(0);
+    expect(stepTo("PageDown", -1, 20, 5)).toBe(0);
+    expect(stepTo("PageDown", 2, 20, 0)).toBe(3);
   });
 });
 
@@ -213,13 +242,128 @@ describe("Table", () => {
     expect(choose).toHaveBeenLastCalledWith(tags[0], false);
   });
 
-  it("opens a row's menu on a right click", () => {
-    const menu = vi.fn<(t: Tag, e: MouseEvent) => void>();
-    render(<Table aria-label="Tags" columns={columns} rows={tags} draw={draw} onChoose={() => {}} onMenu={menu} />);
-    fireEvent.contextMenu(screen.getAllByRole("row")[2] ?? document.body, { clientX: 5, clientY: 6 });
+  it("opens a row's menu on a right click at the pointer, and on the menu key or Shift+F10 at the row", () => {
+    const menu = vi.fn<(t: Tag, at: Point, e: MouseEvent | KeyboardEvent) => void>();
+    render(
+      <Table aria-label="Tags" columns={columns} rows={tags} draw={draw} onChoose={() => {}} onContextMenu={menu} />,
+    );
+    fireEvent.contextMenu(row(1), { clientX: 5, clientY: 6 });
     expect(menu).toHaveBeenCalledTimes(1);
     expect(menu.mock.calls[0]?.[0]).toBe(tags[1]);
-    expect(menu.mock.calls[0]?.[1].clientX).toBe(5);
+    expect(menu.mock.calls[0]?.[1]).toEqual({ x: 5, y: 6 });
+    fireEvent.keyDown(row(2), { key: "ContextMenu" });
+    expect(menu.mock.calls[1]?.[0]).toBe(tags[2]);
+    expect(menu.mock.calls[1]?.[2].type).toBe("keydown");
+    fireEvent.keyDown(row(0), { key: "F10", shiftKey: true });
+    expect(menu.mock.calls[2]?.[0]).toBe(tags[0]);
+    fireEvent.keyDown(row(0), { key: "F10" });
+    expect(menu).toHaveBeenCalledTimes(3);
+  });
+
+  it("moves only the focus with Ctrl and the keys: the ring moves, nothing is chosen, Tab reaches the focused row", () => {
+    const choose = vi.fn<(t: Tag, extend: boolean) => void>();
+    render(<Table aria-label="Tags" columns={columns} rows={tags} draw={draw} chosen="aemeath" onChoose={choose} />);
+    row(0).focus();
+    fireEvent.keyDown(row(0), { key: "ArrowDown", ctrlKey: true });
+    expect(choose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(row(1));
+    expect(selected()).toEqual(["true", "false", "false"]);
+    expect(stops()).toEqual(["-1", "0", "-1"]);
+    fireEvent.keyDown(row(1), { key: "End", ctrlKey: true });
+    expect(document.activeElement).toBe(row(2));
+    fireEvent.keyDown(row(2), { key: "Home", ctrlKey: true });
+    expect(document.activeElement).toBe(row(0));
+    fireEvent.keyDown(row(0), { key: "PageDown", ctrlKey: true });
+    expect(document.activeElement).toBe(row(1));
+    fireEvent.keyDown(row(1), { key: "PageUp", ctrlKey: true });
+    expect(document.activeElement).toBe(row(0));
+    fireEvent.keyDown(row(0), { key: "ArrowUp", ctrlKey: true });
+    expect(choose).not.toHaveBeenCalled();
+  });
+
+  it("picks the focused row beside the others with Ctrl+Space, then chooses it alone with Space", () => {
+    const choose = vi.fn<(t: Tag, extend: boolean) => void>();
+    render(<Table aria-label="Tags" columns={columns} rows={tags} draw={draw} chosen="aemeath" onChoose={choose} />);
+    fireEvent.keyDown(row(0), { key: "ArrowDown", ctrlKey: true });
+    fireEvent.keyDown(row(1), { key: "ArrowDown", ctrlKey: true });
+    fireEvent.keyDown(row(2), { key: " ", ctrlKey: true });
+    expect(choose).toHaveBeenLastCalledWith(tags[2], true);
+    expect(stops()).toEqual(["-1", "-1", "0"]);
+    fireEvent.keyDown(row(2), { key: " " });
+    expect(choose).toHaveBeenLastCalledWith(tags[2], false);
+  });
+
+  it("moves the choice and the focus a page with Page Up and Page Down: the rows that show, less one", () => {
+    const many = Array.from({ length: 20 }, (_, i): Tag => ({ name: `t${i}`, files: i }));
+    const choose = vi.fn<(t: Tag, extend: boolean) => void>();
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(32);
+    const seen = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(192);
+    const all = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(640);
+    try {
+      render(<Table aria-label="Tags" columns={columns} rows={many} draw={draw} chosen="t0" onChoose={choose} />);
+      fireEvent.keyDown(row(0), { key: "PageDown" });
+      expect(choose).toHaveBeenLastCalledWith(many[5], false);
+      expect(document.activeElement).toBe(row(5));
+      fireEvent.keyDown(row(5), { key: "PageUp" });
+      expect(choose).toHaveBeenLastCalledWith(many[0], false);
+    } finally {
+      height.mockRestore();
+      seen.mockRestore();
+      all.mockRestore();
+    }
+  });
+
+  it("picks a run of rows with Shift and the keys or Shift and a click, and every row with Ctrl+A", () => {
+    const pick = vi.fn<(rows: readonly Tag[]) => void>();
+    const choose = vi.fn<(t: Tag, extend: boolean) => void>();
+    render(
+      <Table
+        aria-label="Tags"
+        columns={columns}
+        rows={tags}
+        draw={draw}
+        chosen="aemeath"
+        onChoose={choose}
+        onPick={pick}
+      />,
+    );
+    fireEvent.keyDown(row(0), { key: "ArrowDown", shiftKey: true });
+    expect(pick).toHaveBeenLastCalledWith([tags[0], tags[1]]);
+    expect(document.activeElement).toBe(row(1));
+    fireEvent.keyDown(row(1), { key: "End", shiftKey: true });
+    expect(pick).toHaveBeenLastCalledWith(tags);
+    fireEvent.click(row(1), { shiftKey: true });
+    expect(pick).toHaveBeenLastCalledWith([tags[0], tags[1]]);
+    expect(choose).not.toHaveBeenCalled();
+    const window = vi.fn<(e: KeyboardEvent) => void>();
+    document.addEventListener("keydown", window);
+    fireEvent.keyDown(row(1), { key: "a", ctrlKey: true });
+    document.removeEventListener("keydown", window);
+    expect(pick).toHaveBeenLastCalledWith(tags);
+    expect(window).not.toHaveBeenCalled();
+  });
+
+  it("moves and chooses as usual with Shift where the table picks only one, and leaves Ctrl+A to the window", () => {
+    const choose = vi.fn<(t: Tag, extend: boolean) => void>();
+    render(<Table aria-label="Tags" columns={columns} rows={tags} draw={draw} chosen="aemeath" onChoose={choose} />);
+    fireEvent.keyDown(row(0), { key: "ArrowDown", shiftKey: true });
+    expect(choose).toHaveBeenLastCalledWith(tags[1], false);
+    fireEvent.click(row(2), { shiftKey: true });
+    expect(choose).toHaveBeenLastCalledWith(tags[2], false);
+    const window = vi.fn<(e: KeyboardEvent) => void>();
+    document.addEventListener("keydown", window);
+    fireEvent.keyDown(row(2), { key: "a", ctrlKey: true });
+    document.removeEventListener("keydown", window);
+    expect(window).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the focused row with Enter, not with Ctrl+Enter", () => {
+    const open = vi.fn<(t: Tag) => void>();
+    render(<Table aria-label="Tags" columns={columns} rows={tags} draw={draw} chosen="armor" onOpen={open} />);
+    fireEvent.keyDown(row(1), { key: "Enter", ctrlKey: true });
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.keyDown(row(1), { key: "Enter" });
+    expect(open).toHaveBeenCalledWith(tags[1]);
   });
 
   it("draws its header alone over rows a screen windows, with the same cells", () => {

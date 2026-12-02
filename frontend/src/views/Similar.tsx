@@ -95,7 +95,7 @@ export interface SearchProps {
 
 /** The heading: the file asked about beside it, or the files asked about under it. */
 function Head({ search }: SearchProps): JSX.Element {
-  if (search.outside) return <OutsideHead search={search} img={search.outside} />;
+  if (search.outside && !(search.saved && search.rows[0])) return <OutsideHead search={search} img={search.outside} />;
   const found = search.found?.files.length;
   const heading = (
     <Heading
@@ -180,7 +180,7 @@ function ScopeLine({ tab, search }: ScopeLineProps): JSX.Element {
         items={items}
         onSelect={(scope) => void similar.setScope(tab, scope)}
       />
-      {search.outside ? <OutsideKept /> : null}
+      {search.outside && !search.saved ? <OutsideKept /> : null}
     </div>
   );
 }
