@@ -3,7 +3,8 @@ One download in a list: its name and sizes, its state in words, a bar while it r
 - A `raised` row, `radius-md`. The name in the strong body weight, the sizes in mono, the state as a Status: `idle` while waiting, downloading or checking, `warn` paused, `ok` done, `danger` failed.
 - The bar is a Progress under the line, `warn` while paused, with the counts and the time left under it.
 - While it downloads the row has Pause; while paused, Resume. One more button may follow, such as `Try again` on a failed check.
-- A line under the row says what failed or what comes next; on a failed row it is in `danger`.
+- A line under the row says what failed or what comes next; on a failed row it is in `danger`. On the Models tab the body holds the model's description, its licence as a plain LicenceBlock and a level 3 Disclosure for getting the files by hand.
+- A mark beside the name, such as `Recommended`, outlined in `line`: what sets the row apart, never its state.
 - The words are the screen's: the row writes no text of its own.
 
 ## Props
@@ -11,6 +12,7 @@ One download in a list: its name and sizes, its state in words, a bar while it r
 | Prop | Type | Notes |
 |---|---|---|
 | `name` | `string` | What is downloaded: a model, the GPU pack, a part of it. |
+| `mark` | `string` | A few words beside the name that set it apart, such as `Recommended`: outlined in `line`, 12px. Never a state: the state is the status. |
 | `detail` | `string` | Its sizes in mono type, such as `1.27 GB · 2.5 GB of GPU memory`. |
 | `state` | `'waiting' \| 'downloading' \| 'paused' \| 'checking' \| 'done' \| 'failed'` | Sets the colour of the word and the bar. Default `waiting`. |
 | `status` | `string` | The state in words, beside the name: `Downloading`, `Paused`, `Checking`, `Ready`, `Failed check`. |
