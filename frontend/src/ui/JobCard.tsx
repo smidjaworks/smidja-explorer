@@ -27,7 +27,7 @@ export interface JobCardProps {
   max?: number;
   /** What the work is doing now, in mute: the folder, the batch. */
   now?: string;
-  /** Its own buttons at the right of the name, small: Pause, Resume now, 9 failed. At most three. */
+  /** Its own buttons at the right of the name, small: the pause toggle (Pause or a pressed Resume), Run now, 9 failed. At most three. */
   actions?: readonly UiAction[];
   /** A line under it: what failed, what happens next; in danger on a failed card. */
   children?: ComponentChildren;
@@ -66,6 +66,8 @@ function JobActions({ actions }: JobActionsProps): JSX.Element | null {
           size="sm"
           variant={a.variant ?? "quiet"}
           {...(a.icon ? { icon: a.icon } : {})}
+          {...(a.pressed === undefined ? {} : { pressed: a.pressed })}
+          {...(a.title ? { title: a.title } : {})}
           onClick={a.onClick}
         >
           {a.label}
