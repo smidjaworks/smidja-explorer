@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/suite"
 	"reflib/internal/vectors"
 )
 
@@ -31,15 +32,7 @@ func Run(t *testing.T, open func(t *testing.T) c.VectorStore) {
 		"TheStoreKeepsItsOwnCopy":         testTheStoreKeepsItsOwnCopy,
 		"ModelBytesAreSummedByModel":      testModelBytesAreSummedByModel,
 	}
-	for name, test := range upkeepTests {
-		tests[name] = test
-	}
-	for name, test := range lookalikeTests {
-		tests[name] = test
-	}
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) { test(t, open(t)) })
-	}
+	suite.Run(t, open, tests, upkeepTests, lookalikeTests)
 }
 
 // Two models of different sizes, as after a model change.
