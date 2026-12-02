@@ -43,7 +43,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
 <sc-for list="{{copies}}" as="f" hint-placeholder-count="4">
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: var(--raised)">
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{f.tone}}" state="{{f.state}}" name="{{f.name}}" title="{{f.name}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{f.tone}}" state="{{f.state}}" reason="{{f.reason}}" name="{{f.name}}" title="{{f.name}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" tone="{{f.tone2}}">{{f.status}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{f.props}}"></x-import>
 <div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{f.actions}}" as="a" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="{{a.variant}}" pressed="{{a.pressed}}" disabled="{{a.disabled}}">{{a.label}}</x-import></sc-for></div>
@@ -179,9 +179,9 @@ const copies = [
   { tone: '#6b7f93', state: 'focus', name: 'aemeath_v2.png', tone2: 'idle', status: 'Not answered',
     props: fact('D:\\Refs\\Inbox', '1.1 MB', '1200 × 1697', 'None'), actions: [keep(false), bin, notDup, instead],
     note: 'The whole-group button would move this one.' },
-  { tone: '#6b7f93', state: 'cut', name: 'image (14).webp', tone2: 'danger', status: 'In the recycle bin',
+  { tone: '#6b7f93', state: 'gone', reason: 'In the recycle bin', name: 'image (14).webp', tone2: 'danger', status: 'In the recycle bin',
     props: fact('D:\\Refs\\Inbox', '0.3 MB', '1200 × 1697', 'Went to aemeath_fullbody_03.jpg'), actions: [],
-    note: 'Stays here, greyed, until you leave the group; Undo in the toast (Q3).' },
+    note: 'Stays here as a gone tile (grey, a dashed edge, where it went) until you leave the group; the card itself is not dimmed again. Undo in the toast (Q3).' },
 ];
 const states = [
   { label: 'suggested', value: 'Keep · suggested: and the rule that chose it' },

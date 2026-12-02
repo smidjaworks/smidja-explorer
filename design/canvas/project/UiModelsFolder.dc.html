@@ -117,7 +117,7 @@ body{margin:0}
 class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Models', 'Settings'];
-const side = ['Folders', 'Files', 'Data and thumbnails', 'Models', 'Background work', 'Appearance', 'Downloader', 'Privacy', 'Keyboard', 'About and diagnostics'].map((label) => ({ label, current: label === 'Models' }));
+const side = ['Folders', 'Files', 'Data and thumbnails', 'Models', 'Background work', 'Appearance', 'Privacy', 'Keyboard', 'About and diagnostics'].map((label) => ({ label, current: label === 'Models' }));
 const inside = [
   { label: 'pixai-tagger-v0.9', value: 'One folder per model, straight in the models folder: its files, its catalogue entry as installed, its licence texts', mono: false },
   { label: 'runtime', value: 'The GPU pack, one folder per version: runtime\\1.32.0', mono: false },

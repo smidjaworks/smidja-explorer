@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{items:['characters','environments','Review'],defaultValue:'environments'})));
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{items:[{value:'characters',label:'characters'},{value:'environments',label:'environments'},{value:'poses',label:'poses',hovered:true},{value:'review',label:'Review',focused:true},{value:'queue',label:'Queue'}],defaultValue:'environments'})));
 })();
 </script>
 </body>

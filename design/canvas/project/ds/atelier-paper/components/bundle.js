@@ -130,7 +130,7 @@
   }
 
   function Slider(p) {
-    var input = { type: 'range', min: p.min || 0, max: p.max || 100, step: p.step, 'aria-label': p['aria-label'] || p.label };
+    var input = { type: 'range', min: p.min || 0, max: p.max || 100, step: p.step, 'aria-label': p['aria-label'] || p.label, 'aria-valuetext': p.valueText, title: p.title || p.valueText };
     if (p.onChange) { input.value = p.value; input.onChange = function (e) { p.onChange(Number(e.target.value)); }; }
     else input.defaultValue = p.value !== undefined ? p.value : p.defaultValue;
     return h('label', { className: cx('ap-slider', p.className) }, p.label ? h('span', null, p.label) : null, h('input', input));
@@ -238,9 +238,16 @@
     return h('div', { className: cx('ap-tabs', p.className), role: 'tablist', 'aria-label': p['aria-label'] },
       items.map(function (t) {
         var on = t.value === st[0];
-        return h('div', { key: t.value, className: cx('ap-tab', on && 'is-active'), role: 'presentation' },
+        function close() { if (p.onClose) p.onClose(t.value); }
+        // Every tab has its close button, hidden but holding its room until the tab is active, under the pointer or
+        // holds the focus, so no tab moves; a middle click closes the tab, and its press does not start the scroll.
+        return h('div', {
+          key: t.value, className: cx('ap-tab', on && 'is-active', t.hovered && 'is-hover', t.focused && 'is-focus'), role: 'presentation',
+          onMouseDown: function (e) { if (e.button === 1) e.preventDefault(); },
+          onAuxClick: function (e) { if (e.button === 1) { e.preventDefault(); close(); } }
+        },
           h('button', { type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', onClick: function () { st[1](t.value); } }, t.label),
-          on ? h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': p.closeLabel || 'Close tab', onClick: function () { if (p.onClose) p.onClose(t.value); } }, h(Icon, { name: 'close', size: 10 })) : null);
+          h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': p.closeLabel || 'Close tab', title: p.closeLabel || 'Close tab', onClick: close }, h(Icon, { name: 'close', size: 10 })));
       }),
       h('button', { type: 'button', className: 'ap-tabs__new', 'aria-label': p.newLabel || 'New tab', onClick: p.onNew }, h(Icon, { name: 'plus' })));
   }
@@ -428,6 +435,7 @@
         p.src && !flat ? h('img', { src: p.src, alt: p.alt || '', onError: p.onPictureError }) : null,
         flat ? null : p.children,
         state === 'error' ? h('span', null, p.reason || 'No preview') : null,
+        state === 'gone' && has(p.reason) ? h('span', { className: 'ap-tile__gone' }, p.reason) : null,
         state !== 'error' && has(p.icon) ? h('img', { className: 'ap-tile__icon', src: p.icon, alt: '', onError: p.onIconError }) : null,
         state !== 'error' && has(p.kind) ? h('span', { className: 'ap-mono' }, p.kind) : null,
         p.badge ? h('span', { className: 'ap-tile__badge' }, p.badge) : null,
@@ -554,8 +562,8 @@
   function Disclosure(p) {
     var st = useValue(p.open, !!p.defaultOpen, p.onToggle);
     var open = !!st[0];
-    return h('section', { className: cx('ap-disclosure', open && 'is-open', p.className) },
-      h(Heading, { level: p.level || 2, title: p.title, meta: p.meta, count: p.count, summary: p.summary, action: p.action, onAction: p.onAction, open: open, onToggle: function (v) { st[1](v); } }),
+    return h('section', { className: cx('ap-disclosure', Number(p.level) === 3 && 'ap-disclosure--l3', open && 'is-open', p.className) },
+      h(Heading, { level: p.level || 2, title: p.title, meta: p.meta, count: p.count, summary: p.summary, action: p.action, onAction: p.onAction, end: p.end, toggleLabel: p.toggleLabel, open: open, onToggle: function (v) { st[1](v); } }),
       open && p.children ? h('div', { className: 'ap-disclosure__body' }, p.children) : null);
   }
 

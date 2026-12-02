@@ -18,7 +18,7 @@ T = {
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:$mono;font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
@@ -136,11 +136,14 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-crumbs__badge{margin-left:auto;margin-right:4px;padding:1px 8px;border-radius:$pill;background:$chip;color:$text;font-size:11px;font-weight:500;white-space:nowrap}
 
 .ap-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
-.ap-tab{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:$rmd $rmd 0 0;color:$mute}
-.ap-tab.is-active{padding-right:8px;background:$panel;color:$text;font-weight:500}
+.ap-tab{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 8px 0 12px;border-radius:$rmd $rmd 0 0;color:$mute}
+.ap-tab:hover,.ap-tab.is-hover{color:$text}
+.ap-tab.is-active{background:$panel;color:$text;font-weight:500}
 .ap-tab__label{height:100%;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .ap-tab__x,.ap-tabs__new{display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;color:$mute;cursor:pointer}
-.ap-tab__x{width:18px;height:18px}
+.ap-tab__x{width:18px;height:18px;visibility:hidden}
+.ap-tab.is-active .ap-tab__x,.ap-tab:hover .ap-tab__x,.ap-tab.is-hover .ap-tab__x,.ap-tab:focus-within .ap-tab__x,.ap-tab.is-focus .ap-tab__x{visibility:visible}
+.ap-tab__x:hover{background:$chip;color:$text}
 .ap-tabs__new{width:32px;height:32px;border-radius:$rsm}
 
 .ap-row{display:flex;align-items:center;gap:8px;width:100%;height:$rowh;padding:0 10px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
@@ -176,6 +179,10 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile--loading .ap-tile__img{background:$raised}
 .ap-tile--error .ap-tile__img{background:$raised;box-shadow:inset 0 0 0 1px $line}
 .ap-tile--cut .ap-tile__img{opacity:.45}
+.ap-tile--gone .ap-tile__img{filter:grayscale(1);outline:1px dashed $mute;outline-offset:-1px}
+.ap-tile--gone .ap-tile__img::after{content:"";position:absolute;inset:0;background:$panel;opacity:.6}
+.ap-tile__gone{position:absolute;left:6px;top:6px;z-index:1;max-width:calc(100% - 12px);box-sizing:border-box;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-tile--gone .ap-tile__name,.ap-tile--gone .ap-tile__label{color:$mute}
 .ap-tile__corner{position:absolute;right:6px;bottom:6px;display:flex;opacity:0}
 .ap-tile--hover .ap-tile__corner,.ap-tile:hover .ap-tile__corner,.ap-tile:focus-within .ap-tile__corner,.ap-tile__corner.is-shown{opacity:1}
 .ap-tile__corner .ap-btn,.ap-tile__corner .ap-btn[aria-pressed=true],.ap-tile__corner .ap-btn--plain:hover{background:$panel;color:$text;box-shadow:0 0 0 1px $line}
@@ -252,6 +259,10 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-disclosure__end{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
 .ap-disclosure__summary{min-width:0;color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-disclosure__body{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ap-disclosure--l3{gap:2px}
+.ap-disclosure--l3 + .ap-disclosure--l3{margin-top:16px}
+.ap-disclosure--l3 > .ap-disclosure__body{gap:1px;padding-left:12px}
+.ap-disclosure--l3 > .ap-disclosure__body > .ap-heading--l3:not(:first-child){margin-top:8px}
 
 .ap-group{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:10px 2px 4px;border:0;border-bottom:1px solid $line;border-radius:0;background:transparent;color:$text;font:inherit;text-align:left;box-sizing:border-box}
 .ap-group__name{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -520,15 +531,15 @@ add("RelationList", "Content", 210, [
 
 
 add("Tabs", "Navigation", 80, [
-    ("items", "(string | {value, label})[]", "The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title."),
+    ("items", "(string | {value, label, hovered?, focused?})[]", "The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. `hovered` and `focused` draw a tab under the pointer or with the keyboard focus, for a still board."),
     ("value", "string", "The value of the active tab. Leave out to let it keep its own state."),
     ("onChange", "(value: string) => void", ""),
-    ("onClose", "(value: string) => void", "The close button on the active tab."),
+    ("onClose", "(value: string) => void", "The close button of a tab, and a middle click on it."),
     ("closeLabel", "string", "Names the close button. Default `Close tab`."),
     ("onNew", "() => void", "The plus button at the end."),
     ("newLabel", "string", "Names the plus button. Default `New tab`."),
     ("aria-label", "string", "What the tabs are."),
-], """h('div',{style:{padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{items:['characters','environments','Review'],defaultValue:'environments'}))""")
+], """h('div',{style:{padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{items:[{value:'characters',label:'characters'},{value:'environments',label:'environments'},{value:'poses',label:'poses',hovered:true},{value:'review',label:'Review',focused:true},{value:'queue',label:'Queue'}],defaultValue:'environments'}))""")
 
 add("SidebarRow", "Navigation", 170, [
     ("label", "string", ""),
@@ -556,7 +567,7 @@ add("Menu", "Navigation", 250, [
 add("GridTile", "Content", 800, [
     ("src", "string", "The thumbnail. Without one the tile is a flat placeholder."),
     ("alt", "string", ""),
-    ("state", "'default' | 'hover' | 'selected' | 'focus' | 'loading' | 'error' | 'cut'", ""),
+    ("state", "'default' | 'hover' | 'selected' | 'focus' | 'loading' | 'error' | 'cut' | 'gone'", "`cut`: on the clipboard, waiting for paste. `gone`: the file or folder is no longer there or cannot be reached: in the recycle bin, not found, its drive not connected."),
     ("ratio", "string", "CSS aspect ratio of the image. Default `3 / 4`."),
     ("badge", "string", "Format badge, bottom left: GIF, a video length, a page count."),
     ("medium", "string", "The medium's group as a MediumBadge, top right: `Photo`, `Art`, `AI-generated`, `Screenshot`."),
@@ -570,14 +581,14 @@ add("GridTile", "Content", 800, [
     ("icon", "string", "For a file that is not an image: the system's icon of its type, centred above the type."),
     ("onIconError", "() => void", "The icon did not load; the tile keeps the type alone."),
     ("name", "string", "File name under the tile, in `text` colour."),
-    ("reason", "string", "For `error`: why. Default `No preview`."),
+    ("reason", "string", "For `error`: why; default `No preview`. For `gone`: where it went, in a few words at the top left, such as `In the recycle bin` or `Not connected`; none when left out."),
     ("title", "string", "Tooltip, such as the full name."),
     ("onDblClick", "() => void", "Opens the file."),
     ("onPictureError", "() => void", "The picture did not load."),
     ("children", "ReactNode", "Overlay inside the image box."),
     ("corner", "ReactNode", "One control in the bottom-right corner of the image box, such as the favourites heart: a small plain icon Button with `pressed`. Shown while the pointer is over the tile or the focus is in it; presses, clicks, double clicks and Enter or Space on it stay in it, so they neither select nor open the file."),
     ("cornerShown", "boolean", "Keep the corner control shown without the pointer, such as the filled heart of a favourite."),
-], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{tone:'var(--thumb-cool)',label:'Heart, hidden',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Heart under the pointer',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'A favourite',cornerShown:true,corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
+], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{tone:'var(--thumb-cool)',label:'Heart, hidden',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Heart under the pointer',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'A favourite',cornerShown:true,corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-warm)',reason:'In the recycle bin',label:'Gone'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-cool)',label:'Gone, no words: a smaller tile'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
 
 add("ListRow", "Content", 170, [
     ("cells", "(string | {text, mono?, tone?, onClick?, sort?})[]", "First cell is the name; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type; `tone` (`ok`, `warn`, `danger`) colours a cell that says a result in words. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by."),
@@ -655,12 +666,15 @@ add("Slider", "Inputs", 70, [
     ("value", "number", "With `onChange` it is controlled; without, it is the starting value."),
     ("min", "number", "Default 0."),
     ("max", "number", "Default 100."),
-    ("step", "number", ""),
+    ("step", "number", "A slider over a few steps (tile sizes) runs over their indices, 0 to the count less one, with step 1."),
+    ("valueText", "string", "The value in words, for a screen reader and the tooltip, such as `320 pixels`."),
+    ("title", "string", "Tooltip; default the value in words."),
     ("onChange", "(value: number) => void", ""),
-], """h(A.Slider,{label:'Size',value:55})""",
+], """h(A.Slider,{label:'Size',value:3,min:0,max:5,step:1,valueText:'320 pixels'})""",
     "A small slider for a value you set by feel, such as thumbnail size.",
     ["96px wide, in `accent`. The label sits to the left in `mute`.",
-     "Use only where the exact number does not matter. For a number that matters, use a Field."])
+     "Use only where the exact number does not matter. For a number that matters, use a Field.",
+     "Over a few fixed steps, such as the tile sizes of the browser's toolbar (board 66), it runs over their indices and says the step in words with `valueText`; the keys that step the same value (Ctrl+ and Ctrl−) move it too."])
 
 add("IconPicker", "Inputs", 250, [
     ("icons", "IconName[]", "The icons to choose from, six to a row."),
@@ -821,9 +835,9 @@ add("GroupHeader", "Content", 150, [
     ["Merged into Heading (round A, item 15). It draws exactly a level 4 Heading.",
      "Its `name` is the Heading's `title`, and its `title` the Heading's `tooltip`."])
 
-add("Disclosure", "Content", 200, [
+add("Disclosure", "Content", 420, [
     ("title", "string", "The name of the section."),
-    ("level", "2 | 3", "The Heading's level: 2 in a panel (default), 3 in a sidebar."),
+    ("level", "2 | 3", "The Heading's level: 2 in a panel (default), 3 for a section of a sidebar, its rows indented under the heading's words."),
     ("meta", "string", "As Heading."),
     ("count", "string | number", "As Heading."),
     ("open", "boolean", "Leave out to let it keep its own state."),
@@ -832,10 +846,13 @@ add("Disclosure", "Content", 200, [
     ("summary", "string", "One line shown at the right while it is closed, such as kind, size and dimensions."),
     ("action", "string", "Label of one small button at the right, such as `Copy all`."),
     ("onAction", "() => void", ""),
+    ("end", "ReactNode", "As Heading: one control at the right in place of `action`, such as a MenuButton."),
+    ("toggleLabel", "string", "As Heading: the fold's tooltip, such as `Hide pinned`."),
     ("children", "ReactNode", "The body, drawn only while it is open."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Disclosure,{title:'File',summary:'JPEG · 2.4 MB · 2480 × 3508'},'Hidden while closed.'),h(A.Disclosure,{title:'Metadata',defaultOpen:true,action:'Copy all'},h(A.PropertyList,{items:[{label:'Camera',value:'Canon EOS R6'},{label:'Lens',value:'RF 50mm F1.8 STM'}]})))""",
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Disclosure,{title:'File',summary:'JPEG · 2.4 MB · 2480 × 3508'},'Hidden while closed.'),h(A.Disclosure,{title:'Metadata',defaultOpen:true,action:'Copy all'},h(A.PropertyList,{items:[{label:'Camera',value:'Canon EOS R6'},{label:'Lens',value:'RF 50mm F1.8 STM'}]})),h('div',{style:{width:228,display:'flex',flexDirection:'column'}},h(A.Disclosure,{level:3,title:'Pinned',defaultOpen:true},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'palette',tint:'cool',label:'Colour keys'})),h(A.Disclosure,{level:3,title:'To sort out',defaultOpen:true},h(A.SidebarRow,{icon:'tag',label:'Review',count:'1,204'}),h(A.SidebarRow,{icon:'images',label:'Duplicates',count:'38'})),h(A.Disclosure,{level:3,title:'This PC',defaultOpen:false})))""",
     "A section that folds: a folding Heading and its body. The one way to fold a section.",
     ["It is a Heading with a fold, at level 2 (or 3 in a sidebar), and the body under it, drawn only while open. The panel remembers which sections are open.",
+     "At level 3 it is a section of a sidebar (board 65): 16px above the heading, 2px below it, and the rows indented 12px, so a row's icon sits under the heading's words. A level 3 Heading inside the body, such as a tag kind under Tags in this view, takes 8px above it. The sidebar adds no gap of its own.",
      "Where the screen draws the group itself, such as a sidebar whose rows are windowed, it uses a folding Heading alone; the fold looks and works the same.",
      "Round A: SectionLabel's own fold button is gone; every fold is this one."])
 
