@@ -2348,17 +2348,6 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-/* A long folder in a picker of these dialogs is cut, not widened past the dialog. */
-.exchange__form .ap-picker {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.exchange__form .ap-picker__value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .exchange__chooser > .ap-picker {
   flex: 1 1 240px;
@@ -2968,15 +2957,6 @@ textarea {
   min-width: 0;
 }
 
-.folder-import .ap-picker {
-  min-width: 0;
-}
-
-.folder-import .ap-picker__value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 .folder-import > .hint,
 /* The first pictures of the folder an import made, in its result (board 57). */
