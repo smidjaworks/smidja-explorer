@@ -1,5 +1,6 @@
-// How a model's state reads on the Models tab (board 9): the word, the
-// colour, the button, the bar, and what a role lists.
+// How a model's state reads on the Models tab (boards 9 and 87): the word,
+// the colour, the button, the bar, what a role lists, files got by hand,
+// and the sections by purpose with their status.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -9,9 +10,14 @@ import {
   lookOf,
   modelsIn,
   percentOf,
+  primaryOf,
   removable,
+  sectionLook,
+  SECTIONS,
+  sectionsOf,
   stateOf,
   usedBytes,
+  type Section,
 } from "./modelrows";
 import { modelOf, packOf } from "./test/fakeModels";
 
@@ -89,5 +95,60 @@ describe("the rows of the tab", () => {
     expect(modelsIn(list, "tagger:image").map((m) => m.id)).toEqual(["a"]);
     expect(countOf(list)).toEqual({ installed: 1, total: 2 });
     expect(usedBytes(list)).toBe(110);
+  });
+});
+
+describe("files got by hand (board 87)", () => {
+  const inPlace = (m: Partial<Parameters<typeof modelOf>[0]>) => modelOf({ id: "x", ...m });
+
+  it("read by what of them is in place, by size, and a file in the way first", () => {
+    expect(lookOf(inPlace({ inPlace: "all" }), TAGGER)).toBe("filesInPlace");
+    expect(lookOf(inPlace({ inPlace: "some" }), TAGGER)).toBe("someInPlace");
+    expect(lookOf(inPlace({ inPlace: "all", inTheWay: "model.onnx" }), TAGGER)).toBe("blocked");
+    expect(lookOf(inPlace({ state: "downloading", detail: "in_place" }), TAGGER)).toBe("takingInPlace");
+    expect(stateOf("blocked")).toBe("failed");
+    expect(stateOf("takingInPlace")).toBe("checking");
+    expect(percentOf(inPlace({ state: "downloading", detail: "in_place", done: 0, total: 100 }))).toBe(100);
+  });
+
+  it("offer Accept as the one primary button, else the download of a role's recommended model while it has none", () => {
+    const m = inPlace({ inPlace: "all" });
+    const recommended = inPlace({ default: true });
+    const active = modelOf({ id: "y", state: "ready", active: [TAGGER] });
+    expect(actionOf("filesInPlace", m)).toBe("accept");
+    expect(actionOf("someInPlace", m)).toBe("download");
+    expect(actionOf("blocked", m)).toBe("showFiles");
+    expect(primaryOf("accept", m, TAGGER, [m, active])).toBe(true);
+    expect(primaryOf("download", recommended, TAGGER, [recommended])).toBe(true);
+    expect(primaryOf("download", recommended, TAGGER, [recommended, active])).toBe(false);
+    expect(primaryOf("download", inPlace({}), TAGGER, [])).toBe(false);
+  });
+});
+
+describe("the sections by purpose (board 87)", () => {
+  const finding: Section = { id: "finding", roles: ["embedder:image"] };
+  const tagging: Section = { id: "tagging", roles: ["tagger:image", "tagger:image:photo"] };
+  const embedder = (m: Partial<Parameters<typeof modelOf>[0]>) => modelOf({ id: "e", roles: ["embedder:image"], ...m });
+
+  it("come in the owner's order, and only those with models to offer", () => {
+    expect(SECTIONS).toEqual([finding, tagging]);
+    expect(sectionsOf([modelOf({ id: "t" }), packOf()]).map((s) => s.id)).toEqual(["tagging"]);
+  });
+
+  it("are on while a model of theirs is active, saying what downloads meanwhile", () => {
+    const active = modelOf({ id: "a", name: "PixAI", state: "ready", active: [TAGGER] });
+    const joy = modelOf({ id: "j", name: "JoyTag", roles: ["tagger:image:photo"], state: "downloading" });
+    expect(sectionLook([active], tagging)).toEqual({ kind: "on", names: ["PixAI"], downloading: "" });
+    expect(sectionLook([active, joy], tagging)).toEqual({ kind: "on", names: ["PixAI"], downloading: "JoyTag" });
+  });
+
+  it("are downloading, off, or need a model when the active one fails", () => {
+    expect(sectionLook([embedder({ name: "SigLIP", state: "queued" })], finding)).toEqual({
+      kind: "downloading",
+      name: "SigLIP",
+    });
+    expect(sectionLook([embedder({})], finding)).toEqual({ kind: "off" });
+    const failed = embedder({ name: "SigLIP", state: "failed_check", active: ["embedder:image"] });
+    expect(sectionLook([failed], finding)).toEqual({ kind: "failed", name: "SigLIP", test: true });
   });
 });

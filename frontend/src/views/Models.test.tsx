@@ -67,7 +67,7 @@ describe("the Models tab", () => {
 
   it("asks for the licences before a download, and downloads only on Accept and download", async () => {
     const { api, panel } = await drawn([packOf({ state: "ready" }), pixai, wd]);
-    fireEvent.click(panel.getByRole("button", { name: "Download" }));
+    fireEvent.click(panel.getByRole("button", { name: "Accept and download" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Download WD EVA02-Large v3?" }));
     expect(dialog.getByText(/is free\. It is checked before it is used\./)).toBeTruthy();
     expect(dialog.getByText("Use, change and share it for anything, keeping its notices.")).toBeTruthy();
@@ -79,7 +79,10 @@ describe("the Models tab", () => {
   it("asks for the GPU pack and its three licences before the first model", async () => {
     const { api, panel } = await drawn([packOf(), pixai, wd]);
     expect(panel.getByText("The GPU pack is needed first.")).toBeTruthy();
-    fireEvent.click(panel.getByRole("button", { name: "Download" }));
+    // The pack's own row comes first, then the models' rows: WD's is the last.
+    fireEvent.click(
+      panel.getAllByRole("button", { name: "Accept and download" }).at(-1) ?? panel.getByText("WD EVA02-Large v3"),
+    );
     const dialog = within(await screen.findByRole("dialog", { name: "Download the GPU pack?" }));
     expect(dialog.getByText("NVIDIA CUDA Toolkit EULA")).toBeTruthy();
     expect(dialog.getByText("cuDNN")).toBeTruthy();
@@ -129,6 +132,84 @@ describe("the Models tab", () => {
     const { answered } = await import("../taggercompare");
     answered.value = 250;
     expect(await compare.findByText("No comparison yet")).toBeTruthy();
+  });
+});
+
+describe("the Models tab by purpose (board 87)", () => {
+  it("groups the roles by purpose, each with its status, and marks the recommended model", async () => {
+    const { panel } = await drawn([packOf({ state: "ready" }), siglip, base, pixai, wd, joy]);
+    const finding = within(panel.getByRole("region", { name: "Finding pictures" }));
+    const tagging = within(panel.getByRole("region", { name: "Tagging" }));
+    expect(finding.getByText(/^Waits without it: find similar/)).toBeTruthy();
+    expect(finding.getByText("SigLIP 2 so400m is active")).toBeTruthy();
+    expect(tagging.getByText("PixAI tagger v0.9 is active")).toBeTruthy();
+    expect(tagging.getByText("Art tagger")).toBeTruthy();
+    expect(tagging.getByText("Recommended")).toBeTruthy();
+    expect(panel.queryByText("Describing pictures")).toBeNull();
+  });
+
+  it("shows what each model is, the app's own text first and the catalogue's for one it does not know", async () => {
+    const known = modelOf({ id: "joytag-v1", name: "JoyTag", roles: ["tagger:image:photo"], about: "Not shown." });
+    const { panel } = await drawn([packOf({ state: "ready" }), known, wd]);
+    expect(panel.getByText(/^JoyTag, a tagger for pictures of every style/)).toBeTruthy();
+    expect(panel.queryByText("Not shown.")).toBeNull();
+    expect(panel.getByText("WD EVA02-Large v3, as the catalogue describes it.")).toBeTruthy();
+  });
+
+  it("opens the licence's page and the model card in the browser", async () => {
+    const { api, panel } = await drawn([packOf({ state: "ready" }), wd]);
+    fireEvent.click(panel.getByRole("button", { name: "Licence" }));
+    await vi.waitFor(() => expect(api.openURL).toHaveBeenCalledWith("https://www.apache.org/licenses/LICENSE-2.0"));
+    fireEvent.click(panel.getByRole("button", { name: "Model card" }));
+    await vi.waitFor(() => expect(api.openURL).toHaveBeenCalledWith("https://example.org/card"));
+  });
+
+  it("offers Accept for files in place, which installs without downloading", async () => {
+    const placed = modelOf({ id: "wd", name: "WD EVA02-Large v3", inPlace: "all" });
+    const { api, panel } = await drawn([packOf({ state: "ready" }), pixai, placed]);
+    expect(panel.getByText("Files in place")).toBeTruthy();
+    const accept = panel.getByRole("button", { name: "Accept" });
+    expect(accept.className).toContain("ap-btn--primary");
+    fireEvent.click(accept);
+    const dialog = within(await screen.findByRole("dialog", { name: "Use WD EVA02-Large v3?" }));
+    expect(dialog.getByText(/^Its 2 files are in .*nothing is downloaded\.$/)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Accept" }));
+    await vi.waitFor(() => expect(api.downloadModel).toHaveBeenCalledWith("wd", "key-wd"));
+  });
+
+  it("counts the files in place, and shows a file in the way in Explorer", async () => {
+    const some = modelOf({
+      id: "wd",
+      name: "WD EVA02-Large v3",
+      inPlace: "some",
+      files: [
+        { name: "model.onnx", size: 1024, url: "https://huggingface.co/m", sha256: "a".repeat(64), found: "missing" },
+        { name: "tags.csv", size: 10, url: "https://huggingface.co/t", sha256: "b".repeat(64), found: "in_place" },
+      ],
+    });
+    const blocked = modelOf({ id: "joy", name: "JoyTag", roles: ["tagger:image:photo"], inTheWay: "model.onnx" });
+    const { api, panel } = await drawn([packOf({ state: "ready" }), some, blocked]);
+    expect(panel.getByText("1 of 2 files in place")).toBeTruthy();
+    expect(panel.getByText(/^Only model\.onnx is downloaded/)).toBeTruthy();
+    expect(panel.getByText("A file is in the way")).toBeTruthy();
+    fireEvent.click(panel.getByRole("button", { name: "Show in Explorer" }));
+    await vi.waitFor(() => expect(api.showModelFiles).toHaveBeenCalledWith("joy"));
+  });
+
+  it("tells how to get the files by hand, and copies their addresses", async () => {
+    const { api, panel } = await drawn([packOf({ state: "ready" }), wd]);
+    fireEvent.click(panel.getByRole("button", { name: "Get the files by hand" }));
+    expect(panel.getByText("Both files are from the model's own repository.")).toBeTruthy();
+    expect(panel.getByText("D:\\Apps\\reflib\\models\\models\\wd")).toBeTruthy();
+    expect(panel.getByText(/^model\.onnx \(1\.3 GB\)/)).toBeTruthy();
+    fireEvent.click(panel.getByRole("button", { name: "Show in Explorer" }));
+    await vi.waitFor(() => expect(api.showModelFiles).toHaveBeenCalledWith("wd"));
+    fireEvent.click(panel.getByRole("button", { name: "Copy the addresses" }));
+    await vi.waitFor(() => expect(api.copyText).toHaveBeenCalledOnce());
+    const text = api.copyText.mock.calls[0]?.[0] ?? "";
+    expect(text).toContain("https://huggingface.co/wd/model.onnx");
+    expect(text).toContain(`SHA-256 ${"b".repeat(64)}`);
+    expect(await screen.findByText("Copied the addresses of 2 files, with their SHA-256")).toBeTruthy();
   });
 });
 

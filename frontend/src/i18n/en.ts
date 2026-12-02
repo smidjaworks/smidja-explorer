@@ -3492,16 +3492,52 @@ export const en = defineMessages({
   "models.folder.readOnly.body": "{path}. Choose another folder for the models.",
   "models.folder.choose.title": "Choose where the models go.",
   "models.folder.choose.body": "The app's folder can't be written, so the models can't go next to it.",
+  "models.section.finding.title": "Finding pictures",
+  "models.section.finding.lead": "Reads what each picture shows, so pictures are found by other pictures and by words.",
+  "models.section.finding.waits":
+    "Waits without it: find similar, look-alike groups, tags from examples and search by a sentence.",
+  "models.section.tagging.title": "Tagging",
+  "models.section.tagging.lead":
+    "Suggests tags for each picture, with characters and their series, for you to accept or reject in Review.",
+  "models.section.tagging.waits":
+    "Waits without it: suggested tags, characters and series in the viewer and in Review, and comparing the taggers.",
+  "models.section.on": "On",
+  "models.section.off": "Off",
+  "models.section.downloading": "Downloading",
+  "models.section.failed": "Needs a model",
+  "models.section.active": { one: "{names} is active", other: "{names} are active" },
+  "models.section.busy": "{name} is downloading",
+  "models.section.none": "no model yet",
+  "models.section.failedTest": "{name} failed its test",
+  "models.section.notLoaded": "{name} does not work",
   "models.role.embedder": "Image similarity",
-  "models.role.embedder.note": "Find similar, look-alike groups, tags from examples",
-  "models.role.tagger": "Tagging",
+  "models.role.embedder.note": "Find similar, look-alike groups, tags from examples, search by a sentence",
+  "models.role.tagger": "Art tagger",
   "models.role.tagger.note": "Tags, characters and series",
   "models.role.photo": "Photo tagger",
   "models.role.photo.note": "Runs on photos only",
-  "models.recommended": "The catalogue's choice for this role.",
+  "models.recommended": "Recommended",
+  "models.about.siglip2-so400m-16-384-v1":
+    "Google's SigLIP 2 image and text encoder in its so400m size, reading a picture at 384 by 384 pixels, trained on WebLI, a large set of web images with their text. It places pictures and short phrases in one space, which find similar, look-alike groups and tags from examples use. The more accurate of the two SigLIP 2 choices, and the slower.",
+  "models.about.siglip2-base-16-384-v1":
+    "Google's SigLIP 2 image and text encoder in its base size, reading a picture at 384 by 384 pixels, trained on WebLI, a large set of web images with their text. It does the work of SigLIP 2 so400m with about a fifth of the compute, a little less accurately: the light choice for a slower card or one busy with other work.",
+  "models.about.pixai-tagger-v0.9":
+    "PixAI's Danbooru-style tagger for anime images and illustrations: WD EVA02-Large v3's encoder with its head trained again on Danbooru images up to January 2025. Its 13,461 tags are 9,741 general tags and 3,720 characters, nearly all with their series. Its card says it does less well on pictures that are not anime.",
+  "models.about.wd-eva02-large-tagger-v3":
+    "SmilingWolf's Danbooru tagger for anime images and illustrations, an EVA02-Large model trained on Danbooru images with their tags as of February 2024. Its 10,861 tags are 8,106 general tags, 2,751 characters and 4 ratings, and no series. PixAI v0.9 was built from it.",
+  "models.about.joytag-v1":
+    "JoyTag, a tagger for pictures of every style from hand-drawn to photographic, trained on Danbooru 2021 and a set of its own. It gives 5,813 Danbooru tag names in one list, without kinds, and its card reports an F1 of 0.578 at a threshold of 0.4. A smaller model than the anime taggers; the app runs it on photos, where those do poorly.",
+  "models.about.gpu-pack-1.32.0":
+    "Microsoft's ONNX Runtime 1.32.0 with its CUDA provider, and NVIDIA's cuBLAS 13.1 and cuDNN 9.28 for CUDA 13: what every model above runs on. It needs an NVIDIA card of compute capability 7.5 (Turing) or newer and driver 580 or newer.",
   "models.size.vram": "{size} · about {memory} of GPU memory",
   "models.status.unsupported": "Needs a newer version of the app",
   "models.status.notInstalled": "Not installed",
+  "models.status.filesInPlace": "Files in place",
+  "models.status.someInPlace": {
+    one: "{placed} of {count} file in place",
+    other: "{placed} of {count} files in place",
+  },
+  "models.status.blocked": "A file is in the way",
   "models.status.waiting": "Waiting",
   "models.status.downloading": "Downloading",
   "models.status.paused": "Paused",
@@ -3517,7 +3553,9 @@ export const en = defineMessages({
   "models.status.notLoaded": "Could not be loaded",
   "models.status.notStarted": "Did not start",
   "models.status.failed": "Failed",
-  "models.action.download": "Download",
+  "models.action.download": "Accept and download",
+  "models.action.accept": "Accept",
+  "models.action.showFiles": "Show in Explorer",
   "models.action.cancel": "Cancel",
   "models.action.activate": "Make it active",
   "models.action.downloadAgain": "Download again",
@@ -3539,9 +3577,16 @@ export const en = defineMessages({
   "models.progress.checkPack": "Waiting for the GPU pack to test it",
   "models.progress.checkCard": "Waiting for room on the graphics card to test it",
   "models.progress.trying": "Trying the pack on the graphics card",
+  "models.progress.inPlace": "Checking the files in place; nothing is downloaded",
   "models.body.unsupported": "This model reads files this version cannot. It is not offered until the app is updated.",
   "models.body.waiting": "Starts when {name} is done. Downloads go one at a time.",
   "models.body.waitingPack": "Starts when the GPU pack is ready. Downloads go one at a time.",
+  "models.body.filesInPlace":
+    "Its files are in the models folder. Accept the licence to use it: they are checked by size and SHA-256 and nothing is downloaded.",
+  "models.body.someInPlace": {
+    one: "Only {rest} is downloaded, {size}; the other files are in place.",
+    other: "Only {rest} are downloaded, {size}; the other files are in place.",
+  },
   "models.body.badFile": "{file} is not the file the catalogue names, so it was not used.",
   "models.body.inTheWay": "{file} is in the way: a file with other contents has its name. It was not touched.",
   "models.body.failedTest":
@@ -3556,6 +3601,7 @@ export const en = defineMessages({
   "models.licence.read": "Read the licence",
   "models.licence.hide": "Hide the licence",
   "models.licence.card": "Model card",
+  "models.licence.short": "Licence",
   "models.licence.page": "Where it comes from",
   "models.licence.atUrl": "The text comes with the download. Read it first at {url}",
   "models.licence.apache2": "Use, change and share it for anything, keeping its notices.",
@@ -3577,7 +3623,6 @@ export const en = defineMessages({
   "models.compare": "Compare taggers",
   "models.ask.title": "Download {name}?",
   "models.ask.packTitle": "Download the GPU pack?",
-  "models.ask.readTitle": { one: "The licence of {name}", other: "The licences of {name}" },
   "models.ask.lead": "{size} into {path}. It is checked before it is used.",
   "models.ask.leadFree": "{size} into {path}. {free} is free. It is checked before it is used.",
   "models.ask.packLead": {
@@ -3588,8 +3633,23 @@ export const en = defineMessages({
   "models.ask.stored":
     "Accepting stores the licence's checksum and the time with what is installed. A new version with another licence text asks again.",
   "models.ask.accept": "Accept and download",
+  "models.ask.inPlaceTitle": "Use {name}?",
+  "models.ask.inPlaceLead": {
+    one: "Its {count} file is in {path}. It is checked by size and SHA-256 before it is used; nothing is downloaded.",
+    other:
+      "Its {count} files are in {path}. They are checked by size and SHA-256 before it is used; nothing is downloaded.",
+  },
+  "models.ask.acceptInPlace": "Accept",
+  "models.byHand.title": "Get the files by hand",
+  "models.byHand.folder": "Put them in",
+  "models.byHand.files": "Files",
+  "models.byHand.file": "{name} ({size})",
+  "models.byHand.then":
+    "Then press Accept and download: a file already in place with the right size and SHA-256 is taken as it is, and only what is missing is fetched.",
+  "models.byHand.show": "Show in Explorer",
+  "models.byHand.copy": "Copy the addresses",
+  "models.byHand.address": "{name}\n{url}\nSHA-256 {sha256}, {size}",
   "models.ask.cancel": "Cancel",
-  "models.ask.close": "Close",
   "models.switch.title": "Make {name} active?",
   "models.switch.taggerTitle": "Make {name} the tagger?",
   "models.switch.photoTitle": "Make {name} the photo tagger?",
@@ -3848,6 +3908,10 @@ export const en = defineMessages({
   "palette.close.somewhat": "{name}: somewhat alike in colour",
   "palette.grid": "The files with a palette like it",
   "toast.colourCopied": "Copied {hex}",
+  "toast.addressesCopied": {
+    one: "Copied the address of {count} file, with its SHA-256",
+    other: "Copied the addresses of {count} files, with their SHA-256",
+  },
   // ---- search with an image from outside the library (board 72) ----
   "outside.button": "Search with an image",
   "outside.button.title": "Search with an image: drop one here or paste it (Ctrl+V)",

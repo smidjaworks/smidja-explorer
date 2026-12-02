@@ -1,15 +1,25 @@
-// The Models tab (boards 9 and 46): the graphics card, the GPU pack and the
-// models folder; then each role with the catalogue's models, their states
-// and downloads; and what is missing before any can run. With no usable
-// NVIDIA card the catalogue is not shown at all. The only markup written
-// here is layout.
+// The Models tab (boards 9, 46 and 87): the graphics card, the GPU pack and
+// the models folder; then the models by purpose, each section with what it
+// gives, what waits without it and its status, and its roles with the
+// catalogue's models, their states and downloads; and what is missing
+// before any can run. With no usable NVIDIA card the catalogue is not shown
+// at all. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { ModelsState } from "../api";
 import { errorText, formatNumber, formatShortDateTime, formatSize, inside, t, textFor } from "../i18n";
 import { featureLook, packBusy, packOf } from "../gpupack";
 import { startDownload } from "../modelactions";
-import { countOf, modelsIn, pendingIn, ROLES, usedBytes, type Role } from "../modelrows";
+import {
+  countOf,
+  modelsIn,
+  pendingIn,
+  sectionLook,
+  sectionsOf,
+  usedBytes,
+  type Role,
+  type Section,
+} from "../modelrows";
 import * as models from "../models";
 import * as folder from "../modelsfolder";
 import { closeModelTool, modelsShown } from "../tabs";
@@ -18,7 +28,7 @@ import { FeatureBanner, FolderBanner, FolderNotes, MoveDialog } from "./ModelBan
 import { ModelDialogs } from "./ModelDialogs";
 import { ModelRow } from "./ModelRow";
 import { RefusedBanner } from "./RefusedBanner";
-import { roleText } from "./modelText";
+import { roleText, sectionStatus, sectionText } from "./modelText";
 import { escapeCloses } from "./takesKeys";
 import { TabFailed, ToolTab } from "./ToolTab";
 
@@ -115,7 +125,9 @@ function Body({ st }: BodyProps): JSX.Element {
       <PackBanner />
       <Cards st={st} />
       <PackRow />
-      <Roles st={st} />
+      {sectionsOf(st.models).map((s) => (
+        <PurposeSection key={s.id} section={s} st={st} />
+      ))}
     </>
   );
 }
@@ -186,10 +198,10 @@ export function usageText(st: ModelsState): string {
   return t("models.folder.usedFree", { used, free: formatSize(st.folder.freeBytes) });
 }
 
-/** The pack's download while it is under way (board 46). */
+/** The pack's own row while it is not installed or its download is under way (boards 46 and 87), with its files by hand. */
 function PackRow(): JSX.Element | null {
   const pack = packOf(models.list());
-  if (!pack || (!packBusy(models.list()) && !models.isWaiting(pack.id))) return null;
+  if (!pack || (pack.state !== "" && !packBusy(models.list()) && !models.isWaiting(pack.id))) return null;
   return (
     <div class="models__role">
       <Heading level={4} title={t("models.pack.title")} note={t("models.pack.note")} />
@@ -198,14 +210,33 @@ function PackRow(): JSX.Element | null {
   );
 }
 
-/** The roles side by side, each with its models. */
-function Roles({ st }: BodyProps): JSX.Element {
+export interface PurposeSectionProps extends BodyProps {
+  section: Section;
+}
+
+/** A purpose (board 87): what it gives and what waits without it, its status, and its roles side by side. */
+function PurposeSection({ section, st }: PurposeSectionProps): JSX.Element {
+  const text = sectionText(section);
+  const status = sectionStatus(sectionLook(st.models, section));
   return (
-    <div class="models__roles">
-      {ROLES.map((role) => (
-        <RoleColumn key={role} role={role} st={st} />
-      ))}
-    </div>
+    <section class="models__section" aria-label={text.title}>
+      <div class="models__section-head">
+        <div class="models__section-title">
+          <Heading title={text.title}>
+            <span class="models__line">{text.lead}</span>
+            <span class="models__line">{text.waits}</span>
+          </Heading>
+        </div>
+        <Status tone={status.tone} detail={status.detail}>
+          {status.word}
+        </Status>
+      </div>
+      <div class="models__roles">
+        {section.roles.map((role) => (
+          <RoleColumn key={role} role={role} st={st} />
+        ))}
+      </div>
+    </section>
   );
 }
 
