@@ -123,7 +123,46 @@ type ModelDTO struct {
 	Pending    []string `json:"pending"`
 	Verified   string   `json:"verified"`   // "downloaded" or "published": where its hashes come from
 	Unverified string   `json:"unverified"` // what was not checked, in English, for the log and the developer
+	// About is the catalogue's English description, shown when the UI's
+	// language has no models.about.<ID>; Homepage is the model card's page
+	// and Manual how its files are got by hand, in English (ADR 0047 §11).
+	About    string `json:"about"`
+	Homepage string `json:"homepage"`
+	Manual   string `json:"manual"`
+	// Folder is where its files go by hand: the entry's folder, or for the
+	// pack the folder its archives go in. Files are those files, named
+	// under Folder.
+	Folder string         `json:"folder"`
+	Files  []ModelFileDTO `json:"files"`
+	// InPlace is what of its files are already in Folder, by size, for an
+	// entry not installed: InPlaceNone, InPlaceSome or InPlaceAll; "" once
+	// it is installed. InTheWay names a file whose name is taken by one of
+	// another size.
+	InPlace  string `json:"inPlace"`
+	InTheWay string `json:"inTheWay"`
 }
+
+// ModelFileDTO is one download of an entry, for getting it by hand.
+type ModelFileDTO struct {
+	Name   string `json:"name"` // under the entry's Folder, with forward slashes
+	Size   int64  `json:"size"`
+	URL    string `json:"url"`
+	SHA256 string `json:"sha256"`
+	// Found is FileInPlace, FileMissing or FileInTheWay, by size; "" once
+	// the entry is installed.
+	Found string `json:"found"`
+}
+
+// What of an entry's files are in place, by size (ModelDTO.InPlace), and
+// what was found of one file (ModelFileDTO.Found).
+const (
+	InPlaceNone  = "none"
+	InPlaceSome  = "some"
+	InPlaceAll   = "all"
+	FileInPlace  = "in_place"
+	FileMissing  = "missing"
+	FileInTheWay = "in_the_way"
+)
 
 // LicenceDTO is one part of an entry's terms.
 type LicenceDTO struct {
@@ -132,6 +171,8 @@ type LicenceDTO struct {
 	Summary string `json:"summary"` // the message key of its plain line
 	CardURL string `json:"cardUrl"`
 	Source  string `json:"source"`
+	// LicenceURL is the licence's own page, https.
+	LicenceURL string `json:"licenceUrl"`
 	// Note is "" for a licence the catalogue offers in one click, or
 	// "non_commercial" or "unclear", shown in the warning colour.
 	Note string `json:"note"`

@@ -471,7 +471,7 @@ assert "$" not in css and "</style" not in css
 open(os.path.join(comp, "bundle.css"), "w", encoding="utf-8", newline="\n").write(css)
 
 ICON_NAMES = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-right', 'chevron-left', 'arrow-left', 'arrow-right', 'arrow-up',
-              'plus', 'pause', 'lock', 'tag', 'image', 'trash',
+              'plus', 'pause', 'play', 'lock', 'tag', 'image', 'trash',
               'pin', 'star', 'heart', 'heart-filled', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
               'book', 'flag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers',
               'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen', 'alert', 'file',
@@ -729,6 +729,7 @@ add("Icon", "Content", 260, [
      "The icons a pin can take, in the IconPicker's order: " + ", ".join(PIN_ICONS) + ".",
      "The viewer's tools: rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen.",
      "find-similar: a picture with a magnifier, the Find similar button on a tile (GridTile's `action`) and wherever Find similar is an icon.",
+     "pause and play are the two faces of a pause toggle (a JobCard's own Pause and Resume): two bars, and a right-pointing triangle on the same 3.5 to 12.5 height, starting where the pause's first bar is.",
      "One icon is filled: heart-filled, the heart of a pressed toggle (a picture in favourites). It is the heart's outline, filled in the same colour.",
      "Need an icon that is not here? Draw it on the same 16px grid with the same stroke; never use emoji or a filled set."])
 
@@ -866,7 +867,7 @@ add("DownloadRow", "Feedback", 300, [
      "The words are the screen's: the row writes no text of its own."])
 
 add("LicenceBlock", "Content", 300, [
-    ("name", "string", "What the licence covers: a model, the runtime, a part of the GPU pack."),
+    ("name", "string", "What the licence covers: a model, the runtime, a part of the GPU pack. Left out inside a row that names it already, as a plain block in a model's DownloadRow."),
     ("licence", "string", "The licence's short name or SPDX ID, such as `Apache-2.0`."),
     ("summary", "string", "One plain line on what it allows."),
     ("source", "string", "Where the files come from, in mono: repository and commit."),
@@ -973,7 +974,7 @@ add("Status", "Content", 170, [
 
 add("Toast", "Feedback", 150, [
     ("children", "ReactNode", "What just happened, in one line."),
-    ("actions", "UiAction[]", "At most two, each `{label, onClick, variant?, icon?}` (UiAction, as JobCard's): `Undo` where the app can undo it, and one more such as `Show the result`. A toast draws them all alike, so it reads neither `variant` nor `icon`."),
+    ("actions", "UiAction[]", "At most two, each `{label, onClick, variant?, icon?, pressed?, title?}` (UiAction, as JobCard's): `Undo` where the app can undo it, and one more such as `Show the result`. A toast draws them all alike, so it reads only `label` and `onClick`."),
     ("action", "string", "For a board only: one action by its label. In the app `actions` is the one way."),
     ("onAction", "() => void", ""),
     ("tone", "'danger'", "Something failed: a `danger` bar at the left. The words say what failed."),
@@ -988,7 +989,7 @@ add("Toast", "Feedback", 150, [
      "It leaves by itself after 6 seconds, or 10 with an action; the pointer over it holds it. The close button takes it away at once.",
      "A failure keeps its toast until it is closed, with a `danger` bar; the words say what failed.",
      "Round A: one host for every toast (the app had two, Notice and the export's toast).",
-     "Round 4: actions are UiActions, the one shape of an action handed to a component: `{label, onClick, variant?, icon?}`. `action` and `closable` are a board's shorthands; the app passes `actions` and `onClose`."])
+     "Round 4: actions are UiActions, the one shape of an action handed to a component: `{label, onClick, variant?, icon?, pressed?, title?}`. `action` and `closable` are a board's shorthands; the app passes `actions` and `onClose`."])
 
 add("ToastHost", "Feedback", 200, [
     ("children", "ReactNode", "The Toasts, oldest first; the last three are shown."),
@@ -1072,15 +1073,16 @@ add("JobCard", "Feedback", 420, [
     ("value", "number", "How far, from 0 to max; the bar is drawn while it has both and is not idle or failed."),
     ("max", "number", ""),
     ("now", "string", "What the work is doing now, in `mute`: the folder, the batch."),
-    ("actions", "UiAction[]", "Its own buttons at the right of the name, small: `Pause`, `Resume now`, `9 failed`. At most three, each `{label, onClick, variant?, icon?}` (UiAction, as Toast's); `variant` as Button, default `quiet`."),
+    ("actions", "UiAction[]", "Its own buttons at the right of the name, small: the pause toggle (`Pause` or `Resume`), `Run now`, `9 failed`. At most three, each `{label, onClick, variant?, icon?, pressed?, title?}` (UiAction, as Toast's); `variant`, `pressed` and `title` as Button, default `quiet`."),
     ("children", "ReactNode", "A line under it: what failed, what happens next; on a failed card in `danger`."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:560}},h(A.JobCard,{name:'Thumbnails and embedded metadata',state:'working',status:'Working',count:'380 of 2,410',value:380,max:2410,now:'Files found in D:\\\\Refs\\\\Armor; what is on screen comes first',actions:[{label:'Pause',icon:'pause'},{label:'9 failed',variant:'danger'}]}),h(A.JobCard,{name:'Tags with PixAI tagger v0.9',detail:'Tags',state:'held',status:'Held: another program is using the graphics card',reason:'since 12:31',count:'31,960 of 150,000',value:31960,max:150000,actions:[{label:'Pause',icon:'pause'},{label:'Resume now'}]}),h(A.JobCard,{name:'Look-alike groups',state:'paused',status:'Paused by you',reason:'since 09:40',count:'Last finished 08:55',actions:[{label:'Resume now',variant:'primary'}]}),h(A.JobCard,{name:'Search index',state:'failed',status:'Stopped: library.db cannot be written',actions:[{label:'Try again'}]},'The drive of the data folder is full. Browsing still works.'),h(A.JobCard,{name:'Library check',state:'idle',status:'Passed',count:'Last finished 09:13'}))""",
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:560}},h(A.JobCard,{name:'Thumbnails and embedded metadata',state:'working',status:'Working',count:'380 of 2,410',value:380,max:2410,now:'Files found in D:\\\\Refs\\\\Armor; what is on screen comes first',actions:[{label:'Pause',icon:'pause',pressed:false,title:'Keeps new work of this kind from starting until you resume it'},{label:'9 failed',variant:'danger'}]}),h(A.JobCard,{name:'Tags with PixAI tagger v0.9',detail:'Tags',state:'held',status:'Held: another program is using the graphics card',reason:'since 12:31',count:'31,960 of 150,000',value:31960,max:150000,actions:[{label:'Run now'}]}),h(A.JobCard,{name:'Look-alike groups',state:'paused',status:'Paused by you',reason:'since 09:40',count:'Last finished 08:55',actions:[{label:'Resume',icon:'play',pressed:true,title:'Lets this kind of work start again'}]}),h(A.JobCard,{name:'Thumbnails and embedded metadata',state:'idle',status:'Up to date',count:'Last finished 09:20',actions:[{label:'Pause',icon:'pause',pressed:false,title:'Keeps new work of this kind from starting until you resume it'}]}),h(A.JobCard,{name:'Search index',state:'failed',status:'Stopped: library.db cannot be written',actions:[{label:'Try again'}]},'The drive of the data folder is full. Browsing still works.'),h(A.JobCard,{name:'Library check',state:'idle',status:'Passed',count:'Last finished 09:13'}))""",
     "One kind of background work on the Queue: what it is, its state as a Status, how far, what it does now, and its own buttons.",
     ["A `raised` card, `radius-md`, like a DownloadRow: the name in the strong body weight, a few words in `mute` beside it, the buttons at the right.",
      "Under the name the state as a Status: `ok` working, `idle` waiting or up to date, `warn` held by the machine, `warn` with the pause icon when paused by the owner, `danger` with the alert icon when it failed. The Status's detail says since or until when; the count sits at the right in count type.",
      "A bar while there is a total and the work is not idle or failed: `accent` while it works, `warn` while it waits, is held or is paused.",
      "Paused by the owner and failed stand out with a 3px bar at the left, `warn` or `danger`; the words still say why.",
-     "At most three small buttons, the card's own: Pause, Resume now, the failed count. The Queue's one primary button is in its summary; a card's button is primary only while it is the one thing to do.",
+     "At most three small buttons, the card's own: the pause toggle or Run now, the failed count, Open. The Queue's one primary button is in its summary; a card's button is primary only while it is the one thing to do.",
+     "The pause toggle is one Button in one place, with `pressed`: `Pause` with the pause icon while the kind can run (working, waiting or up to date; on an up-to-date card it keeps new files from being processed, and its title says so), `Resume` with the play icon, pressed, while it is paused by the owner. Same size and variant in both states, so nothing moves; it reads as a toggle (`aria-pressed`) and works by keyboard as any button. A held card has Run now in its place, a failed card its way out.",
      "The words are the screen's: the card writes no text of its own.",
      "Round 4: its actions are UiActions, the shape Toast takes too."])
 
@@ -1230,7 +1232,7 @@ dts = ["// Atelier Paper components: window.AtelierPaper", "import type { ReactN
        "export type IconName = " + " | ".join("'%s'" % n for n in ICON_NAMES) + ";", "",
        "/** The one shape of an action handed to a component (Toast, JobCard). */",
        "export interface UiAction {", "  label: string;", "  onClick: () => void;",
-       "  /** As Button. Default quiet. */", "  variant?: 'primary' | 'quiet' | 'plain' | 'danger';", "  icon?: IconName;", "}", ""]
+       "  /** As Button. Default quiet. */", "  variant?: 'primary' | 'quiet' | 'plain' | 'danger';", "  icon?: IconName;", "  /** As Button: makes it a toggle, with aria-pressed. */", "  pressed?: boolean;", "  /** Tooltip. */", "  title?: string;", "}", ""]
 for name, c in P.items():
     d = os.path.join(comp, name)
     os.makedirs(d, exist_ok=True)
@@ -1285,7 +1287,7 @@ Rules that hold across all of them:
 - Keyboard focus is a 2px `panel` gap and a 2px `accent` ring, the `ring` token. A screen's own focus target takes the class `ap-ring` (the ring on `:focus-visible`, or with `is-focus` on a board); in a box that scrolls, where the ring outside would be cut, `ap-ring-inset` (`ring-inset`, inside the edge). A view never draws its own outline.
 - What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
 - A drop is one look, DropTarget: the dashed outline in `text`.
-- An action handed to a component is a UiAction, `{label, onClick, variant?, icon?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
+- An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
 - One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget, one Swatch for a colour and one PaletteStrip for a palette. A view never draws its own copy.
 
 """

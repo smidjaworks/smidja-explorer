@@ -16,6 +16,7 @@ const NAMES: readonly IconName[] = [
   "arrow-up",
   "plus",
   "pause",
+  "play",
   "lock",
   "tag",
   "image",
@@ -79,6 +80,14 @@ describe("Icon", () => {
     expect(outline?.getAttribute("fill")).toBeNull();
     expect(filled?.getAttribute("fill")).toBe("currentColor");
     expect(filled?.getAttribute("d")).toBe(outline?.getAttribute("d"));
+  });
+
+  it("draws play as pause's other face: an outlined triangle pointing right, on the pause's height from its first bar", () => {
+    const pause = render(<Icon name="pause" />).container.querySelector("path");
+    const play = render(<Icon name="play" />).container.querySelector("path");
+    expect(play?.getAttribute("fill")).toBeNull();
+    expect(pause?.getAttribute("d")?.startsWith("M5.5 3.5v9")).toBe(true);
+    expect(play?.getAttribute("d")).toBe("M5.5 3.5v9L12 8z");
   });
 
   it("takes a size", () => {

@@ -1,8 +1,8 @@
 // What a card of the Queue holds (board 61): one JobCard per kind of
 // work, its state in one status style, since when, its count and bar, what
-// it does now, and its own buttons: Pause on a kind with a pause of its
-// own, Resume now on a paused card and Run now on a held one, a failure's
-// way out, "N failed" and Open. The models share one pause, on their
+// it does now, and its own buttons: one pause toggle on a kind with a pause
+// of its own (Pause, and a pressed Resume in its place while paused), Run
+// now on a held card, a failure's way out, "N failed" and Open. The models share one pause, on their
 // heading (Q1).
 
 import type * as api from "../api";
@@ -54,14 +54,26 @@ function failAction(l: api.JobStatus): UiAction | null {
   return null;
 }
 
-/** Pause; in its place Resume now on a paused card, which ends that kind's pause, and Run now on a held one; the models' Pause is on their heading. */
+/** The pause toggle, one button in one place: Pause while the kind can run (working, waiting or up to date), a pressed Resume while paused, which ends that kind's pause; Run now on a held card; the models' Pause is on their heading. */
 function pauseAction(l: api.JobStatus, state: lines.CardState): UiAction | null {
   if (!l.pausable || state === "failed") return null;
   if (state === "paused")
-    return { label: t("lines.resumeNow"), onClick: () => void resume.resumeNow(l.kind, cardName(l)) };
+    return {
+      label: t("jobs.resume"),
+      icon: "play",
+      pressed: true,
+      title: t("lines.resume.title"),
+      onClick: () => void resume.resumeNow(l.kind, cardName(l)),
+    };
   if (state === "held") return { label: t("work.runNow"), onClick: () => void resume.runNow() };
   if (l.kind === "describe") return null;
-  return { label: t("jobs.pause"), icon: "pause", onClick: () => void jobs.pauseKind(l.kind) };
+  return {
+    label: t("jobs.pause"),
+    icon: "pause",
+    pressed: false,
+    title: t("lines.pause.title"),
+    onClick: () => void jobs.pauseKind(l.kind),
+  };
 }
 
 /** A card's own buttons, at most three: its pause or its way out, "N failed", Open. */

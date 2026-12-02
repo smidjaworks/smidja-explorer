@@ -11,7 +11,7 @@ The terms of a download, shown before it starts and in About › Licences: the l
 
 | Prop | Type | Notes |
 |---|---|---|
-| `name` | `string` | What the licence covers: a model, the runtime, a part of the GPU pack. |
+| `name` | `string` | What the licence covers: a model, the runtime, a part of the GPU pack. Left out inside a row that names it already, as a plain block in a model's DownloadRow. |
 | `licence` | `string` | The licence's short name or SPDX ID, such as `Apache-2.0`. |
 | `summary` | `string` | One plain line on what it allows. |
 | `source` | `string` | Where the files come from, in mono: repository and commit. |

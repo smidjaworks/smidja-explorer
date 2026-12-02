@@ -10,6 +10,8 @@ export type DownloadState = "waiting" | "downloading" | "paused" | "checking" | 
 export interface DownloadRowProps {
   /** What is downloaded: a model, the GPU pack, a part of it. */
   name: string;
+  /** A few words beside the name that set it apart, such as Recommended: outlined. Never a state: the state is the status. */
+  mark?: string;
   /** Its sizes, in mono type. */
   detail?: string;
   /** Sets the colour of the word and the bar. Default waiting. */
@@ -77,6 +79,7 @@ function toggleButton(
 export function DownloadRow(props: DownloadRowProps): JSX.Element {
   const {
     name,
+    mark,
     detail,
     state = "waiting",
     status,
@@ -93,6 +96,7 @@ export function DownloadRow(props: DownloadRowProps): JSX.Element {
     <div class={`ap-download ap-download--${state}`}>
       <div class="ap-download__line">
         <span class="ap-download__name">{name}</span>
+        {has(mark) ? <span class="ap-download__mark">{mark}</span> : null}
         {has(detail) ? <span class="ap-download__detail">{detail}</span> : null}
         {has(status) ? <Status tone={TONES[state]}>{status}</Status> : null}
         {toggle !== null || has(action) ? (

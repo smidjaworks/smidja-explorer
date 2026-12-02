@@ -38,6 +38,7 @@
     'arrow-up': [['path', { d: 'M8 13V3M4 7l4-4 4 4' }]],
     plus: [['path', { d: 'M8 3v10M3 8h10' }]],
     pause: [['path', { d: 'M5.5 3.5v9M10.5 3.5v9' }]],
+    play: [['path', { d: 'M5.5 3.5v9L12 8z' }]],
     lock: [['rect', { x: 3.5, y: 7.5, width: 9, height: 6, rx: 1.5 }], ['path', { d: 'M5.5 7.5V5.5a2.5 2.5 0 0 1 5 0v2' }]],
     tag: [['path', { d: 'M2.5 2.5h5l6 6-5 5-6-6z' }], ['circle', { cx: 5.5, cy: 5.5, r: 0.8 }]],
     image: [['rect', { x: 2, y: 3, width: 12, height: 10, rx: 1.5 }], ['path', { d: 'M2 11l3.5-3.5L8.5 10.5l2-2L14 12' }]],
@@ -826,7 +827,7 @@
         h('span', { className: 'ap-job__name' }, p.name),
         has(p.detail) ? h('span', { className: 'ap-job__detail' }, p.detail) : null,
         acts.length ? h('span', { className: 'ap-job__actions' }, acts.map(function (a, i) {
-          return h(Button, { key: i, size: 'sm', variant: a.variant || 'quiet', icon: a.icon, onClick: a.onClick }, a.label);
+          return h(Button, { key: i, size: 'sm', variant: a.variant || 'quiet', icon: a.icon, pressed: a.pressed, title: a.title, onClick: a.onClick }, a.label);
         })) : null),
       h('div', { className: 'ap-job__line' },
         h(Status, { tone: JOB_TONE[state], icon: JOB_ICON[state], detail: p.reason }, p.status),
@@ -879,7 +880,7 @@
     var links = p.readLabel || p.cardLabel;
     return h('section', { className: cx('ap-licence', p.plain && 'ap-licence--plain', p.className), 'aria-label': p.name },
       h('div', { className: 'ap-licence__line' },
-        h('span', { className: 'ap-licence__name' }, p.name),
+        has(p.name) ? h('span', { className: 'ap-licence__name' }, p.name) : null,
         has(p.licence) ? h('span', { className: 'ap-licence__id' }, p.licence) : null,
         has(p.note) ? h(Status, { tone: 'warn' }, p.note) : null,
         has(p.accepted) ? h(Status, { tone: 'ok' }, p.accepted) : null),

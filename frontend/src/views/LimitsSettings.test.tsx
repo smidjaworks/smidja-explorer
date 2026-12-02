@@ -37,12 +37,7 @@ describe("Settings, the limits", () => {
     await opened();
     const part = document.querySelector<HTMLElement>(".limits");
     if (!part) throw new Error("no limits");
-    for (const group of [
-      "When the work steps aside and goes on",
-      "The graphics card",
-      "Run now and Resume now",
-      "Models",
-    ])
+    for (const group of ["When the work steps aside and goes on", "The graphics card", "Run now and Resume", "Models"])
       expect(within(part).getByRole("heading", { name: group })).toBeTruthy();
     const labels = [
       "Quiet period, seconds",
