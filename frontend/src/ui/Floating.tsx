@@ -12,17 +12,20 @@ export interface FloatingProps {
   onClose: () => void;
   /** No layer over the window: a press outside also reaches what it was on, and one on what holds it (the field a list floats under) does not close it. */
   passThrough?: boolean;
+  /** As wide as this, in px, what it holds filling it: the field a list floats under (board 37). Leave out to be as wide as what it holds. */
+  width?: number;
   children: ComponentChildren;
 }
 
 export interface PlacedProps {
   at: Point;
   align: "start" | "end";
+  width: number | undefined;
   children: ComponentChildren;
 }
 
 /** Puts its children at a point, moved as far as needed to be on screen whole; again whenever they grow or shrink, such as a list found as one types. */
-function Placed({ at, align, children }: PlacedProps): JSX.Element {
+function Placed({ at, align, width, children }: PlacedProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [corner, setCorner] = useState<Point>(at);
   useLayoutEffect(() => {
@@ -37,9 +40,14 @@ function Placed({ at, align, children }: PlacedProps): JSX.Element {
     const watch = new ResizeObserver(place);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [at, align]);
+  }, [at, align, width]);
+  const wide = width === undefined ? {} : { width: `${width}px` };
   return (
-    <div class="overlay__box" ref={box} style={{ left: `${corner.x}px`, top: `${corner.y}px` }}>
+    <div
+      class={width === undefined ? "overlay__box" : "overlay__box overlay__box--fill"}
+      ref={box}
+      style={{ left: `${corner.x}px`, top: `${corner.y}px`, ...wide }}
+    >
       {children}
     </div>
   );
@@ -56,7 +64,14 @@ const holdKey = (event: KeyboardEvent): void => event.stopPropagation();
  * press on what holds it (the field a list floats under) leaves it open.
  * Layout only.
  */
-export function Floating({ at, align = "start", onClose, passThrough = false, children }: FloatingProps): JSX.Element {
+export function Floating({
+  at,
+  align = "start",
+  onClose,
+  passThrough = false,
+  width,
+  children,
+}: FloatingProps): JSX.Element {
   const layer = useRef<HTMLDivElement>(null);
   usePressOutside(() => layer.current?.parentElement, passThrough, onClose);
   const outside = (event: MouseEvent): void => {
@@ -72,7 +87,7 @@ export function Floating({ at, align = "start", onClose, passThrough = false, ch
       onContextMenu={outside}
       onKeyDown={holdKey}
     >
-      <Placed at={at} align={align}>
+      <Placed at={at} align={align} width={width}>
         {children}
       </Placed>
     </div>

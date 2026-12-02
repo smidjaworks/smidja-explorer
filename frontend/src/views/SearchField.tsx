@@ -180,7 +180,7 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
         ))}
       </Field>
       {found.length > 0 || sentence ? (
-        <Floating at={foot} onClose={() => setTyping(false)} passThrough>
+        <Floating at={foot.at} width={foot.width} onClose={() => setTyping(false)} passThrough>
           <Menu
             aria-label={t("search.suggest.label")}
             items={lines(found, f.text, sentence)}
