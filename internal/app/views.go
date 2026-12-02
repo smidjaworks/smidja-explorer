@@ -124,7 +124,7 @@ func (k *Core) libraryFolder(ctx context.Context, path string) error {
 			return nil
 		}
 	}
-	return fail(api.APIInvalid, api.ReasonViewNotLibrary, path+" is not in the library", map[string]string{"path": path})
+	return fail(api.APIInvalid, api.ReasonViewNotLibrary, path+" is not in the library", map[string]string{api.ValuePath: path})
 }
 
 // viewOut is a view as the sidebar draws it.
@@ -146,7 +146,7 @@ func (k *Core) viewOut(ctx context.Context, v c.SavedView) api.ViewDTO {
 // viewNameError is a store error of naming a view.
 func viewNameError(err error, name string) error {
 	if errors.Is(err, c.ErrNameTaken) {
-		return fail(api.APIInvalid, api.ReasonViewTaken, "Another view is called "+name, map[string]string{"name": name})
+		return fail(api.APIInvalid, api.ReasonViewTaken, "Another view is called "+name, map[string]string{api.ValueName: name})
 	}
 	return viewError(err)
 }

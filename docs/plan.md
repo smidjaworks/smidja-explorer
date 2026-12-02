@@ -315,7 +315,7 @@ Round 5, texts:
 
 Then:
 
-- [ ] The `dupl` and `goconst` linters turned on, and what they find fixed.
+- [x] The `dupl` (100 tokens) and `goconst` (3 times) linters turned on, and what they find fixed: the background states, the value names of errors and steps (`api.Value*`), the app's name, the file log's operations, the ordered rows of the in-memory library and the census's rewrite written once. Tests, the shared test packages, `cmd/` and the stores' column names are left out of `goconst`, with why in `.golangci.yml`.
 - [x] A test that fails on a key of `en.ts` no code reads (`frontend/src/i18n/unused.test.ts`).
 
 #### 2. The phases

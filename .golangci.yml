@@ -30,12 +30,20 @@ linters:
     - depguard
     # style that prevents mistakes
     - misspell
+    # repeated code and repeated literals (review 2026-12-02)
+    - dupl
+    - goconst
     - revive
   settings:
     funlen:
       lines: 60
       statements: 40
       ignore-comments: true
+    dupl:
+      threshold: 100
+    goconst:
+      min-len: 3
+      min-occurrences: 3
     gocyclo:
       min-complexity: 15
     nestif:
@@ -90,6 +98,20 @@ linters:
         linters: [funlen, gocyclo, errcheck, unparam]
       - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest)/ # test code that is shared, so not in _test files
         linters: [funlen, gocyclo, errcheck, unparam]
+      # Tests, the shared test packages and the development tools spell their
+      # data out where it is used ("pixiv", "a.png"): a constant would hide
+      # what a case is about. The product's code is checked.
+      - path: _test\.go
+        linters: [goconst]
+      - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest|platform/filestest|models/modeltest|worker/workertest|classify/classtest)/
+        linters: [goconst]
+      - path: ^cmd/
+        linters: [goconst]
+      # The stores spell their tables' and columns' names as the migrations
+      # write them ("tag_id", "kind"), in the query or the list of columns
+      # that uses them; a constant per column would hide the SQL.
+      - path: ^internal/(library/sqlitelib|thumbs/sqlitethumbs|vectors/sqlitevec|sqlitedb)/
+        linters: [goconst]
       # The places that may read or change the disk outside contracts.Files,
       # or remove a file, each for files the app or its build made (ADR 0050
       # §6, §7): tests and the shared test packages, the development tools,

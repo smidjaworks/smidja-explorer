@@ -159,6 +159,9 @@ const (
 )
 
 // allowedHosts are the only hosts a catalogue entry may download from.
+// schemeHTTPS is the only scheme a download or a catalogue comes over.
+const schemeHTTPS = "https"
+
 var allowedHosts = []string{"huggingface.co", "api.nuget.org", "developer.download.nvidia.com"}
 
 var sha256Text = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -236,7 +239,7 @@ func (e CatalogueEntry) Valid() error {
 func (f File) valid() error {
 	u, err := url.Parse(f.URL)
 	switch {
-	case err != nil || u.Scheme != "https" || !slices.Contains(allowedHosts, u.Hostname()):
+	case err != nil || u.Scheme != schemeHTTPS || !slices.Contains(allowedHosts, u.Hostname()):
 		return fmt.Errorf("%s: an address not on the allowed hosts", f.Name)
 	case f.Name == "" || f.Size <= 0 || !sha256Text.MatchString(f.SHA256):
 		return fmt.Errorf("%s: not pinned by size and SHA-256", f.Name)

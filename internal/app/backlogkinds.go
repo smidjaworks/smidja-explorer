@@ -23,7 +23,7 @@ var pausableKinds = []string{
 // errNotPausable refuses a kind without a pause of its own.
 func errNotPausable(kind string) error {
 	return fail(api.APIInvalid, api.ReasonKindNotPausable, "This kind of work has no pause of its own",
-		map[string]string{"kind": kind})
+		map[string]string{api.ValueKind: kind})
 }
 
 // checkKind refuses a kind that is neither "" (all) nor pausable.

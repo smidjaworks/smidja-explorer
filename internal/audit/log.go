@@ -21,6 +21,15 @@ import (
 )
 
 // The file log, in the data folder's logs folder.
+// The operations of the records that are not a change of a file: the
+// root a record's paths are relative to, a step of the app, and the reads
+// counted together.
+const (
+	opRoot  = "root"
+	opStep  = "step"
+	opReads = "reads"
+)
+
 const (
 	FileName = "files.jsonl"
 	// Limit is the size past which the log becomes files.1.jsonl.
@@ -158,7 +167,7 @@ func (l *Log) writeRoot(r *record) error {
 		return nil
 	}
 	l.roots[r.Root] = true
-	if err := l.writeLine(&record{Op: "root", Root: r.Root, Path: r.rootPath}); err != nil {
+	if err := l.writeLine(&record{Op: opRoot, Root: r.Root, Path: r.rootPath}); err != nil {
 		delete(l.roots, r.Root)
 		return err
 	}
@@ -270,5 +279,5 @@ func (l *Log) Step(ctx context.Context, step int64) error {
 	a, _ := c.ActorOf(ctx)
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return l.write(&record{Op: "step", Area: AreaOwner, Step: step, By: a.By, Action: a.Action, Job: a.Job}, true)
+	return l.write(&record{Op: opStep, Area: AreaOwner, Step: step, By: a.By, Action: a.Action, Job: a.Job}, true)
 }

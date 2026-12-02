@@ -149,6 +149,20 @@ type APIError struct {
 
 func (e *APIError) Error() string { return e.Code + ": " + e.Message }
 
+// The names of the values most errors and steps carry (APIError.Values,
+// an undo step's arguments), as the UI's sentences name them: {path},
+// {name}, {tag}, ...
+const (
+	ValuePath   = "path"
+	ValueName   = "name"
+	ValueTag    = "tag" // a tag's ID
+	ValueKind   = "kind"
+	ValueDetail = "detail"
+	ValueAlias  = "alias"
+	ValueCount  = "count"
+	ValueInto   = "into"
+)
+
 // AsAPIError is the error as the UI words it: an *APIError as it is, any
 // other as internal, without its text.
 func AsAPIError(err error) *APIError {

@@ -24,7 +24,7 @@ func newJoin() *join {
 // when visit said to stop.
 func (j *join) file(recs []*record, visit func(*Entry) bool) bool {
 	for _, r := range recs {
-		if r.Op == "root" && r.Path != "" {
+		if r.Op == opRoot && r.Path != "" {
 			j.roots[r.Root] = r.Path
 		}
 	}
@@ -43,9 +43,9 @@ func (j *join) file(recs []*record, visit func(*Entry) bool) bool {
 // it: a root, a step or an end line.
 func (j *join) take(r *record) bool {
 	switch {
-	case r.Op == "root":
+	case r.Op == opRoot:
 		return false
-	case r.Op == "step":
+	case r.Op == opStep:
 		if _, seen := j.steps[r.Action]; !seen && r.Action != "" {
 			j.steps[r.Action] = r.Step // the newest, when an action has two
 		}
