@@ -1276,9 +1276,6 @@ textarea {
   background: var(--raised);
 }
 
-.queue__fact > .ap-heading--l3 {
-  margin-left: calc(-1 * var(--space-2));
-}
 
 .queue__mute {
   margin: 0;
@@ -1352,14 +1349,6 @@ textarea {
   }
 }
 
-.queue__job-name {
-  font: var(--type-body-strong);
-}
-
-.queue__count {
-  font: var(--type-count);
-}
-
 .queue__worker {
   display: flex;
   flex-direction: column;
@@ -1367,24 +1356,6 @@ textarea {
   padding: var(--space-4);
 }
 
-.queue__worker-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.queue__facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-  color: var(--mute);
-}
-
-.queue__facts dd {
-  margin: 0;
-  color: var(--text);
-}
 
 .queue__failures-head {
   display: flex;
