@@ -243,6 +243,10 @@ type Platform interface {
 	DataDir() (string, error)
 	// FreeSpace returns the bytes free for this user on the drive a path is on.
 	FreeSpace(path string) (int64, error)
+	// DriveSpace returns the drive a path is on, by the root of its volume,
+	// with the bytes free for this user and its size: Settings › Storage
+	// (board 70) shows one bar per drive.
+	DriveSpace(path string) (DriveSpace, error)
 	// WebViewVersion returns the version of the web view the window is drawn
 	// in (on Windows the WebView2 runtime); an error when there is none.
 	WebViewVersion() (string, error)
@@ -266,4 +270,13 @@ type Platform interface {
 	ProcessRunning(pid int) bool
 	// CheckName says whether name may name a file or folder on this system.
 	CheckName(name string) NameCheck
+}
+
+// DriveSpace is a drive by the root of its volume (C:\, or the folder
+// another volume is mounted at), with the bytes free for this user and its
+// size.
+type DriveSpace struct {
+	Root  string
+	Free  int64
+	Total int64
 }

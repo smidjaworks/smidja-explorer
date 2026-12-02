@@ -107,6 +107,27 @@ func (s *Store) Space(ctx context.Context) (c.StoreSpace, error) {
 	return c.StoreSpace{Bytes: size, Free: free}, err
 }
 
+// modelBytes is the bytes of one model's vectors.
+type modelBytes struct {
+	Model string `bun:"model_id"`
+	Bytes int64  `bun:"bytes"`
+}
+
+// ModelBytes sums each model's vectors; length() of a blob reads no vector.
+func (s *Store) ModelBytes(ctx context.Context) (map[string]int64, error) {
+	var rows []modelBytes
+	err := s.db.NewSelect().Model((*vectorRow)(nil)).ColumnExpr("model_id, SUM(length(vec)) AS bytes").
+		Group("model_id").Scan(ctx, &rows)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int64, len(rows))
+	for _, r := range rows {
+		out[r.Model] = r.Bytes
+	}
+	return out, nil
+}
+
 // Compact gives free pages back to the disk, step bytes at most; the file's
 // auto_vacuum is INCREMENTAL (Schema), so each step is short.
 func (s *Store) Compact(ctx context.Context, step int64) (int64, error) {

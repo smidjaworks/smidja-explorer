@@ -151,5 +151,23 @@ func (s *Memory) Space(context.Context) (contracts.StoreSpace, error) {
 	return contracts.StoreSpace{Bytes: n}, nil
 }
 
+// Bytes sums the pictures by size, and the previews.
+func (s *Memory) Bytes(context.Context) (contracts.ThumbBytes, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var out contracts.ThumbBytes
+	for k, e := range s.m {
+		if k.size == contracts.ThumbLarge {
+			out.Large += int64(len(e.webp))
+		} else {
+			out.Normal += int64(len(e.webp))
+		}
+	}
+	for _, p := range s.previews {
+		out.Previews += int64(len(p.jpeg))
+	}
+	return out, nil
+}
+
 // Compact has nothing to give back.
 func (s *Memory) Compact(context.Context, int64) (int64, error) { return 0, nil }

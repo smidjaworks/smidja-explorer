@@ -229,6 +229,24 @@ func (native) FreeSpace(path string) (int64, error) {
 	return int64(min(free, 1<<62)), nil
 }
 
+// DriveSpace is the volume a path is on, with what GetDiskFreeSpaceEx says
+// of it.
+func (native) DriveSpace(path string) (contracts.DriveSpace, error) {
+	p, err := winPath(path)
+	if err != nil {
+		return contracts.DriveSpace{}, err
+	}
+	root, err := volumeRoot(path)
+	if err != nil {
+		return contracts.DriveSpace{}, err
+	}
+	var free, total, all uint64
+	if err := windows.GetDiskFreeSpaceEx(p, &free, &total, &all); err != nil {
+		return contracts.DriveSpace{}, err
+	}
+	return contracts.DriveSpace{Root: root, Free: int64(min(free, 1<<62)), Total: int64(min(total, 1<<62))}, nil
+}
+
 // SystemVersion asks the kernel, which does not pretend to an older
 // version as GetVersionEx does for a program without a manifest.
 func (native) SystemVersion() (contracts.SystemVersion, error) {

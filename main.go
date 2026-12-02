@@ -56,6 +56,7 @@ func init() {
 	application.RegisterEvent[api.AppRequest](api.EvAppRequest)
 	application.RegisterEvent[api.Rev](api.EvPinsChanged)
 	application.RegisterEvent[api.Rev](api.EvViewsChanged)
+	application.RegisterEvent[api.Rev](api.EvStorageMeasured)
 	application.RegisterEvent[api.Rev](api.EvCollectionsChanged)
 	application.RegisterEvent[api.Rev](api.EvUndoChanged)
 	application.RegisterEvent[api.Exchange](api.EvExchange)

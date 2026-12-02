@@ -219,6 +219,33 @@ func (s *Store) Space(ctx context.Context) (c.StoreSpace, error) {
 	return c.StoreSpace{Bytes: size, Free: free}, err
 }
 
+// sizeBytes is the bytes of the pictures of one size.
+type sizeBytes struct {
+	Size  string `bun:"size"`
+	Bytes int64  `bun:"bytes"`
+}
+
+// Bytes sums the pictures by size, and the previews by their kept length.
+// length() of a blob reads its length from the row, not the picture.
+func (s *Store) Bytes(ctx context.Context) (c.ThumbBytes, error) {
+	var sizes []sizeBytes
+	err := s.db.NewSelect().Model((*thumbRow)(nil)).ColumnExpr("size, COALESCE(SUM(length(webp)), 0) AS bytes").
+		Group("size").Scan(ctx, &sizes)
+	if err != nil {
+		return c.ThumbBytes{}, err
+	}
+	var out c.ThumbBytes
+	for _, r := range sizes {
+		if c.ThumbSize(r.Size) == c.ThumbLarge {
+			out.Large += r.Bytes
+		} else {
+			out.Normal += r.Bytes
+		}
+	}
+	err = s.db.NewSelect().Model((*previewRow)(nil)).ColumnExpr("COALESCE(SUM(bytes), 0)").Scan(ctx, &out.Previews)
+	return out, err
+}
+
 // Compact gives free pages back to the disk, step bytes at most; the file's
 // auto_vacuum is INCREMENTAL, so each step is short.
 func (s *Store) Compact(ctx context.Context, step int64) (int64, error) {

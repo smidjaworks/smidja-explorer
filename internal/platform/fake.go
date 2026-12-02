@@ -46,6 +46,7 @@ type Fake struct {
 	PlaceList  []contracts.Place           // returned by Places
 	DataFolder string                      // returned by DataDir
 	FreeBytes  int64                       // returned by FreeSpace; 0 means a terabyte
+	DriveBytes int64                       // the size DriveSpace gives every drive; 0 means two terabytes
 	NoWebView  bool                        // WebViewVersion reports none
 	NoIcons    bool                        // FileIcon answers ErrNoIcons, as on a system without icons
 	WatchErr   error                       // returned by Watch when set, as by a system without watching
@@ -389,6 +390,19 @@ func (f *Fake) Tell(title, text, link string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.Told = append(f.Told, title)
+}
+
+// DriveSpace names the drive by the volume of the path (/ without one),
+// free as FreeSpace says, of DriveBytes.
+func (f *Fake) DriveSpace(path string) (contracts.DriveSpace, error) {
+	free, err := f.FreeSpace(path)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	total := f.DriveBytes
+	if total == 0 {
+		total = 2 << 40
+	}
+	return contracts.DriveSpace{Root: filepath.VolumeName(path) + string(filepath.Separator), Free: free, Total: total}, err
 }
 
 func (f *Fake) FreeSpace(string) (int64, error) {

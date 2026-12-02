@@ -29,6 +29,7 @@ func Run(t *testing.T, open func(t *testing.T) c.VectorStore) {
 		"DeleteFileVectorsTakesAllModels": testDeleteFileVectorsTakesAllModels,
 		"EachVectorStopsAtAnError":        testEachVectorStopsAtAnError,
 		"TheStoreKeepsItsOwnCopy":         testTheStoreKeepsItsOwnCopy,
+		"ModelBytesAreSummedByModel":      testModelBytesAreSummedByModel,
 	}
 	for name, test := range upkeepTests {
 		tests[name] = test
@@ -244,4 +245,24 @@ func testTheStoreKeepsItsOwnCopy(t *testing.T, s c.VectorStore) {
 	vec[0] = 9                      // the caller reuses its buffer
 	all(t, s, modelA)[0].Vec[1] = 9 // and changes what it was given
 	wantAll(t, s, modelA, stored{1, whole, []float32{1, 2}})
+}
+
+func testModelBytesAreSummedByModel(t *testing.T, s c.VectorStore) {
+	if got, err := s.ModelBytes(ctx); err != nil || len(got) != 0 {
+		t.Errorf("an empty store: %v, %v", got, err)
+	}
+	put(t, s, modelA, 1, whole, 1, 0, 0, 0)
+	put(t, s, modelA, 1, frame1, 0, 1, 0, 0)
+	put(t, s, modelA, 2, whole, 0, 0, 1, 0)
+	put(t, s, modelB, 1, whole, 1, 0)
+	got, err := s.ModelBytes(ctx)
+	if err != nil || len(got) != 2 || got[modelA] != 3*4*vectors.BytesPerDim || got[modelB] != 2*vectors.BytesPerDim {
+		t.Errorf("bytes by model: %v, %v", got, err)
+	}
+	if err := s.DeleteModelData(ctx, modelB); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.ModelBytes(ctx); err != nil || len(got) != 1 || got[modelB] != 0 {
+		t.Errorf("after model B went: %v, %v", got, err)
+	}
 }

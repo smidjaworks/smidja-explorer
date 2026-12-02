@@ -546,6 +546,10 @@ type VectorStore interface {
 	FileIDs(ctx context.Context, after FileID, limit int) ([]FileID, error)
 	Space(ctx context.Context) (StoreSpace, error)
 	Compact(ctx context.Context, step int64) (free int64, err error)
+	// ModelBytes sums the bytes of each model's vectors as stored, by
+	// model ID, for Settings › Storage (board 70). A model without vectors
+	// is left out.
+	ModelBytes(ctx context.Context) (map[string]int64, error)
 }
 
 // ViewVector is one stored vector of a file, with its view.
@@ -618,6 +622,34 @@ type Library interface {
 	ClassifierStore
 	CensusStore
 	LookalikeStore
+	SpaceStore
+}
+
+// SpaceStore tells what the library's pictures and its own tables take on
+// disk, for Settings › Storage (board 70).
+type SpaceStore interface {
+	// ExtSpace sums the files below a library folder, by the extension of
+	// their names (FileExt), largest first and then by extension: the files
+	// in the library, on disk and not deleted, hidden ones too. One read;
+	// no file on disk is looked at.
+	ExtSpace(ctx context.Context, dir DirID) ([]ExtSpace, error)
+	// TableSpace is what each table of the store takes, its indexes in,
+	// largest first. It reads every page of the file, so it is called in
+	// the background; a store without a file lists none.
+	TableSpace(ctx context.Context) ([]TableSpace, error)
+}
+
+// ExtSpace is how many files of one extension there are, and their bytes.
+type ExtSpace struct {
+	Ext   string
+	Files int
+	Bytes int64
+}
+
+// TableSpace is one table of a store and the bytes it takes.
+type TableSpace struct {
+	Name  string
+	Bytes int64
 }
 
 // ThumbStore holds the previews of a file: a normal one, and a large one
@@ -655,6 +687,16 @@ type ThumbStore interface {
 	FileIDs(ctx context.Context, after FileID, limit int) ([]FileID, error)
 	Space(ctx context.Context) (StoreSpace, error)
 	Compact(ctx context.Context, step int64) (free int64, err error)
+	// Bytes sums the pictures stored, by size, and the previews, for
+	// Settings › Storage (board 70). It reads no picture.
+	Bytes(ctx context.Context) (ThumbBytes, error)
+}
+
+// ThumbBytes is what the thumbnails of each size and the previews take.
+type ThumbBytes struct {
+	Normal   int64
+	Large    int64
+	Previews int64
 }
 
 // StoreSpace is the size of a store, in bytes, and how much of it is free.

@@ -1,12 +1,14 @@
 // The section "About and diagnostics" of the settings (board UiAbout):
 // versions, the worker, the data folder, the library's counts, "Check the
-// library" (board 44) and the recent problems, with "Copy details" and "Open the log folder", then the
+// library" (board 44) and the recent problems, with "Copy details", "Open the log folder" and the way
+// to Settings › Storage (board 70, rule 1), then the
 // licences of what the app is built from (Licences.tsx). The rows
 // come from about.ts; the only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import * as about from "../about";
+import * as set from "../settings";
 import type { AboutRow, AboutSection } from "../about";
 import type { Problem } from "../api";
 import { errorText, t } from "../i18n";
@@ -31,6 +33,9 @@ export function AboutPage(): JSX.Element {
           {t("about.copy")}
         </Button>
         <Button onClick={() => void about.openLogFolder()}>{t("action.openLogFolder")}</Button>
+        <Button variant="quiet" onClick={() => (set.section.value = "storage")}>
+          {t("about.storage")}
+        </Button>
       </div>
       <p class="hint">{t("about.hint")}</p>
       {failed ? <Banner tone="warn">{errorText(failed)}</Banner> : null}

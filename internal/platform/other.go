@@ -71,6 +71,10 @@ func (native) RunningPrograms() ([]string, error) { return nil, ErrNotImplemente
 func (native) LowerPriority(int) error         { return ErrNotImplemented }
 func (native) FreeSpace(string) (int64, error) { return 0, ErrNotImplemented }
 
+func (native) DriveSpace(string) (contracts.DriveSpace, error) {
+	return contracts.DriveSpace{}, ErrNotImplemented
+}
+
 // HideConsole has nothing to do: these systems open no window for a child.
 func (native) HideConsole(*exec.Cmd) {}
 

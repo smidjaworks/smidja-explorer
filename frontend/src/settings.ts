@@ -16,6 +16,7 @@ export const sections = [
   "files",
   "tags",
   "data",
+  "storage",
   "models",
   "background",
   "appearance",

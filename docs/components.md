@@ -48,6 +48,7 @@ Details in [wails.md](wails.md).
 | Settings | Typed settings in `library.db`; the data folder named in `data-folder.json`; moving it, with the old one kept | 1 | [0017](adr/0017-storage-layout-and-query-strategy.md) |
 | Platform layer | Windows-specific code behind `Platform` | 1 | [0011](adr/0011-windows-first-portable.md) |
 | Logging and diagnostics | Rotating log (`internal/app/logfile.go`), worker stderr, copy diagnostics (`AppService.Diagnostics`) | 1 | |
+| Storage measurement | Settings › Storage (board 70): the app's own files and the models folder by a stat each, the pictures by sums in `library.db`, the drives by `Platform.DriveSpace`; in the background `library.db` by table (`sqlitedb.TableSpace`, SQLite's `dbstat`), `thumbs.db` by size, `vectors.db` by model, the duplicates; kept with its time (`internal/app/storage*.go`, `StorageService`) | 4c | |
 | App lifecycle | Single instance, a window without the system title bar, window state, clean shutdown | 1 | [0022](adr/0022-tabs-and-window-chrome.md) |
 | Tray | The icon by the clock in four states, its menu, closing to the tray, the first-close question, start with Windows (board 33) | 1d | [0040](adr/0040-the-app-keeps-running-in-the-tray.md) |
 | Library folder rules | Fixed local drives only; excluded folders, name patterns and `.ignore` files, checked by the scanner and the watcher | 1a | [0025](adr/0025-library-folder-rules-and-exclusions.md) |
@@ -89,6 +90,7 @@ Details in [wails.md](wails.md).
 | Status pill and status line | Background work and why it waits, one pause and resume button; counts and worker state | 1 |
 | Banners, toasts, dialogs, menus | Driven by error codes and states; the start-up dialogs | 1 |
 | Settings and queue screens | Folders, data folder, appearance, background work, keyboard, about; jobs by kind, failures | 1 |
+| Storage page | Settings › Storage (board 70): what the library takes on disk, the quick part at once and the slow part (tables, thumbnail sizes, vectors per model, duplicates) filling in on `storage.measured`; the actions that exist today, the others marked proposed (`storage.ts`, `storageRows.ts`, `views/SettingsStorage.tsx`; `internal/app/storage*.go`, `StorageService`) | 4c |
 | Drop target | Files dragged in from Explorer go into the folder under the pointer | 1b |
 | Tag editor | Add and remove on a selection | 1c |
 | Tag manager, first version | A tab of its own (board 32): tags by kind and on no file, found by name or another name; rename, kind, a character's series, other names, description, merge, delete; `tagmanager.ts`, `views/TagManager*.tsx` | 1c |

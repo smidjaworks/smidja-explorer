@@ -203,6 +203,17 @@ func (s *Memory) Space(context.Context) (c.StoreSpace, error) {
 	return c.StoreSpace{Bytes: n}, nil
 }
 
+// ModelBytes sums each model's vectors at the size they are stored.
+func (s *Memory) ModelBytes(context.Context) (map[string]int64, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := map[string]int64{}
+	for k, e := range s.m {
+		out[k.model] += int64(len(e.vec) * BytesPerDim)
+	}
+	return out, nil
+}
+
 // Compact has nothing to give back.
 func (s *Memory) Compact(context.Context, int64) (int64, error) { return 0, nil }
 

@@ -1,7 +1,7 @@
 // The settings (design boards 7, 19 and UiAbout), as far as they are built:
 // the library folders and what is excluded from them, the section "Files"
 // with the switch that allows deleting, which tags show where (board 59),
-// the data folder and thumbnails,
+// the data folder and thumbnails, what the library takes on disk (board 70),
 // background work, appearance, keyboard, and "About and diagnostics". They
 // are a tab of their own (ADR 0022); Back and Escape close it. The only
 // markup written here is layout.
@@ -19,6 +19,7 @@ import { AboutPage } from "./About";
 import { FileLogSettings } from "./FileLogSettings";
 import { DataSection } from "./DataFolder";
 import { ModelsSection } from "./ModelsSettings";
+import { StorageSection } from "./SettingsStorage";
 import { Exclusions } from "./Exclusions";
 import { RefusedBanner } from "./RefusedBanner";
 import { BackgroundSection, KeyboardSection } from "./SettingsMore";
@@ -78,6 +79,8 @@ function SectionContent(): JSX.Element {
       return <TagsSection />;
     case "data":
       return <DataSection />;
+    case "storage":
+      return <StorageSection />;
     case "models":
       return <ModelsSection />;
     case "background":
