@@ -336,7 +336,7 @@ Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left fo
 - [ ] Search by colour in the UI: the swatch picker, the palette in the viewer, the "like this palette" results, the Queue's card for the palettes, the error for a `color:` value that is not a hex code.
 - [x] Searching inside Japanese and Chinese text (Korean too): overlapping pairs of characters in the search index, the index made again once ([0045](adr/0045-phase-3-merge-review-and-search.md) §8).
 
-Boards first: the swatch picker, the viewer's palette, the palette results, and the viewer's note for an embedded preview.
+Boards first: the swatch picker (board 78), the viewer's palette (79), the palette results (80), the viewer's note for an embedded preview (81) and the Queue's card for the palettes (82), on the canvas's Browse and view and Settings and system pages; waiting for the owner.
 
 Done when a PSD, a `.clip` and a DNG file get thumbnails, tags and find similar like a JPEG, and a colour search over 150,000 files answers in search's time.
 
@@ -353,7 +353,7 @@ Image descriptions by a local vision-language model, searchable by words and by 
 - [ ] Description vectors in `vectors.db` from the text embedding model (`embedder:text`); the descriptions' meaning source, joined with 4d's image-space source by reciprocal rank fusion ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §4).
 - [ ] Later in the phase, on the same server: the leftover resolver with a constrained candidate list, and the check of "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)) with a count and estimate.
 
-Boards first: the description in the viewer, the models' rows for the server, the Queue line, the search results with both scores.
+Boards first: the description in the viewer (board 83), the models' rows for the server (84), the Queue line (85), the search results with both scores (86), on the canvas's Browse and view and Settings and system pages; waiting for the owner.
 
 Done when a new file gets a description within minutes while the owner is not gaming, a sentence finds images by their descriptions that the image vectors alone rank low, and nothing is sent off the machine.
 
