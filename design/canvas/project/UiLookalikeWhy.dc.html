@@ -132,7 +132,7 @@ body{margin:0}
 </div>
 
 
-<!-- Proposed 2026-12-02, round C: findings 3, 4 and 7 of the live check with models (docs/plan.md, 4c) -->
+<!-- Agreed 2026-12-02, round C: findings 3, 4 and 7 of the live check with models (docs/plan.md, 4c) -->
 <div style="flex: 1 1 2900px; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="grid-column: span 3; display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Round C: three findings of the live check with models, drawn before any code; not agreed yet" style="display: flex">Proposed</x-import></div>
@@ -152,7 +152,7 @@ body{margin:0}
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="color: var(--mute)">Already on some:</span><x-import component-from-global-scope="AtelierPaper.Chip" count="38">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" count="12">wuthering waves</x-import></div>
 </div>
-<span style="color: var(--mute)">Proposed 2026-12-02, round C. One tag field, one rule: its list floats in every place the field is (the viewer's panel, the tag editor, Review, the tag manager, here), at the field's foot, moved to stay on screen, its keys unchanged (Down enters it, Escape closes it). Nothing under the field moves while one types.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C. One tag field, one rule: its list floats in every place the field is (the viewer's panel, the tag editor, Review, the tag manager, here), at the field's foot, moved to stay on screen, its keys unchanged (Down enters it, Escape closes it). Nothing under the field moves while one types.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
@@ -162,7 +162,7 @@ body{margin:0}
 <sc-for list="{{copyTiles}}" as="t" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.badge}}" name="{{t.name}}" label="{{t.label}}" title="{{t.title}}" style="display: block"></x-import></sc-for>
 </div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{copyMenu}}" aria-label="File"></x-import></div>
-<span style="color: var(--mute)">Proposed 2026-12-02, round C, as board 11 and this board drew it. When files of the group are copies of one picture (one duplicates group, exact or near), the group shows one tile for them: the copy Duplicates suggests keeping. Its badge, bottom left, counts the copies in this group, itself included ("3 copies"); the tooltip names the others. The file's menu gains "Show the copies", which opens that duplicates group. The counts stay counts of files (214), and Tag all tags every copy. Nothing is deleted here.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C, as board 11 and this board drew it. When files of the group are copies of one picture (one duplicates group, exact or near), the group shows one tile for them: the copy Duplicates suggests keeping. Its badge, bottom left, counts the copies in this group, itself included ("3 copies"); the tooltip names the others. The file's menu gains "Show the copies", which opens that duplicates group. The counts stay counts of files (214), and Tag all tags every copy. Nothing is deleted here.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
@@ -171,12 +171,12 @@ body{margin:0}
 <div style="flex: 0 0 150px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#6b7f93" state="focus" name="aemeath_ref_12.png" label="96% · Close to it" style="display: block"></x-import></div>
 <div style="display: flex; margin-top: 90px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import></div>
 </div>
-<span style="color: var(--mute)">Proposed 2026-12-02, round C. In this grid and in Find similar's (board 25), the menu key or Shift+F10 opens the menu of the file under the cursor, at the middle of its tile, as the file grid does; with no file under the cursor, nothing opens. A right click is unchanged: the menu of the file under the pointer, at the pointer. Escape closes the menu and gives the focus back to the tile.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C. In this grid and in Find similar's (board 25), the menu key or Shift+F10 opens the menu of the file under the cursor, at the middle of its tile, as the file grid does; with no file under the cursor, nothing opens. A right click is unchanged: the menu of the file under the pointer, at the pointer. Escape closes the menu and gives the focus back to the tile.</span>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)"><span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Menu</x-import> or <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Shift F10</x-import> The file's menu</span><span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">I</x-import> Why it is here</span></div>
 </div>
 
 <div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Proposed 2026-12-02, round C: alternatives, questions, for building" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-02, round C: alternatives, questions, for building" style="display: block"></x-import>
 <sc-for list="{{roundC}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
