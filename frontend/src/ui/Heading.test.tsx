@@ -47,7 +47,7 @@ describe("Heading", () => {
       <>
         <Heading level={1} title="Appearance" />
         <Heading level={3} title="Tags in the results" />
-        <Heading level={4} title="Today" count={38} />
+        <Heading level={4} title="Today" count="38" />
       </>,
     );
     expect(screen.getByRole("heading", { level: 1, name: "Appearance" })).toBeTruthy();
@@ -57,7 +57,7 @@ describe("Heading", () => {
   });
 
   it("shows the count of level 4 as a count badge", () => {
-    const { container } = render(<Heading level={4} title="Today" count={0} />);
+    const { container } = render(<Heading level={4} title="Today" count="0" />);
     expect(container.querySelector(".ap-badge--count")?.textContent).toBe("0");
   });
 
@@ -85,7 +85,7 @@ describe("Heading", () => {
 
   it("is a button as a whole at level 4 with onClick, and hands on the event", () => {
     const onClick = vi.fn<(event: MouseEvent) => void>();
-    render(<Heading level={4} title="Today" count={38} note="Selected" tooltip="Select all" onClick={onClick} />);
+    render(<Heading level={4} title="Today" count="38" note="Selected" tooltip="Select all" onClick={onClick} />);
     const header = screen.getByRole("button", { name: /Today/ });
     expect(header.textContent).toContain("38");
     expect(header.textContent).toContain("Selected");

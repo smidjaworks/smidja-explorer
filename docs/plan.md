@@ -311,7 +311,7 @@ Round 5, texts:
 - [ ] One key family per Go code for holds and stops (`hold.<code>`, `stop.<code>`), worded "a full-screen program is in front" (the owner's choice), one `heldText`, the reason constants of `api/` used.
 - [ ] The 27 or so unused keys deleted.
 - [ ] Plurals for `toast.favourited` (now by `=== 1`), `error.compare_few` and "{done} of {total} files"; `undo.partly` as one sentence; lists through `formatList`, not joined by `", "`; "names and N more" written once (four copies).
-- [ ] `count` props take a `string` only, so no raw number skips the digit grouping.
+- [x] `count` props take a `string` only, so no raw number skips the digit grouping.
 
 Then:
 

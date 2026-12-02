@@ -15,7 +15,7 @@ export interface HeadingProps {
   /** A few words beside the title, in mute, such as the kind and the place. */
   meta?: string;
   /** How many, beside the title: count type at levels 1 to 3, a count Badge at level 4. */
-  count?: string | number;
+  count?: string;
   /** Short text at the right, in mute. */
   note?: string;
   /** Whether the group is shown. With it, or with defaultOpen or onToggle, the heading folds: the chevron and the title are one button. Leave out to let it keep its own state. */

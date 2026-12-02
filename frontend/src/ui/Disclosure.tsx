@@ -11,7 +11,7 @@ export interface DisclosureProps {
   /** As Heading: a few words beside the title. */
   meta?: string;
   /** As Heading: how many, beside the title. */
-  count?: string | number;
+  count?: string;
   /** Whether the body is shown. Leave out to let it keep its own state. */
   open?: boolean;
   /** Open at first, keeping its own state. Default closed. */
