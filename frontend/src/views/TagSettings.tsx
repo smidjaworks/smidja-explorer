@@ -1,6 +1,6 @@
 // Settings › Tags (board 59, ADR 0054): one row per kind, in the kind
-// order, with its switch for the sidebar and its choices for the tiles and
-// the viewer; "Back to the defaults"; and the tags pinned to the top of
+// order, with its choices for the sidebar (All, Pinned only, Off), the
+// tiles and the viewer; "Back to the defaults"; and the tags pinned to the top of
 // "Tags in this view", with "Pin a tag". Every choice is saved at once and
 // is no step of undo. The only markup written here is layout.
 
@@ -11,12 +11,12 @@ import { t } from "../i18n";
 import { KINDS } from "../kinds";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
-import { Button, Chip, Heading, ListRow, SegmentedControl, Switch, type ListCell, type Point } from "../ui";
-import { PinPopover, under } from "./ChooseTags";
+import { Button, Chip, Heading, ListRow, SegmentedControl, type ListCell, type Point } from "../ui";
+import { PinPopover, SidebarChoice, under } from "./ChooseTags";
 import { kindName } from "./kindText";
 
 /** Kind, sidebar, tiles and viewer: the header and every row share them (board 59); the viewer's choice as wide as it is. */
-const COLUMNS = "160px 120px 300px max-content";
+const COLUMNS = "160px 280px 300px max-content";
 
 /** The section: the table of kinds and the pinned tags. */
 export function TagsSection(): JSX.Element {
@@ -65,7 +65,7 @@ export interface KindRowProps {
   choice: show.KindShow;
 }
 
-/** Brings the row into sight and focuses its switch when the sidebar asked for this kind's row. */
+/** Brings the row into sight and focuses its first choice when the sidebar asked for this kind's row. */
 function useFocusAsked(kind: TagKind): { current: HTMLDivElement | null } {
   const row = useRef<HTMLDivElement>(null);
   const asked = show.focusKind.value === kind;
@@ -78,7 +78,7 @@ function useFocusAsked(kind: TagKind): { current: HTMLDivElement | null } {
   return row;
 }
 
-/** One kind: its name, the sidebar's switch, and the choices of the tiles and the viewer. */
+/** One kind: its name and the choices of the sidebar, the tiles and the viewer. */
 function KindRow({ kind, choice }: KindRowProps): JSX.Element {
   const row = useFocusAsked(kind);
   const name = kindName(kind);
@@ -88,11 +88,7 @@ function KindRow({ kind, choice }: KindRowProps): JSX.Element {
         {name}
       </span>
       <span role="cell">
-        <Switch
-          aria-label={t("settings.tags.sidebarOf", { kind: name })}
-          checked={choice.sidebar}
-          onChange={(on) => void show.setKind(kind, { sidebar: on })}
-        />
+        <SidebarChoice kind={kind} value={choice.sidebar} />
       </span>
       <span role="cell">
         <SegmentedControl

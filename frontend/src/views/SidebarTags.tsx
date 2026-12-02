@@ -1,11 +1,13 @@
 // "Tags in this view" at the foot of the sidebar (boards 32, 37, 53 and 59):
 // every tag on the files the open folder shows, confirmed or suggested,
 // with two counts under a small header. The tags pinned in Settings › Tags
-// come first, with the pin icon; then each kind the setting lists, in the
-// kind order, under its header with a small menu (Choose tags, its row in
-// Settings › Tags). The kinds the setting leaves out are named on one
-// folded line, which shows them for now (ADR 0054: one switch per kind).
-// Each kind shows its first 8, then "and N more" unfolds the rest. A click
+// of the kinds set to All come first, with the pin icon; then each kind
+// the setting lists, in the kind order, under its level 3 heading (board
+// 65) with a small menu (Choose tags, its row in Settings › Tags): a kind
+// set to All with its other tags, one set to Pinned only with its pinned
+// tags alone. The kinds set to Off are named on one folded line, which
+// shows them for now (ADR 0054: one choice per kind). Each kind shows its
+// first 8, then "and N more" unfolds the rest. A click
 // shows only the files with the tag confirmed or suggested, a second click
 // all again; a right click opens the tag's menu. "Choose tags" and "Manage
 // tags" end it. The two counts are as wide as their numbers, under an icon
@@ -16,7 +18,6 @@ import type { JSX, RefObject } from "preact";
 import { useRef, useState } from "preact/hooks";
 import type { TagInView, TagKind } from "../api";
 import { titleWhenCut } from "../cut";
-import * as folds from "../folds";
 import { formatList, formatNumber, t } from "../i18n";
 import * as s from "../state";
 import { openTags } from "../tabs";
@@ -36,7 +37,7 @@ import {
 } from "../ui";
 import { ChooseTagsPopover, openKindSettings, under } from "./ChooseTags";
 import { kindName } from "./kindText";
-import { SidebarHeading } from "./SidebarHeading";
+import { SidebarSection } from "./SidebarHeading";
 import { onTagContextMenu } from "./TagMenu";
 
 /** Tag, files and suggested: every row takes the table's columns, whose counts are as wide as their content. */
@@ -125,11 +126,13 @@ function KindMenu({ kinds, label, onChoose }: KindMenuProps): JSX.Element {
 export interface InViewKindProps {
   kind: TagKind;
   tags: readonly TagInView[];
+  /** The kind lists only its pinned tags, each with the pin icon. */
+  pinnedOnly: boolean;
   onChoose: () => void;
 }
 
-/** The tags of one kind under its header: the first 8, then "and N more", which unfolds the rest. */
-function InViewKind({ kind, tags, onChoose }: InViewKindProps): JSX.Element {
+/** The tags of one kind under its heading, which does not fold: the first 8, then "and N more", which unfolds the rest. */
+function InViewKind({ kind, tags, pinnedOnly, onChoose }: InViewKindProps): JSX.Element {
   const [all, setAll] = useState(false);
   const shown = all ? tags : tags.slice(0, tagging.IN_VIEW_FIRST);
   const more = tags.length - shown.length;
@@ -137,13 +140,13 @@ function InViewKind({ kind, tags, onChoose }: InViewKindProps): JSX.Element {
   return (
     <>
       <Heading
-        level={4}
+        level={3}
         title={name}
         count={formatNumber(tags.length)}
         end={<KindMenu kinds={[kind]} label={t("sidebar.tags.kindMenu", { kind: name })} onChoose={onChoose} />}
       />
       {shown.map((use) => (
-        <InViewRow key={use.tag} use={use} />
+        <InViewRow key={use.tag} use={use} pinned={pinnedOnly} />
       ))}
       {more > 0 ? (
         <span class="sidebar__more">
@@ -166,7 +169,7 @@ function HiddenLine({ kinds, onChoose }: HiddenLineProps): JSX.Element {
   const open = show.hiddenShown.value;
   return (
     <Heading
-      level={4}
+      level={3}
       title={t("sidebar.tags.hidden", { kinds: formatList(kinds.map(kindName)) })}
       open={open}
       onToggle={(next) => (show.hiddenShown.value = next)}
@@ -191,7 +194,7 @@ export interface InViewTableProps {
   onChoose: () => void;
 }
 
-/** The header, the pinned tags, the kinds and the hidden line; a folder opened afresh folds every kind back to its first 8. */
+/** The header, the pinned tags, the kinds and the line of the kinds set to Off; a folder opened afresh folds every kind back to its first 8. */
 function InViewTable({ list, title, onChoose }: InViewTableProps): JSX.Element | null {
   if (list.length === 0) return null;
   const layout = show.inViewLayout(list, show.display(), show.pinned(), show.hiddenShown.value);
@@ -207,7 +210,7 @@ function InViewTable({ list, title, onChoose }: InViewTableProps): JSX.Element |
         <InViewRow key={use.tag} use={use} pinned />
       ))}
       {layout.groups.map((g) => (
-        <InViewKind key={g.kind} kind={g.kind} tags={g.tags} onChoose={onChoose} />
+        <InViewKind key={g.kind} kind={g.kind} tags={g.tags} pinnedOnly={g.pinnedOnly} onChoose={onChoose} />
       ))}
       {layout.hidden.length > 0 ? <HiddenLine kinds={layout.hidden} onChoose={onChoose} /> : null}
     </div>
@@ -244,14 +247,9 @@ export function TagsInView(): JSX.Element | null {
   const title = t(s.searched.value.search.active ? "search.tagsInResults" : "sidebar.tagsInView");
   const choose = (): void => setChosen(under(anchor.current));
   return (
-    <section class="sidebar__group" aria-label={title}>
-      <SidebarHeading heading="tags" title={title} />
-      {folds.isFolded("tags") ? null : (
-        <>
-          <InViewTable list={list} title={title} onChoose={choose} />
-          <TagsFoot chosen={chosen} onChoose={setChosen} anchor={anchor} />
-        </>
-      )}
-    </section>
+    <SidebarSection heading="tags" title={title}>
+      <InViewTable list={list} title={title} onChoose={choose} />
+      <TagsFoot chosen={chosen} onChoose={setChosen} anchor={anchor} />
+    </SidebarSection>
   );
 }

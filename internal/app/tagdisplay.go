@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 
 	"reflib/internal/api"
@@ -17,9 +18,9 @@ const (
 )
 
 // defaultTagShow is how a kind's tags show until the owner changes it:
-// as before the setting, listed in the sidebar, none on the tiles, the
+// as before the setting, all listed in the sidebar, none on the tiles, the
 // suggested ones too in the viewer.
-var defaultTagShow = api.TagShowDTO{Sidebar: true, Tiles: api.TagsNone, Viewer: api.TagsSuggested}
+var defaultTagShow = api.TagShowDTO{Sidebar: api.SidebarAll, Tiles: api.TagsNone, Viewer: api.TagsSuggested}
 
 // tagDisplayDefaults is the setting until the owner changes it: every
 // kind as before.
@@ -31,15 +32,48 @@ func tagDisplayDefaults() map[string]api.TagShowDTO {
 	return out
 }
 
-// tilesShow and viewerShow are the values each place offers.
+// sidebarShow, tilesShow and viewerShow are the values each place offers.
 var (
-	tilesShow  = []string{api.TagsNone, api.TagsConfirmed, api.TagsSuggested}
-	viewerShow = []string{api.TagsConfirmed, api.TagsSuggested}
+	sidebarShow = []string{api.SidebarAll, api.SidebarPinned, api.SidebarOff}
+	tilesShow   = []string{api.TagsNone, api.TagsConfirmed, api.TagsSuggested}
+	viewerShow  = []string{api.TagsConfirmed, api.TagsSuggested}
 )
 
 // offeredShow says whether a kind's entry is one the settings offer.
 func offeredShow(s api.TagShowDTO) bool {
-	return slices.Contains(tilesShow, s.Tiles) && slices.Contains(viewerShow, s.Viewer)
+	return slices.Contains(sidebarShow, s.Sidebar) && slices.Contains(tilesShow, s.Tiles) &&
+		slices.Contains(viewerShow, s.Viewer)
+}
+
+// storedShow is a kind's entry as stored. The sidebar's choice was a
+// switch before it had three values: an old on reads as all, an old off as
+// pinned only, which is what the off did then (ADR 0054).
+type storedShow struct {
+	Sidebar json.RawMessage `json:"sidebar"`
+	Tiles   string          `json:"tiles"`
+	Viewer  string          `json:"viewer"`
+}
+
+// show is the entry with the sidebar's choice read as it is now; a value
+// that is neither a switch nor a text is empty, which no setting offers.
+func (s storedShow) show() api.TagShowDTO {
+	return api.TagShowDTO{Sidebar: storedSidebar(s.Sidebar), Tiles: s.Tiles, Viewer: s.Viewer}
+}
+
+// storedSidebar reads the sidebar's choice, stored as a switch or a text.
+func storedSidebar(raw json.RawMessage) string {
+	var on bool
+	if json.Unmarshal(raw, &on) == nil {
+		if on {
+			return api.SidebarAll
+		}
+		return api.SidebarPinned
+	}
+	var choice string
+	if json.Unmarshal(raw, &choice) == nil {
+		return choice
+	}
+	return ""
 }
 
 // tagDisplayIn checks the setting the UI sends: every key a kind, every
@@ -65,9 +99,10 @@ func tagDisplayIn(in map[string]api.TagShowDTO) (map[string]api.TagShowDTO, erro
 // storedTagDisplay is the stored setting over the defaults; an entry of a
 // kind no longer known, or with a value no longer offered, is left out.
 func storedTagDisplay(ctx context.Context, store c.SettingsStore) (map[string]api.TagShowDTO, error) {
-	stored, err := readSetting[map[string]api.TagShowDTO](ctx, store, keyTagDisplay)
+	stored, err := readSetting[map[string]storedShow](ctx, store, keyTagDisplay)
 	out := tagDisplayDefaults()
-	for kind, show := range stored {
+	for kind, entry := range stored {
+		show := entry.show()
 		if _, known := out[kind]; known && offeredShow(show) {
 			out[kind] = show
 		}

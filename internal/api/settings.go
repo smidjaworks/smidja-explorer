@@ -75,14 +75,24 @@ type SettingsDTO struct {
 	SidebarTags []int64               `json:"sidebarTags"`
 }
 
-// TagShowDTO is where the tags of one kind show (ADR 0054): listed in the
-// sidebar or not, on the tiles none, the confirmed ones or the suggested
-// ones too, in the viewer the confirmed ones or the suggested ones too.
+// TagShowDTO is where the tags of one kind show (ADR 0054): in the sidebar
+// all of them, only the pinned ones or none, on the tiles none, the
+// confirmed ones or the suggested ones too, in the viewer the confirmed
+// ones or the suggested ones too.
 type TagShowDTO struct {
-	Sidebar bool   `json:"sidebar"`
-	Tiles   string `json:"tiles"`  // TagsNone, TagsConfirmed or TagsSuggested
-	Viewer  string `json:"viewer"` // TagsConfirmed or TagsSuggested
+	Sidebar string `json:"sidebar"` // SidebarAll, SidebarPinned or SidebarOff
+	Tiles   string `json:"tiles"`   // TagsNone, TagsConfirmed or TagsSuggested
+	Viewer  string `json:"viewer"`  // TagsConfirmed or TagsSuggested
 }
+
+// What "Tags in this view" lists of a kind (TagShowDTO.Sidebar): its heading
+// with every tag, its heading with only its pinned tags, or nothing of it,
+// its pinned tags left out too.
+const (
+	SidebarAll    = "all"
+	SidebarPinned = "pinned"
+	SidebarOff    = "off"
+)
 
 // Which tags of a kind show in a place (TagShowDTO).
 const (

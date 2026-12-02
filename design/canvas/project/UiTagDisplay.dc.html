@@ -40,7 +40,7 @@ body{margin:0}
 </div>
 </sc-for>
 </div>
-<span style="color: var(--mute); max-width: 980px">Sidebar: All lists the kind's tags under its heading. Pinned only lists only its pinned tags, first with the other pinned ones, and names the kind on the folded line "Pinned only here", which shows the rest for now. Off leaves the kind out, its pinned tags too, and names it on "Hidden here". Pinned only is what the switch's off did until now; an old stored on reads as All, an old off as Pinned only. Tiles: None draws no tags on the tiles; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge (board 58), every other kind as small chips under the picture. Viewer: Suggested too shows the suggestions to answer (board 39); Confirmed hides them, and "Review this file" still finds them.</span>
+<span style="color: var(--mute); max-width: 980px">Sidebar: All lists the kind's tags under its heading. Pinned only keeps the kind's heading with only its pinned tags under it. Off leaves the kind out, its pinned tags too, and names it on "Hidden here". An old stored on reads as All, an old off as Pinned only. Tiles: None draws no tags on the tiles; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge (board 58), every other kind as small chips under the picture. Viewer: Suggested too shows the suggestions to answer (board 39); Confirmed hides them, and "Review this file" still finds them.</span>
 <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); max-width: 980px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Pinned in the sidebar" count="3 tags" style="display: block">Pinned tags come first in "Tags in this view", in this order, whenever a file here has them.</x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Unpin hatsune miku">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Unpin armor">armor</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Unpin rim light">rim light</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="plus">Pin a tag</x-import></div>
@@ -59,14 +59,15 @@ body{margin:0}
 <sc-for list="{{pinned}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="pin" label="{{r.label}}" count="{{r.count}}" note="{{r.note}}" style="display: block"></x-import></sc-for>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Character" count="4" style="display: block; margin-top: 8px"></x-import>
 <sc-for list="{{chars}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" count="{{r.count}}" style="display: block"></x-import></sc-for>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Pinned only here: General" open="{{no}}" toggle-label="Show all of General here for now" style="display: block; margin-top: 8px"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Hidden here: Artist, Meta" open="{{no}}" toggle-label="Show them here for now" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="General" count="2" style="display: block; margin-top: 8px"></x-import>
+<sc-for list="{{pinnedGeneral}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="pin" label="{{r.label}}" count="{{r.count}}" note="{{r.note}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Hidden here: Artist, Meta" open="{{no}}" toggle-label="Show them here for now" style="display: block; margin-top: 8px"></x-import>
 <div style="height: 6px"></div>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Choose tags" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import>
 </x-import>
 </div>
-<span style="color: var(--mute)">Pinned tags first, with the pin icon, in the same table as the others and with the same two counts (board 53); armor and rim light are General tags, shown because they are pinned. Then the kinds set to All, each under its heading, in the kind order; General, set to Pinned only, has no heading of its own. The kinds set to Pinned only and to Off are named on two folded lines; a click on one shows them for now, and its small menu opens their rows in Settings › Tags. Headings as on board 65 (level 3). "Choose tags" opens the popover beside.</span>
+<span style="color: var(--mute)">Pinned tags of the kinds set to All first, with the pin icon, in the same table as the others and with the same two counts (board 53). Then each kind in the kind order under its heading: Character, set to All, with its other tags; General, set to Pinned only, with its pinned tags alone (armor, rim light), in the owner's order. The kinds set to Off, their pinned tags too, are named on one folded line; a click shows them for now, and its small menu opens their rows in Settings › Tags. Headings as on board 65 (level 3). "Choose tags" opens the popover beside.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -132,7 +133,7 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01; Q6 open" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01; Q6 decided 2026-12-02" style="display: block"></x-import>
 <sc-for list="{{agreed}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
@@ -159,7 +160,8 @@ const kinds = [
   k('General', 'Pinned only', 'None', 'Confirmed'),
   k('Meta', 'Off', 'None', 'Confirmed'),
 ];
-const pinned = [{ label: 'hatsune miku', count: '38', note: '' }, { label: 'armor', count: '212', note: '' }, { label: 'rim light', count: '96', note: '' }];
+const pinned = [{ label: 'hatsune miku', count: '38', note: '' }];
+const pinnedGeneral = [{ label: 'armor', count: '212', note: '' }, { label: 'rim light', count: '96', note: '' }];
 const chars = [{ label: 'raiden shogun', count: '62' }, { label: 'aemeath', count: '41' }, { label: 'shenhe', count: '19' }];
 const general = [{ label: 'long hair', count: '1,204' }, { label: 'outdoors', count: '388' }, { label: 'night', count: '140' }];
 const kindChecks = kinds.map((x) => ({ name: x.name, value: x.sidebar, label: x.name + ' in the sidebar' }));
@@ -173,8 +175,8 @@ const v1 = [
   { label: 'Against', value: 'A kind can be hidden in two places; the Settings switch may be on while the sidebar still hides the kind.' },
 ];
 const v2 = [
-  { label: 'Settings', value: 'The one switch per kind (tagDisplay.sidebar). sidebarHiddenKinds goes.' },
-  { label: 'Sidebar', value: 'The kind\'s menu and the folded "Hidden here" line open Settings › Tags at that row; "Choose tags" ticks the same switches.' },
+  { label: 'Settings', value: 'The one choice per kind (tagDisplay.sidebar: All, Pinned only, Off). sidebarHiddenKinds goes.' },
+  { label: 'Sidebar', value: 'The kind\'s menu and the folded "Hidden here" line open Settings › Tags at that row; "Choose tags" sets the same choices.' },
   { label: 'For', value: 'One setting, one place to look; nothing hidden twice.' },
   { label: 'Against', value: 'Hiding a kind takes a trip to Settings, or the popover.' },
 ];
@@ -193,7 +195,7 @@ const tileDemo = [
 ];
 const rules = [
   { n: '1', text: 'Settings › Tags is a section of its own, after Files: one row per kind in the kind order, with Sidebar (all, pinned only, off; phase 4c), Tiles (none, confirmed, suggested too) and Viewer (confirmed, suggested too). Back to the defaults restores today\'s behaviour.' },
-  { n: '2', text: 'The sidebar lists pinned tags first, then each kind set to All under a level 3 Heading (board 65); the kinds set to Pinned only and to Off are named on two folded lines, so nothing vanishes without a word. A kind is set only by its Settings choice (tagDisplay[kind].sidebar: all, pinned, off), from Settings or from Choose tags; there is no second, sidebar-only hide.' },
+  { n: '2', text: 'The sidebar lists the pinned tags of the kinds set to All first, then each kind under a level 3 Heading (board 65): one set to All with its other tags, one set to Pinned only with its pinned tags alone; the kinds set to Off, their pinned tags too, are named on one folded line, so nothing vanishes without a word. A kind is set only by its Settings choice (tagDisplay[kind].sidebar: all, pinned, off), from Settings or from Choose tags; there is no second, sidebar-only hide.' },
   { n: '3', text: '"Choose tags" is a Popover: find and tick tags to pin, and set each kind to All, Pinned only or Off. The same choices as Settings, nearer at hand.' },
   { n: '4', text: 'Applies to (any, images, videos) is a SegmentedControl in the tag manager and a submenu of the tag\'s menu; it is one undo step and stops suggestions on the other kind of file.' },
   { n: '5', text: 'Tiles draw tags as small Chips under the picture (two lines at most) and the medium as its MediumBadge; the viewer\'s panel hides suggestions of a kind set to Confirmed.' },
@@ -205,9 +207,9 @@ const agreed = [
   { n: 'Q3', text: 'Tags on tiles as small chips under the picture, as drawn.' },
   { n: 'Q4', text: 'A video-only tag can be added to an image by hand after a question, as drawn.' },
   { n: 'Q5', text: 'The Settings section is called Tags.' },
-  { n: 'Q6', text: 'Phase 4c, to confirm: the sidebar choice per kind is All, Pinned only or Off, a SegmentedControl in Settings and in Choose tags, in place of the switch; rather than a hide per tag.' },
+  { n: 'Q6', text: 'Decided 2026-12-02: the sidebar choice per kind is All, Pinned only or Off, a SegmentedControl in Settings and in Choose tags, in place of the switch. All lists the kind under its heading; Pinned only keeps the heading with only its pinned tags; Off shows nothing of the kind, its pinned tags hidden too. An old stored on reads as All, an old off as Pinned only.' },
 ];
-return { yes: true, no: false, nav, cols, sideOpts, head, tileOpts, viewOpts, kinds, pinned, chars, general, kindChecks, kindMenu, v1Menu, v2Menu, v1, v2, applies, tagMenu, tileDemo, rules, agreed };
+return { yes: true, no: false, nav, cols, sideOpts, head, tileOpts, viewOpts, kinds, pinned, pinnedGeneral, chars, general, kindChecks, kindMenu, v1Menu, v2Menu, v1, v2, applies, tagMenu, tileDemo, rules, agreed };
 }
 }
 </script>

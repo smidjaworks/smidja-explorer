@@ -1,5 +1,7 @@
 // The pins at the top of the sidebar (design board 34): a row per folder or
-// file the owner pinned, in their order, under a heading that folds. A drag
+// file the owner pinned, in their order, under a heading that folds: a
+// section drawn as a level 3 Disclosure (board 65), since the whole of it,
+// heading too, takes a drop. A drag
 // onto the section pins what is dragged where the drop line is, and a pin
 // dragged within it moves; files from Explorer reach Go by the window's
 // drop, which reads data-drop-pin. Its keys work while a pin has the focus.
@@ -14,6 +16,7 @@ import * as pm from "../pinmenu";
 import * as pins from "../pins";
 import * as s from "../state";
 import { Field, SidebarRow, type SidebarRowProps } from "../ui";
+import { cx } from "../ui/cx";
 import { SidebarHeading } from "./SidebarHeading";
 
 export interface PinRowsProps {
@@ -79,7 +82,7 @@ export function Pins(): JSX.Element | null {
   const open = !folds.isFolded("pins") || line !== null;
   return (
     <section
-      class="sidebar__group pins"
+      class={cx("ap-disclosure ap-disclosure--l3 pins", open && "is-open")}
       aria-label={t("pins.title")}
       data-file-drop-target=""
       data-drop-pin={String(line ?? list.length)}
@@ -88,7 +91,11 @@ export function Pins(): JSX.Element | null {
       onDrop={(e) => onDrop(e, list.length)}
     >
       <SidebarHeading heading="pins" title={t("pins.title")} />
-      {open ? <PinRows list={list} /> : null}
+      {open ? (
+        <div class="ap-disclosure__body">
+          <PinRows list={list} />
+        </div>
+      ) : null}
     </section>
   );
 }

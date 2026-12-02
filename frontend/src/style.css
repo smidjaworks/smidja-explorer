@@ -278,17 +278,16 @@ textarea {
   min-height: 0;
 }
 
+/* Its sections are level 3 Disclosures (board 65), which space themselves: the sidebar sets no gap of its own. */
 .sidebar {
   display: flex;
   flex: 0 0 228px;
   flex-direction: column;
-  gap: var(--space-3);
   box-sizing: border-box;
   padding: var(--space-2);
   overflow-y: auto;
 }
 
-.sidebar__group,
 .tree {
   display: flex;
   flex-direction: column;
@@ -314,6 +313,11 @@ textarea {
 .sidebar__tags > *,
 .sidebar__tagrow > .ap-lrow {
   grid-column: 1 / -1;
+}
+
+/* A tag kind is a level 3 heading inside the section, as a Disclosure's body spaces one (board 65): 8px above it. */
+.sidebar__tags > .ap-heading--l3 {
+  margin-top: var(--space-2);
 }
 
 .sidebar__tags .ap-lrow {
@@ -3480,7 +3484,7 @@ textarea {
   border-top: 1px solid var(--line);
 }
 
-/* "Choose tags" and "Pin a tag" (board 59): the find, the pinned tags, the kinds in two columns. */
+/* "Choose tags" and "Pin a tag" (board 59): the find, the pinned tags, each kind beside its choice for the sidebar. */
 .choosetags {
   display: flex;
   flex-direction: column;
@@ -3494,9 +3498,16 @@ textarea {
 }
 
 .choosetags__kinds {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 6px;
+}
+
+.choosetags__kind {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 /* "Applies to" in the tag manager's panel (board 59): the label beside its choice. */

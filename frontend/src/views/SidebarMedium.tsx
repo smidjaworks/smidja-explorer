@@ -9,7 +9,6 @@
 // layout.
 
 import type { JSX } from "preact";
-import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as medium from "../medium";
 import type { MediumKey } from "../searchterms";
@@ -17,7 +16,7 @@ import { applies } from "../sources";
 import * as s from "../state";
 import * as tagging from "../tagging";
 import { EmptyState, SidebarRow, type IconName } from "../ui";
-import { SidebarHeading } from "./SidebarHeading";
+import { SidebarSection } from "./SidebarHeading";
 
 /** Each group's icon, as board 58 draws it. */
 const ICONS: Readonly<Record<MediumKey, IconName>> = {
@@ -74,20 +73,15 @@ export function SidebarMedium(): JSX.Element | null {
   const list = medium.groups.value;
   if (!applies()) return null;
   return (
-    <section class="sidebar__group" aria-label={t("sidebar.medium")}>
-      <SidebarHeading heading="medium" title={t("sidebar.medium")} />
-      {folds.isFolded("medium") ? null : (
-        <>
-          {list.map((group) => (
-            <MediumGroupRows key={group.key} group={group} />
-          ))}
-          {medium.noneYet(list) ? (
-            <EmptyState plain icon="image" title={t("medium.none.title")}>
-              {t("medium.none.body")}
-            </EmptyState>
-          ) : null}
-        </>
-      )}
-    </section>
+    <SidebarSection heading="medium" title={t("sidebar.medium")}>
+      {list.map((group) => (
+        <MediumGroupRows key={group.key} group={group} />
+      ))}
+      {medium.noneYet(list) ? (
+        <EmptyState plain icon="image" title={t("medium.none.title")}>
+          {t("medium.none.body")}
+        </EmptyState>
+      ) : null}
+    </SidebarSection>
   );
 }

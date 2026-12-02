@@ -62,6 +62,26 @@ describe("Disclosure", () => {
     expect(onToggle).toHaveBeenCalledWith(false);
   });
 
+  it("at level 3 is a named section of a sidebar with its control at the right and the fold's tooltip", () => {
+    render(
+      <Disclosure
+        title="To sort out"
+        level={3}
+        open
+        onToggle={() => undefined}
+        toggleLabel="Hide to sort out"
+        end={<button type="button">More</button>}
+      >
+        <p>Duplicates</p>
+      </Disclosure>,
+    );
+    const section = screen.getByRole("region", { name: "To sort out" });
+    expect(section.classList.contains("ap-disclosure--l3")).toBe(true);
+    expect(section.querySelector(".ap-disclosure__body")?.textContent).toBe("Duplicates");
+    expect(screen.getByRole("button", { name: "To sort out" }).getAttribute("title")).toBe("Hide to sort out");
+    expect(screen.getByRole("button", { name: "More" }).closest(".ap-heading__end")).not.toBeNull();
+  });
+
   it("keeps its own state when not given open, closed at first unless defaultOpen", () => {
     render(
       <div>
