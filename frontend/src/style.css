@@ -474,17 +474,28 @@ textarea {
   padding: var(--space-3) var(--space-4);
 }
 
-/* The entries fill what the path above and the selection bar below leave, and scroll inside. */
-.files {
+/* A VirtualGrid that fills the box it is in: the view sets grid-fill on the
+   box that holds it, which becomes a column the grid fills and scrolls in;
+   with grid-fill--ring the grid draws the focus ring while it has the keys. */
+.grid-fill {
   display: flex;
   flex: 1;
   flex-direction: column;
+}
+
+.grid-fill > .ap-vgrid {
+  flex: 1;
+  height: auto;
   min-height: 0;
 }
 
-.files > .ap-vgrid {
-  flex: 1;
-  height: auto;
+.grid-fill--ring > .ap-vgrid:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The entries fill what the path above and the selection bar below leave, and scroll inside (grid-fill). */
+.files {
   min-height: 0;
 }
 
@@ -2286,21 +2297,7 @@ textarea {
 }
 
 .review__files {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
   min-height: var(--tile);
-}
-
-.review__files > .ap-vgrid {
-  flex: 1;
-  height: auto;
-  min-height: 0;
-}
-
-.review__files > .ap-vgrid:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .review__tile {
@@ -2651,21 +2648,7 @@ textarea {
 /* ---- files found and the files of a group (boards 25 and 11) ---- */
 
 .found__files {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
   min-height: var(--tile);
-}
-
-.found__files > .ap-vgrid {
-  flex: 1;
-  height: auto;
-  min-height: 0;
-}
-
-.found__files > .ap-vgrid:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .found__tile {

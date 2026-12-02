@@ -59,10 +59,18 @@ describe("a pasted image's tab", () => {
     app.fake.outside.clipboard = {};
     await app.outside.paste();
     await vi.waitFor(async () => expect(await foundNames(app.tabs)).toEqual(["near.png"]));
-    app.fake.outside.saved = { path: "D:\\Inbox\\file_555.png", name: "file_555.png", folder: "D:\\Inbox", dir: 4, file: 555 };
+    app.fake.outside.saved = {
+      path: "D:\\Inbox\\file_555.png",
+      name: "file_555.png",
+      folder: "D:\\Inbox",
+      dir: 4,
+      file: 555,
+    };
     fireEvent.click(screen.getByRole("button", { name: "Save it to a folder…" }));
     expect(await screen.findByRole("tab", { name: /Similar to file_555\.png/ })).toBeTruthy();
-    await vi.waitFor(() => expect(document.querySelector(".similar__asked img")?.getAttribute("src")).toBe("/file/555"));
+    await vi.waitFor(() =>
+      expect(document.querySelector(".similar__asked img")?.getAttribute("src")).toBe("/file/555"),
+    );
     expect(screen.getByText(/The file itself is left out/)).toBeTruthy();
     expect(screen.queryByText("Not in the library")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save it to a folder…" })).toBeNull();

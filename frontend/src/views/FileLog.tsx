@@ -131,7 +131,7 @@ function EntryTable({ entries }: EntryTableProps): JSX.Element {
   ];
   const chosen = fv.chosen.value;
   return (
-    <div class="files files--details filelog__table" role="table" aria-label={t("filelog.label")}>
+    <div class="files grid-fill files--details filelog__table" role="table" aria-label={t("filelog.label")}>
       <div class="details-head" role="rowgroup">
         <TableHead columns={cols} />
       </div>

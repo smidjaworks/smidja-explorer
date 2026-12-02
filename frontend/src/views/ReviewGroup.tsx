@@ -209,10 +209,10 @@ function onRange(list: readonly ReviewFile[]): (drawn: readonly DrawnRange[]) =>
 /** The files of the group, the most confident first; the cursor follows the arrow keys and a click. */
 function Files({ group, ticks }: FilesProps): JSX.Element | null {
   const list = review.files.value;
-  if (list === null) return <div class="review__files" />;
+  if (list === null) return <div class="review__files grid-fill" />;
   const tile = size.value;
   return (
-    <div class="review__files">
+    <div class="review__files grid-fill grid-fill--ring">
       <VirtualGrid
         sections={[{ key: group.key, items: list, cellWidth: cellWidth(tile), fixed: true, rowHeight: rowOf(tile) }]}
         listKey={group.key}

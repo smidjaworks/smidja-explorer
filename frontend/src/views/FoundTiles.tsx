@@ -82,7 +82,7 @@ export function FoundTiles({
     onMenu(at, middleOf(e.currentTarget, `[data-file="${row.id}"]`) ?? pointOf(e));
   };
   return (
-    <div class="found__files" onContextMenu={onGridMenu}>
+    <div class="found__files grid-fill grid-fill--ring" onContextMenu={onGridMenu}>
       <VirtualGrid
         sections={[
           {
