@@ -20,9 +20,9 @@ async function started() {
   const { api, s } = await startedApp(async (a) => {
     const fake = vi.mocked(a).filesIn.getMockImplementation();
     vi.mocked(a).filesIn.mockImplementation(async (dir: number, listing: Listing): Promise<FileList> => {
-      const got = (await fake?.(dir, listing)) ?? { ids: [], times: [], search: a.notSearched };
+      const got = (await fake?.(dir, listing)) ?? { ids: [], times: [], search: a.notSearched, fit: [] };
       const times = got.times.length ? got.ids.map((id) => (id === 101 ? longAgo : today)) : [];
-      return { ids: got.ids, times, search: got.search };
+      return { ids: got.ids, times, search: got.search, fit: got.fit };
     });
   });
   const { Folder } = await import("./Folder");

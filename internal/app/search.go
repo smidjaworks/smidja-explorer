@@ -18,10 +18,12 @@ import (
 
 // filterQuery is the query of a filter: toQuery, with the search its text
 // asks for. found is false when the text names a tag, a batch or a kind
-// the library does not have: the search then finds nothing.
+// the library does not have, or a sentence no model can read: the search
+// then finds nothing.
 func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state api.SearchState, found bool, err error) {
 	q = k.toQuery(f)
 	state = api.SearchState{UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}}
+	_, state.Sentence.Ready = k.imageSpace()
 	if f.Semantic {
 		return q, state, true, nil
 	}
@@ -33,10 +35,11 @@ func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state 
 	if err := k.applySearch(ctx, &q, p, &state); err != nil {
 		return q, state, false, err
 	}
+	k.applySentence(p.Like, &state.Sentence)
 	state.Active, state.Words = true, q.Ranked()
 	state.Scope = withScope(&q, f.Scope)
 	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds)
-	return q, state, unknown == 0 && !noKinds(q, f, p), nil
+	return q, state, unknown == 0 && !noKinds(q, f, p) && state.Sentence.Reason == "", nil
 }
 
 // applySearch puts what the text asks for into the query and what it

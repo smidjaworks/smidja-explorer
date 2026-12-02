@@ -11,6 +11,22 @@ import (
 	c "reflib/internal/contracts"
 )
 
+func TestEstimateIsTheModelsOwnSigmoidOfTheCosine(t *testing.T) {
+	s := Scale{Logit: 109.855, Bias: -15.93}
+	if got := s.Estimate(0.1); got > 0.01 {
+		t.Errorf("a weak cosine gives %v", got)
+	}
+	if got := s.Estimate(0.2); got < 0.99 {
+		t.Errorf("a strong cosine gives %v", got)
+	}
+	if got := s.Estimate(0.145); got < 0.4 || got > 0.6 {
+		t.Errorf("the cosine at the bias's balance gives %v", got)
+	}
+	if got := (Scale{}).Estimate(0.3); got != 0.3 || (Scale{}).Estimate(-0.2) != 0 {
+		t.Errorf("without a calibration, the cosine from 0 to 1: %v", got)
+	}
+}
+
 func randomUnit(rng *rand.Rand, dim int) []float32 {
 	v := make([]float64, dim)
 	for i := range v {

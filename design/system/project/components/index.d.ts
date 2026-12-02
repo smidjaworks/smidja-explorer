@@ -85,6 +85,8 @@ export interface FieldProps {
   error?: string;
   /** Shown under the field in mute; hidden while there is an error. */
   hint?: string;
+  /** Where the error or the hint goes: a line under the field (default), or float, lying over what is below so a bar keeps its height. */
+  below?: 'line' | 'float';
   /** Search look: magnifier icon and radius-md. */
   search?: boolean;
   /** radius-md without the magnifier, for the address bar. */

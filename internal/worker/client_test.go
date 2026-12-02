@@ -131,6 +131,37 @@ func TestARequestPastItsDeadlineKillsTheWorker(t *testing.T) {
 	}
 }
 
+// hangingText is text the fake never answers: its IDs spell the script word.
+func hangingText() c.InputParams {
+	ids := make([]int32, 0, len(fakeHang))
+	for _, r := range fakeHang {
+		ids = append(ids, r)
+	}
+	return c.InputParams{Kind: c.InputTokens, IDs: ids}
+}
+
+func TestTextHasTheTimeOfALoadForOpeningTheTextHalf(t *testing.T) {
+	cl := start(t)
+	cl.deadlines[c.MethodEmbed] = 100 * time.Millisecond
+	cl.deadlines[c.MethodLoadModel] = 800 * time.Millisecond
+	began := time.Now()
+	_, err := cl.Embed(context.Background(), c.EmbedParams{Model: "m", Input: hangingText()})
+	if !errors.Is(err, ErrHung) {
+		t.Fatalf("got %v, want ErrHung once a load's time has passed", err)
+	}
+	if took := time.Since(began); took < 700*time.Millisecond {
+		t.Errorf("the worker was killed after %v, inside a load's time: a slow open of the text half was taken for a hang", took)
+	}
+
+	cl = start(t)
+	cl.deadlines[c.MethodEmbed] = 100 * time.Millisecond
+	cl.deadlines[c.MethodLoadModel] = time.Minute
+	_, err = cl.Embed(context.Background(), c.EmbedParams{Model: "m", Input: hangingTag.Input})
+	if !errors.Is(err, ErrHung) {
+		t.Errorf("an image: got %v, want ErrHung at the embed's own deadline", err)
+	}
+}
+
 func TestThumbnailsAndModelRequestsHaveTheirOwnLimits(t *testing.T) {
 	cl := start(t)
 	defer func() { _ = cl.Close() }()

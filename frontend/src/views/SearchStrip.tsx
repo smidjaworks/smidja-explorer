@@ -10,6 +10,7 @@ import * as scope from "../scope";
 import * as field from "../searchfield";
 import { coverText, index, libraryCount } from "../searching";
 import * as s from "../state";
+import { openModels } from "../tabs";
 import { Banner, Button, EmptyState, SegmentedControl, type SegmentOption } from "../ui";
 
 /** The strip's choices, named. */
@@ -78,6 +79,21 @@ export function IndexBanner(): JSX.Element | null {
   if (!s.searched.value.search.active) return null;
   const text = coverText(index.value);
   return text === null ? null : <Banner>{text}</Banner>;
+}
+
+/** Above the results of a sentence (board 73): the way to Models while no model reads it, or how many images the model has not read yet. */
+export function SentenceBanner(): JSX.Element | null {
+  const { sentence } = s.searched.value.search;
+  if (!sentence.asked) return null;
+  if (sentence.reason !== "") {
+    return (
+      <Banner action={t("search.sentence.openModels")} onAction={openModels}>
+        {t("search.sentence.banner")}
+      </Banner>
+    );
+  }
+  if (sentence.read >= sentence.images) return null;
+  return <Banner tone="warn">{t("search.sentence.unread", { read: sentence.read, count: sentence.images })}</Banner>;
 }
 
 /** A search that found nothing: where it looked, a hint, and the way to the whole library unless it looked there. */

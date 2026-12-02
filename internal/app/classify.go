@@ -659,7 +659,8 @@ func (k *Classifier) nextFiles(ctx context.Context, model string) ([]c.FileID, *
 
 // FindForTag ranks the library by its images' cosine to the tag's
 // description ("Find images for this tag", ADR 0036 step 1, 0047 §8): the
-// best n files, nearest first. It writes nothing.
+// best n files, nearest first, each with the model's own estimate in
+// Cosine's place. It writes nothing.
 func (k *Classifier) FindForTag(ctx context.Context, tag c.TagID, n int) ([]classify.Match, error) {
 	m, ok := k.Model()
 	if !ok {
@@ -684,5 +685,9 @@ func (k *Classifier) FindForTag(ctx context.Context, tag c.TagID, n int) ([]clas
 	if err != nil {
 		return nil, err
 	}
-	return classify.Rank(classify.Held(loaded), vec, n), nil
+	found := classify.Rank(classify.Held(loaded), vec, n)
+	for i := range found { // shown as the model's own estimate, as a sentence's fit is (ADR 0059 §5)
+		found[i].Cosine = m.Scale.Estimate(found[i].Cosine)
+	}
+	return found, nil
 }

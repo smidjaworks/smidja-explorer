@@ -2,7 +2,7 @@
 // direction. Pure: an order in, the next order out. state.ts stores the
 // folder's order and lists the folder again; the views draw it.
 
-import type { ListBy, SortBy, SortKey } from "./api";
+import type { ListBy, SearchState, SortBy, SortKey } from "./api";
 
 /** Every key an order may use, in the order the panel lists them. */
 export const keys: readonly SortKey[] = ["created", "modified", "name", "size", "kind", "ext"];
@@ -115,7 +115,11 @@ export const listedOrder = (order: readonly SortBy[], bestMatch: boolean, yourOr
   return yourOrder ? [YOUR_ORDER, ...order] : [...order];
 };
 
-/** The best match stays picked only while words are searched; without them the folder's order is back. */
+/** Best match is offered: words are searched, or a sentence orders the files (boards 37, 73). */
+export const ranked = (search: Pick<SearchState, "words" | "sentence">): boolean =>
+  search.words || search.sentence.asked;
+
+/** The best match stays picked only while words or a sentence are searched; without them the folder's order is back. */
 export const keepsBestMatch = (picked: boolean, words: boolean): boolean => picked && words;
 
 /** The first key of the list as it is shown: undefined while the best match or "Your order" orders it. */

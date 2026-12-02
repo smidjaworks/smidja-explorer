@@ -49,6 +49,31 @@ func testCountingTagUses(t *testing.T, l Store) {
 	}
 }
 
+// Query.Only keeps the files named of those the rest matches, for the
+// listing and for every count over a query (ADR 0059 §5).
+func testOnlyKeepsTheFilesNamed(t *testing.T, l Store) {
+	files, red, blue := inViewFixture(t, l)
+	a, b, cc := files[0], files[1], files[2]
+	got := query(t, l, c.Query{Only: []c.FileID{cc, a}})
+	slices.Sort(got)
+	if want := []c.FileID{a, cc}; !slices.Equal(got, want) {
+		t.Errorf("listed %v, want %v", got, want)
+	}
+	if got := query(t, l, c.Query{Only: []c.FileID{a, b}, SuggestedTags: []c.TagID{blue}}); len(got) != 0 {
+		t.Errorf("the other filters still apply: %v", got)
+	}
+	uses, err := l.CountTagUsesIn(ctx, c.Query{Only: []c.FileID{b}})
+	must(t, err)
+	if want := map[c.TagID]c.TagUse{red: {Suggested: 1}}; !reflect.DeepEqual(uses, want) {
+		t.Errorf("uses over one file: got %v, want %v", uses, want)
+	}
+	counts, err := l.CountTagsIn(ctx, c.Query{Only: []c.FileID{b, cc}})
+	must(t, err)
+	if len(counts) != 0 {
+		t.Errorf("confirmed counts over files with none confirmed: %v", counts)
+	}
+}
+
 func testFilteringOnSuggestedTags(t *testing.T, l Store) {
 	files, red, blue := inViewFixture(t, l)
 	a, b, cc := files[0], files[1], files[2]

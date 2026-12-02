@@ -64,6 +64,21 @@ type Scale struct {
 	Bias  float64
 }
 
+// Calibrated says the model gives its own calibration: a scale that is not
+// zero.
+func (s Scale) Calibrated() bool { return s.Logit != 0 }
+
+// Estimate is how likely the model reckons it that a text describes an
+// image at this cosine: sigmoid(Logit × cosine + Bias), its phrase rule's
+// probability. A model without a calibration gives the cosine, from 0 to 1
+// (ADR 0059 §3).
+func (s Scale) Estimate(cosine float64) float64 {
+	if !s.Calibrated() {
+		return min(1, max(0, cosine))
+	}
+	return sigmoid(s.Logit*cosine + s.Bias)
+}
+
 // Floor is the least probability a rule of the kind writes as evidence.
 func Floor(kind c.RuleKind) float64 {
 	if kind == c.RulePhrase {

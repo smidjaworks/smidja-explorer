@@ -62,6 +62,19 @@ func TestParse(t *testing.T) {
 		{"kind:media kind:image", Parsed{Kinds: []c.MediaKind{c.KindImage, c.KindVideo}}},
 		{"kind:other", Parsed{Kinds: []c.MediaKind{c.KindDocument, c.KindText, c.KindOther}}},
 		{"kind:sculpture", Parsed{BadKind: []string{"sculpture"}}},
+		{`like:"a knight in red armour at dusk"`, Parsed{Like: "a knight in red armour at dusk"}},
+		{`LIKE:"  Ein Ritter "`, Parsed{Like: "Ein Ritter"}},
+		{`like:"a knight at dusk`, Parsed{Like: "a knight at dusk"}},
+		{"like:dusk", Parsed{Like: "dusk"}},
+		{`like:"first" like:"second"`, Parsed{Like: "second"}},
+		{`-like:"a knight"`, Parsed{Like: "a knight"}},
+		{`like:"" like:`, Parsed{}},
+		{`like:"a knight" tag:knight golden -sketch site:pixiv`, Parsed{
+			Words: []c.SearchWord{word("golden"), {Text: "sketch", Negated: true}},
+			Tags:  []TagTerm{{Name: "knight"}},
+			Site:  "pixiv",
+			Like:  "a knight",
+		}},
 		{"http://example.com", Parsed{Words: []c.SearchWord{word("http://example.com")}}},
 		{`golden tag:"rim light" -wip* kind:image`, Parsed{
 			Words: []c.SearchWord{word("golden"), {Text: "wip", Prefix: true, Negated: true}},
@@ -100,7 +113,7 @@ func TestMatchQuotesEachTerm(t *testing.T) {
 }
 
 func TestEmpty(t *testing.T) {
-	if !Parse("  ").Empty() || Parse("kind:x").Empty() || Parse("a").Empty() {
+	if !Parse("  ").Empty() || Parse("kind:x").Empty() || Parse("a").Empty() || Parse(`like:"a"`).Empty() {
 		t.Error("Empty is wrong")
 	}
 }

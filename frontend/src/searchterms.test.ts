@@ -160,3 +160,45 @@ describe("medium: (board 58)", () => {
     expect(st.termText({ key: "medium", value: "3D render", negated: false })).toBe('medium:"3D render"');
   });
 });
+
+describe("like: (board 73)", () => {
+  const like = (value: string): st.SearchTerm => ({ key: "like", value, negated: false });
+
+  it("reads a sentence as a chip once its quote is closed, with no minus", () => {
+    expect(st.complete('like:"a knight at dusk" ', vocabulary, true)).toEqual({
+      term: like("a knight at dusk"),
+      text: "",
+    });
+    expect(st.complete('golden like:"a knight"', vocabulary, false)).toEqual({
+      term: like("a knight"),
+      text: "golden ",
+    });
+    expect(st.complete("like:dusk ", vocabulary, true)).toEqual({ term: like("dusk"), text: "" });
+    expect(st.complete('like:"a knight at ', vocabulary, true)).toBeUndefined();
+    expect(st.complete('like:"" ', vocabulary, true)).toBeUndefined();
+    expect(st.readTerm('-like:"a knight"')).toBeUndefined();
+  });
+
+  it("writes a sentence quoted, and one replaces the other", () => {
+    expect(st.termText(like("dusk"))).toBe('like:"dusk"');
+    expect(st.queryText([like('a "red" knight')], "golden")).toBe('like:"a red knight" golden');
+    const tagged: st.SearchTerm = { key: "tag", value: "armor", negated: false };
+    expect(st.addTerm([tagged, like("first")], like("second"))).toEqual([tagged, like("second")]);
+  });
+
+  it("sends a sentence only once it is a chip, never one being typed", () => {
+    expect(st.queryText([], 'golden like:"a knight at')).toBe("golden");
+    expect(st.queryText([], 'like:"a knight at dusk" golden')).toBe("golden");
+    expect(st.queryText([], "Like:knight")).toBe("");
+    expect(st.queryText([like("a knight")], 'tag:"red armour" like:"a hor')).toBe('like:"a knight" tag:"red armour"');
+    expect(st.withoutSentence('"a phrase"  arm*')).toBe('"a phrase" arm*');
+  });
+
+  it("offers plain text as a sentence, not a key's term", () => {
+    expect(st.offersSentence("a knight at dusk")).toBe(true);
+    expect(st.offersSentence("knight tag:arm")).toBe(false);
+    expect(st.offersSentence('like:"a knight')).toBe(false);
+    expect(st.offersSentence("   ")).toBe(false);
+    expect(st.sentenceTerm('  a  "knight"  at dusk ')).toEqual(like("a knight at dusk"));
+  });
+});

@@ -262,9 +262,9 @@ type SortChoice = ord.QuickKey | "match" | "position" | "none";
 const yourOrderOption = (): SegmentOption<SortChoice>[] =>
   listsCollection(s.filter.value) ? [{ value: "position", label: t("sort.yourOrder") }] : [];
 
-/** "Best match", offered while words are searched (board 37): first, before the quick keys. */
+/** "Best match", offered while words or a sentence are searched (boards 37, 73): first, before the quick keys. */
 const bestMatchOption = (): SegmentOption<SortChoice>[] =>
-  s.searched.value.search.words ? [{ value: "match", label: t("search.sort.match") }] : [];
+  ord.ranked(s.searched.value.search) ? [{ value: "match", label: t("search.sort.match") }] : [];
 
 /** The segment chosen: the best match, the quick key alone in use, or none. */
 function chosenSort(best: boolean, quick: SortBy | undefined): SortChoice {

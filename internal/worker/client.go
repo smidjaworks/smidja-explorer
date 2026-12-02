@@ -113,6 +113,7 @@ type flight struct {
 	slots  chan struct{}
 	method string
 	model  string
+	limit  time.Duration // how long the worker may take over it
 }
 
 // Lost is what was with a worker when it went away: whether a load_runtime
@@ -260,6 +261,11 @@ func (cl *Client) land(id int64) (flight, bool) {
 // deadline, and its reply is dropped. model names the model the request is
 // about, "" for none.
 func (cl *Client) call(ctx context.Context, method, model string, params, result any) error {
+	return cl.callWithin(ctx, cl.deadline(method), method, model, params, result)
+}
+
+// callWithin is call with the time the worker may take over the request.
+func (cl *Client) callWithin(ctx context.Context, limit time.Duration, method, model string, params, result any) error {
 	raw, err := json.Marshal(params)
 	if err != nil {
 		return err
@@ -268,7 +274,7 @@ func (cl *Client) call(ctx context.Context, method, model string, params, result
 	if err := cl.acquire(ctx, slots); err != nil {
 		return err
 	}
-	id, reply, err := cl.send(flight{slots: slots, method: method, model: model}, raw)
+	id, reply, err := cl.send(flight{slots: slots, method: method, model: model, limit: limit}, raw)
 	if err != nil {
 		return err
 	}
@@ -328,7 +334,7 @@ func (cl *Client) send(f flight, params json.RawMessage) (int64, chan c.Response
 	cl.nextID++
 	id := cl.nextID
 	f.reply = make(chan c.Response, 1)
-	f.timer = time.AfterFunc(cl.deadline(f.method), func() { cl.overdue(id) })
+	f.timer = time.AfterFunc(f.limit, func() { cl.overdue(id) })
 	cl.pending[id] = f
 	cl.mu.Unlock()
 
@@ -343,6 +349,18 @@ func (cl *Client) send(f flight, params json.RawMessage) (int64, chan c.Response
 		return 0, nil, ErrStopped
 	}
 	return id, f.reply, nil
+}
+
+// embedDeadline is how long an embed may take. Text may first open the
+// model's text half, which the worker opens on its first use and again
+// after it has rested (ADR 0059): an open is a load, and under a busy card
+// takes far longer than an embed, so text has load_model's time. A slow
+// open is never taken for a hang.
+func (cl *Client) embedDeadline(in c.InputParams) time.Duration {
+	if in.Kind == c.InputTokens {
+		return max(cl.deadline(c.MethodEmbed), cl.deadline(c.MethodLoadModel))
+	}
+	return cl.deadline(c.MethodEmbed)
 }
 
 func (cl *Client) deadline(method string) time.Duration {
@@ -408,7 +426,7 @@ func (cl *Client) UnloadModel(ctx context.Context, model string) error {
 }
 
 func (cl *Client) Embed(ctx context.Context, p c.EmbedParams) (r c.EmbedReply, err error) {
-	err = cl.call(ctx, c.MethodEmbed, p.Model, p, &r)
+	err = cl.callWithin(ctx, cl.embedDeadline(p.Input), c.MethodEmbed, p.Model, p, &r)
 	return
 }
 

@@ -15,6 +15,7 @@ const state = (over: Partial<SearchState> = {}): SearchState => ({
   unknownTags: [],
   unknownBatches: [],
   unknownKinds: [],
+  sentence: { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0 },
   ...over,
 });
 
@@ -102,6 +103,17 @@ describe("what the search says", () => {
     expect(foundText(state(), 214, "Armor")).toBe("214 files match in Armor and the folders below it");
     expect(foundText(state({ scope: "folder" }), 1, "Armor")).toBe("1 file matches in Armor");
     expect(foundText(state({ scope: "library" }), 1086, "Armor")).toBe("1,086 files match in the library");
+  });
+
+  it("says nothing of a sentence when a name the library lacks stopped the search", async () => {
+    const { foundText } = await import("./searchfield");
+    const sentence = { ...state().sentence, ready: true, asked: true, images: 696, read: 696 };
+    expect(foundText(state({ sentence }), 200, "lib")).toBe(
+      "The 200 that fit best, of 696 images read in lib and below",
+    );
+    expect(foundText(state({ sentence: { ...sentence, images: 0, read: 0 }, unknownTags: ["zzqq"] }), 0, "lib")).toBe(
+      "0 files match in lib and the folders below it",
+    );
   });
 
   it("titles the empty state after where the search looked", async () => {

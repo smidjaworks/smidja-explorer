@@ -58,6 +58,8 @@
 .ap-field__input::placeholder{color:var(--mute, #5a5a5a)}
 .ap-field__error{color:var(--danger, #b3261e)}
 .ap-field__hint{color:var(--mute, #5a5a5a)}
+.ap-field--float{position:relative}
+.ap-field--float>.ap-field__error,.ap-field--float>.ap-field__hint{position:absolute;top:100%;left:0;z-index:13;margin-top:4px;padding:4px 8px;border-radius:var(--radius-sm, 6px);background:var(--panel, #ffffff);box-shadow:0 0 0 1px var(--line, #c4c4c4);white-space:nowrap}
 
 .ap-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:var(--radius-sm, 6px);background:var(--chip, #e6e6e6);color:var(--text, #151515);box-sizing:border-box;white-space:nowrap}
 .ap-chip--suggested{background:transparent;border:1px dashed var(--mute, #5a5a5a)}

@@ -11,8 +11,9 @@ const (
 	ScopeLibrary = "library" // every library folder
 )
 
-// SortMatch is the order key "Best match": offered while words are
-// searched (SearchState.Words), and only as the first key.
+// SortMatch is the order key "Best match": offered while words or a
+// sentence are searched (SearchState.Words, Sentence.Asked), and only as
+// the first key. With a sentence it is the sentence's order.
 const SortMatch = "match"
 
 // SortPosition is "Your order", the owner's order of a collection's files
@@ -33,6 +34,32 @@ type SearchState struct {
 	UnknownTags    []string `json:"unknownTags"`
 	UnknownBatches []string `json:"unknownBatches"`
 	UnknownKinds   []string `json:"unknownKinds"`
+	// Sentence is search by a sentence, like:"…" (ADR 0059, board 73).
+	Sentence SentenceState `json:"sentence"`
+}
+
+// SentenceLimit is how many files a sentence finds at most: the best that
+// fit it in the scope.
+const SentenceLimit = 200
+
+// SentenceState is what a search by a sentence did, and whether one can be
+// done. Reasons are codes; the UI words them.
+type SentenceState struct {
+	// Ready says a model that reads a sentence in its image space is in
+	// use: the field's list offers the line. Given with every query.
+	Ready bool `json:"ready"`
+	// Asked says the text holds like:"…": Best match is its order.
+	Asked bool `json:"asked"`
+	// Reason is why nothing was searched: ReasonNoEmbedder while no model
+	// reads a sentence; empty otherwise. The field shows an error.
+	Reason string `json:"reason"`
+	// TooLong says the model reads only the start of the sentence: a hint,
+	// not an error.
+	TooLong bool `json:"tooLong"`
+	// Images is how many images the scope and the other terms allow; Read
+	// how many of them the model has read, the only ones that can be found.
+	Images int `json:"images"`
+	Read   int `json:"read"`
 }
 
 // RowMatch is where one row matched the words searched.

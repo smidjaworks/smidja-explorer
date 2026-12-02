@@ -10,7 +10,7 @@ import { renameNext } from "../actions";
 import type { DirNode, FileRow } from "../api";
 import * as coll from "../collections";
 import * as medium from "../medium";
-import { formatList, formatNumber, t, textFor } from "../i18n";
+import { formatList, formatNumber, formatPercent, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { captionLine, matchOf } from "../searching";
 import { location, row, searched } from "../state";
@@ -243,6 +243,12 @@ function badgeProps(r: FileRow): { medium?: string; mediumState?: "confirmed" | 
   return badge ? { medium: badge.label, mediumState: badge.state, mediumTitle: badge.title } : {};
 }
 
+/** How well a file found by a sentence fits it, as its tile's badge in place of the turn's (board 73); nothing otherwise. */
+function fitBadge(id: number): { badge?: string } {
+  const fit = searched.value.fit.get(id);
+  return fit === undefined ? {} : { badge: formatPercent(fit) };
+}
+
 /** A file's thumbnail as a tile, drawn turned with a mark when the owner turned the file in the viewer (board 35); its medium badge top right. */
 function PictureTile({ row: r, heart, label, src, state, reason, height, named }: PictureTileProps): JSX.Element {
   const turn = asTurn(r.turn);
@@ -257,6 +263,7 @@ function PictureTile({ row: r, heart, label, src, state, reason, height, named }
         onPictureError={() => pictureFailed(src)}
         {...heart}
         {...turnBadge(turn)}
+        {...fitBadge(r.id)}
         {...badgeProps(r)}
         {...(named ? { name: r.name } : {})}
         {...(label ? { label } : {})}

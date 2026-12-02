@@ -243,6 +243,12 @@ textarea {
   display: flex;
 }
 
+/* The field's error or hint floats under it (Field below="float"), so the
+   toolbar keeps its height; the list moves down under it, as the zoom's. */
+.search-field:has(.ap-field__error, .ap-field__hint) > .ap-menu {
+  top: calc(100% + var(--space-6) + var(--space-3));
+}
+
 .search-strip {
   display: flex;
   flex-wrap: wrap;
@@ -715,24 +721,12 @@ textarea {
   background: var(--line);
 }
 
-/* The zoom field, as wide as "1600%", with its list of steps under it. */
+/* The zoom field, as wide as "1600%", with its list of steps under it; its
+   error floats over what is under the bar (Field below="float"), above the
+   list, which moves down under it. */
 .viewer__zoom {
   position: relative;
   width: calc(var(--control) * 2 + var(--space-2));
-}
-
-/* The field's error lies over what is under the bar, above the list, so the bar keeps its height. */
-.viewer__zoom .ap-field__error {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 13;
-  margin-top: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--panel);
-  box-shadow: 0 0 0 1px var(--line);
-  white-space: nowrap;
 }
 
 .viewer__zoom-list {

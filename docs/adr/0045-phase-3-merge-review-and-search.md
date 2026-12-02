@@ -152,9 +152,10 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 | `site:pixiv`, `site:-` | A site; `-` is "not known" |
 | `batch:"armor references"` | A batch by its label |
 | `kind:video` | A kind of file, as the kind picker |
+| `like:"a knight at dusk"` | Search by a sentence (phase 4d, board 73): the other terms narrow the files, the sentence orders the best 200 that fit it, through the meaning sources of [0059](0059-model-contracts-and-search-by-meaning.md); a chip "Looks like: …"; one at a time, no minus |
 
-- **A completed `tag:`, `medium:`, `site:` or `batch:` becomes a chip** in the field (on a space or Enter), as picking a tag from the list already does; a chip's cross takes it out. A name no tag has shows an error under the field and finds nothing.
-- **A minus** counts before a word, a phrase, a tag (`-tag:`, `-artist:`, ...) and a medium (`-medium:`); a key that names no kind is a word; `site:`, `batch:` and `kind:` have no negative form. A word without a letter or digit is left out: the index has nothing to find for it. The last `site:` and `batch:` count; several `kind:` add up, within the kinds the folder's picker shows.
+- **A completed `tag:`, `medium:`, `site:`, `batch:` or `like:` becomes a chip** in the field (on a space or Enter), as picking a tag from the list already does; a chip's cross takes it out. A name no tag has shows an error under the field and finds nothing.
+- **A minus** counts before a word, a phrase, a tag (`-tag:`, `-artist:`, ...) and a medium (`-medium:`); a key that names no kind is a word; `site:`, `batch:`, `kind:` and `like:` have no negative form. A word without a letter or digit is left out: the index has nothing to find for it. The last `site:` and `batch:` count; several `kind:` add up, within the kinds the folder's picker shows.
 - **A tag name** is looked up by name and alias in the form aliases are keyed in (NFKC, lower case, `_` as a space); when tags of several kinds have it, `tag:` finds a file with any of them, and `-tag:` a file with none. A batch is found by its label, in any case. A tag, batch or kind the library does not have is named back to the UI and the search finds nothing.
 - **Suggested tags are not matched by `tag:`**; they are in the review screen until confirmed. Their words, from sidecars and metadata, are found as text.
 

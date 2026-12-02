@@ -1,6 +1,6 @@
 # 0008: Two tiers of image description
 
-Status: Accepted in principle. The owner chose the captioning models on 2026-12-01; how the server runs and the text embedding model are proposals.
+Status: Accepted in principle. The owner chose the captioning models on 2026-12-01; the contracts and how the server runs are in [0059](0059-model-contracts-and-search-by-meaning.md); the text embedding model is a proposal.
 
 ## Context
 
@@ -24,14 +24,14 @@ The owner wants images described automatically, and the descriptions searchable 
   | Qwen3.5-2B | 2B | Apache 2.0 (official card) | The baseline beside it; GGUF from Unsloth |
 
   Each is a catalogue entry like the other models ([0047](0047-phase-4-fast-models.md) §15), its licence shown before download and checked on its model card when the entry is written.
-- **They run in llama.cpp's `llama-server`** (MIT), not in the worker: GGUF vision models with their projector file are what llama.cpp runs, and the worker stays ONNX Runtime only. Proposed: the app downloads `llama-server` for CUDA as it downloads the GPU pack, starts it on a loopback address with the chosen model, and stops it when the work is held or done. A server the owner runs, reached by an OpenAI-style address, stays possible as a setting. A server on this machine is local ([0016](0016-privacy-local-and-remote-producers.md)): nothing is sent.
-- **The image sent** is downscaled (512 to 768 pixels on the long side), with a fixed prompt per model in its catalogue entry; the output is plain text, short and structured.
+- **They run in llama.cpp's `llama-server`** (MIT), not in the worker: GGUF vision models with their projector file are what llama.cpp runs, and the worker stays ONNX Runtime only. The app downloads `llama-server` for CUDA as it downloads the GPU pack, starts it on a loopback address with the chosen model, and stops it when the work is held or done. A server the owner runs, reached by an OpenAI-style address, stays possible as a setting. Both are a `ModelServer` (`LlamaServer`, `OwnServer`), and the description model a `Captioner` answered over it; the contracts and their implementations are in [0059](0059-model-contracts-and-search-by-meaning.md). A server on this machine is local ([0016](0016-privacy-local-and-remote-producers.md)): nothing is sent.
+- **The image sent** is downscaled (512 to 768 pixels on the long side), with a fixed prompt per model in its catalogue entry; the output is English, two to four sentences, with subject, setting, style, text in the picture and number of people, its evidence keyed by the model and the prompt's version ([0059](0059-model-contracts-and-search-by-meaning.md) §2).
 - **The governor holds it** like the taggers: on a game, on battery, in set hours. It runs while the taggers are idle, since both need the card.
 
 **Descriptions are searchable:**
 
 - The text goes into `library.db` and the `caption` column of the search index ([0045](0045-phase-3-merge-review-and-search.md)), so words in it are found by search.
-- A text embedding model turns each description into a vector in `vectors.db`. A search by a sentence scores the image vectors (SigLIP 2) and the description vectors, and joins the two rankings. Proposed model: EmbeddingGemma 2 (reported Apache 2.0; its tokenizer is the Gemma one the app already has in Go), run in the worker through ONNX Runtime. Alternatives: Qwen3-Embedding-0.6B (Apache 2.0, ONNX export exists, a new tokenizer), Bekko Embedding (MIT, very small). Settled by a spike.
+- A text embedding model (role `embedder:text`) turns each description into a vector in `vectors.db`. A search by a sentence ranks the image vectors and the description vectors, each a meaning source, and joins the two rankings by reciprocal rank fusion ([0059](0059-model-contracts-and-search-by-meaning.md) §4). Proposed model: EmbeddingGemma 2 (reported Apache 2.0; its tokenizer is the Gemma one the app already has in Go), run in the worker through ONNX Runtime. Alternatives: Qwen3-Embedding-0.6B (Apache 2.0, ONNX export exists, a new tokenizer), Bekko Embedding (MIT, very small). Settled by a spike.
 
 All model output is stored as evidence with its origin (model name and version) and scores, separate from manual tags, and turned into tags by the merge step ([0012](0012-evidence-and-merge-pipeline.md)). A better model later replaces that model's output without touching manual work.
 
