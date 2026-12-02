@@ -493,7 +493,7 @@ type TagStore interface {
 
 // VectorStore persists embeddings at reduced precision in vectors.db, a file
 // of its own that can be made again (ADR 0027). It is not part of Library.
-// VectorIndex is the in-memory search structure built from it.
+// vectors.Loaded is the form in memory find similar scans (ADR 0047 §5).
 type VectorStore interface {
 	PutVector(ctx context.Context, model string, file FileID, view ViewRef, vec []float32) error
 	// EachVector streams every vector of one model, for loading them into
@@ -733,23 +733,4 @@ func ThumbVersion(f File, size, quality int) string {
 	return strconv.FormatInt(f.ModifiedAt.UTC().UnixNano(), 36) + "-" +
 		strconv.FormatInt(f.Size, 36) + "-" +
 		strconv.Itoa(size) + "q" + strconv.Itoa(quality)
-}
-
-// Match is one similarity search hit.
-type Match struct {
-	File  FileID
-	View  ViewRef
-	Score float32 // cosine similarity
-}
-
-// VectorIndex searches embeddings of one model. Vectors from different models
-// are never mixed. The first implementation holds all vectors in one
-// contiguous array and scans it.
-type VectorIndex interface {
-	Model() string
-	Dim() int
-	Put(file FileID, view ViewRef, vec []float32) error
-	Remove(file FileID)
-	Vector(file FileID, view ViewRef) (vec []float32, ok bool)
-	Search(query []float32, k int, within []FileID) ([]Match, error)
 }

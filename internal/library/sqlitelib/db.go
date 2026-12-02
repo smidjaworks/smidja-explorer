@@ -56,11 +56,6 @@ func Open(ctx context.Context, path string) (*Library, error) {
 	return &Library{db: db, clock: time.Now, visible: map[c.FileID]int{}}, nil
 }
 
-// Connect opens the file without touching its schema. The migration tool
-// uses it; the app uses Open. How the file is opened (WAL, the pragmas) is
-// in sqlitedb.
-func Connect(path string) (*bun.DB, error) { return sqlitedb.Connect(path) }
-
 // Close flushes and closes the file.
 func (l *Library) Close() error { return sqlitedb.Close(l.db) }
 

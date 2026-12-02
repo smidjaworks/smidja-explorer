@@ -67,7 +67,7 @@ func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
 
 func TestMigrationsGoUpAndDown(t *testing.T) {
 	path := filepath.Join(t.TempDir(), FileName)
-	db, err := Connect(path)
+	db, err := sqlitedb.Connect(path)
 	must(t, err)
 	defer db.Close()
 

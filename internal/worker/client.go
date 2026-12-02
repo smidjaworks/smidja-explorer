@@ -126,7 +126,6 @@ type Lost struct {
 	Models  []string
 }
 
-var _ c.Worker = (*Client)(nil)
 
 // Start launches the worker. Its stderr, which carries only log lines, is
 // copied to logs a line at a time, with the time and the process ID.

@@ -1,7 +1,6 @@
 package contracts
 
 import (
-	"context"
 	"encoding/json"
 )
 
@@ -187,23 +186,4 @@ type TagParams struct {
 type TagReply struct {
 	Model string   `json:"model"`
 	Tags  []RawTag `json:"tags"`
-}
-
-// Worker is the app's side of the protocol: one supervised worker process.
-//
-// The implementation puts a deadline on every request. A request that passes
-// it means a hung decoder or GPU call: the worker is killed and restarted, and
-// the queue is told through RequeueAfterCrash. After any restart the
-// supervisor replays load_runtime and load_model for whatever was loaded
-// (ADR 0047 §13).
-type Worker interface {
-	Hello(ctx context.Context, p HelloParams) (HelloResult, error)
-	Thumbnail(ctx context.Context, p ThumbnailParams) (ThumbnailResult, error)
-	LoadRuntime(ctx context.Context, p LoadRuntimeParams) (LoadRuntimeResult, error)
-	LoadModel(ctx context.Context, p LoadModelParams) error
-	UnloadModel(ctx context.Context, model string) error
-	Embed(ctx context.Context, p EmbedParams) (EmbedReply, error)
-	Tag(ctx context.Context, p TagParams) (TagReply, error)
-	// Close shuts the worker down by closing its stdin.
-	Close() error
 }
