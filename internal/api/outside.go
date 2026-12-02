@@ -90,6 +90,9 @@ type OutsideSaved struct {
 	Folder string `json:"folder"`
 	// Dir is the folder's ID when the library knows it, 0 otherwise.
 	Dir int64 `json:"dir"`
+	// File is the saved file's ID once its folder is listed; 0 when it has
+	// no row, and the tab keeps the image held as its header.
+	File int64 `json:"file"`
 }
 
 // OutsideAPI is the search with an outside image.
