@@ -330,7 +330,7 @@ Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left fo
 ### Phase 4e: more formats and colour
 
 - [x] A research spike written up first ([phase4e-spike.md](phase4e-spike.md), [0056](adr/0056-stand-in-images-for-more-formats.md)): for PSD, Clip Studio Paint (`.clip`) and camera raw including DNG, the embedded preview, its size, how it is read, and the licence of any library.
-- [ ] The adapter registry in Go and adapters in the order PSD, `.clip`, camera raw; files that failed before retried once; the stand-in used by thumbnails, the viewer, the probe, the perceptual hash, the taggers and the embeddings.
+- [ ] The adapter registry in Go and adapters in the order PSD, `.clip`, camera raw; files that failed before retried once; the stand-in used by thumbnails, the viewer, the probe, the perceptual hash, the taggers and the embeddings. The describe jobs are kept to the formats the worker decodes until then; drop the evidence stored for these formats before the adapters (bad reads, see the spike).
 - [ ] The colour palette per image, from its thumbnail, stored in `library.db`, filled in for existing files by a pausable job with its line in the Queue ([0057](adr/0057-colour-palette-and-search-by-colour.md)).
 - [ ] Search by colour: a swatch picker, a hex code and `color:` in the search syntax, "like this image's palette"; the palette in the viewer.
 - [ ] Searching inside Japanese and Chinese text: overlapping pairs of characters in the search index ([0045](adr/0045-phase-3-merge-review-and-search.md)).
