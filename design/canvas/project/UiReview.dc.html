@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3290px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 4020px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The screen: a tool tab of its own, like Duplicates -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -256,9 +256,46 @@ body{margin:0}
 </div>
 </div>
 </div>
+
+<!-- Agreed 2026-12-02, round C: findings 5 and 6 of the live check with models (docs/plan.md, 4c) -->
+<div style="flex: 1 1 2900px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 4; display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Round C: two findings of the live check with models, drawn before any code; not agreed yet" style="display: flex">Proposed</x-import></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Finding 5: new items while the list holds still" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,446,Not sure 212,Conflicts 3,New names 380" default-value="Suggested 1,446" aria-label="What to review"></x-import>
+<div style="width: 300px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">40 new suggestions since this list was read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Character" count="2" style="display: block"></x-import>
+<sc-for list="{{arrivedRows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{gcols}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C. The list still holds still. When Go's count of the kind shown (counts.changed) passes what the list holds, a Banner, the info tone, sits at the top of the list of groups: how many arrived, of the kind shown, and "Show them", which reads the list again as at any natural point (the group chosen stays when it is still listed). The count grows while it shows; it goes when the list is read again for any reason. The other kinds say theirs on the switcher, as now. The same words and the same Banner as "340 files are missing … Show them" (board 8).</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Finding 6: nothing found says what is on" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{noneStates}}" as="e" hint-placeholder-count="3">
+<div style="box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{e.when}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" value="{{e.find}}" placeholder="Find a tag" aria-label="Find a tag" style="flex: 1 1 140px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Found from" value="{{e.from}}" items="{{foundC}}" size="sm"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="tag" title="{{e.title}}" action="{{e.action}}" style="display: block">{{e.body}}</x-import>
+</div>
+</sc-for>
+</div>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C. One rule with the other lists (board 50; Batches, board 52): the title says what was looked for; the find's sentence shows only when something is typed; the filters on (Found from, Kind, Site) are named, by the words of their buttons; the one button clears what is to blame, the find first. "Clear the filters" sets Found from, Kind and Site back to Any. Under New names the title says "No name matches". The texts go to en.ts when it is built (review.noMatch.on, review.noMatch.clearFilters).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-02, round C: alternatives and questions" style="display: block"></x-import>
+<sc-for list="{{roundC}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3290}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":4020}}'>
 class Component extends DCLogic {
 renderVals() {
 const gcols = 'minmax(0, 1fr) 44px 44px';
@@ -617,7 +654,23 @@ const idDecided = [
   "text": "An other name under suspicion gives no suggestion until answered; after a split, confirmed tags are asked again, never taken off."
  }
 ];
-return {  no, idShows, idSameAs, idTiles, idCols, idHead, idCollab, idCosplay, idCosWhy, idKinds, idRules, idDecided, yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cHead, cands, ncols, nHead, names, producers, rules, p4found, p4tiles, p4why, p4ncols, p4nh, p4names, p4gcols, p4gh, p4gen, p4mcols, p4mh, p4med, p4rules, p4questions };
+const arrivedRows = [
+  { selected: true, cells: ['hatsune miku', { text: '87%', mono: true }, { text: '38', mono: true }] },
+  { selected: false, cells: ['aemeath', { text: '81%', mono: true }, { text: '24', mono: true }] },
+];
+const foundC = [{ label: 'Any source' }, '-', { label: 'File name' }, { label: 'Metadata' }, { label: 'Sidecar' }, { label: 'Download record' }, '-', { label: 'Tagger: PixAI v0.9' }, '-', { label: 'Image model (SigLIP 2): description' }, { label: 'Image model (SigLIP 2): your examples' }];
+const noneStates = [
+  { when: 'The find only', find: 'miku', from: 'Any source', title: 'No tag matches "miku"', body: 'The find looks at the names of the tags, their other names, and the series proposed.', action: 'Clear the find' },
+  { when: 'Found from only', find: '', from: 'Image model (SigLIP 2): your examples', title: 'Nothing to review with these filters', body: 'Filters on: Found from "Image model (SigLIP 2): your examples".', action: 'Clear the filters' },
+  { when: 'Both', find: 'miku', from: 'Tagger: PixAI v0.9', title: 'No tag matches "miku"', body: 'The find looks at the names of the tags, their other names, and the series proposed. Filters still on: Found from "Tagger: PixAI v0.9".', action: 'Clear the find' },
+];
+const roundC = [
+  { n: '5', text: 'Recommended: a Banner at the top of the list, as other panels say that something waits (board 8). Alternative: a Toast with "Show them"; not drawn, since a toast says what the owner just did and goes after 10 seconds, and this waits until it is dealt with.' },
+  { n: '6', text: 'Recommended: three texts, the batches\' rule. Alternative: one text that names everything on, always with both buttons; EmptyState has one button.' },
+  { n: 'Q1', text: 'For finding 5: count only what arrived of the kind shown, or of every kind? Recommended: the kind shown; the switcher already counts the others.' },
+  { n: 'Q2', text: 'For finding 5: should the Banner wait for a pause in the merge (a few seconds without change) before it shows, so it does not flicker in while the owner works? Recommended: yes, 5 seconds, the count updating in place after that.' },
+];
+return { arrivedRows, foundC, noneStates, roundC,  no, idShows, idSameAs, idTiles, idCols, idHead, idCollab, idCosplay, idCosWhy, idKinds, idRules, idDecided, yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cHead, cands, ncols, nHead, names, producers, rules, p4found, p4tiles, p4why, p4ncols, p4nh, p4names, p4gcols, p4gh, p4gen, p4mcols, p4mh, p4med, p4rules, p4questions };
 }
 }
 </script>

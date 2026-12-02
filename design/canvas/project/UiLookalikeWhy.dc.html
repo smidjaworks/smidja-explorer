@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
 
 <!-- The Look-alikes tab, board 11, with the why -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -131,9 +131,59 @@ body{margin:0}
 </div>
 </div>
 
+
+<!-- Agreed 2026-12-02, round C: findings 3, 4 and 7 of the live check with models (docs/plan.md, 4c) -->
+<div style="flex: 1 1 2900px; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 3; display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Round C: three findings of the live check with models, drawn before any code; not agreed yet" style="display: flex">Proposed</x-import></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Finding 3: the tag field's list floats; Tag all stays beside the field" style="display: block"></x-import>
+<span style="color: var(--mute)">As built: the list opens in the flow under the field, the row grows, and Tag all, held to the row's foot, drops under the list.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 8px; border-radius: 8px; background: var(--raised)">
+<div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Field" label="Tags for all 214" value="full bo" icon="tag" key-hint="T" spellcheck="{{no}}"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">aemeath</x-import></x-import><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{tagMenuC}}" aria-label="Tags"></x-import></div></div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Tag all</x-import>
+</div>
+<span style="color: var(--mute)">Proposed: the list floats over what is below, under the field's left edge, as a MenuButton's menu does; the row keeps its height and Tag all stays beside the field.</span>
+<div style="position: relative; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 8px; background: var(--raised); min-height: 260px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px">
+<div style="position: relative; flex: 1 1 260px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Field" label="Tags for all 214" value="full bo" icon="tag" key-hint="T" spellcheck="{{no}}"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">aemeath</x-import></x-import><div style="position: absolute; top: calc(100% + 4px); left: 0; z-index: 2; display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{tagMenuC}}" aria-label="Tags"></x-import></div></div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Tag all</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="color: var(--mute)">Already on some:</span><x-import component-from-global-scope="AtelierPaper.Chip" count="38">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" count="12">wuthering waves</x-import></div>
+</div>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C. One tag field, one rule: its list floats in every place the field is (the viewer's panel, the tag editor, Review, the tag manager, here), at the field's foot, moved to stay on screen, its keys unchanged (Down enters it, Escape closes it). Nothing under the field moves while one types.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Finding 4: copies of one picture under one tile" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The files" count="214" note="2 copies under one tile" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px">
+<sc-for list="{{copyTiles}}" as="t" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.badge}}" name="{{t.name}}" label="{{t.label}}" title="{{t.title}}" style="display: block"></x-import></sc-for>
+</div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{copyMenu}}" aria-label="File"></x-import></div>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C, as board 11 and this board drew it. When files of the group are copies of one picture (one duplicates group, exact or near), the group shows one tile for them: the copy Duplicates suggests keeping. Its badge, bottom left, counts the copies in this group, itself included ("3 copies"); the tooltip names the others. The file's menu gains "Show the copies", which opens that duplicates group. The counts stay counts of files (214), and Tag all tags every copy. Nothing is deleted here.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Finding 7: the menu key opens the file's menu at its tile" style="display: block"></x-import>
+<div style="display: flex; align-items: flex-start; gap: 8px">
+<div style="flex: 0 0 150px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#6b7f93" state="focus" name="aemeath_ref_12.png" label="96% · Close to it" style="display: block"></x-import></div>
+<div style="display: flex; margin-top: 90px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import></div>
+</div>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C. In this grid and in Find similar's (board 25), the menu key or Shift+F10 opens the menu of the file under the cursor, at the middle of its tile, as the file grid does; with no file under the cursor, nothing opens. A right click is unchanged: the menu of the file under the pointer, at the pointer. Escape closes the menu and gives the focus back to the tile.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)"><span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Menu</x-import> or <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Shift F10</x-import> The file's menu</span><span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">I</x-import> Why it is here</span></div>
+</div>
+
+<div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-02, round C: alternatives, questions, for building" style="display: block"></x-import>
+<sc-for list="{{roundC}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2800}}'>
 class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Duplicates', 'Look-alikes'];
@@ -215,7 +265,23 @@ const asBuilt = [
   "Why it is here opens at the pointer from the menu, and under the file's tile on I; Escape or a press outside closes it.",
   "The three facts wrap onto more lines in a narrow panel (at least 180 px each). How alike's lowest and highest appear once the files are read.",
 ];
-return { yes: true, no: false, tabs, groups, why, whySplit, tagMenu, tiles, whyFile, fileMenu, reasons, rules, goCalls, questions, asBuilt };
+const tagMenuC = [{ label: 'full body', hint: 'General · 12,410', active: true }, { label: 'full body shot', hint: 'General · 214' }, { label: 'full body pose', hint: 'General · 38' }, '-', { label: 'New tag "full bo"', hint: 'General' }];
+const copyTiles = [
+  { tone: '#6b7f93', state: 'default', badge: '', name: 'aemeath_fullbody_03.jpg', label: 'Names the group', title: 'Names the group: the file most like the others' },
+  { tone: '#5f7386', state: 'default', badge: '', name: 'aemeath_ref_11.png', label: '97% · Close to it', title: '97% alike to the named file' },
+  { tone: '#788b9e', state: 'focus', badge: '3 copies', name: 'aemeath_ref_12.png', label: '96% · Close to it', title: '96% alike to the named file. 3 copies of the same picture: aemeath_ref_12.png, aemeath_ref_12 (1).png, 8841_p1.jpg' },
+  { tone: '#6b7f93', state: 'default', badge: '', name: 'ww_aemeath_pose.jpg', label: '95% · Close to it', title: '95% alike to the named file' },
+];
+const copyMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Why it is here', hint: 'I' }, { label: 'Find similar', hint: 'Shift S' }, { label: 'Show the copies', active: true }, '-', 'Take out of this group', '-', 'Show in Explorer'];
+const roundC = [
+  { n: '3', text: 'Recommended: the tag field\'s list floats, everywhere the field is. Alternative: only this row changes, Tag all held to the top of the row (beside the field\'s box, not its foot); the list still pushes "Already on some" and the files down while one types.' },
+  { n: '4', text: 'Recommended: copies under one tile with "N copies", the counts in files. Alternative: every copy its own tile, each with the badge "Copy of 3"; the grid is then longer by the copies and the medoid\'s nearest look like a run of one picture.' },
+  { n: '7', text: 'A behaviour note, no new drawing: the same as the file grid. Both grids are FoundTiles, so one change serves Find similar and the look-alikes.' },
+  { n: 'Q1', text: 'For finding 4: which copy stands for the others, the one Duplicates suggests keeping or the one most alike to the named file? Recommended: the one Duplicates suggests keeping, so both tabs show the same file.' },
+  { n: 'B1', text: 'For building finding 4: LookalikeGroupFiles gives each member its duplicates group and the copies in this group (from dupes.Finder), or the UI asks for them once per group; the hidden copies stay members for Tag all, Select all and Open as a view.' },
+  { n: 'B2', text: 'For building finding 3: TagField puts its Menu in Floating at the field\'s foot (as MenuButton does), not in the flow; .tag-field > .ap-menu goes.' },
+];
+return { tagMenuC, copyTiles, copyMenu, roundC, yes: true, no: false, tabs, groups, why, whySplit, tagMenu, tiles, whyFile, fileMenu, reasons, rules, goCalls, questions, asBuilt };
 }
 }
 </script>

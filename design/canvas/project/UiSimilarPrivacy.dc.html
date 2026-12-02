@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Find similar (phase 4): a tab of results</span>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Find similar (phase 4): a tab of results</span>
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Similar to aemeath_fullbody_03.jpg" aria-label="Open tabs"></x-import>
 <div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#6b7f93" state="selected" style="flex: 0 0 54px"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Similar to aemeath_fullbody_03.jpg" count="200 files" style="flex: 1; display: block">Most alike first, by the image similarity model. The file itself is left out.</x-import></div>
@@ -64,9 +64,23 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Round C, finding 7 of the live check with models; not agreed yet" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; align-items: flex-start; gap: 8px">
+<div style="flex: 0 0 120px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#5d7568" state="focus" badge="94%" style="display: block"></x-import></div>
+<div style="display: flex; margin-top: 70px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import></div>
+</div>
+<div style="flex: 1 1 400px; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-02, round C: the menu key in the results" style="display: block; margin-left: -8px"></x-import>
+<span style="color: var(--mute)">The menu key or Shift+F10 opens the menu of the file under the cursor, at the middle of its tile, as the file grid does; with no file under the cursor, nothing opens. A right click is unchanged: the file under the pointer, at the pointer. Escape gives the focus back to the tile. The look-alike grid does the same (board 64); both are one grid in the code, so one change serves both.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)"><span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Menu</x-import> or <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Shift F10</x-import> The file's menu</span><span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Shift S</x-import> Find similar</span></div>
+</div>
+</div>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
 class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Similar to aemeath_fullbody_03.jpg'];
