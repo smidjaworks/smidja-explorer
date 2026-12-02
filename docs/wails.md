@@ -56,7 +56,7 @@ Only steps 1 to 5 delay the first frame.
 Drawn in [background work](diagrams/background.svg).
 
 1. Save the window's normal bounds and maximised state in `window.json` in the data folder.
-2. Stop the governor and the transfers (a copy stops at a whole file), the watch of the open folder, the reading of sources, the merge, the hasher and the search indexer, the library watches and the walks, then the background work in dependency order: the pruner, the thumbnail-setting refills, the backlog, the clean-up of `thumbs.db`, the thumbnails being made, and the unsent `thumbs.ready`, `tags.changed` and `sources.changed` events. Each part cancels what it runs and waits for it.
+2. Stop the governor and the transfers (a copy stops at a whole file), the watch of the open folder, the reading of sources, the merge, the hasher, the palettes and the search indexer, the library watches and the walks, then the background work in dependency order: the pruner, the thumbnail-setting refills, the backlog, the clean-up of `thumbs.db`, the thumbnails being made, and the unsent `thumbs.ready`, `tags.changed` and `sources.changed` events. Each part cancels what it runs and waits for it.
 3. Close the worker's stdin; wait up to five seconds, then kill it.
 4. Flush and close `thumbs.db`, then `library.db`.
 5. Close the log.
@@ -94,6 +94,7 @@ The interfaces in [internal/api](../internal/api) are the source of truth: each 
 | `JobAPI` | The Queue: status, pauses per kind, Resume now, Run now, failures and retries, the worker ([0021](adr/0021-activity-aware-background-work.md), [0048](adr/0048-one-line-per-kind-of-background-work.md)) |
 | `SettingsAPI` | Every setting, library folders and exclusions, the governor's limits, which tags show, the lists' sorts, the tile size |
 | `LookalikeAPI`, `OutsideAPI` | Find similar and look-alike groups ([0047](adr/0047-phase-4-fast-models.md) §5, §7); an image from outside the library, pasted, chosen or dropped ([0055](adr/0055-find-similar-from-anywhere.md)) |
+| `PaletteAPI` | A file's colour palette and the files with a palette like it ([0057](adr/0057-colour-palette-and-search-by-colour.md)); search by a colour is `color:` in the search's text |
 | `RoleAPI` | A folder's rule for the photo tagger ([0047](adr/0047-phase-4-fast-models.md) §3) |
 | `ModelAPI`, `ModelScreenAPI` | The models and the GPU pack: download, licences, select, the models folder (`models.Service`, [0047](adr/0047-phase-4-fast-models.md) §16) |
 | `FileLogAPI` | The file log's entries and summary ([0050](adr/0050-one-gateway-for-file-operations.md)) |

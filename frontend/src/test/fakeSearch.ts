@@ -50,15 +50,35 @@ export function searchStateOf(listing: Listing, known: (name: string) => boolean
     .map((w) => w.replace(/^-?tag:"?|"$/gi, ""))
     .filter((name) => !known(name));
   const library = listing.site !== "" || listing.batch !== 0 || /(^|\s)(site|batch):/i.test(text);
+  const colours = coloursOf(text);
   return {
     active,
     words: wordsOf(text).length > 0,
+    colours: colours.some((c) => !c.negated && HEX.test(c.value)),
     scope: active ? (library ? "library" : listing.scope || "below") : "",
     unknownTags,
     unknownBatches: [],
     unknownKinds: [],
+    unknownColours: colours.map((c) => c.value).filter((v) => !HEX.test(v)),
     sentence: sentenceStateOf(text, data),
   };
+}
+
+/** A hex code as Go reads one: three or six digits, # optional. */
+const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+/** The values of the color: and colour: terms of a text, each with its minus. */
+function coloursOf(text: string): { value: string; negated: boolean }[] {
+  return text
+    .split(/\s+/)
+    .filter((w) => /^-?colou?r:/i.test(w))
+    .flatMap((w) =>
+      w
+        .replace(/^-?colou?r:/i, "")
+        .split(",")
+        .map((value) => ({ value, negated: w.startsWith("-") })),
+    )
+    .filter((c) => c.value !== "");
 }
 
 /** The files a sentence found among those listed: those the test gave a fit, best first with Best match; their fits. */

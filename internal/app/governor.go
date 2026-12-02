@@ -325,8 +325,8 @@ func (g *Governor) Fill(st *api.BackgroundState) {
 	g.state.Lock()
 	defer g.state.Unlock()
 	if g.heavy != "" {
-		st.Heavy, st.HeavyReason = "paused", g.heavy
-	} else if st.Heavy == "paused" {
+		st.Heavy, st.HeavyReason = api.BackgroundPaused, g.heavy
+	} else if st.Heavy == api.BackgroundPaused {
 		st.HeavyReason = st.Reason
 	}
 	in := g.overrideAt(now)

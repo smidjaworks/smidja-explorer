@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Queue: colour palettes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1080px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Agreed and built 2026-12-02, phase 4e: the palette job's card on the Queue (board 61; ADR 0057, api.JobPalette "palette") -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Phase 4e, 2026-12-02: agreed with the owner and built: the card Colour palettes in New and changed files, after the thumbnails, in board 61's words" style="display: flex">Agreed and built</x-import></div>
+
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Colour palettes 98,400 of 148,212</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Working: Colour palettes" style="display: block">Everything else is up to date.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="New and changed files" note="In this order for each file" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; align-items: start">
+<sc-for list="{{files}}" as="c" hint-placeholder-count="5"><div style="border-radius: 10px; box-shadow: {{c.edge}}"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" detail="{{c.detail}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block"></x-import></div></sc-for>
+</div>
+<span style="font-size: 12px; color: var(--mute)">The new card is outlined here only. It comes right after the thumbnails it reads, before the download sources: a file's palette is made when its thumbnail is stored.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The card's states" style="display: block">Board 61's six states, in the Queue's own words; nothing new in the JobCard.</x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+<sc-for list="{{states}}" as="c" hint-placeholder-count="8"><div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" detail="{{c.detail}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">{{c.note}}</span></div></sc-for>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The pill, one reason at a time</span>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" ground="raised">Colour palettes 98,400 of 148,212</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" ground="raised">Held: a full-screen program is in front</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" action="Resume" ground="raised">Colour palettes paused</x-import>
+</div>
+<span style="color: var(--mute)">As board 61: the pill names the one kind working when only one is, here while the first fill runs after the update. Thumbnails, when they run, come first in the pill.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Recent activity</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Recent activity" columns="{{actCols}}" rows="{{actRows}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">One line per pass that ended, as the other kinds: the files it made palettes for, and why it stopped when it was held.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Settings › Background work: the switch per kind</span>
+<div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="Thumbnails and embedded metadata"></x-import><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="Colour palettes"></x-import><x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="Download sources and sidecar files"></x-import></div>
+<span style="color: var(--mute)">No new setting: the card's Pause is the one control, as for the other light kinds. Light work, so neither the graphics card nor the models' pause hold it.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+const P = { label: 'Pause', icon: 'pause' };
+const R = { label: 'Resume now' };
+const F = (n) => ({ label: n + ' failed', variant: 'danger' });
+const card = (name, state, status, o = {}) => ({
+  name, state, status, detail: o.detail || '', reason: o.reason || '', count: o.count || '',
+  value: o.max ? o.value : '', max: o.max || '', now: o.now || '', actions: o.actions || [], note: o.note || '',
+  edge: o.edge ? '0 0 0 2px var(--text)' : 'none',
+});
+const files = [
+  card('Folder scans', 'idle', 'Watching 3 library folders', { count: 'Last finished 12:40' }),
+  card('Thumbnails and embedded metadata', 'idle', 'Up to date', { count: 'Last finished 12:41', actions: [P, F(3)] }),
+  card('Colour palettes', 'working', 'Working', { count: '98,400 of 148,212', value: 98400, max: 148212, now: 'Newest first, from the thumbnails already made', actions: [P], edge: true }),
+  card('Download sources and sidecar files', 'idle', 'Up to date', { count: 'Last finished 12:41', actions: [P] }),
+  card('Fingerprints of videos and other files', 'idle', 'Up to date', { count: 'Last finished 12:40', actions: [P] }),
+];
+const states = [
+  card('Colour palettes', 'working', 'Working', { count: '98,400 of 148,212', value: 98400, max: 148212, now: 'Newest first, from the thumbnails already made', actions: [P], note: 'The first fill after the update, or after a better extraction (palette.Version raised): every image again, newest first. About 1.5 ms an image, so 150,000 take a few minutes of light work.' }),
+  card('Colour palettes', 'working', 'Working', { count: '212 of 2,410', value: 212, max: 2410, now: 'Files found in D:\\Refs\\Armor', actions: [P], note: 'New files: each gets its palette as its thumbnail is stored, so the card follows the thumbnails\' count a step behind.' }),
+  card('Colour palettes', 'waiting', 'Waiting for the thumbnails', { count: '2,198 due', actions: [P], note: 'An image whose thumbnail is not stored yet waits for it; a thumbnail made while the job was held wakes it.' }),
+  card('Colour palettes', 'held', 'Held: a full-screen program is in front', { reason: 'since 20:14', count: '98,400 of 148,212', value: 98400, max: 148212, actions: [{ label: 'Resume now' }], note: 'Light work steps aside for a full-screen program and the battery, as the thumbnails do; Resume now asks first, as on board 61.' }),
+  card('Colour palettes', 'held', 'Held: the computer is on battery', { reason: 'since 13:05', count: '98,400 of 148,212', value: 98400, max: 148212, actions: [{ label: 'Resume now' }], note: 'The battery\'s words are the Queue\'s own (hold.battery in "Held: {why}").' }),
+  card('Colour palettes', 'paused', 'Paused by you', { reason: 'since 11:02', count: '98,400 of 148,212', value: 98400, max: 148212, actions: [R], note: 'Paused from the card or the pill; the search by colour and the viewer say "not read yet: paused by you" (boards 78, 79).' }),
+  card('Colour palettes', 'idle', 'Up to date', { count: 'Last finished 12:41', actions: [P], note: 'Every image with a thumbnail has its palette of the current version.' }),
+  card('Colour palettes', 'failed', 'Stopped: library.db cannot be written', { actions: [{ label: 'Try again' }], note: 'Only the database can stop it: an unreadable thumbnail gets a palette with no colour and is not a failure, so the card has no failed count.' }),
+];
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const actCols = [col('ended', 'Ended', { width: '72px', mono: true }), col('work', 'Work', { width: 'minmax(0, 1fr)' }), col('what', 'What happened', { width: 'minmax(0, 1.4fr)' })];
+const actRows = [
+  { key: 'a', cells: ['12:41', 'Colour palettes', '2,410 files'] },
+  { key: 'b', cells: ['12:41', 'Thumbnails and embedded metadata', '2,410 files; 3 failed'] },
+  { key: 'c', cells: ['20:31', 'Colour palettes', 'Stopped: a full-screen program was in front'] },
+];
+const rules = [
+  { n: '1', text: 'One JobCard for the kind palette, "Colour palettes", in New and changed files right after the thumbnails: it reads them.' },
+  { n: '2', text: 'Its states and words are board 61\'s: Working, Waiting for the thumbnails, Held (a full-screen program is in front; the computer is on battery), Paused by you, Up to date, Stopped.' },
+  { n: '3', text: 'Pause on the card, Resume now when paused, Resume now when held (asking first for the full-screen program or the battery).' },
+  { n: '4', text: 'The count is images with a palette of the current version of those with a thumbnail; the bar while there is a total.' },
+  { n: '5', text: 'No failed count: an image it cannot read gets a palette with no colour, shown as "No colours" in the viewer.' },
+  { n: '6', text: 'Light work: not held by a busy graphics card or the models\' pause.' },
+  { n: '7', text: 'What waits on it says so in the same words: the search\'s banner, the viewer\'s Not read yet, the results tab\'s banner.' },
+];
+const goSide = [
+  { n: '1', text: 'Built: api.JobPalette "palette" in JobStatus, with Done and Total, PausedKinds and the governor\'s held reasons.' },
+  { n: '2', text: 'The waiting reason waits:thumbnail when images are due and none has a thumbnail yet; worded "Waiting for the thumbnails".' },
+  { n: '3', text: 'The activity line counts the files written per pass, as the search index\'s.' },
+];
+const questions = [
+  { n: 'Q1', text: 'The card is named Colour palettes.' },
+  { n: 'Q2', text: 'In New and changed files, right after the thumbnails.' },
+];
+return { yes: true, files, states, actCols, actRows, rules, goSide, questions };
+}
+}
+</script>
+</body>
+</html>

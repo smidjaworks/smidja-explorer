@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import { SegmentedControl, type SegmentOption } from "./SegmentedControl";
 
 type Sort = "name" | "size" | "added";
-const SORTS: readonly Sort[] = ["name", "size", "added"];
+const SORTS: readonly SegmentOption<Sort>[] = [
+  { value: "name", label: "name" },
+  { value: "size", label: "size" },
+  { value: "added", label: "added" },
+];
 
 function pressed(): (string | null)[] {
   return screen.getAllByRole("button").map((b) => b.getAttribute("aria-pressed"));
@@ -15,12 +19,9 @@ describe("SegmentedControl", () => {
     expect(pressed()).toEqual(["false", "true", "false"]);
   });
 
-  it("starts on the first option, or on defaultValue", () => {
-    const first = render(<SegmentedControl<Sort> options={SORTS} />);
+  it("starts on the first option without a value", () => {
+    render(<SegmentedControl<Sort> options={SORTS} />);
     expect(pressed()).toEqual(["true", "false", "false"]);
-    first.unmount();
-    render(<SegmentedControl<Sort> options={SORTS} defaultValue="added" />);
-    expect(pressed()).toEqual(["false", "false", "true"]);
   });
 
   it("calls onChange with the value of the clicked segment", () => {

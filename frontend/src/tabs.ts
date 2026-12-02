@@ -10,6 +10,7 @@ import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import * as batchlist from "./batchlist";
 import * as dupes from "./duplicates";
+import type { Filter } from "./filter";
 import * as fv from "./filelogview";
 import * as models from "./models";
 import * as lookalikes from "./lookalikes";
@@ -354,6 +355,17 @@ function similarTab(): Tab {
 export function openSimilar(asked: similar.Asked): void {
   if (asked.files.length === 0) return;
   void similar.begin(similarTab().id, asked);
+}
+
+/** Opens Like this palette in find similar's tab (board 80): the files whose colours are like one picture's. */
+export function openPalette(asked: similar.Asked): void {
+  if (asked.files.length === 1) void similar.beginPalette(similarTab().id, asked);
+}
+
+/** Opens a new tab in a folder and searches the whole library from it (board 79): a colour picked in the viewer, best match first. */
+export async function openSearchIn(dir: string, search: (f: Filter) => Filter): Promise<void> {
+  await openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
+  s.changeFilter(search(s.filter.value));
 }
 
 /** Opens the search with an image from outside the library in find similar's tab (board 72). */

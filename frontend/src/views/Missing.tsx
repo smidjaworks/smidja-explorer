@@ -60,7 +60,7 @@ function MissingRow({ file, chosen, columns: cols }: MissingRowProps): JSX.Eleme
   ];
   return (
     <div
-      class="missing__row"
+      class="missing__row ap-ring-inset"
       tabIndex={0}
       aria-label={t("missing.choose", { name: file.name })}
       onClick={() => missing.flip(file.id)}
@@ -81,7 +81,7 @@ function MissingTable({ files }: MissingTableProps): JSX.Element {
   const sections: GridSection<MissingFile>[] = [{ key: "missing", items: files, cellWidth: Infinity, rowHeight: ROW }];
   const chosen = missing.chosen.value;
   return (
-    <div class="files files--details" role="table" aria-label={t("missing.label")}>
+    <div class="files grid-fill files--details" role="table" aria-label={t("missing.label")}>
       <div class="details-head" role="rowgroup">
         <TableHead columns={cols} />
       </div>

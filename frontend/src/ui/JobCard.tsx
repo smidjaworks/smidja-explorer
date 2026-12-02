@@ -1,4 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
+import type { UiAction } from "./action";
 import { Button } from "./Button";
 import { cx, has } from "./cx";
 import type { IconName } from "./Icon";
@@ -7,15 +8,6 @@ import { Status, type Tone } from "./Status";
 
 /** The state of one kind of background work. */
 export type JobState = "working" | "waiting" | "held" | "paused" | "failed" | "idle";
-
-/** One of a card's own buttons. */
-export interface JobAction {
-  label: string;
-  onClick?: () => void;
-  /** As Button. Default quiet. */
-  variant?: "primary" | "quiet" | "plain" | "danger";
-  icon?: IconName;
-}
 
 export interface JobCardProps {
   /** The kind of work in words: Thumbnails and embedded metadata, Tags. */
@@ -36,7 +28,7 @@ export interface JobCardProps {
   /** What the work is doing now, in mute: the folder, the batch. */
   now?: string;
   /** Its own buttons at the right of the name, small: Pause, Resume now, 9 failed. At most three. */
-  actions?: readonly JobAction[];
+  actions?: readonly UiAction[];
   /** A line under it: what failed, what happens next; in danger on a failed card. */
   children?: ComponentChildren;
 }
@@ -60,7 +52,7 @@ function iconOf(state: JobState): { icon: IconName } | Record<string, never> {
 const MOST_ACTIONS = 3;
 
 export interface JobActionsProps {
-  actions: readonly JobAction[];
+  actions: readonly UiAction[];
 }
 
 /** The card's own small buttons, at most three. */
@@ -74,7 +66,7 @@ function JobActions({ actions }: JobActionsProps): JSX.Element | null {
           size="sm"
           variant={a.variant ?? "quiet"}
           {...(a.icon ? { icon: a.icon } : {})}
-          onClick={() => a.onClick?.()}
+          onClick={a.onClick}
         >
           {a.label}
         </Button>

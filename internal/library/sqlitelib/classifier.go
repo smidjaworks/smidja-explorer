@@ -160,8 +160,14 @@ func (l *Library) ReplaceCensus(ctx context.Context, files map[string]int) error
 		rows = append(rows, censusRow{Key: key, Files: n, CountedAt: at})
 	}
 	slices.SortFunc(rows, func(a, b censusRow) int { return cmp.Compare(a.Key, b.Key) })
+	return replaceAll(l, ctx, rows)
+}
+
+// replaceAll writes rows in place of every row of their table, in parts of
+// censusChunk, in one transaction: the census and the kinds of the names.
+func replaceAll[T any](l *Library, ctx context.Context, rows []T) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewDelete().Model((*censusRow)(nil)).Where("1 = 1").Exec(ctx); err != nil {
+		if _, err := tx.NewDelete().Model((*T)(nil)).Where("1 = 1").Exec(ctx); err != nil {
 			return err
 		}
 		for start := 0; start < len(rows); start += censusChunk {

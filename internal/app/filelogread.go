@@ -101,7 +101,7 @@ func revealed(e audit.Entry) string {
 func (s *FileLogService) unread(err error) error {
 	path := s.core.fileLog.log.Info().Path
 	return fail(api.APIFileSystem, api.ReasonReadFailed, "Could not read the file log: "+err.Error(),
-		map[string]string{"path": path, "detail": err.Error()})
+		map[string]string{api.ValuePath: path, api.ValueDetail: err.Error()})
 }
 
 // dayOf is the local midnight that begins t's day and the one after it.

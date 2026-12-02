@@ -10,14 +10,14 @@ import * as drag from "../dragging";
 import * as missing from "../missing";
 import { inLibrary } from "../searchfield";
 import * as s from "../state";
-import { Breadcrumbs } from "../ui";
+import { Breadcrumbs, DropTarget, type DropTargetProps } from "../ui";
 import { BatchHeader } from "./BatchHeader";
 import { CollectionEmpty, CollectionHeading } from "./CollectionView";
 import { howKey } from "./DragHint";
 import { Entries } from "./Entries";
 import { MissingFiles } from "./Missing";
 import { RenameBanner } from "./RenameNotices";
-import { IndexBanner, SearchEmpty, SentenceBanner } from "./SearchStrip";
+import { ColourBanner, IndexBanner, SearchEmpty, SentenceBanner } from "./SearchStrip";
 import { TransferBanner } from "./Transfers";
 import { SelectionActions } from "./SelectionActions";
 import { StopBanner } from "./StopBanner";
@@ -37,19 +37,25 @@ export interface CrumbsProps {
   crumbs: readonly DirNode[];
 }
 
-/** The panel of the open folder. Files dropped on it go into the folder; on a collection, nothing does. */
+/**
+ * The panel of the open folder. Files dropped on it go into the folder; on a
+ * collection, nothing does. While they are held over the folder itself, a
+ * veil says what the drop will do (board 23).
+ */
 export function Folder(): JSX.Element {
   const loc = s.location.value;
   const inCollection = listsCollection(s.filter.value);
   const here = loc && !inCollection ? { id: loc.dir.id, name: loc.dir.name || loc.dir.path, whole: true } : null;
+  const drops: DropTargetProps = here
+    ? {
+        files: drag.dropTarget({ id: here.id }),
+        onDragOver: (e) => drag.over(e, here),
+        onDragLeave: drag.leave,
+        onDrop: (e) => drag.drop(e, here),
+      }
+    : { onDragLeave: drag.leave };
   return (
-    <main
-      {...(here ? drag.dropTarget({ id: here.id }) : {})}
-      class="panel main"
-      onDragOver={here ? (e) => drag.over(e, here) : undefined}
-      onDragLeave={drag.leave}
-      onDrop={here ? (e) => drag.drop(e, here) : undefined}
-    >
+    <DropTarget as="main" class="panel main" {...drops} {...veilOf(drag.hint.value)}>
       {inCollection ? <CollectionHeading /> : null}
       {loc && !inCollection ? <Crumbs crumbs={loc.crumbs ?? []} /> : null}
       <RenameBanner />
@@ -58,30 +64,21 @@ export function Folder(): JSX.Element {
       {missing.shown.value ? null : <BatchHeader />}
       {missing.shown.value ? null : <IndexBanner />}
       {missing.shown.value ? null : <SentenceBanner />}
+      {missing.shown.value ? null : <ColourBanner />}
       <Content />
       <WalkProgress />
       <ListingProgress />
       <SelectionActions />
       <StopBanner />
-      <DropOverlay />
-    </main>
+    </DropTarget>
   );
 }
 
-/** Over the open folder while files from Explorer are held above it: what the drop will do (board 23). */
-function DropOverlay(): JSX.Element | null {
-  const now = drag.hint.value;
-  if (!now?.whole) return null;
-  return (
-    <div class="drop-overlay">
-      <div class="drop-overlay__text">
-        <span class="drop-overlay__what">
-          {t(now.op === "copy" ? "drop.copy" : "drop.move", { count: now.count, dest: now.dest })}
-        </span>
-        <span class="drop-overlay__how">{t(howKey(now))}</span>
-      </div>
-    </div>
-  );
+/** The veil over the open folder while items are held over the folder itself: what the drop will do, and how to change it (board 23). */
+function veilOf(now: drag.Hint | null): Pick<DropTargetProps, "over" | "veil" | "how"> {
+  if (!now?.whole) return {};
+  const veil = t(now.op === "copy" ? "drop.copy" : "drop.move", { count: now.count, dest: now.dest });
+  return { over: true, veil, how: t(howKey(now)) };
 }
 
 /** The entries, or what stands in for them: being read, being walked, cannot be shown, empty, all filtered out, or the missing files. */

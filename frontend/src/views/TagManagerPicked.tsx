@@ -16,7 +16,7 @@ import {
   Field,
   Heading,
   MenuButton,
-  pointOf,
+  type Point,
   PropertyList,
   Table,
   type MenuEntry,
@@ -219,11 +219,11 @@ const focusButton = (): void => {
   queueMicrotask(() => document.querySelector<HTMLButtonElement>(`.${BUTTON} button`)?.focus());
 };
 
-/** Opens the menu of a picked row at the pointer; another row's right click does nothing. */
-export function openPickedMenu(tag: Tag, event: MouseEvent): void {
+/** Opens the menu of a picked row at the pointer, or at the row for the menu key; another row's does nothing. */
+export function openPickedMenu(tag: Tag, at: Point, event: Event): void {
   if (!picks.picked.value.has(tag.id) || picks.pickedTags().length < 2) return;
   event.preventDefault();
-  picks.openMenu({}, pointOf(event));
+  picks.openMenu({}, at);
 }
 
 type PickedCommand = "merge" | "clear";

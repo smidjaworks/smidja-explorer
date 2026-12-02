@@ -22,6 +22,7 @@ A tag, or a filter built from one.
 | `pressLabel` | `string` | Names the press when the name alone does not say what it does. |
 | `onRemove` | `() => void` | Adds the remove button. |
 | `removeLabel` | `string` | Names the remove button. Default `Remove tag`. |
+| `swatch` | `string` | A colour as `#rrggbb`: a 12px Swatch before the name, for a colour in the search line. |
 | `kind` | `string` | The tag's kind in words, before the name in `mute`, where tags of several kinds are mixed: `artist`, `person`. Never a colour. |
 | `warning` | `boolean` | A warning mark in `warn` before the name: something about the tag waits for the owner's answer. |
 | `warningLabel` | `string` | What the mark means, in words; its tooltip and accessible name, such as `Named as an artist on 34 files`. Required with `warning`. |

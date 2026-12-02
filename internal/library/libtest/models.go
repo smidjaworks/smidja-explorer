@@ -22,6 +22,7 @@ var modelTests = map[string]func(*testing.T, Store){
 	"DeleteEvidenceOfManyFiles":           testDeleteEvidenceOfManyFiles,
 	"DescribeJobsWaitForTheClaim":         testDescribeJobsWaitForTheClaim,
 	"DescribeDueIsTheLazyBacklog":         testDescribeDueIsTheLazyBacklog,
+	"DescribeDueOnlyWhatTheWorkerDecodes": testDescribeDueOnlyWhatTheWorkerDecodes,
 	"BacklogOrderKeepsAFilesJobsTogether": testBacklogOrderKeepsAFilesJobsTogether,
 	"EvidenceAfterStreamsByFile":          testEvidenceAfterStreamsByFile,
 	"EmbeddingMarkersAreListed":           testEmbeddingMarkersAreListed,
@@ -298,7 +299,7 @@ func describe(file c.FileID, producer, model string, rank int) c.Job {
 func testDescribeJobsWaitForTheClaim(t *testing.T, l Store) {
 	markLibrary(t, l, "/lib")
 	fresh := scanOne(t, l, "/lib", "new.png", 5, "") // no MD5 yet: new until claimed
-	scan := c.DescribeScan{Producer: c.ProducerTagger, Model: pixai, Kinds: []c.MediaKind{c.KindImage}, Limit: 10}
+	scan := c.DescribeScan{Producer: c.ProducerTagger, Model: pixai, Kinds: []c.MediaKind{c.KindImage}, Exts: []string{"png"}, Limit: 10}
 	must(t, l.Ensure(ctx, []c.Job{describe(fresh, c.ProducerTagger, pixai, 0), {File: fresh, Kind: c.JobThumbnail}}, false))
 	if js := jobs(t, l); len(js) != 1 || js[0].Kind != c.JobThumbnail {
 		t.Errorf("a new file got a describe job before its claim: %+v", js)
@@ -337,7 +338,7 @@ func testDescribeDueIsTheLazyBacklog(t *testing.T, l Store) {
 	claim(t, l, outside)
 	must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai), labelRow(files[2], joytag)}))
 
-	scan := c.DescribeScan{Producer: c.ProducerTagger, Model: pixai, Kinds: []c.MediaKind{c.KindImage}, Limit: 2}
+	scan := c.DescribeScan{Producer: c.ProducerTagger, Model: pixai, Kinds: []c.MediaKind{c.KindImage}, Exts: []string{"png"}, Limit: 2}
 	same(t, "the first page", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
 	scan.After = files[2]
 	same(t, "after the cursor", dueFor(t, l, scan), files[3:])
@@ -355,6 +356,21 @@ func testDescribeDueIsTheLazyBacklog(t *testing.T, l Store) {
 	if counts, _ := l.CountModelJobs(ctx, c.ProducerTagger, joytag); counts != (c.JobCounts{}) {
 		t.Errorf("another model's jobs: %+v", counts)
 	}
+}
+
+// A file the worker does not decode is never due: a camera raw or a PSD
+// would be read as its small preview or not at all.
+func testDescribeDueOnlyWhatTheWorkerDecodes(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
+	var files []c.FileID
+	for i, name := range []string{"a.jpg", "b.NEF", "c.psd", "d.JPG"} {
+		files = append(files, scanOne(t, l, "/lib", name, int64(i+1), "md5-"+name))
+		claim(t, l, files[i])
+	}
+	scan := c.DescribeScan{Producer: c.ProducerTagger, Model: pixai, Kinds: []c.MediaKind{c.KindImage}, Exts: []string{"jpg", "png"}, Limit: 10}
+	same(t, "the decoded ones", dueFor(t, l, scan), []c.FileID{files[0], files[3]})
+	scan.Exts = nil
+	same(t, "no extensions", dueFor(t, l, scan), nil)
 }
 
 // One file's jobs come together, the embedding first, then the taggers in

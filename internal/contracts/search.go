@@ -29,16 +29,17 @@ type SearchWord struct {
 	Negated bool // -word: files without it
 }
 
-// Match is the word as one FTS5 string: in double quotes, a quote in it
-// doubled, with * after it for a prefix. It is "" when the word holds no
-// letter or digit: the index has no token for it, and only names are
-// searched for it.
+// Match is the word as one FTS5 string: its Terms in double quotes, a
+// quote in it doubled, with * after it for a prefix. It is "" when the
+// word holds no letter or digit: the index has no token for it, and only
+// names are searched for it.
 func (w SearchWord) Match() string {
 	if !strings.ContainsFunc(w.Text, isTokenRune) {
 		return ""
 	}
-	quoted := `"` + strings.ReplaceAll(w.Text, `"`, `""`) + `"`
-	if w.Prefix {
+	text, prefix := w.Terms()
+	quoted := `"` + strings.ReplaceAll(text, `"`, `""`) + `"`
+	if prefix {
 		quoted += "*"
 	}
 	return quoted
@@ -64,6 +65,18 @@ func RankMatch(words []SearchWord) string {
 
 // Ranked says whether the query searches words the index can rank by.
 func (q Query) Ranked() bool { return RankMatch(q.Words) != "" }
+
+// Coloured says whether the query searches a colour a file must have
+// (ADR 0057): without words, "Best match" orders by how much of each image
+// the colours cover (palette.Covered), the most first.
+func (q Query) Coloured() bool {
+	for _, t := range q.Colours {
+		if !t.Negated {
+			return true
+		}
+	}
+	return false
+}
 
 // CleanSearchOrder is CleanOrder for the order of a query: a leading
 // SortMatch or SortPosition is kept, the keys after it cleaned. A folder's stored order

@@ -38,7 +38,7 @@ export interface ReviewGroupProps {
 /** The group chosen, by its kind. */
 export function ReviewGroup({ group }: ReviewGroupProps): JSX.Element {
   return (
-    <section class="panel review__group" aria-label={review.groupName(group)}>
+    <section class="panel tool__main review__group" aria-label={review.groupName(group)}>
       {group.kind === "conflict" ? <Conflict group={group} /> : null}
       {group.kind === "unresolved" ? <ReviewName group={group} /> : null}
       {group.kind === "suggested" || group.kind === "unsure" ? <TagHead group={group} /> : null}
@@ -209,10 +209,10 @@ function onRange(list: readonly ReviewFile[]): (drawn: readonly DrawnRange[]) =>
 /** The files of the group, the most confident first; the cursor follows the arrow keys and a click. */
 function Files({ group, ticks }: FilesProps): JSX.Element | null {
   const list = review.files.value;
-  if (list === null) return <div class="review__files" />;
+  if (list === null) return <div class="review__files grid-fill" />;
   const tile = size.value;
   return (
-    <div class="review__files">
+    <div class="review__files grid-fill grid-fill--ring">
       <VirtualGrid
         sections={[{ key: group.key, items: list, cellWidth: cellWidth(tile), fixed: true, rowHeight: rowOf(tile) }]}
         listKey={group.key}

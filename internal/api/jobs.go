@@ -64,6 +64,7 @@ const (
 	JobThumbnail = "thumbnail" // thumbnails and embedded metadata
 	JobSources   = "sources"   // download sources and sidecar files
 	JobHash      = "hash"      // fingerprints of videos and other files
+	JobPalette   = "palette"   // the colour palettes of the images (ADR 0057)
 	JobDescribe  = "describe"  // a model's line, with Model and Role
 	JobClassify  = "classify"  // tags from your examples
 	JobMerge     = "merge"     // suggestions for review
@@ -196,11 +197,18 @@ type JobFailure struct {
 	Attempts int    `json:"attempts"`
 }
 
+// What light and heavy work may do (BackgroundState.Light and Heavy).
+const (
+	BackgroundRun     = "run"
+	BackgroundReduced = "reduced"
+	BackgroundPaused  = "paused"
+)
+
 // BackgroundState says whether background work is running and, if not, why
 // (ADR 0021). Shown in the status pill.
 type BackgroundState struct {
 	Rev
-	Light   string `json:"light"` // "run", "reduced" or "paused"
+	Light   string `json:"light"` // a Background constant: BackgroundRun, BackgroundReduced or BackgroundPaused
 	Heavy   string `json:"heavy"`
 	Reason  string `json:"reason"`  // why light work is held: "game", "battery", "user_pause", ...
 	UntilMs int64  `json:"untilMs"` // end of the override in force (Override, else the run past the holds); 0 if none

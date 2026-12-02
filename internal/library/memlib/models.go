@@ -309,7 +309,8 @@ func (l *Library) DescribeDue(_ context.Context, s c.DescribeScan) ([]c.FileID, 
 			break
 		}
 		f := l.files[id]
-		if id > s.After && l.mergedNow(id) && slices.Contains(s.Kinds, f.Kind) && l.settled(id) && !described[id] {
+		if id > s.After && l.mergedNow(id) && slices.Contains(s.Kinds, f.Kind) && slices.Contains(s.Exts, c.FileExt(f.Name)) &&
+			l.settled(id) && !described[id] {
 			out = append(out, id)
 		}
 	}

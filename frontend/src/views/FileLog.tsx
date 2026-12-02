@@ -71,7 +71,7 @@ function OpenFileLog(): JSX.Element {
   return (
     <ToolTab name="filelog" onKey={onKey}>
       <Problem />
-      <div class="filelog__body">
+      <div class="tool__body">
         <section class="panel filelog__panel" aria-label={t("filelog.title")}>
           <FileLogTop />
           <Reading />
@@ -131,7 +131,7 @@ function EntryTable({ entries }: EntryTableProps): JSX.Element {
   ];
   const chosen = fv.chosen.value;
   return (
-    <div class="files files--details filelog__table" role="table" aria-label={t("filelog.label")}>
+    <div class="files grid-fill files--details filelog__table" role="table" aria-label={t("filelog.label")}>
       <div class="details-head" role="rowgroup">
         <TableHead columns={cols} />
       </div>

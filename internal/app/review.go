@@ -157,12 +157,12 @@ func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFileDTO, error
 func share(p float64) float64 { return math.Round(p*1000) / 1000 }
 
 func (s *ReviewService) Confirm(files []int64, tag int64) (int64, error) {
-	info := s.core.tagStep(context.Background(), "review.confirm", len(files), tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(context.Background(), "review.confirm", len(files), tagArg{api.ValueTag, c.TagID(tag)})
 	return s.answer(info, files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagConfirmed}})
 }
 
 func (s *ReviewService) Reject(files []int64, tag int64) (int64, error) {
-	info := s.core.tagStep(context.Background(), "review.reject", len(files), tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(context.Background(), "review.reject", len(files), tagArg{api.ValueTag, c.TagID(tag)})
 	return s.answer(info, files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagRejected}})
 }
 
@@ -174,7 +174,7 @@ func (s *ReviewService) ConfirmFile(file int64, tags []int64) (int64, error) {
 		return c.TagDecision{Tag: c.TagID(t), State: c.TagConfirmed}
 	})
 
-	info := s.core.tagStep(context.Background(), "review.confirmFile", 1, tagArg{"tag", decisions[0].Tag})
+	info := s.core.tagStep(context.Background(), "review.confirmFile", 1, tagArg{api.ValueTag, decisions[0].Tag})
 	info.Args["count"] = strconv.Itoa(len(decisions))
 	return s.answer(info, []int64{file}, decisions)
 }
@@ -191,7 +191,7 @@ func (s *ReviewService) Pick(files []int64, key string, chosen int64) (int64, er
 		return c.TagDecision{Tag: t, State: c.TagRejected}
 	})
 
-	info := s.core.tagStep(context.Background(), "review.pick", len(files), tagArg{"tag", c.TagID(chosen)})
+	info := s.core.tagStep(context.Background(), "review.pick", len(files), tagArg{api.ValueTag, c.TagID(chosen)})
 	return s.answer(info, files, decisions)
 }
 
@@ -247,7 +247,7 @@ func (s *ReviewService) mapName(key string, tag int64) error {
 	if stated != "" && !merge.SameFamily(stated, t.Type) {
 		return errAliasKindMismatch(key, stated, t)
 	}
-	info := s.core.tagStep(ctx, "review.alias", 0, tagArg{"tag", t.ID})
+	info := s.core.tagStep(ctx, "review.alias", 0, tagArg{api.ValueTag, t.ID})
 	info.Args["name"] = key
 	// The alias has the files of the name merged again.
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
@@ -433,7 +433,7 @@ func (s *ReviewService) Recheck(files []int64, tag int64, keep bool) (int64, err
 func (s *ReviewService) recheck(files []int64, tag int64, keep bool) error {
 	ctx := context.Background()
 	if !keep {
-		info := s.core.tagStep(ctx, "review.recheck", len(files), tagArg{"tag", c.TagID(tag)})
+		info := s.core.tagStep(ctx, "review.recheck", len(files), tagArg{api.ValueTag, c.TagID(tag)})
 		err := s.core.inStep(ctx, info, func(step c.StepID) error {
 			return tagError(s.core.Lib.TakeOff(ctx, step, conv.Typed[c.FileID](files), c.TagID(tag)))
 		})

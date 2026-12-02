@@ -22,7 +22,7 @@ export function DownloadedLicences(): JSX.Element {
   const path = models.state.value?.folder.path ?? "";
   return (
     <section class="licences__group" aria-label={t("about.licences.part.models")}>
-      <Heading level={3} title={t("about.licences.part.models")} />
+      <Heading level={3} flush title={t("about.licences.part.models")} />
       <p class="hint">
         {rows.length > 0 ? t("about.models.hint", { path }) : t("about.models.none")}{" "}
         <Button size="xs" variant="plain" onClick={openModels}>

@@ -68,7 +68,7 @@ func (k *Core) exportPath(ctx context.Context, folder, name string) (string, err
 	}
 	for _, d := range dirs {
 		if c.Within(folder, d.Path) {
-			return "", fail(api.APIInvalid, api.ReasonExportInLibrary, "The export is not written into a library folder", map[string]string{"path": folder})
+			return "", fail(api.APIInvalid, api.ReasonExportInLibrary, "The export is not written into a library folder", map[string]string{api.ValuePath: folder})
 		}
 	}
 	if _, err := k.Files.Stat(ctx, path); err == nil {
@@ -117,7 +117,7 @@ func exportUnwritten(path string, err error) error {
 		return errNameTaken(filepath.Base(path))
 	}
 	return fail(api.APIFileSystem, api.ReasonExportUnwritten, "Could not write the export",
-		map[string]string{"path": path, "detail": err.Error()})
+		map[string]string{api.ValuePath: path, api.ValueDetail: err.Error()})
 }
 
 // writeFiles writes the file lines, a chunk at a time.

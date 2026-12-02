@@ -289,34 +289,34 @@ Round 3C, the UI's seams:
 
 Round 4, the design system and CSS; each item on its boards or in the design system first:
 
-- [ ] Lists under a field one way: the search field and the zoom on `Floating passThrough`, as TagField is, not absolute CSS and offsets.
-- [ ] Heading l3 without padding, restyled 16 times: a `flush` prop in the design system.
-- [ ] The focus ring, drawn 7 ways unlike the system's: one ring token or utility in the design system.
-- [ ] Missing tokens: 12 z-index values (Floating and the drop overlay both 10), the menu shadow copied by hand, 27 off-scale spacings, three rail widths.
-- [ ] The tag manager's layout class (`tagman__body`), reused by four other screens and copied: a neutral `.tool__*` block.
-- [ ] VirtualGrid's "fill" override (three copies) and the drop-target outline (five): a drop-target state in the design system.
-- [ ] Loading, empty and error states alike in every tab ("no image model" three ways; warn against danger): `TabState` and `LoadFailed` in the design system.
-- [ ] The Queue's worker panel draws its own `<dl>` and title: `PropertyList` and `Heading` instead.
-- [ ] `useControlled<T>` for the four copies of "controlled or own state"; dead props removed (SegmentedControl's `defaultValue` and string options, Toast's `action` and `closable`).
-- [ ] Arrow movement written once (four copies); Page Up and Page Down in `Table`, as the windowed tables have.
-- [ ] One `usePressOutside` (Popover closes on a right click too); Escape and the held keys written once (three copies).
-- [ ] MenuButton built on Button and Picker; Picker's label cut with an ellipsis (its CSS copied twice).
-- [ ] One `UiAction` shape for actions: `onMenu` is the chevron in one place and a right click in another, and actions come in four shapes.
-- [ ] Pins on a Disclosure with a `DropTarget`, not a Disclosure built by hand for the drop handlers.
-- [ ] Picking rows of a Table with the keyboard, as Windows Explorer does: Ctrl+arrow moves the focus without choosing, Ctrl+Space picks or unpicks the focused row; the design system's Table first, then the port (the owner, 2026-12-02).
-- [ ] After "Save it to a folder…", the outside image's tab switches to the saved file; board 72 first (the owner, 2026-12-02).
+- [x] Lists under a field one way: the search field and the zoom on `Floating passThrough`, as TagField is, at the foot `views/fieldFoot.ts` measures (under a floating error or hint), not absolute CSS and offsets.
+- [x] Heading l3 without padding, restyled 16 times: a `flush` prop in the design system.
+- [x] The focus ring, drawn 7 ways unlike the system's: one ring token or utility in the design system.
+- [x] Missing tokens: 12 z-index values (Floating and the drop overlay both 10), the menu shadow copied by hand, 27 off-scale spacings, three rail widths.
+- [x] The tag manager's layout class (`tagman__body`), reused by four other screens and copied: a neutral `.tool__*` block (bar, body, side, main, row) in style.css.
+- [x] VirtualGrid's "fill" override (three copies): one `grid-fill` class the views set, `grid-fill--ring` for its focus ring; the drop-target outline (five): `DropTarget` and `useDrop` on every target, the open folder's veil, the pins' `ap-drop-line`.
+- [x] Loading, empty and error states alike in every tab ("no image model" three ways; warn against danger): `TabState` and `LoadFailed` in the design system.
+- [x] The Queue's worker panel draws its own `<dl>` and title: `PropertyList` and `Heading` instead.
+- [x] `useControlled<T>` for the four copies of "controlled or own state"; dead props removed (SegmentedControl's `defaultValue` and string options, Toast's `action` and `closable`).
+- [x] Arrow movement written once (four copies); Page Up and Page Down in `Table`, as the windowed tables have.
+- [x] One `usePressOutside` (Popover closes on a right click too); Escape and the held keys written once (three copies).
+- [x] MenuButton built on Button and Picker; Picker's label cut with an ellipsis (its CSS copied twice).
+- [x] One `UiAction` shape for actions: `onMenu` is the chevron in one place and a right click in another, and actions come in four shapes.
+- [x] Pins on a Disclosure with a `DropTarget`, not a Disclosure built by hand for the drop handlers.
+- [x] Picking rows of a Table with the keyboard, as Windows Explorer does: Ctrl+arrow moves the focus without choosing, Ctrl+Space picks or unpicks the focused row; the design system's Table first, then the port (the owner, 2026-12-02).
+- [x] After "Save it to a folder…", the outside image's tab switches to the saved file (board 72): Go lists the folder written to so the file has its row at once; the tab keeps searching with the image held until it closes, the saved file left out.
 
 Round 5, texts:
 
-- [ ] One key family per Go code for holds and stops (`hold.<code>`, `stop.<code>`), worded "a full-screen program is in front" (the owner's choice), one `heldText`, the reason constants of `api/` used.
-- [ ] The 27 or so unused keys deleted.
-- [ ] Plurals for `toast.favourited` (now by `=== 1`), `error.compare_few` and "{done} of {total} files"; `undo.partly` as one sentence; lists through `formatList`, not joined by `", "`; "names and N more" written once (four copies).
+- [x] One key family per Go code for holds and stops (`hold.<code>`, `stop.<code>`), worded "a full-screen program is in front" (the owner's choice), one `heldText`, the reason constants of `api/` used: `frontend/src/holds.ts` (`holdOf`, `waitOf`, `stopOf`, `heldText`, `stoppedText`), read by the pill, the Queue, its facts and cards, Recent activity, the viewer, the exchange, the transfers and the tray.
+- [x] The unused keys deleted (28, besides the 45 of the old hold and stop families).
+- [x] Plurals for `toast.favourited` (now by `=== 1`), `error.compare_few` (a count Go sends as text is read as a number) and "{done} of {total} files"; `undo.partly` as one sentence; lists through `formatList`, not joined by `", "`; "names and N more" written once (`namesAndMore`).
 - [x] `count` props take a `string` only, so no raw number skips the digit grouping.
 
 Then:
 
-- [ ] The `dupl` and `goconst` linters turned on, and what they find fixed.
-- [ ] A test that fails on a key of `en.ts` no code reads.
+- [x] The `dupl` (100 tokens) and `goconst` (3 times) linters turned on, and what they find fixed: the background states, the value names of errors and steps (`api.Value*`), the app's name, the file log's operations, the ordered rows of the in-memory library and the census's rewrite written once. Tests, the shared test packages, `cmd/` and the stores' column names are left out of `goconst`, with why in `.golangci.yml`.
+- [x] A test that fails on a key of `en.ts` no code reads (`frontend/src/i18n/unused.test.ts`).
 
 #### 2. The phases
 
@@ -325,17 +325,19 @@ Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left fo
 ### On request
 
 - [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, the photo condition on real photos, memory in the tray, a borderless-window game held, a run from a copied folder on a clean machine, and the pause seen after a model's first load (likely cuDNN choosing its kernels).
-- [ ] Upkeep: the folders under `.claude/worktrees/` that are no longer worktrees removed; those Windows keeps locked listed for the owner.
+- [x] Upkeep: the folders under `.claude/worktrees/` that are no longer worktrees removed; those Windows keeps locked listed for the owner.
 
 ### Phase 4e: more formats and colour
 
-- [ ] A research spike written up first ([0056](adr/0056-stand-in-images-for-more-formats.md)): for PSD, Clip Studio Paint (`.clip`) and camera raw including DNG, the embedded preview, its size, how it is read, and the licence of any library.
-- [ ] The adapter registry in Go and adapters in the order PSD, `.clip`, camera raw; files that failed before retried once; the stand-in used by thumbnails, the viewer, the probe, the perceptual hash, the taggers and the embeddings.
-- [ ] The colour palette per image, from its thumbnail, stored in `library.db`, filled in for existing files by a pausable job with its line in the Queue ([0057](adr/0057-colour-palette-and-search-by-colour.md)).
-- [ ] Search by colour: a swatch picker, a hex code and `color:` in the search syntax, "like this image's palette"; the palette in the viewer.
-- [ ] Searching inside Japanese and Chinese text: overlapping pairs of characters in the search index ([0045](adr/0045-phase-3-merge-review-and-search.md)).
+- [x] A research spike written up first ([phase4e-spike.md](phase4e-spike.md), [0056](adr/0056-stand-in-images-for-more-formats.md)): for PSD, Clip Studio Paint (`.clip`) and camera raw including DNG, the embedded preview, its size, how it is read, and the licence of any library.
+- [ ] The adapter registry in Go and adapters in the order PSD, `.clip`, camera raw; files that failed before retried once; the stand-in used by thumbnails, the viewer, the probe, the perceptual hash, the taggers and the embeddings. The describe jobs are kept to the formats the worker decodes until then; drop the evidence stored for these formats before the adapters (bad reads, see the spike).
+- [x] The colour palette per image, from its thumbnail, stored in `library.db`, filled in for existing files by a pausable job, `palette` in the Queue's lines ([0057](adr/0057-colour-palette-and-search-by-colour.md)); `internal/palette`.
+- [x] Search by colour in Go: `color:` with a hex code in the search syntax, the filter in both stores, "like this image's palette" (`PaletteAPI`), measured at 150,000 files.
+- [x] Search by colour in the UI: the swatch picker, the palette in the viewer, the "like this palette" results, the Queue's card for the palettes, the error for a `color:` value that is not a hex code ([0057](adr/0057-colour-palette-and-search-by-colour.md)).
+- [x] Searching inside Japanese and Chinese text (Korean too): overlapping pairs of characters in the search index, the index made again once ([0045](adr/0045-phase-3-merge-review-and-search.md) §8).
 
-Boards first: the swatch picker, the viewer's palette, the palette results, and the viewer's note for an embedded preview.
+Boards first: the swatch picker (board 78), the viewer's palette (79), the palette results (80) and the Queue's card for the palettes (82) are agreed and built; the viewer's note for an embedded preview (81), on the canvas's Browse and view page, waits for the adapters.
+
 
 Done when a PSD, a `.clip` and a DNG file get thumbnails, tags and find similar like a JPEG, and a colour search over 150,000 files answers in search's time.
 
@@ -345,14 +347,18 @@ Image descriptions by a local vision-language model, searchable by words and by 
 
 - [ ] A spike first: MiniCPM-V 4.6 and Qwen3.5-2B in `llama-server` on the owner's card, seconds per image, memory beside the taggers, the prompt, and their descriptions compared on a sample; the text embedding model chosen (EmbeddingGemma 2 proposed).
 - [ ] The models in the catalogue (MiniCPM-V 4.6 the default, Qwen3.5-2B beside it), each licence checked on its card and shown before download; `llama-server` for CUDA downloaded like the GPU pack; its licence in the notices.
-- [ ] The contracts of [0059](adr/0059-model-contracts-and-search-by-meaning.md): `Captioner` (`Describe`, `CaptionResult`) in `internal/contracts`, `ModelServer` rewritten (`Start`, `Stop`, `Health`); `LlamaServer`, `OwnServer`, `ServerEmbedder` and `ServerCaptioner`, each passing a conformance suite in `modeltest`; the roles `captioner:image` and `embedder:text`; the prompt, its version, the output schema, the image edge, the token limit, temperature 0 and the seed in the catalogue entry. Shown as "Description model".
-- [ ] The app starts and stops `llama-server` on a loopback address, held by the governor like the taggers; an address of the owner's own server as a setting (`EndpointAPI`, not registered yet).
+- [x] The contracts of [0059](adr/0059-model-contracts-and-search-by-meaning.md), built against fakes: `Captioner` (`Describe`, `CaptionResult`) in `internal/contracts`, `ModelServer` rewritten (`Start`, `Stop`, `Health`, `BaseURL`); `LlamaServer`, `OwnServer`, `ServerEmbedder` and `ServerCaptioner` in `internal/models`, each passing a conformance suite in `modeltest` (`RunCaptioner`, `RunModelServer`); the roles `captioner:image` and `embedder:text`; the entry's `server` part (the GGUF and projector files, context, layers, the prompt, its version, the output schema, the image edge, the token limit and the seed; temperature always 0), validated; `models.HoldServer`, the governor's hold. No real entry yet; shown as "Description model" with the boards.
+- [ ] The app starts and stops `llama-server` on a loopback address, held by the governor like the taggers (`models.HoldServer`, not wired yet); an address of the owner's own server as a setting (`EndpointAPI`, not registered yet).
 - [ ] Descriptions as a background job, newest first, pausable, with its line in the Queue; on demand for a selection; new files described as they arrive.
 - [ ] Descriptions in `library.db`, in the search index's `caption` column, in the viewer's panel and in `rl info`.
 - [ ] Description vectors in `vectors.db` from the text embedding model (`embedder:text`); the descriptions' meaning source, joined with 4d's image-space source by reciprocal rank fusion ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §4).
 - [ ] Later in the phase, on the same server: the leftover resolver with a constrained candidate list, and the check of "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)) with a count and estimate.
 
-Boards first: the description in the viewer, the models' rows for the server, the Queue line, the search results with both scores.
+- [ ] The Models tab by purpose (owner 2026-12-02), replacing board 9's roles side by side and folding in board 84: sections Finding pictures (image similarity, the text model), Tagging (the art and photo taggers), Describing pictures (the description model, with the model server in it); each section says what it gives and what waits without it; each model has a short description (what it is good at, speed, memory), the recommended mark, its licence and links. A new board on Settings and system first.
+- [x] The catalogue says it all for each model (catalogue format 2, [0047](adr/0047-phase-4-fast-models.md) §11): `about` (the UI reads `models.about.<ID>` first, this text as the fallback), `homepage`, `manual`, and each licence's `licence_url`, validated for the built-in and the fetched catalogue; [models.md](models.md) written from `catalogue.json` by `cmd/modeldocs` (`wails3 task models:docs`, run by the build), a test keeping them in step. The API and the UI show them with the Models tab by purpose.
+- [ ] Files got by hand are noticed: today they are taken only when the owner presses Accept and download, which finds each file in place whole by size and SHA-256 and fetches nothing for it ([models.md](models.md#getting-the-files-by-hand)); the manager could see a model whose files are all in place and offer to check and install it without the network.
+
+Boards first: the description in the viewer (board 83), the models' rows for the server (84), the Queue line (85), the search results with both scores (86), on the canvas's Browse and view and Settings and system pages; waiting for the owner.
 
 Done when a new file gets a description within minutes while the owner is not gaming, a sentence finds images by their descriptions that the image vectors alone rank low, and nothing is sent off the machine.
 

@@ -110,4 +110,20 @@ describe("Tabs", () => {
     expect(drop.onDragOver).toHaveBeenCalled();
     expect(drop.onDrop).toHaveBeenCalled();
   });
+
+  it("draws a tab with something over it as a drop target, and no other", () => {
+    const drop: TabDrop = { attributes: {}, over: true, onDragOver: vi.fn(), onDragLeave: vi.fn(), onDrop: vi.fn() };
+    render(
+      <Tabs
+        items={[
+          { value: 1, label: "Art", drop },
+          { value: 2, label: "Settings" },
+        ]}
+        value={2}
+      />,
+    );
+    const [art, settings] = screen.getAllByRole("presentation");
+    expect(art?.className).toBe("ap-tab ap-drop is-over");
+    expect(settings?.className).toBe("ap-tab is-active");
+  });
 });

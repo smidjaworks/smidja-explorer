@@ -3,12 +3,13 @@
 // some steps in a list under it.
 
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { t } from "../i18n";
-import { Field, Menu, type MenuEntry } from "../ui";
+import { Field, Floating, Menu, type MenuEntry } from "../ui";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import { percentOf } from "../zoom";
+import { useFoot } from "./fieldFoot";
 
 /** The steps the list offers, in percent. */
 const LISTED = [10, 25, 50, 200, 400, 800, 1600] as const;
@@ -56,6 +57,11 @@ function chosen(choice: Choice): void {
   blur(document.activeElement);
 }
 
+/** A press on the list keeps the focus in the field, so the list stays until a choice is taken. */
+const keepFocus = (event: MouseEvent): void => {
+  if (event.target instanceof Element && event.target.closest(".ap-menu")) event.preventDefault();
+};
+
 /** The focus went somewhere outside the field and its list. */
 const leftAll = (event: FocusEvent): boolean =>
   !(
@@ -69,6 +75,8 @@ export function ZoomField(): JSX.Element {
   const [draft, setDraft] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const foot = useFoot(box);
   const leave = (): void => {
     setDraft(null);
     setWrong(false);
@@ -89,7 +97,14 @@ export function ZoomField(): JSX.Element {
     setWrong(false);
   };
   return (
-    <div class="viewer__zoom" onKeyDown={onKeyDown} onFocusIn={onFocusIn} onFocusOut={(e) => leftAll(e) && leave()}>
+    <div
+      class="viewer__zoom"
+      ref={box}
+      onKeyDown={onKeyDown}
+      onFocusIn={onFocusIn}
+      onFocusOut={(e) => leftAll(e) && leave()}
+      onMouseDown={keepFocus}
+    >
       <Field
         aria-label={t("viewer.zoom.field")}
         below="float"
@@ -98,9 +113,14 @@ export function ZoomField(): JSX.Element {
         {...(wrong ? { error: t("viewer.zoom.range") } : {})}
       />
       {open ? (
-        <div class="viewer__zoom-list" onMouseDown={(e) => e.preventDefault()}>
-          <Menu aria-label={t("viewer.zoom.field")} items={choices()} onSelect={chosen} />
-        </div>
+        <Floating at={foot.at} onClose={leave} passThrough>
+          <Menu
+            aria-label={t("viewer.zoom.field")}
+            items={choices()}
+            onSelect={chosen}
+            onClose={() => blur(document.activeElement)}
+          />
+        </Floating>
       ) : null}
     </div>
   );

@@ -29,6 +29,10 @@ import (
 
 const version = "0.1.0"
 
+// appName is the app's name where Windows shows it: the window's title,
+// the start-up window, the single-instance lock.
+const appName = "Reference library"
+
 // The built UI. frontend/dist holds a placeholder file in git so the module
 // builds before the UI has been built once.
 //
@@ -99,7 +103,7 @@ func main() {
 	dataDir := folder.Path
 	sh := &shell{dataDir: dataDir, folder: folder, webView: webView, sessions: sessions, gw: gw}
 	sh.wails = application.New(application.Options{
-		Name:        "Reference library",
+		Name:        appName,
 		Description: "File explorer and reference-image library",
 		Logger:      sh.wailsLogger(),
 		Assets: application.AssetOptions{

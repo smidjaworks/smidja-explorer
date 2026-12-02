@@ -155,7 +155,7 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 
 // foldsOut adds what the owner folded: the parts of the viewer's panel, the
 // headings of the sidebar and how each list is shown; then the size of the
-// tiles and which tags show where.
+// tiles, the colours last searched by and which tags show where.
 func (k *Core) foldsOut(ctx context.Context, s *api.SettingsDTO) error {
 	var err error
 	if s.Panel, err = storedPanel(ctx, k.Lib); err != nil {
@@ -174,6 +174,9 @@ func (k *Core) foldsOut(ctx context.Context, s *api.SettingsDTO) error {
 		return err
 	}
 	if s.TileSize, err = storedTileSize(ctx, k.Lib); err != nil {
+		return err
+	}
+	if s.RecentColours, err = k.storedRecentColours(ctx); err != nil {
 		return err
 	}
 	return k.tagDisplayOut(ctx, s)

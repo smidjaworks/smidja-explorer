@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import { renameNext } from "../actions";
 import type { DirNode, FileRow, SortKey } from "../api";
-import { formatDateTime, formatSize, t, type MessageKey } from "../i18n";
+import { formatDateTime, formatList, formatSize, t, type MessageKey } from "../i18n";
 import * as ord from "../order";
 import { excerptLine, fieldName, matchOf } from "../searching";
 import * as s from "../state";
@@ -98,7 +98,7 @@ const blanks = (): ListCell[] => (whereShown() ? [{ text: "" }, { text: "" }] : 
 /** The names of the owner's tags on a file, A to Z. */
 function tagNames(r: FileRow): string {
   const names = (r.tags ?? []).map((id) => tagging.tagById(id)?.name ?? "").filter((n) => n !== "");
-  return t("tags.list", { names: names.sort((a, b) => a.localeCompare(b)).join(", ") });
+  return t("tags.list", { names: formatList(names.sort((a, b) => a.localeCompare(b))) });
 }
 
 function folderCells(d: DirNode): ListCell[] {

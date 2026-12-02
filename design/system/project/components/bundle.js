@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"TabState"},{"name":"LoadFailed"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -169,6 +169,7 @@
     var body = [
       has(p.kind) ? h('span', { className: 'ap-chip__kind' }, p.kind) : null,
       p.warning ? h('span', { className: 'ap-chip__warn', title: p.warningLabel }, h(Icon, { name: 'alert', size: 12, label: p.warningLabel })) : null,
+      has(p.swatch) ? h(Swatch, { key: 'swatch', color: p.swatch, size: 'xs' }) : null,
       p.children,
       has(p.count) ? h('span', { className: 'ap-chip__conf' }, p.count) : null,
       has(p.confidence) ? h('span', { className: 'ap-chip__conf' }, p.confidence + '%') : null];
@@ -215,7 +216,7 @@
     }, p.children, suggested && has(p.confidence) ? h('span', { className: 'ap-medium__conf' }, p.confidence + '%') : null);
   }
 
-  var SOURCE_ICONS = { filename: 'file', sidecar: 'file', metadata: 'box', origin: 'download', tagger: 'sparkle', description: 'eye', examples: 'eye', hand: 'user', other: 'search' };
+  var SOURCE_ICONS = { filename: 'file', sidecar: 'file', metadata: 'box', origin: 'download', tagger: 'sparkle', description: 'eye', examples: 'eye', image: 'image', caption: 'book', hand: 'user', other: 'search' };
   // Where a suggestion came from, beside it: the source in words, the model or the format, and its own score.
   // Not a tag: a small raised label in mute, never filled or dashed.
   function SourceChip(p) {
@@ -228,6 +229,49 @@
       h('span', { className: 'ap-source__label' }, p.label || p.children),
       has(p.detail) ? h('span', { className: 'ap-source__detail' }, p.detail) : null,
       has(p.score) ? h('span', { className: 'ap-source__score' }, p.score) : null);
+  }
+
+  // Whether text on a colour reads better dark than light: the colour's relative luminance against the middle.
+  function darkOn(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return true;
+    var n = parseInt(m[1], 16);
+    var lin = [n >> 16, (n >> 8) & 255, n & 255].map(function (c) { c = c / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.18;
+  }
+
+  // One colour: a square of it with a fine edge, and when given its hex code and its share of the image. A press
+  // searches by it or picks it; picked, a check on it. No colour is a dashed empty square.
+  var SWATCH_SIZES = { xs: 1, sm: 1, md: 1, lg: 1 };
+  function Swatch(p) {
+    var size = SWATCH_SIZES[p.size] ? p.size : 'md';
+    var none = !has(p.color);
+    var check = p.selected && !none && size !== 'xs' ? h(Icon, { name: 'check', size: size === 'lg' ? 16 : 12 }) : null;
+    var square = h('span', {
+      className: cx('ap-swatch__colour', none && 'is-none'), 'aria-hidden': true,
+      style: none ? undefined : { background: p.color, color: darkOn(p.color) ? 'var(--text, #151515)' : 'var(--panel, #ffffff)' }
+    }, check);
+    var text = has(p.label) || has(p.share) ? h('span', { className: 'ap-swatch__text' },
+      has(p.label) ? h('span', { className: 'ap-swatch__label' }, p.label) : null,
+      has(p.share) ? h('span', { className: 'ap-swatch__share' }, p.share) : null) : null;
+    var cls = cx('ap-swatch', 'ap-swatch--' + size, p.selected && 'is-selected', p.onClick && 'is-pressable', p.className);
+    if (p.onClick) {
+      return h('button', { type: 'button', className: cls, onClick: p.onClick, title: p.title, 'aria-label': p['aria-label'], 'aria-pressed': p.selected === undefined ? undefined : !!p.selected }, square, text);
+    }
+    return h('span', { className: cls, title: p.title, role: has(p['aria-label']) ? 'img' : undefined, 'aria-label': p['aria-label'] }, square, text);
+  }
+
+  // A palette as one bar: each colour as wide as its share of the image. With onPick each band is a button that
+  // searches by its colour. No colours: a dashed bar.
+  function PaletteStrip(p) {
+    var items = Array.isArray(p.colors) ? p.colors : [];
+    var cls = cx('ap-strip', p.size === 'sm' && 'ap-strip--sm', !items.length && 'is-none', p.className);
+    return h('div', { className: cls, role: p.onPick ? 'group' : 'img', 'aria-label': p['aria-label'] }, items.map(function (c, i) {
+      var style = { flexGrow: Math.max(Number(c.share) || 0, 0.0001), background: c.hex };
+      var own = { key: i, className: cx('ap-strip__band', p.onPick && 'is-pressable', c.hex === p.selected && 'is-selected'), style: style, title: c.title };
+      if (!p.onPick) return h('span', own);
+      return h('button', Object.assign(own, { type: 'button', 'aria-label': c.title || c.hex, onClick: function () { p.onPick(c.hex); } }));
+    }));
   }
 
   function Tabs(p) {
@@ -329,7 +373,7 @@
           className: cx(o.active && 'is-active', o.danger && 'is-danger'),
           onMouseEnter: function () { open[1](null); },
           onClick: function () { if (p.onSelect) p.onSelect(o.value !== undefined ? o.value : o.label); }
-        }, h('span', null, o.label), o.hint ? h('kbd', null, o.hint) : null);
+        }, o.swatch ? h(Swatch, { color: o.swatch, size: 'sm', label: o.label }) : h('span', null, o.label), o.hint ? h('kbd', null, o.hint) : null);
       }));
   }
 
@@ -804,7 +848,7 @@
   function DropTarget(p) {
     var edge = p.edge === 'outside' || p.edge === 'area' ? p.edge : 'inside';
     var veil = has(p.veil);
-    return h(p.as === 'span' ? 'span' : 'div', Object.assign({ className: cx('ap-droptarget', 'ap-drop', 'ap-drop--' + edge, veil && 'ap-drop--veil', p.over && 'is-over', p.className) }, dropHandlers(p)),
+    return h(p.as === 'span' || p.as === 'main' ? p.as : 'div', Object.assign({ className: cx('ap-droptarget', 'ap-drop', 'ap-drop--' + edge, veil && 'ap-drop--veil', p.over && 'is-over', p.className) }, dropHandlers(p)),
       p.children,
       veil && p.over ? h('div', { className: 'ap-drop__veil' },
         h('span', { className: 'ap-drop__what' }, p.veil),
@@ -853,6 +897,6 @@
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, PropertyList: PropertyList,
     Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
     ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard,
-    DropTarget: DropTarget, TabState: TabState, LoadFailed: LoadFailed
+    DropTarget: DropTarget, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip
   };
 })();

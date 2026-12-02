@@ -33,13 +33,13 @@ func errFeaturesOff(f api.Features) error {
 
 func errFolder(state, path string) error {
 	return fail(api.APIFileSystem, api.ReasonModelsFolder, "The models folder cannot be used ("+state+"): "+path,
-		map[string]string{"state": state, "path": path})
+		map[string]string{"state": state, api.ValuePath: path})
 }
 
 func errDiskFull(path string, need, free int64) error {
 	return fail(api.APIFileSystem, api.ReasonModelsDiskFull,
 		"The models folder needs "+strconv.FormatInt(need, 10)+" bytes and has "+strconv.FormatInt(free, 10)+": "+path,
-		map[string]string{"path": path, "need": strconv.FormatInt(need, 10), "free": strconv.FormatInt(free, 10)})
+		map[string]string{api.ValuePath: path, "need": strconv.FormatInt(need, 10), "free": strconv.FormatInt(free, 10)})
 }
 
 func errBusy(id string) error {
@@ -51,16 +51,16 @@ func errState(id, state string) error {
 }
 
 func errMoveSame(path string) error {
-	return fail(api.APIInvalid, api.ReasonModelsMoveSame, "The models folder is there already: "+path, map[string]string{"path": path})
+	return fail(api.APIInvalid, api.ReasonModelsMoveSame, "The models folder is there already: "+path, map[string]string{api.ValuePath: path})
 }
 
 func errMoveTaken(path string) error {
-	return fail(api.APIInvalid, api.ReasonModelsMoveTaken, "That folder holds models already: "+path, map[string]string{"path": path})
+	return fail(api.APIInvalid, api.ReasonModelsMoveTaken, "That folder holds models already: "+path, map[string]string{api.ValuePath: path})
 }
 
 func errMoveFailed(file string, err error) error {
 	return fail(api.APIFileSystem, api.ReasonModelsMoveFailed, "Copying "+file+" failed: "+err.Error(),
-		map[string]string{"file": file, "detail": err.Error()})
+		map[string]string{"file": file, api.ValueDetail: err.Error()})
 }
 
 func errRole(id, role string) error {

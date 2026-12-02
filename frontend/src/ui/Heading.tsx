@@ -35,6 +35,8 @@ export interface HeadingProps {
   end?: ComponentChildren;
   /** Stays at the top of the scrolling panel while its group is scrolled. */
   sticky?: boolean;
+  /** Level 3 only: the label without its padding, its words in line with what is under it, for a group inside a panel, a card or a box of facts. In a sidebar it keeps the padding. */
+  flush?: boolean;
   /** Level 4: makes the whole header a button. The event tells whether Ctrl or Shift was held. Not with a fold. */
   onClick?: (event: MouseEvent) => void;
   /** Tooltip of the heading. */
@@ -145,13 +147,14 @@ function HeadingLine({
 
 /** One heading, four levels: a tab's page, a panel, a group of a sidebar or a panel, a group of items. Any level can fold. */
 export function Heading(props: HeadingProps): JSX.Element {
-  const { level = 2, open, defaultOpen, onToggle, sticky = false, onClick, tooltip, children } = props;
+  const { level = 2, open, defaultOpen, onToggle, sticky = false, flush = false, onClick, tooltip, children } = props;
   const fold = useFold(open, defaultOpen, onToggle);
   const press = !fold.folds && onClick !== undefined;
   const body = children === undefined || children === null ? null : <p class="ap-heading__body">{children}</p>;
   const classes = cx(
     "ap-heading",
     `ap-heading--l${level}`,
+    flush && level === 3 && "ap-heading--flush",
     fold.folds && "ap-heading--fold",
     fold.folds && !fold.open && "is-closed",
     sticky && "ap-heading--sticky",

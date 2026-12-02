@@ -98,4 +98,30 @@ describe("Disclosure", () => {
     fireEvent.click(screen.getByRole("button", { name: "Closed" }));
     expect(screen.getByText("Hidden body")).not.toBeNull();
   });
+
+  it("is a drop target as a whole with drop: the outline while over, a folded section open under the drag", () => {
+    const over = vi.fn<(e: DragEvent) => void>();
+    const { rerender } = render(
+      <Disclosure
+        title="Pinned"
+        level={3}
+        drop={{ over: false, onDragOver: over, files: { "data-file-drop-target": "" } }}
+      >
+        <p>Pins</p>
+      </Disclosure>,
+    );
+    const section = screen.getByRole("region", { name: "Pinned" });
+    expect(section.className).toBe("ap-disclosure ap-disclosure--l3 ap-drop");
+    expect(section.hasAttribute("data-file-drop-target")).toBe(true);
+    expect(screen.queryByText("Pins")).toBeNull();
+    fireEvent.dragOver(section);
+    expect(over).toHaveBeenCalledOnce();
+    rerender(
+      <Disclosure title="Pinned" level={3} drop={{ over: true, onDragOver: over }}>
+        <p>Pins</p>
+      </Disclosure>,
+    );
+    expect(section.className).toBe("ap-disclosure ap-disclosure--l3 is-open ap-drop is-over");
+    expect(screen.getByText("Pins")).not.toBeNull();
+  });
 });

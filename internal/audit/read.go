@@ -130,7 +130,7 @@ func (l *Log) Summary(from, to time.Time, progress func(read int)) (Summary, err
 
 // add counts e.
 func (s *Summary) add(e *Entry) {
-	if e.Op == "reads" {
+	if e.Op == opReads {
 		for op, n := range e.Counts {
 			s.Ops[op] += n
 		}

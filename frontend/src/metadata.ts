@@ -27,6 +27,7 @@ export const panel = signal<api.Panel>({
   navigatorOff: false,
   why: false,
   mergeHelp: false,
+  coloursFolded: false,
 });
 /** Whether "Other fields" is open. It is not kept. */
 export const otherOpen = signal(false);
@@ -86,6 +87,7 @@ export function takePanel(kept: api.Panel | undefined): void {
       navigatorOff: kept.navigatorOff,
       why: kept.why,
       mergeHelp: kept.mergeHelp,
+      coloursFolded: kept.coloursFolded,
     };
 }
 
@@ -97,6 +99,11 @@ export function setOpen(part: PanelPart, open: boolean): void {
 /** N: hides the viewer's navigator, or lets it show again while the picture is larger than the stage; kept with the folds. */
 export function setNavigatorOff(off: boolean): void {
   keep({ ...panel.value, navigatorOff: off });
+}
+
+/** Folds the viewer's Colours (board 79), or opens it; kept with the folds. */
+export function setColoursOpen(open: boolean): void {
+  keep({ ...panel.value, coloursFolded: !open });
 }
 
 function keep(next: api.Panel): void {

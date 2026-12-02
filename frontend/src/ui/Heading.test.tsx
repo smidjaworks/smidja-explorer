@@ -95,6 +95,17 @@ describe("Heading", () => {
     expect(onClick.mock.calls[0]?.[0].ctrlKey).toBe(true);
   });
 
+  it("takes the label's padding away when flush, at level 3 only", () => {
+    const { container } = render(
+      <>
+        <Heading level={3} title="Camera" flush />
+        <Heading level={2} title="Armor" flush />
+      </>,
+    );
+    expect(container.querySelectorAll(".ap-heading--flush")).toHaveLength(1);
+    expect(container.querySelector(".ap-heading--flush")?.classList.contains("ap-heading--l3")).toBe(true);
+  });
+
   it("sticks when asked", () => {
     const { container } = render(<Heading level={4} title="Yesterday" sticky />);
     expect(container.querySelector(".ap-heading--sticky")).not.toBeNull();

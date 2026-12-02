@@ -1,5 +1,6 @@
 import type { ComponentChildren, JSX } from "preact";
 import { cx } from "./cx";
+import { useDrop, type DropProps } from "./drop";
 import { useFold } from "./fold";
 import { Heading } from "./Heading";
 
@@ -10,7 +11,7 @@ export interface DisclosureProps {
   level?: 2 | 3;
   /** As Heading: a few words beside the title. */
   meta?: string;
-  /** As Heading: how many, beside the title. */
+  /** As Heading: how many, beside the title, formatted. */
   count?: string;
   /** Whether the body is shown. Leave out to let it keep its own state. */
   open?: boolean;
@@ -27,20 +28,30 @@ export interface DisclosureProps {
   end?: ComponentChildren;
   /** As Heading: the fold's tooltip, such as Hide pinned. */
   toggleLabel?: string;
+  /** Makes the whole section a DropTarget (edge inside): the dashed outline while over; a folded section opens under the drag. The line where the drop goes between its rows is ap-drop-line. */
+  drop?: DropProps;
   /** The body, drawn only while it is open. */
   children?: ComponentChildren;
 }
 
-/** A section that folds: a folding Heading and its body, drawn only while open; at level 3 a section of a sidebar. */
+/** A section that folds: a folding Heading and its body, drawn only while open; at level 3 a section of a sidebar; with drop, a drop target. */
 export function Disclosure(props: DisclosureProps): JSX.Element {
-  const { title, level = 2, open, defaultOpen = false, onToggle, children } = props;
+  const { title, level = 2, open, defaultOpen = false, onToggle, drop, children, ...heading } = props;
   const fold = useFold(open, defaultOpen, onToggle);
+  const target = useDrop<HTMLElement>(drop);
+  const shown = fold.open || target.over;
   return (
-    <section class={cx("ap-disclosure", level === 3 && "ap-disclosure--l3", fold.open && "is-open")} aria-label={title}>
-      <Heading {...props} level={level} open={fold.open} onToggle={fold.toggle}>
+    <section
+      {...target.attributes}
+      ref={target.ref}
+      class={cx("ap-disclosure", level === 3 && "ap-disclosure--l3", shown && "is-open", target.classes)}
+      aria-label={title}
+      {...target.handlers}
+    >
+      <Heading {...heading} title={title} level={level} open={shown} onToggle={fold.toggle}>
         {null}
       </Heading>
-      {fold.open && children ? <div class="ap-disclosure__body">{children}</div> : null}
+      {shown && children ? <div class="ap-disclosure__body">{children}</div> : null}
     </section>
   );
 }

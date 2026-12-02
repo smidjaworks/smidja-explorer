@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strconv"
 
 	"reflib/internal/conv"
@@ -56,7 +57,8 @@ func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) e
 		return err
 	}
 	files, err := d.lib.DescribeDue(ctx, c.DescribeScan{
-		Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, After: after, Limit: describeRead,
+		Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, Exts: d.exts,
+		After: after, Limit: describeRead,
 	})
 	if err != nil {
 		return err
@@ -73,10 +75,14 @@ func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) e
 	return d.setCursor(ctx, info.ID, next)
 }
 
-// ensure makes the jobs of the files for a role: of those that match its
-// condition when it has one.
+// ensure makes the jobs of the files for a role: of those the worker
+// decodes that match its condition when it has one.
 func (d *Describe) ensure(ctx context.Context, role models.Role, cond string, files []c.FileID, priority c.Priority) error {
-	files, err := d.matching(ctx, role, cond, files)
+	files, err := d.decodable(ctx, files)
+	if err != nil {
+		return err
+	}
+	files, err = d.matching(ctx, role, cond, files)
 	if err != nil || len(files) == 0 {
 		return err
 	}
@@ -90,6 +96,26 @@ func (d *Describe) ensure(ctx context.Context, role models.Role, cond string, fi
 	}
 	d.jobLoop.Kick()
 	return nil
+}
+
+// decodable are the files of an extension the worker decodes: libvips
+// reads a camera raw as its small preview or not at all, and a describe
+// job would store that poor reading as the file's evidence.
+func (d *Describe) decodable(ctx context.Context, ids []c.FileID) ([]c.FileID, error) {
+	if len(ids) == 0 {
+		return ids, nil
+	}
+	files, err := d.lib.Files(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	var out []c.FileID
+	for _, f := range files {
+		if slices.Contains(d.exts, c.FileExt(f.Name)) {
+			out = append(out, f.ID)
+		}
+	}
+	return out, nil
 }
 
 // matching are the files a role runs on: every one for a role without a

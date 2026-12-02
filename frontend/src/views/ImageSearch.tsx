@@ -11,22 +11,23 @@ import * as drag from "../dragging";
 import { t } from "../i18n";
 import * as outside from "../outside";
 import { openModels } from "../tabs";
-import { Banner, Button, Icon, Popover, type Point } from "../ui";
+import { Banner, Button, DropTarget, Icon, Popover, useDrop, type DropProps, type Point } from "../ui";
+import { cx } from "../ui/cx";
 import { under } from "./ChooseTags";
 import { outsideOffText } from "./similarText";
 
-/** The drag handlers of a place that takes files from Explorer to search with: the label by the pointer says what the drop does. */
-export function searchDropHandlers(): {
-  onDragOver: (e: DragEvent) => void;
-  onDragLeave: (e: DragEvent) => void;
-  onDrop: () => void;
-} {
+/** What a place that takes files from Explorer to search with is as a drop target: the attributes Go reads, and the drag's handlers; the label by the pointer says what the drop does. */
+export function searchDrop(): DropProps {
   return {
+    files: drag.searchDropTarget,
     onDragOver: (e) => drag.overSearch(e, outside.block()),
     onDragLeave: drag.leave,
     onDrop: drag.end,
   };
 }
+
+/** The classes of a field or a button that takes a search drop: a DropTarget's, edge outside (board 72). */
+export const outsideDrop = (classes: string): string => cx("ap-droptarget", "ap-drop--outside", classes);
 
 /** Ctrl+V in the popover pastes the picture on the clipboard. */
 function onPopoverKey(event: KeyboardEvent): void {
@@ -43,14 +44,14 @@ function close(): void {
 /** The area of the popover: a drop, a paste, or a file chosen with the system's dialog. */
 function DropArea(): JSX.Element {
   return (
-    <div class="image-drop" {...drag.searchDropTarget} {...searchDropHandlers()}>
+    <DropTarget edge="area" {...searchDrop()}>
       <Icon name="find-similar" size={24} />
       <span class="image-drop__title">{t("outside.popover.drop")}</span>
       <span class="image-drop__hint">{t("outside.popover.hint")}</span>
       <Button size="sm" onClick={() => void outside.choose()}>
         {t("outside.popover.choose")}
       </Button>
-    </div>
+    </DropTarget>
   );
 }
 
@@ -88,13 +89,22 @@ function ImagePopover({ at }: ImagePopoverProps): JSX.Element {
 /** The button after the search field: a drop on it searches with the image; a press opens its popover. */
 export function ImageSearchButton(): JSX.Element {
   const box = useRef<HTMLSpanElement>(null);
+  const drop = useDrop<HTMLSpanElement>(searchDrop());
   const block = outside.block();
   const at = outside.popover.value;
   const toggle = (): void => {
     outside.popover.value = at ? null : under(box.current);
   };
   return (
-    <span class="toolbar__image" ref={box} {...drag.searchDropTarget} {...searchDropHandlers()}>
+    <span
+      class={outsideDrop(cx("toolbar__image", drop.classes))}
+      ref={(el: HTMLSpanElement | null) => {
+        box.current = el;
+        drop.ref.current = el;
+      }}
+      {...drop.attributes}
+      {...drop.handlers}
+    >
       <Button
         variant="plain"
         icon="find-similar"

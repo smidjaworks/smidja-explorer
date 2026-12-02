@@ -44,7 +44,7 @@ func errRoleMode(mode string) error {
 }
 
 func errNotLibraryFolder(path string) error {
-	return fail(api.APIInvalid, api.ReasonNotInLibrary, "Only a library folder has a rule: "+path, map[string]string{"path": path})
+	return fail(api.APIInvalid, api.ReasonNotInLibrary, "Only a library folder has a rule: "+path, map[string]string{api.ValuePath: path})
 }
 
 // RoleRules lists every folder's rule, by path, then role.

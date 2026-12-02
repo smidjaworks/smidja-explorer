@@ -75,7 +75,7 @@ function SuggestedPart({ parts }: PartsProps): JSX.Element | null {
       {suggested.length > 0 ? (
         <>
           <div class="viewer__suggest-head">
-            <Heading level={3} title={t("viewer.suggest.suggested")} />
+            <Heading level={3} flush title={t("viewer.suggest.suggested")} />
             <Button size="xs" variant="plain" icon="check" onClick={() => void sugg.confirmAll()}>
               {t("viewer.suggest.confirmAll", { count: suggested.length })}
             </Button>
@@ -85,7 +85,7 @@ function SuggestedPart({ parts }: PartsProps): JSX.Element | null {
       ) : null}
       {unsure.length > 0 ? (
         <>
-          <Heading level={3} title={t("viewer.suggest.unsure")} />
+          <Heading level={3} flush title={t("viewer.suggest.unsure")} />
           <SuggestedChips entries={unsure} />
         </>
       ) : null}
@@ -186,7 +186,7 @@ function WhyPart({ entries }: EntriesProps): JSX.Element {
 function ConflictPart({ entries }: EntriesProps): JSX.Element {
   return (
     <section class="viewer__suggest" aria-label={t("viewer.suggest.conflict")}>
-      <Heading level={3} title={t("viewer.suggest.conflict")} />
+      <Heading level={3} flush title={t("viewer.suggest.conflict")} />
       {entries.map((e) => (
         <Conflict key={e.key} entry={e} />
       ))}
@@ -233,7 +233,7 @@ function NamesPart({ id, entries }: NamesPartProps): JSX.Element {
   const chosen = sugg.chosen(entries);
   return (
     <section class="viewer__suggest viewer__suggest--names" aria-label={t("viewer.suggest.names")}>
-      <Heading level={3} title={t("viewer.suggest.names")} />
+      <Heading level={3} flush title={t("viewer.suggest.names")} />
       <div role="table" aria-label={t("viewer.suggest.names.table")}>
         {entries.map((e) => (
           <NameRow key={e.key} entry={e} selected={e.key === chosen?.key} />
@@ -262,7 +262,7 @@ function NameRow({ entry, selected }: NameRowProps): JSX.Element {
   };
   return (
     <div
-      class="tagman__row"
+      class="tool__row ap-ring-inset"
       tabIndex={0}
       aria-label={t("viewer.suggest.names.choose", { name: entry.name })}
       onClick={choose}

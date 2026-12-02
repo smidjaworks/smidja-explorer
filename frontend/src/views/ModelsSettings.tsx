@@ -26,7 +26,7 @@ export function ModelsSection(): JSX.Element {
       <FolderNotes />
       <div class="models__folder">
         <span class="models__folder-text">
-          <Heading level={3} title={t("models.card.folder")} />
+          <Heading level={3} flush title={t("models.card.folder")} />
           <span class="ap-mono">{f?.path || t("models.folder.none")}</span>
           <span class="hint">
             {st ? (f?.default ? t("models.settings.default", { usage: usageText(st) }) : usageText(st)) : ""}
