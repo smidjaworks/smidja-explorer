@@ -295,8 +295,8 @@ export declare function Marked(props: MarkedProps): JSX.Element;
 export interface TableProps {
   /** The columns, in order. width is a CSS grid track (120px, minmax(0, 2fr)); without it the first column takes minmax(0, 2fr) and the others minmax(0, 1fr). align: 'end' with mono for a number: at the right, in count type, its header at the right too. sortable makes the header a button; first is the order its first press gives: ascending for names and dates, descending for counts and sizes. Default ascending. */
   columns?: {key, label, width?, align?, mono?, sortable?, first?}[];
-  /** The rows. cells as ListRow takes them, one per column; key names the row for chosen, onChoose and onOpen. muted and tone as ListRow. */
-  rows?: {key, cells, selected?, muted?, tone?}[];
+  /** The rows. cells as ListRow takes them, one per column; key names the row for chosen, onChoose and onOpen. selected marks a row picked beside the one chosen, as Ctrl and a click pick. muted and tone as ListRow. group ({key, title, count?}) puts a level 4 Heading with its count before the first row of each run of rows with one group; it stays on top while its rows scroll, and the keys move across the groups. */
+  rows?: {key, cells, selected?, muted?, tone?, group?}[];
   /** The column the rows are in the order of, and which way (ascending or descending): its header in the strong weight with the arrow, and aria-sort on it. The table never sorts rows itself: the screen does, in Go or in its state. */
   sort?: {key, dir};
   /** A press on a sortable header: the first press on a column gives its first, a press on the column already sorted turns it. */
@@ -304,10 +304,12 @@ export interface TableProps {
   /** The key of the row chosen: the chip fill and the accent bar, and the row in the tab order. Leave out, with defaultChosen, for a table that keeps its own. */
   chosen?: string | number;
   defaultChosen?: string | number;
-  /** A click, or Up, Down, Home and End in the rows. */
-  onChoose?: (key) => void;
+  /** A click, Space, or Up, Down, Home and End in the rows. extend is true when Ctrl was held on the click or the Space: the screen picks the row beside the others. */
+  onChoose?: (key, extend) => void;
   /** A double click or Enter on a row. */
   onOpen?: (key) => void;
+  /** A right click on a row: the screen opens the row's Menu at the pointer. */
+  onMenu?: (key, event) => void;
   /** What the table shows with no rows, under its header: a plain EmptyState. Say what is the case and what to do; for a find that matched nothing, the action clears it. */
   empty?: {title, body?, action?};
   onEmptyAction?: () => void;

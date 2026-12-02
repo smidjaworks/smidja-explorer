@@ -5,7 +5,7 @@
 // a guessed kind, the key kept and the series, the translated pair offered
 // after an answer, and Keep or Take off on the ticked files.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import type { ReviewGroup } from "../api";
 import { startedApp } from "../test/app";
@@ -70,6 +70,28 @@ async function mapTo(typed: string, line: RegExp): Promise<void> {
   fireEvent.input(field, { target: { value: typed } });
   fireEvent.click(await screen.findByRole("menuitem", { name: line }));
 }
+
+describe("the new names' table", () => {
+  it("is a Table: a click shows a name, Ctrl and a click picks another, the arrows choose", async () => {
+    const { review } = await shown([xyz, guessed]);
+    const table = await screen.findByRole("grid", { name: "New names" });
+    const rowOf = (name: string): HTMLElement => {
+      const found = within(table).getByText(name).closest<HTMLElement>("[role=row]");
+      if (!found) throw new Error(`no row for ${name}`);
+      return found;
+    };
+    fireEvent.click(rowOf("xyz"));
+    await vi.waitFor(() => expect(review.chosen.value).toBe(xyz.key));
+    fireEvent.click(rowOf("shenhe (genshin impact)"), { ctrlKey: true });
+    await vi.waitFor(() => expect([...review.picked.value].sort()).toEqual([guessed.key, xyz.key].sort()));
+    expect(rowOf("xyz").getAttribute("aria-selected")).toBe("true");
+    expect(rowOf("shenhe (genshin impact)").getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(rowOf("shenhe (genshin impact)"), { key: "ArrowUp" });
+    await vi.waitFor(() => expect(review.chosen.value).toBe(xyz.key));
+    expect(review.picked.value.size).toBe(0);
+    expect(within(table).getAllByRole("columnheader")[4]?.className).toContain("is-end");
+  });
+});
 
 describe("a new name", () => {
   it("says the kind a sidecar stated and where the name came from", async () => {

@@ -189,9 +189,9 @@ describe("History's menu of a step", () => {
     await undo.load();
     const id = undo.history.value?.steps[0]?.id ?? -1;
     act(() => tabs.openHistory());
-    const table = await screen.findByRole("table", { name: "Steps" });
+    const table = await screen.findByRole("grid", { name: "Steps" });
     const row = within(table).getAllByRole("row").at(-1) as HTMLElement;
-    fireEvent.contextMenu(row.parentElement as HTMLElement, { clientX: 10, clientY: 10 });
+    fireEvent.contextMenu(row, { clientX: 10, clientY: 10 });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Show in the file log" }));
     expect(tabs.fileLogShown()).toBe(true);
     await vi.waitFor(() => expect(api.fileLogEntries).toHaveBeenLastCalledWith(expect.objectContaining({ step: id })));

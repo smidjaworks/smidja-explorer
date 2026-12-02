@@ -32,8 +32,8 @@ async function opened() {
     </>,
   );
   act(() => tabs.openHistory());
-  const table = await screen.findByRole("table", { name: "Steps" });
-  const row = (what: RegExp): HTMLElement => within(table).getByText(what).closest(".tagman__row") as HTMLElement;
+  const table = await screen.findByRole("grid", { name: "Steps" });
+  const row = (what: RegExp): HTMLElement => within(table).getByText(what).closest<HTMLElement>("[role=row]") ?? table;
   return { ...app, undo, step, row };
 }
 
@@ -68,6 +68,22 @@ describe("History", () => {
     expect(screen.getByText(/^The folder as it is now/)).toBeDefined();
     fireEvent.click(button("Done"));
     expect(screen.queryByText("60 files imported into Artists")).toBeNull();
+  });
+
+  it("is a Table: the arrows choose a step, Enter on the import's row shows its result", async () => {
+    const { undo, step, row } = await opened();
+    fireEvent.click(row(/^Added/));
+    const added = undo.chosen.value;
+    fireEvent.keyDown(row(/^Added/), { key: "End" });
+    fireEvent.keyDown(row(/^Added/), { key: "Home" });
+    expect(undo.chosen.value).not.toBe(0);
+    const imported = row(/^Imported/);
+    fireEvent.click(imported);
+    expect(undo.chosen.value).toBe(step.id);
+    expect(imported.getAttribute("aria-selected")).toBe("true");
+    expect(undo.chosen.value).not.toBe(added);
+    fireEvent.keyDown(imported, { key: "Enter" });
+    await screen.findByText("60 files imported into Artists");
   });
 
   it("offers the result first in the row's menu, as Enter does", async () => {

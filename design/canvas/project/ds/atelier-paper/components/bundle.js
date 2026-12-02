@@ -512,7 +512,12 @@
       if (c.sortable) o.onClick = function () { if (p.onSort) p.onSort(c.key, nextSort(c, sort)); };
       return o;
     });
+    function pick(key, extend) {
+      if (extend) { if (p.onChoose) p.onChoose(key, true); } else st[1](key);
+    }
     function onKeyDown(e) {
+      if (e.key === ' ' && at >= 0) { e.preventDefault(); pick(keys[at], e.ctrlKey); return; }
+      if (e.ctrlKey) return;
       if (e.key === 'Enter' && at >= 0) { e.preventDefault(); if (p.onOpen) p.onOpen(keys[at]); return; }
       var to = keys.length ? tableStep(e.key, at, keys.length) : -1;
       if (to < 0) return;
@@ -527,17 +532,30 @@
         className: cx(p.hovered !== undefined && p.hovered === key && 'is-hover', p.focused !== undefined && p.focused === key && 'is-focus') }, cols, {
         key: String(key), 'data-row': i, tabIndex: (at < 0 ? i === 0 : chosen) ? 0 : -1,
         'aria-selected': grid ? !!(chosen || r.selected) : undefined,
-        onClick: function () { st[1](key); },
-        onDoubleClick: function () { if (p.onOpen) p.onOpen(key); }
+        onClick: function (e) { pick(key, !!(e && e.ctrlKey)); },
+        onDoubleClick: function () { if (p.onOpen) p.onOpen(key); },
+        onContextMenu: p.onMenu ? function (e) { p.onMenu(key, e); } : undefined
       });
     });
+    // Rows with a group: a level 4 Heading with its count before each run of one group.
+    var grouped = rows.some(function (r) { return r && r.group; });
+    var runs = [];
+    if (grouped) rows.forEach(function (r, i) {
+      var g = r.group || null, last = runs[runs.length - 1];
+      if (last && (last.g && last.g.key) === (g && g.key)) last.rows.push(drawn[i]);
+      else runs.push({ g: g, start: i, rows: [drawn[i]] });
+    });
+    var shown = grouped ? runs.map(function (run) {
+      return h('div', { key: (run.g ? run.g.key : '') + ':' + run.start, className: 'ap-table__group', role: 'rowgroup', 'aria-label': run.g ? run.g.title : undefined },
+        run.g ? h(Heading, { level: 4, sticky: true, title: run.g.title, count: run.g.count }) : null, run.rows);
+    }) : drawn;
     var empty = !rows.length && p.empty ? h(EmptyState, { plain: true, title: p.empty.title, action: p.empty.action, onAction: p.onEmptyAction }, p.empty.body) : null;
     return h('div', {
       className: cx('ap-table', p.sticky && 'ap-table--sticky', has(p.maxHeight) && 'ap-table--scroll', p.className),
       role: grid ? 'grid' : 'table', 'aria-label': p['aria-label'], style: has(p.maxHeight) ? { maxHeight: parseFloat(p.maxHeight) } : undefined
     },
       rowOf({ header: true, cells: head, columns: tracks }, cols, null),
-      h('div', { ref: body, className: 'ap-table__body', role: 'rowgroup', onKeyDown: onKeyDown }, rows.length ? drawn : empty));
+      h('div', { ref: body, className: 'ap-table__body', role: grouped ? undefined : 'rowgroup', onKeyDown: onKeyDown }, rows.length ? shown : empty));
   }
 
   // The ranges of text to mark: each cut to the text, empty ones dropped, in order, overlapping or touching ones joined.

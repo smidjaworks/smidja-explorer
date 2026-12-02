@@ -2,7 +2,7 @@
 // sidebar row that opens its tab, the box "All N" and the ticked buttons,
 // the question before more than 100 files, the keys, and nothing to review.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
 import { reviewFiles, reviewGroup } from "../test/fakeReview";
@@ -53,6 +53,17 @@ describe("the review screen", () => {
     await open(5);
     const all = screen.getByRole("checkbox", { name: "All 5" });
     expect(all).toHaveProperty("checked", true);
+  });
+
+  it("lists the groups as a Table, each kind under its heading with its count, sure and files at the right", async () => {
+    await started(5);
+    await open(5);
+    const table = screen.getByRole("grid", { name: "Groups to review" });
+    const kind = within(table).getAllByRole("rowgroup")[0];
+    expect(kind?.querySelector(".ap-heading")?.textContent).toContain("1");
+    const row = within(kind ?? table).getByRole("row");
+    expect(row.getAttribute("aria-selected")).toBe("true");
+    expect(within(table).getAllByRole("columnheader")[2]?.getAttribute("aria-sort")).toBe("descending");
   });
 
   it("makes All N mixed when a file is unticked, and says the unticked stay suggested", async () => {

@@ -54,7 +54,7 @@ async function opened() {
       <Notice />
     </>,
   );
-  await screen.findByRole("table");
+  await screen.findByRole("grid");
   tm.choose(shenhe);
   await screen.findByRole("textbox", { name: "Name" });
   return { ...app, tabs, tm, shenhe, kuro: id("Kuro"), genshin: id("Genshin Impact") };

@@ -15,9 +15,19 @@ import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
 import * as scoring from "../tagscoring";
 import * as tagging from "../tagging";
-import { focusChosen, headCells, onListKey, useKeepChosen, type Heading as Column } from "../listview";
-import { Button, EmptyState, ListRow, SidebarRow, type ListCell, Heading } from "../ui";
-import { ListFind, NoMatch, type FilterOption, type FindFilter } from "./ListFind";
+import { useKeepChosen } from "../listview";
+import {
+  Button,
+  EmptyState,
+  Heading,
+  SidebarRow,
+  Table,
+  type ListCell,
+  type TableColumn,
+  type TableEmpty,
+  type TableRow,
+} from "../ui";
+import { ListFind, type FilterOption, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
 import { kindName } from "./kindText";
 import { IgnoredAbout, IgnoredList } from "./TagManagerIgnored";
@@ -27,12 +37,6 @@ import { NewTagDialog } from "./TagManagerNew";
 import { PairList, PairPanel } from "./TagManagerPairs";
 import { scoredText, TagPanel } from "./TagManagerPanel";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
-
-/** Tag, kind, applies to, other names, files, suggested, and how it is scored while an image similarity model is in use. The header and every row share them. */
-const columns = (scored: boolean): string =>
-  scored
-    ? "minmax(0, 1fr) 90px 80px minmax(0, 1fr) 64px 76px 160px"
-    : "minmax(0, 1fr) 90px 80px minmax(0, 1fr) 64px 76px";
 
 const escapes = escapeCloses(closeTags);
 
@@ -194,7 +198,7 @@ function Middle(): JSX.Element {
   if (which === "checks") return <CheckList />;
   if (which === "ignored") return <IgnoredList />;
   if (which === "sites") return <SitesNone />;
-  return <Table />;
+  return <TagTable />;
 }
 
 /** "Names from sites" with none waiting. */
@@ -235,27 +239,38 @@ const mediaText = (tag: Tag): string => {
   return media === "any" ? "" : t(`tags.media.${media}`);
 };
 
-/** A tag as a row of the table. */
-const cells = (tag: Tag, scored: boolean): ListCell[] => [
-  { text: tag.name },
-  { text: kindName(tag.type) },
-  { text: mediaText(tag) },
-  { text: formatList((tag.otherNames ?? []).map((a) => a.text)) },
-  { text: formatNumber(tag.count), mono: true },
-  suggestedCell(tag),
-  ...(scored ? [{ text: scoredText(scoring.scoredOf(tag)) }] : []),
-];
+/** A column of the tag table: one it sorts by, the other names, or how a tag is scored. */
+type TagColumn = tm.TagSort | "aliases" | "scored";
 
-/** The table's headings: tag, kind, applies to, other names (no key), files, suggested, and how it is scored. */
-function headings(scored: boolean): Column<tm.TagSort>[] {
+/** Whether a column sorts the tags. */
+const sorts = (key: TagColumn): key is tm.TagSort => key !== "aliases" && key !== "scored";
+
+/** A tag as a row of the table: on no file, muted. */
+const tagRow = (tag: Tag, scored: boolean): TableRow => ({
+  key: tag.id,
+  cells: [
+    tag.name,
+    kindName(tag.type),
+    mediaText(tag),
+    formatList((tag.otherNames ?? []).map((a) => a.text)),
+    formatNumber(tag.count),
+    suggestedCell(tag),
+    ...(scored ? [scoredText(scoring.scoredOf(tag))] : []),
+  ],
+  ...(tag.count === 0 ? { muted: true } : {}),
+});
+
+/** The table's columns (board 68): tag, kind, applies to, other names (no sort), files and suggested at the right, and how it is scored. */
+function tagColumns(scored: boolean): TableColumn<TagColumn>[] {
+  const count = { align: "end", mono: true, sortable: true, first: "descending" } as const;
   return [
-    { label: t("tagman.head.tag"), key: "name" },
-    { label: t("tagman.head.kind"), key: "kind" },
-    { label: t("tags.media.label"), key: "media" },
-    { label: t("tagman.head.aliases") },
-    { label: t("tagman.head.files"), key: "files", first: "descending" },
-    { label: t("tagman.head.suggested"), key: "suggested", first: "descending" },
-    ...(scored ? [{ label: t("tagman.head.scored") }] : []),
+    { key: "name", label: t("tagman.head.tag"), width: "minmax(0, 1fr)", sortable: true },
+    { key: "kind", label: t("tagman.head.kind"), width: "90px", sortable: true },
+    { key: "media", label: t("tags.media.label"), width: "80px", sortable: true },
+    { key: "aliases", label: t("tagman.head.aliases"), width: "minmax(0, 1fr)" },
+    { key: "files", label: t("tagman.head.files"), width: "64px", ...count },
+    { key: "suggested", label: t("tagman.head.suggested"), width: "76px", ...count },
+    ...(scored ? [{ key: "scored" as const, label: t("tagman.head.scored"), width: "160px" }] : []),
   ];
 }
 
@@ -265,79 +280,63 @@ function focusPanel(): void {
 }
 
 /** Keeps the chosen tag's row in sight: a tag just made, or one chosen with the arrows. */
-function useChosenInView(): RefObject<HTMLDivElement | null> {
-  const table = useRef<HTMLDivElement>(null);
+function useChosenInView(): RefObject<HTMLElement | null> {
+  const box = useRef<HTMLElement>(null);
   const chosen = tm.chosen.value;
   useEffect(() => {
-    table.current?.querySelector(".ap-lrow.is-selected")?.scrollIntoView({ block: "nearest" });
+    box.current?.querySelector(".ap-lrow.is-selected")?.scrollIntoView({ block: "nearest" });
   }, [chosen]);
-  return table;
+  return box;
 }
 
-/** The tags of the line chosen at the left that the find and the filters keep, in the sort's order; a click or the arrow keys choose one. */
-function Table(): JSX.Element {
+/** The tags of the line chosen at the left that the find and the filters keep, in the sort's order; a click or the arrow keys choose one, Enter goes to its panel. */
+function TagTable(): JSX.Element {
   const box = useChosenInView();
   const list = tm.listed(tm.tags.value, tm.shown.value, tm.query.value, tm.filesFilter(), tm.list.sort.value);
   const scored = scoring.shown();
-  const cols = columns(scored);
   useKeepChosen(
     list,
     (x) => x.id === tm.chosen.value,
     (x) => tm.choose(x.id),
     [tm.query.value, tm.filesFilter(), tm.shown.value, tm.list.sort.value],
   );
-  const at = list.findIndex((x) => x.id === tm.chosen.value);
-  const onKey = (e: KeyboardEvent): void => {
-    if (onListKey(e, list, at, (tag) => tm.choose(tag.id), focusPanel)) focusChosen(box.current);
-  };
   return (
-    <section class="panel tagman__list" aria-label={t("tagman.table")}>
+    <section class="panel tagman__list" aria-label={t("tagman.table")} ref={box}>
       {tm.shown.value === "empty" ? <EmptyActions count={list.length} /> : null}
-      <div class="tagman__table" role="table" ref={box} onKeyDown={onKey}>
-        <ListRow header columns={cols} cells={headCells(headings(scored), tm.list)} />
-        {list.map((tag, i) => (
-          <div
-            key={tag.id}
-            role="none"
-            class="tagman__row"
-            tabIndex={i === Math.max(at, 0) ? 0 : -1}
-            data-chosen={tag.id === tm.chosen.value}
-            onClick={() => tm.choose(tag.id)}
-          >
-            <ListRow
-              columns={cols}
-              cells={cells(tag, scored)}
-              selected={tag.id === tm.chosen.value}
-              muted={tag.count === 0}
-            />
-          </div>
-        ))}
-      </div>
-      {list.length === 0 ? <NoTags /> : null}
+      <Table
+        aria-label={t("tagman.table")}
+        columns={tagColumns(scored)}
+        rows={list}
+        draw={(tag) => tagRow(tag, scored)}
+        sort={tm.list.sort.value}
+        onSort={(key, dir) => {
+          if (sorts(key)) tm.list.press(key, dir);
+        }}
+        chosen={tm.chosen.value}
+        onChoose={(tag) => tm.choose(tag.id)}
+        onOpen={focusPanel}
+        empty={noTags()}
+        onEmptyAction={() => (tm.query.value = "")}
+        sticky
+      />
     </section>
   );
 }
 
-/** The table finds nothing: no tag at all yet, none the find matches, or none in the line. */
-function NoTags(): JSX.Element {
-  if (tm.tags.value.length === 0) {
-    return (
-      <EmptyState plain icon="tag" title={t("tagman.noTagsYet")}>
-        {t("tagman.noTagsYetBody")}
-      </EmptyState>
-    );
-  }
+/** What the table says with no row: no tag at all yet, none the find matches (and the filters on), or none in the line. */
+function noTags(): TableEmpty {
+  if (tm.tags.value.length === 0) return { title: t("tagman.noTagsYet"), body: t("tagman.noTagsYetBody") };
   const text = tm.query.value.trim();
-  if (text === "") return <EmptyState plain title={t("tagman.noTags")} />;
+  if (text === "") return { title: t("tagman.noTags") };
   const on = tagFilters()
     .map((f) => f.options.find((o) => o.value !== "" && o.value === f.value))
     .filter((o) => o !== undefined)
     .map((o) => o.chip ?? o.label);
-  return (
-    <NoMatch icon="tag" title={t("tagman.noMatch.title", { text })} onClear={() => (tm.query.value = "")}>
-      {on.length > 0 ? t("tagman.noMatch.filters", { filters: formatList(on) }) : t("tagman.noMatch.body")}
-    </NoMatch>
-  );
+  return {
+    title: t("tagman.noMatch.title", { text }),
+    body: on.length > 0 ? t("tagman.noMatch.filters", { filters: formatList(on) }) : t("tagman.noMatch.body"),
+    action: t("list.clearFind"),
+  };
 }
 
 export interface EmptyActionsProps {
@@ -381,5 +380,5 @@ function backToList(e: KeyboardEvent): void {
   const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
   if (e.key !== "Escape" || e.defaultPrevented || !field) return;
   e.preventDefault();
-  focusChosen(document.querySelector<HTMLElement>(".tagman__table"));
+  document.querySelector<HTMLElement>(".tagman__list .ap-table__body [tabindex='0']")?.focus();
 }

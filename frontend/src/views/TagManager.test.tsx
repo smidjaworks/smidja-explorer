@@ -21,20 +21,20 @@ async function opened() {
   const { TagManager } = await import("./TagManager");
   tabs.openTags();
   render(<TagManager />);
-  await screen.findByRole("table");
+  await screen.findByRole("grid");
   return { ...app, tabs };
 }
 
 /** The table's row of a tag; a click on it chooses the tag. */
 const row = (name: string): HTMLElement => {
-  const cell = within(screen.getByRole("table")).getByText(name);
+  const cell = within(screen.getByRole("grid")).getByText(name);
   const found = cell.closest<HTMLElement>("[role=row]");
   if (!found) throw new Error(`no row for ${name}`);
   return found;
 };
 
 const tableNames = (): string[] =>
-  within(screen.getByRole("table"))
+  within(screen.getByRole("grid"))
     .queryAllByRole("row")
     .slice(1)
     .map((r) => r.querySelector("[role=cell]")?.textContent ?? "");
@@ -54,6 +54,36 @@ describe("the tag manager", () => {
     await tm.load();
     type(screen.getByRole("textbox", { name: "Find a tag or another name" }), "RIMLIGHT");
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light"]));
+  });
+
+  it("is a Table: a header press sorts and is kept, the arrows choose, Enter goes to the panel and Escape back", async () => {
+    const { api } = await opened();
+    await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "rim lite", "tmp"]));
+    const files = screen.getAllByRole("columnheader")[4];
+    expect(files?.getAttribute("aria-sort")).toBe("descending");
+    expect(files?.className).toContain("is-end");
+    fireEvent.click(screen.getByRole("button", { name: "Tag" }));
+    expect(tableNames()).toEqual(["rim light", "rim lite", "tmp"]);
+    fireEvent.click(screen.getByRole("button", { name: "Tag" }));
+    expect(tableNames()).toEqual(["tmp", "rim lite", "rim light"]);
+    await vi.waitFor(() =>
+      expect(api.saveList).toHaveBeenLastCalledWith("tags", {
+        sort: "name",
+        desc: true,
+        filters: { kind: "", files: "" },
+      }),
+    );
+    expect(row("tmp").className).toContain("is-muted");
+    fireEvent.click(row("rim lite"));
+    expect(row("rim lite").getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(row("rim lite"), { key: "ArrowDown" });
+    expect(row("rim light").getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(row("rim light"));
+    fireEvent.keyDown(row("rim light"), { key: "Enter" });
+    const name = await screen.findByRole("textbox", { name: "Name" });
+    await vi.waitFor(() => expect(document.activeElement).toBe(name));
+    fireEvent.keyDown(name, { key: "Escape" });
+    expect(document.activeElement).toBe(row("rim light"));
   });
 
   it("offers the merge when a rename takes a name, and merges at once (ADR 0046 §9)", async () => {

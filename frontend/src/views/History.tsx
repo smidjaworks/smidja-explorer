@@ -4,26 +4,21 @@
 // row chosen is "Undo to here"; Redo does the oldest undone step again.
 // An import whose result is kept shows it again (board 63): the heading's
 // first button while it is chosen, Enter, its menu, or a double-click.
-// Under the heading, the files the last undo left as they were.
+// Under the heading, the files the last undo left as they were. The steps
+// are a Table (board 68): newest first, nothing sorts; a click, the arrows,
+// Space choose a step.
 
 import type { JSX } from "preact";
 import type { Step } from "../api";
 import * as fi from "../folderimport";
 import { formatNumber, t } from "../i18n";
 import { closeHistory, historyShown } from "../tabs";
-import { Banner, Button, EmptyState, Heading, ListRow, type ListCell } from "../ui";
+import { Banner, Button, Heading, Table, type TableColumn, type TableRow } from "../ui";
 import * as undo from "../undo";
 import { HistoryMenu, openStepMenu } from "./HistoryMenu";
 import { Problem } from "./Problem";
 import { leftText, stateText, stepText, whenText } from "./stepText";
 import { escapeCloses, questionOpen, useTakesKeys } from "./takesKeys";
-
-export interface StepLineProps {
-  step: Step;
-}
-
-/** The columns of the table, as board 42 draws them. */
-export const COLUMNS = "96px minmax(0, 1fr) 80px 200px";
 
 /** Escape goes back. */
 const onEscape = escapeCloses(closeHistory);
@@ -113,53 +108,34 @@ function Left(): JSX.Element | null {
   );
 }
 
-/** The cells of a step's row. */
-function cells(step: Step): ListCell[] {
-  return [
-    { text: whenText(step.createdMs), mono: true },
-    { text: stepText(step) },
-    { text: step.files > 0 ? formatNumber(step.files) : "", mono: true },
-    { text: stateText(step) },
-  ];
-}
+/** The columns of the table, as board 42 draws them: when, what, how many files at the right, the state. */
+const columns = (): TableColumn<"when" | "what" | "files" | "state">[] => [
+  { key: "when", label: t("history.when"), width: "96px", mono: true },
+  { key: "what", label: t("history.what"), width: "minmax(0, 1fr)" },
+  { key: "files", label: t("history.files"), width: "80px", align: "end", mono: true },
+  { key: "state", label: t("history.state"), width: "200px" },
+];
 
-/** One step: a click chooses it for "Undo to here"; a right click opens its menu; a double-click shows an import's result. */
-function StepLine({ step }: StepLineProps): JSX.Element {
-  return (
-    <div
-      role="none"
-      class="tagman__row"
-      onClick={() => (undo.chosen.value = step.id)}
-      onDblClick={() => void (step.hasResult && fi.showKept(step.id))}
-      onContextMenu={(e) => openStepMenu(step.id, e)}
-    >
-      <ListRow
-        columns={COLUMNS}
-        cells={cells(step)}
-        selected={undo.chosen.value === step.id}
-        muted={step.state !== "done" || !step.undoable}
-      />
-    </div>
-  );
-}
+/** A step as a row: undone or not to be undone, muted. */
+const stepRow = (step: Step): TableRow => ({
+  key: step.id,
+  cells: [whenText(step.createdMs), stepText(step), step.files > 0 ? formatNumber(step.files) : "", stateText(step)],
+  ...(step.state !== "done" || !step.undoable ? { muted: true } : {}),
+});
 
-/** The table of steps, or what shows while there is none. */
+/** The table of steps, newest first; a click chooses a step for "Undo to here", a right click opens its menu, a double click or Enter shows an import's result. */
 function Steps(): JSX.Element {
-  const steps = undo.history.value?.steps ?? [];
-  if (steps.length === 0) {
-    return (
-      <EmptyState plain title={t("history.empty")}>
-        {t("history.empty.hint")}
-      </EmptyState>
-    );
-  }
-  const head = [t("history.when"), t("history.what"), t("history.files"), t("history.state")];
   return (
-    <div class="tagman__table" role="table" aria-label={t("history.label")}>
-      <ListRow header columns={COLUMNS} cells={head} />
-      {steps.map((step) => (
-        <StepLine key={step.id} step={step} />
-      ))}
-    </div>
+    <Table
+      aria-label={t("history.label")}
+      columns={columns()}
+      rows={undo.history.value?.steps ?? []}
+      draw={stepRow}
+      chosen={undo.chosen.value}
+      onChoose={(step) => (undo.chosen.value = step.id)}
+      onOpen={(step) => void (step.hasResult && fi.showKept(step.id))}
+      onMenu={(step, e) => openStepMenu(step.id, e)}
+      empty={{ title: t("history.empty"), body: t("history.empty.hint") }}
+    />
   );
 }
