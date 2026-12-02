@@ -88,6 +88,9 @@ func byPlace(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	if len(q.Kinds) > 0 {
 		sel = sel.Where("f.kind IN (?)", bun.List(q.Kinds))
 	}
+	if len(q.Only) > 0 {
+		sel = sel.Where("f.id IN (?)", bun.List(sqlitedb.IDs(q.Only)))
+	}
 	if q.Unprobed {
 		sel = sel.Where("NOT f.probed")
 	}

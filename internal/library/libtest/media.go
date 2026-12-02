@@ -68,4 +68,9 @@ func testFilteringAndCountingMedia(t *testing.T, l Store) {
 	if want := []int{1, 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("counts in a folder: got %v, want %v", got, want)
 	}
+	got, err = l.CountMediaIn(ctx, c.Query{Only: []c.FileID{b, cc}}, [][]c.TagID{ids(photo), ids(sketch, illus)})
+	must(t, err)
+	if want := []int{1, 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("counts over the files named (Query.Only): got %v, want %v", got, want)
+	}
 }

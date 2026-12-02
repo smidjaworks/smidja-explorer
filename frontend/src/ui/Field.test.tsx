@@ -77,4 +77,14 @@ describe("Field", () => {
     const error = screen.getByText("A name cannot be empty.");
     expect(screen.getByRole("textbox", { name: "Name" }).getAttribute("aria-describedby")).toBe(error.id);
   });
+
+  it("floats its message over what is below when asked, still tied to the box", () => {
+    const view = render(<Field aria-label="Search" error="No tag is named knight." below="float" />);
+    const error = screen.getByText("No tag is named knight.");
+    expect(error.parentElement?.classList.contains("ap-field--float")).toBe(true);
+    expect(screen.getByRole("textbox", { name: "Search" }).getAttribute("aria-describedby")).toBe(error.id);
+    view.unmount();
+    render(<Field aria-label="Search" hint="Read in part." />);
+    expect(screen.getByText("Read in part.").parentElement?.classList.contains("ap-field--float")).toBe(false);
+  });
 });

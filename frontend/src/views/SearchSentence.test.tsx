@@ -92,10 +92,20 @@ describe("the list's last line", () => {
     await vi.waitFor(() => expect(tabs.modelsShown()).toBe(true));
   });
 
-  it("hints while the sentence is longer than the model reads", async () => {
+  it("hints while the sentence searched is longer than the model reads", async () => {
     const { fake, field } = await drawn();
     fake.search.sentence.tooLong = true;
-    fireEvent.input(field, { target: { value: `like:"${SENTENCE}` } });
+    fireEvent.input(field, { target: { value: `like:"${SENTENCE}" ` } });
     expect(await screen.findByText("The model reads about the first 40 words; the rest is left out.")).toBeTruthy();
+  });
+
+  it("searches no sentence while it is typed, only the words beside it", async () => {
+    const { s, field } = await drawn();
+    fireEvent.input(field, { target: { value: `golden like:"${SENTENCE}` } });
+    await vi.waitFor(() => expect(s.searched.value.text).toBe("golden"));
+    expect(s.searched.value.search.sentence.asked).toBe(false);
+    fireEvent.input(field, { target: { value: `golden like:"${SENTENCE}" ` } });
+    await vi.waitFor(() => expect(s.searched.value.text).toBe(`like:"${SENTENCE}" golden`));
+    expect(s.searched.value.search.sentence.asked).toBe(true);
   });
 });

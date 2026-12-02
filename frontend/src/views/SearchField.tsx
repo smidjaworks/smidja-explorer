@@ -148,6 +148,7 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
         keyHint={t("key.filter")}
         spellcheck={false}
         value={f.text}
+        below="float"
         {...belowOf(library)}
         onChange={type}
       >

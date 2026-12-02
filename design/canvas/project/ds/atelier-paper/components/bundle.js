@@ -151,7 +151,7 @@
     if (p.onChange) { input.value = p.value || ''; input.onChange = function (e) { p.onChange(e.target.value); }; }
     else input.defaultValue = p.value !== undefined ? p.value : p.defaultValue;
     var icon = p.icon || (p.search ? 'search' : null);
-    return h('div', { className: cx('ap-field', p.className) }, h('label', { className: 'ap-field__main' },
+    return h('div', { className: cx('ap-field', p.below === 'float' && 'ap-field--float', p.className) }, h('label', { className: 'ap-field__main' },
       p.label ? h('span', { className: 'ap-field__label' }, p.label) : null,
       h('span', { className: cx('ap-field__well', (p.search || p.rounded) && 'ap-field__well--search', p.size === 'lg' && 'ap-field__well--lg', p.multiline && 'ap-field__well--multi', p.ground === 'panel' && 'ap-field__well--panel', p.error && 'is-error', p.focused && 'is-focus') },
         icon ? h(Icon, { name: icon }) : null,

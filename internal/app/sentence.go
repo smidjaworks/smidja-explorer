@@ -35,7 +35,7 @@ func (k *Core) imageSpace() (meaning.ImageSpace, bool) {
 	if !meaning.ReadsText(e.Info(), scale) {
 		return meaning.ImageSpace{}, false
 	}
-	return meaning.ImageSpace{Embedder: e, Scale: scale, Vectors: k.Held.Get}, true
+	return meaning.ImageSpace{Embedder: e, Scale: scale, Vectors: k.Held.Get, Remember: &k.sentences}, true
 }
 
 // sentenceOf is the sentence a filter's text asks for; "" for none.
@@ -139,4 +139,25 @@ func sentenceResult(all api.QueryResult, pos map[c.FileID]int, found []meaning.F
 		}
 	}
 	return out
+}
+
+// shownOnly is the query kept to the files a sentence shows, the best
+// api.SentenceLimit, so the counts beside them match the grid (ADR 0059
+// §5); the query as it is without a sentence. none says the sentence shows
+// no file.
+func (k *Core) shownOnly(ctx context.Context, f api.Filter, q c.Query) (out c.Query, none bool, err error) {
+	sentence := sentenceOf(f)
+	if sentence == "" {
+		return q, false, nil
+	}
+	var st api.SentenceState
+	shown, err := k.listedLike(ctx, q, sentence, &st)
+	if err != nil || len(shown.IDs) == 0 {
+		return q, true, err
+	}
+	q.Only = make([]c.FileID, len(shown.IDs))
+	for i, id := range shown.IDs {
+		q.Only[i] = c.FileID(id)
+	}
+	return q, false, nil
 }

@@ -39,7 +39,7 @@ func heldView(q c.Query) (viewKey, bool) {
 // filter but a site or a batch.
 func plainView(q c.Query) bool {
 	return !q.Missing && !q.Unprobed && q.Text == "" && len(q.Words) == 0 && !q.NeedsReview &&
-		len(q.Kinds) == 0 && q.Collection == 0 && q.SimilarTo == 0
+		len(q.Kinds) == 0 && q.Collection == 0 && q.SimilarTo == 0 && len(q.Only) == 0
 }
 
 // filtersTags says whether a query filters by tags.

@@ -15,6 +15,8 @@ export interface FieldProps {
   error?: string;
   /** Shown under the field in mute; hidden while there is an error. */
   hint?: string;
+  /** Where the error or the hint goes: a line under the field, or floating over what is below so a bar keeps its height. */
+  below?: "line" | "float";
   /** Search look: magnifier icon and radius-md. */
   search?: boolean;
   /** radius-md without the magnifier, for the address bar. */
@@ -107,11 +109,20 @@ function Below({ id, error, hint }: BelowProps): JSX.Element | null {
 
 /** A text field: form field, search, address or note, with a hint or an error under it. */
 export function Field(props: FieldProps): JSX.Element {
-  const { label, error, hint, keyHint, search = false, icon = search ? "search" : undefined, children } = props;
+  const {
+    label,
+    error,
+    hint,
+    below: place = "line",
+    keyHint,
+    search = false,
+    icon = search ? "search" : undefined,
+    children,
+  } = props;
   const id = useId();
   const below = error || hint ? `${id}-below` : undefined;
   return (
-    <div class="ap-field">
+    <div class={cx("ap-field", place === "float" && "ap-field--float")}>
       <label class="ap-field__main">
         {label ? <span class="ap-field__label">{label}</span> : null}
         <span class={wellClasses(props)}>

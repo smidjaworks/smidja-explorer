@@ -75,6 +75,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-field__input::placeholder{color:$mute}
 .ap-field__error{color:$danger}
 .ap-field__hint{color:$mute}
+.ap-field--float{position:relative}
+.ap-field--float>.ap-field__error,.ap-field--float>.ap-field__hint{position:absolute;top:100%;left:0;z-index:13;margin-top:4px;padding:4px 8px;border-radius:$rsm;background:$panel;box-shadow:0 0 0 1px $line;white-space:nowrap}
 
 .ap-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:$rsm;background:$chip;color:$text;box-sizing:border-box;white-space:nowrap}
 .ap-chip--suggested{background:transparent;border:1px dashed $mute}
@@ -496,6 +498,7 @@ add("Field", "Inputs", 250, [
     ("placeholder", "string", "An example, never the label."),
     ("error", "string", "The reason, shown under the field in `danger`."),
     ("hint", "string", "Shown under the field in `mute`; hidden while there is an error."),
+    ("below", "'line' | 'float'", "Where the error or the hint goes: a line under the field (default), or `float`, lying over what is below so a bar keeps its height."),
     ("search", "boolean", "Search look: magnifier icon and `radius-md`."),
     ("rounded", "boolean", "`radius-md` without the magnifier, for the address bar."),
     ("keyHint", "string", "Key hint at the right edge, such as `Ctrl K`."),

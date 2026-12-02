@@ -186,6 +186,14 @@ describe("like: (board 73)", () => {
     expect(st.addTerm([tagged, like("first")], like("second"))).toEqual([tagged, like("second")]);
   });
 
+  it("sends a sentence only once it is a chip, never one being typed", () => {
+    expect(st.queryText([], 'golden like:"a knight at')).toBe("golden");
+    expect(st.queryText([], 'like:"a knight at dusk" golden')).toBe("golden");
+    expect(st.queryText([], "Like:knight")).toBe("");
+    expect(st.queryText([like("a knight")], 'tag:"red armour" like:"a hor')).toBe('like:"a knight" tag:"red armour"');
+    expect(st.withoutSentence('"a phrase"  arm*')).toBe('"a phrase" arm*');
+  });
+
   it("offers plain text as a sentence, not a key's term", () => {
     expect(st.offersSentence("a knight at dusk")).toBe(true);
     expect(st.offersSentence("knight tag:arm")).toBe(false);

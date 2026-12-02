@@ -74,9 +74,12 @@ The package is `internal/meaning`; it is pure except for the source's own calls,
 `like:"…"` is one more key of the search syntax ([0045](0045-phase-3-merge-review-and-search.md) §8, board 73), parsed in Go with the others so the command line and the MCP server read it too ([0028](0028-command-line-and-mcp-server.md)):
 
 - It shows as a chip "Looks like: …"; one sentence at a time, the last one counts; it has no minus.
+- A sentence is embedded once it is a chip: picked from the list, or `like:"…"` closed with a space or Enter. While it is being typed nothing is embedded; the words beside it search names as before. The last eight sentences are kept embedded per model (`meaning.Sentences`), so the same one in another order or scope, and the counts beside the files, are not read again.
+- The text half of the model may open on the first sentence, which on a card busy with the backlog takes long: a text input has `load_model`'s time (0047 §13), and a slow open never restarts the worker.
 - The other terms narrow the files; the sentence orders the best 200 of them in the scope. "Best match" is the sentence's order while one is in the line, the view's keys breaking ties; it is never stored as a folder's order.
 - Without a model that reads text in its image space the line in the field's list is disabled with the reason, and a typed `like:` is an error under the field with a banner to Models; nothing is searched.
-- Past the token limit, a hint says so while typing; the chip keeps the whole sentence.
+- Past the token limit, a hint says so once the sentence is searched; the chip keeps the whole sentence. The hint, and any error of the field, floats under it (`Field` `below="float"`), so the toolbar keeps its height.
+- The tags of the files and their media are counted over the files shown, the best 200, while a sentence orders them, so the counts match the grid.
 - Files the model has not read are left out, and a banner counts them. Folders outside the library still match names only.
 - "Find images for a tag" by its description shows the same estimate, so a sentence and a description read alike.
 

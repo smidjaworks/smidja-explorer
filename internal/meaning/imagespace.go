@@ -20,6 +20,8 @@ type ImageSpace struct {
 	Scale classify.Scale
 	// Vectors are the vectors held for a model.
 	Vectors func(ctx context.Context, model string) (*vectors.Loaded, error)
+	// Remember keeps the sentences embedded; nil embeds every time.
+	Remember *Sentences
 }
 
 var _ Source = ImageSpace{}
@@ -59,8 +61,24 @@ func (s ImageSpace) Rank(ctx context.Context, sentence string, scope Scope, limi
 	return out, nil
 }
 
-// embed is the sentence's vector, of length one.
+// embed is the sentence's vector, of length one: the one remembered for
+// the model, else the embedder's.
 func (s ImageSpace) embed(ctx context.Context, sentence string) ([]float32, error) {
+	model := s.Embedder.Info().ID
+	if s.Remember != nil {
+		if vec, ok := s.Remember.Get(model, sentence); ok {
+			return vec, nil
+		}
+	}
+	vec, err := s.embedNow(ctx, sentence)
+	if err == nil && s.Remember != nil {
+		s.Remember.Put(model, sentence, vec)
+	}
+	return vec, err
+}
+
+// embedNow asks the embedder for the sentence's vector.
+func (s ImageSpace) embedNow(ctx context.Context, sentence string) ([]float32, error) {
 	in := []c.Input{{View: c.View{Ref: c.ViewRef{Kind: c.ViewText}, Text: sentence}}}
 	res, err := s.Embedder.Embed(ctx, in)
 	switch {

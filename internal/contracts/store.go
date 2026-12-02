@@ -102,8 +102,12 @@ type Query struct {
 	// folder, in place of Dirs; its missing files are in it too, in their
 	// place. 0 = off.
 	Collection CollectionID
-	SimilarTo  FileID   // 0 = off
-	Order      []SortBy // the keys in turn, then the ID; empty = DefaultOrder
+	SimilarTo  FileID // 0 = off
+	// Only keeps, when not empty, only these of the files the rest
+	// matches: the files a search by a sentence shows, which the counts
+	// beside them are counted over (ADR 0059 §5).
+	Only  []FileID
+	Order []SortBy // the keys in turn, then the ID; empty = DefaultOrder
 }
 
 // Sorts reports whether a key of the order is this one.

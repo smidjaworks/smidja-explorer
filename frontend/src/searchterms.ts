@@ -57,9 +57,36 @@ export function termText(term: SearchTerm): string {
   return `${term.negated ? "-" : ""}${term.key}:${value}`;
 }
 
-/** The text sent to Go: the chips in the syntax, then what is typed, as it is. */
+/** The text sent to Go: the chips in the syntax, then what is typed, without a sentence still being typed. */
 export function queryText(terms: readonly SearchTerm[], typed: string): string {
-  return [...terms.map(termText), typed.trim()].filter((part) => part !== "").join(" ");
+  return [...terms.map(termText), withoutSentence(typed)].filter((part) => part !== "").join(" ");
+}
+
+/**
+ * The typed text without its like: terms. A sentence is searched once it
+ * is a chip (board 73): a sentence embedded at every key would keep the
+ * model busy with half-written ones.
+ */
+export function withoutSentence(typed: string): string {
+  return pieces(typed)
+    .filter((piece) => readTerm(piece)?.key !== "like")
+    .join(" ");
+}
+
+/** The text's pieces: split at spaces outside quotes; an open quote runs to the end. */
+function pieces(text: string): string[] {
+  const out: string[] = [];
+  let piece = "";
+  let quoted = false;
+  for (const ch of text) {
+    if (ch === '"') quoted = !quoted;
+    if (!quoted && /\s/.test(ch)) {
+      if (piece !== "") out.push(piece);
+      piece = "";
+    } else piece += ch;
+  }
+  if (piece !== "") out.push(piece);
+  return out;
 }
 
 /** Where the last piece of the text starts: after the last space outside quotes. */

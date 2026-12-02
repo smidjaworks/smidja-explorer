@@ -25,6 +25,7 @@ type sentenceLib struct {
 	core   *Core
 	dir    c.DirID
 	byName map[string]c.FileID
+	model  *modeltest.FakeEmbedder // the embedder in its role
 }
 
 const (
@@ -52,15 +53,15 @@ func newSentenceLib(t *testing.T, scale models.Scale) *sentenceLib {
 	store := vectors.NewMemory()
 	core.Held = vectors.NewLoader(store)
 	core.Vectors = core.Held.Watch(store)
-	useSentenceModel(t, core, scale)
 	s := &sentenceLib{core: core, dir: dir.ID, byName: map[string]c.FileID{}}
+	s.model = useSentenceModel(t, core, scale)
 	s.fill(t)
 	return s
 }
 
 // useSentenceModel puts the fake embedder "m", of images and text, in its
-// role with the calibration given.
-func useSentenceModel(t *testing.T, core *Core, scale models.Scale) {
+// role with the calibration given, and returns it.
+func useSentenceModel(t *testing.T, core *Core, scale models.Scale) *modeltest.FakeEmbedder {
 	t.Helper()
 	must(t, core.Lib.PutModel(tctx, c.InstalledModel{
 		ID: "m", Role: c.RoleEmbedderImage, State: c.ModelReady, Manifest: json.RawMessage(`{}`),
@@ -73,9 +74,14 @@ func useSentenceModel(t *testing.T, core *Core, scale models.Scale) {
 	read := func(c.InstalledModel) (models.Installed, error) {
 		return models.Installed{Entry: models.Entry{Info: info}, Scale: scale}, nil
 	}
-	run := models.Runners{Embedder: func(e models.Entry) c.Embedder { return modeltest.NewFakeEmbedder(e.Info) }}
+	var made *modeltest.FakeEmbedder
+	run := models.Runners{Embedder: func(e models.Entry) c.Embedder {
+		made = modeltest.NewFakeEmbedder(e.Info)
+		return made
+	}}
 	core.Models = NewModelRoles(core.Lib, read, run)
 	must(t, core.Models.Rebuild(tctx))
+	return made
 }
 
 // fill gives knight_c the sentence's vector, dusk_b one near it, the
@@ -178,5 +184,67 @@ func TestTheStateSaysWhetherASentenceCanBeSearchedWithEveryQuery(t *testing.T) {
 	s := newSentenceLib(t, calibrate)
 	if res := s.query(t, ""); !res.Search.Sentence.Ready || res.Search.Sentence.Asked {
 		t.Errorf("a folder listed: %+v", res.Search.Sentence)
+	}
+}
+
+func TestTheSameSentenceInAnotherOrderOrScopeIsEmbeddedOnce(t *testing.T) {
+	s := newSentenceLib(t, calibrate)
+	like := `like:"` + sentence + `"`
+	s.query(t, like, bestMatch, byName)
+	s.query(t, like, byName)
+	s.query(t, like+" knight", bestMatch)
+	if n := len(s.model.Batches()); n != 1 {
+		t.Errorf("the sentence was embedded %d times, want once", n)
+	}
+	s.query(t, `like:"a horse"`, bestMatch)
+	if n := len(s.model.Batches()); n != 2 {
+		t.Errorf("another sentence: %d embeds, want 2", n)
+	}
+}
+
+// countOf is a tag's confirmed count among the tags in view; 0 when absent.
+func countOf(in []api.TagInView, tag c.TagID) int {
+	for _, t := range in {
+		if t.Tag == int64(tag) {
+			return t.Count
+		}
+	}
+	return 0
+}
+
+func TestWithASentenceTheCountsAreOfTheFilesShown(t *testing.T) {
+	s := newSentenceLib(t, calibrate)
+	lib := s.core.Lib
+	shown, unread := s.byName["knight_c.png"], s.byName["dusk_d.png"]
+	// dusk_d is not read by the model, so the sentence does not show it.
+	must(t, s.core.Vectors.DeleteFileVectors(tctx, []c.FileID{unread}))
+	armour, err := lib.PutTag(tctx, 0, c.Tag{Type: c.TagGeneral, Name: "armour"})
+	must(t, err)
+	must(t, lib.SetState(tctx, 0, []c.FileID{shown, unread}, armour, c.TagConfirmed))
+	media, err := lib.Tags(tctx, c.TagMedium)
+	must(t, err)
+	medium := map[string]c.TagID{}
+	for _, m := range media {
+		medium[m.Name] = m.ID
+	}
+	must(t, lib.SetState(tctx, 0, []c.FileID{unread}, medium["sketch"], c.TagConfirmed))
+	must(t, lib.SetState(tctx, 0, []c.FileID{shown}, medium["photo"], c.TagConfirmed))
+
+	tags := NewTagService(s.core)
+	filter := func(text string) api.Filter { return api.Filter{Text: text, Dirs: []int64{int64(s.dir)}} }
+	for text, want := range map[string]int{"": 2, `like:"` + sentence + `"`: 1} {
+		in, err := tags.InView(filter(text))
+		must(t, err)
+		if got := countOf(in, armour); got != want {
+			t.Errorf("%q: armour on %d files in view, want %d", text, got, want)
+		}
+	}
+	got, err := tags.MediaInView(filter(`like:"` + sentence + `"`))
+	must(t, err)
+	if got[0].Key != "photo" || got[0].Count != 1 || got[1].Key != "art" || got[1].Count != 0 {
+		t.Errorf("the media of the files shown: %+v", got)
+	}
+	if n := len(s.model.Batches()); n != 1 {
+		t.Errorf("the counts embedded the sentence again: %d embeds", n)
 	}
 }
