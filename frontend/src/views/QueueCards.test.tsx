@@ -148,7 +148,7 @@ describe("the Queue's cards", () => {
     expect(api.runNow).not.toHaveBeenCalled();
     expect(api.runNowPastHolds).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(await screen.findByText("Resumed, on battery too")).toBeTruthy(); // the override's fact
+    expect(await screen.findByText("Resumed, past the hold: the computer is on battery")).toBeTruthy(); // the override's fact
   });
 
   it("asks before running a held card now on battery, and runs past the holds on yes", async () => {
@@ -160,7 +160,51 @@ describe("the Queue's cards", () => {
     fireEvent.click(within(ask).getByRole("button", { name: "Run on battery" }));
     await vi.waitFor(() => expect(api.runNowPastHolds).toHaveBeenCalled());
     expect(api.resumeNow).not.toHaveBeenCalled();
-    expect(await screen.findByRole("button", { name: "Running now, on battery too" })).toBeTruthy(); // the pill
+    expect(
+      await screen.findByRole("button", { name: "Running past the hold: the computer is on battery" }),
+    ).toBeTruthy(); // the pill
+  });
+
+  it("names the full-screen program in the override's fact, heading and pill after Resume past it", async () => {
+    const { api, fake } = await drawn();
+    fake.heavy({ light: "run", heavy: "paused", heavyReason: "game", override: "", untilMs: 0 });
+    fireEvent.click(within(card("Look-alike groups")).getByRole("button", { name: "Pause" }));
+    fireEvent.click(await within(card("Look-alike groups")).findByRole("button", { name: "Resume" }));
+    const ask = await screen.findByRole("dialog", { name: "Resume while a full-screen program is in front?" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Resume now" }));
+    await vi.waitFor(() => expect(api.resumeNow).toHaveBeenCalledWith("lookalike", true));
+    const past = "a full-screen program is in front";
+    expect(await screen.findByText(`Resumed, past the hold: ${past}`)).toBeTruthy(); // the fact
+    expect(screen.queryByText(/on battery too/)).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`Running past the hold: ${past}`);
+    expect(screen.getByRole("button", { name: `Running past the hold: ${past}` })).toBeTruthy(); // the pill
+  });
+
+  it.each([
+    ["battery", true, "Run now, past the hold: the computer is on battery"],
+    ["game", true, "Run now, past the hold: a full-screen program is in front"],
+    ["gpu_busy", false, "Run now, past the hold: another program is using the graphics card"],
+    ["program:blender.exe", false, "Run now, past the hold: blender.exe is running"],
+    ["schedule", false, /^Run now, past the hold: outside the set hours, until /],
+    ["manual", false, "Run now, past the hold: waiting for you to say"],
+    ["gpu_memory", false, "Run now, past the hold: not enough GPU memory free"],
+    ["", true, "Run now, past the holds"],
+    ["", false, "Run now"],
+  ])("names the hold %s in the override's fact while Run now runs past it", async (reason, holds, text) => {
+    const { fake } = await drawn();
+    const untilMs = Date.now() + 60 * 60_000;
+    fake.heavy({
+      light: "run",
+      heavy: "run",
+      heavyReason: "",
+      override: "run_now",
+      untilMs,
+      overrideHolds: holds,
+      overriddenReason: reason,
+    });
+    const row = document.querySelector<HTMLElement>(".queue__facts-row");
+    if (!row) throw new Error("no facts");
+    expect(await within(row).findByText(text)).toBeTruthy();
   });
 
   it("words the question apart before a full-screen program, and Cancel leaves the work as it was", async () => {

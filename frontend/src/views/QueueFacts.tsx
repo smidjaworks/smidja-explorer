@@ -5,7 +5,7 @@
 
 import type { JSX } from "preact";
 import * as api from "../api";
-import { holdWhy, stopWhy } from "../holds";
+import { holdWhy, pastWhy, stopWhy } from "../holds";
 import { formatList, formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import * as lines from "../queuelines";
@@ -76,14 +76,20 @@ export function pausedFact(): Fact {
   return { tone: "warn", icon: "pause", state: t("facts.kinds", { count: kinds.length }), detail: names };
 }
 
-/** Your override: Run now, the work run past the battery and a full-screen program (with Run now or after Resume now), Pause all, or none. */
+/** What your override runs past, named by the hold Go says it overrides now: "Run now, past the hold: a full-screen program is in front". */
+function pastState(bg: api.BackgroundState): string {
+  const why = pastWhy(bg.overriddenReason);
+  const run = jobs.runningNow();
+  if (why) return run ? t("facts.override.runNowPast", { why }) : t("facts.override.resumedPast", { why });
+  if (bg.overrideHolds) return run ? t("facts.override.runNowHolds") : t("facts.override.resumedHolds");
+  return t("work.runNow");
+}
+
+/** Your override: Run now, the work run past the battery and a full-screen program (with Run now or after Resume now), each naming the hold it runs past, Pause all, or none. */
 export function overrideFact(): Fact {
   const bg = jobs.background.value;
-  if (jobs.overriding() && bg) {
-    const state = jobs.runningNow() ? t("facts.override.holds") : t("facts.override.holdsOnly");
-    return { tone: "warn", icon: "alert", state, detail: until(bg.untilMs) };
-  }
-  if (jobs.runningNow() && bg) return { tone: "ok", state: t("work.runNow"), detail: until(bg.untilMs) };
+  if (jobs.overriding() && bg) return { tone: "warn", icon: "alert", state: pastState(bg), detail: until(bg.untilMs) };
+  if (jobs.runningNow() && bg) return { tone: "ok", state: pastState(bg), detail: until(bg.untilMs) };
   if (bg?.override === api.OVERRIDE_PAUSE)
     return { tone: "warn", icon: "pause", state: t("work.pauseAll"), detail: until(bg.untilMs) };
   return { tone: "idle", state: t("facts.none"), detail: t("facts.override.none") };

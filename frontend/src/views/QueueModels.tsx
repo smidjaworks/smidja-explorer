@@ -15,7 +15,7 @@ import * as resume from "../resumenow";
 import { section } from "../settings";
 import * as s from "../state";
 import { openSettings } from "../tabs";
-import { heldText } from "../holds";
+import { heldText, pastText } from "../holds";
 import { Button, Heading, MenuButton, type PropertyItem } from "../ui";
 import { hourText, leftText } from "./workText";
 
@@ -103,12 +103,12 @@ export function RunNowHeading({ untilMs }: UntilProps): JSX.Element {
   );
 }
 
-/** The work run past the battery or a full-screen program, after "Resume now" or "Run now" asked: until when, and Stop (board 61). */
+/** The work run past the battery or a full-screen program, after "Resume now" or "Run now" asked, naming the hold it runs past now: until when, and Stop (board 61). */
 export function OverrideHeading({ untilMs }: UntilProps): JSX.Element {
-  const hold = resume.overrode.value ?? "battery";
+  const title = pastText(jobs.background.value?.overriddenReason);
   return (
     <>
-      <HeadingText title={t(`work.override.${hold}`)} text={t("work.text.override", { time: formatTime(untilMs) })} />
+      <HeadingText title={title} text={t("work.text.override", { time: formatTime(untilMs) })} />
       <Button onClick={() => void jobs.stopRunNow()}>{t("work.stop")}</Button>
       <OverrideButtons />
     </>

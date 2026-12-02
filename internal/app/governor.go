@@ -296,26 +296,47 @@ func (g *Governor) override(set func(now time.Time)) {
 
 // inForce is the owner's override in force: "Pause for an hour" or "Run
 // now" (an Override constant, or empty), whether all work runs past a
-// full-screen program and the battery, and when the first of them ends.
+// full-screen program and the battery, when the first of them ends, and
+// the hold it runs the work past now (a reason, or empty).
 type inForce struct {
 	override string
 	holds    bool
 	until    time.Time
+	past     string
 }
 
 // overrideAt is the owner's override in force at now. The caller holds
 // state.
 func (g *Governor) overrideAt(now time.Time) inForce {
 	holds := now.Before(g.holdsUntil)
+	var in inForce
 	switch {
 	case now.Before(g.pauseTill):
 		return inForce{override: api.OverridePause, until: g.pauseTill}
 	case now.Before(g.runUntil):
-		return inForce{override: api.OverrideRunNow, holds: holds, until: g.runUntil}
+		in = inForce{override: api.OverrideRunNow, holds: holds, until: g.runUntil}
 	case holds:
-		return inForce{holds: true, until: g.holdsUntil}
+		in = inForce{holds: true, until: g.holdsUntil}
 	}
-	return inForce{}
+	in.past = g.pastAt(now, in)
+	return in
+}
+
+// pastAt is the hold an override runs the work past now: a full-screen
+// program or the battery while it runs past them, else with "Run now"
+// heavy work's own hold, not the short check of the card; empty for none.
+// The caller holds state.
+func (g *Governor) pastAt(now time.Time, in inForce) string {
+	if in.holds && g.sig.base != "" {
+		return g.sig.base
+	}
+	if in.override != api.OverrideRunNow {
+		return ""
+	}
+	if own := g.ownHeavyReason(now); own != reasonGPUCheck {
+		return own
+	}
+	return ""
 }
 
 // Fill adds the heavy work's hold and the owner's override to a state of
@@ -330,7 +351,7 @@ func (g *Governor) Fill(st *api.BackgroundState) {
 		st.HeavyReason = st.Reason
 	}
 	in := g.overrideAt(now)
-	st.Override, st.OverrideHolds, st.UntilMs = in.override, in.holds, 0
+	st.Override, st.OverrideHolds, st.OverriddenReason, st.UntilMs = in.override, in.holds, in.past, 0
 	if !in.until.IsZero() {
 		st.UntilMs = in.until.UnixMilli()
 	}
@@ -495,6 +516,13 @@ func (g *Governor) heavyReason(now time.Time, base string) string {
 	if now.Before(g.runUntil) {
 		return ""
 	}
+	return g.ownHeavyReason(now)
+}
+
+// ownHeavyReason is heavy work's own hold, as if no "Run now" were in
+// force: the mode, a listed program, a busy card, the hours, the short
+// check of the card; empty for none. The caller holds state.
+func (g *Governor) ownHeavyReason(now time.Time) string {
 	rules := g.heavyRules()
 	switch {
 	case rules.Mode == ModeManual:

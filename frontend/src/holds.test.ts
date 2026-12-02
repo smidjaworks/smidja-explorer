@@ -1,7 +1,7 @@
 // Go's reason codes read once, and each hold and stop said one way.
 
 import { describe, expect, it, vi } from "vitest";
-import { heldFor, heldText, holdOf, stopOf, stoppedText, stoppedWhy, waitOf } from "./holds";
+import { heldFor, heldText, holdOf, pastText, pastWhy, stopOf, stoppedText, stoppedWhy, waitOf } from "./holds";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -29,6 +29,25 @@ describe("the words", () => {
     expect(heldText("program", "blender.exe")).toBe("Held: blender.exe is running");
     expect(heldFor("user_pause")).toBe("Paused by you");
     expect(heldFor("dancing")).toBe("Held");
+  });
+
+  it.each([
+    ["battery", "Running past the hold: the computer is on battery"],
+    ["game", "Running past the hold: a full-screen program is in front"],
+    ["gpu_busy", "Running past the hold: another program is using the graphics card"],
+    ["program:blender.exe", "Running past the hold: blender.exe is running"],
+    ["manual", "Running past the hold: waiting for you to say"],
+    ["gpu_memory", "Running past the hold: not enough GPU memory free"],
+  ])("names the hold %s an override runs past", (reason, text) => {
+    expect(pastText(reason)).toBe(text);
+  });
+
+  it("names the hours an override runs past, and none in the way", () => {
+    expect(pastText("schedule")).toMatch(/^Running past the hold: outside the set hours, until /);
+    expect(pastText("")).toBe("Running past the holds");
+    expect(pastText("user_pause")).toBe("Running past the holds");
+    expect(pastWhy("game")).toBe("a full-screen program is in front");
+    expect(pastWhy(undefined)).toBeNull();
   });
 
   it("says a stop, and why a pass stopped", () => {
