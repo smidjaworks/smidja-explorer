@@ -23,6 +23,69 @@ describe("Tabs", () => {
     expect(onChange).toHaveBeenCalledWith(2);
   });
 
+  describe("closing", () => {
+    const items = [
+      { value: 1, label: "Refs" },
+      { value: 2, label: "Poses" },
+      { value: 3, label: "Review" },
+    ];
+
+    it("gives every tab its close button, named, right after its name in the Tab order", () => {
+      render(<Tabs items={items} value={1} onClose={vi.fn()} closeLabel="Close tab" />);
+      const closes = screen.getAllByRole("button", { name: "Close tab" });
+      expect(closes.length).toBe(3);
+      const [refs, poses] = screen.getAllByRole("tab");
+      expect(refs?.nextElementSibling).toBe(closes[0]);
+      expect(poses?.nextElementSibling).toBe(closes[1]);
+      expect(closes.every((x) => x.tabIndex === 0 && x.title === "Close tab")).toBe(true);
+    });
+
+    it("closes the tab whose button is clicked, the active one or another", () => {
+      const onClose = vi.fn<(value: number) => void>();
+      render(<Tabs items={items} value={1} onClose={onClose} closeLabel="Close tab" />);
+      const closes = screen.getAllByRole("button", { name: "Close tab" });
+      fireEvent.click(closes[2] ?? document.body);
+      fireEvent.click(closes[0] ?? document.body);
+      expect(onClose.mock.calls).toEqual([[3], [1]]);
+    });
+
+    it("closes any tab on a middle click, the active one too, without the scroll", () => {
+      const onClose = vi.fn<(value: number) => void>();
+      const onChange = vi.fn<(value: number) => void>();
+      render(<Tabs items={items} value={1} onChange={onChange} onClose={onClose} closeLabel="Close tab" />);
+      const [refs, poses] = screen.getAllByRole("tab");
+      const press = new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true });
+      poses?.dispatchEvent(press);
+      expect(press.defaultPrevented).toBe(true);
+      const click = new MouseEvent("auxclick", { button: 1, bubbles: true, cancelable: true });
+      poses?.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(true);
+      fireEvent(refs ?? document.body, new MouseEvent("auxclick", { button: 1, bubbles: true }));
+      expect(onClose.mock.calls).toEqual([[2], [1]]);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("leaves the right button and the left press alone", () => {
+      const onClose = vi.fn<(value: number) => void>();
+      render(<Tabs items={items} value={1} onClose={onClose} closeLabel="Close tab" />);
+      const [, poses] = screen.getAllByRole("tab");
+      const press = new MouseEvent("mousedown", { button: 0, bubbles: true, cancelable: true });
+      poses?.dispatchEvent(press);
+      expect(press.defaultPrevented).toBe(false);
+      fireEvent(poses ?? document.body, new MouseEvent("auxclick", { button: 2, bubbles: true }));
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("has no close button and closes nothing without onClose", () => {
+      render(<Tabs items={items} value={1} />);
+      expect(screen.queryAllByRole("button", { name: "Close tab" }).length).toBe(0);
+      const [refs] = screen.getAllByRole("tab");
+      const click = new MouseEvent("auxclick", { button: 1, bubbles: true, cancelable: true });
+      refs?.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(false);
+    });
+  });
+
   it("marks a tab that takes drops and hands it the drag", () => {
     const drop: TabDrop = {
       attributes: { "data-file-drop-target": "", "data-drop-path": "C:\Art" },

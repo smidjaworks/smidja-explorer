@@ -73,14 +73,14 @@ export interface CopyCardProps {
   kept: number;
 }
 
-/** One copy: its picture and name, its state, its facts, and what can be done with it alone; a copy binned stays greyed until the group is left. */
+/** One copy: its picture and name, its state, its facts, and what can be done with it alone; a copy binned stays a gone tile until the group is left (board 51), the card itself not dimmed. */
 function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
   const gone = dupes.isBinned(copy.id);
   const under = !gone && copy.id === dupes.cursorCopy(group);
-  const cls = `dupes__card${gone ? " dupes__card--gone" : ""}${under ? " dupes__card--under" : ""}`;
+  const cls = `dupes__card${under ? " dupes__card--under" : ""}`;
   const height = tiles.size.value;
   const src = pictureUrl(copy.row, undefined, tiles.wantsLargeAt(height));
-  const tile = gone ? "cut" : copy.id === kept ? "selected" : "default";
+  const tile = gone ? "gone" : copy.id === kept ? "selected" : "default";
   return (
     <div
       class={cls}
@@ -92,6 +92,7 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
         height={height}
         {...(src === undefined ? {} : { src })}
         state={tile}
+        {...(gone ? { reason: t("dupes.copy.binned") } : {})}
         name={copy.row.name}
         title={copy.row.name}
         {...(gone ? {} : { onDblClick: () => lookInDuplicates(copy.id) })}
