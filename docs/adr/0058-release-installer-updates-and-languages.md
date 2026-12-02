@@ -14,7 +14,7 @@ Phase 8 makes the release:
 - **Automatic updates**: the app checks for a new version and installs it when the owner agrees. The databases migrate at start, as they do now.
 - **A Linux package** beside it, with the Linux build of [0011](0011-windows-first-portable.md): the worker, libvips and ONNX Runtime with CUDA for Linux.
 - **Uninstall keeps the data folder** (the library, thumbnails, vectors, models, logs) unless the owner asks to remove it.
-- **A second interface language: Slovak or Czech**, the owner picks which at the start of the phase, on the groundwork of [0030](0030-interface-languages.md). Both use Latin script, so no CJK fonts or right-to-left layout.
+- **A second interface language: Czech** (the owner's choice), on the groundwork of [0030](0030-interface-languages.md). Both use Latin script, so no CJK fonts or right-to-left layout.
 - **The grid checked at 100, 150 and 200% scaling and on several monitors.**
 - **NVIDIA's terms** for the app fetching CUDA and cuDNN for another user are read before the release (a listed risk).
 - **The app's own name and icon**, given by the owner, are in place before this phase ([plan](../plan.md), phase 7).

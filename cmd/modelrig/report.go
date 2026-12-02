@@ -22,7 +22,7 @@ import (
 )
 
 // The report: what the backlog wrote into the data folder, checked
-// against what phase 4 promises (docs/phase4-integration.md). Run it with
+// against what phase 4 promises (ADR 0047). Run it with
 // the app stopped. Each check prints one line, "ok" or "FAIL".
 
 // censusAt is the census's confidence from which a file counts for a key

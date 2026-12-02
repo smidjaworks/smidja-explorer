@@ -35,7 +35,7 @@ Why not Go: libvips and ONNX Runtime are C libraries, calling them from Go needs
 | 9 | Model families | `models.zig`, `labels.zig` | 4 |
 | 10 | ONNX Runtime shim | `ort.zig`, `ort_shim.c`, `ort_shim.h` | 4 |
 | 11 | Tokenizer | In the Go app | |
-| 12 | Tests | `test` blocks in each source file; `modeltest.zig`, `gputest.zig` | 1 onwards |
+| 12 | Tests | `test` blocks in each source file; `harness.zig`, `modeltest.zig`, `gputest.zig`, `testpng.zig` | 1 onwards |
 | 13 | Build script | `build.zig` (no `build.zig.zon`; libraries come from `cmd/fetchdeps`) | 0 |
 
 The worker was planned at 1,000 to 2,000 lines of Zig and a few hundred of C; with the model path and its tests it is about 5,000 in all.

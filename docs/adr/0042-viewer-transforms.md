@@ -35,7 +35,7 @@ The viewer of phase 1a showed a file fitted to the stage or at 100%, with a hori
 
 - **F11, Enter or the button** puts the window itself in full screen and hides all chrome: tabs, bar, strip, panel, the line of changes and the navigator. The viewer takes the Graphite colours there (`data-theme="graphite"` on the viewer; the token sheet defines Graphite for any element that carries it), so the picture is on Graphite's near-black ground. A move of the mouse shows the name at the top left and a small bar at the bottom (previous, position, next, zoom, turn, flip, leave), in the Graphite colours; both go after 2 seconds still, and while the pointer is not over the bar.
 - **Esc or F11 leaves** to the viewer as it was; a second Esc goes back to the folder. Left and Right still go to the previous and next file; zoom, pan, turn and flip work the same. Leaving the viewer leaves full screen.
-- **With Wails v3.1.0**: `WebviewWindow.Fullscreen()`, `UnFullscreen()`, `ToggleFullscreen()` and `IsFullscreen()` in `pkg/application/webview_window.go`; from the UI, `Window.Fullscreen()` and `Window.UnFullscreen()` of `@wailsio/runtime` 3.1.0, called from `frontend/src/api.ts` like every other call to Go. The window is already frameless ([0022](0022-tabs-and-window-chrome.md)); full screen also covers the taskbar.
+- **With Wails v3.1.0**: `WebviewWindow.Fullscreen()`, `UnFullscreen()`, `ToggleFullscreen()` and `IsFullscreen()` in `pkg/application/webview_window.go`; from the UI, `Window.Fullscreen()` and `Window.UnFullscreen()` of `@wailsio/runtime` 3.1.0, called from `frontend/src/api/window.ts` like every other call to Go. The window is already frameless ([0022](0022-tabs-and-window-chrome.md)); full screen also covers the taskbar.
 
 ### Keys
 

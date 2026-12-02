@@ -8,11 +8,10 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// The loose ends of phase 4 found by its integration (docs/
-// phase4-integration.md): the classifier tells the scheduler the
-// conditions it wrote, a file whose photo condition turned to no loses
-// the photo tagger's evidence then, and the census runs when the taggers'
-// jobs run out.
+// The loose ends of phase 4 found by its integration (cmd/modelrig): the
+// classifier tells the scheduler the conditions it wrote, a file whose
+// photo condition turned to no loses the photo tagger's evidence then, and
+// the census runs when the taggers' jobs run out.
 
 // photoRig is a rig with the embedder and the photo tagger in their roles,
 // the classifier wired as the shell wires it, and file 0 tagged as a photo.

@@ -19,7 +19,7 @@ Use all three, each for one job.
 - Wails' error-marshalling hook makes an `APIError` arrive as the error's `cause` with `code` and `message`; screens handle codes.
 - Slow methods (`Query`, opening a folder) take a context; the UI cancels a superseded call. Longer work is a job.
 - IDs are 64-bit in Go, numbers in the UI, far below JavaScript's precision limit.
-- Every call goes through `src/api.ts`; screens never import the generated bindings. The fake API (`frontend/src/test/fakeApi.ts`) is for unit tests only; the UI runs in the app (`wails3 dev`).
+- Every call goes through `src/api/` (one file per service behind the barrel `index.ts`); screens never import the generated bindings. The fake API (`frontend/src/test/fakeApi.ts`) is for unit tests only; the UI runs in the app (`wails3 dev`).
 
 ### 2. Events say what changed, not carry it
 
