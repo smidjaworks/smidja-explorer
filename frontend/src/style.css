@@ -1132,10 +1132,6 @@ textarea {
   gap: var(--space-1);
 }
 
-.tag-field > .ap-menu {
-  display: flex;
-}
-
 .tag-describe {
   display: flex;
   flex-direction: column;

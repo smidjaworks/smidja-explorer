@@ -14,7 +14,10 @@
 // its lists again for that. A tags.changed of a file shown only takes out of
 // the group the files that left it, in place: nothing is added, nothing
 // moves. What else changed is read at the next natural point: an answer,
-// another group or kind, the find, a missed event, opening the tab.
+// another group or kind, the find, a missed event, opening the tab. When the
+// count of the kind shown has grown past what it was as the list was read,
+// and has then held still for 5 seconds, a banner says how many arrived and
+// offers to read the list again.
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
@@ -191,6 +194,7 @@ function tookGroups(page: api.ReviewGroupPage): void {
       );
   relisting = false;
   stale = false;
+  forgetArrivals(true);
   const list = inKindOrder(onceEach(page.groups));
   const next = follow(before, at, list);
   const keys = new Set(list.map((g) => g.key));
@@ -353,6 +357,7 @@ export async function open(): Promise<void> {
 /** The tab was closed or left. */
 export function hide(): void {
   shown = false;
+  forgetArrivals(false);
 }
 
 /** Shows another kind, from its first group. */
@@ -366,6 +371,7 @@ export const tagKey = (tag: number): string => `,${tag},`;
 
 /** Puts the screen on a kind and a group, with or without the filter "From sites", before it is read. */
 function aim(k: api.ReviewKind, key: string, sites: boolean): void {
+  forgetArrivals(false);
   batch(() => {
     kind.value = k;
     fromSites.value = sites && k === "unresolved";
@@ -458,8 +464,49 @@ export async function recount(): Promise<void> {
 export function countsChanged(change: api.CountsChange): void {
   if (!change.review) return;
   hold(own.took(held, change.review.counts, change.review.asOf));
-  if (shown) stale = true;
+  if (!shown) return;
+  stale = true;
+  noteArrivals();
 }
+
+// ---- what arrived while the list holds still (board 4, round C) ----
+
+/** How long the count of the kind shown must hold still before the banner says what arrived. */
+export const ARRIVED_WAIT_MS = 5000;
+/** How many of the kind shown arrived since its list was read, once the count held still; 0 while none shows. */
+export const arrived = signal(0);
+/** The count of the kind shown as its list was read. */
+let countAtRead = 0;
+let arriving: ReturnType<typeof setTimeout> | undefined;
+
+/** How many of the kind shown its count holds beyond what it held as the list was read. */
+const newSinceRead = (): number => Math.max(0, countOf(kind.value) - countAtRead);
+
+/** The counts changed: the banner's count follows at once while it shows; otherwise it shows once the count has held still for ARRIVED_WAIT_MS. */
+function noteArrivals(): void {
+  clearTimeout(arriving);
+  if (groups.value === null || newSinceRead() === 0) {
+    arrived.value = 0;
+    return;
+  }
+  if (arrived.value > 0) {
+    arrived.value = newSinceRead();
+    return;
+  }
+  arriving = setTimeout(() => {
+    arrived.value = shown && groups.value !== null ? newSinceRead() : 0;
+  }, ARRIVED_WAIT_MS);
+}
+
+/** The list was read, or is about to be: nothing has arrived since. With `counted`, the count of its kind now is what it holds. */
+function forgetArrivals(counted: boolean): void {
+  clearTimeout(arriving);
+  arrived.value = 0;
+  if (counted) countAtRead = countOf(kind.value);
+}
+
+/** "Show them": the list is read again, as at any natural point; the group shown stays while it is listed. */
+export const showArrived = (): Promise<void> => load();
 
 /** An answer of the screen was stored as write seq: its kind and the total are lowered at once by what it answered (ADR 0051 §4). */
 export function answered(seq: number, kind: api.ReviewKind, by: number, fromSites = 0): void {
@@ -559,6 +606,13 @@ export function findText(text: string): void {
 /** Sets a filter of the kind shown's list and reads the groups again. */
 export function setFilter(which: ReviewFilterName, value: string): Promise<void> {
   listShown().filter(which, value);
+  return relist();
+}
+
+/** Sets Found from, Kind and Site of the kind shown's list back to any, and reads the groups again ("Clear the filters"). */
+export function clearFilters(): Promise<void> {
+  const list = listShown();
+  for (const which of ["type", "site", "from"] as const) list.filter(which, "");
   return relist();
 }
 

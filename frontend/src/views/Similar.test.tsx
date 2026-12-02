@@ -3,7 +3,7 @@
 // banner while some of the scope is not read, the banner without the model,
 // Find images like these from a selection of the files found, and Escape.
 
-import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { act, fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import type { Similar } from "../api";
 import { rejection } from "../test/fakeApi";
@@ -93,6 +93,32 @@ describe("the files found", () => {
     await screen.findByRole("heading", { name: "Like these 2 files" });
     expect(api.findSimilar).toHaveBeenLastCalledWith({ files: [901, 902], scope: "library", dir: 4 });
     expect(tabs.tabs.value).toHaveLength(3);
+  });
+
+  it("opens the menu of the file under the cursor on the menu key, and Escape gives the focus back to the grid", async () => {
+    const { tabs } = await started();
+    const similar = await import("../similar");
+    ask(tabs);
+    const grid = await screen.findByLabelText("The files found");
+    const tab = tabs.similarShown() ?? 0;
+    act(() => similar.moveTo(tab, 1));
+    grid.focus();
+    fireEvent.contextMenu(grid, { button: 0 });
+    const menu = await screen.findByRole("menu", { name: "File found" });
+    expect(similar.selectedFiles(tab).map((r) => r.id)).toEqual([902]);
+    fireEvent.keyDown(within(menu).getAllByRole("menuitem")[0] ?? menu, { key: "Escape" });
+    await vi.waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(document.activeElement).toBe(grid);
+  });
+
+  it("opens no menu on a right click on the grid's empty part", async () => {
+    const { tabs } = await started();
+    const similar = await import("../similar");
+    ask(tabs);
+    const grid = await screen.findByLabelText("The files found");
+    act(() => similar.moveTo(tabs.similarShown() ?? 0, 1));
+    fireEvent.contextMenu(grid, { button: 2 });
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("clears the selection with Escape, then closes the tab", async () => {

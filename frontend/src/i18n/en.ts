@@ -590,6 +590,35 @@ export const en = defineMessages({
   "review.noMatch.names": 'No name matches "{text}"',
   "review.noMatch.filters": "Nothing to review with these filters",
   "review.noMatch.body": "The find looks at the names of the tags, their other names, and the series proposed.",
+  "review.arrived.suggested": {
+    one: "{count} new suggestion since this list was read.",
+    other: "{count} new suggestions since this list was read.",
+  },
+  "review.arrived.unsure": {
+    one: "{count} new unsure item since this list was read.",
+    other: "{count} new unsure items since this list was read.",
+  },
+  "review.arrived.conflict": {
+    one: "{count} new conflict since this list was read.",
+    other: "{count} new conflicts since this list was read.",
+  },
+  "review.arrived.unresolved": {
+    one: "{count} new name since this list was read.",
+    other: "{count} new names since this list was read.",
+  },
+  "review.arrived.recheck": {
+    one: "{count} new item to check again since this list was read.",
+    other: "{count} new items to check again since this list was read.",
+  },
+  "review.arrived.show": { one: "Show it", other: "Show them" },
+  "review.noMatch.on": { one: "Filter on: {filters}.", other: "Filters on: {filters}." },
+  "review.noMatch.bodyOn": {
+    one: "The find looks at the names of the tags, their other names, and the series proposed. Filter still on: {filters}.",
+    other:
+      "The find looks at the names of the tags, their other names, and the series proposed. Filters still on: {filters}.",
+  },
+  "review.noMatch.filter": '{label} "{value}"',
+  "review.noMatch.clearFilters": "Clear the filters",
   "review.choose": "Show {name}",
   "review.more": { one: "Show {count} more tag", other: "Show {count} more tags" },
   "review.more.names": { one: "Show {count} more name", other: "Show {count} more names" },

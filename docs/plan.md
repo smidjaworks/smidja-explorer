@@ -283,11 +283,11 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
 - [ ] Found in that check, each needing its board first (one small design round):
   - A long model name ("SigLIP 2 so400m/16, 384 px") squeezes the source chip's detail out and overflows the viewer's panel and Review's Found from button (board 60 draws "Image model (SigLIP 2)"): a short name, or a label that truncates.
   - The description source shows two scores: the raw one on its chip, the calibrated one in Why and the suggestion.
-  - Tag all drops under the tag menu while the menu is open (board 64 keeps it beside the field).
+  - [x] Tag all drops under the tag menu while the menu is open (board 64 keeps it beside the field). Built: the tag field's list floats at the field's foot everywhere the field is (`TagField`, `Floating` with `passThrough`).
   - The "2 copies" badge on look-alike tiles that board 64 draws is not built.
-  - No notice in Review when items arrive while it holds still; only the tab's count changes.
-  - The hint of an empty filtered Review explains the find box even when only Found from is set.
-  - The menu key in the find similar and look-alike grids.
+  - [x] No notice in Review when items arrive while it holds still; only the tab's count changes. Built: a Banner at the top of the groups, "N new suggestions since this list was read." with "Show them", the kind shown only, after 5 seconds without change (`review.arrived`).
+  - [x] The hint of an empty filtered Review explains the find box even when only Found from is set. Built: the three texts of board 4 (the find, the filters named by their buttons, both) with Clear the find or Clear the filters.
+  - [x] The menu key in the find similar and look-alike grids. Built: the menu of the file under the cursor at the middle of its tile (`FoundTiles`).
   - [x] Design round C (2026-12-02), agreed by the owner with every recommendation (short names "SigLIP 2" and "SigLIP 2 base", the raw reading kept in Why, the copy Duplicates suggests keeping stands for the others, the Review banner counts the kind shown and waits 5 seconds without change): board 60, a short name per catalogue model on the chips and in Found from, the whole name where the model is the subject and in the tooltip; one score per source, the calibrated one, the model's own reading only in Why. Board 64, the tag field's list floating over what is below in every place the field is, so Tag all stays beside it; copies of one picture under one tile with "N copies" and "Show the copies" in its menu; the menu key at the file's tile. Board 25, the menu key in Find similar's grid. Board 4, a Banner "40 new suggestions since this list was read" with "Show them" at the top of the list; the empty filtered list's three texts (the find, the filters, both).
 - [x] The three diagrams ([architecture](diagrams/architecture.svg), [dependencies](diagrams/dependencies.svg), [pipeline](diagrams/pipeline.svg)) and the diagram page without gallery-dl, the caption server shown as the local `llama-server` of phase 5.
   - [x] The diagram artifact published again (2026-12-02).
