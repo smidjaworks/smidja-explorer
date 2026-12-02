@@ -30,11 +30,18 @@ button{font:inherit;cursor:pointer}
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="This PC,Downloads,Art,2026-11" style="flex: 3 1 360px; min-width: 0"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Search this folder by name" style="flex: 2 1 240px; min-width: 0"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders" default-value="This folder"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Picker" value="Name, A to Z"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="C:\Users\me\Downloads\Art\2026-11" style="flex: 1 1 160px; min-width: 120px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder" title="Pin this folder to the sidebar (Ctrl+D)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Filter by name" placeholder="Search this folder by name" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 480px"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders" value="This folder" aria-label="Which files"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="All" aria-label="Kind of file"></x-import>
+<div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added,Changed,Name ↑,Size" value="Name ↑" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" value="Grid" aria-label="View"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" min="0" max="5" step="1" value="1" value-text="168 pixels" title="Size of the tiles: 168 pixels. Ctrl+ and Ctrl− step it"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New folder</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+</div>
 </div>
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">

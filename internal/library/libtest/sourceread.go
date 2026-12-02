@@ -207,6 +207,14 @@ func testSourceReadsAreVersionedAndReset(t *testing.T, l Store) {
 	if _, ok, _ := l.SiteOf(ctx, b); ok {
 		t.Error("a file never read has a site")
 	}
+	sites, err := l.SitesOf(ctx, []c.FileID{a, b, cc, 9999})
+	must(t, err)
+	if len(sites) != 2 || sites[a].Site != "pixiv" || sites[a].Version != "" || sites[cc].Version != "v1" {
+		t.Errorf("sites of several files: %+v; want a (pixiv) and c, not b nor an unknown file", sites)
+	}
+	if one, _, _ := l.SiteOf(ctx, cc); one != sites[cc] {
+		t.Errorf("SitesOf says %+v, SiteOf %+v", sites[cc], one)
+	}
 }
 
 func testSitesAreCounted(t *testing.T, l Store) {

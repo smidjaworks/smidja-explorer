@@ -20,6 +20,7 @@ var searchTests = map[string]func(*testing.T, Store){
 	"SearchIndexDropsAPurgedFile":        testSearchIndexDropsAPurgedFile,
 	"SearchIndexLeavesAFolderTakenOut":   testSearchIndexLeavesAFolderTakenOut,
 	"SearchIndexKeepsAFileMarkedAgain":   testSearchIndexKeepsAFileMarkedAgain,
+	"SearchIndexWritesAChunkAtOnce":      testSearchIndexWritesAChunkAtOnce,
 	"SearchIndexIsMadeAgain":             testSearchIndexIsMadeAgain,
 	"SearchFindsWordsInTheirScope":       testSearchFindsWordsInTheirScope,
 	"SearchWordsPrefixesPhrasesAndMinus": testSearchWordsPrefixesPhrasesAndMinus,
@@ -226,6 +227,36 @@ func testSearchIndexKeepsAFileMarkedAgain(t *testing.T, l Store) {
 	indexAll(t, l)
 	same(t, "its last text is found", found(t, l, "second"), []c.FileID{a})
 	same(t, "not the one before", found(t, l, "first"), nil)
+}
+
+// A chunk's rows are written together: each file's own text, quotes and
+// accents kept, and no row for a file purged after it was listed; every
+// mark listed is taken off.
+func testSearchIndexWritesAChunkAtOnce(t *testing.T, l Store) {
+	a, b, cc := library(t, l)
+	notes := map[c.FileID]string{a: `the "golden" armour`, b: "Ünïcode café", cc: `back\slash 'gold'`}
+	for id, note := range notes {
+		must(t, l.SetNote(ctx, 0, id, note))
+	}
+	listed, err := l.SearchDue(ctx, 10)
+	must(t, err)
+	if len(listed) != 3 {
+		t.Fatalf("%d listed; want 3", len(listed))
+	}
+	must(t, l.MarkMissing(ctx, []c.FileID{cc}))
+	_, err = l.RemoveMissing(ctx, []c.FileID{cc}) // purged while the indexer builds the rows
+	must(t, err)
+	var docs []c.SearchDoc
+	for _, id := range []c.FileID{a, b, cc} {
+		in := search.Input{File: c.File{ID: id, ScanEntry: c.ScanEntry{Name: "x.png"}, Note: notes[id]}}
+		docs = append(docs, search.Build(in).Doc(id))
+	}
+	must(t, l.SaveSearch(ctx, listed, docs))
+	same(t, "nothing due", due(t, l), nil)
+	same(t, "a quoted word", found(t, l, "golden"), []c.FileID{a})
+	same(t, "accents", found(t, l, "unicode"), []c.FileID{b})
+	same(t, "the purged file has no row", found(t, l, "gold"), nil)
+	coverage(t, l, 2, 2)
 }
 
 func testSearchIndexIsMadeAgain(t *testing.T, l Store) {

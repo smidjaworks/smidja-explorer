@@ -219,3 +219,26 @@ func TestScanALongPath(t *testing.T) {
 		t.Errorf("walk down to it: %+v %v", got, err)
 	}
 }
+
+func TestWalkCountsTheFilesItAdds(t *testing.T) {
+	root := t.TempDir()
+	write(t, filepath.Join(root, "a.png"), "a")
+	write(t, filepath.Join(root, "sub", "b.png"), "b")
+	s := &Scanner{Files: platform.NewFake(), Store: memlib.New()}
+	p, err := s.ScanTree(bg, root, nil)
+	if err != nil || p.Files != 2 || p.Added != 2 {
+		t.Fatalf("first walk %+v, %v; want 2 files, 2 added", p, err)
+	}
+	write(t, filepath.Join(root, "sub", "c.png"), "c")
+	if err := os.Remove(filepath.Join(root, "a.png")); err != nil {
+		t.Fatal(err)
+	}
+	p, err = s.ScanTree(bg, root, nil)
+	if err != nil || p.Files != 2 || p.Added != 1 {
+		t.Errorf("second walk %+v, %v; want 2 files, 1 added", p, err)
+	}
+	write(t, filepath.Join(root, "a.png"), "a") // back from missing
+	if p, _ = s.ScanTree(bg, root, nil); p.Added != 1 {
+		t.Errorf("a file back from missing: %+v", p)
+	}
+}

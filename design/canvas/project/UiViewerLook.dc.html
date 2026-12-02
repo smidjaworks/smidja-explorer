@@ -24,19 +24,28 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Suggesting tags for 1,204 of 148,212</x-import>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
-<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Review</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left" title="Back to Review">Review</x-import>
 <span style="font-weight: 600">__hatsune_miku_vocaloid_drawn_by_x__0a1b.png</span>
 <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">12 of 38 in hatsune miku</span>
 <x-import component-from-global-scope="AtelierPaper.Status" icon="eye" detail="tags are answered in Review">Look only</x-import>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,Fill,100%" default-value="Fit" style="margin-left: auto"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="zoom-out" icon-only="{{yes}}" aria-label="Zoom out"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="zoom-in" icon-only="{{yes}}" aria-label="Zoom in"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="rotate-left" icon-only="{{yes}}" aria-label="Turn left (Shift+R)"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="rotate-right" icon-only="{{yes}}" aria-label="Turn right (R)"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="flip-horizontal" icon-only="{{yes}}" aria-label="Flip left to right (H)"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="flip-vertical" icon-only="{{yes}}" aria-label="Flip top to bottom (V)"></x-import>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<div style="display: flex; align-items: center; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,Fill,100%" value="Fit" aria-label="Size of the picture"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="zoom-out" icon-only="{{yes}}" aria-label="Zoom out (−)" title="Zoom out (−)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" value="38%" aria-label="Zoom" style="width: 72px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="zoom-in" icon-only="{{yes}}" aria-label="Zoom in (+)" title="Zoom in (+)"></x-import>
+</div>
+<span style="width: 1px; height: 20px; background: var(--line)"></span>
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="rotate-left" icon-only="{{yes}}" aria-label="Turn left (Shift+R)" title="Turn left (Shift+R)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="rotate-right" icon-only="{{yes}}" aria-label="Turn right (R)" title="Turn right (R)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="flip-horizontal" icon-only="{{yes}}" aria-label="Flip left to right (H)" title="Flip left to right (H)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="flip-vertical" icon-only="{{yes}}" aria-label="Flip top to bottom (V)" title="Flip top to bottom (V)"></x-import>
+</div>
+<span style="width: 1px; height: 20px; background: var(--line)"></span>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Show in Explorer</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" icon="folder">Open in its folder</x-import>
+</div>
 </div>
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">

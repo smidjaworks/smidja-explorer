@@ -41,7 +41,7 @@ body{margin:0}
 </div>
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 360px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="2 The sort panel behind More: Popover" style="display: block"></x-import>
-<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added,Changed,Name,Size"></x-import><x-import component-from-global-scope="AtelierPaper.Button" pressed="{{yes}}">Kind, then Added</x-import></div>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added,Changed,Name,Size" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Kind ↑, then Added ↓</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Popover" title="Sort by" width="400" closable="{{yes}}" style="display: flex; align-self: flex-start">
 <div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 48px; color: var(--mute)">First</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Kind"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="A to Z,Z to A" default-value="A to Z"></x-import></div>
 <div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 48px; color: var(--mute)">Then</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Added"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Newest first,Oldest first" default-value="Newest first"></x-import></div>

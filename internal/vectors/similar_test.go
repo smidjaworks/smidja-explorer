@@ -169,6 +169,52 @@ func TestPerFilePrefersTheWholeFileView(t *testing.T) {
 	}
 }
 
+// A file's view written again and again replaces its one vector each time,
+// before and after a delete makes the held positions again, and another
+// view of the same file is a vector of its own.
+func TestAViewWrittenAgainReplacesItsOneVector(t *testing.T) {
+	ctx := context.Background()
+	mem := vectors.NewMemory()
+	loader := vectors.NewLoader(mem)
+	store := loader.Watch(mem)
+	whole, frame := c.ViewRef{Kind: c.ViewImage}, c.ViewRef{Kind: c.ViewImage, Index: 1}
+	put := func(f c.FileID, view c.ViewRef, vec []float32) {
+		t.Helper()
+		if err := store.PutVector(ctx, "m", f, view, vec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(1, whole, []float32{1, 0})
+	put(2, whole, []float32{0, 1})
+	if _, err := loader.Get(ctx, "m"); err != nil {
+		t.Fatal(err)
+	}
+	put(1, whole, []float32{0.6, 0.8})
+	put(1, whole, []float32{0, 1})
+	put(1, frame, []float32{1, 0})
+	if err := store.DeleteFileVectors(ctx, []c.FileID{2}); err != nil {
+		t.Fatal(err)
+	}
+	put(1, whole, []float32{0.8, 0.6})
+	held, _ := loader.Get(ctx, "m")
+	alive := 0
+	for i := range held.Len() {
+		if held.Alive(i) {
+			alive++
+		}
+	}
+	if alive != 2 {
+		t.Errorf("%d vectors current; want 2: file 1's whole view and its frame", alive)
+	}
+	hits, err := held.Similar(ctx, []float32{0.8, 0.6}, 10, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hits) != 1 || hits[0].File != 1 || hits[0].Similarity < 0.99 {
+		t.Errorf("hits %v; want file 1 alone, by its last whole-file vector", hits)
+	}
+}
+
 // A vector written after the load is found by the next scan; one replaced
 // or deleted is not, and what an earlier Get returned does not change.
 func TestTheHeldVectorsFollowTheWrites(t *testing.T) {

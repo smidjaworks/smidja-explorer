@@ -93,17 +93,18 @@ func (s *Scans) refresh(ctx context.Context, path string, r index.Refresh) {
 		return
 	}
 	s.work.Lock()
-	listed, err := s.scan.Refresh(ctx, r)
+	out, err := s.scan.Refresh(ctx, r)
 	s.work.Unlock()
 	if err != nil && !errors.Is(err, context.Canceled) {
 		log.Printf("refresh of %s: %v", path, err)
 	}
-	s.changed(listed, r.All)
+	s.watchAdded(out.Added)
+	s.changed(out.Dirs, r.All)
 	if r.All || len(r.Trees) > 0 {
 		s.found(ctx, path, nil)
 	}
-	if len(listed) > 0 {
-		s.found(ctx, path, listed)
+	if len(out.Dirs) > 0 {
+		s.found(ctx, path, out.Dirs)
 	}
 }
 

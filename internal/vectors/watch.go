@@ -58,12 +58,43 @@ func (l *Loader) put(model string, file c.FileID, view c.ViewRef, vec []float32)
 	if l.held == nil || l.held.Model != model {
 		return
 	}
-	next := l.held.next(func(i int) bool { return l.held.Files[i] == file && l.held.Views[i] == view })
+	at := l.held.positions()
+	key := heldKey{file, view}
+	old, had := at[key]
+	if !had {
+		old = -1
+	}
+	next := l.held.without(old)
 	if err := next.Add(file, view, vec); err != nil {
 		l.held = nil // a vector of another length: read them all again
 		return
 	}
+	at[key] = next.Len() - 1
+	next.at = at // handed on: only the newest is written to, under the lock
 	l.held = next
+}
+
+// heldKey names one held vector: a file's view.
+type heldKey struct {
+	file c.FileID
+	view c.ViewRef
+}
+
+// positions is where each current vector is, so a vector written finds the
+// one it replaces without comparing every vector held. It is made on the
+// first write after a load or a delete, and kept up by put.
+func (l *Loaded) positions() map[heldKey]int {
+	if l.at != nil {
+		return l.at
+	}
+	at := make(map[heldKey]int, l.Len())
+	for i, f := range l.Files {
+		if l.Alive(i) {
+			at[heldKey{f, l.Views[i]}] = i
+		}
+	}
+	l.at = at
+	return at
 }
 
 // drop stops the held vectors of the files from being found.
@@ -99,6 +130,22 @@ func (l *Loaded) next(kill func(i int) bool) *Loaded {
 			dead[i] = true
 		}
 	}
+	return l.over(dead)
+}
+
+// without is a new Loaded over the same arrays with vector i marked dead,
+// or none when i is -1: a copy of the marks, no pass over the vectors.
+func (l *Loaded) without(i int) *Loaded {
+	dead := make([]bool, l.Len())
+	copy(dead, l.dead)
+	if i >= 0 {
+		dead[i] = true
+	}
+	return l.over(dead)
+}
+
+// over is a new Loaded over the same arrays with the marks dead.
+func (l *Loaded) over(dead []bool) *Loaded {
 	return &Loaded{
 		Model: l.Model, Dim: l.Dim, dead: dead,
 		Files: l.Files, Views: l.Views, Halves: l.Halves,
