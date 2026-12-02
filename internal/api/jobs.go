@@ -46,11 +46,13 @@ type JobStatus struct {
 }
 
 // JobNow is what a line is doing now: a Now code, the folder or file it
-// is at, and a count for the codes that have one.
+// is at, a count for the codes that have one, and the model of
+// NowFromModel.
 type JobNow struct {
 	Code  string `json:"code"`
 	Path  string `json:"path"`
 	Count int    `json:"count"`
+	Model string `json:"model"`
 }
 
 // The kinds of background work, one line each (board 6).
@@ -102,7 +104,7 @@ const (
 	NowListing   = "listing"   // a scan lists Path; Count library folders in all
 	NowFolder    = "folder"    // the work is in the folder Path
 	NowReadLater = "readLater" // Count files in use or away, read again later
-	NowFromModel = "fromModel" // the merge writes suggestions in Path from new tags of a model
+	NowFromModel = "fromModel" // the merge updates the suggestions in the folder Path from new tags of the model Model
 	NowFitting   = "fitting"   // the classifier fits Count tags again
 	NowBatch     = "batch"     // a model reads a batch of Count files
 	NowCompare   = "compare"   // the comparison reads with tagger Count (0 the active one), the candidate Path

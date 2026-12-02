@@ -49,6 +49,29 @@ func copyOf(t *testing.T, g api.DuplicateGroup, id c.FileID) api.DuplicateCopy {
 	return api.DuplicateCopy{}
 }
 
+// A page is read in one pass for all its groups: each group still has its
+// own files only, and a card for each, in the same order.
+func TestEachGroupOfAPageHasItsOwnCards(t *testing.T) {
+	d := newDupLibWith(t, chainFiles, chainHashes)
+	page, err := d.lib.DuplicateGroups(api.DuplicateQuery{}, 0, 100)
+	must(t, err)
+	if len(page.Groups) < 2 {
+		t.Fatalf("%d groups; the page needs several", len(page.Groups))
+	}
+	seen := map[int64]bool{}
+	for _, g := range page.Groups {
+		if len(g.Copies) != len(g.Files) || len(g.Files) < 2 {
+			t.Fatalf("%d cards for %d files", len(g.Copies), len(g.Files))
+		}
+		for i, f := range g.Files {
+			if g.Copies[i].ID != f.ID || seen[f.ID] {
+				t.Errorf("card %d is %d for file %d, seen before %v", i, g.Copies[i].ID, f.ID, seen[f.ID])
+			}
+			seen[f.ID] = true
+		}
+	}
+}
+
 // Each card has the file's folder inside its library folder, its note,
 // its site and its pairs; the group says why its copy to keep was chosen.
 func TestDuplicateCopiesSayWhereAndWhy(t *testing.T) {

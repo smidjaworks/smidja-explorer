@@ -91,9 +91,29 @@ function onAuxClick(event: MouseEvent): void {
   if (at >= 0) act.openInNewTab(at);
 }
 
+/**
+ * A right click opens the menu of the entry under the pointer, or of the
+ * folder on the empty part. The menu key or Shift+F10 is pressed on the
+ * grid itself: it opens the menu of the entry under the cursor, at its tile,
+ * as Explorer does.
+ */
 function onContextMenu(event: MouseEvent): void {
   event.preventDefault();
-  act.openMenu(indexAt(event.target), { x: event.clientX, y: event.clientY });
+  const at = indexAt(event.target);
+  const cursor = s.selection.value.cursor;
+  if (at < 0 && event.button !== 2 && cursor >= 0) {
+    act.openMenu(cursor, tileMiddle(event.currentTarget, cursor) ?? { x: event.clientX, y: event.clientY });
+    return;
+  }
+  act.openMenu(at, { x: event.clientX, y: event.clientY });
+}
+
+/** The middle of the entry at `index`, while it is drawn. */
+function tileMiddle(grid: EventTarget | null, index: number): { x: number; y: number } | undefined {
+  const box = grid instanceof Element ? grid.querySelector(`[data-index="${index}"]`) : null;
+  if (!box) return undefined;
+  const r = box.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
 /** A drag starts on an entry: the selection goes, or this entry alone when it is not selected. */

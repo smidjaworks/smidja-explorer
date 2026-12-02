@@ -28,6 +28,10 @@ type Loaded struct {
 
 	once sync.Once // makes idx on first use, after the vectors are added
 	idx  fileIndex
+
+	// at is where each current vector is, for the Loader's writes only
+	// (watch.go): nil until the first write after a load or a delete.
+	at map[heldKey]int
 }
 
 // Alive reports whether vector i is still current: not replaced or

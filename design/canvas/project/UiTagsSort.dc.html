@@ -40,13 +40,13 @@ body{margin:0}
 <span style="color: var(--mute)">It is the owner's decision: confirmed at once, drawn as a plain tag, never changed or removed by a model. A tag taken off by hand is not suggested for that file again.</span></div>
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Sorting: one key, as now</span>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added ↓,Changed,Name,Size" default-value="Added ↓"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added ↓,Changed,Name,Size" value="Added ↓" aria-label="Sort by"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
 <span style="color: var(--mute)">The four keys stay one click away. Choosing the chosen key again turns its order around. "More" opens the panel for sorting by several keys.</span></div>
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Sorting: by several keys</span>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added,Changed,Name,Size"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button">Kind ↑, then Added ↓</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added,Changed,Name,Size" aria-label="Sort by"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Kind ↑, then Added ↓</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Popover" title="Sort by" width="440" closable="{{yes}}" style="align-self: flex-start; display: flex">
 <div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 56px; color: var(--mute)">First</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Kind"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="A to Z,Z to A" default-value="A to Z"></x-import></div>
 <div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 56px; color: var(--mute)">Then</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Added"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Newest first,Oldest first" default-value="Newest first"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="close" icon-only="{{yes}}" aria-label="Take this key out"></x-import></div>

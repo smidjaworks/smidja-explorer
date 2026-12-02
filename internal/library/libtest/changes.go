@@ -87,7 +87,7 @@ var reads = []string{
 	"LibraryDirs", "LookalikeDismissed", "MarkedFiles", "MarkerModels", "MergeDue", "MergeInputs", "Model",
 	"Models", "NameKinds", "NotDuplicates", "OriginOf", "Path", "Pins", "QueryDated", "QueryIDs", "Related",
 	"ReviewCounts", "ReviewGroupFiles", "ReviewGroups", "ReviewItems", "ReviewOf", "RoleRules", "Roles",
-	"SearchCoverage", "SearchDue", "SentFor", "Series", "Setting", "SiteCounts", "SiteOf", "SourceAuthors",
+	"SearchCoverage", "SearchDue", "SentFor", "Series", "Setting", "SiteCounts", "SiteOf", "SitesOf", "SourceAuthors",
 	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "SuggestedTagsOf", "TableSpace", "Tags", "TagsOf",
 	"Unhashed",
 	"UnhashedTwins", "Views",

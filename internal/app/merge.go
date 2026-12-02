@@ -182,6 +182,7 @@ func (m *Merge) chunk(ctx context.Context) (int, []c.FileID, error) {
 	if err != nil {
 		return 0, nil, err
 	}
+	m.updating(ctx, inputs)
 	rules := m.Rules()
 	v, err := m.hinted(ctx, inputs, rules)
 	if err != nil {
@@ -196,7 +197,7 @@ func (m *Merge) chunk(ctx context.Context) (int, []c.FileID, error) {
 		}
 		out = append(out, c.MergeOutput{File: t.File, Mark: t.Mark, Result: merge.Merge(in, v, rules)})
 	}
-	changed, err := m.lib.SaveMerges(ctx, out)
+	changed, err := m.save(ctx, files, out)
 	return len(tickets), changed, err
 }
 
