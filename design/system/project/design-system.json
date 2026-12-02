@@ -28,6 +28,6 @@
     "by": "Claude",
     "at": "2026-12-02T12:00:00Z",
     "via": "Claude Code",
-    "note": "Phase 4c design round: Tabs show the close button on every tab on hover and focus, its room kept, and close on a middle click; GridTile gains the gone state (grey, veiled, dashed edge, the reason in words), apart from cut; Slider takes valueText and title for a slider over steps; Disclosure at level 3 is a section of a sidebar (16px above, rows indented 12px) and passes end and toggleLabel."
+    "note": "Phase 4c design round B: Table, the one sortable table (sortable headers with an arrow and aria-sort, numbers at the right, rows chosen and opened from the keyboard, an empty state, a sticky header, column widths), drawn as ListRows; ListRow cells take align end and the sorted header its arrow; Dialog takes width for a dialog that holds a reference, such as the keyboard help."
   }
 }

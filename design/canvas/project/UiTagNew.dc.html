@@ -21,17 +21,17 @@ body{margin:0}
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
 <x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Back</x-import>
-<span style="font-weight: 600">Tags</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tags" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag or another name" style="flex: 1 1 240px; min-width: 0; margin-left: auto"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="plus">New tag</x-import>
 </div>
 
 <div style="flex: 1; display: flex; gap: 8px; min-height: 0">
 <div style="flex: 0 0 200px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Kind" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Kind" style="display: block"></x-import>
 <sc-for list="{{kinds}}" as="k" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{k.label}}" count="{{k.count}}" current="{{k.current}}" style="display: block"></x-import></sc-for>
 <div style="height: 12px"></div>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Needs attention" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Needs attention" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Possible duplicates" count="9" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="24" style="display: block"></x-import>
 </div>
@@ -107,8 +107,8 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into another tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Show its files</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Delete the tag</x-import></div>
 <span style="color: var(--mute)">Merge when two tags are the same thing. Add an other name when it is only another way to write this one.</span>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Merge or other name?" default-open="{{yes}}" style="display: block"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
-<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Merge</span><span>Two tags are the same thing. The files of one move to the other, and its name becomes an other name of the one kept. One tag is left.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{mergeExample}}"></x-import></div>
-<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Other name</span><span>Another spelling, script or site name of this tag. No files move. Typing it finds this tag, and a file whose sidecar or site has it gets this tag suggested.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{aliasExample}}"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Merge" style="display: block; margin-left: -8px"></x-import><span>Two tags are the same thing. The files of one move to the other, and its name becomes an other name of the one kept. One tag is left.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{mergeExample}}"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Other name" style="display: block; margin-left: -8px"></x-import><span>Another spelling, script or site name of this tag. No files move. Typing it finds this tag, and a file whose sidecar or site has it gets this tag suggested.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{aliasExample}}"></x-import></div>
 </div></x-import>
 <span style="color: var(--mute)">Closed at first, under the buttons; the line above it is always shown. The words are the same in Review.</span>
 </div>

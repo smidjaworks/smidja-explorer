@@ -270,8 +270,8 @@ export interface GridTileProps {
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
 export interface ListRowProps {
-  /** First cell is the name; text is a string or a node, such as a Marked for the words a search matched; mono sets numbers in count type; tone (ok, warn, danger) colours a cell that says a result in words. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by. */
-  cells?: (string | {text, mono?, tone?, onClick?, sort?})[];
+  /** First cell is the name; text is a string or a node, such as a Marked for the words a search matched; mono sets numbers in count type; tone (ok, warn, danger) colours a cell that says a result in words; align: 'end' sets a number at the right edge of its column. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end. */
+  cells?: (string | {text, mono?, tone?, align?, onClick?, sort?})[];
   /** CSS grid columns shared by every row of the table. */
   columns?: string;
   /** The header row. */
@@ -291,6 +291,40 @@ export interface MarkedProps {
   marks?: {start, end}[];
 }
 export declare function Marked(props: MarkedProps): JSX.Element;
+
+export interface TableProps {
+  /** The columns, in order. width is a CSS grid track (120px, minmax(0, 2fr)); without it the first column takes minmax(0, 2fr) and the others minmax(0, 1fr). align: 'end' with mono for a number: at the right, in count type, its header at the right too. sortable makes the header a button; first is the order its first press gives: ascending for names and dates, descending for counts and sizes. Default ascending. */
+  columns?: {key, label, width?, align?, mono?, sortable?, first?}[];
+  /** The rows. cells as ListRow takes them, one per column; key names the row for chosen, onChoose and onOpen. muted and tone as ListRow. */
+  rows?: {key, cells, selected?, muted?, tone?}[];
+  /** The column the rows are in the order of, and which way (ascending or descending): its header in the strong weight with the arrow, and aria-sort on it. The table never sorts rows itself: the screen does, in Go or in its state. */
+  sort?: {key, dir};
+  /** A press on a sortable header: the first press on a column gives its first, a press on the column already sorted turns it. */
+  onSort?: (key, dir) => void;
+  /** The key of the row chosen: the chip fill and the accent bar, and the row in the tab order. Leave out, with defaultChosen, for a table that keeps its own. */
+  chosen?: string | number;
+  defaultChosen?: string | number;
+  /** A click, or Up, Down, Home and End in the rows. */
+  onChoose?: (key) => void;
+  /** A double click or Enter on a row. */
+  onOpen?: (key) => void;
+  /** What the table shows with no rows, under its header: a plain EmptyState. Say what is the case and what to do; for a find that matched nothing, the action clears it. */
+  empty?: {title, body?, action?};
+  onEmptyAction?: () => void;
+  /** The header stays on top while the rows scroll: in the table's own box (maxHeight) or in the panel's. */
+  sticky?: boolean;
+  /** Height in px past which the table scrolls in itself. */
+  maxHeight?: number;
+  /** The key of the row under the pointer, for a still board. */
+  hovered?: string | number;
+  /** The key of the row holding the keyboard focus, for a still board. */
+  focused?: string | number;
+  /** The key of the header holding the keyboard focus, for a still board. */
+  focusedColumn?: string;
+  /** Names the table. */
+  'aria-label'?: string;
+}
+export declare function Table(props: TableProps): JSX.Element;
 
 export interface ProgressProps {
   /** How far, from 0 to max. */
@@ -346,6 +380,8 @@ export interface DialogProps {
   onCancel?: () => void;
   /** Called on Escape. */
   onClose?: () => void;
+  /** Width in px, for a dialog that holds a reference rather than a question, such as the keyboard help: it may pass 440px, and its body takes text. */
+  width?: number;
 }
 export declare function Dialog(props: DialogProps): JSX.Element;
 

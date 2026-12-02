@@ -28,7 +28,7 @@ a{color:inherit}
 
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span class="cap">In the list</span>
-<div><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r1}}" columns="minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import><div style="display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; height: 36px; padding: 0 10px 0 4px; border-radius: 6px; background: var(--chip)"><x-import component-from-global-scope="AtelierPaper.Field" aria-label="New name" value="aemeath_fullbody_03" focused="{{yes}}" ground="panel" style="display: block"></x-import><span class="mono mute">2.4 MB</span><span class="mute">Today</span></div><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r3}}" columns="minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import></div>
+<div><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r1}}" columns="minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" selected="{{yes}}" cells="{{r2}}" columns="minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r3}}" columns="minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import></div>
 <span class="mute" style="margin-top: auto">Works the same in the folder tree, on a folder.</span>
 </div>
 
@@ -73,8 +73,12 @@ class Component extends DCLogic {
 renderVals() {
 const head = ['Name', 'Size', 'Changed'];
 const r1 = ['forest_path_02.png', { text: '3.1 MB', mono: true }, 'Today'];
+// The row being renamed is the ListRow chosen, its name cell the Field (a node, as ListRow takes one).
+const A = window.AtelierPaper;
+const nameField = A && A.Field && window.React ? { text: window.React.createElement(A.Field, { 'aria-label': 'New name', value: 'aemeath_fullbody_03', focused: true, ground: 'panel' }) } : 'aemeath_fullbody_03';
+const r2 = [nameField, { text: '2.4 MB', mono: true }, 'Today'];
 const r3 = ['notes.txt', { text: '2 KB', mono: true }, '12 Oct 2026'];
-return { yes: true, head, r1, r3 };
+return { yes: true, head, r1, r2, r3 };
 }
 }
 </script>

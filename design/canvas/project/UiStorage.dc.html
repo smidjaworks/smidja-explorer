@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Storage: what the library takes on disk</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
+
+<!-- Settings › Storage -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Phase 4d's page, drawn in phase 4c so the scheduled backup's numbers (phase 8) have their place" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; gap: 8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" style="display: block"></x-import></sc-for>
+</div>
+<div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Storage" meta="Measured 2 minutes ago" style="display: block">What the library takes on disk, in one place: your pictures, the app's databases, the models, the copies and the logs. Measured in the background and kept; the page never waits for 150,000 files.</x-import>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="4">
+<div style="box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{f.label}}" style="display: block; margin-left: -8px"></x-import>
+<span style="font-family: 'Geist Mono', monospace; font-size: 15px; line-height: 22px">{{f.value}}</span>
+<span style="color: var(--mute)">{{f.detail}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Free space" style="display: block">Each drive the library uses, and what is on it.</x-import>
+<sc-for list="{{drives}}" as="d" hint-placeholder-count="2">
+<div style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 200px; gap: 12px; align-items: center; min-height: 32px">
+<span>{{d.name}} <span style="color: var(--mute)">{{d.holds}}</span></span>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="{{d.used}}" max="{{d.size}}" tone="{{d.tone}}" aria-label="{{d.name}}" style="display: block"></x-import>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; text-align: right">{{d.free}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The app's own files" count="16.7 GB" action="Open the data folder" style="display: block">The data folder (C:\Users\you\AppData\Local\reflib) and the models folder (D:\reflib-models). Largest first.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Data folder" count="11.1 GB" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Data folder" columns="{{cols}}" rows="{{dataRows}}" sort="{{bySize}}" chosen="c1" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Models folder" count="5.66 GB" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Models folder" columns="{{cols}}" rows="{{modelRows}}" sort="{{bySize}}" style="display: flex"></x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Your pictures" count="412 GB" style="display: block">The library folders' own files, from what the library already knows of each file: no walk of the disk.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Library folders" columns="{{picCols}}" rows="{{picRows}}" sort="{{bySize}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="By format" columns="{{fmtCols}}" rows="{{fmtRows}}" sort="{{bySize}}" style="display: flex"></x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="What can be won back" count="8.4 GB" style="display: block">Each with the action that exists for it today; the ones marked proposed do not exist yet.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What can be won back" columns="{{winCols}}" rows="{{winRows}}" style="display: flex"></x-import>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Where each number comes from; rules; questions -->
+<div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 36px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Where each item lives, in the code today" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{sources}}"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The actions on this page" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Actions" columns="{{actCols}}" rows="{{actRows}}" style="display: flex"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const AP = window.AtelierPaper;
+const node = (f, alt) => (R && AP ? { text: f() } : alt);
+const act = (label) => node(() => R.createElement(AP.Button, { size: 'xs', variant: 'plain' }, label), label);
+const proposed = (label) => node(() => R.createElement(AP.Status, { tone: 'idle', detail: 'proposed' }, label), label + ' (proposed)');
+const win = (words) => ({ text: words, tone: 'ok' });
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const size = (key, label) => col(key, label, { width: '96px', align: 'end', mono: true, sortable: true, first: 'descending' });
+const sections = [
+  { label: 'Folders', current: false }, { label: 'Files', current: false }, { label: 'Tags', current: false }, { label: 'Data and thumbnails', current: false },
+  { label: 'Storage', current: true }, { label: 'Models', current: false }, { label: 'Background work', current: false },
+  { label: 'Appearance', current: false }, { label: 'Keyboard', current: false }, { label: 'About and diagnostics', current: false },
+];
+const facts = [
+  { label: 'Your pictures', value: '412 GB', detail: '148,212 files in 3 library folders' },
+  { label: 'The app\'s own files', value: '16.7 GB', detail: 'Data folder 11.1 GB, models folder 5.66 GB' },
+  { label: 'Can be won back', value: '8.4 GB', detail: '2.7 GB with an action that exists today' },
+  { label: 'Free on C:', value: '61.2 GB', detail: 'The data folder\'s drive; D: has 1.12 TB' },
+];
+const drives = [
+  { name: 'C:', holds: 'data folder', used: 891, size: 952, free: '61.2 GB free of 952 GB', tone: 'warn' },
+  { name: 'D:', holds: 'models folder, library folders', used: 2610, size: 3726, free: '1.12 TB free of 3.73 TB', tone: 'accent' },
+];
+const cols = [col('what', 'What', { sortable: true }), col('file', 'Where', { mono: true, width: 'minmax(0, 1.6fr)' }), size('size', 'Size'), col('note', 'Note', { width: 'minmax(0, 1.4fr)' }), col('act', '', { width: '250px' })];
+const r = (key, what, file, sz, note, action) => ({ key, cells: [what, file, sz, note || '', action || ''] });
+const dataRows = [
+  r('c1', 'Copies made before a database update', 'library.db.before-migration-*.bak', '4.17 GB', 'The last 3, 1.39 GB each; older ones go by themselves', proposed('Keep the newest only')),
+  r('c2', 'Thumbnails, large size', 'thumbs.db', '2.94 GB', 'For tiles over 240 px and Look-alikes', proposed('Remove the large size')),
+  r('c3', 'Thumbnails, normal size', 'thumbs.db', '1.86 GB', '46 MB of them for files no longer in the library', act('Clean up now')),
+  r('c4', 'Library database', 'library.db, -wal, -shm', '1.42 GB', 'Tags, sources, history, search index'),
+  r('c5', 'Image similarity, SigLIP 2 so400m', 'vectors.db', '310 MB', 'In its role'),
+  r('c6', 'Image similarity, SigLIP 2 base', 'vectors.db', '220 MB', 'No role holds it: the clean-up deletes it', act('Clean up now')),
+  r('c7', 'The viewer\'s previews', 'thumbs.db', '120 MB', 'Made again when needed'),
+  r('c8', 'File log', 'logs\\files.jsonl, files.1 to 9', '38 MB', '10 MB a file, ten kept', act('Show in folder')),
+  r('c9', 'App log', 'logs\\reflib.log, reflib.old.log, crash.log', '2.1 MB', 'This run and the one before', act('Open the log folder')),
+  r('c10', 'Files set aside', 'library.db.damaged-*, failed-update-*', '0 B', 'Never deleted; none now'),
+  r('c11', 'Settings of the folder', 'data-folder.json, session.json, window.json', '4 KB', ''),
+  r('c12', 'Scheduled backups', 'library.db.scheduled-*.bak', '0 B', 'Phase 8: none yet'),
+];
+const modelRows = [
+  r('m1', 'The GPU pack', 'runtime\\gpu-pack-1.32.0', '1.94 GB', 'ONNX Runtime, CUDA and cuDNN', act('Open Models')),
+  r('m2', 'SigLIP 2 so400m', 'models\\siglip2-so400m', '1.62 GB', 'Image similarity', act('Open Models')),
+  r('m3', 'PixAI tagger v0.9', 'models\\pixai-tagger-v0.9', '1.31 GB', 'Tags', act('Open Models')),
+  r('m4', 'An unfinished download', 'models\\wd-eva02-large\\*.part', '412 MB', 'Paused; Resume goes on from here', act('Open Models')),
+  r('m5', 'SigLIP 2 base', 'models\\siglip2-base', '380 MB', 'In no role', act('Open Models')),
+];
+const bySize = { key: 'size', dir: 'descending' };
+const picCols = [col('folder', 'Library folder', { sortable: true, mono: true }), col('files', 'Files', { width: '96px', align: 'end', mono: true, sortable: true, first: 'descending' }), size('size', 'Size'), col('share', 'Largest formats', { width: 'minmax(0, 1.6fr)' })];
+const picRows = [
+  { key: 'p1', cells: ['D:\\Refs', '120,186', '351 GB', 'JPEG 188 GB, PNG 121 GB, PSD 30 GB'] },
+  { key: 'p2', cells: ['D:\\Inspiration', '24,120', '58.4 GB', 'PNG 31 GB, WebP 14 GB, MP4 9.6 GB'] },
+  { key: 'p3', cells: ['D:\\Archive\\Refs 2019', '3,906', '2.61 GB', 'JPEG 2.4 GB'] },
+];
+const fmtCols = [col('kind', 'Format', { sortable: true }), col('files', 'Files', { width: '96px', align: 'end', mono: true, sortable: true, first: 'descending' }), size('size', 'Size'), col('note', '', { width: 'minmax(0, 1.6fr)' })];
+const fmtRows = [
+  { key: 'k1', cells: ['JPEG', '96,410', '190 GB', ''] },
+  { key: 'k2', cells: ['PNG', '38,904', '152 GB', ''] },
+  { key: 'k3', cells: ['PSD', '1,212', '30.1 GB', ''] },
+  { key: 'k4', cells: ['WebP', '9,880', '14.2 GB', ''] },
+  { key: 'k5', cells: ['Videos', '602', '11.8 GB', 'MP4, WebM, MOV'] },
+  { key: 'k6', cells: ['Other', '1,204', '13.9 GB', 'GIF, TIFF, AVIF, HEIC, KRA'] },
+];
+const winCols = [col('what', 'What'), size('size', 'Size'), col('how', 'How', { width: 'minmax(0, 1.6fr)' }), col('act', '', { width: '250px' })];
+const winRows = [
+  { key: 'w1', cells: ['Exact duplicates', '2.06 GB', win('38 groups: keep one copy of each'), act('Open Duplicates')] },
+  { key: 'w2', cells: ['Thumbnails of files gone, an image model in no role', '266 MB', win('The clean-up, also on its schedule'), act('Clean up now')] },
+  { key: 'w3', cells: ['A model in no role', '380 MB', win('Remove it on Models; its vectors go with the clean-up'), act('Open Models')] },
+  { key: 'w4', cells: ['Older copies before database updates', '2.78 GB', 'Keep the newest only', proposed('Keep the newest only')] },
+  { key: 'w5', cells: ['The large thumbnails', '2.94 GB', 'Made again when a large tile needs one', proposed('Remove the large size')] },
+];
+const actCols = [col('action', 'Action'), col('where', 'Today', { width: 'minmax(0, 1.4fr)' }), col('state', 'State', { width: '96px' })];
+const a = (key, action, where, state) => ({ key, cells: [action, where, state === 'exists' ? { text: 'Exists', tone: 'ok' } : 'Proposed'] });
+const actRows = [
+  a('a1', 'Clean up now', 'Settings › Data and thumbnails; SettingsAPI.CleanUpThumbs', 'exists'),
+  a('a2', 'Open the data folder', 'Settings › Data and thumbnails; AppService.OpenDataFolder', 'exists'),
+  a('a3', 'Open the log folder', 'Queue, About; AppService.ShowLog', 'exists'),
+  a('a4', 'Show in folder (file log)', 'Settings › Files; FileLogService.Reveal', 'exists'),
+  a('a5', 'Open Models (remove, pause, resume)', 'Models; models.Service Remove, Pause, Resume', 'exists'),
+  a('a6', 'Open the models folder', 'Settings › Models; models.Service.RevealFolder', 'exists'),
+  a('a7', 'Open Duplicates', 'Sidebar; the Duplicates tab', 'exists'),
+  a('a8', 'Open the old data folder', 'Settings › Data and thumbnails; AppService.OpenKeptCopy', 'exists'),
+  a('a9', 'Measure again', 'A new StorageAPI.Measure', 'proposed'),
+  a('a10', 'Keep the newest copy only', 'sqlitedb: KeepBackups is 3 today', 'proposed'),
+  a('a11', 'Remove the large size', 'thumbs: delete one size, then the incremental vacuum', 'proposed'),
+];
+const sources = [
+  { label: 'library.db, -wal, -shm', value: 'The data folder; about.go databaseSizes adds the journals in. By table: SQLite\'s dbstat, if cheap (proposed)' },
+  { label: 'Copies before updates', value: 'internal/sqlitedb/backup.go: *.before-migration*.bak, KeepBackups = 3, library.db only; thumbs.db and vectors.db are not copied (made again)' },
+  { label: 'Set aside', value: 'library.db.damaged-*, failed-update-*, thumbs.db.damaged-*: never deleted (ADR 0046); docs/build.md' },
+  { label: 'thumbs.db', value: 'internal/thumbs/sqlitethumbs: thumbs by file and size (normal, large) and previews; the bytes per size in one SUM; clean-up ADR 0038' },
+  { label: 'vectors.db', value: 'internal/vectors/sqlitevec: per model ID; vecsweep.go retire deletes a model no role holds' },
+  { label: 'Models folder', value: 'internal/models: runtime\\gpu-pack-<version>, models\\<id>; part.go *.part of a download, kept while paused' },
+  { label: 'Logs', value: 'app/logfile.go: reflib.log, reflib.old.log, crash.log; internal/audit: files.jsonl, Limit 10 MB, Keep 10' },
+  { label: 'Old data folder', value: 'movedata.go: KeptCopy after a move, with its size (settings.data.kept)' },
+  { label: 'Your pictures', value: 'library.db files: size, folder and kind summed in SQL, the way About counts files' },
+  { label: 'Free space', value: 'contracts.Platform.FreeSpace, as About and the models\' download use it' },
+];
+const rules = [
+  { n: '1', text: 'One page in Settings, Storage, after Data and thumbnails. About keeps its three database sizes and the free space, with a link here.' },
+  { n: '2', text: 'Sizes are measured in Go in the background (StorageAPI.Storage, proposed) and kept with when: the app\'s files by a stat of each, the pictures and the formats by sums in library.db, the thumbnails and vectors by sums in their stores. Never a walk of the library folders while the page waits.' },
+  { n: '3', text: 'Bytes in one format (formatSize): two or three digits, GB and MB; a byte count in the tooltip.' },
+  { n: '4', text: 'Each list is a Table, largest first, sortable by name and size. Paths in count type.' },
+  { n: '5', text: 'An action appears only where it exists today; the others are marked proposed and are not built with this page. Nothing here deletes a picture: duplicates go through Duplicates and the recycle bin (ADR 0033).' },
+  { n: '6', text: 'A drive under 10 % free shows its bar in warn and says so in Free space.' },
+  { n: '7', text: 'The scheduled backups of phase 8 take the row drawn for them; their number of copies is set beside the clean-up.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Storage as a section of Settings, after Data and thumbnails (drawn), or a tab of its own like the Queue? Recommended: the section; it is looked at, not watched.' },
+  { n: 'Q2', text: 'library.db by its largest tables (dbstat) too? Recommended: only if measured under a second on the synthetic library; otherwise the file alone.' },
+  { n: 'Q3', text: 'Which proposed actions to build in phase 4d: keep the newest copy only, remove the large thumbnails, measure again? Recommended: measure again only; the other two wait for the backup of phase 8.' },
+  { n: 'Q4', text: 'Your pictures by folder and by format (drawn), or by folder alone? Recommended: both; one SQL sum each.' },
+];
+return { sections, facts, drives, cols, dataRows, modelRows, bySize, picCols, picRows, fmtCols, fmtRows, winCols, winRows, actCols, actRows, sources, rules, questions };
+}
+}
+</script>
+</body>
+</html>

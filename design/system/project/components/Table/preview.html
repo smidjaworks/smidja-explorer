@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=520 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:16,maxWidth:640}},h(A.Table,{'aria-label':'Could not be processed',columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step',sortable:true},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true,sortable:true,first:'descending'}],sort:{key:'tries',dir:'descending'},chosen:'b',hovered:'c',sticky:true,maxHeight:200,rows:[{key:'a',cells:['scan_0412.psd','Thumbnails',3]},{key:'b',cells:['armor_sheet.tif','Thumbnails',2]},{key:'c',cells:['dusk_knight.jpg','Tags',1]},{key:'d',cells:['clip_0031.mp4','Fingerprints',1]},{key:'e',cells:['notes.heic','Thumbnails',1]},{key:'f',cells:['pose_ref_12.webp','Image similarity',1]}]}),h(A.Table,{columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step'},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true}],rows:[],empty:{title:'Every file was processed.'}})));
+})();
+</script>
+</body>
+</html>

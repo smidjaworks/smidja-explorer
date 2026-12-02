@@ -47,13 +47,12 @@ body{margin:0}
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Sorting: by several keys</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added,Changed,Name,Size"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button">Kind ↑, then Added ↓</x-import></div>
-<div style="align-self: flex-start; min-width: 360px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 8px">
-<span style="font-weight: 600">Sort by</span>
+<x-import component-from-global-scope="AtelierPaper.Popover" title="Sort by" width="440" closable="{{yes}}" style="align-self: flex-start; display: flex">
 <div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 56px; color: var(--mute)">First</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Kind"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="A to Z,Z to A" default-value="A to Z"></x-import></div>
 <div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 56px; color: var(--mute)">Then</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Added"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Newest first,Oldest first" default-value="Newest first"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="close" icon-only="{{yes}}" aria-label="Take this key out"></x-import></div>
 <div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm" icon="plus">Add a key</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Back to one key</x-import></div>
-</div>
-<span style="color: var(--mute)">Up to three keys. The keys: Added, Changed, Name, Size, Kind, File type. Each has its own direction, named after what it sorts: A to Z, newest first, largest first. With several keys in use the button names them and the four quick keys show none chosen; a click on one of them goes back to that key alone.</span>
+</x-import>
+<span style="color: var(--mute)">The panel is a Popover under the button: Escape, a press outside or its close button closes it. Up to three keys. The keys: Added, Changed, Name, Size, Kind, File type. Each has its own direction, named after what it sorts: A to Z, newest first, largest first. With several keys in use the button names them and the four quick keys show none chosen; a click on one of them goes back to that key alone.</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Use the default order</x-import></div>
 <span style="color: var(--mute)">There is one default order for all folders, set in Settings. An order picked here belongs to the open folder and is remembered for it, between starts. "Use the default order" shows only for a folder with an order of its own.</span></div>
 

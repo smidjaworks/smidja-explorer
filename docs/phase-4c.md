@@ -98,9 +98,9 @@ Size: small.
 | Tabs | The × on every tab on hover and focus, space reserved so tabs do not jump; a middle click on a tab closes it (`ui/Tabs.tsx:76-80`; `tabs.close` already takes any tab) | Agreed 2026-12-02 (board 67): a middle click closes the active tab too |
 | Tile size | Steps 120, 168, 240, 320, 480 and 640; the Slider (exists, unused) in the toolbar; one size for every grid of pictures; kept between starts | Decided 2026-12-02 (board 66): the large thumbnail stretched at 640; the slider hidden in List and Details; saved views keep their size |
 | Gone tile | A tile state of its own for a gone or unreachable file, in place of "cut" in `DuplicatesGroup.tsx:81` (dimmed twice there today) | Agreed 2026-12-02 (boards 8, 40, 51) |
-| Table | One table component, sortable, for Queue and the hand-laid settings and tag rows | |
-| Sweep findings | Panel titles on one Heading level; the sort popover and keyboard help on Popover and Dialog; "Add a program" on MenuButton; the renaming row on ListRow; 39 boards off SectionLabel, GroupHeader and StatusPill | |
-| Storage page | Phase 4d's page, drawn now so the backup's numbers fit it | |
+| Table | One table component, sortable, for Queue and the hand-laid settings and tag rows | Drawn 2026-12-02 (board 68; `Table` in the design system, 42 components): the arrow on the sorted header, Recent activity's new header, Which tags show as a table of settings, the build order |
+| Sweep findings | Panel titles on one Heading level; the sort popover and keyboard help on Popover and Dialog; "Add a program" on MenuButton; the renaming row on ListRow; 39 boards off SectionLabel, GroupHeader and StatusPill | Drawn 2026-12-02 (board 69; boards 7, 13, 15, 26 redrawn, 36 boards off the aliases, 8 and 51 left; `Dialog` takes `width`): panel titles at level 2, the aliases' removal |
+| Storage page | Phase 4d's page, drawn now so the backup's numbers fit it | Drawn 2026-12-02 (board 70): a Settings section or a tab, library.db by table, which proposed actions |
 | Settings › Downloader | Removed from the canvas | |
 
 ### 8. Building after the boards, in parallel worktrees

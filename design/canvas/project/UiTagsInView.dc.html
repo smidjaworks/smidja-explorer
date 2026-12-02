@@ -31,11 +31,11 @@ body{margin:0}
 
 <div style="flex: 1; display: flex; gap: 8px; min-height: 0">
 <div style="flex: 0 0 248px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Library folders" open="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Refs" count="148,212" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="cosplay" level="1" count="1,204" current="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="poses" level="1" count="8,300" style="display: block"></x-import></div>
-<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags in this view" open="{{yes}}" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Library folders" open="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Refs" count="148,212" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="cosplay" level="1" count="1,204" current="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="poses" level="1" count="8,300" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags in this view" open="{{yes}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
 <sc-for list="{{onlySugg}}" as="g" hint-placeholder-count="4">
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="{{g.kind}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.kind}}"></x-import>
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
 </sc-for>
 <div style="height: 6px"></div>
@@ -58,7 +58,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 2px">
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}"></x-import>
 <sc-for list="{{mixed}}" as="g" hint-placeholder-count="4">
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="{{g.kind}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.kind}}"></x-import>
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}"></x-import></sc-for>
 </sc-for>
 <div style="height: 6px"></div>
@@ -84,7 +84,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">While a search is shown</span>
-<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags in the results" open="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags in the results" open="{{yes}}" style="display: block"></x-import>
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}"></x-import><sc-for list="{{results}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{cols}}"></x-import></sc-for></div>
 <span style="color: var(--mute)">The same, over the results (board 37). A typed <span style="font-family: 'Geist Mono', monospace; font-size: 12px">tag:</span> still finds confirmed tags only (board 37, rule 6); only the chip from this list takes suggested files in.</span>
 </div>

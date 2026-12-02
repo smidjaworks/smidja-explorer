@@ -27,7 +27,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 4px 12px 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="{{g.name}}" count="{{g.count}}" note="{{g.note}}" sticky="{{g.sticky}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.name}}" count="{{g.count}}" note="{{g.note}}" sticky="{{g.sticky}}" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{g.tiles}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" height="104" tone="{{t.bg}}" state="{{t.state}}" style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0"></x-import></sc-for></div>
 </sc-for>
 </div>
@@ -49,15 +49,15 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">In the list and details views</span>
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="minmax(0, 1fr) 80px 120px" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Today" count="38" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Today" count="38" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{row1}}" columns="minmax(0, 1fr) 80px 120px" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{row2}}" columns="minmax(0, 1fr) 80px 120px" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Yesterday" count="112" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Yesterday" count="112" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{row3}}" columns="minmax(0, 1fr) 80px 120px" style="display: block"></x-import>
 <span style="color: var(--mute)">The same headers, as rows between the files.</span></div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The header is GroupHeader</span>
-<span style="color: var(--mute)">A header is the GroupHeader of the design system: the body type in its strong weight, a count Badge and the divider line; sticky at the top of the grid, and a button that selects its group. The grid stays windowed: a header is one more row, so a folder of 150,000 files scrolls as now.</span></div>
+<span style="color: var(--mute)">A header is the level 4 Heading of the design system: the body type in its strong weight, a count Badge and the divider line; sticky at the top of the grid, and a button that selects its group. The grid stays windowed: a header is one more row, so a folder of 150,000 files scrolls as now.</span></div>
 </div>
 
 </div>

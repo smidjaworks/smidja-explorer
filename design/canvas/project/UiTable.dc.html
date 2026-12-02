@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Table: one sortable table for every list with columns</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The Queue first: the two lists of the Queue tab on the Table -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Table is new in the design system; the Queue moves first, then the settings' and the tags' lists" style="display: flex">Proposed</x-import></div>
+
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Could not be processed" count="9" style="flex: 1 1 320px; display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Retry all</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open the log folder</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{failSteps}}" value="All steps" style="align-self: flex-start"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Could not be processed" columns="{{failCols}}" rows="{{failRows}}" sort="{{failSort}}" chosen="f2" hovered="f5" sticky="{{yes}}" max-height="296" style="display: flex"></x-import>
+<span style="color: var(--mute)">The files that failed, the most tries first. The header stays on top while the rows scroll in the table's own box; scroll it. A click chooses a row, a double click or Enter shows the file in its folder; Tries sits at the right in count type. Today a raw table (Queue.tsx, FailureTable) with its own cell styles.</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Recent activity" meta="Since the app started" style="display: block">The last 20 passes that ended, newest first. Earlier ones are in the log folder.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Recent activity" columns="{{actCols}}" rows="{{actRows}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">A plain table: newest first and nothing to choose, so no header sorts and no row takes the focus. It gains the header Ended, Work, What happened; today its rows are ListRows without one (QueueActivity.tsx).</span>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Recent activity" meta="Since the app started" style="display: block">With nothing yet: the header stays, the empty state says why.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Recent activity" columns="{{actCols}}" rows="{{none}}" empty="{{actEmpty}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Could not be processed" columns="{{failCols}}" rows="{{none}}" empty="{{failEmpty}}" style="display: flex"></x-import>
+</div>
+</div>
+</div>
+
+<!-- The states of the one component -->
+<div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 44px">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The states of a table" style="display: block">The tag manager's columns, a few rows. The screen sorts, in Go or in its state; the table draws the order it is given.</x-import>
+<sc-for list="{{states}}" as="s" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{s.caption}}</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{tagCols}}" rows="{{s.rows}}" sort="{{s.sort}}" chosen="{{s.chosen}}" focused="{{s.focused}}" focused-column="{{s.focusedColumn}}" empty="{{s.empty}}" style="display: flex"></x-import>
+</div>
+</sc-for>
+</div>
+</div>
+
+<!-- The hand-laid settings rows, on the Table -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Settings, on the Table" style="display: block">Three lists the settings lay out by hand today, each a raised row of spans and a button. On the Table they share the header, the widths, the right-aligned counts and the keyboard.</x-import>
+<div style="max-width: 980px; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Library folders" action="Add a folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Library folders" columns="{{libCols}}" rows="{{libRows}}" sort="{{libSort}}" chosen="d1" style="display: flex"></x-import>
+<span style="color: var(--mute)">Settings › Folders (Settings.tsx, LibraryFolder: settings__row). The path in count type, the files at the right, the walk as a Status, Remove in the last column.</span>
+</div>
+<div style="max-width: 980px; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Excluded from the library" action="Exclude a folder" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Excluded from the library" columns="{{exCols}}" rows="{{exRows}}" sort="{{exSort}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Settings › Folders (Exclusions.tsx, ExcludedRow: settings__row). The excluded names stay chips.</span>
+</div>
+<div style="max-width: 980px; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Which tags show, kind by kind" action="Back to the defaults" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Which tags show, kind by kind" columns="{{showCols}}" rows="{{showRows}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Settings › Tags (TagSettings.tsx: a ListRow header over hand-laid tagshow rows). A table of settings: the kinds in their fixed order, nothing sorts, each row's SegmentedControls in its cells.</span>
+</div>
+</div>
+</div>
+
+<!-- The tags' rows, on the Table; which screens move -->
+<div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin: -8px -8px 0; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag" style="flex: 1 1 200px; min-width: 0"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{tmCols}}" rows="{{tmRows}}" sort="{{tmSort}}" chosen="t2" hovered="t5" sticky="{{yes}}" max-height="360" style="display: flex"></x-import>
+<span style="color: var(--mute)">The tag manager's list (TagManager.tsx): ListRows today, in a tagman__table with its own Up, Down and Enter and its own header cells (listview.ts headCells). The Table takes the header, the keys and the sticky header; listview.ts keeps the order, the find and the row chosen.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Which screens move to the Table, in this order" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{moves}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rows that stay as they are" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{stays}}"></x-import>
+</div>
+</div>
+
+<!-- Rules and the owner's questions -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules (design system: Table, ListRow)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+</div>
+<div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2400}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const AP = window.AtelierPaper;
+// A component inside a cell, as ListRow takes a node; the words alone where React is not loaded.
+const node = (f, alt) => (R && AP ? { text: f() } : alt);
+const status = (tone, words, icon) => node(() => R.createElement(AP.Status, { tone, icon }, words), words);
+const button = (label) => node(() => R.createElement(AP.Button, { size: 'xs', variant: 'plain' }, label), label);
+const seg = (options, value, label) => node(() => R.createElement(AP.SegmentedControl, { options, value, 'aria-label': label }), value);
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const num = (key, label, width, o) => col(key, label, Object.assign({ width, align: 'end', mono: true }, o || {}));
+
+// The Queue: Could not be processed, and Recent activity.
+const failSteps = ['All steps', 'Thumbnails 6', 'Tags 2', 'Fingerprints 1'];
+const failCols = [
+  col('file', 'File', { sortable: true }),
+  col('folder', 'Folder', { sortable: true }),
+  col('step', 'Step', { width: '140px', sortable: true }),
+  col('reason', 'Reason', { width: 'minmax(0, 1.6fr)' }),
+  num('tries', 'Tries', '64px', { sortable: true, first: 'descending' }),
+];
+const fail = (key, file, folder, step, reason, tries) => ({ key, cells: [file, folder, step, reason, tries] });
+const failRows = [
+  fail('f1', 'scan_0412.psd', 'D:\\Refs\\Armor\\2024', 'Thumbnails', 'This format is not supported', 3),
+  fail('f2', 'armor_sheet.tif', 'D:\\Refs\\Armor', 'Thumbnails', 'The file is damaged', 3),
+  fail('f3', 'pose_ref_12.webp', 'D:\\Refs\\Poses\\Gesture', 'Tags', 'The worker stopped on this file', 2),
+  fail('f4', 'clip_0031.mp4', 'D:\\Refs\\Motion', 'Fingerprints', 'It took too long over this file', 2),
+  fail('f5', 'dusk_knight.jpg', 'D:\\Refs\\Characters\\aemeath', 'Tags', 'The worker stopped on this file', 1),
+  fail('f6', 'notes_0912.heic', 'D:\\Refs\\Environments', 'Thumbnails', 'The file is damaged', 1),
+  fail('f7', 'gauntlet_04.png', 'D:\\Refs\\Armor\\2024', 'Thumbnails', 'The file is no longer there', 1),
+  fail('f8', 'bridge_fog.jxl', 'D:\\Refs\\Environments', 'Thumbnails', 'This format is not supported', 1),
+  fail('f9', 'cape_study.kra', 'D:\\Refs\\Poses', 'Thumbnails', 'This format is not supported', 1),
+];
+const failSort = { key: 'tries', dir: 'descending' };
+const failEmpty = { title: 'Every file was processed.' };
+const actCols = [num('ended', 'Ended', '72px'), col('work', 'Work', { width: 'minmax(0, 1.4fr)' }), col('what', 'What happened', { width: 'minmax(0, 2fr)' })];
+const act = (key, ended, work, what, tone) => ({ key, cells: [ended, work, tone ? { text: what, tone } : what] });
+const actRows = [
+  act('a1', '14:02', 'Thumbnails and embedded metadata', '2,410 files, 9 failed', 'danger'),
+  act('a2', '13:58', 'Folder scans', '12,410 files found'),
+  act('a3', '13:40', 'Tags with PixAI tagger v0.9', 'Stopped: another program is using the graphics card', 'warn'),
+  act('a4', '12:40', 'Fingerprints of videos and other files', '86 files'),
+  act('a5', '12:31', 'Library check', 'Passed', 'ok'),
+];
+const actEmpty = { title: 'Nothing has finished since the app started.' };
+
+// The states, on the tag manager's columns.
+const tagCols = [col('tag', 'Tag', { sortable: true }), col('kind', 'Kind', { width: '110px', sortable: true }), num('files', 'Files', '80px', { sortable: true, first: 'descending' })];
+const tag = (key, name, kind, files) => ({ key, cells: [name, kind, files] });
+const az = [tag('s1', 'aemeath', 'Character', '1,204'), tag('s2', 'armor', 'General', '3,410'), tag('s3', 'dusk', 'General', '612')];
+const za = az.slice().reverse();
+const most = [tag('s2', 'armor', 'General', '3,410'), tag('s1', 'aemeath', 'Character', '1,204'), tag('s3', 'dusk', 'General', '612')];
+const state = (caption, rows, sort, o) => Object.assign({ caption, rows, sort, chosen: '', focused: '', focusedColumn: '', empty: '' }, o || {});
+const states = [
+  state('Sorted by Tag, A to Z: the header in the strong weight, the arrow up', az, { key: 'tag', dir: 'ascending' }, { chosen: 's2' }),
+  state('Tag pressed again: Z to A, the arrow down', za, { key: 'tag', dir: 'descending' }, { chosen: 's2' }),
+  state('Files pressed, from the keyboard: most first, the arrow before the number column\'s words', most, { key: 'files', dir: 'descending' }, { chosen: 's2', focusedColumn: 'files' }),
+  state('In the rows: Down moved the choice and the focus to aemeath; Enter opens it', most, { key: 'files', dir: 'descending' }, { chosen: 's1', focused: 's1' }),
+  state('A find that matched nothing: the header stays, the action clears the find', [], { key: 'files', dir: 'descending' }, { empty: { title: 'No tag matches "armour".', action: 'Clear the find' } }),
+];
+
+// Settings: library folders, excluded folders, which tags show.
+const libCols = [col('path', 'Folder', { sortable: true, mono: true }), num('files', 'Files', '96px', { sortable: true, first: 'descending' }), col('state', 'State', { width: 'minmax(0, 1.2fr)' }), col('act', '', { width: '88px' })];
+const libRows = [
+  { key: 'd1', cells: ['D:\\Refs', '148,212', status('ok', 'Watching'), button('Remove')] },
+  { key: 'd2', cells: ['E:\\Inspiration', '4,120', status('idle', 'Scanning: 4,120 files so far'), button('Remove')] },
+  { key: 'd3', cells: ['F:\\Archive\\Refs 2019', '23,906', status('warn', 'Folder not found', 'alert'), button('Remove')] },
+];
+const libSort = { key: 'path', dir: 'ascending' };
+const exCols = [col('path', 'Folder', { sortable: true, mono: true }), col('why', 'Why', { width: 'minmax(0, 1fr)', sortable: true }), col('act', '', { width: '120px' })];
+const exRows = [
+  { key: 'e1', cells: ['D:\\Refs\\_incoming', 'Chosen here', button('Include again')] },
+  { key: 'e2', cells: ['D:\\Refs\\Archive\\raw', 'Has a .ignore file', button('Show the file')] },
+];
+const exSort = { key: 'path', dir: 'ascending' };
+const showCols = [col('kind', 'Kind', { width: '140px' }), col('sidebar', 'Sidebar'), col('tiles', 'Tiles'), col('viewer', 'Viewer')];
+const SB = ['All', 'Pinned only', 'Off'], TI = ['None', 'Confirmed', 'Suggested too'], VI = ['Confirmed', 'Suggested too'];
+const show = (key, kind, sb, ti, vi) => ({ key, cells: [kind, seg(SB, sb, kind + ' in the sidebar'), seg(TI, ti, kind + ' on the tiles'), seg(VI, vi, kind + ' in the viewer')] });
+const showRows = [
+  show('k1', 'Character', 'All', 'Confirmed', 'Suggested too'),
+  show('k2', 'Series', 'Pinned only', 'None', 'Suggested too'),
+  show('k3', 'Artist', 'Off', 'None', 'Confirmed'),
+  show('k4', 'General', 'Pinned only', 'None', 'Suggested too'),
+];
+
+// The tag manager.
+const tmCols = [
+  col('tag', 'Tag', { sortable: true }), col('kind', 'Kind', { width: '90px', sortable: true }), col('applies', 'Applies to', { width: '80px', sortable: true }),
+  col('aliases', 'Other names'), num('files', 'Files', '64px', { sortable: true, first: 'descending' }), num('suggested', 'Suggested', '84px', { sortable: true, first: 'descending' }),
+];
+const tm = (key, name, kind, applies, aliases, files, sugg) => ({ key, cells: [name, kind, applies, aliases, files, sugg] });
+const tmRows = [
+  tm('t1', 'armor', 'General', '', 'armour, plate armor', '3,410', '212'),
+  tm('t2', 'aemeath', 'Character', '', 'Aemeath', '1,204', '86'),
+  tm('t3', 'dusk', 'General', '', '', '612', '40'),
+  tm('t4', 'Wuthering Waves', 'Series', '', 'WuWa, 鳴潮', '1,880', '3'),
+  tm('t5', 'gesture drawing', 'General', 'Photo', 'gesture', '940', '128'),
+  tm('t6', 'kuroboshi', 'Artist', 'Art', '', '312', '0'),
+  tm('t7', 'cape', 'General', '', 'cloak', '288', '61'),
+  tm('t8', 'fog', 'General', '', 'mist', '201', '17'),
+  tm('t9', 'shenhe', 'Character', '', 'Shenhe', '160', '9'),
+  tm('t10', 'contrapposto', 'General', 'Photo', '', '96', '22'),
+  tm('t11', 'bridge', 'General', '', '', '74', '5'),
+];
+const tmSort = { key: 'files', dir: 'descending' };
+const tmShown = tmRows.slice().sort((a, b) => Number(String(b.cells[4]).replace(/,/g, '')) - Number(String(a.cells[4]).replace(/,/g, '')));
+
+const moves = [
+  { label: '1 Queue', value: 'Could not be processed (Queue.tsx FailureTable, a raw table, with .queue__table in style.css) and Recent activity (QueueActivity.tsx)' },
+  { label: '2 Settings', value: 'Library folders (Settings.tsx LibraryFolder), Excluded from the library (Exclusions.tsx ExcludedRow), Which tags show (TagSettings.tsx tagshow rows)' },
+  { label: '3 Tags', value: 'The tag manager\'s tags (TagManager.tsx), its possible duplicates (TagManagerPairs.tsx), Review\'s names (ReviewGroups.tsx), History (History.tsx): ListRows in a tagman__table with their own keys' },
+  { label: '4 The other lists', value: 'Duplicates (Duplicates.tsx), Missing files (Missing.tsx, IdentityChoice.tsx), Batches (Batches.tsx), the file log (FileLog.tsx), the details view (Details.tsx), the import dialogs (ImportDialogs.tsx, ImportPreview.tsx, FolderImport.tsx), a duplicate group\'s result (DuplicatesGroup.tsx), Look-alikes\' comparison (Lookalikes.tsx), About\'s problems (About.tsx)' },
+  { label: 'Windowed', value: 'Batches, the file log and the details view draw a window of rows (VirtualGrid); they take the Table\'s header and rows, the window stays theirs' },
+];
+const stays = [
+  { label: 'About\'s facts', value: 'Label and value, no columns to sort: PropertyList (About.tsx about__row moves to it)' },
+  { label: 'Licences', value: 'Rows that open to their text: LicenceBlock in a Disclosure (Licences.tsx, DownloadedLicences.tsx)' },
+  { label: 'Keyboard help', value: 'What and key, in groups: the Dialog of the sweep (board 69)' },
+  { label: 'Sort keys', value: 'A short form: the Popover of the sweep (SortOrder.tsx)' },
+  { label: 'Look-alike groups', value: 'Rows of pictures, not columns (Lookalikes.tsx lookalikes__row)' },
+];
+const rules = [
+  { n: '1', text: 'One Table for every list of rows with columns. It draws the header and the rows as ListRows; a view never lays out a header row, a grid of spans or a raw table by hand.' },
+  { n: '2', text: 'A sortable header is a button in the tab order. The column the rows are in is in the strong weight with an arrow, up for ascending and down for descending, and carries aria-sort. A first press sorts names A to Z and dates oldest first, counts and sizes most first; a second press turns it (board 50). The screen sorts; the table draws.' },
+  { n: '3', text: 'Numbers (counts, sizes, tries, times) sit at the right of their column in count type, the header too; the sort\'s arrow goes before the words there, so the column\'s right edge stays one line.' },
+  { n: '4', text: 'Rows: 32px, raised under the pointer, the row chosen in chip with the 3px accent bar. The rows are one stop in the tab order: Tab reaches the chosen row, Up, Down, Home and End move the choice and the focus, Enter or a double click opens. A table with a chosen row is a grid with aria-selected on its rows; a list to read only, such as Recent activity, is a plain table.' },
+  { n: '5', text: 'With no rows the header stays and a plain EmptyState under it says why; after a find that matched nothing its action clears the find.' },
+  { n: '6', text: 'Sticky: the header stays on top while the rows scroll, in the panel or in the table\'s own box (maxHeight). Long lists are drawn a window at a time by the screen, with the same rows.' },
+  { n: '7', text: 'Widths are the columns\' own: a fixed width for short values and numbers, fractions for names and paths; the first column takes the rest by default.' },
+  { n: '8', text: 'A cell may hold what acts on its row: a small plain Button in the last column, a Status, or in a table of settings the row\'s SegmentedControl.' },
+  { n: '9', text: 'In the code: ui/Table.tsx with Table.test.tsx (sorting presses, the keys, aria-sort, the empty state), generic over its row type; listview.ts headCells and the views\' own onKey go into it.' },
+];
+const questions = [
+  { n: 'Q1', text: 'The arrow beside the sorted header, as drawn, or the strong weight alone as today? Recommended: the arrow; the weight alone does not say which way.' },
+  { n: 'Q2', text: 'Recent activity gains a header (Ended, Work, What happened) and no sorting: agreed? Recommended: yes, it is the same table as the rest.' },
+  { n: 'Q3', text: 'Which tags show becomes a table of settings with SegmentedControls in its cells (drawn), or stays a form? Recommended: the table; it is one today in all but name.' },
+  { n: 'Q4', text: 'Build order: the Queue first, then Settings, then the tag lists, each in its own branch. Agreed?' },
+];
+return { yes: true, none: [], failSteps, failCols, failRows, failSort, failEmpty, actCols, actRows, actEmpty, tagCols, states, libCols, libRows, libSort, exCols, exRows, exSort, showCols, showRows, tmCols, tmRows: tmShown, tmSort, moves, stays, rules, questions };
+}
+}
+</script>
+</body>
+</html>

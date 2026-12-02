@@ -21,7 +21,7 @@ button{font:inherit;cursor:pointer}
 
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Downloads / 2026-11,Review" default-value="Downloads / 2026-11"></x-import>
-<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Tagging 31,960 of 148,212</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Tagging 31,960 of 148,212</x-import>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 10px; background: var(--panel)">
@@ -65,7 +65,7 @@ button{font:inherit;cursor:pointer}
 <x-import component-from-global-scope="AtelierPaper.Banner" action="Add to library" primary="{{yes}}" style="display: block">This folder is not in the library. It shows thumbnails only: no tags and no search by content.</x-import>
 
 <div style="display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Folders</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span></div>
+<div style="display: flex; align-items: baseline; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Folders" style="display: block"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span></div>
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
 <sc-for list="{{folders}}" as="f" hint-placeholder-count="3">
 <x-import component-from-global-scope="AtelierPaper.FolderTile" name="{{f.name}}" count="{{f.count}}" style="display: block"></x-import>
@@ -74,7 +74,7 @@ button{font:inherit;cursor:pointer}
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Files</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">412</span></div>
+<div style="display: flex; align-items: baseline; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Files" style="display: block"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">412</span></div>
 <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 8px">
 <sc-for list="{{files}}" as="t" hint-placeholder-count="14">
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.bg}}" kind="{{t.kind}}" icon="{{t.icon}}" state="{{t.state}}" name="{{t.name}}" style="display: block"></x-import>
