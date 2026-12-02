@@ -7,6 +7,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
+import { poll } from "./poll";
 
 /** Whether this page is the start-up window rather than the app. */
 export const isStartup = (search: string): boolean => new URLSearchParams(search).has("startup");
@@ -32,27 +33,6 @@ export const checking = signal<api.LibraryCheck | null>(null);
 /** How often the window asks how far a move or an update is. */
 export const MOVE_POLL_MS = 250;
 
-/**
- * Asks `read` now and every MOVE_POLL_MS, and hands each answer to `take`;
- * a failed ask is skipped. It stops asking after an answer `last` says is
- * the last. Returns the function that stops it.
- */
-function poll<T>(read: () => Promise<T>, take: (answer: T) => void, last?: (answer: T) => boolean): () => void {
-  let timer: ReturnType<typeof setInterval> | undefined;
-  const ask = (): void => {
-    read().then(
-      (answer) => {
-        take(answer);
-        if (last?.(answer)) clearInterval(timer);
-      },
-      () => undefined,
-    );
-  };
-  ask();
-  timer = setInterval(ask, MOVE_POLL_MS);
-  return () => clearInterval(timer);
-}
-
 /** Reads the problem. */
 export async function load(): Promise<void> {
   await api.failInto(failed, async () => (problem.value = await api.startupProblem()));
@@ -64,7 +44,7 @@ export async function load(): Promise<void> {
  */
 export function follow(): () => void {
   void api.startupBeginMove();
-  return poll(api.startupMoveProgress, (p) => (moving.value = p));
+  return poll(api.startupMoveProgress, (p) => (moving.value = p), { every: MOVE_POLL_MS });
 }
 
 /**
@@ -73,11 +53,7 @@ export function follow(): () => void {
  */
 export function followUpdate(): () => void {
   void api.startupBeginUpdate();
-  return poll(
-    api.startupUpdateProgress,
-    (p) => (updating.value = p),
-    (p) => p.failed,
-  );
+  return poll(api.startupUpdateProgress, (p) => (updating.value = p), { every: MOVE_POLL_MS, last: (p) => p.failed });
 }
 
 /**
@@ -87,11 +63,10 @@ export function followUpdate(): () => void {
  */
 export function followCheck(): () => void {
   void api.startupBeginCheck();
-  return poll(
-    api.startupCheckProgress,
-    (p) => (checking.value = p),
-    (p) => p.state === "damaged" || p.state === "updating",
-  );
+  return poll(api.startupCheckProgress, (p) => (checking.value = p), {
+    every: MOVE_POLL_MS,
+    last: (p) => p.state === "damaged" || p.state === "updating",
+  });
 }
 
 /** What the window offers for a damaged library.db, in the board's order (board 44). */

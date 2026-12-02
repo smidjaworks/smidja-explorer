@@ -6,6 +6,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { poll } from "./poll";
 import { updateSettings } from "./settings";
 import * as s from "./state";
 
@@ -114,19 +115,9 @@ export const reading = signal<api.GPUReading | null>(null);
 /** How often the reading is taken while the section is shown, as the governor reads the card. */
 export const READ_EVERY_MS = 2000;
 
-async function readCard(): Promise<void> {
-  try {
-    reading.value = await api.gpuReading();
-  } catch {
-    reading.value = null;
-  }
-}
-
-/** Reads the card now and every READ_EVERY_MS until the function returned is called. */
+/** Reads the card now and every READ_EVERY_MS until the function returned is called; a failed read shows none. */
 export function watch(): () => void {
-  void readCard();
-  const timer = setInterval(() => void readCard(), READ_EVERY_MS);
-  return () => clearInterval(timer);
+  return poll(api.gpuReading, (r) => (reading.value = r), { every: READ_EVERY_MS, fail: () => (reading.value = null) });
 }
 
 /** The card's memory in use and in all, in GB; null when not known. */
