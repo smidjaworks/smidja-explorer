@@ -17,6 +17,7 @@ import { Banner, Button, EmptyState, Heading, Progress, Status } from "../ui";
 import { FeatureBanner, FolderBanner, FolderNotes, MoveDialog } from "./ModelBanners";
 import { ModelDialogs } from "./ModelDialogs";
 import { ModelRow } from "./ModelRow";
+import { RefusedBanner } from "./RefusedBanner";
 import { roleText } from "./modelText";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
 
@@ -115,13 +116,7 @@ function Body({ st }: BodyProps): JSX.Element {
 
 /** Why the last action was refused. */
 function Refused(): JSX.Element | null {
-  const err = models.refused.value;
-  if (!err) return null;
-  return (
-    <Banner tone="warn" action={t("settings.library.dismiss")} onAction={models.dismiss}>
-      {errorText(err)}
-    </Banner>
-  );
+  return <RefusedBanner error={models.refused.value} onDismiss={models.dismiss} />;
 }
 
 /** The pack is needed before any model: offered once, from here (board 9, "Without the parts it needs"). */

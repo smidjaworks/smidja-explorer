@@ -7,7 +7,7 @@
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { ComparisonGroup, ComparisonProgress, ComparisonRow, Model, TaggerComparison } from "../api";
-import { errorText, formatDateTime, formatNumber, formatPercent, t } from "../i18n";
+import { formatDateTime, formatNumber, formatPercent, t } from "../i18n";
 import { TAGGER } from "../modelrows";
 import * as models from "../models";
 import { closeModelTool, compareShown, openModels } from "../tabs";
@@ -25,6 +25,7 @@ import {
   Status,
   type ListCell,
 } from "../ui";
+import { RefusedBanner } from "./RefusedBanner";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
 
 /** Escape goes back. */
@@ -78,13 +79,7 @@ function OpenCompare(): JSX.Element {
 /** Why the last start, stop or choice was refused, or why the last run failed. */
 function Refused(): JSX.Element | null {
   const err = compare.refused.value;
-  if (err) {
-    return (
-      <Banner tone="warn" action={t("settings.library.dismiss")} onAction={() => compare.ask(false)}>
-        {errorText(err)}
-      </Banner>
-    );
-  }
+  if (err) return <RefusedBanner error={err} onDismiss={() => compare.ask(false)} />;
   if (progress.value?.state === "failed") return <Banner tone="danger">{t("compare.failed")}</Banner>;
   return null;
 }
