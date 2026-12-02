@@ -1,10 +1,9 @@
 // The find over a list (board 50): a filter's chip and its cross, a
-// filter's picker and its menu, Ctrl K to the field, and the empty state
-// with "Clear the find".
+// filter's picker and its menu, and Ctrl K to the field.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi, type Mock } from "vitest";
-import { ListFind, NoMatch, type FindFilter } from "./ListFind";
+import { ListFind, type FindFilter } from "./ListFind";
 
 /** A Kind filter with its value and a spy for its changes. */
 function kindFilter(value: string): FindFilter & { onChange: Mock<(value: string) => void> } {
@@ -47,16 +46,5 @@ describe("the find over a list", () => {
     expect(onText).toHaveBeenCalledWith("rin");
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     expect(document.activeElement).toBe(field);
-  });
-
-  it("says nothing matches, and Clear the find empties the field", () => {
-    const clear = vi.fn();
-    render(
-      <NoMatch title='No tag matches "xyz"' onClear={clear}>
-        The find looks at names.
-      </NoMatch>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Clear the find" }));
-    expect(clear).toHaveBeenCalled();
   });
 });

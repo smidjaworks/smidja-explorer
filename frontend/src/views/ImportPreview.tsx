@@ -17,10 +17,12 @@ import {
   EmptyState,
   Field,
   Heading,
-  ListRow,
   Menu,
   PropertyList,
   SidebarRow,
+  Table,
+  type TableColumn,
+  type TableRow,
   type MenuEntry,
 } from "../ui";
 import { kindLabel } from "./FolderImport";
@@ -143,56 +145,48 @@ export interface NamesProps {
   waiting: number;
 }
 
-const NAME_COLUMNS = "minmax(0, 1fr) 90px minmax(0, 1.6fr) 56px";
+/** The name, its level's kind, what it becomes, the files at the right; nothing sorts, the plan's order. */
+const nameColumns = (): TableColumn<"name" | "level" | "becomes" | "files">[] => [
+  { key: "name", label: t("folderImport.names.name"), width: "minmax(0, 1fr)" },
+  { key: "level", label: t("folderImport.names.level"), width: "90px" },
+  { key: "becomes", label: t("folderImport.names.becomes"), width: "minmax(0, 1.6fr)" },
+  { key: "files", label: t("folderImport.names.files"), width: "56px", align: "end", mono: true },
+];
 
 /** Every subfolder name, with its level's kind, what it becomes and the files it tags. */
 function Names({ plan, waiting }: NamesProps): JSX.Element | null {
   if (plan.names.length === 0) return null;
   return (
-    <div class="folder-import__table" role="table">
+    <div class="folder-import__table">
       <Heading
         title={t("folderImport.names.title")}
         count={t("folderImport.names.count", { count: plan.names.length })}
       >
         {waiting > 0 ? t("folderImport.names.waiting", { count: waiting }) : t("folderImport.names.hint")}
       </Heading>
-      <ListRow
-        header
-        columns={NAME_COLUMNS}
-        cells={[
-          t("folderImport.names.name"),
-          t("folderImport.names.level"),
-          t("folderImport.names.becomes"),
-          t("folderImport.names.files"),
-        ]}
+      <Table
+        aria-label={t("folderImport.names.title")}
+        columns={nameColumns()}
+        rows={plan.names}
+        draw={(n) => nameRow(n, fi.answers.value.get(fi.nameKey(n)))}
       />
-      {plan.names.map((n) => (
-        <NameRow key={fi.nameKey(n)} name={n} given={fi.answers.value.get(fi.nameKey(n))} />
-      ))}
     </div>
   );
 }
 
-export interface NameRowProps {
-  name: FolderName;
-  given: FolderNameAnswer | undefined;
-}
-
-/** One name: a chip with its menu, the level's kind, what it becomes, the files. */
-function NameRow({ name, given }: NameRowProps): JSX.Element {
+/** One name: a chip with its menu, the level's kind, what it becomes, the files; muted when it gives no tag. */
+function nameRow(name: FolderName, given: FolderNameAnswer | undefined): TableRow {
   const off = given?.answer === "none" || name.becomes === "none";
-  return (
-    <ListRow
-      columns={NAME_COLUMNS}
-      muted={off}
-      cells={[
-        { text: <NameChip name={name} given={given} /> },
-        kindLabel(name.kind),
-        becomesText(name, given),
-        { text: name.files, mono: true },
-      ]}
-    />
-  );
+  return {
+    key: fi.nameKey(name),
+    muted: off,
+    cells: [
+      { text: <NameChip name={name} given={given} /> },
+      kindLabel(name.kind),
+      becomesText(name, given),
+      name.files,
+    ],
+  };
 }
 
 /** What a name becomes: the owner's answer, or what the plan says. */
@@ -252,8 +246,13 @@ function chooseFor(n: FolderName, command: NameCommand): void {
   else fi.answer(n, { answer: command, tag: command === "use" ? n.tag : 0, text: "" });
 }
 
+export interface NameChipProps {
+  name: FolderName;
+  given: FolderNameAnswer | undefined;
+}
+
 /** A name as a chip, warned while it waits for an answer, with its menu. */
-function NameChip({ name, given }: NameRowProps): JSX.Element {
+function NameChip({ name, given }: NameChipProps): JSX.Element {
   const box = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<Point | null>(null);
   const close = (): void => setAt(null);

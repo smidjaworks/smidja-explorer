@@ -12,18 +12,30 @@ import {
   Checkbox,
   Dialog,
   Heading,
-  ListRow,
   Picker,
   Progress,
   PropertyList,
+  Table,
   type ListCell,
   type PropertyItem,
+  type TableColumn,
 } from "../ui";
 import { heldText } from "./Exchange";
 import { kindName } from "./kindText";
 
-const ROOT_COLUMNS = "minmax(0, 1fr) minmax(0, 1fr) 140px";
-const NOT_FOUND_COLUMNS = "minmax(0, 1fr) 90px minmax(0, 1fr)";
+/** Where a folder was, where it is here, its files at the right; nothing sorts, the export's order. */
+const rootColumns = (): TableColumn<"was" | "here" | "files">[] => [
+  { key: "was", label: t("exchange.roots.inExport"), width: "minmax(0, 1fr)", mono: true },
+  { key: "here", label: t("exchange.roots.here"), width: "minmax(0, 1fr)" },
+  { key: "files", label: t("exchange.roots.files"), width: "140px", align: "end", mono: true },
+];
+
+/** Where a file was, its size at the right, what it carried; nothing sorts. */
+const notFoundColumns = (): TableColumn<"was" | "size" | "carried">[] => [
+  { key: "was", label: t("exchange.roots.inExport"), width: "minmax(0, 1fr)", mono: true },
+  { key: "size", label: t("exchange.notFound.size"), width: "90px", align: "end", mono: true },
+  { key: "carried", label: t("exchange.notFound.carried"), width: "minmax(0, 1fr)" },
+];
 
 /** The import's dialogs that are not about the job that runs. */
 export function ImportDialogs(): JSX.Element | null {
@@ -69,16 +81,12 @@ function RootsDialog({ d }: RootsDialogProps): JSX.Element {
     >
       <div class="exchange__form">
         <PropertyList items={headerItems(d.header)} />
-        <div class="exchange__list">
-          <ListRow
-            header
-            columns={ROOT_COLUMNS}
-            cells={[t("exchange.roots.inExport"), t("exchange.roots.here"), t("exchange.roots.files")]}
-          />
-          {d.header.roots.map((r) => (
-            <ListRow key={r.id} columns={ROOT_COLUMNS} cells={rootCells(r, d.choices)} />
-          ))}
-        </div>
+        <Table
+          aria-label={t("exchange.roots.table")}
+          columns={rootColumns()}
+          rows={d.header.roots}
+          draw={(r) => ({ key: r.id, cells: rootCells(r, d.choices) })}
+        />
         {open.map((r) => (
           <RootChooser key={r.id} path={r.path} choice={d.choices.find((c) => c.id === r.id)} />
         ))}
@@ -95,7 +103,7 @@ function rootCells(r: ExportHeader["roots"][number], choices: readonly ex.RootCh
   let here: string | ListCell = { text: c?.path ?? "", mono: true };
   if (c?.leftOut) here = t("exchange.roots.leftOut");
   else if (!c?.path) here = t("exchange.roots.notChosen");
-  return [{ text: r.path, mono: true }, here, { text: formatNumber(r.files), mono: true }];
+  return [r.path, here, formatNumber(r.files)];
 }
 
 export interface RootChooserProps {
@@ -204,8 +212,12 @@ export function ImportResult({ result }: ImportResultProps): JSX.Element {
   );
 }
 
-/** The other name, its tag here with its kind, why it was skipped. */
-const SKIPPED_COLUMNS = "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr)";
+/** The other name, its tag here with its kind, why it was skipped; nothing sorts. */
+const skippedColumns = (): TableColumn<"name" | "tag" | "why">[] => [
+  { key: "name", label: t("exchange.skipped.head.name"), width: "minmax(0, 1fr)" },
+  { key: "tag", label: t("exchange.skipped.head.tag"), width: "minmax(0, 1fr)" },
+  { key: "why", label: t("exchange.skipped.head.why"), width: "minmax(0, 1.4fr)" },
+];
 
 export interface SkippedAliasesProps {
   list: readonly SkippedAlias[];
@@ -213,18 +225,17 @@ export interface SkippedAliasesProps {
 
 /** "Other names skipped" (board 43, ADR 0049 §3): each would have named a tag of another kind. */
 function SkippedAliases({ list }: SkippedAliasesProps): JSX.Element {
-  const head = [t("exchange.skipped.head.name"), t("exchange.skipped.head.tag"), t("exchange.skipped.head.why")];
   return (
     <div class="exchange__skipped">
       <Heading title={t("exchange.skipped.title")} count={formatNumber(list.length)}>
         {t("exchange.skipped.text")}
       </Heading>
-      <div role="table" aria-label={t("exchange.skipped.title")}>
-        <ListRow header columns={SKIPPED_COLUMNS} cells={head} />
-        {list.map((a) => (
-          <ListRow key={`${a.tag}:${a.text}`} columns={SKIPPED_COLUMNS} cells={skippedCells(a)} />
-        ))}
-      </div>
+      <Table
+        aria-label={t("exchange.skipped.title")}
+        columns={skippedColumns()}
+        rows={list}
+        draw={(a) => ({ key: `${a.tag}:${a.text}`, cells: skippedCells(a) })}
+      />
     </div>
   );
 }
@@ -284,19 +295,14 @@ function NotFoundDialog({ d }: NotFoundDialogProps): JSX.Element {
             {t("exchange.notFound.save")}
           </Button>
         </div>
-        <div class="exchange__list exchange__list--scroll">
-          <ListRow
-            header
-            columns={NOT_FOUND_COLUMNS}
-            cells={[t("exchange.roots.inExport"), t("exchange.notFound.size"), t("exchange.notFound.carried")]}
+        <div class="exchange__list--scroll">
+          <Table
+            aria-label={t("exchange.notFound.title")}
+            columns={notFoundColumns()}
+            rows={d.files}
+            draw={(f) => ({ key: f.path, cells: [f.path, formatSize(f.size), why(f)] })}
+            sticky
           />
-          {d.files.map((f) => (
-            <ListRow
-              key={f.path}
-              columns={NOT_FOUND_COLUMNS}
-              cells={[{ text: f.path, mono: true }, { text: formatSize(f.size), mono: true }, why(f)]}
-            />
-          ))}
         </div>
         {count > d.files.length ? (
           <span class="exchange__hint">{t("exchange.notFound.shown", { shown: formatNumber(d.files.length) })}</span>

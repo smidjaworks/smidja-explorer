@@ -1,13 +1,13 @@
 // The find over a list (design board 50): a field in the search look, the
 // filters that fit the list as Pickers, and each filter that is on as a
 // chip in the field, its cross taking it off. Ctrl K puts the focus in the
-// field. When nothing matches, NoMatch takes the list's place: what was
-// looked for, what the filters keep, and "Clear the find".
+// field. When nothing matches, the list's Table says so under its header,
+// with "Clear the find".
 
 import type { ComponentChildren, JSX } from "preact";
 import { useRef } from "preact/hooks";
 import { t } from "../i18n";
-import { Chip, EmptyState, Field, type IconName, type MenuEntry, MenuButton } from "../ui";
+import { Chip, Field, type MenuEntry, MenuButton } from "../ui";
 import { useWindowKey } from "../ui/windowKey";
 
 /** One choice of a filter. */
@@ -115,29 +115,5 @@ function FilterPicker({ filter }: FilterProps): JSX.Element {
       items={items}
       onSelect={filter.onChange}
     />
-  );
-}
-
-export interface NoMatchProps {
-  /** "No tag matches "xyz"", or what the filters leave empty. */
-  title: string;
-  /** What the find looks at, with the filters on. */
-  children: ComponentChildren;
-  icon?: IconName;
-  /** Empties the field and keeps the filters; no button while the field is empty. */
-  onClear?: () => void;
-}
-
-/** Nothing matches, in the list's place: what was looked for, and "Clear the find". */
-export function NoMatch({ title, children, icon = "search", onClear }: NoMatchProps): JSX.Element {
-  return (
-    <EmptyState
-      plain
-      icon={icon}
-      title={title}
-      {...(onClear ? { action: t("list.clearFind"), onAction: onClear } : {})}
-    >
-      {children}
-    </EmptyState>
   );
 }

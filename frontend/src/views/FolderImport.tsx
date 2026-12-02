@@ -20,7 +20,9 @@ import {
   Picker,
   Progress,
   SegmentedControl,
+  Table,
   type MenuEntry,
+  type TableColumn,
   MenuButton,
 } from "../ui";
 import { AnotherTag, ImportPreview } from "./ImportPreview";
@@ -291,7 +293,12 @@ export interface SameRowsProps {
   onOpen?: (file: number) => void;
 }
 
-export const SAME_COLUMNS = "minmax(0, 1fr) minmax(0, 1fr) 72px";
+/** Where in From, where in the library folder, the size at the right; nothing sorts, the plan's order. */
+const sameColumns = (from: string, library: string): TableColumn<"in" | "there" | "size">[] => [
+  { key: "in", label: t("folderImport.same.in", { name: from }), width: "minmax(0, 1fr)", mono: true },
+  { key: "there", label: t("folderImport.same.there", { path: library }), width: "minmax(0, 1fr)", mono: true },
+  { key: "size", label: t("folderImport.same.size"), width: "72px", align: "end", mono: true },
+];
 
 /** The files already there: where in From, where in the library folder, and the size. */
 export function SameRows({ now, limit, onOpen }: SameRowsProps): JSX.Element | null {
@@ -299,28 +306,19 @@ export function SameRows({ now, limit, onOpen }: SameRowsProps): JSX.Element | n
   if (!plan) return null;
   const rows = limit === undefined ? plan.same : plan.same.slice(0, limit);
   return (
-    <div class="folder-import__table" role="table">
-      <ListRow
-        header
-        columns={SAME_COLUMNS}
-        cells={[
-          t("folderImport.same.in", { name: plan.fromName }),
-          t("folderImport.same.there", { path: plan.library }),
-          t("folderImport.same.size"),
-        ]}
-      />
-      {rows.map((f) => (
-        <ListRow
-          key={f.path}
-          columns={SAME_COLUMNS}
-          cells={[
-            { text: f.path, mono: true },
-            { text: onOpen ? <SameLink there={f.there} id={f.thereId} onOpen={onOpen} /> : f.there, mono: true },
-            { text: formatSize(f.size), mono: true },
-          ]}
-        />
-      ))}
-    </div>
+    <Table
+      aria-label={t("folderImport.same", { path: plan.library })}
+      columns={sameColumns(plan.fromName, plan.library)}
+      rows={rows}
+      draw={(f) => ({
+        key: f.path,
+        cells: [
+          f.path,
+          { text: onOpen ? <SameLink there={f.there} id={f.thereId} onOpen={onOpen} /> : f.there },
+          formatSize(f.size),
+        ],
+      })}
+    />
   );
 }
 

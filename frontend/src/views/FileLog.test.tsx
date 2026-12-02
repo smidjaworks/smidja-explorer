@@ -94,6 +94,10 @@ describe("the table", () => {
     expect(texts[3]?.[2]).toBe("D:\\Refs\\coat ref.jpg to coat_folds.jpg");
     expect(texts[4]?.slice(4)).toEqual(["Stopped by you", "4.1 sec"]);
     expect(rows.map((r) => r.className.match(/ap-lrow--(\w+)/)?.[1] ?? "")).toEqual(["", "warn", "danger", "", "warn"]);
+    const heads = within(table).getAllByRole("columnheader");
+    expect(heads.map((h) => h.textContent)).toEqual(["Time", "What was done", "File", "By", "Result", "Took"]);
+    expect(heads[5]?.className).toContain("is-end");
+    expect(within(rows[0] ?? table).getAllByRole("cell")[5]?.className).toContain("is-end");
     expect(screen.getByText("5 entries, all there are.")).toBeDefined();
   });
 

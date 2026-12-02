@@ -2010,18 +2010,6 @@ textarea {
   overflow: auto;
 }
 
-.tagman__table {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  outline: none;
-}
-
-.tagman__table:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .tagman__row {
   cursor: default;
 }
@@ -2116,16 +2104,6 @@ textarea {
   box-sizing: border-box;
   padding: 10px var(--space-2);
   overflow: auto;
-}
-
-.dupes__kind {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.dupes__kind + .dupes__kind {
-  padding-top: 10px;
 }
 
 .dupes__more {
@@ -2451,12 +2429,6 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.exchange__list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .exchange__list--scroll {

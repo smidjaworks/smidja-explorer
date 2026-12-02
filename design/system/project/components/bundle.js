@@ -537,7 +537,7 @@
         onContextMenu: p.onMenu ? function (e) { p.onMenu(key, e); } : undefined
       });
     });
-    // Rows with a group: a level 4 Heading with its count before each run of one group.
+    // Rows with a group: a level 4 Heading with its count or note before each run of one group.
     var grouped = rows.some(function (r) { return r && r.group; });
     var runs = [];
     if (grouped) rows.forEach(function (r, i) {
@@ -547,7 +547,7 @@
     });
     var shown = grouped ? runs.map(function (run) {
       return h('div', { key: (run.g ? run.g.key : '') + ':' + run.start, className: 'ap-table__group', role: 'rowgroup', 'aria-label': run.g ? run.g.title : undefined },
-        run.g ? h(Heading, { level: 4, sticky: true, title: run.g.title, count: run.g.count }) : null, run.rows);
+        run.g ? h(Heading, { level: 4, sticky: true, title: run.g.title, count: run.g.count, note: run.g.note }) : null, run.rows);
     }) : drawn;
     var empty = !rows.length && p.empty ? h(EmptyState, { plain: true, title: p.empty.title, action: p.empty.action, onAction: p.onEmptyAction }, p.empty.body) : null;
     return h('div', {

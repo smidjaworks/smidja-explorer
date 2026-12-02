@@ -1,7 +1,7 @@
 // The export and the import as they are drawn (design board 43), over a fake
 // API: each dialog, the pill, the toasts, the refusals and the files not found.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../api";
 import { controlsOf } from "../test/fakeApi";
@@ -99,6 +99,8 @@ describe("the import", () => {
     fireEvent.click(button("Import…"));
     await vi.waitFor(() => expect(screen.getByText("Import e.jsonl")).toBeDefined());
     expect(screen.getByText("Not chosen")).toBeDefined();
+    const roots = screen.getByRole("table", { name: "Where the folders are" });
+    expect(within(roots).getAllByRole("columnheader")[2]?.className).toContain("is-end");
     fireEvent.click(button("Import"));
     expect(api.startImport).not.toHaveBeenCalled(); // Screenshots has no folder yet
     fireEvent.click(screen.getByText("Leave it out"));
@@ -146,6 +148,8 @@ describe("the import", () => {
     expect(screen.getByText("Imported tags and notes for 140 files")).toBeDefined();
     fireEvent.click(button("Show the files not found"));
     await vi.waitFor(() => expect(screen.getByText("2 tags, a note, in Favourites")).toBeDefined());
+    const notFound = screen.getByRole("table", { name: "Not found" });
+    expect(within(notFound).getAllByRole("columnheader")[1]?.className).toContain("is-end");
     fireEvent.click(button("Undo"));
     await vi.waitFor(() => expect(screen.getByText("The import was undone.")).toBeDefined());
     expect(api.undoStep).toHaveBeenCalledWith(9);

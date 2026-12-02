@@ -1,5 +1,6 @@
-// The tag manager's ignored names (design board 38): the built-in names
-// and the owner's, each with "Stop ignoring", not asked first, and the
+// The tag manager's ignored names (design board 38), on the Table (board
+// 68): the built-in names and the owner's, each with "Stop ignoring", not
+// asked first, and the
 // field that ignores a name by hand; at the right, what ignoring does. The
 // only markup written here is layout.
 
@@ -8,13 +9,17 @@ import { useState } from "preact/hooks";
 import type { IgnoredName } from "../api";
 import { t } from "../i18n";
 import * as ignoring from "../tagignored";
-import { Button, EmptyState, Field, ListRow, type ListCell } from "../ui";
+import { Button, Field, Table, type TableColumn, type TableRow } from "../ui";
 
-/** The name, who ignored it, and its button. */
-const COLUMNS = "minmax(0, 1fr) 72px 120px";
+/** The name, who ignored it, and its button; nothing sorts, the owner's come first. */
+const columns = (): TableColumn<"name" | "by" | "act">[] => [
+  { key: "name", label: t("tagman.ignored.head.name"), width: "minmax(0, 1fr)" },
+  { key: "by", label: t("tagman.ignored.head.by"), width: "96px" },
+  { key: "act", label: "", width: "120px" },
+];
 
-/** An ignored name as a row. */
-function cells(n: IgnoredName): ListCell[] {
+/** An ignored name as a row, its button in the last cell. */
+function ignoredRow(n: IgnoredName): TableRow {
   const stop = (
     <Button
       size="xs"
@@ -25,29 +30,20 @@ function cells(n: IgnoredName): ListCell[] {
       {t("tagman.ignored.stop")}
     </Button>
   );
-  return [{ text: n.key }, { text: t(n.builtIn ? "tagman.ignored.builtIn" : "tagman.ignored.you") }, { text: stop }];
+  return { key: n.key, cells: [n.key, t(n.builtIn ? "tagman.ignored.builtIn" : "tagman.ignored.you"), { text: stop }] };
 }
 
 /** The ignored names, then the field that adds one. */
 export function IgnoredList(): JSX.Element {
-  const list = ignoring.names.value;
-  const head: ListCell[] = [
-    { text: t("tagman.ignored.head.name") },
-    { text: t("tagman.ignored.head.by") },
-    { text: "" },
-  ];
   return (
     <section class="panel tagman__list" aria-label={t("tagman.ignored")}>
-      {list.length === 0 ? (
-        <EmptyState plain icon="tag" title={t("tagman.ignored.none")} />
-      ) : (
-        <div class="tagman__table" role="table">
-          <ListRow header columns={COLUMNS} cells={head} />
-          {list.map((n) => (
-            <ListRow key={n.key} columns={COLUMNS} cells={cells(n)} />
-          ))}
-        </div>
-      )}
+      <Table
+        aria-label={t("tagman.ignored")}
+        columns={columns()}
+        rows={ignoring.names.value}
+        draw={ignoredRow}
+        empty={{ title: t("tagman.ignored.none") }}
+      />
       <AddIgnored />
     </section>
   );
