@@ -90,7 +90,7 @@ function FieldList({ fields, label, mono }: FieldListProps): JSX.Element {
 function PartView({ part }: PartViewProps): JSX.Element {
   return (
     <div class="viewer__meta-part">
-      <Heading level={3} title={meta.partTitle(part.code)} />
+      <Heading level={3} flush title={meta.partTitle(part.code)} />
       <FieldList fields={part.fields} label={meta.fieldLabel} mono={part.code === "text"} />
     </div>
   );
@@ -100,7 +100,7 @@ function PartView({ part }: PartViewProps): JSX.Element {
 function Keywords({ keywords }: KeywordsProps): JSX.Element {
   return (
     <div class="viewer__meta-part">
-      <Heading level={3} title={t("metadata.keywords")} />
+      <Heading level={3} flush title={t("metadata.keywords")} />
       <div class="viewer__meta-chips">
         {keywords.map((k) => (
           <Chip key={k} muted>

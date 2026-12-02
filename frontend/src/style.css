@@ -676,10 +676,6 @@ textarea {
   margin-top: var(--space-4);
 }
 
-.settings__section > .ap-heading--l3 .ap-heading__title,
-.settings__names > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
 
 /* ---- what floats ---- */
 
@@ -955,9 +951,6 @@ textarea {
   gap: var(--space-2);
 }
 
-.viewer__view > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
 
 .viewer__view-hint {
   color: var(--mute);
@@ -1049,9 +1042,6 @@ textarea {
   color: var(--mute);
 }
 
-.viewer__keys > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
 
 /* The look-only viewer (board 57): its keys on one wrapping line, and in Review the group's item. */
 .viewer__look-keys {
@@ -1067,9 +1057,6 @@ textarea {
   gap: var(--space-2);
 }
 
-.viewer__review > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
 
 .viewer__review-item {
   display: flex;
@@ -1093,11 +1080,6 @@ textarea {
   gap: var(--space-2);
 }
 
-.viewer__collections > .ap-heading--l3 .ap-heading__title,
-.viewer__tags > .ap-heading--l3 .ap-heading__title,
-.tag-editor__part > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
 
 /* ---- suggestions in the viewer's panel (board 39) ---- */
 
@@ -1121,9 +1103,6 @@ textarea {
   flex: 1;
 }
 
-.viewer__suggest .ap-heading--l3 .ap-heading__title {
-  padding-left: 0;
-}
 
 .viewer__suggest-question {
   font-weight: 600;
@@ -1884,9 +1863,6 @@ textarea {
   margin: var(--space-3) 0 var(--space-1);
 }
 
-.licences__group > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
 
 .licences__row {
   border-top: 1px solid var(--line);
@@ -1960,15 +1936,11 @@ textarea {
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 }
 
+/* A group: its flush level 3 Heading, in line with its rows, and the rows. */
 .keys-help__group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-
-/* A group's level 3 Heading, in line with its rows. */
-.keys-help__group > .ap-heading--l3 .ap-heading__title {
-  padding: 0 0 6px;
+  gap: var(--space-1);
 }
 
 .keys-help__row {
@@ -2394,9 +2366,6 @@ textarea {
   gap: var(--space-1);
 }
 
-.viewer__meta-part > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
 
 .viewer__meta-long > .ap-btn {
   align-self: flex-start;
@@ -2554,13 +2523,6 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-/* A card's label is a level 3 Heading (board 9), in line with the card's words. */
-.models__card > .ap-heading--l3 .ap-heading__title,
-.models__switch > .ap-heading--l3 .ap-heading__title,
-.models__folder-text > .ap-heading--l3 .ap-heading__title,
-.join-help__part > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
 
 .models__mono-mute {
   font: var(--type-count);

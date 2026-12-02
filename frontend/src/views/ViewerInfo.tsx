@@ -99,7 +99,7 @@ function ViewPart(): JSX.Element {
   const made = changes(v.look());
   return (
     <section class="viewer__view" aria-label={t("viewer.view")}>
-      <Heading level={3} title={t("viewer.view")} />
+      <Heading level={3} flush title={t("viewer.view")} />
       <span>{made.length > 0 ? t("viewer.view.changed", { changes: changesText(made) }) : t("viewer.view.plain")}</span>
       <div class="viewer__actions">
         <Button size="sm" disabled={made.length === 0} onClick={v.resetLook}>
@@ -151,7 +151,7 @@ export interface LookKeysProps {
 function LookKeys({ from }: LookKeysProps): JSX.Element {
   return (
     <div class="viewer__keys">
-      <Heading level={3} title={t("viewer.keys")} />
+      <Heading level={3} flush title={t("viewer.keys")} />
       <div class="viewer__look-keys">
         <span>
           <Badge variant="key">{t("viewer.key.left")}</Badge> <Badge variant="key">{t("viewer.key.right")}</Badge>{" "}
@@ -195,7 +195,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
       <ViewerSuggestions id={id} />
       <NoteField id={id} />
       <div class="viewer__keys">
-        <Heading level={3} title={t("viewer.keys")} />
+        <Heading level={3} flush title={t("viewer.keys")} />
         <span>{t("viewer.keys.hint")}</span>
       </div>
     </aside>

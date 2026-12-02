@@ -41,7 +41,7 @@ export interface LicenceGroupProps {
 function LicenceGroup({ group, list }: LicenceGroupProps): JSX.Element {
   return (
     <section class="licences__group" aria-label={group.title}>
-      <Heading level={3} title={group.title} />
+      <Heading level={3} flush title={group.title} />
       {group.items.map((p) => (
         <LicenceRow key={`${p.name} ${p.version}`} item={p} text={lic.textOf(list, p)} />
       ))}

@@ -148,7 +148,7 @@ function Cards({ st }: BodyProps): JSX.Element {
   return (
     <div class="models__cards">
       <div class="models__card">
-        <Heading level={3} title={t("models.card.gpu")} />
+        <Heading level={3} flush title={t("models.card.gpu")} />
         <span>{st.features.card || t("about.unknown")}</span>
         <span class="models__mono-mute">
           {st.features.driver ? t("models.card.driver", { driver: st.features.driver }) : ""}
@@ -157,6 +157,7 @@ function Cards({ st }: BodyProps): JSX.Element {
       <div class="models__card">
         <Heading
           level={3}
+          flush
           title={t("models.card.pack")}
           end={pack?.state === "ready" ? <Status tone="ok">{t("models.status.ready")}</Status> : null}
         />
@@ -166,6 +167,7 @@ function Cards({ st }: BodyProps): JSX.Element {
       <div class="models__card">
         <Heading
           level={3}
+          flush
           title={t("models.card.folder")}
           action={t("models.folder.change")}
           onAction={() => void folder.choose(t("models.folder.pick"))}
@@ -238,7 +240,7 @@ function Switching({ role }: SwitchingProps): JSX.Element | null {
   const reading = models.readingOf(next.id, role);
   return (
     <div class="models__switch">
-      <Heading level={3} title={t("models.switching.title", { name: next.name })} />
+      <Heading level={3} flush title={t("models.switching.title", { name: next.name })} />
       {reading ? (
         <Progress
           value={reading.done}

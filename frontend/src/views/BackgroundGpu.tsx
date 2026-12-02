@@ -31,7 +31,7 @@ export function GpuPart(): JSX.Element {
   const rules = bg.rules();
   return (
     <>
-      <Heading level={3} title={t("bg.gpu.title")} />
+      <Heading level={3} flush title={t("bg.gpu.title")} />
       <p class="hint">{t("bg.gpu.hint")}</p>
       <Checkbox label={t("bg.gpu.pause")} checked={rules.gpu} onChange={(on) => void bg.setRules({ gpu: on })} />
       <Reading />
