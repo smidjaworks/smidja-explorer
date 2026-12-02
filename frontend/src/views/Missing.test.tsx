@@ -55,6 +55,10 @@ describe("missing files", () => {
     expect(await screen.findByText("2 files are no longer where they were.")).toBeTruthy();
     expect(screen.getByText("old.png")).toBeTruthy();
     expect(screen.getByText("2 missing files, 0 selected")).toBeTruthy();
+    const table = screen.getByRole("table", { name: "Missing files" });
+    const heads = within(table).getAllByRole("columnheader");
+    expect(heads.map((h) => h.textContent)).toEqual(["", "Name", "Where it was", "Last seen", "Size"]);
+    expect(heads[4]?.className).toContain("is-end");
     fireEvent.click(row);
     expect(missing.shown.value).toBe(false);
   });

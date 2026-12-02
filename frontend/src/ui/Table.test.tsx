@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { useState } from "preact/hooks";
 import type { JSX } from "preact";
 import { describe, expect, it, vi } from "vitest";
-import { Table, type TableColumn } from "./Table";
+import { Table, TableHead, tableCells, type TableColumn } from "./Table";
 import { nextSort, stepTo, tableTracks, type TableSort } from "./tableSort";
 
 interface Tag {
@@ -220,6 +220,28 @@ describe("Table", () => {
     expect(menu).toHaveBeenCalledTimes(1);
     expect(menu.mock.calls[0]?.[0]).toBe(tags[1]);
     expect(menu.mock.calls[0]?.[1].clientX).toBe(5);
+  });
+
+  it("draws its header alone over rows a screen windows, with the same cells", () => {
+    const sort = vi.fn<(key: Key, dir: "ascending" | "descending") => void>();
+    render(
+      <div role="table" aria-label="Tags">
+        <TableHead columns={columns} sort={{ key: "files", dir: "descending" }} onSort={sort} />
+      </div>,
+    );
+    const heads = screen.getAllByRole("columnheader");
+    expect(heads[2]?.getAttribute("aria-sort")).toBe("descending");
+    expect(heads[2]?.className).toContain("is-end");
+    fireEvent.click(within(heads[2] ?? document.body).getByRole("button"));
+    expect(sort).toHaveBeenCalledWith("files", "ascending");
+    fireEvent.click(within(heads[0] ?? document.body).getByRole("button"));
+    expect(sort).toHaveBeenLastCalledWith("tag", "ascending");
+    const cells = tableCells(
+      ["armor", "General", 3410, { text: "x", align: "start" }],
+      [...columns, { key: "tag", label: "" }],
+    );
+    expect(cells[2]).toEqual({ text: 3410, align: "end", mono: true });
+    expect(cells[3]).toEqual({ text: "x", align: "start" });
   });
 
   it("draws rows under group headings with their counts, the keys moving across the groups", () => {

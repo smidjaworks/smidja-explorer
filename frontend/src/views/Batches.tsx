@@ -5,7 +5,8 @@
 // click or Enter opens a batch in the tab the list was opened from, Ctrl
 // with either in a new tab; F2 renames its label. Each row ends with the
 // batch's first four pictures; a double-click on one opens the look-only
-// viewer over the batch's files (board 57).
+// viewer over the batch's files (board 57). The header and the rows are the
+// Table's (board 68); the window of rows stays this list's own.
 
 import type { JSX } from "preact";
 import type { Batch, BatchSort } from "../api";
@@ -22,10 +23,15 @@ import {
   Heading,
   ListRow,
   Status,
+  TableHead,
   VirtualGrid,
+  tableCells,
+  tableTracks,
   type DrawnRange,
   type GridSection,
-  type ListCell,
+  type TableColumn,
+  type TableRow,
+  type TableSort,
 } from "../ui";
 import { cx } from "../ui/cx";
 import { BatchesEmpty, BatchesTop } from "./BatchesTop";
@@ -34,8 +40,13 @@ import { GROUP_HEADING } from "./DateHeader";
 import { Problem } from "./Problem";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
 
-/** Date, site, files, and the label or where from, as board 52 draws them. */
-const COLUMNS = "150px 110px 64px minmax(0, 1fr)";
+/** Date, site, files at the right, and the label or where from, as board 52 draws them; each sorts. */
+const columns = (): TableColumn<BatchSort>[] => [
+  { key: "date", label: t("batches.col.date"), width: "150px", mono: true, sortable: true },
+  { key: "site", label: t("batches.col.site"), width: "110px", sortable: true },
+  { key: "files", label: t("batches.col.files"), width: "64px", align: "end", mono: true, sortable: true },
+  { key: "name", label: t("batches.col.name"), width: "minmax(0, 1fr)", sortable: true },
+];
 const ROW = 32 + 2; // the `row` token and the space under it
 const PICTURE = 28; // the height of a row's small picture (board 57)
 
@@ -91,19 +102,10 @@ function BatchesBody(): JSX.Element {
   return <BatchTable />;
 }
 
-/** The headings: a press sorts by the column, a second turns the order. */
-function headCells(): ListCell[] {
+/** The order of the list as the header shows it; a press sorts by the column, a second turns it (batchlist.ts). */
+function sortOf(): TableSort<BatchSort> {
   const q = bl.query.value;
-  const head = (sort: BatchSort, text: string): ListCell => {
-    const cell: ListCell = { text, mono: sort === "files", onClick: () => void bl.sortBy(sort) };
-    return q.sort === sort ? { ...cell, sort: q.ascending ? "ascending" : "descending" } : cell;
-  };
-  return [
-    head("date", t("batches.col.date")),
-    head("site", t("batches.col.site")),
-    head("files", t("batches.col.files")),
-    head("name", t("batches.col.name")),
-  ];
+  return { key: q.sort, dir: q.ascending ? "ascending" : "descending" };
 }
 
 /** The sections of the grid: a month each under its heading, or one flat run. */
@@ -137,16 +139,19 @@ function BatchTable(): JSX.Element {
   const sections = sectionsOf(bl.runs.value);
   const rows = bl.rows.value;
   const cursor = bl.cursor.value;
+  const cols = columns();
   return (
     <div class="files files--details batches__table" role="table" aria-label={t("batches.list")}>
       <div class="details-head" role="rowgroup">
-        <ListRow header columns={COLUMNS} cells={headCells()} />
+        <TableHead columns={cols} sort={sortOf()} onSort={(k) => void bl.sortBy(k)} />
       </div>
       <VirtualGrid
         sections={sections}
         listKey={JSON.stringify(bl.query.value)}
         itemKey={(place) => place}
-        renderItem={(place) => <BatchLine place={place} batch={rows.get(place)} chosen={place === cursor} />}
+        renderItem={(place) => (
+          <BatchLine place={place} batch={rows.get(place)} chosen={place === cursor} columns={cols} />
+        )}
         cursor={cursor}
         onMove={(index) => bl.choose(index)}
         onRange={(drawn) => wantDrawn(sections, drawn)}
@@ -161,19 +166,21 @@ export interface BatchLineProps {
   /** Undefined until its page is read. */
   batch: Batch | undefined;
   chosen: boolean;
+  columns: readonly TableColumn<BatchSort>[];
 }
 
 /** The cells of a batch: its start, site, files, and its label or folder. */
-const cellsOf = (b: Batch): ListCell[] => [
-  { text: formatShortDateTime(b.startMs), mono: true },
-  { text: src.siteName({ site: b.site, name: b.siteName }) },
-  { text: formatNumber(b.files), mono: true },
-  { text: b.label !== "" ? b.label : b.place },
+const cellsOf = (b: Batch): TableRow["cells"] => [
+  formatShortDateTime(b.startMs),
+  src.siteName({ site: b.site, name: b.siteName }),
+  formatNumber(b.files),
+  b.label !== "" ? b.label : b.place,
 ];
 
 /** One row: a click opens the batch, Ctrl with it in a new tab; a right click opens its menu; its small pictures at the end. Empty until read. */
-function BatchLine({ place, batch, chosen }: BatchLineProps): JSX.Element {
-  if (!batch) return <ListRow columns={COLUMNS} cells={["", "", "", ""]} />;
+function BatchLine({ place, batch, chosen, columns: cols }: BatchLineProps): JSX.Element {
+  const tracks = tableTracks(cols);
+  if (!batch) return <ListRow columns={tracks} cells={["", "", "", ""]} />;
   const onClick = (e: MouseEvent): void => {
     bl.choose(place);
     void openListedBatch(batch, e.ctrlKey ? "newTab" : "here");
@@ -192,7 +199,7 @@ function BatchLine({ place, batch, chosen }: BatchLineProps): JSX.Element {
       onContextMenu={onContextMenu}
     >
       <span class="batches__cells">
-        <ListRow columns={COLUMNS} cells={cellsOf(batch)} selected={chosen} />
+        <ListRow columns={tracks} cells={tableCells(cellsOf(batch), cols)} selected={chosen} />
       </span>
       <BatchPictures place={place} batch={batch} />
     </div>
