@@ -6,7 +6,7 @@ Status: Accepted. Adds to [0033](0033-deleting-is-an-option-with-guards.md) and 
 
 The owner: "the go file api should go through a single point, a single interface API we create, so each operation can be logged/audited (to not destroy the drive); we should not persist all though, maybe reads etc can be skipped". Decided already: the record is a rotating, append-only JSON Lines file in the data folder, not a table; changes are always recorded; reads, lists and stats are off by default. Two features to come will use it: **import from a folder** (copy files into a library folder, keeping subfolders, skipping files with an MD5 the library has) and **explode** (copy every file from the subfolders into the folder).
 
-What there is today ([inventory](../file-gateway-inventory.md)):
+What there was when this was decided (the full inventory is kept in git: `git show f0bd4f7:docs/file-gateway-inventory.md`):
 
 - **Most changes already go through `contracts.Platform`**: `Trash`, `Restore`, `Rename`, `CopyFile`, `MoveFile`, `RemoveEmptyDir`, each with the guards of 0033. Outside `internal/platform` itself, every change to the owner's drives but nine reaches the disk through `Platform`.
 - **Nine do not.** New folders are made with `os.Mkdir` in `internal/transfer/run.go:77`, `internal/app/fileops.go:81` and `internal/app/undofiles.go:178`, and with `os.MkdirAll` in `undofiles.go:332` and `:340`. The export writes `<name>.part` with `O_TRUNC` in the folder the owner chose, then renames it with `os.Rename`, which on Windows replaces a file that took the name meanwhile (`internal/exchange/part.go:29`, `:65`, `:83`, `:93`). "Save the list" writes with `os.Create`, which empties a file the owner picked (`internal/app/importrest.go:173`).

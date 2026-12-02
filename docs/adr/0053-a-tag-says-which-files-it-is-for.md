@@ -6,7 +6,7 @@ Status: Accepted. Adds to [0045](0045-phase-3-merge-review-and-search.md) §1 (t
 
 The owner's item 8 of 2026-12-01: some tags only make sense on pictures ("still life", "pose reference"), others only on videos ("walk cycle", "timelapse"). The taggers and the classifier read pictures and frames alike, so a tag for pictures is suggested on videos and the reverse, and the owner rejects the same wrong suggestions again and again. Files already know what they are (`files.kind`: image, video, document, text, other); tags did not.
 
-The owner decided on 2026-12-01 ([next phase](../next-phase.md), part 0): the field is called "Applies to" in the UI and `media` in the code, with the values any, image and video.
+The owner decided on 2026-12-01: the field is called "Applies to" in the UI and `media` in the code, with the values any, image and video.
 
 ## Decision
 

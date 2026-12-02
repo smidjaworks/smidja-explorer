@@ -1,26 +1,25 @@
 # 0016: Producers are local or remote, and remote is off by default
 
-Status: Proposed
+Status: Accepted (the owner, 2026-12-01: nothing is sent; the privacy rules are built with MCP in phase 7)
 
 ## Context
 
-Describing text and PDF files means reading their content, a possible leak unless the model is local. The captioner endpoint is a URL that could point anywhere. Nothing in the plan uploads an image ([0032](0032-no-reverse-lookup.md)).
+Describing text and PDF files means reading their content, a possible leak unless the model is local. The address of a description server is a URL that could point anywhere. Nothing in the plan uploads an image ([0032](0032-no-reverse-lookup.md)).
 
 ## Decision
 
-**Nothing is sent by default** (the owner, 2026-12-01). No remote producer is planned now: gallery-dl was dropped ([0032](0032-no-reverse-lookup.md)), and the description model runs in a `llama-server` on a loopback address, which is local ([0008](0008-two-tier-image-description.md)). The rules below are built with the first remote producer, such as a server of the owner's on another machine.
-
+**Nothing is sent by default** (the owner, 2026-12-01). No remote producer is planned now: gallery-dl was dropped ([0032](0032-no-reverse-lookup.md)), and the description model runs in a `llama-server` on a loopback address, which is local ([0008](0008-two-tier-image-description.md)). The rules below are built in phase 7, as far as MCP needs them ([0028](0028-command-line-and-mcp-server.md)), and the rest with the first remote producer, such as a server of the owner's on another machine.
 
 - **Every producer declares its locality.** Local: content stays on this machine. Remote: content, or something derived from it, is sent elsewhere.
 - **Locality is derived, not chosen.** An endpoint on a loopback address is local; any other host is remote.
 - **A policy check runs before every job**, given the producer, its locality and the file.
-- **Defaults:** local producers are allowed for everything; remote producers are off globally. A remote caption or resolver model also needs a rule naming it, optionally limited to a folder, covering images only unless it lists documents or text. Whether that rule stays is open.
+- **Defaults:** local producers are allowed for everything; remote producers are off globally. A remote description or resolver model also needs a rule naming it, optionally limited to a folder, covering images only unless it lists documents or text. Whether that rule stays is open.
 - **The UI shows it**: a marker whenever a remote producer is enabled, and a per-file log of what was sent where.
 - **Downloads are not producers.** Fetching a model or the GPU pack sends nothing about the library and works with remote producers off.
 
 | Remote producer | Sends |
 |---|---|
-| Captioner or resolver on a non-local endpoint | The image or text |
+| Description or resolver model on a non-local address | The image or text |
 
 ## Alternatives considered
 

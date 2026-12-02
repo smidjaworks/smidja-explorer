@@ -4,7 +4,7 @@ Status: Accepted. Adds to [0049](0049-tag-identity-aliases-and-relations.md) §1
 
 ## Context
 
-The owner's items 3 and 8 of 2026-12-01 ([next phase](../next-phase.md), part 2b): the sidebar's "Tags in this view" lists every kind, which is long once taggers have run; the tiles show no tags at all; the viewer shows the suggested tags of every kind next to the confirmed ones. The owner wants to choose, per kind, where tags show, and to keep a few tags at the top of the sidebar.
+The owner's items 3 and 8 of 2026-12-01: the sidebar's "Tags in this view" lists every kind, which is long once taggers have run; the tiles show no tags at all; the viewer shows the suggested tags of every kind next to the confirmed ones. The owner wants to choose, per kind, where tags show, and to keep a few tags at the top of the sidebar.
 
 The screens are drawn in design round A. This decision is the data the screens will read, so that the boards can be drawn against settings that already exist.
 

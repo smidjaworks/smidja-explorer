@@ -1,20 +1,20 @@
-# 0009: Source capture at download time, enrichment for the backlog
+# 0009: Sources from local records
 
-Status: Proposed
+Status: Accepted; built in phase 2 ([0043](0043-sources-batches-and-file-identity.md))
 
 ## Context
 
-The owner downloads runs of images from one source and wants each to keep its origin: site, artist, post link, caption, tags. Image files do not carry it. Capturing at download is reliable (the post URL is known, it survives deleted posts); recovering afterwards only works when the post can be found again. The owner saves mostly with "Save as" in the browser.
+The owner downloads runs of images from one source and wants each to keep its origin: site, artist, post link, caption, tags. Image files do not carry it. What Windows and the browser record at download is reliable; recovering a post afterwards only works when it can be found again. The owner saves mostly with "Save as" in the browser.
 
 ## Decision
 
-**Going forward: capture.**
+**What is recorded at download.**
 
 1. **Recorded origin.** Read the `Zone.Identifier` stream browsers attach on NTFS (host URL, referrer URL), as a background job after the scan. Chrome and Edge write both fields; Firefox and private windows are unverified, so it is best-effort. It is the main source of origin for the existing collection and for new files. Files dropped on the app from Explorer ([0025](0025-library-folder-rules-and-exclusions.md)) keep whatever Windows recorded.
 2. **Automatic batches.** Files saved close together from the same site form a batch the owner labels once.
-3. **No paste-a-URL capture.** Downloading from sites with gallery-dl was dropped ([0032](0032-no-reverse-lookup.md)).
+3. **No downloader.** The app downloads nothing from sites; gallery-dl was dropped ([0032](0032-no-reverse-lookup.md)).
 
-**For the backlog: enrich what is recoverable.**
+**What the files themselves tell.**
 
 4. **Filename patterns.** Site-specific parsers recover a post from IDs or hashes in the name (Pixiv artwork IDs, Danbooru MD5 names).
 5. **Sidecar files.** A same-named file next to an image (`.txt` tags, `.json` or `.yaml` metadata, including gallery-dl's own when the owner runs it) is read as evidence.
@@ -23,7 +23,7 @@ There is no reverse lookup ([0032](0032-no-reverse-lookup.md)).
 
 **Where metadata lives.** In the database, as evidence ([0012](0012-evidence-and-merge-pipeline.md)). Image files are never modified, since that changes their hash. The export is one file per library, written where the owner picks; nothing is written beside the images ([0046](0046-phase-3b-views-undo-export-and-update-path.md)).
 
-A browser extension (right-click, save to library) is in phase 6.
+A browser extension (right-click, save to library) is for later, not designed.
 
 ## Alternatives considered
 
@@ -32,4 +32,4 @@ Scraping everything afterwards (Twitter's file names do not map back to a tweet)
 ## Consequences
 
 - Twitter images already in the collection get the image host and little else.
-- Phase 0 checks how much `Zone.Identifier` data the real files hold.
+- The recorded origin is worth reading: of a sample of 3,000 real files, 2,995 had a `Zone.Identifier` stream, all zone 3; the referrers are the site's root only, and 92% matched a site of the list. Zerochan, pixivFANBOX, Reddit and Civitai were added to the list from it.

@@ -4,7 +4,7 @@ Status: Accepted.
 
 ## Context
 
-The phase 0 targets ([plan](../plan.md#phase-0-prove-the-risky-parts)) are measured by `cmd/measure` on a synthetic library of 150,000 images written by `cmd/synthlib` ([measured-targets.md](../measured-targets.md)). A run takes about 20 minutes at full CPU and leaves a data folder of about 400 MB; the library is 2.7 GB. It is the only honest check of the targets, too heavy to run by accident.
+The phase 0 targets are measured by `cmd/measure` on a synthetic library of 150,000 images written by `cmd/synthlib` ([measured-targets.md](../measured-targets.md)). A run takes about 20 minutes at full CPU and leaves a data folder of about 400 MB; the library is 2.7 GB. It is the only honest check of the targets, too heavy to run by accident.
 
 ## Decision
 

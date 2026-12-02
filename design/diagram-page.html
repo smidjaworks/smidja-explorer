@@ -30,7 +30,7 @@ svg .l{font-size:12px;fill:var(--link)}
 </style>
 <main>
 <h1>Reference library</h1>
-<p class="lede">Ten views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, and where every dependency comes from. Built: the file explorer, thumbnails and tags by hand (phase 1); the parts marked "planned" come in later phases.</p>
+<p class="lede">Ten views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, and where every dependency comes from. Built: phases 1 to 4b; the description server comes in phase 5.</p>
 
 <h2>Processes and data</h2>
 <figure>
@@ -55,8 +55,8 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- Go core nodes -->
 <rect x="200" y="230" width="160" height="70" rx="6" class="node inner"/>
-<text x="280" y="261" class="t" text-anchor="middle">Capture</text>
-<text x="280" y="279" class="s" text-anchor="middle">planned: paste URL</text>
+<text x="280" y="261" class="t" text-anchor="middle">Sources</text>
+<text x="280" y="279" class="s" text-anchor="middle">origin, names, sidecars</text>
 <rect x="390" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="470" y="261" class="t" text-anchor="middle">Library</text>
 <text x="470" y="279" class="s" text-anchor="middle">files, evidence, tags</text>
@@ -71,7 +71,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1040" y="279" class="s" text-anchor="middle">backlog, clean-up</text>
 <rect x="1150" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="1230" y="261" class="t" text-anchor="middle">Model manager</text>
-<text x="1230" y="279" class="s" text-anchor="middle">planned: catalogue</text>
+<text x="1230" y="279" class="s" text-anchor="middle">catalogue, downloads</text>
 
 <!-- worker nodes -->
 <rect x="1015" y="455" width="150" height="70" rx="6" class="node inner"/>
@@ -79,15 +79,12 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1090" y="504" class="s" text-anchor="middle">decode, thumbnails, probe</text>
 <rect x="1185" y="455" width="150" height="70" rx="6" class="node inner"/>
 <text x="1260" y="486" class="t" text-anchor="middle">ONNX Runtime</text>
-<text x="1260" y="504" class="s" text-anchor="middle">planned: CUDA embed, tag</text>
+<text x="1260" y="504" class="s" text-anchor="middle">CUDA: embed, tag</text>
 
 <!-- externals -->
-<rect x="220" y="450" width="160" height="50" rx="25" class="ext"/>
-<text x="300" y="471" class="t" text-anchor="middle">gallery-dl.exe</text>
-<text x="300" y="489" class="s" text-anchor="middle">optional: posts, captions</text>
 <rect x="1380" y="450" width="200" height="50" rx="25" class="ext"/>
-<text x="1480" y="471" class="t" text-anchor="middle">Caption server</text>
-<text x="1480" y="489" class="s" text-anchor="middle">owner's API: Qwen VL</text>
+<text x="1480" y="471" class="t" text-anchor="middle">llama-server</text>
+<text x="1480" y="489" class="s" text-anchor="middle">phase 5: local, loopback</text>
 <rect x="1400" y="90" width="200" height="50" rx="25" class="ext"/>
 <text x="1500" y="111" class="t" text-anchor="middle">Download sources</text>
 <text x="1500" y="129" class="s" text-anchor="middle">Hugging Face, NuGet, NVIDIA</text>
@@ -128,21 +125,19 @@ svg .l{font-size:12px;fill:var(--link)}
 <path class="store" d="M955 626 A60 6 0 0 1 1075 626 V694 A60 6 0 0 1 955 694 Z"/>
 <path class="lip" d="M955 626 A60 6 0 0 0 1075 626"/>
 <text x="1015" y="660" class="s strong" text-anchor="middle">vectors.db (SQLite)</text>
-<text x="1015" y="678" class="s" text-anchor="middle">planned: embeddings</text>
+<text x="1015" y="678" class="s" text-anchor="middle">embeddings</text>
 <path d="M990 300 V600 H1015 V621" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="998" y="592" class="l">embeddings</text>
 
-<!-- edges: capture -->
-<path d="M300 300 V450" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="308" y="420" class="l">run, read metadata</text>
-<path d="M300 500 V740 H630 V700" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="465" y="732" class="l" text-anchor="middle">save images</text>
+<!-- edges: sources -->
+<path d="M300 300 V740 H630 V700" class="edge" marker-end="url(#arr-architecture)"/>
+<text x="465" y="732" class="l" text-anchor="middle">read origin, sidecars</text>
 
 <!-- edges: job queue -->
 <path d="M1050 300 V400" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1058" y="390" class="l">JSON lines, stdio</text>
 <path d="M1110 300 V360 H1410 V450" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="1260" y="352" class="l" text-anchor="middle">HTTP: caption</text>
+<text x="1260" y="352" class="l" text-anchor="middle">HTTP: describe</text>
 
 <!-- edges: model manager -->
 <path d="M1290 230 V115 H1400" class="edge" marker-end="url(#arr-architecture)"/>
@@ -150,7 +145,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1310 250 H1660 V622" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1500" y="242" class="l" text-anchor="middle">save files</text>
 <path d="M1310 280 H1540 V450" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="1532" y="410" class="l" text-anchor="end">test connection</text>
+<text x="1532" y="410" class="l" text-anchor="end">start, stop</text>
 
 <!-- edges: worker -->
 <path d="M1300 540 V580 H1530 V622" class="edge" marker-end="url(#arr-architecture)"/>
@@ -158,7 +153,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1090 540 V740 H690 V700" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="890" y="732" class="l" text-anchor="middle">read originals</text>
 </svg>
-<figcaption>The Go app owns the UI, the three databases, the job queue and model downloads. Everything that touches native libraries (decoding, thumbnails, hashing, model inference) runs in a separate Zig worker reached over stdin and stdout, so a bad file can crash the worker without taking the app down. The worker returns thumbnail bytes and embeddings and the app stores them, each in its own file that can be made again. The dashed path is the one flow that skips the Wails call bridge: thumbnails are served to the grid straight from the thumbnail file, and on a miss the route has the worker make that thumbnail at once, ahead of the backlog. A probe in the same read keeps the file's MD5, perceptual hash and embedded metadata as evidence. The background work is drawn on its own below. Capture, the model manager, ONNX Runtime and <code>vectors.db</code> are planned. The pipeline, the privacy check and the vector index live inside the Go core and are not drawn.</figcaption>
+<figcaption>The Go app owns the UI, the three databases, the job queue and model downloads. Everything that touches native libraries (decoding, thumbnails, hashing, model inference) runs in a separate Zig worker reached over stdin and stdout, so a bad file can crash the worker without taking the app down. The worker returns thumbnail bytes and embeddings and the app stores them, each in its own file that can be made again. The dashed path is the one flow that skips the Wails call bridge: thumbnails are served to the grid straight from the thumbnail file, and on a miss the route has the worker make that thumbnail at once, ahead of the backlog. A probe in the same read keeps the file's MD5, perceptual hash and embedded metadata as evidence. The background work is drawn on its own below. The sources part reads the origin Windows recorded, the name and the sidecar files; nothing is downloaded but the models. Descriptions come in phase 5 from a local <code>llama-server</code> the app starts on a loopback address. The pipeline, the privacy check and the vector index live inside the Go core and are not drawn.</figcaption>
 </figure>
 
 <h2>UI to app communication</h2>
@@ -611,8 +606,8 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="569" y="226" class="t" text-anchor="middle">Recorded origin</text>
 <text x="569" y="244" class="s" text-anchor="middle">Zone.Identifier</text>
 <rect x="652" y="195" width="142" height="70" rx="6" class="node inner"/>
-<text x="723" y="226" class="t" text-anchor="middle">Source post</text>
-<text x="723" y="244" class="s" text-anchor="middle">via gallery-dl</text>
+<text x="723" y="226" class="t" text-anchor="middle">Site and post</text>
+<text x="723" y="244" class="s" text-anchor="middle">from origin and name</text>
 
 <!-- extractor and the models -->
 <rect x="850" y="190" width="670" height="50" rx="6" class="node inner"/>
@@ -626,7 +621,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1100" y="334" class="s" text-anchor="middle">PixAI, WD, JoyTag</text>
 <rect x="1190" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="1270" y="316" class="t" text-anchor="middle">Captioner</text>
-<text x="1270" y="334" class="s" text-anchor="middle">Qwen VL, pausable</text>
+<text x="1270" y="334" class="s" text-anchor="middle">llama-server, phase 5</text>
 <rect x="1360" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="1440" y="316" class="t" text-anchor="middle">Text models</text>
 <text x="1440" y="334" class="s" text-anchor="middle">later</text>
@@ -662,7 +657,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- edges: file to producers -->
 <path d="M740 100 V125 H415 V150" class="edge" marker-end="url(#arr-pipeline)"/>
-<text x="577" y="117" class="l" text-anchor="middle">name, metadata, origin, post URL</text>
+<text x="577" y="117" class="l" text-anchor="middle">name, metadata, origin, sidecars</text>
 <path d="M820 100 V125 H1185 V190" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="1002" y="117" class="l" text-anchor="middle">content</text>
 
@@ -843,7 +838,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="460" y="432" class="s" text-anchor="middle">downloaded once, never trained or fine-tuned</text>
 <rect x="970" y="20" width="630" height="480" rx="10" class="group"/>
 <text x="986" y="42" class="g">Go core</text>
-<text x="986" y="59" class="s">CPU, milliseconds; planned, phase 4</text>
+<text x="986" y="59" class="s">CPU, milliseconds; phase 4</text>
 <rect x="1320" y="540" width="280" height="160" rx="10" class="group"/>
 <text x="1336" y="562" class="g">Preact UI</text>
 
@@ -952,7 +947,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1336" y="762" class="g">Preact UI</text>
 <rect x="1340" y="790" width="240" height="70" rx="6" class="node inner"/>
 <text x="1460" y="821" class="t" text-anchor="middle">Similar and groups</text>
-<text x="1460" y="839" class="s" text-anchor="middle">planned: boards of WP11</text>
+<text x="1460" y="839" class="s" text-anchor="middle">boards 11, 25 and 64</text>
 
 <!-- edges: find similar and look-alike groups -->
 <path d="M690 150 H660 V845 H610" class="edge" marker-end="url(#arr-classifier)"/>
@@ -971,12 +966,12 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1420 860 V1050 H1260" class="edge dash" marker-end="url(#arr-classifier)"/>
 <text x="1428" y="1010" class="l">Not alike, take out</text>
 </svg>
-<figcaption>How the classifier of phase 4 learns, planned (ADR 0044). The embedding model is frozen: downloaded once, never trained or fine-tuned, it turns each image into one vector, about 768 numbers, kept in <code>vectors.db</code>, and each describing phrase of a category or tag into a phrase vector, which gives the tag a zero-shot rule before it has examples. The images the owner confirmed for a tag are its positives and those rejected its negatives; from their stored vectors Go fits a small rule for the tag in milliseconds on the CPU: a centroid with cosine similarity, then a linear classifier once there are enough negatives. The rule is kept in <code>library.db</code>, one per tag and embedding model. Scoring needs no model run: every stored vector is scored against each rule, so a changed rule re-scores the library in a fraction of a second. The scores are evidence of the producer <code>classifier</code>, rank 5 in the merge's trust order; the merge makes suggestions and the owner confirms or rejects them in review. The dashed path is the feedback loop: each answer is a new example, and the tag's rule is fitted again. A new embedding model re-embeds the library and refits every rule from the confirmed and rejected tags. "Find images like these" scores the library against the centroid of a selection's vectors in the same way. Below: the vectors are read into memory on the first find similar, classifier pass or group build after a rest, let go when the window has been hidden a while, and follow every write to <code>vectors.db</code>, so a file embedded later is found at once. Find similar is an exact scan of them (ADR 0047 §5). The look-alike job runs after the embedder wrote vectors, held like the classifier: k-means cells, each file's 10 nearest in the 3 cells nearest it, mutual pairs at τ, groups named by their medoid, stored in <code>vectors.db</code>; Tighter and Looser move τ and group again from the stored neighbours; the owner's "Not alike" and "Take out" are kept in <code>library.db</code> and heeded (§7). Duplicates count once in a group.</figcaption>
+<figcaption>How the classifier of phase 4 learns (ADR 0044). The embedding model is frozen: downloaded once, never trained or fine-tuned, it turns each image into one vector, about 768 numbers, kept in <code>vectors.db</code>, and each describing phrase of a category or tag into a phrase vector, which gives the tag a zero-shot rule before it has examples. The images the owner confirmed for a tag are its positives and those rejected its negatives; from their stored vectors Go fits a small rule for the tag in milliseconds on the CPU: a centroid with cosine similarity, then a linear classifier once there are enough negatives. The rule is kept in <code>library.db</code>, one per tag and embedding model. Scoring needs no model run: every stored vector is scored against each rule, so a changed rule re-scores the library in a fraction of a second. The scores are evidence of the producer <code>classifier</code>, rank 5 in the merge's trust order; the merge makes suggestions and the owner confirms or rejects them in review. The dashed path is the feedback loop: each answer is a new example, and the tag's rule is fitted again. A new embedding model re-embeds the library and refits every rule from the confirmed and rejected tags. "Find images like these" scores the library against the centroid of a selection's vectors in the same way. Below: the vectors are read into memory on the first find similar, classifier pass or group build after a rest, let go when the window has been hidden a while, and follow every write to <code>vectors.db</code>, so a file embedded later is found at once. Find similar is an exact scan of them (ADR 0047 §5). The look-alike job runs after the embedder wrote vectors, held like the classifier: k-means cells, each file's 10 nearest in the 3 cells nearest it, mutual pairs at τ, groups named by their medoid, stored in <code>vectors.db</code>; Tighter and Looser move τ and group again from the stored neighbours; the owner's "Not alike" and "Take out" are kept in <code>library.db</code> and heeded (§7). Duplicates count once in a group.</figcaption>
 </figure>
 
 <h2>Dependencies and build</h2>
 <figure>
-<svg viewBox="0 0 1500 880" role="img" aria-label="Three builds produce the app, with the UI inside it, and the worker; libvips arrives as prebuilt DLLs; the GPU runtime, models and gallery-dl are downloaded by the app at run time; the worker opens the runtime and models then, not at build time.">
+<svg viewBox="0 0 1500 880" role="img" aria-label="Three builds produce the app, with the UI inside it, and the worker; libvips arrives as prebuilt DLLs; the GPU runtime, models and (phase 5) llama-server are downloaded by the app at run time; the worker opens the runtime and models then, not at build time.">
 <defs><marker id="arr-dependencies" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1500" height="880"/>
 
@@ -1011,7 +1006,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="170" y="249" class="s" text-anchor="middle">TypeScript</text>
 <rect x="360" y="200" width="190" height="70" rx="6" class="node inner"/>
 <text x="455" y="231" class="t" text-anchor="middle">Go app</text>
-<text x="455" y="249" class="s" text-anchor="middle">core, queue, capture</text>
+<text x="455" y="249" class="s" text-anchor="middle">core, queue, sources</text>
 <rect x="570" y="200" width="190" height="70" rx="6" class="node inner"/>
 <text x="665" y="231" class="t" text-anchor="middle">Go modules</text>
 <text x="665" y="249" class="s" text-anchor="middle">compiled in</text>
@@ -1041,8 +1036,8 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- run-time sources -->
 <rect x="30" y="630" width="220" height="50" rx="25" class="ext"/>
-<text x="140" y="651" class="t" text-anchor="middle">NuGet, Codeberg</text>
-<text x="140" y="669" class="s" text-anchor="middle">ONNX Runtime GPU, gallery-dl</text>
+<text x="140" y="651" class="t" text-anchor="middle">NuGet, GitHub</text>
+<text x="140" y="669" class="s" text-anchor="middle">ONNX Runtime GPU, llama-server</text>
 <rect x="30" y="715" width="220" height="50" rx="25" class="ext"/>
 <text x="140" y="736" class="t" text-anchor="middle">NVIDIA redistributables</text>
 <text x="140" y="754" class="s" text-anchor="middle">CUDA and cuDNN DLLs</text>
@@ -1050,14 +1045,14 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="140" y="821" class="t" text-anchor="middle">Hugging Face</text>
 <text x="140" y="839" class="s" text-anchor="middle">model files</text>
 <rect x="1150" y="715" width="240" height="50" rx="25" class="ext"/>
-<text x="1270" y="736" class="t" text-anchor="middle">Caption server</text>
-<text x="1270" y="754" class="s" text-anchor="middle">run by the owner, Qwen VL</text>
+<text x="1270" y="736" class="t" text-anchor="middle">llama-server (phase 5)</text>
+<text x="1270" y="754" class="s" text-anchor="middle">started by the app, loopback</text>
 
 <!-- stores on the user's machine -->
 <path class="store" d="M450 706 A110 6 0 0 1 670 706 V774 A110 6 0 0 1 450 774 Z"/>
 <path class="lip" d="M450 706 A110 6 0 0 0 670 706"/>
 <text x="560" y="738" class="s strong" text-anchor="middle">Models folder</text>
-<text x="560" y="756" class="s" text-anchor="middle">GPU pack, models, gallery-dl</text>
+<text x="560" y="756" class="s" text-anchor="middle">GPU pack, models, llama-server</text>
 <path class="store" d="M815 706 A110 6 0 0 1 1035 706 V774 A110 6 0 0 1 815 774 Z"/>
 <path class="lip" d="M815 706 A110 6 0 0 0 1035 706"/>
 <text x="925" y="738" class="s strong" text-anchor="middle">App folder</text>
@@ -1095,7 +1090,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <!-- edges: run time -->
 <path d="M250 655 H560 V700" class="edge" marker-end="url(#arr-dependencies)"/>
-<text x="400" y="647" class="l" text-anchor="middle">GPU runtime, gallery-dl</text>
+<text x="400" y="647" class="l" text-anchor="middle">GPU runtime, llama-server</text>
 <path d="M250 740 H450" class="edge" marker-end="url(#arr-dependencies)"/>
 <text x="350" y="732" class="l" text-anchor="middle">CUDA, cuDNN</text>
 <path d="M250 825 H560 V780" class="edge" marker-end="url(#arr-dependencies)"/>

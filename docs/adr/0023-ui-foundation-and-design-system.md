@@ -41,7 +41,7 @@ Porting a few dozen small components beats a React compatibility layer and keeps
 
 ### One pattern, one component
 
-The same thing looks and behaves the same everywhere. Where the system had two components for one pattern, one is kept and the other is merged into it. A merged name stays in the system as a thin alias, so the screens that use it keep working until they are swept (next phase, part 7).
+The same thing looks and behaves the same everywhere. Where the system had two components for one pattern, one is kept and the other is merged into it. The merged names are gone: `SectionLabel`, `GroupHeader` and `StatusPill` were removed from the system, the app and every board once the screens were moved off them (2026-12-02).
 
 | Pattern | Kept | Merged into it | How |
 |---|---|---|---|

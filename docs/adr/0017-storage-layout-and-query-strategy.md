@@ -1,6 +1,6 @@
 # 0017: Storage layout and query strategy
 
-Status: Proposed; the data-folder setting and the HDD deferral are accepted
+Status: Accepted
 
 ## Context
 

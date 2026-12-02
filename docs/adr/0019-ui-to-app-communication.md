@@ -1,6 +1,6 @@
 # 0019: Three channels between the UI and the app
 
-Status: Proposed; built in phase 1a
+Status: Accepted; built in phase 1a
 
 ## Context
 

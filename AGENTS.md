@@ -6,9 +6,10 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 
 | Path | Holds |
 |---|---|
-| `docs/plan.md`, `docs/phases.md` | What is built in which phase |
+| `docs/plan.md`, `docs/phases.md` | What is open, phase by phase; done phases point to their ADRs |
+| `docs/failure-paths.md` | What the code does when a file, the worker, the app or the disk fails, with the tests |
 | `docs/adr/` | Decision records; `README.md` is the index |
-| `docs/build.md` | Toolchains, dependencies, repository layout |
+| `docs/build.md` | Toolchains, dependencies, the build steps, what is on disk at run time |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |
 | `internal/library/` | `sqlitelib/`: `library.db`, the `Library` interface over SQLite with Bun, schema in `migrations/`; `memlib/`: in memory, for tests; `libtest/`: the tests both run, with the table of every write and the areas it marks (`changes.go`); `changes/`: the sequence of the writes and the marks both tell (ADR 0051) |
@@ -21,10 +22,13 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/lookalike/` | Look-alike groups by the embedding (ADR 0047 §7): seeded k-means cells, 10 nearest neighbours in the 3 nearest cells, mutual pairs at τ, groups named by their medoid, split when too large or loose, the owner's "Not alike" heeded; the incremental `State`; the `Grouping` Tighter and the answers redo only their part of; pure. The job and its service are `internal/app/lookalike*.go` |
 | `internal/tagalike/` | The tag manager's possible duplicates: names alike once folded, an alias that is another tag's name, one edit apart (deletion neighbourhoods), the same name in two kinds (ADR 0045 §9) |
 | `internal/sites/` | The curated site list (`sites.json`, built in): hosts and file-name patterns with test names; `Match` turns a recorded origin and a name into a site, post and artist (ADR 0043) |
+| `internal/sources/` | Where a file came from, read from local records (ADR 0043): the recorded origin, the name through `sites`, sidecar files (`.txt`, `.json`, `.yaml`), and the batches by a 10-minute gap |
 | `internal/search/` | The search syntax: words, phrases, `arm*`, `tag:` and the kind keys (`TagKind`, the one table of them, also read by the tag field), `site:`, `batch:`, `kind:` and minus; turns a typed line into one FTS5 match value and query filters, and finds the excerpt that matched (ADR 0045) |
 | `internal/tagkey/` | The key of a name: NFKC and lower case (`Fold`, shared with search), and an alias's key with `_` as a space and a leading `#` off (`Alias`) |
 | `internal/merge/` | The merge of a file's evidence into suggestions and review items: trust per producer, noisy-OR capped per rank, unsure items, conflicts, new names; pure and deterministic (ADR 0045) |
 | `internal/classify/` | The classifier: a rule per tag (phrase, centroid, linear) fitted in Go on stored vectors, the media's softmax, Platt calibration, the evidence it writes; pure. `classtest/`: the generated vectors and the precision and recall the starting values were chosen by (ADR 0044, 0047 §8) |
+| `internal/tagcompare/` | The comparison of two taggers on the owner's answers (ADR 0047 §3, board 47): the sample, what each would have suggested through the merge, the score per kind; pure |
+| `internal/tokenize/` | Text into SigLIP 2's token IDs with the model's own SentencePiece file, held to golden IDs (ADR 0047 §2) |
 | `internal/exchange/` | The export's file: JSON Lines with a versioned header, its reader and writer (ADR 0046 §4); the export writes it through `Files.CreateNew` (ADR 0050) |
 | `internal/audit/` | The file log (ADR 0050): `audit.Wrap` records every change to the owner's files in `logs/files.jsonl` before and after it, refusing the change when it cannot; reads as the setting says; rotation at 10 MB, ten kept. The shell wraps `Files` once (`gateway.go`) |
 | `internal/index/` | The scanner: lists a folder, walks a library folder, gathers what a watch reports (`watch.go`) |
@@ -129,7 +133,7 @@ export function Badge({ variant = "count", children }: BadgeProps): JSX.Element 
 
 | Design | Artifact | Sources |
 |---|---|---|
-| Design canvas: every screen, boards 1 to 70 on six pages by function (Browse and view, Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
+| Design canvas: every screen, boards 1 to 70 on seven pages: Exploration, then six by function (Browse and view, Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
 | Design system "Atelier Paper": tokens, 39 components and 48 icons | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
 | Architecture diagrams, ten on one page | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 | `design/diagram-page.html`, `docs/diagrams/` |
 

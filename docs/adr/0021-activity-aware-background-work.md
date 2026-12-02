@@ -1,6 +1,6 @@
 # 0021: Background work yields to the user and to other programs
 
-Status: Accepted in principle. The behaviour and its detection in Go are decided; the signals and thresholds are a proposal. Phase 1a builds part of it.
+Status: Accepted. The behaviour and its detection in Go are decided; the signals and thresholds are a proposal.
 
 ## Context
 
@@ -72,7 +72,7 @@ Lowering the run-now limit shortens a "Run now" and a run past the holds in forc
 - Pausing is immediate: no new job is handed out; jobs in flight finish (a GPU batch takes seconds).
 - Resuming waits for a quiet period, so a game's loading screen does not restart the work.
 - When heavy work is held, the app frees the graphics card at once: once the batch in flight ends, it unloads the models and restarts the worker without the runtime, which ends the CUDA context too; thumbnails pause for about a second. The models load again with the first heavy job after the hold ([0047](0047-phase-4-fast-models.md) §12).
-- The caption server just stops getting requests; whether it can release memory is not verified.
+- The description server of phase 5 just stops getting requests; whether it can release memory is not verified.
 - The worker always runs at below-normal priority.
 
 ### Phase 1a

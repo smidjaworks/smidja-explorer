@@ -20,8 +20,8 @@ Run from the repository root; the paths at the top of each script were written f
 | `gen2.py` | Generates the design system's `bundle.css`, `index.d.ts`, and each component's preview and props table (`python design/scripts/gen2.py design/system`). `bundle.js` is hand-written |
 | `bundletest/t.js` | Loads the bundle in Node and checks that all 39 components export; run it with `NODE_PATH` set to a folder with React 18 and ReactDOM 18 installed |
 | `tray_icons.py` | Writes the tray icons into `icons/tray/` and their preview (`python design/scripts/tray_icons.py`) |
+| `tray_ico.py` | Builds the tray's `.ico` files in `build/tray/` from that artwork; needs Pillow |
 | `gen_screens.py`, `boards2.py`, `excl.py` | Generated boards 13 to 25, edited afterwards: running them again overwrites those edits |
-| `conv_atelier.py`, `conv2.py`, `conv3.py`, `caps.py`, `qwen.py`, `vec.py` | One-off conversions and patches |
 
 ## Notes
 

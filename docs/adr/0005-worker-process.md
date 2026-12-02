@@ -19,7 +19,7 @@ All native work runs in `rlworker.exe`, written in Zig, started and supervised b
 
 **Two C shims**, over libvips and ONNX Runtime (about 400 to 500 lines). Zig 0.17 has no `@cImport`, so the shims include the headers and expose plain functions Zig declares by hand ([build.md](../build.md#the-worker-in-detail)).
 
-**Go does the rest:** UI bridge, databases, job queue, sources and capture, merge, model downloads, caption server calls.
+**Go does the rest:** UI bridge, databases, job queue, sources, merge, model downloads, and the descriptions of phase 5 through a local `llama-server` ([0008](0008-two-tier-image-description.md)).
 
 **Supervision:**
 
@@ -27,7 +27,7 @@ All native work runs in `rlworker.exe`, written in Zig, started and supervised b
 - Every request has a deadline; an overrun is treated as a crash and the worker is killed.
 - After a crash, a job alone in flight is the culprit: an attempt is counted, and it fails for good after three. Jobs that shared the flight re-run one at a time with no attempt counted.
 - The app restarts the worker and replays `load_runtime` and `load_model`. Exits are counted by cause ([0047](0047-phase-4-fast-models.md) §13): one during a model's load or its batch counts against that model, which is disabled alone after three; three other quick exits with the runtime loaded restart the worker without it, so thumbnails go on; only three quick exits without the runtime stop it. Restarts the app asks for (freeing the card, moving the models folder) are not counted.
-- Caption, enrich and merge jobs run in the app and are unaffected.
+- The sources, merge and (phase 5) description jobs run in the app and are unaffected.
 - The worker exits when stdin closes and sits in a Windows Job Object.
 - At start-up the app returns jobs left running to pending without counting an attempt.
 - ONNX Runtime is opened at run time, so the worker serves thumbnails without any GPU files.

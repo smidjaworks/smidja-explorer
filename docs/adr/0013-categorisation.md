@@ -1,6 +1,6 @@
 # 0013: Categorisation as two facets, from embeddings
 
-Status: Accepted in principle; the facet values are examples
+Status: Accepted; the facet values are examples
 
 ## Context
 
