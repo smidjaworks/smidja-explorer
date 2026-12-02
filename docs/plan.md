@@ -273,7 +273,8 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
 - [x] `go test -race`: run in WSL only. The Go first on `PATH` is 32-bit and has no race detector, and the 64-bit Go needs cgo with a C compiler for it; no compiler is installed for that ([build.md](build.md#the-race-detector)).
 - [ ] The Table on the other lists, each in its own branch: Settings, then the tag lists, then the other lists of board 68.
   - [x] Settings: library folders and excluded folders sorted by path at first, which tags show as a table of settings (2026-12-02).
-  - [ ] The tag lists: the tag manager's tags, its possible duplicates, Review's names, History.
+  - [x] The tag lists: the tag manager's tags, its possible duplicates, Review's groups and names, History; the Table picks rows with Ctrl, opens a row's menu and groups rows under headings (2026-12-02).
+  - [ ] The tag manager's Other names to check and Ignored names, still laid out by hand.
   - [ ] The other lists of board 68.
 - [ ] The Queue: the merge's line says what it updates ("fromModel", the folder whose suggestions it updates) and counts the new suggestions of each pass; both need a read the merge does not make yet.
 - [ ] The Queue: a folder scan's "files found" counts the files the watch adds after the walk, not only those of the walk.
