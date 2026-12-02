@@ -81,7 +81,7 @@ func (s *ExportService) Export(collection int64, folder, name string) error {
 
 func (s *ExportService) LastExport() (api.LastExport, error) {
 	path, at := ReadLastExport(s.core.DataDir)
-	return api.LastExport{Path: path, Ms: unixMs(at)}, nil
+	return api.LastExport{Path: path, AtMs: ms(at)}, nil
 }
 
 func (s *ExportService) PickExport(title, filter string) (string, error) {

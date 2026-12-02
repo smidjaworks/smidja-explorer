@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // Find similar and look-alike groups (ADR 0047 §5, §7). The screens come
 // with the agreed boards (WP11); this is what they call.
 
@@ -130,7 +132,7 @@ type LookalikePage struct {
 type LookalikeAPI interface {
 	// FindSimilar is an exact scan of every vector of the model in use;
 	// the vectors are loaded on the first call after a rest.
-	FindSimilar(q SimilarQuery) (SimilarResult, error)
+	FindSimilar(ctx context.Context, q SimilarQuery) (SimilarResult, error)
 	// SimilarReady says whether an image similarity model is in use and
 	// which of the files it has read; Find similar on the others is
 	// disabled with the reason (board 71).
@@ -141,7 +143,7 @@ type LookalikeAPI interface {
 	// (20 when limit is 0 or less, 100 at most), in an order of
 	// LookalikesLargest (also for an empty or unknown one) or
 	// LookalikesAlike; ties by size, then by ID.
-	LookalikeGroups(offset, limit int, order string) (LookalikePage, error)
+	LookalikeGroups(ctx context.Context, offset, limit int, order string) (LookalikePage, error)
 	// LookalikeGroupFiles lists a group's files, by ID, each with its
 	// likeness to the medoid, why it is in the group, and its copies of
 	// one picture in the group.

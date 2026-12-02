@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // The review screen of phase 3 (ADR 0045 §7, board 4): what the merge
 // proposed, grouped across files, and the owner's answers. Kinds are
 // "suggested", "unsure", "conflict", "unresolved" (a new name) and
@@ -190,7 +192,7 @@ type ReviewAPI interface {
 	// Groups lists the groups of one kind that the query keeps, in its
 	// order (the most files first without one), from offset, at most
 	// limit; Total counts the groups kept.
-	Groups(kind string, q ReviewQuery, offset, limit int) (ReviewGroupPage, error)
+	Groups(ctx context.Context, kind string, q ReviewQuery, offset, limit int) (ReviewGroupPage, error)
 	// GroupFiles lists the files of one group, the most confident first.
 	GroupFiles(kind, key string) ([]ReviewFileDTO, error)
 	// FileReview lists everything waiting on one file, with its evidence.

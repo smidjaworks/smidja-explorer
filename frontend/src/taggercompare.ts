@@ -47,7 +47,7 @@ export async function load(): Promise<void> {
     const [count, last, now] = await Promise.all([api.answeredFiles(), api.comparisonReport(), api.comparisonState()]);
     batch(() => {
       answered.value = answeredOf(count);
-      report.value = last.at > 0 ? last : null;
+      report.value = last.atMs > 0 ? last : null;
       took(now);
     });
   };
@@ -65,7 +65,7 @@ function took(now: ComparisonProgress): void {
 async function readReport(): Promise<void> {
   try {
     const last = await api.comparisonReport();
-    report.value = last.at > 0 ? last : null;
+    report.value = last.atMs > 0 ? last : null;
   } catch (err) {
     s.complain(err);
   }

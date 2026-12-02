@@ -582,5 +582,4 @@ func (sh *shell) useDataFolder(core *app.Core) {
 	core.StepLine = sh.gw.log.Step
 	core.UseFileLog(sh.gw.log, sh.gw.setReads, sh.emit)
 	app.DropStaleScratch(sh.dataDir)
-	app.DropStalePasted(sh.dataDir)
 }

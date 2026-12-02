@@ -213,7 +213,7 @@ function Report({ report: r, active, other }: ReportProps): JSX.Element {
         <span class="compare__heading">
           <Heading
             title={t("compare.title", { active: r.active.name, other: r.candidate.name })}
-            meta={formatDateTime(r.at)}
+            meta={formatDateTime(r.atMs)}
             count={files}
           >
             {t("compare.report.lead", { files: r.files, count: answers })}

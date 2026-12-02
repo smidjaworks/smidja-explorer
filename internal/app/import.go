@@ -85,7 +85,10 @@ func (k *Core) runImport(ctx context.Context, job importJob) error {
 	if err != nil {
 		return err
 	}
-	if err := k.waitForHashes(ctx, job, dirs); err != nil {
+	show := func(n c.HashCount) {
+		k.setExchange(false, func(x *api.Exchange) { x.Hashed, x.ToHash = n.Hashed, n.Files })
+	}
+	if err := k.waitHashed(ctx, dirs, func() bool { return k.rootsListed(job) }, k.exchangeTurn, show); err != nil {
 		return err
 	}
 	run, err := k.matchExport(ctx, job)
@@ -123,31 +126,32 @@ func alreadyInLibrary(err error) bool {
 	return errors.As(err, &e) && e.Reason == api.ReasonAlreadyLibrary
 }
 
-// waitForHashes waits until the files below the folders are listed and
-// their MD5s read, saying how far; it stops waiting after importStall with
-// no file read while nothing holds the work.
-func (k *Core) waitForHashes(ctx context.Context, job importJob, dirs []c.DirID) error {
+// waitHashed waits until the folders are listed (listed) and the MD5s of
+// the files below them read, telling show how far, as an import does
+// before it matches files (board 43). turn waits while the work is held
+// and is false once ctx ends. It stops waiting after importStall with no
+// file read once the folders are listed.
+func (k *Core) waitHashed(ctx context.Context, dirs []c.DirID, listed func() bool,
+	turn func(context.Context) bool, show func(c.HashCount),
+) error {
 	last, since := -1, time.Now()
 	for {
-		if !k.exchangeTurn(ctx) {
+		if !turn(ctx) {
 			return ctx.Err()
 		}
 		n, err := k.Lib.HashCounts(ctx, dirs, preHashLimit)
 		if err != nil {
 			return err
 		}
-		k.setExchange(false, func(x *api.Exchange) { x.Hashed, x.ToHash = n.Hashed, n.Files })
-		listed := k.rootsListed(job)
-		if listed && n.Hashed >= n.Files {
+		show(n)
+		walked := listed()
+		if walked && n.Hashed >= n.Files {
 			return nil
 		}
-		if n.Hashed != last || !listed {
+		if n.Hashed != last || !walked {
 			last, since = n.Hashed, time.Now()
 		}
-		if time.Since(since) > importStall {
-			return nil
-		}
-		if !sleep(ctx, backlogIdle) {
+		if time.Since(since) > importStall || !sleep(ctx, backlogIdle) {
 			return ctx.Err()
 		}
 	}

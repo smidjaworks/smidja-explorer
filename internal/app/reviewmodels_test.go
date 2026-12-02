@@ -22,7 +22,7 @@ func TestATaggersNewCharacterComesWithItsSeriesAndItsModel(t *testing.T) {
 	r.labelRows(t, pixaiID, r.files, []int32{2}, []uint16{800}) // hatsune_miku
 	r.mergeAll(t)
 	review := NewReviewService(r.core)
-	page, err := review.Groups(string(c.ReviewUnresolved), api.ReviewQuery{}, 0, 50)
+	page, err := review.Groups(tctx, string(c.ReviewUnresolved), api.ReviewQuery{}, 0, 50)
 	must(t, err)
 	var series []string
 	for _, g := range page.Groups {
@@ -136,7 +136,7 @@ func TestFoundFromSplitsTheTaggersAndTheRules(t *testing.T) {
 		t.Helper()
 		n := 0
 		for _, kind := range []c.ReviewKind{c.ReviewSuggested, c.ReviewUnsure, c.ReviewUnresolved} {
-			page, err := review.Groups(string(kind), api.ReviewQuery{From: from}, 0, 50)
+			page, err := review.Groups(tctx, string(kind), api.ReviewQuery{From: from}, 0, 50)
 			must(t, err)
 			n += page.Total
 		}

@@ -54,7 +54,7 @@ func TestFileMetadataSaysWhatIsKnown(t *testing.T) {
 		t.Fatalf("with metadata: %+v", m)
 	}
 	taken := time.Date(2024, 9, 3, 14, 22, 5, 0, time.Local).UnixMilli()
-	if f := m.Parts[0].Fields[0]; f.Code != "taken" || f.Ms != taken {
+	if f := m.Parts[0].Fields[0]; f.Code != "taken" || f.AtMs != taken {
 		t.Errorf("taken: %+v", f)
 	}
 	if f := m.Parts[0].Fields[1]; f.Code != "exposure" || f.Exposure.Seconds != 0.004 {
@@ -72,7 +72,7 @@ func TestFileMetadataSaysWhatIsKnown(t *testing.T) {
 func TestThePanelIsRemembered(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
-	got, err := s.Get()
+	got, err := s.get()
 	if err != nil || got.Panel != (api.PanelDTO{File: false, Metadata: true}) {
 		t.Fatalf("the default: %+v, %v", got.Panel, err)
 	}
@@ -83,7 +83,7 @@ func TestThePanelIsRemembered(t *testing.T) {
 	if err := s.Set(got); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ = s.Get(); got.Panel != (api.PanelDTO{File: true, Metadata: false, NavigatorOff: true, Why: true}) {
+	if got, _ = s.get(); got.Panel != (api.PanelDTO{File: true, Metadata: false, NavigatorOff: true, Why: true}) {
 		t.Errorf("saved, and left alone by Set: %+v", got.Panel)
 	}
 }

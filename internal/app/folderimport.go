@@ -160,7 +160,7 @@ func (x *folderImports) lookEnded(err error, stopped bool) {
 		x.now.Phase = api.FolderImportStopped
 	case err != nil:
 		log.Printf("import from a folder: %v", err)
-		x.now.Phase, x.now.Failure = api.FolderImportFailed, apiErrorOf(err)
+		x.now.Phase, x.now.Failure = api.FolderImportFailed, api.AsAPIError(err)
 	}
 	x.mu.Unlock()
 	x.send(true)

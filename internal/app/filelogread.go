@@ -37,7 +37,7 @@ func (s *FileLogService) Summary(from, to int64) (api.FileLogSummary, error) {
 	if err != nil {
 		return api.FileLogSummary{}, s.unread(err)
 	}
-	return api.FileLogSummary{From: msOrZero(start), To: msOrZero(end), Ops: sum.Ops, Results: sum.Results}, nil
+	return api.FileLogSummary{From: ms(start), To: ms(end), Ops: sum.Ops, Results: sum.Results}, nil
 }
 
 // reading sends filelog.reading after each log file a read back reads,
@@ -64,7 +64,7 @@ func (s *FileLogService) RevealEntry(seq int64) error {
 		return s.unread(err)
 	}
 	if len(page.Entries) == 0 || page.Entries[0].Seq != seq {
-		return fail(api.APINotFound, "", "The entry is no longer in the file log", nil)
+		return fail(api.APINotFound, api.ReasonEntryGone, "The entry is no longer in the file log", nil)
 	}
 	ctx := owner(c.ByOpen)
 	path := revealed(page.Entries[0])
@@ -127,14 +127,6 @@ func daysOf(from, to int64) (time.Time, time.Time) {
 	return start, end
 }
 
-// msOrZero is t in Unix milliseconds; 0 for the zero time.
-func msOrZero(t time.Time) int64 {
-	if t.IsZero() {
-		return 0
-	}
-	return t.UnixMilli()
-}
-
 // timeOrZero is ms as a time; the zero time for 0, an open end.
 func timeOrZero(ms int64) time.Time {
 	if ms == 0 {
@@ -150,10 +142,10 @@ func fileLogEntry(e audit.Entry) api.FileLogEntry {
 		ms = *e.Ms
 	}
 	return api.FileLogEntry{
-		Seq: e.Seq, Kind: e.Kind, T: e.T, EndT: e.EndT, Op: e.Op, Root: e.Root,
+		Seq: e.Seq, Kind: e.Kind, StartMs: e.T, EndMs: e.EndT, Op: e.Op, Root: e.Root,
 		Path: e.Path, Paths: e.Paths, From: e.From, To: e.To, Size: e.Size,
 		By: e.By, Action: e.Action, Job: e.Job, Step: e.Step, Counts: e.Counts, Bytes: e.Bytes,
-		Result: e.Result, Err: e.Err, Ms: ms,
+		Result: e.Result, Err: e.Err, TookMs: ms,
 		Running: e.Result == audit.Unfinished && c.ThisRun(e.Action),
 	}
 }

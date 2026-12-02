@@ -122,7 +122,7 @@ func TestOpenQueryRows(t *testing.T) {
 	}
 }
 
-func TestRootsAndSetLibrary(t *testing.T) {
+func TestRootsAndAddLibraryDir(t *testing.T) {
 	core, plat, root := newCore(t)
 	nav := NewNavService(core)
 	plat.PlaceList = []c.Place{{Kind: "known", Name: "Pictures", Path: root}, {Kind: "drive", Name: "Z:", Path: filepath.Join(root, "sub")}}
@@ -132,13 +132,13 @@ func TestRootsAndSetLibrary(t *testing.T) {
 	if err != nil || len(roots.Known) != 1 || len(roots.Drives) != 1 || roots.Known[0].Name != "Pictures" {
 		t.Fatalf("roots: %+v, %v", roots, err)
 	}
-	if err := nav.SetLibrary(roots.Known[0].ID, true); err != nil {
+	if err := NewSettingsService(core).AddLibraryDir(root); err != nil {
 		t.Errorf("a fixed drive was refused: %v", err)
 	}
 	if roots.Drives[0].CanBeLibrary {
 		t.Errorf("a network drive is offered as a library folder")
 	}
-	if err := nav.SetLibrary(roots.Drives[0].ID, true); code(err) != api.APIInvalid {
+	if err := NewSettingsService(core).AddLibraryDir(filepath.Join(root, "sub")); code(err) != api.APIInvalid {
 		t.Errorf("a network drive was accepted: %v", err)
 	}
 	kids, err := nav.Children(tctx, roots.Known[0].ID)
@@ -290,7 +290,7 @@ func TestALibraryFolderOpensFromItsRowsAndIsCheckedAfter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := nav.SetLibrary(loc.Dir.ID, true); err != nil {
+	if err := NewSettingsService(core).AddLibraryDir(root); err != nil {
 		t.Fatal(err)
 	}
 	core.Scans.Wait()

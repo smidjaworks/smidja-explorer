@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/search"
@@ -102,33 +101,19 @@ func (k *Core) importTurn(ctx context.Context) bool {
 }
 
 // waitLibraryHashes waits until the library folder is walked and its
-// files' MD5s read, as the import of an export does (board 43); it stops
-// waiting after importStall with no file read.
+// files' MD5s read.
 func (k *Core) waitLibraryHashes(ctx context.Context, library string) error {
 	d, err := k.Lib.DirByPath(ctx, library)
 	if err != nil {
 		return storeError(err, errFolderUnknown())
 	}
-	last, since := -1, time.Now()
-	for {
-		n, err := k.Lib.HashCounts(ctx, []c.DirID{d.ID}, preHashLimit)
-		if err != nil {
-			return storeError(err, errFolderUnknown())
-		}
-		listed := k.Scans == nil || scanEnded(k.Scans.Status(library).State)
-		if listed && n.Hashed >= n.Files {
-			return nil
-		}
+	listed := func() bool { return k.Scans == nil || scanEnded(k.Scans.Status(library).State) }
+	show := func(n c.HashCount) {
 		k.folderImport.set(false, func(f *api.FolderImport) {
 			f.Phase, f.Hashed, f.ToHash = api.FolderImportWaiting, n.Hashed, n.Files
 		})
-		if n.Hashed != last || !listed {
-			last, since = n.Hashed, time.Now()
-		}
-		if time.Since(since) > importStall || !k.importTurn(ctx) || !sleep(ctx, backlogIdle) {
-			return ctx.Err()
-		}
 	}
+	return storeError(k.waitHashed(ctx, []c.DirID{d.ID}, listed, k.importTurn, show), errFolderUnknown())
 }
 
 // matchLibrary finds the files the library folder has already: the same

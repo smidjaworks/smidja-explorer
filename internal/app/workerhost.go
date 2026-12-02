@@ -223,6 +223,7 @@ func (h *WorkerHost) Stop() {
 func (h *WorkerHost) report(st worker.State) {
 	if st.State == worker.StateRestarting || st.State == worker.StateFailed {
 		h.Problems.Add(api.ProblemWorker, st.Stop, "")
+		log.Printf("worker %s (%s): %s", st.State, st.Stop, st.Message)
 	}
 	h.revs.send(h.emit, api.EvWorkerState, func(rev api.Rev) (any, bool) { return h.toState(st, rev), true })
 	if h.Changed != nil {
@@ -238,7 +239,7 @@ func (h *WorkerHost) toState(st worker.State, rev api.Rev) api.WorkerState {
 	h.mu.Unlock()
 	return api.WorkerState{
 		Rev: rev, State: st.State, Restarts: before + st.Restarts,
-		Stop: st.Stop, Message: st.Message, Lowered: lowered,
+		Stop: st.Stop, Lowered: lowered,
 		Runtime: st.Runtime, Models: append([]string{}, st.Models...),
 	}
 }

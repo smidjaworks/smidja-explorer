@@ -84,10 +84,10 @@ type ComparisonGroup struct {
 	Files  []int64 `json:"files"`
 }
 
-// TaggerComparison is the report, kept until the next one. At is 0 when
+// TaggerComparison is the report, kept until the next one. AtMs is 0 when
 // there is none.
 type TaggerComparison struct {
-	At        int64             `json:"at"`
+	AtMs      int64             `json:"atMs"`
 	Active    ComparedTagger    `json:"active"`
 	Candidate ComparedTagger    `json:"candidate"`
 	Files     int               `json:"files"`   // the sampled files both read
@@ -107,6 +107,6 @@ type ComparisonAPI interface {
 	CancelComparison() error
 	// ComparisonState is how far the comparison is now.
 	ComparisonState() (ComparisonProgress, error)
-	// ComparisonReport is the last report, At 0 when there is none.
+	// ComparisonReport is the last report, AtMs 0 when there is none.
 	ComparisonReport() (TaggerComparison, error)
 }

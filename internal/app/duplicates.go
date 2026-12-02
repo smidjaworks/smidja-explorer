@@ -30,8 +30,7 @@ const (
 
 // DuplicateGroups lists a page of the groups not answered yet that the
 // query keeps, in its order.
-func (s *LibraryService) DuplicateGroups(q api.DuplicateQuery, offset, limit int) (api.DuplicatePage, error) {
-	ctx := context.Background()
+func (s *LibraryService) DuplicateGroups(ctx context.Context, q api.DuplicateQuery, offset, limit int) (api.DuplicatePage, error) {
 	groups, err := s.core.queryGroups(ctx, q)
 	if err != nil {
 		return api.DuplicatePage{}, storeError(err, errFileUnknown())

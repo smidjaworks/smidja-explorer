@@ -31,7 +31,7 @@ function Chosen({ entry: e }: ChosenProps): JSX.Element {
   const hasFile = e.path !== "" || e.from !== "" || (e.paths ?? []).length > 0;
   return (
     <>
-      <Heading title={whatText(e)} meta={formatClock(e.t)}>
+      <Heading title={whatText(e)} meta={formatClock(e.startMs)}>
         {sentenceOf(e)}
       </Heading>
       <PropertyList items={fieldsOf(e)} />
@@ -104,8 +104,8 @@ function fieldsOf(e: FileLogEntry): PropertyItem[] {
     e.job !== "" && { label: t("filelog.entry.job"), value: textFor(`lines.name.${e.job}`) ?? e.job },
     e.step !== 0 && { label: t("filelog.entry.step"), value: stepName(e.step) },
     e.result !== "" && { label: t("filelog.entry.result"), value: resultField(e) },
-    { label: t("filelog.entry.began"), value: formatMoment(e.t) },
-    e.ms >= 0 && e.result !== "unfinished" && { label: t("filelog.entry.took"), value: formatDuration(e.ms) },
+    { label: t("filelog.entry.began"), value: formatMoment(e.startMs) },
+    e.tookMs >= 0 && e.result !== "unfinished" && { label: t("filelog.entry.took"), value: formatDuration(e.tookMs) },
     { label: t("filelog.entry.line"), value: t("filelog.entry.seq", { seq: e.seq }), mono: true },
   ];
   return items.filter((x): x is PropertyItem => x !== false);

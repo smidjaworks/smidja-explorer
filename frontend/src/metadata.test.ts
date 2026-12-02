@@ -83,9 +83,9 @@ describe("values", () => {
 
   it("writes a date through the formatting module, and the text as written when it is no date", async () => {
     const { m, i18n } = await started();
-    const taken = field({ code: "taken", text: "2024:09:03 14:22:05", ms: TAKEN_MS });
+    const taken = field({ code: "taken", text: "2024:09:03 14:22:05", atMs: TAKEN_MS });
     expect(m.fieldValue(taken)).toBe(i18n.formatDateTime(TAKEN_MS));
-    expect(m.fieldValue({ ...taken, ms: 0, text: "    :  :" })).toBe("    :  :");
+    expect(m.fieldValue({ ...taken, atMs: 0, text: "    :  :" })).toBe("    :  :");
   });
 
   it("writes a place as two numbers", async () => {

@@ -72,7 +72,7 @@ func (k *Core) exportPath(ctx context.Context, folder, name string) (string, err
 		}
 	}
 	if _, err := k.Files.Stat(ctx, path); err == nil {
-		return "", fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{"name": name})
+		return "", errNameTaken(name)
 	}
 	return path, nil
 }
@@ -114,7 +114,7 @@ func (k *Core) runExport(ctx context.Context, job exportJob) error {
 // exportUnwritten is a write of the export that failed.
 func exportUnwritten(path string, err error) error {
 	if errors.Is(err, c.ErrNameTaken) {
-		return fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{"name": filepath.Base(path)})
+		return errNameTaken(filepath.Base(path))
 	}
 	return fail(api.APIFileSystem, api.ReasonExportUnwritten, "Could not write the export",
 		map[string]string{"path": path, "detail": err.Error()})
@@ -149,7 +149,7 @@ func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 	w.vocab.roots.count(root)
 	line := exchange.File{
 		Type: exchange.TypeFile, Root: root, Path: rel, Size: f.Size, MD5: f.MD5,
-		Created: unixMs(f.Created), Modified: unixMs(f.Modified), Note: f.Note, Turn: f.Turn,
+		Created: ms(f.Created), Modified: ms(f.Modified), Note: f.Note, Turn: f.Turn,
 		Collections: w.vocab.places[f.ID], Batch: int(f.Batch), Answers: w.vocab.answers[f.ID], NotAlike: w.vocab.notAlike[f.ID],
 	}
 	for _, t := range f.Tags {
@@ -171,7 +171,7 @@ func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 func sourceLine(s c.Source) exchange.Source {
 	return exchange.Source{
 		Site: s.Site, PostURL: s.PostURL, MediaURL: s.MediaURL, Author: s.Author, AuthorHandle: s.AuthorHandle,
-		Caption: s.Caption, Hashtags: s.Hashtags, PostedAt: unixMs(s.PostedAt),
+		Caption: s.Caption, Hashtags: s.Hashtags, PostedAt: ms(s.PostedAt),
 	}
 }
 

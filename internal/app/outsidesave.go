@@ -111,7 +111,7 @@ func (o *Outside) freePath(ctx context.Context, dir, name string) (string, error
 			return "", err
 		}
 	}
-	return "", fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{"name": name})
+	return "", errNameTaken(name)
 }
 
 // savedError is what the UI is told of a write that failed.
@@ -120,7 +120,7 @@ func savedError(path string, err error) error {
 	case err == nil:
 		return nil
 	case errors.Is(err, c.ErrNameTaken):
-		return fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{"name": filepath.Base(path)})
+		return errNameTaken(filepath.Base(path))
 	case errors.Is(err, c.ErrAuditUnwritten):
 		return errAuditUnwritten()
 	}

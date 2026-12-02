@@ -17,7 +17,7 @@ const wd = modelOf({ id: "wd", name: "WD", state: "ready" });
 /** The report of board 47, smaller: characters and general, WD with no characters. */
 const report = (): TaggerComparison => ({
   ...noReport(),
-  at: Date.UTC(2026, 10, 30, 15, 12),
+  atMs: Date.UTC(2026, 10, 30, 15, 12),
   active: { id: "pixai", name: "PixAI" },
   candidate: { id: "wd", name: "WD" },
   files: 2000,

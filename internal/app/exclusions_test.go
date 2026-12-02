@@ -76,7 +76,7 @@ func TestExclusionsLeaveFoldersOutOfTheLibrary(t *testing.T) {
 	if err := set.ShowIgnoreFile(sub); err != nil || len(plat.Revealed) != 1 || plat.Revealed[0] != filepath.Join(sub, index.IgnoreFile) {
 		t.Errorf("show the .ignore file: %v, %v", err, plat.Revealed)
 	}
-	if got, _ := set.Get(); len(got.ExcludePatterns) != 1 {
+	if got, _ := set.get(); len(got.ExcludePatterns) != 1 {
 		t.Errorf("settings: %+v", got)
 	}
 }

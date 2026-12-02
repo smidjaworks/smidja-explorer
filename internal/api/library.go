@@ -162,10 +162,10 @@ type MetadataField struct {
 	Name   string `json:"name"`
 	// Text is the value as written; empty for "exposure" and "location".
 	Text string `json:"text"`
-	// Ms is the date of "taken" and "edited", Unix milliseconds; 0 when the
+	// AtMs is the date of "taken" and "edited", Unix milliseconds; 0 when the
 	// text is no date. A date without an offset in the file is read as this
 	// machine's local time.
-	Ms       int64            `json:"ms"`
+	AtMs     int64            `json:"atMs"`
 	Exposure MetadataExposure `json:"exposure"` // "exposure" only
 	Lat      float64          `json:"lat"`      // "location" only, degrees; south is negative
 	Lon      float64          `json:"lon"`      // west is negative
@@ -178,22 +178,6 @@ type MetadataExposure struct {
 	FNumber float64 `json:"fNumber"`
 	ISO     int     `json:"iso"`
 	FocalMm float64 `json:"focalMm"`
-}
-
-type SidebarEntry struct {
-	ID    int64  `json:"id"`
-	Label string `json:"label"`
-	Count int    `json:"count"`
-}
-
-// Sidebar is the left panel's contents. Sections fill in as phases land.
-type Sidebar struct {
-	Dirs    []SidebarEntry `json:"dirs"`
-	Kinds   []SidebarEntry `json:"kinds"`
-	Sites   []SidebarEntry `json:"sites"`
-	Batches []SidebarEntry `json:"batches"`
-	Medium  []SidebarEntry `json:"medium"`
-	Subject []SidebarEntry `json:"subject"`
 }
 
 // MissingFile is one row of the list of missing files.
@@ -237,8 +221,8 @@ type LibraryAPI interface {
 	// FileMetadata is the metadata embedded in the file, as the worker read
 	// it when it made the thumbnail (design board 31). Read-only.
 	FileMetadata(id int64) (MetadataDTO, error)
-	Sidebar() (Sidebar, error)
-	// SetVisible tells the scheduler what is on screen. The UI debounces it.
+	// SetVisible tells the job queue which files the grid draws, in order:
+	// their jobs are handed out first (ADR 0026). The UI debounces it.
 	SetVisible(ids []int64) error
 	SetNote(id int64, note string) error
 	// SetTurn keeps how the viewer turns a file: quarter turns clockwise,

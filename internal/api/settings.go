@@ -185,7 +185,6 @@ type LibraryDir struct {
 type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
-	Get() (SettingsDTO, error)
 	// Set stores the settings; Tabs, Panel, Folded, Lists, SidebarTags and
 	// TileSize are left as they are, and so is TagDisplay when nil.
 	Set(s SettingsDTO) error

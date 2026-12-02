@@ -174,17 +174,9 @@ func (c *checking) failed(err error) {
 	})
 	c.set(func(p *api.LibraryCheck) {
 		p.State, p.Problem = api.CheckFailed, problem
-		p.CopyPath, p.CopyMs = copyPath, unixMs(copyAt)
-		p.ExportPath, p.ExportMs = exportPath, unixMs(exportAt)
+		p.CopyPath, p.CopyMs = copyPath, ms(copyAt)
+		p.ExportPath, p.ExportMs = exportPath, ms(exportAt)
 	})
-}
-
-// unixMs is a time in Unix milliseconds; 0 for the zero time.
-func unixMs(t time.Time) int64 {
-	if t.IsZero() {
-		return 0
-	}
-	return t.UnixMilli()
 }
 
 // settle records the version in the library and a passed check, with no

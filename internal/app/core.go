@@ -256,6 +256,7 @@ func (k *Core) UseBacklog(b *Backlog) {
 	})
 }
 
+// ms is t in Unix milliseconds, as the DTOs carry times; 0 for the zero time.
 func ms(t time.Time) int64 {
 	if t.IsZero() {
 		return 0

@@ -97,7 +97,7 @@ func TestQuitInsteadStoresQuitAndEndsTheApp(t *testing.T) {
 	if got := life.take(); !slices.Equal(got, []string{"end"}) {
 		t.Fatalf("quit instead: %v", got)
 	}
-	got, err := NewSettingsService(core).Get()
+	got, err := NewSettingsService(core).get()
 	if err != nil || got.CloseAction != api.CloseQuits {
 		t.Fatalf("the setting after quit instead: %q, %v", got.CloseAction, err)
 	}
@@ -190,7 +190,7 @@ func TestStartWithWindowsIsReadFromWindowsAndChangedByItsOwnCall(t *testing.T) {
 		Disable: func() error { on = false; return nil },
 		Enabled: func() (bool, error) { return on, nil },
 	}
-	got, err := set.Get()
+	got, err := set.get()
 	if err != nil || got.StartWithWindows || got.CloseAction != api.CloseToTray {
 		t.Fatalf("at first: %+v, %v", got, err)
 	}
@@ -202,7 +202,7 @@ func TestStartWithWindowsIsReadFromWindowsAndChangedByItsOwnCall(t *testing.T) {
 	if err := set.Set(got); err != nil || !on {
 		t.Fatalf("Set changed it: %v, %v", on, err)
 	}
-	if back, _ := set.Get(); !back.StartWithWindows {
+	if back, _ := set.get(); !back.StartWithWindows {
 		t.Fatal("not read back")
 	}
 	if err := set.SetStartWithWindows(false); err != nil || on {
@@ -217,7 +217,7 @@ func TestStartWithWindowsIsReadFromWindowsAndChangedByItsOwnCall(t *testing.T) {
 func TestAnUnknownCloseActionStoresTheDefault(t *testing.T) {
 	core, _, _ := newCore(t)
 	set := NewSettingsService(core)
-	got, err := set.Get()
+	got, err := set.get()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +226,7 @@ func TestAnUnknownCloseActionStoresTheDefault(t *testing.T) {
 		if err := set.Set(got); err != nil {
 			t.Fatal(err)
 		}
-		if back, _ := set.Get(); back.CloseAction != c.kept {
+		if back, _ := set.get(); back.CloseAction != c.kept {
 			t.Errorf("asked %q: kept %q", c.asked, back.CloseAction)
 		}
 	}

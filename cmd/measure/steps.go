@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/app"
 
 	c "reflib/internal/contracts"
 )
@@ -56,7 +57,7 @@ func (m *measurer) list(ctx context.Context) error {
 	}
 	m.root = loc.Dir.ID
 	start := time.Now()
-	if err := m.h.nav.SetLibrary(m.root, true); err != nil {
+	if err := app.NewSettingsService(m.h.core).AddLibraryDir(m.o.lib); err != nil {
 		return fmt.Errorf("mark %s as a library folder: %w", m.o.lib, err)
 	}
 	m.h.core.Scans.Wait()

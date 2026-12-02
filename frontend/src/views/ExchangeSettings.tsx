@@ -25,7 +25,7 @@ export function ExchangeCards(): JSX.Element {
           <span class="settings__hint">{t("exchange.settings.export.text")}</span>
           {last?.path ? (
             <span class="settings__count">
-              {t("exchange.settings.last", { date: formatDate(last.ms), path: last.path })}
+              {t("exchange.settings.last", { date: formatDate(last.atMs), path: last.path })}
             </span>
           ) : null}
         </span>
@@ -72,7 +72,7 @@ export function ExchangeCards(): JSX.Element {
 /** How old the last export is, in whole days. */
 export function ageText(last: LastExport, nowMs: number): string {
   if (!last.path) return t("exchange.settings.banner.none");
-  const days = Math.floor((nowMs - last.ms) / DAY_MS);
+  const days = Math.floor((nowMs - last.atMs) / DAY_MS);
   if (days < 1) return t("exchange.settings.banner.today");
   return t("exchange.settings.banner.age", { count: days });
 }

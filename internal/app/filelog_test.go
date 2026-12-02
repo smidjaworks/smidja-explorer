@@ -19,18 +19,18 @@ func TestTheFileLogsLevelIsStoredAndToldAtOnce(t *testing.T) {
 	var told []audit.ReadLevel
 	core.UseFileLog(audit.NewLog(t.TempDir()), func(l audit.ReadLevel) { told = append(told, l) }, nil)
 	s := NewSettingsService(core)
-	got, err := s.Get()
+	got, err := s.get()
 	if err != nil || got.FileLog != api.FileLogOff {
 		t.Fatalf("a new library: %q, %v", got.FileLog, err)
 	}
 	got.FileLog = api.FileLogEvery
 	must(t, s.Set(got))
-	if got, _ = s.Get(); got.FileLog != api.FileLogEvery {
+	if got, _ = s.get(); got.FileLog != api.FileLogEvery {
 		t.Errorf("stored: %q", got.FileLog)
 	}
 	got.FileLog = "loud"
 	must(t, s.Set(got))
-	if got, _ = s.Get(); got.FileLog != api.FileLogOff {
+	if got, _ = s.get(); got.FileLog != api.FileLogOff {
 		t.Errorf("a level the settings do not offer: %q", got.FileLog)
 	}
 	if len(told) != 2 || told[0] != audit.ReadsEvery || told[1] != audit.ReadsOff {
@@ -93,12 +93,12 @@ func TestTheFileLogsEntriesAndADaysSummary(t *testing.T) {
 	if len(page.Entries) != 1 || page.Next != 4 {
 		t.Fatalf("the first page: %+v", page)
 	}
-	if e := page.Entries[0]; e.Kind != api.FileLogChange || e.Result != api.FileLogUnfinished || e.Ms != -1 || e.Paths[0] != `C:\y` {
+	if e := page.Entries[0]; e.Kind != api.FileLogChange || e.Result != api.FileLogUnfinished || e.TookMs != -1 || e.Paths[0] != `C:\y` {
 		t.Errorf("the trash: %+v", e)
 	}
 	page, err = svc.Entries(api.FileLogQuery{Before: page.Next, Step: 9})
 	must(t, err)
-	if len(page.Entries) != 1 || page.Entries[0].Ms != 3 || page.Entries[0].EndT != now.UnixMilli()+3 || page.Next != 0 {
+	if len(page.Entries) != 1 || page.Entries[0].TookMs != 3 || page.Entries[0].EndMs != now.UnixMilli()+3 || page.Next != 0 {
 		t.Errorf("the step's change: %+v", page)
 	}
 	sum, err := svc.Summary(now.UnixMilli(), now.UnixMilli())
@@ -153,8 +153,8 @@ func TestTheFileLogsSummaryOfARangeOfDaysReadsTheOlderFiles(t *testing.T) {
 		if sum.Ops["mkdir"] != tc.want || sum.Results["ok"] != tc.want {
 			t.Errorf("%s: %+v, want %d", tc.name, sum, tc.want)
 		}
-		if sum.From != msOrZero(tc.start) {
-			t.Errorf("%s: from %d, want %d", tc.name, sum.From, msOrZero(tc.start))
+		if sum.From != ms(tc.start) {
+			t.Errorf("%s: from %d, want %d", tc.name, sum.From, ms(tc.start))
 		}
 	}
 	if sum, _ := svc.Summary(noon(twoAgo), noon(today)); sum.To != today.AddDate(0, 0, 1).UnixMilli() {

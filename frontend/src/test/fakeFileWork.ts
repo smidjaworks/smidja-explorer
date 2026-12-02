@@ -133,8 +133,8 @@ export const importResultOf = (r: Partial<FolderImportResult>): FolderImportResu
 export const fileLogEntryOf = (e: Partial<FileLogEntry>): FileLogEntry => ({
   seq: 1,
   kind: "change",
-  t: new Date(2026, 11, 1, 14, 22, 7).getTime(),
-  endT: 0,
+  startMs: new Date(2026, 11, 1, 14, 22, 7).getTime(),
+  endMs: 0,
   op: "copy",
   root: 0,
   path: "",
@@ -150,7 +150,7 @@ export const fileLogEntryOf = (e: Partial<FileLogEntry>): FileLogEntry => ({
   bytes: 0,
   result: "ok",
   err: "",
-  ms: 12,
+  tookMs: 12,
   running: false,
   ...e,
 });
@@ -168,8 +168,8 @@ function picks(q: FileLogQuery, e: FileLogEntry): boolean {
     anyOf(q.result, e.result) &&
     anyOf(q.by, e.by) &&
     (q.step === 0 || e.step === q.step) &&
-    (q.from === 0 || e.t >= q.from) &&
-    (q.to === 0 || e.t < q.to) &&
+    (q.from === 0 || e.startMs >= q.from) &&
+    (q.to === 0 || e.startMs < q.to) &&
     (q.path === "" || paths.some((p) => p.includes(q.path.toLowerCase())))
   );
 }
@@ -191,7 +191,7 @@ function summaryOf(all: readonly FileLogEntry[], from: number, to: number): File
   const end = to === 0 ? 0 : endDay.getTime();
   const ops: Record<string, number> = {};
   const results: Record<string, number> = {};
-  for (const e of all.filter((x) => (start === 0 || x.t >= start) && (end === 0 || x.t < end))) {
+  for (const e of all.filter((x) => (start === 0 || x.startMs >= start) && (end === 0 || x.startMs < end))) {
     ops[e.op] = (ops[e.op] ?? 0) + 1;
     if (e.result) results[e.result] = (results[e.result] ?? 0) + 1;
   }

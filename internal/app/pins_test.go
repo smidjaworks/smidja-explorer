@@ -173,13 +173,13 @@ func TestDroppedFromExplorerOntoThePins(t *testing.T) {
 func TestTheFoldsAreRemembered(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
-	if got, err := s.Get(); err != nil || got.Folded == nil || len(got.Folded) != 0 {
+	if got, err := s.get(); err != nil || got.Folded == nil || len(got.Folded) != 0 {
 		t.Fatalf("the default: %v, %v", got.Folded, err)
 	}
 	if err := s.SaveFolded([]string{"pins", "pc"}); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := s.Get(); !slices.Equal(got.Folded, []string{"pins", "pc"}) {
+	if got, _ := s.get(); !slices.Equal(got.Folded, []string{"pins", "pc"}) {
 		t.Errorf("saved: %v", got.Folded)
 	}
 }

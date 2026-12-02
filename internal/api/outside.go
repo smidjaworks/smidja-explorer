@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // Search with an image from outside the library (ADR 0055 point 3, board
 // 72): one dropped on the search field or its button, pasted with Ctrl+V,
 // or chosen with the system's dialog. It is read by the worker and searched
@@ -21,6 +23,7 @@ const (
 	ReasonTooMany     = "too_many"     // values: count, most; more images than are searched together
 	ReasonCannotRead  = "cannot_read"  // the worker could not read the image; nothing was kept
 	ReasonOutsideGone = "outside_gone" // the image is no longer held: its tab was closed
+	ReasonReadNotNow  = "read_not_now" // the worker or the card failed, not the image; the log has the code
 )
 
 // How an outside image came (OutsideImage.Origin).
@@ -106,7 +109,7 @@ type OutsideAPI interface {
 	ReadOutside(id int64) (OutsideImage, error)
 	// FindSimilarOutside is the files most like the image held, read
 	// first when it is not yet.
-	FindSimilarOutside(q OutsideQuery) (SimilarResult, error)
+	FindSimilarOutside(ctx context.Context, q OutsideQuery) (SimilarResult, error)
 	// SaveOutside writes the one image held into a folder the owner picks
 	// (the dialog titled title), as a new file through the file log: a
 	// pasted one as name with ".png", a file under its own name.

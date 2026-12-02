@@ -56,7 +56,7 @@ function failAction(l: api.JobStatus): JobAction | null {
 
 /** Pause; in its place Resume now on a paused card, which ends that kind's pause, and Run now on a held one; the models' Pause is on their heading. */
 function pauseAction(l: api.JobStatus, state: lines.CardState): JobAction | null {
-  if (!lines.pausable(l.kind) || state === "failed") return null;
+  if (!l.pausable || state === "failed") return null;
   if (state === "paused")
     return { label: t("lines.resumeNow"), onClick: () => void resume.resumeNow(l.kind, cardName(l)) };
   if (state === "held") return { label: t("work.runNow"), onClick: () => void resume.runNow() };

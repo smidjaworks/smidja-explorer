@@ -98,10 +98,6 @@ type NavAPI interface {
 	// Stored returns a folder as the library holds it, without reading the
 	// disk: during a long first listing, what is written so far.
 	Stored(ctx context.Context, dir int64) (Location, error)
-	// SetLibrary turns the background pipeline on or off for a folder and
-	// everything below it.
-	// SetLibrary refuses a folder that is not on a fixed local drive.
-	SetLibrary(dir int64, on bool) error
 	// SetOrder stores the order picked while the folder is open; an empty one
 	// gives it back to the default order (ADR 0035).
 	SetOrder(dir int64, order []SortBy) error

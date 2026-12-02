@@ -191,20 +191,6 @@ func (s *NavService) SetShows(dir int64, shows string) error {
 	return storeError(s.core.Lib.SetDirShows(context.Background(), c.DirID(dir), shows), errFolderUnknown())
 }
 
-// SetLibrary marks a folder as a library folder, or takes the mark off. It
-// refuses what the settings refuse (ADR 0025).
-func (s *NavService) SetLibrary(dir int64, on bool) error {
-	ctx := browse()
-	d, err := s.core.dir(ctx, dir)
-	if err != nil {
-		return err
-	}
-	if on {
-		return s.core.addLibrary(ctx, d.Path)
-	}
-	return s.core.removeLibrary(ctx, d.Path)
-}
-
 // Reveal shows a folder in the file manager.
 func (s *NavService) Reveal(dir int64) error {
 	d, err := s.core.dir(context.Background(), dir)
