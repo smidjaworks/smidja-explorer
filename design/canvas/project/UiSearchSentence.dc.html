@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search by a sentence</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2060px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Proposed 2026-12-02, round 4d: a sentence in the search line, through SigLIP 2's text half (ADR 0055, 0047 §2, 0045 §8) -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" icon="pencil" detail="Proposed 2026-12-02, round 4d: a sentence is one more term of the search line, like:, shown as a chip" style="display: flex">Proposed</x-import></div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Typing: the list under the field offers it</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="a knight in red armour at dusk" key-hint="Ctrl K" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{typing}}" aria-label="Tags for the search"></x-import>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. Board 37's list gains one last line: search by what the pictures show. Enter still searches the text; Down reaches the new line. It is offered in a library folder while the image similarity model is in use.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Picked: the sentence becomes a chip</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="" key-hint="Ctrl K" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Looks like: a knight in red armour at dusk</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="-sketch" key-hint="Ctrl K" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Looks like: a knight in red armour at dusk</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">knight</x-import></x-import>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. Typed as <span style="font-family: 'Geist Mono', monospace; font-size: 12px">like:"a knight in red armour at dusk"</span> it becomes the same chip on a space or Enter, as tag: does. Beside it, tags, words, a site or a batch narrow the files; the sentence orders them. One sentence at a time: a second replaces the first.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What can be typed: board 37's table, one line more</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{syntax}}"></x-import>
+</div>
+</div>
+
+<!-- The browser with the sentence searched -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="3. The results: the browser's grid, best fit first" style="display: block">Proposed 2026-12-02, round 4d. The search stays where every search is: the browser, with board 37's scope strip and sort. With a sentence, Best match is how well each picture fits it, and the badge says so.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="Whole library" aria-label="Where to search"></x-import>
+<span style="color: var(--mute)">The 200 that fit best, of 131,960 images read in the library</span>
+<div style="display: flex; align-items: center; gap: 4px; margin-left: auto"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Added,Changed,Name,Size" value="Best match" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">131,960 of 148,212 images are read by the image similarity model so far; the others are not in the results yet.</x-import>
+<div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 16px 10px"><sc-for list="{{results}}" as="t" hint-placeholder-count="20"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.badge}}" name="{{t.name}}" title="{{t.tip}}" action="{{t.action}}" corner="{{t.corner}}" style="display: block"></x-import></sc-for></div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The number on the badge</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{scores}}" as="t" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t.tone}}" badge="{{t.badge}}" label="{{t.label}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. How likely the model reckons it that the sentence describes the picture: its own scale and bias on the cosine, as the classifier reads a description (ADR 0047 §8). A raw cosine of text to picture sits near 0.1 even for a good match and would read as "10%". Find images for a tag by its description (board 27) shows the same measure, so a sentence and a description read alike.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A long sentence</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="like:&quot;a knight in red lacquered armour with gold trim, standing on a hill at dusk, the low sun behind him, wind in the cape, banners and a ruined castle far away, painted in a loose style" hint="The model reads about the first 40 words; the rest is left out." style="display: block"></x-import>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. SigLIP 2 reads 64 pieces of text (ADR 0047 §2). Past that, the hint says so while typing; the chip keeps the whole sentence, as typed. Any language the model learnt is read; English works best.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without the image similarity model</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{typingOff}}" aria-label="Tags for the search"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="" error="Searching by what pictures show needs the image similarity model." style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Looks like: a knight in red armour</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Models" style="display: block">Download the image similarity model in Models; pictures are found once they are read.</x-import>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. The line in the list stays, disabled with the reason. A typed like: still becomes a chip, shown as a key the library cannot answer now, as board 37's unknown tag: the error under the field, nothing searched until it is fixed.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Where it is not offered</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{notHere}}"></x-import>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. The sentence is read once per search: about 10 to 30 ms on the card, then the scan of board 25, under a fifth of a second for 150,000 images.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2060}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const el = (props) => (A && A.Button ? window.React.createElement(A.Button, Object.assign({ variant: 'plain', size: 'xs', iconOnly: true }, props)) : null);
+const find = el({ icon: 'find-similar', 'aria-label': 'Find similar', title: 'Find similar (Shift+S)' });
+const heart = el({ icon: 'heart', pressed: false, 'aria-label': 'Favourite', title: 'Add to favourites (S)' });
+const typing = [
+  { label: 'tag:dusk', hint: 'General · 97' },
+  { label: 'tag:dusk light', hint: 'Also sunset light · 41' },
+  '-',
+  { label: 'Search the text for "a knight in red armour at dusk"', hint: 'Enter' },
+  { label: 'Search by what the pictures show: "a knight in red armour at dusk"', active: true },
+];
+const typingOff = [
+  { label: 'Search the text for "a knight in red armour"', hint: 'Enter' },
+  { label: 'Search by what the pictures show', hint: 'Needs the image model', disabled: true },
+];
+const syntax = [
+  { label: 'like:"a knight at dusk"', value: 'New: the pictures that fit the sentence best, by the image similarity model; a chip "Looks like: …"', mono: true },
+  { label: 'like:"…" tag:knight', value: 'Only files with the tag, ordered by the sentence', mono: true },
+  { label: 'like:"…" golden -sketch', value: 'Words narrow as text; the sentence orders', mono: true },
+  { label: 'like:"…" site:pixiv', value: 'A site or batch narrows too, and searches the whole library as it does now', mono: true },
+  { label: '-like:', value: 'Has no negative form, as site: and batch:', mono: true },
+];
+const tones = ['#85665c', '#7d6a85', '#8c7767', '#9a8d7b', '#6b7f93', '#5d7568', '#4f5d72', '#5f7c80'];
+const fit = [97, 96, 94, 93, 91, 90, 88, 86, 85, 83, 81, 80, 78, 77, 74, 72, 70, 69, 66, 64];
+const names = ['crimson_knight_03.jpg', 'dusk_patrol.png', 'red_lacquer_armour.jpg', 'sunset_rider.jpg', 'knight_hill_02.png', 'samurai_red.jpg', 'banner_bearer.jpg', 'ronin_dusk.png', 'helm_study.jpg', 'castle_walk.jpg'];
+const results = fit.map((v, i) => ({ tone: tones[i % 8], badge: v + '%', name: names[i % 10], tip: 'Fits the sentence: ' + v + '%, as the model reckons it', state: i === 3 ? 'hover' : 'default', action: find, corner: heart }));
+const scores = [
+  { tone: '#85665c', badge: '97%', label: 'Fits well' },
+  { tone: '#6b7f93', badge: '64%', label: 'Partly' },
+  { tone: '#5d7568', badge: '8%', label: 'Hardly' },
+];
+const notHere = [
+  { label: 'A folder outside the library', value: 'The field matches names only, as now (ADR 0045 §8); the line is not offered' },
+  { label: 'Find similar\'s tab', value: 'Has no search field; a sentence is a search of the library' },
+  { label: 'Files the model has not read', value: 'Left out, and the banner counts them, as on board 25' },
+  { label: 'Videos, documents', value: 'Not read by the model; a sentence finds images only' },
+];
+const rules = [
+  { n: '1', text: 'A sentence is one more term of the search line: like:"…", parsed in Go with the others (internal/search), so the command line and the MCP server read it too (ADR 0028).' },
+  { n: '2', text: 'It shows as a filter chip "Looks like: …" with its cross, made by a space or Enter after the closing quote, or by the list\'s last line.' },
+  { n: '3', text: 'The other terms narrow the files, the sentence orders them: the best 200 that fit, in the scope of board 37\'s strip, like find similar\'s best 200.' },
+  { n: '4', text: 'Best match is the sentence\'s order while a sentence is in the line; the view\'s keys break ties. It is never stored as a folder\'s order.' },
+  { n: '5', text: 'The badge is how likely the model reckons it that the sentence describes the picture (its scale and bias, as the classifier\'s), a percentage; Find images for a tag by its description shows the same.' },
+  { n: '6', text: 'Read by SigLIP 2\'s text half on this computer, through the tokenizer held to golden IDs (ADR 0047 §2): 64 pieces, about 40 words; a hint says when more is typed.' },
+  { n: '7', text: 'One sentence at a time, the last one typed; it has no minus, as site: and batch: have none.' },
+  { n: '8', text: 'Without the image similarity model the line is disabled and a typed like: is an error under the field, with Models one press away.' },
+  { n: '9', text: 'Phase 5 joins the descriptions to the same term: a sentence then also finds pictures by what their descriptions say; nothing on this board changes.' },
+];
+const goSide = [
+  { n: '1', text: 'search.Parsed gains Like (the last like: given); Empty counts it.' },
+  { n: '2', text: 'The query embeds the sentence once (the embedder\'s text input), scans the vectors held, keeps the files the other terms and the scope allow, and returns the best 200 with their fit.' },
+  { n: '3', text: 'The fit is sigmoid(scale × cosine + bias) with the catalogue entry\'s numbers; FindForTag\'s score becomes the same.' },
+  { n: '4', text: 'Reason codes, not sentences: no embedder, not read, too long (a hint, not an error).' },
+];
+const questions = [
+  { n: 'Q1', text: 'The key: like:"…" (recommended: short, reads as English, and matches "Find images like these"), or a switch in the field between words and meaning? A key combines with tags and words in one line, and the command line gets it for free; a switch hides that the two can mix.' },
+  { n: 'Q2', text: 'The badge: the model\'s own estimate as a percentage (recommended), or no number, the order alone? The raw cosine is not offered: it reads as "10%" for a good match.' },
+  { n: 'Q3', text: 'How many: the best 200, as find similar and Find images for a tag (recommended), or every image read in the scope, in order? Past 200 the fit is mostly noise, and the grid stays quick.' },
+];
+return { yes: true, typing, typingOff, syntax, results, scores, notHere, rules, goSide, questions };
+}
+}
+</script>
+</body>
+</html>

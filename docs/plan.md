@@ -310,6 +310,8 @@ Done when each item above is built, closed with a reason, or moved to a later ph
 
 Boards first: the tile trigger, the drop and paste target, the sentence search, the merge of tags.
 
+- [ ] Design round 4d (2026-12-02), proposed, waiting for the owner's answers; no code until they are agreed. Board 71, Find similar from every picture: the menu of a picture starts Open, Find similar, Show in Explorer on every screen, Review, Duplicates, Find images for a tag and the import result included; Shift+S in every grid; a Find similar button left of the heart on every tile, shown on hover and focus, disabled with the reason (the design system's GridTile gains `action` and Icon gains `find-similar`). Board 72, search with an outside image: dropped on the search field or the new button after it, pasted with Ctrl+V, or chosen in the button's popover; board 25's tab with the image as its header; nothing written unless "Save it to a folder…"; a drop elsewhere still copies (board 23). Board 73, search by a sentence: `like:"…"` in the search syntax, a "Looks like" chip, offered as the last line of the field's list; the other terms narrow, the sentence orders the best 200; the badge is the model's own estimate, which Find images for a tag by its description takes too. Board 74, merging several tags: picked with Ctrl in the tag manager, the panel names the tag kept and what moves, one step, not asked first, a toast with Undo; one kind only. Questions on each board.
+
 Done when Find similar starts from a picture on every screen, an outside image finds its look-alikes, and a sentence finds pictures matching it.
 
 ### Phase 4e: more formats and colour

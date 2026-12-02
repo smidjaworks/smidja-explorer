@@ -4,6 +4,7 @@ The stroke icons the interface uses, the icons a pin in the sidebar can take, an
 - Decorative by default (hidden from screen readers). Give a `label` only when no text says the same.
 - The icons a pin can take, in the IconPicker's order: folder, star, heart, bookmark, pin, image, images, palette, brush, pencil, user, users, camera, film, book, flag, tag, box, home, download, cloud, sparkle, eye, layers.
 - The viewer's tools: rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen.
+- find-similar: a picture with a magnifier, the Find similar button on a tile (GridTile's `action`) and wherever Find similar is an icon.
 - One icon is filled: heart-filled, the heart of a pressed toggle (a picture in favourites). It is the heart's outline, filled in the same colour.
 - Need an icon that is not here? Draw it on the same 16px grid with the same stroke; never use emoji or a filled set.
 
@@ -11,7 +12,7 @@ The stroke icons the interface uses, the icons a pin in the sidebar can take, an
 
 | Prop | Type | Notes |
 |---|---|---|
-| `name` | `IconName` | search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file. |
+| `name` | `IconName` | search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar. |
 | `size` | `number` | Default 16. |
 | `label` | `string` | Only when the icon stands alone and carries meaning. |
 

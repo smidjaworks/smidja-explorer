@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search with an outside image</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Proposed 2026-12-02, round 4d: an image from outside the library (ADR 0055 point 3) -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" icon="pencil" detail="Proposed 2026-12-02, round 4d: search with an image dropped, pasted or chosen, not added to the library" style="display: flex">Proposed</x-import></div>
+
+<!-- The toolbar, as board 1 draws it, with one button after the search -->
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" aria-label="Forward"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs\Armor" style="flex: 1 1 160px; min-width: 120px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names, tags and text" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 480px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image" title="Search with an image: drop one here or paste it (Ctrl+V)"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="All" aria-label="Kind of file"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" value="Grid" aria-label="View"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The button after the search: its popover</span>
+<x-import component-from-global-scope="AtelierPaper.Popover" title="Search with an image" closable="{{yes}}" width="400" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 12px; border: 2px dashed var(--line); border-radius: 8px; text-align: center"><x-import component-from-global-scope="AtelierPaper.Icon" name="find-similar" size="24"></x-import><span style="font-weight: 600">Drop an image here, or paste one</span><span style="color: var(--mute)">From Explorer, a browser or a screenshot; Ctrl+V pastes</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Choose a file…</x-import></div>
+<span style="color: var(--mute)">The image is not added to the library, and nothing of it is kept once its tab is closed.</span>
+</div>
+</x-import>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. A plain icon button after the search field, as the pin is after the address; its tooltip names the drop and the paste. The popover is a second way in, for an owner who has not learnt them: its area takes a drop, Ctrl+V pastes while it is open, Choose a file opens Windows' own dialog.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Dropped on the search field</span>
+<div style="position: relative; padding: 16px 8px 64px">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names, tags and text" key-hint="Ctrl K" style="display: block"></x-import>
+<div style="position: absolute; left: 4px; right: 4px; top: 12px; height: 40px; border: 2px dashed var(--text); border-radius: 10px; pointer-events: none"></div>
+<div style="position: absolute; left: 46%; top: 50px; display: flex; flex-direction: column; padding: 6px 10px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 6px 16px rgba(0, 0, 0, 0.12)"><span style="font-weight: 600">Find images like this one</span><span style="color: var(--mute)">It is not added to the library</span></div>
+</div>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. An image dragged in from Explorer or a browser and let go on the search field, or on the button after it, is searched with. The field takes board 23's drop look: the dashed outline, and the label by the pointer saying what the drop does. Anywhere else the drop does what it does today: on the open folder, a folder or a tab, it copies into that folder (board 23). Something that is not an image: "Only an image can be searched with", and the field takes no drop.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Pasted</span>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)"><span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl V</x-import> A picture on the Windows clipboard: Find images like it</span></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{paste}}"></x-import>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. Only a picture (a bitmap, such as a browser's "Copy image" or a screenshot) is pasted this way. Files copied in Explorer are not: the app pastes only what was cut or copied in it (board 23). Text pasted in a field stays text.</span>
+</div>
+</div>
+
+<!-- The tab it opens: board 25's, with the outside image as its header -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The tab it opens" meta="board 25's, with the outside image as its header" style="display: block">Proposed 2026-12-02, round 4d. The same tab as Find similar, opened after the active one, never kept between runs. The header shows the image from memory, says that it is not in the library, and offers the one way to keep it.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="out" aria-label="Open tabs" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#85665c" style="flex: 0 0 96px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Similar to a pasted image" count="200 files" style="flex: 1; display: block">Most alike first, by the image similarity model. 1280 × 720, pasted at 14:02; not in the library, held only while this tab is open.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Save it to a folder…</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Picker" label="In" value="The whole library"></x-import><x-import component-from-global-scope="AtelierPaper.Status" detail="nothing of it is written to disk">Not in the library</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px"><sc-for list="{{results}}" as="t" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.badge}}" action="{{t.action}}" corner="{{t.corner}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">Each result is a library file like any other: its tile's Find similar, its menu and Shift+S start a find from it in a new tab.</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Other headers</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Similar to sketch_0412.png" count="200 files" style="display: block">Dropped from D:\Downloads; not in the library.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Like these 3 images" count="200 files" style="display: block">Alike to all of them together. Two are not in the library.</x-import>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. A file dropped from the disk is read where it is. A file that is already in the library is searched as Find similar on it, with its usual header. Several images, up to 20, are searched together, as "Find images like these".</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">While it is read, and when it cannot be</span>
+<x-import component-from-global-scope="AtelierPaper.Status">Reading the image · about a second</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" style="display: block">This image could not be read: its format is not one the app opens. Nothing was kept.</x-import>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. The worker reads it as it reads a file of the library; the tab shows the reading, then the results, or the reason in place of the files. "Loading the image index" comes first after a rest, as on board 25.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without the image similarity model</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Models" style="display: block">Searching with an image needs the image similarity model. Download it in Models.</x-import>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. The button stays, disabled, with this as its tooltip; the popover shows the banner in place of the drop area, a drop on the field says it by the pointer, and Ctrl+V says it in a toast. Without a supported graphics card the reason is that one (ADR 0047 §16).</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Kept, only when asked</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Show">Saved as pasted 2026-12-02 1402.png in Inbox</x-import></div>
+<span style="color: var(--mute)">Proposed 2026-12-02, round 4d. "Save it to a folder…" opens the folder picker of board 23 and writes a new file through the file log (ADR 0050), never over one. A dropped file is copied. Once saved, it is a library file: the tab's header becomes it, and it is read in the background like any new file.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What is kept of an outside image" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{kept}}"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+const A = window.AtelierPaper;
+const el = (props) => (A && A.Button ? window.React.createElement(A.Button, Object.assign({ variant: 'plain', size: 'xs', iconOnly: true }, props)) : null);
+const find = el({ icon: 'find-similar', 'aria-label': 'Find similar', title: 'Find similar (Shift+S)' });
+const heart = el({ icon: 'heart', pressed: false, 'aria-label': 'Favourite', title: 'Add to favourites (S)' });
+const tabs = [{ value: 'refs', label: 'Armor' }, { value: 'out', label: 'Similar to a pasted image' }];
+const tones = ['#85665c', '#8c7767', '#9a8d7b', '#7d6a85', '#6b7f93', '#5d7568', '#4f5d72', '#5f7c80'];
+const pct = [91, 89, 88, 86, 85, 84, 83, 81, 80, 79, 79, 78];
+const results = pct.map((v, i) => ({ tone: tones[i % 8], badge: v + '%', state: i === 2 ? 'hover' : 'default', action: find, corner: heart }));
+const paste = [
+  { label: 'Anywhere but a text field', value: 'Opens the tab, when nothing is cut or copied in the app' },
+  { label: 'In the search field', value: 'A picture opens the tab; text is typed as text' },
+  { label: 'In the popover', value: 'The same as anywhere' },
+  { label: 'Something cut or copied in the app', value: 'Ctrl+V pastes it into the folder, as today' },
+];
+const kept = [
+  { label: 'The image', value: 'A small picture of it in memory, for the header, while the tab is open; never in thumbs.db or library.db' },
+  { label: 'Its vector', value: 'In memory with the tab, so a new scope needs no new reading; never in vectors.db' },
+  { label: 'A pasted image', value: 'Written to a temporary file in the data folder for the worker to read, then removed; any left over is cleared at the next start' },
+  { label: 'A dropped file', value: 'Read where it is; nothing written' },
+  { label: 'The logs', value: 'The app log says that an outside image was searched with, its size and the time; not its name or path' },
+  { label: 'What is sent', value: 'Nothing: the worker on this computer reads it (ADR 0016)' },
+  { label: 'Between runs', value: 'Nothing: the tab is not kept, as no find similar tab is' },
+];
+const rules = [
+  { n: '1', text: 'Three ways in, one result: a drop on the search field or the button after it, Ctrl+V with a picture on the clipboard, and the popover\'s Choose a file. Each opens board 25\'s tab.' },
+  { n: '2', text: 'A drop anywhere else keeps its meaning: on the open folder, a folder or a tab it copies (board 23). The search field is the one new place that takes a drop.' },
+  { n: '3', text: 'Ctrl+V searches only with a picture, and only when nothing is cut or copied in the app; files copied in Explorer are not taken.' },
+  { n: '4', text: 'The image is read by the worker on this computer and searched like a file of the library: the best 200, most alike first, the likeness on each tile, the scope\'s picker (the whole library by default, or the folder open and below).' },
+  { n: '5', text: 'Nothing of it is stored unless the owner saves it: "Save it to a folder…" writes a new file through the file log and makes it a library file.' },
+  { n: '6', text: 'A file already in the library is Find similar on that file; up to 20 images are searched together as "Find images like these".' },
+  { n: '7', text: 'Without the image similarity model, or a supported card, the button is disabled with the reason, and a drop or a paste says it.' },
+  { n: '8', text: 'Only Windows\' clipboard reading goes in internal/platform; the worker needs no new command (ADR 0055).' },
+];
+const questions = [
+  { n: 'Q1', text: 'Ctrl+V anywhere, or only in the search field and the popover? Recommended: anywhere but a text field, when nothing is cut or copied in the app; "Copy image" in a browser, then Ctrl+V in the app, is the shortest way. The alternative asks for the field first (Ctrl+K, then Ctrl+V).' },
+  { n: 'Q2', text: 'Offer "Save it to a folder…" in the tab? Recommended: yes, as the one way an outside image stays, written through the file log. The alternative offers nothing, and the owner saves it in Explorer himself.' },
+  { n: 'Q3', text: 'While background work is paused for a game, read the one image anyway? Recommended: yes; it is one image, under a second on the card, asked for by hand, like Find images for a tag. The alternative waits until the pause ends, with "Waiting for the pause to end".' },
+];
+return { yes: true, tabs, results, paste, kept, rules, questions };
+}
+}
+</script>
+</body>
+</html>
