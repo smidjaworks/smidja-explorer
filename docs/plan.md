@@ -85,7 +85,7 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Description client | Phase 5: `ServerCaptioner` and `ServerEmbedder`, OpenAI-style clients on a `ModelServer` (`LlamaServer`, which the app runs, or `OwnServer`, the owner's address), in the pattern of `Tagger` ([0059](adr/0059-model-contracts-and-search-by-meaning.md)) | `Captioner`, `ModelServer` |
 | Search by meaning | Meaning sources ranking the files for a sentence, joined by reciprocal rank fusion: the image-space source (4d), the descriptions' source (phase 5); `internal/meaning` ([0059](adr/0059-model-contracts-and-search-by-meaning.md)) | `meaning.Source` |
 | Matcher | Scores images against the descriptions of tags: stored vectors first, then the description model for a shortlist. Runs when asked ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)); phase 4 built the vectors' step through the classifier, phase 5 adds the description model's | `Embedder` |
-| Policy | The "never send" rules (phase 7, for MCP); local or remote check before a job, and the log of what was sent, only if a remote producer is ever added ([0016](adr/0016-privacy-local-and-remote-producers.md)) | `PrivacyPolicy`, `SentLog` |
+| Policy | The "never send" rules and the log of what MCP answered (phase 7); the local or remote check before a job only if a remote producer is ever added ([0016](adr/0016-privacy-local-and-remote-producers.md)) | `PrivacyPolicy`, `SentLog` |
 | App layer | Services, event hub, HTTP routes ([0019](adr/0019-ui-to-app-communication.md)) | n/a |
 
 The interfaces are in [internal/contracts](../internal/contracts), but for `meaning.Source` and `models.Worker`, with in-memory fakes for the library, the thumbnail store, the vector store, the platform and the owner's files.
@@ -365,7 +365,7 @@ After phase 5 ([ADR 0028](adr/0028-command-line-and-mcp-server.md)). Description
 - [ ] Reads straight from `library.db`, read-only. Writes through the running app over a local named pipe; `rl` starts the app in the tray to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)).
 - [ ] `rl mcp`: an MCP server over stdin and stdout doing everything the app does on the library except delete: reading, tags, review answers, collections and views, moving and renaming inside the library through the gateway, with the file log and undo. `rl` and MCP reach library folders only.
 - [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, with their place in Settings and Privacy's screen. This is the first part of [0016](adr/0016-privacy-local-and-remote-producers.md) that is built.
-- [ ] MCP is off until switched on, honours the "never send" rules, and returns thumbnails only.
+- [ ] MCP is off until switched on, honours the "never send" rules, returns thumbnails only, and records what it answers in the sent list (`sent_log`, [0028](adr/0028-command-line-and-mcp-server.md)).
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
 
 Earlier phases must keep this possible: queries and DTOs in the core, the search filter syntax parsed in Go, no dependency of the core on a window.
@@ -381,7 +381,7 @@ The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)).
 - [ ] What assumes Windows outside `internal/platform`: stored paths and drive letters, case-insensitive names, the UI splitting paths on `\` (`frontend/src/actions.ts`), interface text naming Explorer and the recycle bin.
 - [ ] A signed Windows installer and a Linux package; uninstall keeps the data folder unless asked.
 - [ ] Automatic updates, with the owner's agreement per update.
-- [ ] Slovak or Czech as the second interface language: the choice in Settings, the translation, the layouts checked with the longer text, the text outside the web UI (tray menu, system dialogs), and whether the shipped tag and category names (media, subjects) are translated.
+- [ ] Czech as the second interface language: the choice in Settings, the translation, the layouts checked with the longer text, the text outside the web UI (tray menu, system dialogs), and whether the shipped tag and category names (media, subjects) are translated.
 - [ ] The grid at 100, 150 and 200% scaling and on several monitors.
 - [ ] NVIDIA's terms for fetching CUDA and cuDNN for another user, read.
 - [ ] A scheduled backup of `library.db`, with a restore the owner starts from Settings; half built on the branch `feat/scheduled-backup`, which is kept for it. Today a copy is made only before a schema change (the last few kept), and the start-up window restores the newest sound copy when the quick check fails (board 44). The way there:
@@ -425,10 +425,7 @@ None blocks use by the owner; each needs a decision before the app is given to a
 
 ## Open questions
 
-| Question | Blocks |
-|---|---|
-| Are MCP answers recorded in a sent list? Nothing else is sent, so there is no sent list yet | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
-| The second interface language: Slovak or Czech, not chosen yet | Phase 8 ([0058](adr/0058-release-installer-updates-and-languages.md)) |
+None at the moment.
 
 ### Settled
 
@@ -445,6 +442,8 @@ Each is a proposal the owner can overturn.
 | Will the app be shared? | Later; nothing may block it: no hard-coded paths, notices kept, settings and data outside the program folder |
 | Folder tiles | The count of files directly inside, once listed; no size |
 | When the window closes | The app keeps running in the tray ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)) |
+| Are MCP answers recorded in the sent list? | Yes, like anything else that leaves the app; phase 7 builds the sent list with MCP ([0028](adr/0028-command-line-and-mcp-server.md)) |
+| The second interface language | Czech, in phase 8 ([0058](adr/0058-release-installer-updates-and-languages.md)) |
 
 ## Risks
 

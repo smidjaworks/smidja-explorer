@@ -37,4 +37,4 @@ Rejected: waiting until a language is wanted (everything touched later), a libra
 
 - Every piece of UI work adds a catalogue key instead of a string.
 - Designs are drawn in English; tight boards should be checked with longer labels.
-- The first translation, Slovak or Czech, is planned for phase 8 ([0058](0058-release-installer-updates-and-languages.md)).
+- The first translation, Czech, is planned for phase 8 ([0058](0058-release-installer-updates-and-languages.md)).

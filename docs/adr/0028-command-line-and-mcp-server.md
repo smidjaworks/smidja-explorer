@@ -54,7 +54,7 @@ The full list is fixed when the phase starts, one tool per action of the app, de
 
 ### Privacy
 
-The MCP server counts as a remote producer ([0016](0016-privacy-local-and-remote-producers.md)): off until switched on in settings; "never send" folders and tags never appear in an answer (built in phase 7, since phase 5's privacy rules are postponed); writing allowed once MCP is switched on, deleting never; image bytes only when asked and only thumbnails. The command line has none of these limits.
+The MCP server counts as a remote producer ([0016](0016-privacy-local-and-remote-producers.md)): off until switched on in settings; "never send" folders and tags never appear in an answer (built in phase 7, since phase 5's privacy rules are postponed); writing allowed once MCP is switched on, deleting never; image bytes only when asked and only thumbnails. What the MCP server answers is recorded in the sent list (`sent_log`), like anything else that leaves the app, so phase 7 builds the sent list with it. The command line has none of these limits.
 
 ### What earlier phases must not block
 
@@ -76,4 +76,3 @@ Rejected: flags on `reflib.exe` (no console), an MCP server on a local port (a l
 ## Open
 
 - Is `rl ls` on a folder outside the library a plain listing, or refused?
-- Should MCP answers be recorded in the sent list?

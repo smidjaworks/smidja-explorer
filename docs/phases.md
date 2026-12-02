@@ -20,7 +20,7 @@ The short form of the [plan](plan.md#phases): what each phase gives, and for the
 | 4e | PSD, Clip Studio Paint and camera raw; colour palettes and search by colour | Planned; starts with research |
 | 5 | Descriptions of every image by a local model, searchable by words and meaning | Planned; starts with a spike |
 | 7 | The app's own name and icon; a command line (`rl ls`, `rl find`) and an MCP server | Planned |
-| 8 | The release: a scheduled backup, a signed installer, automatic updates, a Linux package, Slovak or Czech | Planned |
+| 8 | The release: a scheduled backup, a signed installer, automatic updates, a Linux package, Czech | Planned |
 
 No dates are set. The order is the review's follow-up, then 4e, 5, 7, 8 ([Next](plan.md#next)). There is no phase 6: what is left for later or not done is listed in the plan ([Not doing, or later](plan.md#not-doing-or-later)).
 
@@ -49,15 +49,15 @@ No dates are set. The order is the review's follow-up, then 4e, 5, 7, 8 ([Next](
 | From earlier phases | Tags and search (3); vectors for `similar` (4). Descriptions appear once phase 5 is built |
 | You | The name and the icon: SVG or a square PNG of at least 1024 px, and a simpler one for the tray |
 | From the core | Queries and DTOs outside the Wails services; the search filter syntax parsed in Go |
-| Decisions | Whether MCP answers go in the sent list |
+| Decisions | Settled: what MCP answers is recorded in the sent list |
 | Privacy | MCP off until switched on; everything on the library except delete; library folders only; "never send" rules applied; thumbnails only |
 
 **Done when:** `rl ls -r --tags` matches the browser, and an MCP client can search and read files without seeing an excluded one.
 
 ## Phase 8: the release
 
-**Delivers:** a scheduled backup of the library (half built on the branch `feat/scheduled-backup`) with a restore from Settings and `rl restore`; a signed Windows installer and a Linux package, automatic updates with your agreement, uninstall that keeps the library, Slovak or Czech as the second interface language, the grid checked at 100, 150 and 200% scaling ([0058](adr/0058-release-installer-updates-and-languages.md)).
+**Delivers:** a scheduled backup of the library (half built on the branch `feat/scheduled-backup`) with a restore from Settings and `rl restore`; a signed Windows installer and a Linux package, automatic updates with your agreement, uninstall that keeps the library, Czech as the second interface language, the grid checked at 100, 150 and 200% scaling ([0058](adr/0058-release-installer-updates-and-languages.md)).
 
-**Needs:** the name and icon (phase 7); a signing certificate; a place to publish updates; NVIDIA's terms read; your choice of Slovak or Czech.
+**Needs:** the name and icon (phase 7); a signing certificate; a place to publish updates; NVIDIA's terms read.
 
 **Done when:** a clean Windows machine and a clean Linux machine install, update and uninstall the app, keeping the library.
