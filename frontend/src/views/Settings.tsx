@@ -7,14 +7,17 @@
 // markup written here is layout.
 
 import type { JSX } from "preact";
+import { useState } from "preact/hooks";
 import type { LibraryDir } from "../api";
-import { t } from "../i18n";
+import { formatNumber, t } from "../i18n";
 import * as ex from "../exclusions";
 import * as lib from "../library";
+import { sortRows, type Columns } from "../listview";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
 import { themes } from "../theme";
-import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch, Heading } from "../ui";
+import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch, Heading, Table } from "../ui";
+import type { TableColumn, TableRow, TableSort } from "../ui";
 import { AboutPage } from "./About";
 import { FileLogSettings } from "./FileLogSettings";
 import { DataSection } from "./DataFolder";
@@ -114,7 +117,7 @@ function Appearance(): JSX.Element {
   );
 }
 
-/** The library folders: the list, the button that adds one, why the last one was refused, and the switch for hidden files. */
+/** The library folders: the table, the button that adds one, why the last one was refused, and the switch for hidden files. */
 function Folders(): JSX.Element {
   const refused = lib.refused.value;
   return (
@@ -127,9 +130,7 @@ function Folders(): JSX.Element {
       </div>
       <p class="hint">{t("settings.library.hint")}</p>
       <RefusedBanner title={t("settings.library.refused")} error={refused} onDismiss={lib.dismiss} />
-      {lib.folders.value.map((folder) => (
-        <LibraryFolder key={folder.id} folder={folder} />
-      ))}
+      <FolderTable />
       <Checkbox
         label={t("settings.showHidden")}
         checked={set.showHidden()}
@@ -139,21 +140,60 @@ function Folders(): JSX.Element {
   );
 }
 
-export interface LibraryFolderProps {
-  folder: LibraryDir;
-}
+/** The columns of the library folders that sort. */
+type FolderSort = "path" | "files";
 
-/** One library folder: its path, how many files it holds, how far its walk is, and the way out. */
-function LibraryFolder({ folder }: LibraryFolderProps): JSX.Element {
+/** The library folders' columns (board 68): the path in count type, the files at the right, the walk, Remove. */
+const folderColumns = (): readonly TableColumn<FolderSort | "state" | "act">[] => [
+  { key: "path", label: t("settings.library.col.folder"), mono: true, sortable: true },
+  {
+    key: "files",
+    label: t("settings.library.col.files"),
+    width: "96px",
+    align: "end",
+    mono: true,
+    sortable: true,
+    first: "descending",
+  },
+  { key: "state", label: t("settings.library.col.state"), width: "minmax(0, 1.2fr)" },
+  { key: "act", label: "", width: "88px" },
+];
+
+/** What each sortable column of the library folders sorts by. */
+const folderValues: Columns<LibraryDir, FolderSort> = { path: (f) => f.path, files: (f) => f.files };
+
+/** One library folder as a row: its path, how many files it holds, how far its walk is, and the way out. */
+const folderRow = (folder: LibraryDir): TableRow => ({
+  key: folder.id,
+  cells: [
+    folder.path,
+    formatNumber(folder.files),
+    { text: <ScanState folder={folder} /> },
+    {
+      text: (
+        <Button variant="plain" size="xs" onClick={() => void lib.remove(folder.path)}>
+          {t("settings.library.remove")}
+        </Button>
+      ),
+    },
+  ],
+});
+
+/** The library folders as a Table, by path at first, sorted again by a press on Folder or Files. */
+function FolderTable(): JSX.Element {
+  const [sort, setSort] = useState<TableSort<FolderSort>>({ key: "path", dir: "ascending" });
   return (
-    <div class="settings__row">
-      <span class="settings__path">{folder.path}</span>
-      <span class="settings__count">{t("files.count", { count: folder.files })}</span>
-      <ScanState folder={folder} />
-      <Button variant="quiet" size="sm" onClick={() => void lib.remove(folder.path)}>
-        {t("settings.library.remove")}
-      </Button>
-    </div>
+    <Table
+      aria-label={t("settings.library.table")}
+      columns={folderColumns()}
+      rows={sortRows(lib.folders.value, sort, folderValues, (f) => f.path)}
+      draw={folderRow}
+      sort={sort}
+      onSort={(key, dir) => {
+        if (key === "path" || key === "files") setSort({ key, dir });
+      }}
+      empty={{ title: t("settings.library.none") }}
+    />
   );
 }
 

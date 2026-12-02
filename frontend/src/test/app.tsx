@@ -1,7 +1,7 @@
 // How a test over the fake API begins: fresh modules over a new fake disk.
 // The test file mocks the API with fakeApi() first; these then load it.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { expect, vi } from "vitest";
 import { controlsOf } from "./fakeApi";
 
@@ -31,13 +31,15 @@ export async function startedApp(before?: (api: Api) => Promise<unknown>) {
 
 /**
  * Opens the settings over the started app and draws them, on the section
- * whose button is named `section`, or on the first. Returns the settings module.
+ * whose button in the list at the left is named `section`, or on the first. Returns the settings module.
  */
 export async function openSettingsAt(section?: string) {
   const set = await import("../settings");
   const { Settings } = await import("../views/Settings");
   set.show();
   render(<Settings />);
-  if (section) fireEvent.click(await screen.findByRole("button", { name: section }));
+  if (!section) return set;
+  const sections = within(await screen.findByRole("navigation", { name: "Sections of the settings" }));
+  fireEvent.click(sections.getByRole("button", { name: section }));
   return set;
 }
