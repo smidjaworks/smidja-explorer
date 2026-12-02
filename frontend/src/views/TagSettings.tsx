@@ -11,12 +11,9 @@ import { t } from "../i18n";
 import { KINDS } from "../kinds";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
-import { Button, Chip, Heading, ListRow, SegmentedControl, type ListCell, type Point } from "../ui";
+import { Button, Chip, Heading, SegmentedControl, Table, type Point, type TableColumn, type TableRow } from "../ui";
 import { PinPopover, SidebarChoice, under } from "./ChooseTags";
 import { kindName } from "./kindText";
-
-/** Kind, sidebar, tiles and viewer: the header and every row share them (board 59); the viewer's choice as wide as it is. */
-const COLUMNS = "160px 280px 300px max-content";
 
 /** The section: the table of kinds and the pinned tags. */
 export function TagsSection(): JSX.Element {
@@ -42,70 +39,73 @@ export interface KindTableProps {
   display: show.Display;
 }
 
-/** The header and one row per kind. */
-function KindTable({ display }: KindTableProps): JSX.Element {
-  const head: ListCell[] = [
-    { text: t("settings.tags.head.kind") },
-    { text: t("settings.tags.head.sidebar") },
-    { text: t("settings.tags.head.tiles") },
-    { text: t("settings.tags.head.viewer") },
-  ];
-  return (
-    <div class="tagshow" role="table" aria-label={t("settings.tags.table")}>
-      <ListRow header columns={COLUMNS} cells={head} />
-      {KINDS.map((kind) => (
-        <KindRow key={kind} kind={kind} choice={display[kind]} />
-      ))}
-    </div>
-  );
-}
+/**
+ * Kind, sidebar, tiles and viewer (board 68): a table of settings, the kinds
+ * in their fixed order and nothing sorts. The choices' columns as wide as
+ * their widest choice, the same in every row.
+ */
+const kindColumns = (): readonly TableColumn<"kind" | "sidebar" | "tiles" | "viewer">[] => [
+  { key: "kind", label: t("settings.tags.head.kind"), width: "140px" },
+  { key: "sidebar", label: t("settings.tags.head.sidebar"), width: "280px" },
+  { key: "tiles", label: t("settings.tags.head.tiles"), width: "300px" },
+  { key: "viewer", label: t("settings.tags.head.viewer"), width: "max-content" },
+];
 
-export interface KindRowProps {
-  kind: TagKind;
-  choice: show.KindShow;
-}
+/** One kind as a row: its name and the choices of the sidebar, the tiles and the viewer. */
+const kindRow =
+  (display: show.Display) =>
+  (kind: TagKind): TableRow => {
+    const choice = display[kind];
+    const name = kindName(kind);
+    return {
+      key: kind,
+      cells: [
+        name,
+        { text: <SidebarChoice kind={kind} value={choice.sidebar} /> },
+        {
+          text: (
+            <SegmentedControl
+              aria-label={t("settings.tags.tilesOf", { kind: name })}
+              options={show.TILE_SHOWS.map((value) => ({ value, label: t(`settings.tags.tiles.${value}`) }))}
+              value={choice.tiles}
+              onChange={(tiles) => void show.setKind(kind, { tiles })}
+            />
+          ),
+        },
+        {
+          text: (
+            <SegmentedControl
+              aria-label={t("settings.tags.viewerOf", { kind: name })}
+              options={show.VIEWER_SHOWS.map((value) => ({ value, label: t(`settings.tags.viewer.${value}`) }))}
+              value={choice.viewer}
+              onChange={(viewer) => void show.setKind(kind, { viewer })}
+            />
+          ),
+        },
+      ],
+    };
+  };
 
-/** Brings the row into sight and focuses its first choice when the sidebar asked for this kind's row. */
-function useFocusAsked(kind: TagKind): { current: HTMLDivElement | null } {
-  const row = useRef<HTMLDivElement>(null);
-  const asked = show.focusKind.value === kind;
+/** Brings the asked kind's row into sight and focuses its first choice when the sidebar asked for it. */
+function useFocusAsked(): { current: HTMLDivElement | null } {
+  const table = useRef<HTMLDivElement>(null);
+  const asked = show.focusKind.value;
   useEffect(() => {
-    if (!asked) return;
-    row.current?.scrollIntoView({ block: "center" });
-    row.current?.querySelector<HTMLElement>("input, button")?.focus();
+    if (asked === null) return;
+    const row = table.current?.querySelector<HTMLElement>(`[data-row="${KINDS.indexOf(asked)}"]`);
+    row?.scrollIntoView({ block: "center" });
+    row?.querySelector<HTMLElement>("input, button")?.focus();
     show.focusKind.value = null;
   }, [asked]);
-  return row;
+  return table;
 }
 
-/** One kind: its name and the choices of the sidebar, the tiles and the viewer. */
-function KindRow({ kind, choice }: KindRowProps): JSX.Element {
-  const row = useFocusAsked(kind);
-  const name = kindName(kind);
+/** The header and one row per kind, as a Table. */
+function KindTable({ display }: KindTableProps): JSX.Element {
+  const table = useFocusAsked();
   return (
-    <div class="tagshow__row" role="row" ref={row} data-kind={kind} style={{ gridTemplateColumns: COLUMNS }}>
-      <span class="tagshow__kind" role="cell">
-        {name}
-      </span>
-      <span role="cell">
-        <SidebarChoice kind={kind} value={choice.sidebar} />
-      </span>
-      <span role="cell">
-        <SegmentedControl
-          aria-label={t("settings.tags.tilesOf", { kind: name })}
-          options={show.TILE_SHOWS.map((value) => ({ value, label: t(`settings.tags.tiles.${value}`) }))}
-          value={choice.tiles}
-          onChange={(tiles) => void show.setKind(kind, { tiles })}
-        />
-      </span>
-      <span role="cell">
-        <SegmentedControl
-          aria-label={t("settings.tags.viewerOf", { kind: name })}
-          options={show.VIEWER_SHOWS.map((value) => ({ value, label: t(`settings.tags.viewer.${value}`) }))}
-          value={choice.viewer}
-          onChange={(viewer) => void show.setKind(kind, { viewer })}
-        />
-      </span>
+    <div class="tagshow" ref={table}>
+      <Table aria-label={t("settings.tags.table")} columns={kindColumns()} rows={KINDS} draw={kindRow(display)} />
     </div>
   );
 }

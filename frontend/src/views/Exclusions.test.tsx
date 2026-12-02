@@ -1,7 +1,7 @@
 // What is excluded from the library, in the folder settings as board 19
 // draws it, over a fake API.
 
-import { fireEvent, screen } from "@testing-library/preact";
+import { fireEvent, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { openSettingsAt, startedApp } from "../test/app";
 
@@ -36,6 +36,25 @@ describe("Settings, exclusions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Include again" }));
     await vi.waitFor(() => expect(screen.queryByText(`${ART}\\private`)).toBeNull());
     expect(api.includeDir).toHaveBeenCalledWith(`${ART}\\private`);
+  });
+
+  it("is a table by path at first, sorted again by a press on Folder or Why", async () => {
+    const { fake } = await opened();
+    fake.pick(`${ART}\\private`);
+    fireEvent.click(screen.getByRole("button", { name: "Exclude a folder" }));
+    await screen.findByText(`${ART}\\private`);
+    const table = within(screen.getByRole("table", { name: "Excluded folders" }));
+    const paths = (): (string | null)[] =>
+      table
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => r.firstElementChild?.textContent ?? null);
+    expect(paths()).toEqual([`${ART}\\private`, `${ART}\\raw`]);
+    fireEvent.click(table.getByRole("button", { name: "Folder" }));
+    expect(paths()).toEqual([`${ART}\\raw`, `${ART}\\private`]);
+    fireEvent.click(table.getByRole("button", { name: "Why" }));
+    expect(table.getByRole("columnheader", { name: "Why" }).getAttribute("aria-sort")).toBe("ascending");
+    expect(paths()).toEqual([`${ART}\\private`, `${ART}\\raw`]);
   });
 
   it("says why a folder outside the library cannot be excluded", async () => {
