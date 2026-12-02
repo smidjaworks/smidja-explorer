@@ -115,6 +115,31 @@ describe("collections from the menu, the sidebar and the tab (boards 40 and 41)"
     expect(within(section).getByRole("button", { name: /Favourites/ })).toBeTruthy();
   });
 
+  it("opens the menu of the file under the cursor on the menu key, keeping the selection", async () => {
+    const { view, s } = await started();
+    const file = firstFile(view.container);
+    const index = Number(file.closest<HTMLElement>("[data-index]")?.dataset["index"]);
+    fireEvent.click(file);
+    const grid = view.container.querySelector<HTMLElement>(".ap-vgrid");
+    if (!grid) throw new Error("no grid");
+    fireEvent.contextMenu(grid, { button: 0 });
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByRole("menuitem", { name: /Add to a collection/ })).toBeTruthy();
+    expect(s.selection.value.cursor).toBe(index);
+    expect(s.selection.value.ranges).toEqual([{ from: index, to: index }]);
+  });
+
+  it("opens the folder's menu on a right click on the empty part", async () => {
+    const { view, s } = await started();
+    fireEvent.click(firstFile(view.container));
+    const grid = view.container.querySelector<HTMLElement>(".ap-vgrid");
+    if (!grid) throw new Error("no grid");
+    fireEvent.contextMenu(grid, { button: 2 });
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByRole("menuitem", { name: /Add to a collection/ })).toBeNull();
+    expect(s.selection.value.ranges).toEqual([]);
+  });
+
   it("opens a collection in the tab with its heading, your order and its own menu", async () => {
     const { view, coll, api } = await started();
     await api.createCollection("Coats", [102, 101]);
