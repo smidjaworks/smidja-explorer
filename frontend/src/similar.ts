@@ -13,7 +13,6 @@ import * as api from "./api";
 import { formatPercent } from "./i18n";
 import { latest, type Latest } from "./latest";
 import * as sel from "./selection";
-import * as s from "./state";
 
 /** Why an outside image could not be searched with (board 72): it could not be read, or its tab outlived it. */
 export const REASON_CANNOT_READ = "cannot_read";
@@ -36,6 +35,8 @@ export interface SimilarSearch {
   found: api.Similar | null;
   /** Why nothing could be looked for, a reason code; empty when nothing failed. */
   failed: string;
+  /** A look that failed for any other reason, shown with Try again; null or missing when none did. */
+  failure?: api.ApiError | null;
   /** The files selected among those found. */
   selection: sel.Selection;
   /** A look-alike group opened as a view (board 11): its files as they are, no likeness, no scope. */
@@ -44,6 +45,14 @@ export interface SimilarSearch {
   view?: GroupView;
   /** An image from outside the library searched with (board 72): what Go holds of it, read or not yet; files are those of it the library has. */
   outside?: api.OutsideImage;
+  /** That image once saved to a folder (board 72): the tab is the saved file's Find similar, still searching with the image held. */
+  saved?: SavedFile;
+}
+
+/** The file an outside image was saved as: its ID, 0 when the library has no row of it yet, and its name. */
+export interface SavedFile {
+  file: number;
+  name: string;
 }
 
 /** The title and the line under it of a view of files opened from elsewhere. */
@@ -107,26 +116,48 @@ function failed(tab: number, err: unknown): void {
   const shown = SHOWN_REASONS.includes(reason);
   change(tab, (now) => ({
     ...now,
-    found: shown ? null : { files: [], similarity: [], inScope: 0, read: 0 },
-    failed: reason,
+    found: null,
+    failed: shown ? reason : "",
+    failure: shown ? null : api.toApiError(err),
   }));
-  if (!shown) s.complain(err);
 }
 
 /** Looks again for the files like a tab's, in its scope; only the newest answer is taken. */
 export function look(tab: number): Promise<void> {
   const search = searchOf(tab);
   if (!search || search.group) return Promise.resolve();
-  change(tab, (now) => ({ ...now, found: null, failed: "", selection: sel.none }));
+  change(tab, (now) => ({ ...now, found: null, failed: "", failure: null, selection: sel.none }));
   const read = reads.get(tab) ?? latest();
   reads.set(tab, read);
   const query: api.SimilarQuery = { files: search.files, scope: search.scope, dir: search.dir };
   const outside = search.outside;
   return read.read(
     () => (outside ? readThenFind(tab, outside, query) : api.findSimilar(query)),
-    (found) => change(tab, (now) => ({ ...now, found })),
+    (found) => change(tab, (now) => ({ ...now, found: leftOut(found, now.saved) })),
     (err) => failed(tab, err),
   );
+}
+
+/** What was found without the saved file itself, which is left out as any file asked about is; once read, it is alike to the image held. */
+function leftOut(found: api.Similar, saved: SavedFile | undefined): api.Similar {
+  const at = saved && saved.file > 0 ? found.files.findIndex((f) => f.id === saved.file) : -1;
+  if (at < 0) return found;
+  const keep = (_: unknown, i: number): boolean => i !== at;
+  return { ...found, files: found.files.filter(keep), similarity: found.similarity.filter(keep) };
+}
+
+/**
+ * The image held was saved to a folder (board 72): its tab becomes the saved file's Find similar. The results,
+ * the scope and the selection stay, nothing is searched again; a scope chosen later still searches with the
+ * image held, until the tab closes. The file's row is read for its picture.
+ */
+export function savedAs(image: number, saved: SavedFile): Promise<void> {
+  const tab = [...searches.value].find(([, search]) => search.outside?.id === image)?.[0];
+  if (tab === undefined) return Promise.resolve();
+  const files = saved.file > 0 ? [saved.file] : [];
+  change(tab, (now) => ({ ...now, files, name: saved.name, rows: [], saved }));
+  const search = searchOf(tab);
+  return search ? readAsked(tab, search) : Promise.resolve();
 }
 
 /** An outside image is read by the worker first, once, and its header shows it; then the files like it are looked for. */

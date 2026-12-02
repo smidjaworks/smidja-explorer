@@ -87,7 +87,7 @@ textarea {
 }
 
 .window-strip .ap-pill {
-  margin-bottom: 2px;
+  margin-bottom: var(--space-half);
 }
 
 .window-strip__buttons {
@@ -228,42 +228,20 @@ textarea {
   padding: var(--space-2);
 }
 
-/* Search (board 37): the field holds its list of tags under it, over what
-   lies below; the strip under the toolbar chooses where the search looks. */
+/* Search (board 37): the field's list of tags floats under it (Floating
+   passThrough, views/fieldFoot.ts), below its floating error or hint; the
+   strip under the toolbar chooses where the search looks. */
 .search-field {
   position: relative;
 }
 
-.search-field > .ap-menu {
-  position: absolute;
-  top: calc(100% + var(--space-1));
-  left: 0;
-  right: 0;
-  z-index: 11;
-  display: flex;
-}
-
-/* The field's error or hint floats under it (Field below="float"), so the
-   toolbar keeps its height; the list moves down under it, as the zoom's. */
-.search-field:has(.ap-field__error, .ap-field__hint) > .ap-menu {
-  top: calc(100% + var(--space-6) + var(--space-3));
-}
-
-/* Search with an image (board 72): files from Explorer held over the search
-   field, the button after it or the popover's area take board 23's drop
-   look, the dashed outline; the area is dashed while nothing is over it.
-   While files are held over the field its floating error or hint gives way:
-   the label by the pointer says what the drop does, and the outline runs
-   where the message would float. */
-.search-field.file-drop-target-active,
-.toolbar__image.file-drop-target-active {
-  outline: 2px dashed var(--text);
-  outline-offset: 2px;
-  border-radius: var(--radius-lg);
-}
-
-.search-field.file-drop-target-active .ap-field--float > .ap-field__error,
-.search-field.file-drop-target-active .ap-field--float > .ap-field__hint {
+/* Search with an image (board 72): the search field, the button after it
+   and the popover's area are DropTargets (outside, outside, area). While
+   files are held over the field its floating error or hint gives way: the
+   label by the pointer says what the drop does, and the outline runs where
+   the message would float. */
+.search-field.is-over .ap-field--float > .ap-field__error,
+.search-field.is-over .ap-field--float > .ap-field__hint {
   visibility: hidden;
 }
 
@@ -280,21 +258,6 @@ textarea {
 
 .image-search__note {
   color: var(--mute);
-}
-
-.image-drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-3);
-  border: 2px dashed var(--line);
-  border-radius: var(--radius-md);
-  text-align: center;
-}
-
-.image-drop.file-drop-target-active {
-  border-color: var(--text);
 }
 
 .image-drop__title {
@@ -343,7 +306,7 @@ textarea {
 /* Its sections are level 3 Disclosures (board 65), which space themselves: the sidebar sets no gap of its own. */
 .sidebar {
   display: flex;
-  flex: 0 0 228px;
+  flex: 0 0 var(--rail);
   flex-direction: column;
   box-sizing: border-box;
   padding: var(--space-2);
@@ -420,11 +383,6 @@ textarea {
   cursor: default;
 }
 
-.sidebar__tagpress:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
 .sidebar__tags .ap-lrow .sidebar__conf {
   color: var(--text);
 }
@@ -446,21 +404,8 @@ textarea {
   font: var(--type-body);
 }
 
-.pins__drop {
-  height: 2px;
-  margin: 0 var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-}
-
 .pins__rename {
-  padding: 2px var(--space-1) 2px 0;
-}
-
-.pins.file-drop-target-active {
-  outline: 2px dashed var(--text);
-  outline-offset: -2px;
-  border-radius: var(--radius-sm);
+  padding: var(--space-half) var(--space-1) var(--space-half) 0;
 }
 
 /* The expander lies over the indent its row leaves at the left: one level of the row's own indent. */
@@ -471,7 +416,7 @@ textarea {
 .tree__expander {
   position: absolute;
   top: var(--space-1);
-  z-index: 1;
+  z-index: var(--layer-raised);
   color: var(--mute);
 }
 
@@ -488,17 +433,29 @@ textarea {
   padding: var(--space-3) var(--space-4);
 }
 
-/* The entries fill what the path above and the selection bar below leave, and scroll inside. */
-.files {
+/* A VirtualGrid that fills the box it is in: the view sets grid-fill on the
+   box that holds it, which becomes a column the grid fills and scrolls in;
+   with grid-fill--ring the grid draws the focus ring while it has the keys. */
+.grid-fill {
   display: flex;
   flex: 1;
   flex-direction: column;
+}
+
+.grid-fill > .ap-vgrid {
+  flex: 1;
+  height: auto;
   min-height: 0;
 }
 
-.files > .ap-vgrid {
-  flex: 1;
-  height: auto;
+/* The grid is the focus target VirtualGrid draws inside the screen's box: the ring token on it. */
+.grid-fill--ring > .ap-vgrid:focus-visible {
+  outline: 0;
+  box-shadow: var(--ring);
+}
+
+/* The entries fill what the path above and the selection bar below leave, and scroll inside (grid-fill). */
+.files {
   min-height: 0;
 }
 
@@ -521,7 +478,7 @@ textarea {
 }
 
 .files:focus-within .entry.is-cursor {
-  outline: 2px solid var(--accent);
+  outline: var(--ring-inset);
   outline-offset: -2px;
 }
 
@@ -679,13 +636,6 @@ textarea {
   margin-top: var(--space-4);
 }
 
-.settings__section > .ap-heading--l3 .ap-heading__title,
-.settings__names > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
-
-/* ---- what floats ---- */
-
 /* ---- status line ---- */
 
 .status-line {
@@ -709,7 +659,7 @@ textarea {
 .queue {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: var(--layer-screen);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -777,24 +727,12 @@ textarea {
   background: var(--line);
 }
 
-/* The zoom field, as wide as "1600%", with its list of steps under it; its
-   error floats over what is under the bar (Field below="float"), above the
-   list, which moves down under it. */
+/* The zoom field, as wide as "1600%"; its error floats over what is under
+   the bar (Field below="float"), and its list of steps floats under that
+   (Floating passThrough, views/fieldFoot.ts). */
 .viewer__zoom {
   position: relative;
   width: calc(var(--control) * 2 + var(--space-2));
-}
-
-.viewer__zoom-list {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 12;
-  margin-top: var(--space-1);
-}
-
-.viewer__zoom:has(.ap-field__error) .viewer__zoom-list {
-  margin-top: calc(var(--space-6) + var(--space-3));
 }
 
 /* The stage (board 35): the picture is placed by one transform from its centre;
@@ -884,9 +822,7 @@ textarea {
   padding: var(--space-1);
   border-radius: var(--radius-md);
   background: var(--panel);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 8px 24px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--shadow-float);
 }
 
 .viewer__map {
@@ -908,16 +844,14 @@ textarea {
 
 .viewer__map-frame {
   position: absolute;
-  box-shadow:
-    0 0 0 2px var(--panel),
-    0 0 0 3px var(--accent);
+  box-shadow: var(--ring);
   pointer-events: none;
 }
 
 /* Full screen: the window over the whole screen, only the stage, on the Graphite ground. */
 .viewer--full-screen {
   position: fixed;
-  z-index: 20;
+  z-index: var(--layer-fullscreen);
   padding: 0;
 }
 
@@ -968,10 +902,6 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.viewer__view > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
 }
 
 .viewer__view-hint {
@@ -1064,10 +994,6 @@ textarea {
   color: var(--mute);
 }
 
-.viewer__keys > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
-
 /* The look-only viewer (board 57): its keys on one wrapping line, and in Review the group's item. */
 .viewer__look-keys {
   display: flex;
@@ -1080,10 +1006,6 @@ textarea {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
-}
-
-.viewer__review > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
 }
 
 .viewer__review-item {
@@ -1108,12 +1030,6 @@ textarea {
   gap: var(--space-2);
 }
 
-.viewer__collections > .ap-heading--l3 .ap-heading__title,
-.viewer__tags > .ap-heading--l3 .ap-heading__title,
-.tag-editor__part > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
-
 /* ---- suggestions in the viewer's panel (board 39) ---- */
 
 .viewer__suggest {
@@ -1134,10 +1050,6 @@ textarea {
 
 .viewer__suggest-head > .ap-heading {
   flex: 1;
-}
-
-.viewer__suggest .ap-heading--l3 .ap-heading__title {
-  padding-left: 0;
 }
 
 .viewer__suggest-question {
@@ -1223,7 +1135,7 @@ textarea {
 }
 
 .settings__sections {
-  flex: 0 0 220px;
+  flex: 0 0 var(--rail);
   box-sizing: border-box;
   padding: var(--space-3) var(--space-2);
 }
@@ -1344,16 +1256,12 @@ textarea {
 .queue__fact {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
   box-sizing: border-box;
-  padding: var(--space-2) 10px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--raised);
-}
-
-.queue__fact > .ap-heading--l3 {
-  margin-left: calc(-1 * var(--space-2));
 }
 
 .queue__mute {
@@ -1428,38 +1336,11 @@ textarea {
   }
 }
 
-.queue__job-name {
-  font: var(--type-body-strong);
-}
-
-.queue__count {
-  font: var(--type-count);
-}
-
 .queue__worker {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-4);
-}
-
-.queue__worker-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.queue__facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-  color: var(--mute);
-}
-
-.queue__facts dd {
-  margin: 0;
-  color: var(--text);
 }
 
 .queue__failures-head {
@@ -1495,7 +1376,7 @@ textarea {
   position: absolute;
   right: 0;
   left: 0;
-  z-index: 3;
+  z-index: var(--layer-edit);
   border-radius: var(--radius-sm);
   background: var(--panel);
 }
@@ -1512,13 +1393,13 @@ textarea {
 
 .list-entry__field {
   position: relative;
-  z-index: 3;
+  z-index: var(--layer-edit);
   flex: 1;
   min-width: 0;
 }
 
 .tree__rename {
-  padding: 2px var(--space-1) 2px 0;
+  padding: var(--space-half) var(--space-1) var(--space-half) 0;
 }
 
 .rename-banner {
@@ -1570,7 +1451,7 @@ textarea {
 
 .drag-hint {
   position: fixed;
-  z-index: 20;
+  z-index: var(--layer-drag);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -1587,44 +1468,6 @@ textarea {
 
 .drag-hint__how {
   color: var(--mute);
-}
-
-/* Files from Explorer held over the open folder (board 23). */
-.drop-overlay {
-  position: absolute;
-  inset: var(--space-2);
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px dashed var(--text);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--panel) 80%, transparent);
-  pointer-events: none;
-}
-
-.drop-overlay__text {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.drop-overlay__what {
-  font: var(--type-title);
-}
-
-.drop-overlay__how {
-  color: var(--mute);
-}
-
-/* A folder entry, a tree folder or a tab under files from Explorer. */
-.entry.file-drop-target-active,
-.tree__line.file-drop-target-active,
-.ap-tab.file-drop-target-active {
-  outline: 2px dashed var(--text);
-  outline-offset: -2px;
-  border-radius: var(--radius-sm);
 }
 
 /* ---- the missing files (board 18) ---- */
@@ -1644,11 +1487,6 @@ textarea {
 .missing__row {
   cursor: default;
   border-radius: var(--radius-sm);
-}
-
-.missing__row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
 }
 
 /* ---- the batch the view is filtered by (board 36) ---- */
@@ -1755,7 +1593,7 @@ textarea {
   display: flex;
   flex: 1 1 240px;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1780,7 +1618,7 @@ textarea {
 .storage__fact {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
@@ -1849,7 +1687,7 @@ textarea {
   display: flex;
   flex: 1 1 200px;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
 }
 
@@ -1897,10 +1735,6 @@ textarea {
 
 .licences__group > .ap-heading--l3 {
   margin: var(--space-3) 0 var(--space-1);
-}
-
-.licences__group > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
 }
 
 .licences__row {
@@ -1975,15 +1809,11 @@ textarea {
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
 }
 
+/* A group: its flush level 3 Heading, in line with its rows, and the rows. */
 .keys-help__group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-
-/* A group's level 3 Heading, in line with its rows. */
-.keys-help__group > .ap-heading--l3 .ap-heading__title {
-  padding: 0 0 6px;
+  gap: var(--space-1);
 }
 
 .keys-help__row {
@@ -2004,7 +1834,7 @@ textarea {
 .tagman {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: var(--layer-screen);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -2014,7 +1844,11 @@ textarea {
   outline: none;
 }
 
-.tagman__bar {
+/* ---- a tool's page (the tag manager, Review, the duplicates, the look-alike
+   groups, the file log): the bar, and under it the body, a row of panels;
+   the list at the side and the panel in the middle share their frame ---- */
+
+.tool__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2022,22 +1856,59 @@ textarea {
   padding: var(--space-2);
 }
 
-.tagman__search {
-  flex: 1 1 240px;
-  min-width: 0;
-  margin-left: auto;
-}
-
-.tagman__body {
+.tool__body {
   display: flex;
   flex: 1;
   gap: var(--space-2);
   min-height: 0;
 }
 
+/* A body whose panels wrap under each other when the window is narrow. */
+.tool__body--wrap {
+  flex-wrap: wrap;
+  overflow: auto;
+}
+
+.tool__side,
+.tool__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 100%;
+  box-sizing: border-box;
+}
+
+.tool__side {
+  overflow: auto;
+}
+
+.tool__main {
+  gap: var(--space-3);
+}
+
+/* A row chosen with a click or Enter, as in a table. */
+.tool__row {
+  cursor: default;
+}
+
+/* The panel a TabState stands in, where the content would be (board 75). */
+.tool__state {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ---- the tag manager ---- */
+
+.tagman__search {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin-left: auto;
+}
+
 .tagman__kinds {
   display: flex;
-  flex: 0 1 230px;
+  flex: 0 1 var(--rail);
   flex-direction: column;
   gap: 1px;
   box-sizing: border-box;
@@ -2058,10 +1929,6 @@ textarea {
   box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
   overflow: auto;
-}
-
-.tagman__row {
-  cursor: default;
 }
 
 .tagman__actions,
@@ -2139,44 +2006,19 @@ textarea {
   margin-left: auto;
 }
 
-.dupes__state {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
-}
-
-.dupes__body {
-  flex-wrap: wrap;
-  overflow: auto;
-}
-
 .dupes__list {
-  display: flex;
   flex: 0 1 360px;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
-  padding: 10px var(--space-2);
-  overflow: auto;
+  gap: var(--space-half);
+  padding: var(--space-3) var(--space-2);
 }
 
 .dupes__more {
   align-self: flex-start;
-  margin: 6px 0 0 var(--space-1);
+  margin: var(--space-2) 0 0 var(--space-1);
 }
 
 .dupes__group {
-  display: flex;
   flex: 999 1 640px;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
   overflow: auto;
 }
@@ -2201,7 +2043,7 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: 10px;
+  padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--raised);
 }
@@ -2209,7 +2051,7 @@ textarea {
 .dupes__card-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
   margin-top: auto;
 }
 
@@ -2238,13 +2080,7 @@ textarea {
 }
 
 .review__group {
-  display: flex;
   flex: 999 1 560px;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
 }
 
@@ -2305,21 +2141,7 @@ textarea {
 }
 
 .review__files {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
   min-height: var(--tile);
-}
-
-.review__files > .ap-vgrid {
-  flex: 1;
-  height: auto;
-  min-height: 0;
-}
-
-.review__files > .ap-vgrid:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .review__tile {
@@ -2417,10 +2239,6 @@ textarea {
   gap: var(--space-1);
 }
 
-.viewer__meta-part > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
-}
-
 .viewer__meta-long > .ap-btn {
   align-self: flex-start;
 }
@@ -2512,18 +2330,6 @@ textarea {
   overflow-wrap: anywhere;
 }
 
-/* A long folder in a picker of these dialogs is cut, not widened past the dialog. */
-.exchange__form .ap-picker {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.exchange__form .ap-picker__value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .exchange__chooser > .ap-picker {
   flex: 1 1 240px;
 }
@@ -2557,7 +2363,7 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .models__cards {
@@ -2575,14 +2381,6 @@ textarea {
   border-radius: var(--radius-md);
   background: var(--raised);
   overflow-wrap: anywhere;
-}
-
-/* A card's label is a level 3 Heading (board 9), in line with the card's words. */
-.models__card > .ap-heading--l3 .ap-heading__title,
-.models__switch > .ap-heading--l3 .ap-heading__title,
-.models__folder-text > .ap-heading--l3 .ap-heading__title,
-.join-help__part > .ap-heading--l3 .ap-heading__title {
-  padding: 0;
 }
 
 .models__mono-mute {
@@ -2649,7 +2447,7 @@ textarea {
   display: flex;
   flex: 1 1 320px;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -2670,21 +2468,7 @@ textarea {
 /* ---- files found and the files of a group (boards 25 and 11) ---- */
 
 .found__files {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
   min-height: var(--tile);
-}
-
-.found__files > .ap-vgrid {
-  flex: 1;
-  height: auto;
-  min-height: 0;
-}
-
-.found__files > .ap-vgrid:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .found__tile {
@@ -2737,30 +2521,12 @@ textarea {
   gap: var(--space-2);
 }
 
-.similar__state {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-}
-
 /* ---- the look-alike groups (board 11): laid out as the duplicates ---- */
 
-.lookalikes__body {
-  flex-wrap: wrap;
-  overflow: auto;
-}
-
 .lookalikes__list {
-  display: flex;
   flex: 0 1 340px;
-  flex-direction: column;
   gap: var(--space-2);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3);
-  overflow: auto;
 }
 
 .lookalikes__bar {
@@ -2789,7 +2555,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px;
+  padding: var(--space-2);
   border-radius: var(--radius-sm);
   cursor: default;
 }
@@ -2798,16 +2564,11 @@ textarea {
   background: var(--chip);
 }
 
-.lookalikes__row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
 .lookalikes__thumbs {
   display: grid;
   flex: 0 0 120px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
+  gap: var(--space-half);
 }
 
 .lookalikes__what {
@@ -2840,13 +2601,7 @@ textarea {
 }
 
 .lookalikes__group {
-  display: flex;
   flex: 999 1 560px;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3);
 }
 
@@ -2888,10 +2643,10 @@ textarea {
 .lookalikes__fact {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
   box-sizing: border-box;
-  padding: var(--space-2) 10px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--raised);
 }
@@ -3145,13 +2900,6 @@ textarea {
   margin-bottom: var(--space-2);
 }
 
-.tagman__row:focus-visible,
-.dupes__card:focus-visible,
-.dupes__card--under {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
 /* ---- One copy at a time (board 51) ---- */
 
 .dupes__card-why {
@@ -3163,7 +2911,7 @@ textarea {
   display: flex;
   flex: 1 1 240px;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-half);
   min-width: 0;
 }
 
@@ -3185,16 +2933,6 @@ textarea {
 .folder-import .picker-anchor {
   display: flex;
   min-width: 0;
-}
-
-.folder-import .ap-picker {
-  min-width: 0;
-}
-
-.folder-import .ap-picker__value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .folder-import > .hint,
@@ -3267,13 +3005,6 @@ textarea {
 
 /* ---- the file log (board 62): laid out as the tag manager, the chosen entry at the right ---- */
 
-.filelog__body {
-  display: flex;
-  flex: 1;
-  gap: var(--space-2);
-  min-height: 0;
-}
-
 .filelog__panel {
   display: flex;
   flex: 1 1 auto;
@@ -3309,7 +3040,7 @@ textarea {
   position: absolute;
   top: calc(100% + var(--space-1));
   left: 0;
-  z-index: 6;
+  z-index: var(--layer-float);
 }
 
 .filelog__path {
@@ -3329,7 +3060,7 @@ textarea {
   gap: var(--space-1);
   min-width: 0;
   box-sizing: border-box;
-  padding: var(--space-2) 10px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   background: var(--raised);
 }
@@ -3355,7 +3086,7 @@ textarea {
 .filelog__count {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .filelog__table {
@@ -3393,7 +3124,7 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 /* Settings › Tags (board 59): one row per kind under the table's header, the pinned tags under it; as wide as the board draws it. */
@@ -3437,7 +3168,7 @@ textarea {
 .choosetags__kinds {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .choosetags__kind {

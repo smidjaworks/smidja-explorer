@@ -47,7 +47,7 @@ export interface GroupPanelProps {
 export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
   const kept = dupes.keptOf(group);
   return (
-    <section class="panel dupes__group" aria-label={heading(group)}>
+    <section class="panel tool__main dupes__group" aria-label={heading(group)}>
       <Heading title={heading(group)}>{t(group.exact ? "dupes.group.exactBody" : "dupes.group.nearBody")}</Heading>
       <span class="hint">{t("dupes.copy.about")}</span>
       {allowDelete() ? null : <DeletingOff exact={group.exact} />}
@@ -95,7 +95,7 @@ export interface CopyCardProps {
 function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
   const gone = dupes.isBinned(copy.id);
   const under = !gone && copy.id === dupes.cursorCopy(group);
-  const cls = `dupes__card${under ? " dupes__card--under" : ""}`;
+  const cls = `dupes__card ap-ring-inset${under ? " is-focus" : ""}`;
   const height = tiles.size.value;
   const picture = pictureProps(copy.row, tiles.wantsLargeAt(height));
   const tile = gone ? "gone" : copy.id === kept ? "selected" : "default";

@@ -1,7 +1,8 @@
 // Find similar's tab with an image from outside the library as its header
 // (design board 72): its small picture from Go's memory, the title and the
 // line under it, "Save it to a folder…" for one image not in the library,
-// "Not in the library" beside the scope; while it is read, a line says so,
+// "Not in the library" beside the scope (both gone once it is saved, the
+// heading then the saved file's); while it is read, a line says so,
 // and when it cannot be, a banner says why in place of the files. The only
 // markup written here is layout.
 
@@ -13,8 +14,8 @@ import * as outside from "../outside";
 import { pictureProps } from "../picture";
 import * as similar from "../similar";
 import { openModels } from "../tabs";
-import { Banner, Button, GridTile, Heading, Status } from "../ui";
-import { outsideBody, outsideOffText, outsideTitle } from "./similarText";
+import { Banner, Button, GridTile, Heading, Status, TabState } from "../ui";
+import { outsideBody, outsideOffText, similarBody, similarTitle } from "./similarText";
 
 export interface OutsideHeadProps {
   search: similar.SimilarSearch;
@@ -24,15 +25,15 @@ export interface OutsideHeadProps {
 /** How tall the picture of one image is, as the board draws it. */
 const PICTURE_HEIGHT = 72;
 
-/** The heading of a tab searching with an outside image: one image beside its picture, several over their pictures. */
+/** The heading of a tab searching with an outside image: one image beside its picture, several over their pictures; once saved, the file's heading beside the picture held until its row is read. */
 export function OutsideHead({ search, img }: OutsideHeadProps): JSX.Element {
   const found = search.found?.files.length;
   const heading = (
     <Heading
-      title={outsideTitle(img)}
+      title={similarTitle(search)}
       {...(found === undefined ? {} : { count: t("similar.count", { count: found }) })}
     >
-      {outsideBody(img)}
+      {search.saved ? similarBody(search) : outsideBody(img)}
     </Heading>
   );
   if (img.count > 1) {
@@ -49,7 +50,7 @@ export function OutsideHead({ search, img }: OutsideHeadProps): JSX.Element {
         <OutsidePicture img={img} n={0} height={PICTURE_HEIGHT} />
       </span>
       <span class="similar__heading">{heading}</span>
-      {img.savable ? (
+      {img.savable && !search.saved ? (
         <Button size="sm" onClick={() => void outside.save(img)}>
           {t("outside.save")}
         </Button>
@@ -121,9 +122,5 @@ export function OutsideState({ search, img }: OutsideStateProps): JSX.Element | 
   if (search.failed === similar.REASON_CANNOT_READ) return <Banner tone="danger">{t("outside.cannotRead")}</Banner>;
   if (search.failed === similar.REASON_OUTSIDE_GONE) return <Banner tone="warn">{t("outside.gone")}</Banner>;
   if (img.read || search.failed !== "") return null;
-  return (
-    <div class="similar__state">
-      <Status>{t("outside.reading")}</Status>
-    </div>
-  );
+  return <TabState title={t("outside.reading")} />;
 }

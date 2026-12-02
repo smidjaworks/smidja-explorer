@@ -14,9 +14,9 @@ import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { lookInReview } from "../looks";
 import { closeReview, reviewShown } from "../tabs";
-import { Chip, EmptyState, Heading, SegmentedControl, Status, type SegmentOption } from "../ui";
+import { Chip, Heading, SegmentedControl, type SegmentOption } from "../ui";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ReviewFile } from "./ReviewFile";
 import { ReviewGroup } from "./ReviewGroup";
 import { ReviewGroups } from "./ReviewGroups";
@@ -71,6 +71,7 @@ function OpenReview(): JSX.Element {
     <ToolTab name="review" onKey={onKey}>
       <Bar />
       <Problem />
+      <Failed />
       <Body />
     </ToolTab>
   );
@@ -89,7 +90,7 @@ function kindOption(kind: ReviewKind): SegmentOption<ReviewKind> {
 /** The title, what it is about, and the kinds with their counts. */
 function Bar(): JSX.Element {
   return (
-    <div class="panel tagman__bar review__bar">
+    <div class="panel tool__bar">
       <Heading title={t("review.title")} />
       <span class="hint">{t("review.about", { count: review.counts.value.files })}</span>
       <span class="dupes__push">
@@ -109,27 +110,28 @@ function Bar(): JSX.Element {
   );
 }
 
+/** A read of the groups that failed, with Try again: in place of the list while none was read, above it after. */
+function Failed(): JSX.Element | null {
+  const failed = review.loadFailed.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("review.failed")} error={failed} onRetry={() => void review.load()} />;
+}
+
 /** While the groups are read, when none waits, or the three panes. */
-function Body(): JSX.Element {
+function Body(): JSX.Element | null {
   const list = review.groups.value;
-  if (list === null) {
-    return (
-      <div class="panel dupes__state">
-        <Status>{t("review.reading")}</Status>
-      </div>
-    );
-  }
+  if (list === null) return review.loadFailed.value ? null : <ToolState title={t("review.reading")} />;
   const group = review.current();
   if (!group && review.narrowed()) {
     return (
-      <div class="tagman__body review__body">
+      <div class="tool__body">
         <ReviewGroups groups={list} chosen="" />
       </div>
     );
   }
   if (!group) return <Nothing />;
   return (
-    <div class="tagman__body review__body">
+    <div class="tool__body">
       <ReviewGroups groups={list} chosen={group.key} />
       <ReviewGroup key={group.key} group={group} />
       <ReviewFile group={group} />
@@ -141,10 +143,8 @@ function Body(): JSX.Element {
 function Nothing(): JSX.Element {
   const all = review.counts.value.total === 0;
   return (
-    <div class="panel dupes__state">
-      <EmptyState plain icon="tag" title={all ? t("review.none") : t("review.none.kind")}>
-        {all ? t("review.noneBody") : null}
-      </EmptyState>
-    </div>
+    <ToolState state="empty" icon="tag" title={all ? t("review.none") : t("review.none.kind")}>
+      {all ? t("review.noneBody") : null}
+    </ToolState>
   );
 }

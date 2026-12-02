@@ -34,6 +34,11 @@ export function pick(id: number): void {
   });
 }
 
+/** Picks these tags in place of those picked: Shift and a click or the keys, Ctrl+A (board 76). The tag chosen stays chosen; a run of one is that tag alone. */
+export function pickRun(ids: readonly number[]): void {
+  picked.value = new Set(ids.length > 1 ? ids : []);
+}
+
 /** Clears the picks: the panel shows the tag chosen again. */
 export function clear(): void {
   batch(() => {

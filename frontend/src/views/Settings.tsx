@@ -230,7 +230,7 @@ function Files(): JSX.Element {
       <p class="hint">{t("settings.allowDelete.off")}</p>
       <p class="hint">{t("settings.allowDelete.how")}</p>
       <FileLogSettings />
-      <Heading level={3} title={t("settings.defaultOrder")} />
+      <Heading level={3} flush title={t("settings.defaultOrder")} />
       <div class="settings__order">
         <OrderRows order={set.defaultOrder()} onChange={(next) => void set.setDefaultOrder(next)} />
       </div>

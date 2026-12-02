@@ -146,8 +146,8 @@ export function tagsOnSome(rows: readonly api.FileRow[]): TagOnSome[] {
 
 const fileReads = latest();
 
-/** A failure: no model, or groups gone, is shown in place of the list; anything else is the window's problem. */
-function fail(err: unknown): void {
+/** No model is shown in place of the list, as nothing to read; true when it was that. */
+function fail(err: unknown): boolean {
   const reason = api.toApiError(err).reason ?? "";
   if (reason === api.REASON_NO_EMBEDDER) {
     batch(() => {
@@ -157,10 +157,9 @@ function fail(err: unknown): void {
       filesInGroups.value = 0;
       failed.value = reason;
     });
-    return;
+    return true;
   }
-  groups.value ??= [];
-  s.complain(err);
+  return false;
 }
 
 /** The group to show after a read: the one shown before while it is there, else the one at its place. */
@@ -201,6 +200,8 @@ const paged = pagedGroups({
 export const groups = paged.groups;
 /** How many groups there are in all. */
 export const total = paged.total;
+/** Why the last read of the groups failed; null once one succeeds. */
+export const loadFailed = paged.failed;
 
 /** Reads the groups shown again, at least a page; the group shown stays while it is there. */
 export const load = (): Promise<void> => paged.load();

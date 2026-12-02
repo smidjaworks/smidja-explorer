@@ -63,7 +63,7 @@ function InViewRow({ use, pinned = false }: InViewRowProps): JSX.Element | null 
   const name = (
     <button
       type="button"
-      class="sidebar__tagpress"
+      class="sidebar__tagpress ap-ring"
       aria-pressed={chosen}
       onPointerEnter={(e) => titleWhenCut(e.currentTarget, known.name)}
     >

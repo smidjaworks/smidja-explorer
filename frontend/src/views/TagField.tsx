@@ -21,7 +21,8 @@ import { formatNumber, t } from "../i18n";
 import { latest } from "../latest";
 import * as tagging from "../tagging";
 import { chooseOffer, fromCompletion, type Choice, type NewTag, type Offer } from "../tagfield";
-import { Field, Floating, Menu, type IconName, type MenuEntry, type Point } from "../ui";
+import { Field, Floating, Menu, type IconName, type MenuEntry } from "../ui";
+import { useFoot } from "./fieldFoot";
 import { kindName, kindWord } from "./kindText";
 
 export interface TagFieldProps {
@@ -126,6 +127,7 @@ export function TagField(props: TagFieldProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
   useCursor(input, autoFocus);
+  const foot = useFoot(box);
   const offer = useOffer(text, on, props);
   const row = !allowNew && props.newRow && typedName(text) !== "" ? props.newRow(typedName(text)) : null;
   const items = lines(text, offer, row);
@@ -165,7 +167,7 @@ export function TagField(props: TagFieldProps): JSX.Element {
         {children}
       </Field>
       {items.length > 0 && hiddenFor !== text ? (
-        <Floating at={footOf(box.current)} onClose={() => setHiddenFor(text)} passThrough>
+        <Floating at={foot.at} width={foot.width} onClose={() => setHiddenFor(text)} passThrough>
           <Menu
             aria-label={label ?? t("tags.add")}
             items={items}
@@ -176,12 +178,6 @@ export function TagField(props: TagFieldProps): JSX.Element {
       ) : null}
     </div>
   );
-}
-
-/** The field's foot, where its list floats: under its left edge, as a MenuButton's menu. */
-function footOf(el: HTMLElement | null): Point {
-  const r = el?.getBoundingClientRect();
-  return { x: r?.left ?? 0, y: (r?.bottom ?? 0) + 4 };
 }
 
 /** The field takes the cursor when it appears with autoFocus, and on every T pressed while it is on screen. */

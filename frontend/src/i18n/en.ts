@@ -437,6 +437,11 @@ export const en = defineMessages({
   },
   "missing.keepsNothing":
     "Removing keeps nothing: the note and everything else stored for the file go with it. This can't be undone",
+  // The states of every tool tab (board 75): TabState and LoadFailed
+  "tabstate.openModels": "Open Models",
+  "tabstate.tryAgain": "Try again",
+  "tabstate.needsModel": "Download it in Models; images are found once they are read.",
+  "tabstate.noCard": "Model features are off on this computer. Models says why.",
   // Duplicates (board 12, ADR 0043): a tab of its own
   "dupes.title": "Duplicates",
   "dupes.summary": {
@@ -451,7 +456,8 @@ export const en = defineMessages({
   "dupes.near.note": "Look alike",
   "dupes.choose": "Show the copies of {name}",
   "dupes.more": { one: "Show {count} more", other: "Show {count} more" },
-  "dupes.looking": "Looking for duplicates in the library folders",
+  "dupes.looking": "Loading the duplicate groups…",
+  "dupes.failed": "The duplicate groups could not be loaded.",
   "dupes.none": "No duplicates in the library folders",
   "dupes.noneBody":
     "Files are compared once the background work has read them, so more may show later. Groups you answered are not shown again.",
@@ -589,7 +595,8 @@ export const en = defineMessages({
   "review.kind.conflict": { one: "Conflicts {count}", other: "Conflicts {count}" },
   "review.kind.unresolved": { one: "New names {count}", other: "New names {count}" },
   "review.kind.recheck": { one: "Check again {count}", other: "Check again {count}" },
-  "review.reading": "Reading what waits for review",
+  "review.reading": "Reading what waits for review…",
+  "review.failed": "What waits for review could not be read.",
   "review.none": "Nothing to review",
   "review.noneBody":
     "Tags are suggested from sidecar files, keywords inside files, file names and download records. New ones show here as the background work reads files.",
@@ -2398,6 +2405,8 @@ export const en = defineMessages({
   "about.copy": "Copy details",
   "about.storage": "What the library takes on disk",
   "about.loading": "Reading the diagnostics…",
+  "about.failed": "The diagnostics could not be read.",
+  "about.failedAgain": "The diagnostics could not be read again.",
   "about.unknown": "Unknown",
   "about.none": "None",
   "about.app": "App",
@@ -2445,6 +2454,7 @@ export const en = defineMessages({
   "about.licences.hint":
     "Reference library is under the MIT licence. It is built from the work of others, listed here with their licences; open a row for the text.",
   "about.licences.loading": "Reading the licences…",
+  "about.licences.failed": "The licences could not be loaded.",
   "about.licences.part.app": "This app",
   "about.licences.part.go": "Compiled into the app",
   "about.licences.part.npm": "The interface",
@@ -3298,8 +3308,9 @@ export const en = defineMessages({
   "tagmatch.noneBody": "Image similarity has found no image like this tag that does not have it already.",
   "tagmatch.notDescribed": '"{name}" has no description yet, so images cannot be found for it.',
   "tagmatch.describe": "Add a description",
-  "tagmatch.problem.noEmbedder": "Images can be found once an image similarity model is installed",
-  "tagmatch.problem.failed": "The images could not be found",
+  "tagmatch.needs": "Find images needs the image similarity model",
+  "tagmatch.needsCard": "Find images needs a supported NVIDIA graphics card",
+  "tagmatch.failed": "The images could not be found.",
   "tagmatch.grid": "Images for {name}",
   "tagmatch.pickHint": "Pick the right ones, then add the tag; the rest stay as they are.",
   "tagmatch.pickAll": "Pick all",
@@ -3315,6 +3326,8 @@ export const en = defineMessages({
   "storage.measuring": "Measuring",
   "storage.measureAgain": "Measure again",
   "storage.loading": "Measuring what the library takes…",
+  "storage.failed": "What the library takes could not be measured.",
+  "storage.failedAgain": "What the library takes could not be measured again.",
   "storage.proposed": "proposed",
   "storage.bytes": { one: "{count} byte", other: "{count} bytes" },
   "storage.fact.pictures": "Your pictures",
@@ -3440,6 +3453,8 @@ export const en = defineMessages({
   "settings.section.models": "Models",
   "models.title": "Models",
   "models.loading": "Reading the models…",
+  "models.failed": "The models could not be read.",
+  "models.failedAgain": "The models could not be read again.",
   "models.count": "{installed} of {total} installed",
   "models.lead":
     "Downloaded only when you ask, each after you accept its licence, and checked against the catalogue before it is used. One model is active for each role.",
@@ -3767,8 +3782,10 @@ export const en = defineMessages({
     other:
       "{read} of {count} images here are read by the image similarity model so far; the others are not in the results yet.",
   },
-  "similar.noModel":
-    "Find similar needs the image similarity model. Download it in Models; images are found once they are read.",
+  "similar.needs": "Find similar needs the image similarity model",
+  "similar.needsCard": "Find similar needs a supported NVIDIA graphics card",
+  "similar.failed": "The similar images could not be found.",
+  "similar.widen": "Look in the whole library",
   "similar.notRead": {
     one: "This file has not been read by the image similarity model yet. Find similar works once it is.",
     other: "None of these files has been read by the image similarity model yet. Find similar works once they are.",
@@ -3793,7 +3810,8 @@ export const en = defineMessages({
   "outside.drop.notAdded": "It is not added to the library",
   "outside.notImage": "Only an image can be searched with",
   "outside.tooMany": "Up to 20 images can be searched with together. Drop fewer.",
-  "outside.noModel": "Searching with an image needs the image similarity model. Download it in Models.",
+  "outside.noModel":
+    "Searching with an image needs the image similarity model. Download it in Models; images are found once they are read.",
   "outside.openModels": "Open Models",
   "outside.tab.pasted": "Similar to a pasted image",
   "outside.tab.many": { one: "Like this {count} image", other: "Like these {count} images" },
@@ -3897,11 +3915,14 @@ export const en = defineMessages({
   "lookalikes.whySentence.split": "From a split group: it was kept when a larger group was split at {tau}.",
   "lookalikes.whyClose": "Close",
   "lookalikes.menu.label": "File of the group",
-  "lookalikes.reading": "Reading the groups",
+  "lookalikes.reading": "Reading the look-alike groups…",
+  "lookalikes.failed": "The look-alike groups could not be loaded.",
+  "lookalikes.needs": "Look-alike groups need the image similarity model",
+  "lookalikes.needsCard": "Look-alike groups need a supported NVIDIA graphics card",
+  "lookalikes.needsBody": "Download it in Models; groups appear once your images are read.",
   "lookalikes.none": "No look-alike groups yet",
   "lookalikes.noneBody": "They are made in the background once your images are read by the image similarity model.",
-  "lookalikes.noModel":
-    "They come from the image similarity model. Download it in Models, and groups appear once your images are read.",
+
   "lookalikes.toast.tighter": "Tighter: alike from {alike}. {groups}, {files}",
   "lookalikes.toast.looser": "Looser: alike from {alike}. {groups}, {files}",
   "lookalikes.toast.groups": { one: "{count} group", other: "{count} groups" },

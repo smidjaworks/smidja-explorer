@@ -5,7 +5,6 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { useRef, useState } from "preact/hooks";
-import * as drag from "../dragging";
 import { listsCollection } from "../filter";
 import { formatNumber, t } from "../i18n";
 import * as outside from "../outside";
@@ -13,8 +12,10 @@ import * as field from "../searchfield";
 import type { SearchTerm, Suggestion } from "../searchterms";
 import { asSentence, chipVariant, lastToken } from "../searchterms";
 import * as s from "../state";
-import { Chip, Field, Menu, type MenuEntry } from "../ui";
-import { searchDropHandlers } from "./ImageSearch";
+import { Chip, Field, Floating, Menu, useDrop, type MenuEntry } from "../ui";
+import { cx } from "../ui/cx";
+import { useFoot } from "./fieldFoot";
+import { outsideDrop, searchDrop } from "./ImageSearch";
 import { kindName } from "./kindText";
 
 export interface SearchFieldProps {
@@ -123,7 +124,9 @@ function placeholderKey(library: boolean): "collection.search" | "search.placeho
 /** The search field: chips, the text, the error or hint under it, and the list while a tag term or plain text is typed. */
 export function SearchField({ children }: SearchFieldProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
+  const drop = useDrop<HTMLDivElement>(searchDrop());
   const [typing, setTyping] = useState<boolean>(false);
+  const foot = useFoot(box);
   const f = s.filter.value;
   const library = field.inLibrary();
   const found = field.suggestions();
@@ -146,16 +149,19 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
   };
   return (
     <div
-      class="search-field"
-      ref={box}
+      class={outsideDrop(cx("search-field", drop.classes))}
+      ref={(el: HTMLDivElement | null) => {
+        box.current = el;
+        drop.ref.current = el;
+      }}
       onFocusOut={leave}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === "Escape") setTyping(false);
         onKey(e, box.current);
       }}
       onPaste={onPaste}
-      {...drag.searchDropTarget}
-      {...searchDropHandlers()}
+      {...drop.attributes}
+      {...drop.handlers}
     >
       <Field
         search
@@ -174,12 +180,14 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
         ))}
       </Field>
       {found.length > 0 || sentence ? (
-        <Menu
-          aria-label={t("search.suggest.label")}
-          items={lines(found, f.text, sentence)}
-          onSelect={choose}
-          onClose={() => input()?.focus()}
-        />
+        <Floating at={foot.at} width={foot.width} onClose={() => setTyping(false)} passThrough>
+          <Menu
+            aria-label={t("search.suggest.label")}
+            items={lines(found, f.text, sentence)}
+            onSelect={choose}
+            onClose={() => input()?.focus()}
+          />
+        </Floating>
       ) : null}
     </div>
   );

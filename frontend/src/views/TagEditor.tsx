@@ -37,7 +37,7 @@ export function ViewerTags(): JSX.Element {
   const tags = v.fileTags.value?.tags ?? [];
   return (
     <section class="viewer__tags" aria-label={t("tags.title")}>
-      <Heading level={3} title={t("tags.title")} />
+      <Heading level={3} flush title={t("tags.title")} />
       {tags.length > 0 ? (
         <KindRows
           items={tags}
@@ -100,7 +100,7 @@ function HeldTags({ label, held, some = false }: HeldTagsProps): JSX.Element | n
   if (held.length === 0) return null;
   return (
     <div class="tag-editor__part">
-      <Heading level={3} title={label} />
+      <Heading level={3} flush title={label} />
       <div class="tag-list">
         {held.map((h) => (
           <HeldTag key={h.tag.id} held={h} some={some} />

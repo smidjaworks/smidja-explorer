@@ -1,10 +1,11 @@
 import type { ComponentChildren, JSX } from "preact";
-import { useEffect } from "preact/hooks";
 import { Button } from "./Button";
 import { has } from "./cx";
 import { Floating } from "./Floating";
 import { useTakeFocus } from "./focus";
+import { keepKeys } from "./keys";
 import type { Point } from "./place";
+import { usePressOutside } from "./pressOutside";
 
 export interface PopoverProps {
   /** A short heading at the top, with the close button. */
@@ -17,7 +18,7 @@ export interface PopoverProps {
   width?: number;
   /** Where it floats: the pointer, or under the control that opened it. Without it, it is drawn in place. */
   at?: Point;
-  /** Escape, a press outside, or the close button. */
+  /** Escape, a press or a right click outside, or the close button. */
   onClose: () => void;
   /** Names the close button; drawn beside the title only with this. */
   closeLabel?: string;
@@ -29,18 +30,6 @@ export interface PopoverProps {
 
 /** What can take the focus inside a popover. */
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
-
-/** Calls onClose on a press outside the element, while it is drawn in place (floating, the overlay does it). */
-function usePressOutside(el: { current: HTMLElement | null }, on: boolean, onClose: () => void): void {
-  useEffect(() => {
-    if (!on) return;
-    const away = (event: MouseEvent): void => {
-      if (el.current && event.target instanceof Node && !el.current.contains(event.target)) onClose();
-    };
-    document.addEventListener("mousedown", away);
-    return () => document.removeEventListener("mousedown", away);
-  }, [on, onClose]);
-}
 
 /** What floats over the screen and is not a menu: a title and close button, what it holds, buttons at the bottom right. Keys pressed in it stay in it. */
 export function Popover({
@@ -55,13 +44,9 @@ export function Popover({
   "aria-label": ariaLabel,
 }: PopoverProps): JSX.Element {
   const box = useTakeFocus<HTMLDivElement>(autoFocus, (el) => el.querySelector<HTMLElement>(FOCUSABLE));
-  usePressOutside(box, at === undefined, onClose);
-  const onKeyDown = (event: KeyboardEvent): void => {
-    event.stopPropagation();
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    onClose();
-  };
+  // Drawn in place it hears a press or a right click outside itself; floating, Floating does.
+  usePressOutside(() => box.current, at === undefined, onClose);
+  const onKeyDown = (event: KeyboardEvent): void => void keepKeys(event, onClose);
   const panel = (
     <div
       ref={box}
