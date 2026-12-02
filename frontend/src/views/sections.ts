@@ -18,10 +18,12 @@ export interface CellProps {
   editing: boolean;
   /** It was cut and waits to be pasted: dimmed. */
   cut?: boolean;
+  /** Its library folder cannot be reached: a file is drawn gone, without words, for the banner says it once. */
+  gone?: boolean;
 }
 
 /** How a view measures its cells: the same for folders and files unless it says otherwise. */
-export type Measure = Pick<GridSection<Item>, "cellWidth" | "rowHeight">;
+export type Measure = Pick<GridSection<Item>, "cellWidth" | "fixed" | "rowHeight">;
 
 export const FOLDERS = "folders";
 export const FILES = "files";

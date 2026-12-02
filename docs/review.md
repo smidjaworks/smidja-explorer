@@ -16,12 +16,12 @@ Closed on 2026-12-01: G10 (switching the embedding model: the new one is pending
 
 | # | Finding | State |
 |---|---|---|
-| 9 | The Tabs component shows a close button only on the active tab; Ctrl+W closes the active one and a middle click opens a folder in a new tab, so another tab is closed only by first selecting it | Open: the owner's choice whether every tab shows its close button on hover and a middle click on a tab closes it, as in a browser |
+| 9 | The Tabs component shows a close button only on the active tab; Ctrl+W closes the active one and a middle click opens a folder in a new tab, so another tab is closed only by first selecting it | Closed (board 67, agreed 2026-12-02): every tab has its close button, shown on the active tab, on hover and on focus with its room kept, and a middle click closes any tab, the active one too |
 | 10 | The four browser boards have three different toolbars | The code has one `Toolbar` (`views/Toolbar.tsx`); open for the boards only, redrawn to it |
 | 17 | Four text links act as buttons; Dialog has two actions where the unreachable-folder dialog needs three | Skipped: Dialog keeps two actions |
 | 18 | Tables and rows on Queue, Tags, Settings, Review and the viewer are laid out by hand | Open: `views/Queue.tsx` writes a raw `<table>`, and about ten settings and tag views lay out their rows by hand; a table component (sortable, as the owner asked for lists) goes into the design system first |
 | 22 | Some props the screens use are not in the typings or the component pages | Closed in the final sweep (item 15): the typings and pages of Button, Field, Chip, SidebarRow, GridTile, Picker and IconPicker list every prop `frontend/src/ui` takes; only the controlled props (`defaultChecked`) and Popover's `at` and `closable` differ, as `frontend/src/ui/README.md` says |
-| 23 | The tile state "cut" stands for things that are not cut | Open: it is now used for a duplicate copy that is gone (`views/DuplicatesGroup.tsx`); a state of its own for a gone or unreachable file or folder |
+| 23 | The tile state "cut" stands for things that are not cut | Closed: `GridTile` has a state `gone` of its own, used for a copy in the recycle bin, a missing or not-found file and the files of a library folder not connected; the folders of such a folder stay dimmed, `FolderTile` having no gone state |
 | 24 | Flip and Grey drawn as exclusive choices | The code has the flips as buttons and Grey as a switch; open for the board only: `AtelierViewer` still draws "Fit, 100%, Flip, Grey" as one segmented control |
 
 ## The owner's answers against the documents

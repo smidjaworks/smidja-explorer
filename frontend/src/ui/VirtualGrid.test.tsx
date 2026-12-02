@@ -175,6 +175,25 @@ describe("VirtualGrid", () => {
     expect(onRange).toHaveBeenLastCalledWith([{ section: "items", start: 0, end: 10 }]);
   });
 
+  it("shares the width between the columns", () => {
+    const { container } = render(<VirtualGrid {...props(10)} />);
+    const rows = container.querySelector<HTMLElement>(".ap-vgrid__rows");
+    expect(rows?.style.gridTemplateColumns).toBe("repeat(5, minmax(0, 1fr))");
+    expect(rows?.style.justifyContent).toBe("");
+  });
+
+  it("keeps fixed cells at their width, as many as fit, centred", () => {
+    // 1000px holds three cells of 300px; the 100px over is left around them.
+    const { container } = render(
+      <VirtualGrid {...props(0, { sections: [section(10, { cellWidth: 300, fixed: true })] })} />,
+    );
+    const rows = container.querySelector<HTMLElement>(".ap-vgrid__rows");
+    expect(rows?.style.gridTemplateColumns).toBe("repeat(3, min(100%, calc(300px - var(--space-2))))");
+    expect(rows?.style.justifyContent).toBe("center");
+    act(() => layout.resize({ width: 640, height: 600 }));
+    expect(rows?.style.gridTemplateColumns).toBe("repeat(2, min(100%, calc(300px - var(--space-2))))");
+  });
+
   it("stops watching its box when removed", () => {
     const view = render(<VirtualGrid {...props(10)} />);
     expect(layout.observed()).toBe(1);
@@ -289,6 +308,17 @@ describe("VirtualGrid with the keyboard", () => {
     expect(asked("PageDown")).toBe(37);
     expect(asked("Home")).toBe(0);
     expect(asked("End")).toBe(BIG - 1);
+  });
+
+  it("moves up and down by the columns of fixed cells that fit", () => {
+    const onMove = vi.fn<OnMove>();
+    // Cells of 300px: three to a row of 1000px, not the five that sharing the width would give 200px ones.
+    const fixed = [section(BIG, { cellWidth: 300, fixed: true })];
+    render(<VirtualGrid {...props(0, { sections: fixed })} cursor={7} onMove={onMove} />);
+    press("ArrowDown");
+    expect(onMove.mock.lastCall?.[0]).toBe(10);
+    press("ArrowUp");
+    expect(onMove.mock.lastCall?.[0]).toBe(4);
   });
 
   it("moves from one section into the next", () => {

@@ -60,8 +60,8 @@ body{margin:0}
 </nav>
 
 <div style="flex: 1 1 600px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="aemeath" meta="in Refs › Characters" count="1,204 files" style="display: block">Tiles at 480: the picture 480 pixels high, as wide as its shape asks.</x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{tiles}}" as="t" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.GridTile" height="480" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.badge}}" medium="{{t.medium}}" medium-state="{{t.mstate}}" style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="aemeath" meta="in Refs › Characters" count="1,204 files" style="display: block">Tiles at 480: the picture 480 pixels high and 640 wide, four thirds of it; as many as fit in a row, centred.</x-import>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, min(100%, 640px)); justify-content: center; gap: 8px"><sc-for list="{{tiles}}" as="t" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.GridTile" height="480" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.badge}}" medium="{{t.medium}}" medium-state="{{t.mstate}}" style="display: block; min-width: 0"></x-import></sc-for></div>
 </div>
 
 </div>
@@ -90,7 +90,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Every grid of pictures takes the same size" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{everywhere}}"></x-import>
 <span style="color: var(--mute)">One size for the app, kept between starts, as the settings keep it. The slider sits only in the browser's toolbar; Ctrl+ and Ctrl− work in every tab with a grid of pictures, and change the one size.</span>
-<span style="color: var(--mute)">As built: the grids keep their cells of one width, which the row stretches to fill; a picture fills its cell. At 480 and 640 a narrow window has one or two tiles in a row, each wider than its picture's shape. Duplicates: a copy's card is as wide as a landscape picture of the size (four thirds of it), its picture the size high.</span>
+<span style="color: var(--mute)">The cells: a tile's picture is the size high and four thirds of it wide (160, 224, 320, 427, 640, 853), a cell of a landscape picture's shape, the same in every grid. A row has as many cells as fit with the 8 pixel gap between them; the cells keep their width and the space left over is shared either side, the row centred. One cell wider than the window is as wide as the window. A picture covers its cell, cropped as before. A copy's card in Duplicates is the same width. Decided 2026-12-02.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
@@ -162,7 +162,7 @@ const tilesAt = (h, count, sel) => Array.from({ length: count }, (_, i) => {
 });
 const tabs = [{ value: 'aemeath', label: 'aemeath' }, { value: 'review', label: 'Review' }, { value: 'dupes', label: 'Duplicates' }];
 const tiles = tilesAt(480, 9, 1);
-const steps = [120, 168, 240, 320].map((h, i) => ({ h, w: Math.round(h * 0.75) + 'px', tone: tones[i * 2], label: h + (h === 168 ? ', the default' : '') }));
+const steps = [120, 168, 240, 320].map((h, i) => ({ h, w: Math.round((h * 4) / 3) + 'px', tone: tones[i * 2], label: h + (h === 168 ? ', the default' : '') }));
 const sharpCols = '72px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)';
 const sharpHead = ['Size', 'At 100%', 'At 150%', 'At 200%'];
 const sh = (size, a, b, c) => ({ cells: [{ text: size, mono: true }, a, b, c], tone: '' });

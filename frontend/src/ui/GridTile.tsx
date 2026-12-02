@@ -6,8 +6,11 @@ export interface GridTileProps {
   /** The thumbnail. Without one the tile is a flat placeholder. */
   src?: string;
   alt?: string;
-  /** hover and focus only show the state; the real ones come from the pointer and the keyboard. */
-  state?: "default" | "hover" | "selected" | "focus" | "loading" | "error" | "cut";
+  /**
+   * hover and focus only show the state; the real ones come from the pointer and the keyboard. cut: on the
+   * clipboard, waiting for paste. gone: no longer there or cannot be reached, its picture grey under a veil.
+   */
+  state?: "default" | "hover" | "selected" | "focus" | "loading" | "error" | "cut" | "gone";
   /** CSS aspect ratio of the image. Default 3 / 4. */
   ratio?: string;
   /** Format badge, bottom left: GIF, a video length, a page count. */
@@ -32,7 +35,10 @@ export interface GridTileProps {
   icon?: string;
   /** File name under the tile, in text colour. */
   name?: string;
-  /** For error: why, in a few words. */
+  /**
+   * For error: why, in a few words. For gone: where it went, at the top left, such as "In the recycle bin";
+   * leave it out in a small grid, where the screen's banner says it once.
+   */
   reason?: string;
   /** Tooltip, such as the full name. */
   title?: string;
@@ -149,6 +155,7 @@ function Picture({
       ) : null}
       {flat ? null : children}
       {state === "error" && has(reason) ? <span>{reason}</span> : null}
+      {state === "gone" && has(reason) ? <span class="ap-tile__gone">{reason}</span> : null}
       {state !== "error" && has(icon) ? (
         <img class="ap-tile__icon" src={icon} alt="" draggable={false} onError={onIconError} />
       ) : null}

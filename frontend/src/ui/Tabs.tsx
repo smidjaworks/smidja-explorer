@@ -27,7 +27,7 @@ export interface TabsProps<V extends string | number> {
   value: V;
   /** Called on a click or Enter on a tab, also on the active one. */
   onChange?: (value: V) => void;
-  /** Adds the close button to the active tab. */
+  /** Adds the close button to every tab, and closes a tab on a middle click. Without it no tab can be closed. */
   onClose?: (value: V) => void;
   /** Names the close button. Pass it with onClose. */
   closeLabel?: string;
@@ -52,13 +52,36 @@ export interface TabProps {
 
 const TAB = '[role="tab"]';
 
-/** One tab, with its close button while it is the active one. */
+/** The middle button's number in a mouse event. */
+const MIDDLE = 1;
+
+/** A press of the middle button on a tab does not start the browser's autoscroll. */
+const keepMiddle = (event: MouseEvent): void => {
+  if (event.button === MIDDLE) event.preventDefault();
+};
+
+/** What a middle click on a tab does: closes it, when tabs can be closed. */
+function middleClose(onClose: (() => void) | undefined): (event: MouseEvent) => void {
+  return (event) => {
+    if (event.button !== MIDDLE || !onClose) return;
+    event.preventDefault();
+    onClose();
+  };
+}
+
+/**
+ * One tab, with its close button when tabs can be closed. The button is there on every tab, hidden but keeping its
+ * room unless the tab is active, under the pointer or holds the focus (CSS), so no tab moves; a middle click closes
+ * the tab too, the active one as well.
+ */
 function Tab({ label, drop, active, reachable, closeLabel, onSelect, onClose }: TabProps): JSX.Element {
   return (
     <div
       {...drop?.attributes}
       class={cx("ap-tab", active && "is-active")}
       role="presentation"
+      onMouseDown={keepMiddle}
+      onAuxClick={middleClose(onClose)}
       onDragOver={drop?.onDragOver}
       onDragLeave={drop?.onDragLeave}
       onDrop={drop?.onDrop}
@@ -73,8 +96,8 @@ function Tab({ label, drop, active, reachable, closeLabel, onSelect, onClose }: 
       >
         {label}
       </button>
-      {active && onClose ? (
-        <button type="button" class="ap-tab__x" aria-label={closeLabel} onClick={onClose}>
+      {onClose ? (
+        <button type="button" class="ap-tab__x" aria-label={closeLabel} title={closeLabel} onClick={onClose}>
           <Icon name="close" size={10} />
         </button>
       ) : null}

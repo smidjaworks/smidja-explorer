@@ -69,6 +69,14 @@ describe("tilesize", () => {
   });
 });
 
+describe("cellWidth", () => {
+  it("makes a tile four thirds as wide as its picture is high, and its cell the gap wider", async () => {
+    const { tiles } = await started();
+    expect(tiles.sizes.map(tiles.tileWidth)).toEqual([160, 224, 320, 427, 640, 853]);
+    expect(tiles.cellWidth(168)).toBe(224 + 8);
+  });
+});
+
 describe("wantsLarge", () => {
   it("asks for the large thumbnail only once the picture in device pixels passes the normal size", async () => {
     const { tiles } = await started();
