@@ -278,7 +278,15 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
 - [x] The Queue: the merge's line says what it updates (the folder most of a chunk's files are in, "From new tags of" the tagger whose evidence is the newest) and counts the new suggestions of each pass for Recent activity: the folders and the suggested tags before and after are read only when the merge has a line (`internal/app/mergeline.go`; board 61).
 - [x] The Queue: a folder scan's "files found" counts the files the watch adds after the walk, not only those of the walk: a listing counts the files the library did not list on disk before (`index.Progress.Added`, `Refreshed.Added`).
 - [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
-- [ ] Find similar and look-alike groups seen working end to end with SigLIP 2, on a scratch library with the models installed (`cmd/modelrig`): boards 60 (source chips, "Found from" per model), 62 (the file log tab for moves and trashes) and 64 (the look-alikes' "why" and Tag all) seen live.
+- [x] Find similar and look-alike groups seen working end to end with SigLIP 2 on a scratch library with the models installed (`cmd/modelrig`), with boards 60, 62 and 64 and Review holding still while the backlog runs (2026-12-02). Fixed on the way: the menu key on the file grid opens the file's menu, the description rule's line in Why, a move on one drive logged as a move. Not seen: a real mouse, Tighter and Looser, "Not alike", Take out, a move to another drive.
+- [ ] Found in that check, each needing its board first (one small design round):
+  - A long model name ("SigLIP 2 so400m/16, 384 px") squeezes the source chip's detail out and overflows the viewer's panel and Review's Found from button (board 60 draws "Image model (SigLIP 2)"): a short name, or a label that truncates.
+  - The description source shows two scores: the raw one on its chip, the calibrated one in Why and the suggestion.
+  - Tag all drops under the tag menu while the menu is open (board 64 keeps it beside the field).
+  - The "2 copies" badge on look-alike tiles that board 64 draws is not built.
+  - No notice in Review when items arrive while it holds still; only the tab's count changes.
+  - The hint of an empty filtered Review explains the find box even when only Found from is set.
+  - The menu key in the find similar and look-alike grids.
 - [x] The three diagrams ([architecture](diagrams/architecture.svg), [dependencies](diagrams/dependencies.svg), [pipeline](diagrams/pipeline.svg)) and the diagram page without gallery-dl, the caption server shown as the local `llama-server` of phase 5.
   - [x] The diagram artifact published again (2026-12-02).
 - [x] The Go review's slow paths, each marked open or closed in [measured-targets.md](measured-targets.md#still-slow-and-what-would-make-it-cheaper): the Duplicates page read in one pass (`SitesOf`), a stored vector's old one found in a map, the search index's chunk in two statements, closed; counts kept by triggers and the incremental name census left open with their reasons, each a change of its own.
