@@ -57,8 +57,8 @@ const Made = struct {
     }
 };
 
-/// Reads the request's fields, or answers `bad_request` and returns null.
-fn params(reply: *protocol.ReplyWriter, req: *protocol.Request) ?Params {
+/// Reads the request's fields; a problem is `bad_request`.
+fn params(req: *protocol.Request, why: *protocol.Failure) error{Failed}!Params {
     var f = protocol.Fields.init(req);
     const path = f.str("path");
     const size = f.int("size", 16, 4096, null);
@@ -68,10 +68,7 @@ fn params(reply: *protocol.ReplyWriter, req: *protocol.Request) ?Params {
     const jpeg = std.mem.eql(u8, format, "jpeg");
     const known = jpeg or std.mem.eql(u8, format, "webp");
     const problem: ?[]const u8 = f.problem orelse if (known) null else "format must be webp or jpeg";
-    if (problem) |msg| {
-        reply.fail(req.id, .bad_request, msg);
-        return null;
-    }
+    if (problem) |msg| return why.fail(.bad_request, "{s}", .{msg});
     return .{
         .path = path,
         .size = @intCast(size),
@@ -81,22 +78,24 @@ fn params(reply: *protocol.ReplyWriter, req: *protocol.Request) ?Params {
     };
 }
 
-/// Reads the file, or answers with the reason and returns null.
-fn read(reply: *protocol.ReplyWriter, req: *protocol.Request, path: []const u8, max_mb: u32) ?[]const u8 {
-    return os.readFile(req.allocator(), path, @as(u64, max_mb) * 1024 * 1024) catch |err| {
-        switch (err) {
-            error.NotAbsolute => reply.fail(req.id, .bad_request, "path must be absolute"),
-            error.NotFound => reply.fail(req.id, .not_found, "the file is not there"),
-            error.TooBig => reply.fail(req.id, .unsupported, "the file is larger than the limit"),
-            error.ReadFailed => reply.fail(req.id, .internal, "the file could not be read"),
-            error.OutOfMemory => reply.fail(req.id, .out_of_memory, "out of memory"),
-        }
-        return null;
+/// Fails `internal` when libvips did not start: no image can be read.
+pub fn needStarted(started: bool, why: *protocol.Failure) error{Failed}!void {
+    if (!started) return why.fail(.internal, "the image library did not start", .{});
+}
+
+/// A file that could not be read, as the protocol codes it.
+pub fn fileFailure(err: os.FileError, path: []const u8, why: *protocol.Failure) error{ Failed, OutOfMemory } {
+    return switch (err) {
+        error.NotAbsolute => why.fail(.bad_request, "{s}: the path must be absolute", .{path}),
+        error.NotFound => why.fail(.not_found, "{s}: file not found", .{path}),
+        error.TooBig => why.fail(.unsupported, "{s}: the file is larger than the limit", .{path}),
+        error.ReadFailed => why.fail(.internal, "{s}: the file could not be read", .{path}),
+        error.OutOfMemory => error.OutOfMemory,
     };
 }
 
-/// Answers with libvips' own text for a failed call.
-fn failWith(reply: *protocol.ReplyWriter, id: u64, rc: c_int) void {
+/// A failed libvips call, with libvips' own text.
+pub fn vipsFailure(rc: c_int, path: []const u8, why: *protocol.Failure) error{Failed} {
     const code: protocol.ErrorCode = switch (rc) {
         shims.unsupported => .unsupported,
         shims.decode_failed => .decode_failed,
@@ -105,7 +104,7 @@ fn failWith(reply: *protocol.ReplyWriter, id: u64, rc: c_int) void {
     const text = shims.rl_vips_error();
     defer shims.rl_vips_free(text);
     const said = if (text) |msg| std.mem.span(msg) else "";
-    reply.fail(id, code, if (said.len > 0) said else "the image could not be made");
+    return why.fail(code, "{s}: {s}", .{ path, if (said.len > 0) said else "the image could not be read" });
 }
 
 fn make(bytes: []const u8, p: Params, made: *Made) c_int {
@@ -169,17 +168,22 @@ fn writeResult(b: *protocol.Buf, bytes: []const u8, p: Params, made: *const Made
     try b.byte('}');
 }
 
-/// The `thumbnail` method.
-pub fn thumbnail(reply: *protocol.ReplyWriter, req: *protocol.Request, max_mb: u32) error{OutOfMemory}!void {
-    const p = params(reply, req) orelse return;
-    const bytes = read(reply, req, p.path, max_mb) orelse return;
+/// The `thumbnail` method. `started` is whether libvips started.
+pub fn thumbnail(reply: *protocol.ReplyWriter, req: *protocol.Request, max_mb: u32, started: bool) error{OutOfMemory}!void {
+    var why: protocol.Failure = .{};
+    var b = protocol.Buf.init(req.allocator());
+    if (try reply.attempt(req.id, &why, thumbnailInto(&b, req, max_mb, started, &why))) reply.ok(req.id, b.slice());
+}
+
+fn thumbnailInto(b: *protocol.Buf, req: *protocol.Request, max_mb: u32, started: bool, why: *protocol.Failure) error{ Failed, OutOfMemory }!void {
+    try needStarted(started, why);
+    const p = try params(req, why);
+    const bytes = os.readFile(req.allocator(), p.path, @as(u64, max_mb) * 1024 * 1024) catch |err| return fileFailure(err, p.path, why);
     var made: Made = undefined;
     const rc = make(bytes, p, &made);
-    if (rc != shims.ok) return failWith(reply, req.id, rc);
+    if (rc != shims.ok) return vipsFailure(rc, p.path, why);
     defer made.free();
-    var b = protocol.Buf.init(req.allocator());
-    try writeResult(&b, bytes, p, &made);
-    reply.ok(req.id, b.slice());
+    try writeResult(b, bytes, p, &made);
 }
 
 const t = std.testing;

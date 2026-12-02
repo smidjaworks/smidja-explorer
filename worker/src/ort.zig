@@ -23,6 +23,11 @@ pub fn loaded() bool {
     return state.loaded.load(.acquire);
 }
 
+/// Fails `runtime_missing` until `load_runtime` has succeeded.
+pub fn needLoaded(why: *protocol.Failure) error{Failed}!void {
+    if (!loaded()) return why.fail(.runtime_missing, "load_runtime has not succeeded", .{});
+}
+
 /// Whether the loaded runtime offers the CUDA provider.
 pub fn hasCuda() bool {
     return loaded() and state.cuda;
@@ -34,10 +39,7 @@ pub fn handleLoad(reply: *protocol.ReplyWriter, req: *protocol.Request) error{Ou
     const dir = f.str("dir");
     if (f.problem) |msg| return reply.fail(req.id, .bad_request, msg);
     var why: protocol.Failure = .{};
-    load(dir, &why) catch |err| switch (err) {
-        error.Failed => return reply.fail(req.id, why.code, why.message()),
-        error.OutOfMemory => return error.OutOfMemory,
-    };
+    if (!try reply.attempt(req.id, &why, load(dir, &why))) return;
     var b = protocol.Buf.init(req.allocator());
     try b.object(.{
         .ort_version = std.mem.sliceTo(&state.version, 0),

@@ -9,6 +9,7 @@ const os = @import("os.zig");
 const protocol = @import("protocol.zig");
 const shims = @import("shims.zig");
 const cache_mod = @import("cache.zig");
+const image = @import("image.zig");
 
 /// The element type an image input is written in, as the model file says.
 pub const Elem = enum {
@@ -112,15 +113,15 @@ pub var cache = cache_mod.Cache{ .alloc = std.heap.c_allocator };
 /// from one decode that also makes those of `others` (the other loaded
 /// image models) and keeps them all. In `alloc`, the request's arena.
 pub fn pixels(alloc: std.mem.Allocator, path: []const u8, want: shims.Prep, others: []const shims.Prep, max_bytes: u64, why: *protocol.Failure) error{ Failed, OutOfMemory }![]u8 {
-    const stamp = os.stamp(alloc, path) catch |err| return fileFailure(err, path, why);
+    const stamp = os.stamp(alloc, path) catch |err| return image.fileFailure(err, path, why);
     const now = os.nowMs();
     if (try cache.get(alloc, path, .{ .stamp = stamp, .prep = want }, now)) |hit| return hit;
-    const bytes = os.readFile(alloc, path, max_bytes) catch |err| return fileFailure(err, path, why);
+    const bytes = os.readFile(alloc, path, max_bytes) catch |err| return image.fileFailure(err, path, why);
     const specs = try distinct(alloc, want, others);
     const outs = try alloc.alloc([*]u8, specs.len);
     for (specs, outs) |s, *o| o.* = (try alloc.alloc(u8, pixelBytes(s))).ptr;
     const rc = shims.rl_prepare(bytes.ptr, bytes.len, specs.ptr, @intCast(specs.len), outs.ptr);
-    if (rc != shims.ok) return vipsFailure(rc, path, why);
+    if (rc != shims.ok) return image.vipsFailure(rc, path, why);
     for (specs, outs) |s, o| cache.put(path, .{ .stamp = stamp, .prep = s }, o[0..pixelBytes(s)], now) catch {};
     return outs[0][0..pixelBytes(want)];
 }
@@ -145,29 +146,6 @@ fn distinct(alloc: std.mem.Allocator, want: shims.Prep, others: []const shims.Pr
         try out.append(alloc, o);
     }
     return out.items;
-}
-
-fn fileFailure(err: os.FileError, path: []const u8, why: *protocol.Failure) error{ Failed, OutOfMemory } {
-    return switch (err) {
-        error.NotAbsolute => why.fail(.bad_request, "input.path must be absolute", .{}),
-        error.NotFound => why.fail(.not_found, "{s}: file not found", .{path}),
-        error.TooBig => why.fail(.unsupported, "{s}: the file is larger than the limit", .{path}),
-        error.ReadFailed => why.fail(.internal, "{s}: the file could not be read", .{path}),
-        error.OutOfMemory => error.OutOfMemory,
-    };
-}
-
-/// libvips' own text for a failed decode.
-fn vipsFailure(rc: c_int, path: []const u8, why: *protocol.Failure) error{Failed} {
-    const code: protocol.ErrorCode = switch (rc) {
-        shims.unsupported => .unsupported,
-        shims.decode_failed => .decode_failed,
-        else => .internal,
-    };
-    const text = shims.rl_vips_error();
-    defer shims.rl_vips_free(text);
-    const said = if (text) |msg| std.mem.span(msg) else "";
-    return why.fail(code, "{s}: {s}", .{ path, if (said.len > 0) said else "the image could not be read" });
 }
 
 const t = std.testing;
@@ -235,7 +213,6 @@ test "one decode makes each distinct pre-processing once" {
 }
 
 const testpng = @import("testpng.zig");
-const image = @import("image.zig");
 
 /// The 16 by 16 pixels libvips makes of a PNG for one pre-processing.
 fn testPixels(file: []const u8, fit: c_int, pad: [3]u8) ![16 * 16 * 3]u8 {
