@@ -1,16 +1,18 @@
 package memlib
 
+import c "reflib/internal/contracts"
+
 // Helpers for the methods that change or drop one row by its key. Each takes
 // the lock; the maps they are given are made once, in New.
 
-// edit runs fn on the row under id; ErrNotFound when there is none. The
+// edit runs fn on the row under id; c.ErrNoRow when there is none. The
 // rows of m are kept by pointer.
 func edit[K comparable, V any](l *Library, m map[K]*V, id K, fn func(*V)) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	v := m[id]
 	if v == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	fn(v)
 	return nil
@@ -22,19 +24,19 @@ func editValue[K comparable, V any](l *Library, m map[K]V, id K, fn func(*V)) er
 	defer l.mu.Unlock()
 	v, ok := m[id]
 	if !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	fn(&v)
 	m[id] = v
 	return nil
 }
 
-// remove deletes the row under id; ErrNotFound when there is none.
+// remove deletes the row under id; c.ErrNoRow when there is none.
 func remove[K comparable, V any](l *Library, m map[K]V, id K) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := m[id]; !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	delete(m, id)
 	return nil

@@ -39,7 +39,7 @@ func (l *Library) putTag(t c.Tag) (c.TagID, error) {
 	if t.ID != 0 {
 		old, ok := l.tags[t.ID]
 		if !ok {
-			return 0, ErrNotFound
+			return 0, c.ErrNoRow
 		}
 		if other, found := l.named(t.Type, t.Name); found && other != t.ID {
 			return 0, c.ErrTagTaken
@@ -76,7 +76,7 @@ func (l *Library) putAlias(a c.Alias) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[a.Tag]; !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	if old, ok := l.aliases[a.Text]; ok {
 		if old.Tag != a.Tag {
@@ -123,7 +123,7 @@ func (l *Library) ReplaceSuggestions(_ context.Context, file c.FileID, r c.Merge
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.files[file] == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	l.replaceMerge(file, r)
 	return nil
@@ -133,7 +133,7 @@ func (l *Library) setState(files []c.FileID, tag c.TagID, s c.TagState) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[tag]; !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	now := l.Clock()
 	for _, f := range files {
@@ -218,7 +218,7 @@ func (l *Library) takeOff(files []c.FileID, tag c.TagID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[tag]; !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	now := l.Clock()
 	for _, f := range files {

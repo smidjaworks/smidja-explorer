@@ -16,7 +16,7 @@ func (l *Library) ClaimNew(_ context.Context, id c.FileID) (_ []c.File, err erro
 	defer l.mu.Unlock()
 	f := l.files[id]
 	if f == nil {
-		return nil, ErrNotFound
+		return nil, c.ErrNoRow
 	}
 	twins := []c.File{}
 	if !l.fresh[id] || f.MD5 == "" { // a file with no MD5 stays new until it has one
@@ -44,7 +44,7 @@ func (l *Library) AttachFile(_ context.Context, found, missing c.FileID) (err er
 func (l *Library) attach(found, missing c.FileID) error {
 	from, into := l.files[found], l.files[missing]
 	if from == nil || into == nil || found == missing {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	if !into.Missing || !into.DeletedAt.IsZero() { // a row deleted in the app stays deleted
 		return c.ErrNotMissing
@@ -246,11 +246,11 @@ func (l *Library) AddIdentityChoice(_ context.Context, found c.FileID, candidate
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.files[found] == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	for _, id := range candidates {
 		if l.files[id] == nil {
-			return ErrNotFound
+			return c.ErrNoRow
 		}
 	}
 	l.choices[found] = slices.Clone(candidates)
@@ -281,7 +281,7 @@ func (l *Library) ResolveIdentityChoice(_ context.Context, found, chosen c.FileI
 	defer l.mu.Unlock()
 	all, ok := l.choices[found]
 	if !ok || (chosen != 0 && (!slices.Contains(all, chosen) || l.files[chosen] == nil)) {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	if chosen == 0 {
 		delete(l.choices, found)

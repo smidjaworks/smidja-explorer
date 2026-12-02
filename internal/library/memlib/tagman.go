@@ -23,7 +23,7 @@ func (l *Library) deleteTag(tag c.TagID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[tag]; !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	l.dropTag(tag)
 	return nil
@@ -84,7 +84,7 @@ func (l *Library) mergeTags(from, into c.TagID) error {
 	src, ok := l.tags[from]
 	dst, found := l.tags[into]
 	if !ok || !found || from == into {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	l.mergeAssignments(from, into)
 	l.mergeAliases(src, dst)
@@ -132,7 +132,7 @@ func (l *Library) setNotDuplicate(p c.TagPair) error {
 	_, okA := l.tags[p.A]
 	_, okB := l.tags[p.B]
 	if p.A == p.B || !okA || !okB {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	l.notDupes[p] = true
 	return nil

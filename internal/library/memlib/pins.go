@@ -42,7 +42,7 @@ func (l *Library) UpdatePin(_ context.Context, p c.Pin) error {
 	defer l.mu.Unlock()
 	at := l.pinAt(p.ID)
 	if at < 0 {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	was := l.resolved(l.pins[at])
 	next := was
@@ -58,7 +58,7 @@ func (l *Library) MovePin(_ context.Context, id c.PinID, to int) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.pinAt(id) < 0 {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	l.place(id, to)
 	return nil
@@ -69,7 +69,7 @@ func (l *Library) RemovePin(_ context.Context, id c.PinID) error {
 	defer l.mu.Unlock()
 	at := l.pinAt(id)
 	if at < 0 {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	l.pins = slices.Delete(l.pins, at, at+1)
 	return nil

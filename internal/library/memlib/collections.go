@@ -79,7 +79,7 @@ func (l *Library) CreateCollection(_ context.Context, step c.StepID, name string
 		defer l.mu.Unlock()
 		k := tagkey.Fold(name)
 		if k == "" {
-			return c.Collection{}, ErrNotFound
+			return c.Collection{}, c.ErrNoRow
 		}
 		if l.collectionNamed(k, 0) {
 			return c.Collection{}, c.ErrNameTaken
@@ -105,7 +105,7 @@ func (l *Library) ownCollection(id c.CollectionID) (memCollection, error) {
 	m, ok := l.collections[id]
 	switch {
 	case !ok:
-		return m, ErrNotFound
+		return m, c.ErrNoRow
 	case m.Builtin != "":
 		return m, c.ErrBuiltin
 	}
@@ -122,7 +122,7 @@ func (l *Library) RenameCollection(_ context.Context, step c.StepID, id c.Collec
 		case err != nil:
 			return err
 		case k == "":
-			return ErrNotFound
+			return c.ErrNoRow
 		case l.collectionNamed(k, id):
 			return c.ErrNameTaken
 		}
@@ -179,7 +179,7 @@ func (l *Library) AddToCollection(_ context.Context, step c.StepID, id c.Collect
 		l.mu.Lock()
 		defer l.mu.Unlock()
 		if _, ok := l.collections[id]; !ok {
-			return 0, ErrNotFound
+			return 0, c.ErrNoRow
 		}
 		next := -1
 		for k, r := range l.inColl {
@@ -206,7 +206,7 @@ func (l *Library) RemoveFromCollection(_ context.Context, step c.StepID, id c.Co
 		l.mu.Lock()
 		defer l.mu.Unlock()
 		if _, ok := l.collections[id]; !ok {
-			return 0, ErrNotFound
+			return 0, c.ErrNoRow
 		}
 		n := 0
 		for _, f := range files {
@@ -224,7 +224,7 @@ func (l *Library) ReorderCollection(_ context.Context, step c.StepID, id c.Colle
 		l.mu.Lock()
 		defer l.mu.Unlock()
 		if _, ok := l.collections[id]; !ok {
-			return ErrNotFound
+			return c.ErrNoRow
 		}
 		for at, f := range c.ReorderedBlock(l.inOrder(id, false), files, to) {
 			r := l.inColl[member{id, f}]
@@ -316,7 +316,7 @@ func (l *Library) SaveView(_ context.Context, step c.StepID, v c.SavedView) (c.S
 		defer l.mu.Unlock()
 		k := tagkey.Fold(v.Name)
 		if k == "" {
-			return c.SavedView{}, ErrNotFound
+			return c.SavedView{}, c.ErrNoRow
 		}
 		if l.viewNamed(k, 0) {
 			return c.SavedView{}, c.ErrNameTaken
@@ -356,7 +356,7 @@ func (l *Library) UpdateView(_ context.Context, step c.StepID, v c.SavedView) er
 		k := tagkey.Fold(v.Name)
 		switch {
 		case !ok, k == "":
-			return ErrNotFound
+			return c.ErrNoRow
 		case l.viewNamed(k, v.ID):
 			return c.ErrNameTaken
 		}
@@ -371,7 +371,7 @@ func (l *Library) MoveView(_ context.Context, step c.StepID, id c.ViewID, to int
 		l.mu.Lock()
 		defer l.mu.Unlock()
 		if _, ok := l.views[id]; !ok {
-			return ErrNotFound
+			return c.ErrNoRow
 		}
 		l.placeViews(id, to)
 		return nil
@@ -383,7 +383,7 @@ func (l *Library) DeleteView(_ context.Context, step c.StepID, id c.ViewID) erro
 		l.mu.Lock()
 		defer l.mu.Unlock()
 		if _, ok := l.views[id]; !ok {
-			return ErrNotFound
+			return c.ErrNoRow
 		}
 		delete(l.views, id)
 		l.placeViews(0, 0)

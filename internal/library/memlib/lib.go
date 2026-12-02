@@ -5,7 +5,7 @@
 // It follows the rules written on the interfaces, so a test that passes
 // against it should pass against the real store. Its full-text search
 // finds what FTS5 finds (search.go); it does no similarity search: a Query
-// that asks for it returns ErrUnsupported.
+// that asks for it returns c.ErrNotSupported.
 package memlib
 
 import (
@@ -20,12 +20,6 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/library/changes"
-)
-
-// The errors are the shared ones, under the names this package always had.
-var (
-	ErrNotFound    = c.ErrNoRow
-	ErrUnsupported = c.ErrNotSupported
 )
 
 type dir struct {
@@ -251,7 +245,7 @@ func (l *Library) VisitDir(_ context.Context, id c.DirID, below bool) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.dirs[id]; !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	for v := range l.dirSet(c.Query{Dirs: []c.DirID{id}, Recursive: below, ShowHidden: true}) {
 		l.dirs[v].VisitedAt = l.Clock()
@@ -319,7 +313,7 @@ func (l *Library) Dir(_ context.Context, id c.DirID) (c.Dir, error) {
 	defer l.mu.Unlock()
 	d, ok := l.dirs[id]
 	if !ok {
-		return c.Dir{}, ErrNotFound
+		return c.Dir{}, c.ErrNoRow
 	}
 	return l.view(d), nil
 }
@@ -329,7 +323,7 @@ func (l *Library) DirByPath(_ context.Context, path string) (c.Dir, error) {
 	defer l.mu.Unlock()
 	id, ok := l.dirByPath[c.PathKey(c.CleanDirPath(path))]
 	if !ok {
-		return c.Dir{}, ErrNotFound
+		return c.Dir{}, c.ErrNoRow
 	}
 	return l.view(l.dirs[id]), nil
 }
@@ -667,7 +661,7 @@ func (l *Library) Path(_ context.Context, id c.FileID) (string, error) {
 	defer l.mu.Unlock()
 	f := l.files[id]
 	if f == nil {
-		return "", ErrNotFound
+		return "", c.ErrNoRow
 	}
 	return filepath.Join(l.dirs[f.Dir].Path, f.Name), nil
 }

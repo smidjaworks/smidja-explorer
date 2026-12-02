@@ -27,7 +27,7 @@ func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
 // each file; zero when that key is not a date.
 func (l *Library) QueryDated(_ context.Context, q c.Query) ([]c.DatedFile, error) {
 	if q.Semantic || q.SimilarTo != 0 || q.Sorts(c.SortSimilarity) {
-		return nil, ErrUnsupported
+		return nil, c.ErrNotSupported
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()

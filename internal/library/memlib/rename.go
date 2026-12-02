@@ -15,7 +15,7 @@ func (l *Library) MoveFile(_ context.Context, id c.FileID, dir c.DirID, name str
 	defer l.mu.Unlock()
 	f := l.files[id]
 	if f == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	from, to := fileKey{f.Dir, c.NameKey(f.Name)}, fileKey{dir, c.NameKey(name)}
 	if from != to {
@@ -43,7 +43,7 @@ func (l *Library) SetFileAside(_ context.Context, id c.FileID) (err error) {
 	defer l.mu.Unlock()
 	f := l.files[id]
 	if f == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	k := fileKey{f.Dir, c.NameKey(f.Name)}
 	if l.fileByKey[k] != id {
@@ -62,7 +62,7 @@ func (l *Library) MoveDir(_ context.Context, id, parent c.DirID, name string) (e
 	defer l.mu.Unlock()
 	d, up := l.dirs[id], l.dirs[parent]
 	if d == nil || up == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	if d.Parent == 0 {
 		return fmt.Errorf("move %s: a drive keeps its name and place", d.Path)

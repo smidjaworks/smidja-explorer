@@ -479,7 +479,7 @@ func (l *Library) settleTags(files []c.FileID, decisions []c.TagDecision) error 
 	defer l.mu.Unlock()
 	for _, d := range decisions {
 		if _, ok := l.tags[d.Tag]; !ok {
-			return ErrNotFound
+			return c.ErrNoRow
 		}
 	}
 	if len(decisions) == 0 {
