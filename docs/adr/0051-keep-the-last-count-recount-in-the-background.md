@@ -191,4 +191,4 @@ Each step is one change, merged on its own:
 - A count shown can be up to about 1.5 s old, except where the screen moved it itself.
 - Every write method of the library names the areas it changes; a new write method is not done until it is in the table of §6, as a new store method is not done until both stores have it.
 - `review.count` is replaced by `counts.changed`, which carries values; 0019 §2 ("events say what changed, not carry it") gets this as a stated exception, as `review.count` was one already.
-- The answers of `ReviewAPI` return the write's sequence; the bindings and `api.ts` change with step 2.
+- The answers of `ReviewAPI` return the write's sequence; the bindings and `src/api/review.ts` change with step 2.
