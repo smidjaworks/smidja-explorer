@@ -623,12 +623,12 @@ add("SidebarRow", "Navigation", 170, [
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
 
 add("Menu", "Navigation", 250, [
-    ("items", "(string | {label, value?, hint?, danger?, disabled?, active?, items?, open?} | '-')[]", "`'-'` is a divider. Put destructive items last. An item with `items` opens a submenu of them; `open` draws its submenu open, for a still board."),
+    ("items", "(string | {label, value?, hint?, danger?, disabled?, active?, swatch?, items?, open?} | '-')[]", "`'-'` is a divider. Put destructive items last. An item with `items` opens a submenu of them; `open` draws its submenu open, for a still board. `swatch`, a colour as `#rrggbb`, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text."),
     ("onSelect", "(value: string) => void", "Gets the `value` of the item, or its label when it has none."),
     ("onClose", "() => void", "Called on Escape."),
     ("autoFocus", "boolean", "Move keyboard focus into the menu when it appears."),
     ("aria-label", "string", "What the menu is for."),
-], """h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Add to a collection',open:true,items:[{label:'Coat project',hint:'64',active:true},{label:'Armor sheets',hint:'212'},'-','New collection…']},{label:'Paste',hint:'Ctrl V',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]})""")
+], """h('div',{style:{display:'flex',alignItems:'flex-start',gap:264}},h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Add to a collection',open:true,items:[{label:'Coat project',hint:'64',active:true},{label:'Armor sheets',hint:'212'},'-','New collection…']},{label:'Paste',hint:'Ctrl V',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]}),h(A.Menu,{'aria-label':'Colours for the search',items:[{label:'#b3402a',swatch:'#b3402a',hint:'Recent'},{label:'#b34a3c',swatch:'#b34a3c',hint:'Recent'},'-',{label:'Pick a colour…',active:true}]}))""")
 
 add("GridTile", "Content", 800, [
     ("src", "string", "The thumbnail. Without one the tile is a flat placeholder."),
@@ -1175,7 +1175,7 @@ add("Swatch", "Content", 200, [
      "Pressable with `onClick`: hover is a `raised` fill around it, focus the `ring`. In the viewer a press searches by the colour; in the picker it picks it.",
      "Picked (`selected`): a check on the colour in `panel` or `text`, whichever has more contrast with it; never a ring, which is focus.",
      "No colour (`color` left out): a dashed `mute` square, for a palette with no colour.",
-     "In a Chip through `swatch` (size `xs`); a whole palette as one bar is PaletteStrip."])
+     "In a Chip through `swatch` (size `xs`), in a Menu item through `swatch` (size `sm`, the label as its code); a whole palette as one bar is PaletteStrip."])
 
 add("PaletteStrip", "Content", 150, [
     ("colors", "{hex, share, title?}[]", "The palette, largest share first. `share` in any unit (the API's thousandths); each band is as wide as its share, 4px at least. Empty: a dashed bar, no colour."),

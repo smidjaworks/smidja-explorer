@@ -220,8 +220,8 @@ export interface SidebarRowProps {
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
 
 export interface MenuProps {
-  /** '-' is a divider. Put destructive items last. An item with items opens a submenu of them; open draws its submenu open, for a still board. */
-  items?: (string | {label, value?, hint?, danger?, disabled?, active?, items?, open?} | '-')[];
+  /** '-' is a divider. Put destructive items last. An item with items opens a submenu of them; open draws its submenu open, for a still board. swatch, a colour as #rrggbb, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text. */
+  items?: (string | {label, value?, hint?, danger?, disabled?, active?, swatch?, items?, open?} | '-')[];
   /** Gets the value of the item, or its label when it has none. */
   onSelect?: (value: string) => void;
   /** Called on Escape. */

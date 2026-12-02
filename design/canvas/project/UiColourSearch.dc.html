@@ -161,10 +161,9 @@ const presetHex = [
 ];
 const presets = presetHex.map((hex) => ({ hex, on: picked.includes(hex), press: noop, tip: (picked.includes(hex) ? 'Take ' : 'Search by ') + hex + (picked.includes(hex) ? ' out of the search' : '') }));
 const recent = ['#b3402a', '#e9d8b4', '#2f3b4a', '#7a8f6a', '#d9a441', '#4a6b8a'].map((hex) => ({ hex, press: noop, tip: 'Search by ' + hex }));
-const sw = (hex) => mk('Swatch', { color: hex, size: 'sm', label: hex });
 const typing = [
-  { label: sw('#b3402a') || '#b3402a', hint: 'Recent' },
-  { label: sw('#b34a3c') || '#b34a3c', hint: 'Recent' },
+  { label: '#b3402a', swatch: '#b3402a', hint: 'Recent' },
+  { label: '#b34a3c', swatch: '#b34a3c', hint: 'Recent' },
   '-',
   { label: 'Pick a colour…', active: true },
 ];
