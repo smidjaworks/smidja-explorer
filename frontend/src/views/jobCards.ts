@@ -15,7 +15,7 @@ import * as resume from "../resumenow";
 import * as s from "../state";
 import { openCompare, openModels } from "../tabs";
 import * as transfers from "../transfers";
-import type { JobAction, JobCardProps } from "../ui";
+import type { UiAction, JobCardProps } from "../ui";
 import { barOf, cardDetail, cardName, countText, nowText, sinceText, stateText } from "./linesText";
 
 /** The screen of work started elsewhere, for Open (rule 10 of board 6). */
@@ -46,7 +46,7 @@ function reasonOf(l: api.JobStatus, state: lines.CardState): string {
 }
 
 /** The way out of a failure: start the worker again, or write again; none for a damaged library. */
-function failAction(l: api.JobStatus): JobAction | null {
+function failAction(l: api.JobStatus): UiAction | null {
   const stop = lines.stopOf(l, s.worker.value?.state);
   if (stop === "worker") return { label: t("lines.startAgain"), onClick: () => void jobs.restartWorker() };
   if (stop === "disk_full" || stop === "write_failed")
@@ -55,7 +55,7 @@ function failAction(l: api.JobStatus): JobAction | null {
 }
 
 /** Pause; in its place Resume now on a paused card, which ends that kind's pause, and Run now on a held one; the models' Pause is on their heading. */
-function pauseAction(l: api.JobStatus, state: lines.CardState): JobAction | null {
+function pauseAction(l: api.JobStatus, state: lines.CardState): UiAction | null {
   if (!l.pausable || state === "failed") return null;
   if (state === "paused")
     return { label: t("lines.resumeNow"), onClick: () => void resume.resumeNow(l.kind, cardName(l)) };
@@ -65,9 +65,9 @@ function pauseAction(l: api.JobStatus, state: lines.CardState): JobAction | null
 }
 
 /** A card's own buttons, at most three: its pause or its way out, "N failed", Open. */
-export function actionsOf(l: api.JobStatus, state: lines.CardState): JobAction[] {
+export function actionsOf(l: api.JobStatus, state: lines.CardState): UiAction[] {
   const own = state === "failed" ? failAction(l) : pauseAction(l, state);
-  const failed: JobAction | null =
+  const failed: UiAction | null =
     l.failed > 0
       ? {
           label: t("lines.failed", { count: l.failed }),
@@ -76,8 +76,8 @@ export function actionsOf(l: api.JobStatus, state: lines.CardState): JobAction[]
         }
       : null;
   const open = openerOf(l.kind);
-  const opens: JobAction | null = open ? { label: t("lines.open"), onClick: open } : null;
-  return [own, failed, opens].filter((a): a is JobAction => a !== null);
+  const opens: UiAction | null = open ? { label: t("lines.open"), onClick: open } : null;
+  return [own, failed, opens].filter((a): a is UiAction => a !== null);
 }
 
 /** Everything one card shows. */

@@ -13,25 +13,45 @@ export interface PickerProps {
   size?: "md" | "lg";
   /** Set the value in mono type, for paths. */
   mono?: boolean;
-  /** What it opens is open. */
+  /** What it opens is open: aria-expanded. Leave out for one that opens a dialog of the system, which it cannot tell. */
   expanded?: boolean;
+  /** Tooltip. Default the value, so a value cut with an ellipsis can be read whole. */
+  title?: string;
   /** Opens what it opens. */
   onClick?: () => void;
 }
 
-/** The look of a button that shows the current choice, for one that opens something else, such as a folder dialog. */
+/** What a picker's look is made of: what `pickerClass` reads. */
+export type PickerLook = Pick<PickerProps, "fill" | "size">;
+
+/** The classes of a Picker's look; MenuButton's button with a value takes the same. */
+export function pickerClass({ fill = false, size = "md" }: PickerLook): string {
+  return cx("ap-picker", fill && "ap-picker--fill", size === "lg" && "ap-picker--lg");
+}
+
+/**
+ * The look of a button that shows the current choice, for one that opens
+ * something else, such as a folder dialog. It never grows past its container:
+ * a long value is cut with an ellipsis and the tooltip gives it whole.
+ */
 export function Picker({
   value,
   label,
   fill = false,
   size = "md",
   mono = false,
-  expanded = false,
+  expanded,
+  title,
   onClick,
 }: PickerProps): JSX.Element {
-  const classes = cx("ap-picker", fill && "ap-picker--fill", size === "lg" && "ap-picker--lg");
   return (
-    <button type="button" class={classes} aria-expanded={expanded} onClick={onClick}>
+    <button
+      type="button"
+      class={pickerClass({ fill, size })}
+      title={title ?? value}
+      aria-expanded={expanded}
+      onClick={onClick}
+    >
       {label ? <span class="ap-picker__label">{label}</span> : null}
       <span class={cx("ap-picker__value", mono && "ap-mono")}>{value}</span>
       <Icon name="chevron-down" size={12} />

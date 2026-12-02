@@ -8,7 +8,7 @@ export interface ChipProps {
   /** How sure the suggestion is, already formatted (87%); shown on a suggested tag. */
   confidence?: string;
   /** How many images carry the tag. */
-  count?: string | number;
+  count?: string;
   /** For a suggestion below the review threshold. */
   muted?: boolean;
   /** Makes the name a press: a click, Enter or Space. The chip is then one stop for Tab: Backspace on the press does what the cross does; Delete does not. */
