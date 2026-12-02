@@ -331,7 +331,7 @@ function TagTable(): JSX.Element {
         chosen={tm.chosen.value}
         onChoose={chooseTag}
         onOpen={focusPanel}
-        onMenu={openPickedMenu}
+        onContextMenu={openPickedMenu}
         empty={noTags()}
         onEmptyAction={() => (tm.query.value = "")}
         sticky

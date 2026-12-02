@@ -1,6 +1,7 @@
 import type { JSX } from "preact";
 import { cx } from "./cx";
 import { useTakeFocus } from "./focus";
+import { clampStep, keepKeys, moveFocus } from "./keys";
 import { Icon, type IconName } from "./Icon";
 
 /** The colour of an icon the owner chose: the text colour, or one of the two thumbnail tones. */
@@ -47,27 +48,12 @@ export function iconStep(key: string, at: number, count: number): number | undef
   if (key === "Home") return 0;
   if (key === "End") return count - 1;
   const by = Object.hasOwn(STEPS, key) ? STEPS[key] : undefined;
-  return by === undefined ? undefined : Math.max(0, Math.min(count - 1, at + by));
+  return by === undefined ? undefined : clampStep(at, by, count);
 }
 
 /** The arrow keys, Home and End move among the icons; the picker's keys go no further, Escape closes it. */
 function onKey(event: KeyboardEvent, onClose: (() => void) | undefined): void {
-  if (event.key === "Escape") {
-    if (!onClose) return;
-    event.stopPropagation();
-    event.preventDefault();
-    onClose();
-    return;
-  }
-  event.stopPropagation();
-  const { currentTarget, target } = event;
-  if (!(currentTarget instanceof HTMLElement) || !(target instanceof HTMLElement)) return;
-  const stops = Array.from(currentTarget.querySelectorAll<HTMLElement>(".ap-iconpick__grid button"));
-  const at = stops.indexOf(target);
-  const to = at < 0 ? undefined : iconStep(event.key, at, stops.length);
-  if (to === undefined) return;
-  event.preventDefault();
-  stops[to]?.focus();
+  if (!keepKeys(event, onClose)) moveFocus(event, ".ap-iconpick__grid button", iconStep);
 }
 
 /** The swatches of the colours under the icons. */
