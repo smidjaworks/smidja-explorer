@@ -71,7 +71,7 @@ function OpenFileLog(): JSX.Element {
   return (
     <ToolTab name="filelog" onKey={onKey}>
       <Problem />
-      <div class="filelog__body">
+      <div class="tool__body">
         <section class="panel filelog__panel" aria-label={t("filelog.title")}>
           <FileLogTop />
           <Reading />

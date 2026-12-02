@@ -38,7 +38,7 @@ export interface ReviewGroupProps {
 /** The group chosen, by its kind. */
 export function ReviewGroup({ group }: ReviewGroupProps): JSX.Element {
   return (
-    <section class="panel review__group" aria-label={review.groupName(group)}>
+    <section class="panel tool__main review__group" aria-label={review.groupName(group)}>
       {group.kind === "conflict" ? <Conflict group={group} /> : null}
       {group.kind === "unresolved" ? <ReviewName group={group} /> : null}
       {group.kind === "suggested" || group.kind === "unsure" ? <TagHead group={group} /> : null}

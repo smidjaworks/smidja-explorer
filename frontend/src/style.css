@@ -1988,7 +1988,11 @@ textarea {
   outline: none;
 }
 
-.tagman__bar {
+/* ---- a tool's page (the tag manager, Review, the duplicates, the look-alike
+   groups, the file log): the bar, and under it the body, a row of panels;
+   the list at the side and the panel in the middle share their frame ---- */
+
+.tool__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1996,17 +2000,47 @@ textarea {
   padding: var(--space-2);
 }
 
-.tagman__search {
-  flex: 1 1 240px;
-  min-width: 0;
-  margin-left: auto;
-}
-
-.tagman__body {
+.tool__body {
   display: flex;
   flex: 1;
   gap: var(--space-2);
   min-height: 0;
+}
+
+/* A body whose panels wrap under each other when the window is narrow. */
+.tool__body--wrap {
+  flex-wrap: wrap;
+  overflow: auto;
+}
+
+.tool__side,
+.tool__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 100%;
+  box-sizing: border-box;
+}
+
+.tool__side {
+  overflow: auto;
+}
+
+.tool__main {
+  gap: var(--space-3);
+}
+
+/* A row chosen with a click or Enter, as in a table. */
+.tool__row {
+  cursor: default;
+}
+
+/* ---- the tag manager ---- */
+
+.tagman__search {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin-left: auto;
 }
 
 .tagman__kinds {
@@ -2032,10 +2066,6 @@ textarea {
   box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
   overflow: auto;
-}
-
-.tagman__row {
-  cursor: default;
 }
 
 .tagman__actions,
@@ -2121,21 +2151,10 @@ textarea {
   padding: var(--space-4);
 }
 
-.dupes__body {
-  flex-wrap: wrap;
-  overflow: auto;
-}
-
 .dupes__list {
-  display: flex;
   flex: 0 1 360px;
-  flex-direction: column;
   gap: 2px;
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: 10px var(--space-2);
-  overflow: auto;
 }
 
 .dupes__more {
@@ -2144,13 +2163,7 @@ textarea {
 }
 
 .dupes__group {
-  display: flex;
   flex: 999 1 640px;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
   overflow: auto;
 }
@@ -2212,13 +2225,7 @@ textarea {
 }
 
 .review__group {
-  display: flex;
   flex: 999 1 560px;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
 }
 
@@ -2720,21 +2727,10 @@ textarea {
 
 /* ---- the look-alike groups (board 11): laid out as the duplicates ---- */
 
-.lookalikes__body {
-  flex-wrap: wrap;
-  overflow: auto;
-}
-
 .lookalikes__list {
-  display: flex;
   flex: 0 1 340px;
-  flex-direction: column;
   gap: var(--space-2);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3);
-  overflow: auto;
 }
 
 .lookalikes__bar {
@@ -2814,13 +2810,7 @@ textarea {
 }
 
 .lookalikes__group {
-  display: flex;
   flex: 999 1 560px;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  max-height: 100%;
-  box-sizing: border-box;
   padding: var(--space-3);
 }
 
@@ -3119,7 +3109,7 @@ textarea {
   margin-bottom: var(--space-2);
 }
 
-.tagman__row:focus-visible,
+.tool__row:focus-visible,
 .dupes__card:focus-visible,
 .dupes__card--under {
   outline: 2px solid var(--accent);
@@ -3240,13 +3230,6 @@ textarea {
 }
 
 /* ---- the file log (board 62): laid out as the tag manager, the chosen entry at the right ---- */
-
-.filelog__body {
-  display: flex;
-  flex: 1;
-  gap: var(--space-2);
-  min-height: 0;
-}
 
 .filelog__panel {
   display: flex;

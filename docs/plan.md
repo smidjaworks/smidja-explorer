@@ -293,7 +293,7 @@ Round 4, the design system and CSS; each item on its boards or in the design sys
 - [ ] Heading l3 without padding, restyled 16 times: a `flush` prop in the design system.
 - [ ] The focus ring, drawn 7 ways unlike the system's: one ring token or utility in the design system.
 - [ ] Missing tokens: 12 z-index values (Floating and the drop overlay both 10), the menu shadow copied by hand, 27 off-scale spacings, three rail widths.
-- [ ] The tag manager's layout class (`tagman__body`), reused by four other screens and copied: a neutral `.tool__*` block.
+- [x] The tag manager's layout class (`tagman__body`), reused by four other screens and copied: a neutral `.tool__*` block (bar, body, side, main, row) in style.css.
 - [ ] VirtualGrid's "fill" override (three copies) and the drop-target outline (five): a drop-target state in the design system.
 - [ ] Loading, empty and error states alike in every tab ("no image model" three ways; warn against danger): `TabState` and `LoadFailed` in the design system.
 - [ ] The Queue's worker panel draws its own `<dl>` and title: `PropertyList` and `Heading` instead.
