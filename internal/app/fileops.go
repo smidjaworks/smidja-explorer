@@ -14,6 +14,7 @@ import (
 	"reflib/internal/index"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/transfer"
 )
 
 // FileOpsService is api.FileOpsAPI: renaming and new folders (board 15).
@@ -28,8 +29,8 @@ var _ api.FileOpsAPI = (*FileOpsService)(nil)
 
 func NewFileOpsService(core *Core) *FileOpsService { return &FileOpsService{core: core} }
 
-// maxFreeName is how far NewFolder counts looking for a free name.
-const maxFreeName = 999
+// maxFreeName is how far NewFolder and a save count looking for a free name.
+const maxFreeName = transfer.MaxFreeName
 
 func (s *FileOpsService) CheckName(dir int64, name, current string) (api.NameCheck, error) {
 	ctx := browse()

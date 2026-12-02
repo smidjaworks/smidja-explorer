@@ -3,8 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
-	"io/fs"
 	"log"
 	"net/http"
 	"path/filepath"
@@ -14,6 +12,7 @@ import (
 	"reflib/internal/api"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/transfer"
 )
 
 // "Save it to a folder…" (board 72), the one way an outside image stays:
@@ -95,23 +94,11 @@ func (o *Outside) writeNew(ctx context.Context, path string, data []byte) error 
 
 // freePath is name in dir, or the first free "name (2).ext", "name (3).ext".
 func (o *Outside) freePath(ctx context.Context, dir, name string) (string, error) {
-	ext := filepath.Ext(name)
-	stem := strings.TrimSuffix(name, ext)
-	for n := 1; n <= maxFreeName; n++ {
-		try := name
-		if n > 1 {
-			try = fmt.Sprintf("%s (%d)%s", stem, n, ext)
-		}
-		path := filepath.Join(dir, try)
-		_, err := o.core.Files.Stat(ctx, path)
-		if errors.Is(err, fs.ErrNotExist) {
-			return path, nil
-		}
-		if err != nil {
-			return "", err
-		}
+	path, err := transfer.FreeName(ctx, o.core.Files, filepath.Join(dir, name), maxFreeName)
+	if errors.Is(err, c.ErrNameTaken) {
+		return "", fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{"name": name})
 	}
-	return "", fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{"name": name})
+	return path, err
 }
 
 // savedError is what the UI is told of a write that failed.

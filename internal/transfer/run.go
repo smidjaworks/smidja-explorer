@@ -165,8 +165,11 @@ func (e *Engine) land(ctx context.Context, j *job, st step, to string, replace b
 			return "", false
 		}
 	}
-	part := e.partName(ctx, to)
-	if err := e.opOf(j)(ctx, st.from, part, progress); err != nil {
+	part, err := e.partName(ctx, to)
+	if err == nil {
+		err = e.opOf(j)(ctx, st.from, part, progress)
+	}
+	if err != nil {
 		if !errors.Is(err, c.ErrCancelled) {
 			e.fail(ctx, j, st, err)
 		}
@@ -185,8 +188,11 @@ func (e *Engine) land(ctx context.Context, j *job, st step, to string, replace b
 func (e *Engine) takeName(ctx context.Context, j *job, st step, part, to string) (string, bool) {
 	err := e.disk.Rename(ctx, part, to)
 	if errors.Is(err, c.ErrNameTaken) {
-		to = e.look(ctx).freeName(to)
-		err = e.disk.Rename(ctx, part, to)
+		var free string
+		if free, err = e.look(ctx).freeName(to); err == nil {
+			to = free
+			err = e.disk.Rename(ctx, part, to)
+		}
 	}
 	if err == nil {
 		return to, true
@@ -263,7 +269,7 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 func (e *Engine) settle(ctx context.Context, j *job, st step) (to string, replace, ok bool) {
 	lk := e.look(ctx)
 	if st.auto {
-		return lk.freeName(st.to), false, true
+		return e.freeOrFail(ctx, j, st, lk)
 	}
 	here, err := lk.stat(st.to)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -274,11 +280,11 @@ func (e *Engine) settle(ctx context.Context, j *job, st step) (to string, replac
 		return "", false, false
 	}
 	if here.Dir || here.Link {
-		return lk.freeName(st.to), false, true
+		return e.freeOrFail(ctx, j, st, lk)
 	}
 	switch e.choose(ctx, j, st, here) {
 	case KeepBoth:
-		return lk.freeName(st.to), false, true
+		return e.freeOrFail(ctx, j, st, lk)
 	case Replace:
 		if lk.sameFile(st.from, st.to) {
 			log.Printf("%s: %s is %s itself; not replaced", j.Op, st.to, st.from)
@@ -290,6 +296,17 @@ func (e *Engine) settle(ctx context.Context, j *job, st step) (to string, replac
 		e.update(j, func(s *State) { s.Skipped++; s.FilesDone++; s.BytesDone += st.size })
 	}
 	return "", false, false
+}
+
+// freeOrFail is the first free name for the step's file, or else the step
+// failed.
+func (e *Engine) freeOrFail(ctx context.Context, j *job, st step, lk look) (to string, replace, ok bool) {
+	to, err := lk.freeName(st.to)
+	if err != nil {
+		e.fail(ctx, j, st, err)
+		return "", false, false
+	}
+	return to, false, true
 }
 
 // opOf is the disk's copy or move, as the transfer is.
@@ -308,13 +325,13 @@ const partSuffix = ".reflib-part"
 // A file there already is a part a stopped transfer left, or one not the
 // app's: it is left as it is and logged, never removed (ADR 0033, 0050),
 // and the file arrives under a free name beside it.
-func (e *Engine) partName(ctx context.Context, to string) string {
+func (e *Engine) partName(ctx context.Context, to string) (string, error) {
 	p := to + partSuffix
 	if lk := e.look(ctx); lk.exists(p) {
 		log.Printf("transfer: %s is left as it is: a part a stopped transfer left, or not the app's", p)
 		return lk.freeName(p)
 	}
-	return p
+	return p, nil
 }
 
 // swapIn puts the file that arrived at part in the place of the one at
@@ -400,13 +417,17 @@ func (e *Engine) choose(ctx context.Context, j *job, st step, here c.Entry) Choi
 		return all
 	}
 	j.asked++
+	keep, err := e.look(ctx).freeName(st.to)
+	if err == nil {
+		keep = filepath.Base(keep)
+	}
 	clash := &Clash{
 		Seq:      j.asked,
 		Name:     filepath.Base(st.to),
 		Dir:      filepath.Base(filepath.Dir(st.to)),
 		Here:     Stat{Size: here.Size, Mod: here.Changed},
 		Arriving: Stat{Size: st.size, Mod: st.mod},
-		KeepName: filepath.Base(e.look(ctx).freeName(st.to)),
+		KeepName: keep, // none when no name is free
 	}
 	e.update(j, func(s *State) {
 		s.Phase, s.Clash, s.ClashesLeft = Asking, clash, max(j.clashes-j.asked, 0)
