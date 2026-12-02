@@ -119,13 +119,17 @@ type ListViewDTO struct {
 // is otherwise shown while the picture is larger than the stage (ADR 0042).
 // Why is the fold under the suggestions, closed at first (board 39).
 // MergeHelp is "Merge or other name?" in the tag manager and Review,
-// closed at first (board 49).
+// closed at first (board 49). Taggers is "Taggers on this file", closed at
+// first (boards 39 and 48). Note is the note's fold for a file without a
+// note, closed at first; a file with a note shows it open (board 20).
 type PanelDTO struct {
 	File         bool `json:"file"`
 	Metadata     bool `json:"metadata"`
 	NavigatorOff bool `json:"navigatorOff"`
 	Why          bool `json:"why"`
 	MergeHelp    bool `json:"mergeHelp"`
+	Taggers      bool `json:"taggers"`
+	Note         bool `json:"note"`
 }
 
 // When the models work on the graphics card (SettingsDTO.BackgroundMode).

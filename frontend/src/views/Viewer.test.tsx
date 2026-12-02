@@ -61,6 +61,8 @@ describe("Viewer", () => {
       navigatorOff: false,
       why: false,
       mergeHelp: false,
+      taggers: false,
+      note: false,
     });
     const picture = view.container.querySelector(".viewer__picture");
     expect(picture?.getAttribute("src")).toBe("/file/260");
@@ -207,9 +209,26 @@ describe("Viewer", () => {
     expect(view.container.querySelector(".viewer__frame .ap-tile--kind")).not.toBeNull();
   });
 
+  it("folds the note of a file without one until it is opened, and keeps the choice", async () => {
+    const { api } = await opened();
+    expect(screen.queryByRole("textbox", { name: "Note" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Note" }));
+    expect(screen.getByRole("textbox", { name: "Note" })).toBeTruthy();
+    expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ note: true }));
+  });
+
+  it("shows the note open on a file that has one", async () => {
+    const { api, v } = await opened();
+    await api.setNote(259, "coat folds");
+    press("ArrowRight");
+    await vi.waitFor(() => expect(v.note.value).toEqual({ file: 259, text: "coat folds" }));
+    expect(screen.getByRole("textbox", { name: "Note" })).toHaveProperty("value", "coat folds");
+  });
+
   it("keeps the letters for the note while it is typed in, and Escape leaves the note", async () => {
     const { api, v } = await opened();
-    const note = screen.getByLabelText("Note");
+    fireEvent.click(screen.getByRole("button", { name: "Note" }));
+    const note = screen.getByRole("textbox", { name: "Note" });
     note.focus();
     press("f", note);
     expect(v.flipX.value).toBe(false);

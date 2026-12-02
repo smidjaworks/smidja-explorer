@@ -111,17 +111,19 @@ function ViewPart(): JSX.Element {
   );
 }
 
-/** The note of the file. Until it has been read the field is empty; typing then starts a new note. */
+/** The note of the file, in a fold: open whenever the file has a note, else as the owner left it. Until the note has been read the field is empty; typing then starts a new note. */
 function NoteField({ id }: NoteFieldProps): JSX.Element {
   const note = v.note.value;
+  const text = note?.file === id ? note.text : "";
   return (
-    <Field
-      multiline
-      label={t("viewer.note")}
-      hint={t("viewer.note.hint")}
-      value={note?.file === id ? note.text : ""}
-      onChange={v.setNote}
-    />
+    <Disclosure
+      title={t("viewer.note")}
+      open={v.noteOpen(id)}
+      onToggle={(open) => v.setNoteOpen(id, open)}
+      summary={text.split("\n")[0]}
+    >
+      <Field multiline aria-label={t("viewer.note")} hint={t("viewer.note.hint")} value={text} onChange={v.setNote} />
+    </Disclosure>
   );
 }
 

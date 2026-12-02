@@ -10,6 +10,7 @@ import * as api from "../api";
 import * as fm from "../filemodels";
 import { formatPercent, formatShortDateTime, t } from "../i18n";
 import * as jobs from "../jobs";
+import * as meta from "../metadata";
 import { nameOf } from "../modelnames";
 import { isRole } from "../modelwork";
 import * as sugg from "../suggestions";
@@ -34,7 +35,11 @@ export function ViewerTaggers({ id }: ViewerTaggersProps): JSX.Element | null {
   return (
     <>
       {listed.length > 0 ? (
-        <Disclosure title={t("viewer.taggers.title")} open={fm.open.value} onToggle={(o) => (fm.open.value = o)}>
+        <Disclosure
+          title={t("viewer.taggers.title")}
+          open={meta.panel.value.taggers}
+          onToggle={(o) => meta.setOpen("taggers", o)}
+        >
           <PropertyList items={listed.map(row)} />
         </Disclosure>
       ) : null}
