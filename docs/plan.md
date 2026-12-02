@@ -353,6 +353,9 @@ Image descriptions by a local vision-language model, searchable by words and by 
 - [ ] Description vectors in `vectors.db` from the text embedding model (`embedder:text`); the descriptions' meaning source, joined with 4d's image-space source by reciprocal rank fusion ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §4).
 - [ ] Later in the phase, on the same server: the leftover resolver with a constrained candidate list, and the check of "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)) with a count and estimate.
 
+- [ ] The Models tab by purpose (owner 2026-12-02), replacing board 9's roles side by side and folding in board 84: sections Finding pictures (image similarity, the text model), Tagging (the art and photo taggers), Describing pictures (the description model, with the model server in it); each section says what it gives and what waits without it; each model has a short description (what it is good at, speed, memory), the recommended mark, its licence and links. A new board on Settings and system first.
+- [ ] The catalogue says it all for each model: a description (an i18n key per model, the entry's English text as the fallback for a model the app's texts do not know yet), the model card's page, the licence's own page beside the licence text, and how to get the files by hand; `docs/models.md` written from `catalogue.json` by a command, a test keeping them in step.
+
 Boards first: the description in the viewer (board 83), the models' rows for the server (84), the Queue line (85), the search results with both scores (86), on the canvas's Browse and view and Settings and system pages; waiting for the owner.
 
 Done when a new file gets a description within minutes while the owner is not gaming, a sentence finds images by their descriptions that the image vectors alone rank low, and nothing is sent off the machine.
