@@ -2,13 +2,31 @@
 // this run, newest first: the time, the line's name, what it did in words.
 
 import type { JSX } from "preact";
+import type { Activity } from "../api";
 import { formatTime, t } from "../i18n";
 import * as lines from "../queuelines";
-import { Heading, ListRow } from "../ui";
-import { passName, passText } from "./linesText";
+import { Heading, Table, type TableColumn, type TableRow } from "../ui";
+import { passName, passText, passTone } from "./linesText";
 
-/** The time, the name and the words, as the board draws them. */
-const COLUMNS = "52px minmax(0, 1fr) minmax(0, 1.5fr)";
+/** When it ended, the line's name and what it did (board 68): a plain table, newest first, nothing sorts. */
+const columns = (): readonly TableColumn<"ended" | "work" | "what">[] => [
+  { key: "ended", label: t("lines.activity.ended"), width: "72px", align: "end", mono: true },
+  { key: "work", label: t("lines.activity.work"), width: "minmax(0, 1.4fr)" },
+  { key: "what", label: t("lines.activity.what"), width: "minmax(0, 2fr)" },
+];
+
+/** One pass and its place in the list, which tells two passes that ended in the same millisecond apart. */
+interface Ended {
+  pass: Activity;
+  at: number;
+}
+
+/** One pass as a row; what happened in its tone's colour when it failed, stopped or passed a check. */
+function passRow({ pass: a, at }: Ended): TableRow {
+  const tone = passTone(a);
+  const what = tone ? { text: passText(a), tone } : passText(a);
+  return { key: `${a.endMs}-${a.kind}-${a.model}-${at}`, cells: [formatTime(a.endMs), passName(a), what] };
+}
 
 /** The passes that ended since the app started. */
 export function QueueActivity(): JSX.Element {
@@ -18,14 +36,13 @@ export function QueueActivity(): JSX.Element {
       <Heading title={t("lines.activity.title")} meta={t("lines.activity.meta")}>
         {t("lines.activity.body")}
       </Heading>
-      {ended.length === 0 ? <p class="queue__mute">{t("lines.activity.none")}</p> : null}
-      {ended.map((a, at) => (
-        <ListRow
-          key={`${a.endMs}-${a.kind}-${a.model}-${at}`}
-          columns={COLUMNS}
-          cells={[{ text: formatTime(a.endMs), mono: true }, passName(a), passText(a)]}
-        />
-      ))}
+      <Table
+        aria-label={t("lines.activity.title")}
+        columns={columns()}
+        rows={ended.map((pass, at): Ended => ({ pass, at }))}
+        draw={passRow}
+        empty={{ title: t("lines.activity.none") }}
+      />
     </section>
   );
 }

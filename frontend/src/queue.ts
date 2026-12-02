@@ -5,6 +5,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as jobs from "./jobs";
+import { listState, sortRows, type Columns, type ListState } from "./listview";
 import * as sel from "./selection";
 import * as s from "./state";
 import * as tabs from "./tabs";
@@ -16,6 +17,31 @@ export const LIST_LIMIT = 200;
 export const failures = signal<readonly api.JobFailure[] | null>(null);
 /** Whose failures the list shows: "all", a kind, or "describe:<model>" (board 6, rule 9). */
 export const failKind = signal<string>(api.ALL_KINDS);
+
+/** The columns the failed files sort by (board 68). */
+export type FailSort = "file" | "folder" | "step" | "tries";
+
+/** The failed files' sort, kept as the list "queue.failures" in the settings: the most tries first at the start. */
+export const failList: ListState<FailSort, never> = listState(
+  "queue.failures",
+  ["file", "folder", "step", "tries"],
+  { key: "tries", dir: "descending" },
+  {},
+);
+
+/** A failed file's tries: a file failed at once counts as one. */
+export const triesOf = (f: api.JobFailure): number => Math.max(f.attempts, 1);
+
+/** The failed files in the list's order; `step` names a step as the table shows it. */
+export function sortedFailures(step: (kind: string) => string): readonly api.JobFailure[] {
+  const columns: Columns<api.JobFailure, FailSort> = {
+    file: (f) => f.name,
+    folder: (f) => f.dir,
+    step: (f) => step(f.kind),
+    tries: triesOf,
+  };
+  return sortRows(failures.value ?? [], failList.sort.value, columns, (f) => f.name);
+}
 
 /**
  * What the heading says (board 29): the work runs, the owner paused it, the

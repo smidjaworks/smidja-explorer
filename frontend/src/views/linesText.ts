@@ -227,6 +227,13 @@ export function passText(a: api.Activity): string {
   return text;
 }
 
+/** The colour of a pass's words (board 68): a failure in danger, a stop in warn, a check that passed in ok. */
+export function passTone(a: api.Activity): "ok" | "warn" | "danger" | undefined {
+  if (a.result === "stopped") return "warn";
+  if (a.result === "failed" || a.failed > 0) return "danger";
+  return a.kind === "check" ? "ok" : undefined;
+}
+
 /** The step of a failed file: the line's name in short. */
 export function stepText(kind: string): string {
   if (kind.startsWith("describe:")) return nameOf(kind.slice("describe:".length));

@@ -122,6 +122,17 @@ describe("the files that could not be processed", () => {
     expect(await screen.findByText("Every file was processed.")).toBeTruthy();
   });
 
+  it("heads the list with its count, Retry all and the log folder as on board 68", async () => {
+    const { fake } = await drawn();
+    fake.fail(rows);
+    await openFromPill(fake);
+    await screen.findByText("pose.jpg");
+    const heading = screen.getByRole("heading", { level: 2, name: "Could not be processed" });
+    expect(heading.parentElement?.querySelector(".ap-heading__count")?.textContent).toBe("2");
+    expect(screen.getByRole("button", { name: "Retry all" }).className).toContain("ap-btn--quiet");
+    expect(screen.getByRole("button", { name: "Open the log folder" }).className).toContain("ap-btn--plain");
+  });
+
   it("opens the log folder", async () => {
     const { api, fake } = await drawn();
     await openFromPill(fake);
@@ -133,13 +144,46 @@ describe("the files that could not be processed", () => {
     const { fake, s, tabs } = await drawn();
     fake.fail(rows);
     await openFromPill(fake);
-    const row = (await screen.findByText("pose.jpg")).closest("tr");
+    const row = (await screen.findByText("pose.jpg")).closest<HTMLElement>("[role=row]");
     if (!row) throw new Error("no row");
     fireEvent.dblClick(row);
     await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(8));
     expect(tabs.activeTab()?.kind).toBe("folder");
     expect(s.selection.value.cursor).toBe(s.ids.value.indexOf(401));
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+  it("lists them in a grid, the most tries first, and sorts by a press on a header both ways", async () => {
+    const { api, fake } = await drawn();
+    fake.fail(rows);
+    await openFromPill(fake);
+    await screen.findByText("pose.jpg");
+    const grid = screen.getByRole("grid", { name: "Could not be processed" });
+    const names = (): string[] =>
+      within(grid)
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => within(r).getAllByRole("cell")[0]?.textContent ?? "");
+    expect(names()).toEqual(["scan.tif", "pose.jpg"]);
+    const tries = within(grid).getByRole("columnheader", { name: "Tries" });
+    expect(tries.getAttribute("aria-sort")).toBe("descending");
+    fireEvent.click(within(grid).getByRole("button", { name: "File" }));
+    expect(names()).toEqual(["pose.jpg", "scan.tif"]);
+    expect(within(grid).getByRole("columnheader", { name: "File" }).getAttribute("aria-sort")).toBe("ascending");
+    await vi.waitFor(() =>
+      expect(api.saveList).toHaveBeenLastCalledWith("queue.failures", { sort: "file", desc: false, filters: {} }),
+    );
+    fireEvent.click(within(grid).getByRole("button", { name: "File" }));
+    expect(names()).toEqual(["scan.tif", "pose.jpg"]);
+  });
+
+  it("shows a file in its folder on Enter on its row", async () => {
+    const { fake, s } = await drawn();
+    fake.fail(rows);
+    await openFromPill(fake);
+    const row = (await screen.findByText("pose.jpg")).closest<HTMLElement>("[role=row]");
+    if (!row) throw new Error("no row");
+    fireEvent.keyDown(row, { key: "Enter" });
+    await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(8));
   });
 });
 
@@ -221,8 +265,22 @@ describe("every line of background work (board 6)", () => {
     const { fake } = await drawn();
     await openFromPill(fake);
     expect(screen.getByText("Nothing has finished since the app started.")).toBeTruthy();
+    const table = screen.getByRole("table", { name: "Recent activity" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((c) => c.textContent),
+    ).toEqual(["Ended", "Work", "What happened"]);
+    expect(within(table).queryByRole("button")).toBeNull();
     fake.activity(activityOf({ kind: "lookalike", made: 4 }));
     expect(await screen.findByText("Made again: 4 groups")).toBeTruthy();
+    fake.activity(activityOf({ kind: "thumbnail", files: 12, failed: 2 }));
+    expect((await screen.findByText("12 files; 2 failed")).className).toBe("ap-lrow__cell--danger");
+    fake.activity(activityOf({ kind: "check", result: "stopped", reason: "" }));
+    expect((await screen.findByText("Stopped")).className).toBe("ap-lrow__cell--warn");
+    expect(screen.getByText("Made again: 4 groups").hasAttribute("class")).toBe(false);
+    fake.activity(activityOf({ kind: "check" }));
+    expect((await screen.findByText("Passed")).className).toBe("ap-lrow__cell--ok");
     expect(screen.getByText("Look-alike groups")).toBeTruthy();
   });
 });
