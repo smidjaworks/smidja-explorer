@@ -122,7 +122,7 @@ function NoteField({ id }: NoteFieldProps): JSX.Element {
       title={t("viewer.note")}
       open={v.noteOpen(id)}
       onToggle={(open) => v.setNoteOpen(id, open)}
-      summary={text.split("\n")[0]}
+      summary={text.split("\n")[0] ?? ""}
     >
       <Field multiline aria-label={t("viewer.note")} hint={t("viewer.note.hint")} value={text} onChange={v.setNote} />
     </Disclosure>
