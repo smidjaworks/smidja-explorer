@@ -21,7 +21,7 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 	case err == nil:
 		err = b.lib.Complete(ctx, j.ID)
 	case errors.Is(err, errAway):
-		err = b.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), c.JobErrAway)
+		err = b.lib.Postpone(ctx, j.ID, time.Now().Add(backlogRetry), c.JobErrAway)
 	case errors.Is(err, errNoThumb):
 		b.problem(ctx, j.File, failReason(err))
 		b.Line.Failed(1)
@@ -103,11 +103,18 @@ func failReason(err error) string {
 }
 
 // retryReason is the code a job keeps for a failure that may pass; the log
-// has the error itself.
+// has the error itself. A model's file that stopped the worker, even when
+// sent again alone (models.runBatch), keeps the crash or the deadline as
+// its reason, as a thumbnail's does.
 func retryReason(err error) string {
 	var w *c.WorkerError
-	if errors.As(err, &w) {
+	switch {
+	case errors.As(err, &w):
 		return w.Code
+	case errors.Is(err, worker.ErrHung):
+		return c.JobErrTimeout
+	case errors.Is(err, worker.ErrStopped):
+		return c.JobErrCrashed
 	}
 	return c.JobErrOther
 }

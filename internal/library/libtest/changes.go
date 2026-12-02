@@ -63,7 +63,7 @@ var writeAreas = map[string]c.Area{
 	"MarkAllMergeDue": 0, "MarkClassifierDue": 0, "MarkMergeDue": 0, "MarkMergeDueFor": 0,
 	"MoveCollection": 0, "MovePin": 0, "MoveView": 0, "NewStep": 0, "PromotePending": 0, "PutAlias": 0,
 	"PutConditionScores": 0, "PutEvidence": 0, "PutModel": 0, "PutNameKinds": 0,
-	"PutSetting": 0, "PutSource": 0, "PutTag": 0, "RecordSent": 0, "Release": 0, "RemoveFromCollection": 0,
+	"Postpone": 0, "PutSetting": 0, "PutSource": 0, "PutTag": 0, "RecordSent": 0, "Release": 0, "RemoveFromCollection": 0,
 	"RemovePin": 0, "RenameCollection": 0, "ReorderCollection": 0, "ReplaceCensus": 0,
 	"RequeueAfterCrash": 0, "ResetRunning": 0, "ResetSearch": 0, "ResolveIdentityChoice": 0, "Retry": 0,
 	"RetryFailed": 0, "RewriteEvidence": 0, "SaveSearch": 0, "SaveView": 0, "SetActive": 0, "SetDirOrder": 0, "SetDirShows": 0,

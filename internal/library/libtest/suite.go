@@ -72,6 +72,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"DirOrder":                                     testDirOrder,
 		"DirShows":                                     testDirShows,
 		"RetryWaitsAndGivesUp":                         testRetryWaitsAndGivesUp,
+		"PostponeWaitsAndNeverGivesUp":                 testPostponeWaitsAndNeverGivesUp,
 		"FailedJobsAreListedAndRetried":                testFailedJobs,
 		"RenameFileKeepsTheRow":                        testRenameFileKeepsTheRow,
 		"RenameFileOntoATakenName":                     testRenameFileOntoATakenName,

@@ -169,20 +169,31 @@ func (d *Describe) retryAll(jobs []c.Job, reason string) {
 	}
 }
 
-// failed records one file's error on its job: a file that cannot be read
-// or decoded fails for good; anything else is tried again later.
+// failed records one file's error on its job: a file whose library folder
+// cannot be reached waits for it, counting no attempt; a file that cannot
+// be read or decoded fails for good; anything else is tried again later.
 func (d *Describe) failed(ctx context.Context, j c.Job, err error) {
 	var werr *c.WorkerError
 	var rerr error
-	if errors.As(err, &werr) && permanent(werr.Code) {
+	switch {
+	case d.away(ctx, j.File):
+		rerr = d.lib.Postpone(ctx, j.ID, time.Now().Add(backlogRetry), c.JobErrAway)
+	case errors.As(err, &werr) && permanent(werr.Code):
 		d.line(j.Model).Failed(1)
 		rerr = d.lib.Fail(ctx, j.ID, werr.Code)
-	} else {
+	default:
 		rerr = d.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), retryReason(err))
 	}
 	if rerr != nil {
 		log.Printf("describe: job %d: %v", j.ID, rerr)
 	}
+}
+
+// away says whether the file's library folder cannot be reached: an
+// unplugged drive, which the worker answers as a file not found.
+func (d *Describe) away(ctx context.Context, id c.FileID) bool {
+	path, err := d.lib.Path(ctx, id)
+	return err == nil && awayIn(ctx, d.lib, d.files, path) != ""
 }
 
 // permanent are the codes of a file no retry can help.

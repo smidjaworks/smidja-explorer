@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -58,6 +59,23 @@ func newTransferRig(t *testing.T) (*transferRig, func(id int64, phase string) ap
 	return r, wait
 }
 
+// events waits for the event of a transfer's phase and returns the events
+// sent so far. The engine shows a new phase in Transfers before it sends
+// its event, so a test reading the events waits for them, not the list.
+func (r *transferRig) events(t *testing.T, id int64, phase string) []api.Transfer {
+	t.Helper()
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+		r.mu.Lock()
+		evs := slices.Clone(r.evs)
+		r.mu.Unlock()
+		if slices.ContainsFunc(evs, func(e api.Transfer) bool { return e.ID == id && e.Phase == phase }) {
+			return evs
+		}
+	}
+	t.Fatalf("no %s event for transfer %d", phase, id)
+	return nil
+}
+
 func (r *transferRig) dir(t *testing.T, path string) api.DirNode {
 	t.Helper()
 	d, err := r.core.Lib.EnsureDir(tctx, path)
@@ -86,10 +104,9 @@ func TestMoveKeepsTheRowAndItsNote(t *testing.T) {
 	if err != nil || f.Note != "keep" || path != filepath.Join(r.root, "sub", "a.png") {
 		t.Errorf("the moved row: %+v at %s, %v", f, path, err)
 	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if len(r.evs) < 2 || r.evs[len(r.evs)-1].Phase != "done" || r.evs[0].Rev.Rev != 1 {
-		t.Errorf("the events: %+v", r.evs)
+	evs := r.events(t, id, "done")
+	if len(evs) < 2 || evs[len(evs)-1].Phase != "done" || evs[0].Rev.Rev != 1 {
+		t.Errorf("the events: %+v", evs)
 	}
 }
 

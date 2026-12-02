@@ -274,6 +274,12 @@ func (l *Library) Retry(ctx context.Context, id c.JobID, notBefore time.Time, re
 	return changed(countAttempt(q, reason).Exec(ctx))
 }
 
+func (l *Library) Postpone(ctx context.Context, id c.JobID, notBefore time.Time, reason string) error {
+	return changed(l.db.NewUpdate().Model((*jobRow)(nil)).
+		Set("state = ?", c.JobPending).Set("not_before = ?", nanos(notBefore)).Set("last_error = ?", reason).
+		Where("id = ?", int64(id)).Exec(ctx))
+}
+
 func (l *Library) Fail(ctx context.Context, id c.JobID, reason string) error {
 	return changed(l.db.NewUpdate().Model((*jobRow)(nil)).
 		Set("state = ?", c.JobFailed).Set("last_error = ?", reason).

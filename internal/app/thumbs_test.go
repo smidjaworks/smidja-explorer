@@ -27,6 +27,7 @@ type fakeMaker struct {
 	last  atomic.Value  // the last c.ThumbnailParams
 	hold  chan struct{} // when set, a call waits here
 	gone  atomic.Bool   // the worker has stopped
+	err   error         // when set before the first call, every call fails with it
 }
 
 func (m *fakeMaker) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error) {
@@ -36,6 +37,8 @@ func (m *fakeMaker) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.Thumbna
 		<-m.hold
 	}
 	switch {
+	case m.err != nil:
+		return c.ThumbnailResult{}, m.err
 	case m.gone.Load():
 		return c.ThumbnailResult{}, worker.ErrStopped
 	case strings.HasSuffix(p.Path, ".tif"):

@@ -356,3 +356,68 @@ test "the formats are a JSON array that names the common ones" {
         try t.expect(std.mem.indexOf(u8, list, name) != null);
     }
 }
+
+const build_paths = @import("paths");
+
+/// A picture of every format read, in worker/testdata/formats: tall.jpg
+/// saved by libvips' own vips.exe as each, and an SVG written by hand.
+const format_files = [_][]const u8{ "whole.jpg", "whole.png", "whole.gif", "whole.webp", "whole.avif", "whole.tif", "whole.svg" };
+
+/// A file of worker/testdata/formats, read whole; free it with t.allocator.
+fn formatFile(name: []const u8) ![]u8 {
+    const rel = try std.mem.concat(t.allocator, u8, &.{ build_paths.testdata, "/formats/", name });
+    defer t.allocator.free(rel);
+    const full = try os.fullPath(t.allocator, rel);
+    defer t.allocator.free(full);
+    return os.readFile(t.allocator, full, 1 << 20);
+}
+
+/// Whether a call ended in a stated way: a picture, or the file refused
+/// with a code the app turns into a failed job.
+fn stated(rc: c_int) bool {
+    return rc == shims.ok or rc == shims.unsupported or rc == shims.decode_failed;
+}
+
+/// Makes a thumbnail with a probe and a model's input of bytes that may be
+/// damaged, and fails the test unless both end in a stated way.
+fn damagedOnce(name: []const u8, bytes: []const u8) !void {
+    var made: Made = undefined;
+    const thumb = make(bytes, testParams(shims.format_webp, true), &made);
+    if (thumb == shims.ok) made.free();
+    var out: [16 * 16 * 3]u8 = undefined;
+    const spec = [_]shims.Prep{.{ .size = 16, .fit = shims.fit_squash, .interp = shims.interp_bicubic, .pad_rgb = .{ 0, 0, 0 } }};
+    const outs = [_][*]u8{&out};
+    const input = shims.rl_prepare(bytes.ptr, bytes.len, &spec, 1, &outs);
+    shims.rl_vips_free(shims.rl_vips_error());
+    if (stated(thumb) and stated(input)) return;
+    std.debug.print("{s}, {d} bytes: thumbnail {d}, model input {d}\n", .{ name, bytes.len, thumb, input });
+    return error.TestUnexpectedResult;
+}
+
+/// The file cut short at several places, and with bytes in its middle
+/// changed.
+fn damaged(name: []const u8, file: []const u8) !void {
+    for ([_]usize{ 8, file.len / 4, file.len / 2, file.len * 3 / 4, file.len - 8 }) |n| {
+        try damagedOnce(name, file[0..n]);
+    }
+    const changed = try t.allocator.dupe(u8, file);
+    defer t.allocator.free(changed);
+    for (changed[changed.len / 3 .. changed.len / 2]) |*b| b.* ^= 0x5a;
+    try damagedOnce(name, changed);
+}
+
+test "a file of every format read, cut short or damaged, gives a picture or a refusal, never a crash" {
+    try t.expect(init());
+    for (format_files) |name| {
+        const file = try formatFile(name);
+        defer t.allocator.free(file);
+        var made: Made = undefined;
+        const whole = make(file, testParams(shims.format_webp, true), &made);
+        if (whole != shims.ok) {
+            std.debug.print("{s} whole: {d}\n", .{ name, whole });
+            return error.TestUnexpectedResult;
+        }
+        made.free();
+        try damaged(name, file);
+    }
+}

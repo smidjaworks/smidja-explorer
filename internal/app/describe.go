@@ -45,6 +45,7 @@ var describeJobs = []c.JobKind{c.JobDescribe}
 type Describe struct {
 	lib     c.Library
 	vectors c.VectorStore // where embeddings go; nil runs no embedder
+	files   c.Files       // the owner's files: whether a library folder can be reached
 	roles   func() *models.Registry
 	extract c.Extractor
 	// Held says whether background work is held: the owner's pause, the
@@ -87,7 +88,7 @@ type Describe struct {
 // embeddings in vectors.
 func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files) *Describe {
 	return &Describe{
-		lib: lib, vectors: vectors, roles: roles, extract: imageExtractor{files: files},
+		lib: lib, vectors: vectors, files: files, roles: roles, extract: imageExtractor{files: files},
 		wake: make(chan struct{}, 1), sent: throttle{every: progressEvery},
 		caught: map[string]bool{}, done: map[string]int{},
 	}
