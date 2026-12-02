@@ -147,27 +147,28 @@ function Cards({ st }: BodyProps): JSX.Element {
   return (
     <div class="models__cards">
       <div class="models__card">
-        <span class="models__card-title">{t("models.card.gpu")}</span>
+        <Heading level={3} title={t("models.card.gpu")} />
         <span>{st.features.card || t("about.unknown")}</span>
         <span class="models__mono-mute">
           {st.features.driver ? t("models.card.driver", { driver: st.features.driver }) : ""}
         </span>
       </div>
       <div class="models__card">
-        <span class="models__card-title">
-          {t("models.card.pack")}{" "}
-          {pack?.state === "ready" ? <Status tone="ok">{t("models.status.ready")}</Status> : null}
-        </span>
+        <Heading
+          level={3}
+          title={t("models.card.pack")}
+          end={pack?.state === "ready" ? <Status tone="ok">{t("models.status.ready")}</Status> : null}
+        />
         <span>{pack?.name ?? t("about.unknown")}</span>
         <span class="models__mono-mute">{pack ? formatSize(pack.sizeBytes) : ""}</span>
       </div>
       <div class="models__card">
-        <span class="models__card-line">
-          <span class="models__card-title">{t("models.card.folder")}</span>
-          <Button size="xs" variant="plain" onClick={() => void folder.choose(t("models.folder.pick"))}>
-            {t("models.folder.change")}
-          </Button>
-        </span>
+        <Heading
+          level={3}
+          title={t("models.card.folder")}
+          action={t("models.folder.change")}
+          onAction={() => void folder.choose(t("models.folder.pick"))}
+        />
         <span class="ap-mono">{f.path || t("models.folder.none")}</span>
         <span class="models__mono-mute">{usageText(st)}</span>
       </div>
@@ -236,7 +237,7 @@ function Switching({ role }: SwitchingProps): JSX.Element | null {
   const reading = models.readingOf(next.id, role);
   return (
     <div class="models__switch">
-      <span class="models__card-title">{t("models.switching.title", { name: next.name })}</span>
+      <Heading level={3} title={t("models.switching.title", { name: next.name })} />
       {reading ? (
         <Progress
           value={reading.done}

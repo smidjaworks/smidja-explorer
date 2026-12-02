@@ -1,22 +1,27 @@
 // Sorting by several keys (design board 26, ADR 0035): the rows of an order,
 // each a key and its direction, which the panel behind "More" and the
-// default order in Settings share; and the panel itself. The only markup
-// written here is layout.
+// default order in Settings share; and the Popover behind "More". The only
+// markup written here is layout.
 
 import { signal } from "@preact/signals";
 import type { JSX } from "preact";
+import { useRef } from "preact/hooks";
 import type { SortBy, SortKey } from "../api";
 import { t, type MessageKey } from "../i18n";
 import * as ord from "../order";
 import * as s from "../state";
-import { Button, SegmentedControl, type SegmentOption, MenuButton } from "../ui";
-import { useTakeFocus } from "../ui/focus";
+import { Button, MenuButton, Popover, SegmentedControl, type Point, type SegmentOption } from "../ui";
+import { under } from "./ChooseTags";
 
 type Way = "asc" | "desc";
 type WayKey = Extract<MessageKey, `sort.way.${string}`>;
 
-/** The panel behind "More" is open. */
-export const panelOpen = signal(false);
+/** Where the popover behind "More" is open, under the button; null while it is closed. */
+export const panelAt = signal<Point | null>(null);
+
+export interface SortPanelProps {
+  at: Point;
+}
 
 /** A key's name, such as Added. */
 export const keyName = (key: SortKey): string => t(`sort.${key}`);
@@ -113,27 +118,16 @@ export function OrderRows({ order, onChange }: OrderRowsProps): JSX.Element {
   );
 }
 
-/** Escape closes the panel. */
-function onPanelKey(event: KeyboardEvent): void {
-  if (event.key !== "Escape" || event.defaultPrevented) return;
-  event.preventDefault();
-  panelOpen.value = false;
+/** Closes the popover behind "More". */
+function closePanel(): void {
+  panelAt.value = null;
 }
 
-/** The panel behind "More": the open folder's order, and the way back to one key and to the default. */
-function SortPanel(): JSX.Element {
+/** The popover behind "More": the open folder's order, and the way back to one key and to the default. */
+function SortPanel({ at }: SortPanelProps): JSX.Element {
   const order = s.order.value;
-  const panel = useTakeFocus<HTMLDivElement>();
   return (
-    <div
-      ref={panel}
-      class="sort-panel"
-      role="dialog"
-      tabIndex={-1}
-      aria-label={t("toolbar.sort.label")}
-      onKeyDown={onPanelKey}
-    >
-      <span class="sort-panel__title">{t("toolbar.sort.label")}</span>
+    <Popover title={t("toolbar.sort.label")} at={at} onClose={closePanel} closeLabel={t("sort.close")} autoFocus>
       <OrderRows order={order} onChange={s.pickOrder} />
       <div class="sort-rows__actions">
         {order.length > 1 ? (
@@ -147,25 +141,22 @@ function SortPanel(): JSX.Element {
           </Button>
         ) : null}
       </div>
-    </div>
+    </Popover>
   );
 }
 
-/** "More", or the order in words while it has several keys; it opens the panel under it. */
+/** "More", or the order in words while it has several keys; it opens the popover under it. */
 export function SortMore(): JSX.Element {
   const order = s.order.value;
   const several = order.length > 1;
+  const box = useRef<HTMLSpanElement>(null);
+  const at = panelAt.value;
   return (
-    <div class="sort-more">
-      <Button variant={several ? "quiet" : "plain"} onClick={() => (panelOpen.value = !panelOpen.value)}>
+    <span class="sort-more" ref={box}>
+      <Button variant={several ? "quiet" : "plain"} onClick={() => (panelAt.value = under(box.current))}>
         {several ? describe(order) : t("sort.more")}
       </Button>
-      {panelOpen.value ? (
-        <>
-          <div class="sort-more__veil" onClick={() => (panelOpen.value = false)} />
-          <SortPanel />
-        </>
-      ) : null}
-    </div>
+      {at ? <SortPanel at={at} /> : null}
+    </span>
   );
 }
