@@ -88,7 +88,7 @@ export const scopeOf = (saved: string): scope.Scope => scope.scopes.find((x) => 
 export const modeOf = (saved: string): s.ViewMode => (saved === "list" || saved === "details" ? saved : "grid");
 
 /** The tile size a saved view keeps, if it is one the grid has. */
-export const sizeOf = (saved: string): tiles.TileSize | undefined => tiles.sizes.find((n) => String(n) === saved);
+export const sizeOf = (saved: string): tiles.TileSize | undefined => tiles.sizeOf(Number(saved));
 
 /** The filter a saved view opens with: its kinds, chips, text and scope, "Best match" when it was first. */
 export function filterOf(view: api.SavedView): flt.Filter {
@@ -248,7 +248,7 @@ export async function open(view: api.SavedView): Promise<void> {
   await s.openDirWith(dir, { filter: filterOf(view), order: orderOf(view) });
   s.setView(modeOf(view.query.view));
   const size = sizeOf(view.query.size);
-  if (size !== undefined) tiles.size.value = size;
+  if (size !== undefined) tiles.setSize(size); // the one size of every grid, kept (board 66)
 }
 
 // ---- saving and changing ----

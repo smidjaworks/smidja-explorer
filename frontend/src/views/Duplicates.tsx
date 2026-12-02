@@ -11,6 +11,7 @@ import * as dupes from "../duplicates";
 import { lookInDuplicates } from "../looks";
 import { formatNumber, formatSize, t } from "../i18n";
 import { isTyping } from "../keymap";
+import { stepByKey } from "../tilesize";
 import { focusChosen, headCells, onListKey, type Heading as Column } from "../listview";
 import * as s from "../state";
 import { closeDuplicates, duplicatesShown } from "../tabs";
@@ -43,10 +44,10 @@ function onCursor(act: (id: number) => void): void {
 
 const escape = escapeCloses(closeDuplicates);
 
-/** Escape goes back; the keys of a copy act unless a question is open, a key is a field's, or a modifier is held. */
+/** Escape goes back; Ctrl+ and Ctrl- step the size of the tiles; the keys of a copy act unless a question is open, a key is a field's, or a modifier is held. */
 function onKey(event: KeyboardEvent): void {
   escape(event);
-  if (event.defaultPrevented || questionOpen() || isTyping(event.target)) return;
+  if (event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event)) return;
   if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
   const act = copyKeys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
   if (!act || (event.key === "Enter" && event.target instanceof HTMLButtonElement)) return;

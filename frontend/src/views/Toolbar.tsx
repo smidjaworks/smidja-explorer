@@ -1,6 +1,6 @@
 // Back, forward and up, the address field, the pin of the open folder, the filter by name and by kind,
-// the sort with the switch for the date groups, the view and the way to the
-// settings.
+// the sort with the switch for the date groups, the view, the size of the
+// tiles and the way to the settings.
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -18,7 +18,8 @@ import * as pins from "../pins";
 import { inLibrary } from "../searchfield";
 import * as src from "../sources";
 import * as s from "../state";
-import { Button, Chip, Field, SegmentedControl, Switch, type SegmentOption } from "../ui";
+import * as tiles from "../tilesize";
+import { Button, Chip, Field, SegmentedControl, Slider, Switch, type SegmentOption } from "../ui";
 import { SearchField } from "./SearchField";
 import { TagFilterChips, TagFilterMenu } from "./TagFilterChips";
 import { segments } from "./segments";
@@ -46,6 +47,7 @@ export function Toolbar(): JSX.Element {
         <KindFilterControl />
         <Sort />
         <View />
+        <TileSize />
         {listsCollection(s.filter.value) ? null : (
           <Button icon="plus" onClick={() => void newFolder()}>
             {t("action.newFolder")}
@@ -316,6 +318,30 @@ function View(): JSX.Element {
       options={segments(viewModes, "view")}
       value={s.view.value}
       onChange={s.setView}
+    />
+  );
+}
+
+/**
+ * The size of the tiles (board 66): a slider over the six sizes, so it stops only on them, saying the size in
+ * words. Ctrl+ and Ctrl- step the same size and it follows. Only with Grid: List and Details have no tiles.
+ */
+function TileSize(): JSX.Element | null {
+  if (s.view.value !== "grid") return null;
+  const at = tiles.sizes.indexOf(tiles.size.value);
+  const choose = (index: number): void => {
+    const next = tiles.sizes[index];
+    if (next !== undefined) tiles.setSize(next);
+  };
+  return (
+    <Slider
+      label={t("toolbar.size")}
+      value={at}
+      min={0}
+      max={tiles.sizes.length - 1}
+      step={1}
+      valueText={t("toolbar.size.value", { count: tiles.size.value })}
+      onChange={choose}
     />
   );
 }

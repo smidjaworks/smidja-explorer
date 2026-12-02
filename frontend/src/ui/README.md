@@ -58,7 +58,7 @@ The theme follows the system; `data-theme="paper"` or `data-theme="graphite"` on
 | `SegmentedControl<V>` | A choice between two to four values | `options`, `value`, `onChange(value)`, `fill`, `aria-label` |
 | `SelectionBar` | The bar shown while items are selected; its buttons are children | `summary`, `detail`, `aria-label` |
 | `SidebarRow` | One place, folder, tag, pin or saved search in a list | `label`, `icon`, `tint` (`cool`, `warm`), `count`, `current`, `level`, `note`, `muted`, `onClick` (with the event, for Ctrl), `onContextMenu` |
-| `Slider` | A value set by feel. A native range input | `value`, `onChange(value)`, `min`, `max`, `step`, `label`, `aria-label` |
+| `Slider` | A value set by feel. A native range input | `value`, `onChange(value)`, `min`, `max`, `step`, `valueText`, `title`, `label`, `aria-label` |
 | `SourceChip` | Where a suggestion came from, beside it: the source's icon, the source in words, what more it says, its own score. Never filled or dashed, so it never reads as a tag; a button with `onClick` | `source` (`filename`, `metadata`, `sidecar`, `origin`, `tagger`, `description`, `examples`, `hand`, `other`), `label`, `detail`, `score`, `title`, `onClick` |
 | `Status` | The one way to show a state: a coloured dot, or an icon in the tone's colour, and a word; a `detail` in mute and one small plain button may follow. With `shape="pill"`, the window's one summary of the background work (what `StatusPill` was), its words a button with `onOpen` | `tone`, `icon`, `detail`, `action`, `onAction`, `shape`, `ground`, `onOpen`, `children` |
 | `Switch` | An on/off setting that takes effect at once | `checked`, `onChange(checked)`, `label`, `aria-label`, `disabled` |

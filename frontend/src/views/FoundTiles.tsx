@@ -12,15 +12,15 @@ import type { FileRow } from "../api";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import type { Point } from "../ui";
 import * as sel from "../selection";
+import { portraitWidth, size, wantsLargeAt } from "../tilesize";
 import { GridTile, VirtualGrid } from "../ui";
 
-/** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
-const TILE = 136;
-const CELL = 102 + 8;
-const ROW = TILE + 8;
+/** The cell a tile sits in at a picture height (the one size, board 66), with the gap beside and under it. */
+const cellOf = (tile: number): number => portraitWidth(tile) + 8;
+const rowOf = (tile: number): number => tile + 8;
 /** With captions: wider, for the words, and two lines taller (the name, then the likeness and reason), each with the tile's gap. */
-const CAPTIONED_CELL = TILE + 8;
-const CAPTIONED_ROW = TILE + 6 + 20 + 6 + 20 + 12;
+const captionedCellOf = (tile: number): number => tile + 8;
+const captionedRowOf = (tile: number): number => tile + 6 + 20 + 6 + 20 + 12;
 
 /** The words under a tile, with the whole sentence as its tooltip. */
 export interface TileCaption {
@@ -65,6 +65,7 @@ export function FoundTiles({
   onOpen,
   onMenu,
 }: FoundTilesProps): JSX.Element {
+  const tile = size.value;
   return (
     <div class="found__files">
       <VirtualGrid
@@ -72,8 +73,8 @@ export function FoundTiles({
           {
             key: "files",
             items: rows,
-            cellWidth: captions ? CAPTIONED_CELL : CELL,
-            rowHeight: captions ? CAPTIONED_ROW : ROW,
+            cellWidth: captions ? captionedCellOf(tile) : cellOf(tile),
+            rowHeight: captions ? captionedRowOf(tile) : rowOf(tile),
           },
         ]}
         listKey={listKey}
@@ -84,6 +85,7 @@ export function FoundTiles({
         renderItem={(r, i) => (
           <FoundTile
             row={r}
+            height={tile}
             badge={badges?.[i] ?? ""}
             caption={captions?.[i]}
             selected={sel.has(selection, i)}
@@ -100,6 +102,8 @@ export function FoundTiles({
 
 export interface FoundTileProps {
   row: FileRow;
+  /** The height of its picture: the one size of the tiles. */
+  height: number;
   badge: string;
   /** Captioned: the name, then this; undefined for none. */
   caption: TileCaption | undefined;
@@ -111,8 +115,18 @@ export interface FoundTileProps {
 }
 
 /** One file: its picture, its badge, selected or under the cursor. A double click opens it. */
-function FoundTile({ row, badge, caption, selected, cursor, onClick, onOpen, onMenu }: FoundTileProps): JSX.Element {
-  const src = pictureUrl(row, failedPictures.value);
+function FoundTile({
+  row,
+  height,
+  badge,
+  caption,
+  selected,
+  cursor,
+  onClick,
+  onOpen,
+  onMenu,
+}: FoundTileProps): JSX.Element {
+  const src = pictureUrl(row, failedPictures.value, wantsLargeAt(height));
   const onContextMenu = (e: MouseEvent): void => {
     e.preventDefault();
     onMenu({ x: e.clientX, y: e.clientY });
@@ -126,7 +140,7 @@ function FoundTile({ row, badge, caption, selected, cursor, onClick, onOpen, onM
     >
       <GridTile
         state={selected ? "selected" : cursor ? "focus" : "default"}
-        height={TILE}
+        height={height}
         title={caption?.title ?? row.name}
         alt={row.name}
         {...(caption ? { name: row.name, label: caption.label } : {})}

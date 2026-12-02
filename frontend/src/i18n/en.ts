@@ -23,6 +23,9 @@ export const en = defineMessages({
   // The switch for the date groups beside the sort (board 30); shown while the first key is a date
   "toolbar.groups": "Groups",
   "toolbar.view.label": "View",
+  // The slider of the tile size after View, in Grid only (board 66); the value is the height of a tile's picture
+  "toolbar.size": "Size",
+  "toolbar.size.value": { one: "{count} pixel", other: "{count} pixels" },
   "toolbar.scope.label": "Which files",
   "toolbar.scope.folder": "This folder",
   "toolbar.scope.below": "With subfolders",
@@ -2196,6 +2199,7 @@ export const en = defineMessages({
   "error.cleanup_setting": "The settings do not offer a thumbnail clean-up at this interval.",
   "error.tag_display_setting": "The settings do not offer showing the tags of this kind so.",
   "error.thumb_setting": "The settings do not offer thumbnails of {size} px at quality {quality}.",
+  "error.tile_size": "The grids do not offer tiles of {size} px.",
   "error.reveal_failed": "Could not show it in Explorer: {detail}",
   "error.library_not_replaced": "That could not be done. The log in the data folder says why.",
   "error.tray_text": "The tray icon's menu could not be written.",

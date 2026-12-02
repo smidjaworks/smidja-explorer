@@ -13,10 +13,9 @@ import { formatList, formatNumber, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { captionLine, matchOf } from "../searching";
 import { row, searched } from "../state";
-import { thumbSize } from "../settings";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
-import { size, wantsLarge } from "../tilesize";
+import { size, wantsLargeAt } from "../tilesize";
 import { Button, Chip, FolderTile, GridTile, Marked, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
 import { tileType } from "./kind";
@@ -253,8 +252,7 @@ function FileTile({ id, selected, editing, cut }: FileTileProps): JSX.Element {
       <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} {...heart} />
     );
   }
-  const large = wantsLarge(height, window.devicePixelRatio || 1, thumbSize());
-  const src = pictureUrl(r, failedPictures.value, large);
+  const src = pictureUrl(r, failedPictures.value, wantsLargeAt(height));
   if (src !== undefined) {
     return (
       <PictureTile row={r} heart={heart} label={named.label} src={src} state={state} height={height} named={!editing} />

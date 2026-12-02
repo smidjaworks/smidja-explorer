@@ -17,7 +17,8 @@ With a size slider and high-density screens, one thumbnail size is blurry at lar
 
 - `thumbs.db` holds one row per file and size, keyed by file ID and size.
 - The route carries the size: `/thumb/<id>?v=<version>&s=n` or `&s=l`. The version covers the file and the settings, so a URL never changes its content.
-- A tile asks for the large size when its picture height times `devicePixelRatio` is above the normal size (`wantsLarge` in `tilesize.ts`). A miss on either size is made on the request.
+- A tile asks for the large size when its picture height times `devicePixelRatio` is above the normal size (`wantsLarge` in `tilesize.ts`), in every grid of pictures. A miss on either size is made on the request.
+- The tiles are 120, 168, 240, 320, 480 or 640 pixels high, one size for every grid (board 66). At 480 and 640, and from 240 up at 200% scaling, the large size is used; where the picture is bigger than it (640 at 150% and 200%, 480 at 200%) the large thumbnail is stretched, up to 1.67 times, a little soft. There is no third size.
 - The perceptual hash, MD5 and metadata come from the first pass only; the large size does not probe again.
 
 ### Settings

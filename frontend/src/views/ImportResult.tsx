@@ -15,6 +15,7 @@ import { formatDayMonth, formatNumber, formatTime, t } from "../i18n";
 import { lookInImport } from "../looks";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as s from "../state";
+import * as tiles from "../tilesize";
 import { Button, Dialog, GridTile, Heading, PropertyList, Status } from "../ui";
 import * as undo from "../undo";
 import { SameRows } from "./FolderImport";
@@ -149,16 +150,23 @@ function ResultPictures({ dest, place, fresh }: ResultPicturesProps): JSX.Elemen
   const got = fi.resultPictures.value;
   if (!got || got.key !== key || got.rows.length === 0) return null;
   const open = (id: number): void => lookInImport(got.ids, id, place, (file) => (fi.resultChosen.value = file));
+  const height = tiles.size.value;
+  const large = tiles.wantsLargeAt(height);
   return (
     <div class="folder-import__result">
       <Heading level={4} title={t("folderImport.result.in", { path: place })} count={formatNumber(got.ids.length)} />
-      <div class="folder-import__pictures" role="group" aria-label={t("folderImport.result.pictures")}>
+      <div
+        class="folder-import__pictures"
+        style={`--tile: ${height}px`}
+        role="group"
+        aria-label={t("folderImport.result.pictures")}
+      >
         {got.rows.map((r) => {
-          const url = pictureUrl(r, failedPictures.value);
+          const url = pictureUrl(r, failedPictures.value, large);
           return (
             <GridTile
               key={r.id}
-              ratio="1"
+              height={height}
               state={r.id === fi.resultChosen.value ? "selected" : "default"}
               title={r.name}
               alt={r.name}

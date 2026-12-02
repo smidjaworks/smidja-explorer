@@ -188,7 +188,7 @@ The screens and components are listed in [components.md](components.md#ui-preact
 - **Scroll range.** 150,000 images at eight columns and 200 px rows is 3.75 million pixels, well under where Chromium is thought to break (about 30 million); scaled scrolling would be needed near a million images.
 - **Loading.** On scroll the visible range asks the row cache for its IDs (one `Rows` call for the missing). A cell with a row sets its URL from the ID and thumbnail version, but not while the scrollbar is being flung: the image is asked for once the position is still. Visible IDs go to `SetVisible`, debounced, so what is on screen is made first. On `thumbs.ready` a cell that fell back to its type loads again, and one failed for good refetches its row.
 - **Selection.** Click, Shift-click for a range, Ctrl-click to toggle, Ctrl+A for everything. Arrows move by cell and row, page keys by screen, Enter opens the viewer, Delete asks and moves files to the recycle bin while deleting is on.
-- **High density.** Two stored sizes ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)): `wantsLarge` in `tilesize.ts` switches to the large one, made on first request, when the tile's picture height times `devicePixelRatio` passes the normal size (`thumbSize`).
+- **High density.** Two stored sizes ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)): `wantsLarge` in `tilesize.ts` switches to the large one, made on first request, when the tile's picture height times `devicePixelRatio` passes the normal size (`thumbSize`). Every grid of pictures asks so (`wantsLargeAt`); past the large size it is stretched.
 
 ### Key map
 
@@ -203,7 +203,7 @@ Keys are mapped in `keymap.ts`: the browser's, the tabs' and the viewer's (`view
 | Tags | `T` add a tag: the panel field in the viewer, the tag editor for the selection in the browser |
 | Files | `Del` recycle bin, only while deleting is on; no `Shift+Del`. `F2` rename; `Ctrl+C`, `Ctrl+X`, `Ctrl+V`; `Ctrl+Shift+N` new folder; `Ctrl+Shift+C` copy the path; `Ctrl+E` show in Explorer |
 | Viewer | `Left`, `Right` previous and next; `F` or `0` fit, `Shift+F` fill, `1` actual size; `+` (or `=`, `Ctrl+=`), `-` (or `Ctrl+-`) zoom in steps; `Ctrl+wheel` zoom around the pointer, the wheel pans; `R`, `Shift+R` turn right and left; `H`, `V` flip left to right and top to bottom; `G` grey; `N` navigator; `F11`, `Enter` full screen; `T` add a tag; `Esc` leaves full screen, then goes back to the folder (board 35) |
-| View | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` grid, list, details; `Ctrl++` (or `Ctrl+=`), `Ctrl+-` thumbnail size in four steps; `Ctrl+,` settings; `Ctrl+Q` quit (board 33). `Ctrl+I` comes with an info panel |
+| View | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` grid, list, details; `Ctrl++` (or `Ctrl+=`), `Ctrl+-` the tile size in six steps, 120 to 640 pixels, in every tab with a grid of pictures, the toolbar's Size slider following (board 66); `Ctrl+,` settings; `Ctrl+Q` quit (board 33). `Ctrl+I` comes with an info panel |
 
 ### Viewer
 

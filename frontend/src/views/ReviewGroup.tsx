@@ -15,6 +15,7 @@ import { lookInReview } from "../looks";
 import * as answers from "../reviewAnswers";
 import { allState } from "../reviewTicks";
 import { openTags } from "../tabs";
+import { portraitWidth, size, wantsLargeAt } from "../tilesize";
 import { Badge, Button, Checkbox, GridTile, Heading, ListRow, VirtualGrid, type DrawnRange } from "../ui";
 import { ReviewName } from "./ReviewNames";
 import { conflictTitle, foundFrom, groupBody, groupMeta, tagName } from "./reviewText";
@@ -22,10 +23,9 @@ import { kindName } from "./kindText";
 import { SourceChips } from "./SourceChips";
 import { producerSources } from "./sourceText";
 
-/** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
-const TILE = 136;
-const CELL = 102 + 8;
-const ROW = TILE + 8;
+/** The cell a tile sits in at a picture height (the one size, board 66), with the gap beside and under it. */
+const cellOf = (tile: number): number => portraitWidth(tile) + 8;
+const rowOf = (tile: number): number => tile + 8;
 
 export interface ReviewGroupProps {
   group: Group;
@@ -206,10 +206,11 @@ function onRange(list: readonly ReviewFile[]): (drawn: readonly DrawnRange[]) =>
 function Files({ group, ticks }: FilesProps): JSX.Element | null {
   const list = review.files.value;
   if (list === null) return <div class="review__files" />;
+  const tile = size.value;
   return (
     <div class="review__files">
       <VirtualGrid
-        sections={[{ key: group.key, items: list, cellWidth: CELL, rowHeight: ROW }]}
+        sections={[{ key: group.key, items: list, cellWidth: cellOf(tile), rowHeight: rowOf(tile) }]}
         listKey={group.key}
         itemKey={(f) => f.file}
         cursor={review.cursor.value}
@@ -231,14 +232,15 @@ export interface FileTileProps {
 /** One file: its picture, its tick at the top left, how sure on the tile's badge. A click puts the cursor on it; a double-click opens it in the look-only viewer (board 57). */
 function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
   const row = review.rows.value.get(file.file);
-  const src = row ? pictureUrl(row, failedPictures.value) : undefined;
+  const height = size.value;
+  const src = row ? pictureUrl(row, failedPictures.value, wantsLargeAt(height)) : undefined;
   const name = row?.name ?? "";
   const state = !row ? "loading" : index === review.cursor.value ? "focus" : "default";
   return (
     <div class="review__tile" onClick={() => void review.moveTo(index)}>
       <GridTile
         state={state}
-        height={TILE}
+        height={height}
         title={name}
         badge={formatPercent(file.score)}
         onDblClick={() => lookInReview(file.file)}

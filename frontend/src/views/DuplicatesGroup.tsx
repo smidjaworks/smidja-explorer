@@ -13,6 +13,7 @@ import { pictureUrl } from "../picture";
 import { allowDelete, section } from "../settings";
 import { openSettings } from "../tabs";
 import { tagById } from "../tagging";
+import * as tiles from "../tilesize";
 import { Banner, Button, Dialog, GridTile, Heading, ListRow, PropertyList, Status, type PropertyItem } from "../ui";
 
 /** Copy, result. The header and every row share them. */
@@ -33,7 +34,7 @@ export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
       <span class="hint">{t("dupes.copy.about")}</span>
       {allowDelete() ? null : <DeletingOff exact={group.exact} />}
       <Results />
-      <div class="dupes__cards" aria-label={t("dupes.copies")}>
+      <div class="dupes__cards" style={`--tile: ${tiles.size.value}px`} aria-label={t("dupes.copies")}>
         {dupes.cards(group).map((c) => (
           <CopyCard key={c.id} group={group} copy={c} kept={kept} />
         ))}
@@ -77,7 +78,8 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
   const gone = dupes.isBinned(copy.id);
   const under = !gone && copy.id === dupes.cursorCopy(group);
   const cls = `dupes__card${gone ? " dupes__card--gone" : ""}${under ? " dupes__card--under" : ""}`;
-  const src = pictureUrl(copy.row);
+  const height = tiles.size.value;
+  const src = pictureUrl(copy.row, undefined, tiles.wantsLargeAt(height));
   const tile = gone ? "cut" : copy.id === kept ? "selected" : "default";
   return (
     <div
@@ -87,7 +89,7 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
       onFocus={() => (gone ? undefined : (dupes.cursor.value = copy.id))}
     >
       <GridTile
-        ratio="4 / 3"
+        height={height}
         {...(src === undefined ? {} : { src })}
         state={tile}
         name={copy.row.name}

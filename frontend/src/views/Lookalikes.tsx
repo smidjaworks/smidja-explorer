@@ -12,6 +12,7 @@ import type { LookalikeGroup, LookalikeOrder } from "../api";
 import * as api from "../api";
 import { t } from "../i18n";
 import { isTyping } from "../keymap";
+import { stepByKey } from "../tilesize";
 import * as lk from "../lookalikes";
 import { lookInLookalikes } from "../looks";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
@@ -33,9 +34,9 @@ import { Problem } from "./Problem";
 import { alikeText } from "./similarText";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
-/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Enter opens the file under the cursor in the look-only viewer (board 57); I says why it is in the group. */
+/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Enter opens the file under the cursor in the look-only viewer (board 57); I says why it is in the group; Ctrl+ and Ctrl- step the size of the tiles. */
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || questionOpen() || isTyping(event.target)) return;
+  if (event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event)) return;
   if (event.key === "Escape") {
     event.preventDefault();
     if (sel.size(lk.selection.value) > 0) lk.selection.value = sel.clear(lk.selection.value);

@@ -10,6 +10,7 @@ import * as api from "../api";
 import type { FileRow } from "../api";
 import { t } from "../i18n";
 import { isTyping } from "../keymap";
+import { stepByKey } from "../tilesize";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as sel from "../selection";
 import * as similar from "../similar";
@@ -45,10 +46,10 @@ function findAgain(tab: number): void {
   if (asked) openSimilar(asked);
 }
 
-/** The keys of the tab: Escape, Ctrl+A, Enter and Shift+S. */
+/** The keys of the tab: Escape, Ctrl+A, Enter and Shift+S; Ctrl+ and Ctrl- step the size of the tiles. */
 function keysOf(tab: number): (event: KeyboardEvent) => void {
   return (event) => {
-    if (event.defaultPrevented || questionOpen() || isTyping(event.target)) return;
+    if (event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event)) return;
     const run = command(tab, event);
     if (!run) return;
     event.preventDefault();

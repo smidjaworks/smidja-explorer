@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 <!-- The browser at 480 -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="The Slider in the toolbar, after View; here at 480" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="The Slider in the toolbar, after View; here at 480" style="display: flex">Agreed 2026-12-02, built</x-import></div>
 <div style="padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="aemeath"></x-import></div>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
@@ -90,10 +90,11 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Every grid of pictures takes the same size" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{everywhere}}"></x-import>
 <span style="color: var(--mute)">One size for the app, kept between starts, as the settings keep it. The slider sits only in the browser's toolbar; Ctrl+ and Ctrl− work in every tab with a grid of pictures, and change the one size.</span>
+<span style="color: var(--mute)">As built: the grids keep their cells of one width, which the row stretches to fill; a picture fills its cell. At 480 and 640 a narrow window has one or two tiles in a row, each wider than its picture's shape. Duplicates: a copy's card is as wide as a landscape picture of the size (four thirds of it), its picture the size high.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The owner's answers" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div></div>
@@ -183,9 +184,9 @@ const everywhere = [
   { label: 'Import result', value: 'The pictures the import brought (board 63)' },
 ];
 const questions = [
-  { n: 'Q1', text: 'The sharpness at 640 (and 480 at 200%): the large thumbnail stretched up to 1.67 times, slightly soft (proposed, no new size, as ADR 0026 decided); or, at those sizes only, the picture read from the file itself while the tile is on screen?' },
-  { n: 'Q2', text: 'The slider leaves the bar in List and Details (proposed), or stays there greyed?' },
-  { n: 'Q3', text: 'Opening a saved view sets the size it was saved with, as today, and that size then holds for every grid; or saved views stop keeping a size?' },
+  { n: 'Q1', text: 'Decided 2026-12-02: at 640 (and 480 at 200%) the large thumbnail is stretched, up to 1.67 times, slightly soft; no new size, as ADR 0026 decided.' },
+  { n: 'Q2', text: 'Decided 2026-12-02: the slider leaves the bar in List and Details.' },
+  { n: 'Q3', text: 'Decided 2026-12-02: saved views keep their size; opening one sets the size it was saved with, and that size then holds for every grid.' },
 ];
 return { yes: true, no: false, pins, work, workToday, lib, pc, tagCols, tagHead, tagPinned, tagChar, tagSeries, tagGeneral, charMenu, seriesMenu, tabs, tiles, steps, sharpCols, sharpHead, sharp, everywhere, questions };
 }
