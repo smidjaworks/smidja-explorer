@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import * as api from "../api";
+import { holdWhy, stopWhy } from "../holds";
 import { formatList, formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import * as lines from "../queuelines";
@@ -22,22 +23,18 @@ export interface Fact {
 
 const until = (ms: number): string => t("facts.until", { time: formatTime(ms) });
 
-/** Why work is held, in a few words after "Held". */
-const whyText = (hold: jobs.HeavyHold, program: string): string =>
-  hold === "program" ? t("facts.why.program", { name: program }) : t(`facts.why.${hold}`);
-
 /** Light work: running, held by the machine, paused by you, or stopped. */
 export function lightFact(): Fact {
   const bg = jobs.background.value;
   const stop = jobs.stop(s.worker.value?.state);
   if (stop && stop !== "worker")
-    return { tone: "danger", icon: "alert", state: t("facts.stopped"), detail: t(`jobs.stopped.${stop}`) };
+    return { tone: "danger", icon: "alert", state: t("facts.stopped"), detail: stopWhy(stop) };
   if (bg?.override === api.OVERRIDE_PAUSE)
     return { tone: "warn", icon: "pause", state: t("facts.paused"), detail: until(bg.untilMs) };
   if (bg?.reason === api.REASON_USER_PAUSE)
     return { tone: "warn", icon: "pause", state: t("facts.paused"), detail: t("facts.byYou") };
   const hold = bg?.light === "paused" ? (jobs.heavyHold(bg.reason)?.hold ?? null) : null;
-  if (hold) return { tone: "warn", state: t("facts.held"), detail: whyText(hold, "") };
+  if (hold) return { tone: "warn", state: t("facts.held"), detail: holdWhy(hold) };
   return { tone: "ok", state: t("facts.running"), detail: t("facts.light.detail") };
 }
 
@@ -51,10 +48,10 @@ function modelsSince(): string {
 export function modelsFact(): Fact {
   const bg = jobs.background.value;
   if (jobs.stop(s.worker.value?.state) === "worker")
-    return { tone: "danger", icon: "alert", state: t("facts.stopped"), detail: t("jobs.stopped.worker") };
+    return { tone: "danger", icon: "alert", state: t("facts.stopped"), detail: stopWhy("worker") };
   const held = jobs.heavyHold(bg?.heavyReason);
   if (held) {
-    const why = whyText(held.hold, held.program);
+    const why = holdWhy(held.hold, held.program);
     const since = modelsSince();
     return { tone: "warn", state: t("facts.held"), detail: since ? t("facts.since", { why, since }) : why };
   }

@@ -72,14 +72,14 @@ describe("the queue", () => {
     await openFromPill(fake);
     const title = (): string => screen.getByRole("heading", { level: 1 }).textContent ?? "";
     fake.governor("game");
-    await vi.waitFor(() => expect(title()).toBe("Paused: a game is running"));
+    await vi.waitFor(() => expect(title()).toBe("Held: a full-screen program is in front"));
     fake.governor("disk_full");
     await vi.waitFor(() => expect(title()).toBe("Stopped: the data drive is full"));
     expect(screen.getByText(/Free some space on C:/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(api.tryWritesAgain).toHaveBeenCalled();
     fake.workerState("failed");
-    await vi.waitFor(() => expect(title()).toBe("Worker not running"));
+    await vi.waitFor(() => expect(title()).toBe("Stopped: the worker crashed too often"));
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(api.restartWorker).toHaveBeenCalled();
   });

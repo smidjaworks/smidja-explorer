@@ -78,7 +78,9 @@ describe("the export", () => {
     await vi.waitFor(() => expect(screen.getByText("Exporting · 8%")).toBeDefined());
     fake.exchanged(exchangeOf({ rev: 3, done: 100, total: 1200, held: "game" }));
     fireEvent.click(screen.getByText("Exporting · 8%"));
-    await vi.waitFor(() => expect(screen.getByText("Paused while a game runs · 100 of 1,200 files")).toBeDefined());
+    await vi.waitFor(() =>
+      expect(screen.getByText("Held: a full-screen program is in front · 100 of 1,200 files")).toBeDefined(),
+    );
   });
 
   it("ends with a toast that shows the file in Explorer, and no toast for a job that ended before", async () => {

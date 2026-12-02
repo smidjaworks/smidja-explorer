@@ -11,7 +11,8 @@ import * as jobs from "../jobs";
 import * as resume from "../resumenow";
 import { openQueue } from "../tabs";
 import { Status } from "../ui";
-import { heldText, leftText, roleCount } from "./workText";
+import { heldText } from "../holds";
+import { leftText, roleCount } from "./workText";
 
 /** The kinds of the pill this file draws. */
 export type ModelPillState = Extract<

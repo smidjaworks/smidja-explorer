@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import type { Exchange } from "../api";
 import * as ex from "../exchange";
+import { heldFor, yourPause } from "../holds";
 import * as jobs from "../jobs";
 import { errorText, formatNumber, formatPercent, formatSize, t } from "../i18n";
 import { Dialog, Field, Picker, Progress, PropertyList, Status, type PropertyItem } from "../ui";
@@ -71,23 +72,15 @@ export function ExportForm({ d }: ExportFormProps): JSX.Element {
   );
 }
 
-/** Why a job waits, in words. */
-export function heldText(reason: string): string {
-  if (reason === "user_pause") return t("exchange.held.paused");
-  if (reason === "game") return t("exchange.held.game");
-  if (reason === "battery") return t("exchange.held.battery");
-  return t("exchange.held.other");
-}
-
 export interface ExportProgressProps {
   now: Exchange;
 }
 
 /** The export's progress: the files written, or why it waits. */
 function ExportProgress({ now }: ExportProgressProps): JSX.Element {
-  const values = { done: formatNumber(now.done), total: formatNumber(now.total) };
+  const values = { done: formatNumber(now.done), count: now.total };
   const label = now.held
-    ? t("exchange.exporting.held", { why: heldText(now.held), ...values })
+    ? t("exchange.exporting.held", { why: heldFor(now.held), ...values })
     : t("exchange.exporting.progress", values);
   return (
     <Dialog
@@ -141,7 +134,7 @@ export function ExchangePill(): JSX.Element | null {
   const now = ex.now.value;
   if (!ex.running(now) || !now || ex.shown.value) return null;
   const percent = formatPercent(ex.share(now));
-  const paused = now.held === "user_pause";
+  const paused = yourPause(now.held);
   const text = t(now.kind === "export" ? "exchange.pill.export" : "exchange.pill.import", { percent });
   const action = now.held && !paused ? undefined : t(paused ? "exchange.pill.resume" : "exchange.pill.pause");
   return (

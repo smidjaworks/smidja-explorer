@@ -2,15 +2,15 @@
 // reason, its count, what it is doing now, its bar; and a pass that ended,
 // in words, for Recent activity.
 
-import type * as api from "../api";
+import * as api from "../api";
 import { dayFrom, midnight } from "../days";
 import { formatShortDateTime, formatTime, t, textFor } from "../i18n";
-import * as jobs from "../jobs";
+import { heldFor, stoppedWhy, waitOf } from "../holds";
 import { nameOf } from "../modelnames";
 import { ROLES, type Role } from "../modelwork";
 import { kindOf } from "../queuelines";
 import type { Tone } from "../ui";
-import { heldText, roleWork } from "./workText";
+import { roleWork } from "./workText";
 
 /** A model's role, when it is one the app knows. */
 const roleOf = (l: api.JobStatus): Role | undefined => ROLES.find((r) => r === l.role);
@@ -43,23 +43,21 @@ export function sinceText(ms: number, now = Date.now()): string {
     : t("lines.since.date", { date: formatShortDateTime(ms) });
 }
 
-/** Why a line is held or paused, as the pill says it. */
-function heldWords(reason: string): string {
-  const heavy = jobs.heavyHold(reason);
-  if (heavy) return heldText(heavy.hold, heavy.program);
-  return textFor(`jobs.held.${reason}`) ?? t("lines.state.held");
-}
-
 /** What a waiting line waits for, in words (rule 7). */
 function waitingWords(l: api.JobStatus): string {
-  if (l.reason.startsWith("waits:")) {
-    const kind = l.reason.slice("waits:".length);
-    return t("lines.state.waitsFor", { line: textFor(`lines.waits.${kind}`) ?? t("lines.waits.other") });
+  const w = waitOf(l.reason);
+  switch (w?.wait) {
+    case "line":
+      return t("lines.state.waitsFor", { line: textFor(`lines.waits.${w.line}`) ?? t("lines.waits.other") });
+    case "more_tags":
+      return t("lines.state.moreTags");
+    case "quiet":
+      return t("lines.state.waitsFor", { line: t("lines.waits.describe") });
+    case "watching":
+      return t("lines.state.watching", { count: l.now.count });
+    default:
+      return t("lines.state.waiting");
   }
-  if (l.reason === "more_tags") return t("lines.state.moreTags");
-  if (l.reason === "quiet") return t("lines.state.waitsFor", { line: t("lines.waits.describe") });
-  if (l.reason === "watching") return t("lines.state.watching", { count: l.now.count });
-  return t("lines.state.waiting");
 }
 
 /** The line's one state (rule 4). */
@@ -70,9 +68,9 @@ export function stateText(l: api.JobStatus): string {
     case "waiting":
       return waitingWords(l);
     case "held":
-      return heldWords(l.reason);
+      return heldFor(l.reason);
     case "paused":
-      return l.reason === "" || l.reason === "user_pause" ? t("lines.state.paused") : heldWords(l.reason);
+      return l.reason === "" ? t("hold.paused") : heldFor(l.reason);
     default:
       return idleWords(l);
   }
@@ -80,15 +78,15 @@ export function stateText(l: api.JobStatus): string {
 
 /** An idle line: up to date, passed, or watching the folders. */
 function idleWords(l: api.JobStatus): string {
-  if (l.reason === "passed") return t("lines.state.passed");
-  if (l.reason === "watching") return t("lines.state.watching", { count: l.now.count });
+  if (l.reason === api.JOB_CHECK_PASSED) return t("lines.state.passed");
+  if (l.reason === api.JOB_WAIT_WATCHING) return t("lines.state.watching", { count: l.now.count });
   return t("lines.state.idle");
 }
 
 /** The state's tone: working, held or paused, up to date. */
 export function stateTone(l: api.JobStatus): Tone {
   if (l.state === "working") return "ok";
-  return l.state === "idle" || l.reason === "watching" ? "idle" : "warn"; // watching the folders is no hold
+  return l.state === "idle" || l.reason === api.JOB_WAIT_WATCHING ? "idle" : "warn"; // watching the folders is no hold
 }
 
 /** "Last finished 12:40", "yesterday 21:10" or a date; "" for never (rule 5). */
@@ -151,8 +149,8 @@ function aboutWords(l: api.JobStatus): string | null {
   const kind = kindOf(l);
   if (l.role === "tagger:image:photo" && l.state !== "idle") return t("lines.about.photo");
   if (kind === "classify" && l.state === "waiting") return t("lines.about.classify");
-  if (l.reason === "more_tags") return t("lines.about.census");
-  if (l.reason === "quiet") return t("lines.about.quiet");
+  if (l.reason === api.JOB_WAIT_MORE_TAGS) return t("lines.about.census");
+  if (l.reason === api.JOB_WAIT_QUIET) return t("lines.about.quiet");
   if (kind === "prune") return t("lines.about.prune");
   if (l.nextMs > 0) return t("lines.about.next", { date: formatShortDateTime(l.nextMs) });
   return null;
@@ -216,9 +214,10 @@ function didWords(a: api.Activity): string {
 
 /** A pass in words: what it did with its failures and the files read again later, or why it stopped (rule 12). */
 export function passText(a: api.Activity): string {
-  if (a.result === "stopped" && a.reason === "") return t("lines.did.stoppedByYou");
-  if (a.result === "stopped")
-    return t("lines.did.stopped", { why: textFor(`lines.stopWhy.${a.reason}`) ?? t("lines.stopWhy.other") });
+  if (a.result === "stopped") {
+    const why = stoppedWhy(a.reason);
+    return why ? t("lines.did.stopped", { why }) : t("lines.did.stoppedByYou");
+  }
   if (a.result === "failed") return t("lines.did.failed");
   let text = didWords(a);
   if (a.failed > 0) text = t("lines.did.withFailed", { text, count: a.failed });

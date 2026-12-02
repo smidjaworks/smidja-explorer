@@ -44,6 +44,13 @@ export function t<K extends MessageKey>(key: K, ...args: MessageArgs<K>): string
 }
 
 /** The text for a key built from a code, or undefined when the catalogue does not know it. */
+/** The first names as a list, and how many more there are of total: "a.jpg, b.jpg and 3 more". */
+export function namesAndMore(names: readonly string[], total: number): string {
+  const list = formatList(names);
+  const more = total - names.length;
+  return more > 0 && names.length > 0 ? t("list.andMore", { names: list, count: more }) : list;
+}
+
 export function textFor(key: string, values?: Values): string | undefined {
   const active = language.value;
   return textIn(catalogues[active], active, key, values);
@@ -67,8 +74,15 @@ export interface CodedError {
  * code, else its own English message when the catalogue knows neither.
  */
 export function errorText(err: CodedError): string {
-  const byReason = err.reason ? textFor(`error.${err.reason}`, err.values) : undefined;
-  return byReason ?? textFor(`error.${err.code}`, err.values) ?? err.message;
+  const values = counted(err.values);
+  const byReason = err.reason ? textFor(`error.${err.reason}`, values) : undefined;
+  return byReason ?? textFor(`error.${err.code}`, values) ?? err.message;
+}
+
+/** Go sends every value as text; a count comes back a number, so its sentence takes its plural form and digit grouping. */
+function counted(values: Values | undefined): Values | undefined {
+  const count = values?.["count"];
+  return typeof count === "string" && /^\d+$/.test(count) ? { ...values, count: Number(count) } : values;
 }
 
 // Dates, numbers and sizes for the active language. Times are Unix milliseconds.

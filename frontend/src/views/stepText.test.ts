@@ -98,10 +98,10 @@ describe("the words of a step (board 42)", () => {
   it("says how a file step went in part", () => {
     const changed = Array.from({ length: 20 }, (_, i) => ({ path: `C:\\${i}.jpg`, reason: "file_changed" }));
     expect(partlyText(step({ action: "file.move" }), 480, changed)).toBe(
-      "Moved 480 of 500 files back. 20 had changed since",
+      "Moved 480 of 500 files back. 20 had changed since.",
     );
     expect(partlyText(step({ action: "file.rename" }), 11, [{ path: "C:\\a.jpg", reason: "name_taken" }])).toBe(
-      "Renamed back 11 of 12 files. 1 name is taken",
+      "Renamed back 11 of 12 files. 1 name is taken.",
     );
   });
 });

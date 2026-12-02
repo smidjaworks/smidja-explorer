@@ -11,7 +11,7 @@ import { lookInDuplicates } from "../looks";
 import { showMenu } from "../picturemenu";
 import { pointOf } from "../ui";
 import { tileAction } from "./TileFind";
-import { formatDate, formatList, formatNumber, formatSize, t, textFor } from "../i18n";
+import { formatDate, formatList, formatNumber, formatSize, namesAndMore, t, textFor } from "../i18n";
 import { pictureProps } from "../picture";
 import { allowDelete, section } from "../settings";
 import { openSettings } from "../tabs";
@@ -310,11 +310,11 @@ function resultText(r: dupes.Result): string {
 }
 
 /** The names of the first copies, and how many more there are. */
-function named(copies: readonly DuplicateCopy[]): string {
-  const names = copies.slice(0, NAMES_SHOWN).map((c) => c.row.name);
-  const more = copies.length - names.length;
-  return more > 0 ? t("dupes.ask.more", { names: formatList(names), count: more }) : formatList(names);
-}
+const named = (copies: readonly DuplicateCopy[]): string =>
+  namesAndMore(
+    copies.slice(0, NAMES_SHOWN).map((c) => c.row.name),
+    copies.length,
+  );
 
 /** The question before the others go to the recycle bin; Cancel comes first. Nothing while it is not asked. */
 export function RemoveDialog(): JSX.Element | null {

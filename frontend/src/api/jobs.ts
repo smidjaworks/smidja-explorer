@@ -51,6 +51,13 @@ export const LINE_KINDS: readonly LineKind[] = [
 /** A line's state (api.JobWorking, ...). */
 export type LineState = "working" | "waiting" | "held" | "paused" | "idle";
 export const LINE_STATES: readonly LineState[] = ["working", "waiting", "held", "paused", "idle"];
+/** What a line waits for besides another line (api.JobWait*), and the check that passed (api.JobCheckPassed). */
+export const JOB_WAITS_FOR = "waits:";
+export const JOB_WAIT_MORE_TAGS = "more_tags";
+export const JOB_WAIT_QUIET = "quiet";
+export const JOB_WAIT_SCHEDULE = "schedule";
+export const JOB_WAIT_WATCHING = "watching";
+export const JOB_CHECK_PASSED = "passed";
 /** The results of a pass. */
 export type ActivityResult = "done" | "stopped" | "failed";
 /** How many passes Recent activity keeps. */

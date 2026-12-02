@@ -7,6 +7,7 @@
 
 import type * as api from "../api";
 import * as exchange from "../exchange";
+import { stoppedText } from "../holds";
 import { formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
@@ -29,10 +30,9 @@ function openerOf(kind: string): (() => void) | null {
 
 /** The state in words: the line's own, "Paused by you", or the stop's. */
 function statusOf(l: api.JobStatus, state: lines.CardState): string {
-  if (state === "paused") return t("lines.state.paused");
+  if (state === "paused") return t("hold.paused");
   const stop = state === "failed" ? lines.stopOf(l, s.worker.value?.state) : null;
-  if (stop === "worker") return t("lines.state.stopped.worker");
-  if (stop) return t(`jobs.stopped.${stop}`);
+  if (stop) return stoppedText(stop);
   return stateText(l);
 }
 
