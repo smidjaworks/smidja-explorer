@@ -76,7 +76,7 @@ Details in [wails.md](wails.md).
 | API module | The only code that calls Go; error parsing; a fake for unit tests | 1 |
 | Stores | View state in signals, per tab; refetch on events; a hidden tab reads its folder again when shown | 1 |
 | Virtual grid | Draws visible rows only; folder tiles, media, other files; reports the on-screen set; sections with sticky headings | 1 |
-| Tile size | One size for every grid of pictures, 120 to 640 pixels (168 the default, the `tile` token): the toolbar's Size slider in Grid, Ctrl+ and Ctrl- in every tab with a grid; kept in the settings (`tilesize.ts`, `SettingsService.SaveTileSize`, board 66) | 4c |
+| Tile size | One size for every grid of pictures, 120 to 640 pixels (168 the default, the `tile` token), the picture that high and four thirds of it wide; every cell keeps that width, as many columns as fit, centred (`cellWidth`, VirtualGrid's `fixed`): the toolbar's Size slider in Grid, Ctrl+ and Ctrl- in every tab with a grid; kept in the settings (`tilesize.ts`, `SettingsService.SaveTileSize`, board 66) | 4c |
 | Date groups | Files sorted by a date under sticky level 4 `Heading`s (Today to each earlier year), as sections of the grid; a header selects its group; Ctrl+Up and Ctrl+Down; the switch "Groups" (board 30; `dategroups.ts`, `grouping.ts`) | 1b |
 | Folder tree, address bar, history, view toggle | Drives, known and library folders, lazy children; breadcrumbs, typed paths; back, forward, up per tab; folder or expanded view | 1 |
 | Sort and filter bar | Sort keys, kind, text, tag | 1 |

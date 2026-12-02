@@ -21,7 +21,7 @@ export interface CellProps {
 }
 
 /** How a view measures its cells: the same for folders and files unless it says otherwise. */
-export type Measure = Pick<GridSection<Item>, "cellWidth" | "rowHeight">;
+export type Measure = Pick<GridSection<Item>, "cellWidth" | "fixed" | "rowHeight">;
 
 export const FOLDERS = "folders";
 export const FILES = "files";
