@@ -28,6 +28,7 @@ const ICONS = {
   "arrow-up": [["path", { d: "M8 13V3M4 7l4-4 4 4" }]],
   plus: [["path", { d: "M8 3v10M3 8h10" }]],
   pause: [["path", { d: "M5.5 3.5v9M10.5 3.5v9" }]],
+  play: [["path", { d: "M5.5 3.5v9L12 8z" }]],
   lock: [
     ["rect", { x: 3.5, y: 7.5, width: 9, height: 6, rx: 1.5 }],
     ["path", { d: "M5.5 7.5V5.5a2.5 2.5 0 0 1 5 0v2" }],

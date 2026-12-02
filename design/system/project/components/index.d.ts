@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar';
 
 /** The one shape of an action handed to a component (Toast, JobCard). */
 export interface UiAction {
@@ -10,6 +10,10 @@ export interface UiAction {
   /** As Button. Default quiet. */
   variant?: 'primary' | 'quiet' | 'plain' | 'danger';
   icon?: IconName;
+  /** As Button: makes it a toggle, with aria-pressed. */
+  pressed?: boolean;
+  /** Tooltip. */
+  title?: string;
 }
 
 export interface ButtonProps {
@@ -358,7 +362,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -668,7 +672,7 @@ export declare function Status(props: StatusProps): JSX.Element;
 export interface ToastProps {
   /** What just happened, in one line. */
   children?: ReactNode;
-  /** At most two, each {label, onClick, variant?, icon?} (UiAction, as JobCard's): Undo where the app can undo it, and one more such as Show the result. A toast draws them all alike, so it reads neither variant nor icon. */
+  /** At most two, each {label, onClick, variant?, icon?, pressed?, title?} (UiAction, as JobCard's): Undo where the app can undo it, and one more such as Show the result. A toast draws them all alike, so it reads only label and onClick. */
   actions?: UiAction[];
   /** For a board only: one action by its label. In the app actions is the one way. */
   action?: string;
@@ -793,7 +797,7 @@ export interface JobCardProps {
   max?: number;
   /** What the work is doing now, in mute: the folder, the batch. */
   now?: string;
-  /** Its own buttons at the right of the name, small: Pause, Resume now, 9 failed. At most three, each {label, onClick, variant?, icon?} (UiAction, as Toast's); variant as Button, default quiet. */
+  /** Its own buttons at the right of the name, small: the pause toggle (Pause or Resume), Run now, 9 failed. At most three, each {label, onClick, variant?, icon?, pressed?, title?} (UiAction, as Toast's); variant, pressed and title as Button, default quiet. */
   actions?: UiAction[];
   /** A line under it: what failed, what happens next; on a failed card in danger. */
   children?: ReactNode;
