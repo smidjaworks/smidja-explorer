@@ -2,7 +2,6 @@
 // the cursor, opening, showing in Explorer, copying paths, and the context
 // menu. Views and the key map call these; the state is in state.ts.
 
-import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as clip from "./clipboard";
 import * as coll from "./collections";
@@ -16,6 +15,7 @@ import type { Command } from "./keymap";
 import { say } from "./notice";
 import * as outside from "./outside";
 import * as pins from "./pins";
+import { menuState } from "./menus";
 import type { Point } from "./ui";
 import * as rn from "./renaming";
 import * as sel from "./selection";
@@ -28,19 +28,15 @@ import * as tabs from "./tabs";
 import * as tiles from "./tilesize";
 import * as viewer from "./viewer";
 
-/** The context menu that is open: where, and whether on an entry or on the empty part. */
-export interface OpenMenu {
-  at: Point;
-  on: "entry" | "empty";
-}
-
 /** What a click reads of its event. */
 export interface Held {
   ctrlKey: boolean;
   shiftKey: boolean;
 }
 
-export const menu = signal<OpenMenu | null>(null);
+const entryMenu = menuState<{ on: "entry" | "empty" }>();
+/** The context menu that is open: where, and whether on an entry or on the empty part. */
+export const { menu, close: closeMenu } = entryMenu;
 export { notice, type Notice } from "./notice";
 
 /** Folders and files of the open folder together. */
@@ -311,11 +307,7 @@ export function openMenu(index: number, at: Point): void {
   if (index < 0) clearSelection();
   else if (sel.has(s.selection.value, index)) move(index, false);
   else s.selection.value = sel.only(index);
-  menu.value = { at, on: index < 0 ? "empty" : "entry" };
-}
-
-export function closeMenu(): void {
-  menu.value = null;
+  entryMenu.open({ on: index < 0 ? "empty" : "entry" }, at);
 }
 
 // ---- cut, copy and paste (board 23) ----

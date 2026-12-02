@@ -10,10 +10,9 @@
 import type { JSX } from "preact";
 import type { LookalikeGroup, LookalikeOrder } from "../api";
 import * as api from "../api";
-import { findSimilarOf, isFindKey } from "../findsimilar";
+import { findSimilarOf } from "../findsimilar";
 import { t } from "../i18n";
-import { isTyping } from "../keymap";
-import { stepByKey } from "../tilesize";
+import { lookalikesCommandFor, type LookalikesCommand } from "../keymap";
 import * as lk from "../lookalikes";
 import { lookInLookalikes } from "../looks";
 import { pictureProps } from "../picture";
@@ -33,26 +32,34 @@ import {
 } from "../ui";
 import { GroupPanel } from "./LookalikeGroup";
 import { Problem } from "./Problem";
+import { ToolTab } from "./ToolTab";
+import { ShowMore } from "./ShowMore";
 import { alikeText } from "./similarText";
-import { questionOpen, useTakesKeys } from "./takesKeys";
+import { escapeCloses, notForTab } from "./takesKeys";
+
+/** Escape clears the selection, then closes the tab. */
+const escape = escapeCloses(() => {
+  if (sel.size(lk.selection.value) > 0) lk.selection.value = sel.clear(lk.selection.value);
+  else closeLookalikes();
+});
+
+/** What each key does; true when it acted, and the key is used. Enter on a button is the button's. */
+const commands: Readonly<Record<LookalikesCommand, (event: KeyboardEvent) => boolean>> = {
+  selectAll: () => {
+    lk.selectAll();
+    return true;
+  },
+  open: (event) => !(event.target instanceof HTMLButtonElement) && openCursor(),
+  similar: () => findFromCursor(),
+  why: () => whyCursor(),
+};
 
 /** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Enter opens the file under the cursor in the look-only viewer (board 57); Shift+S finds similar; I says why it is in the group; Ctrl+ and Ctrl- step the size of the tiles. */
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event)) return;
-  if (event.key === "Escape") {
-    event.preventDefault();
-    if (sel.size(lk.selection.value) > 0) lk.selection.value = sel.clear(lk.selection.value);
-    else closeLookalikes();
-  } else if (event.key.toLowerCase() === "a" && event.ctrlKey && !event.altKey && !event.shiftKey) {
-    event.preventDefault();
-    lk.selectAll();
-  } else if (event.key === "Enter" && !event.ctrlKey && !(event.target instanceof HTMLButtonElement) && openCursor()) {
-    event.preventDefault();
-  } else if (isFindKey(event) && findFromCursor()) {
-    event.preventDefault();
-  } else if (event.key.toLowerCase() === "i" && !event.ctrlKey && !event.altKey && !event.metaKey && whyCursor()) {
-    event.preventDefault();
-  }
+  if (notForTab(event)) return;
+  escape(event);
+  const command = lookalikesCommandFor(event);
+  if (command !== undefined && commands[command](event)) event.preventDefault();
 }
 
 /** Shift+S (board 71): find similar on the files selected, else on the one under the cursor. */
@@ -88,12 +95,11 @@ export function Lookalikes(): JSX.Element | null {
 
 /** The open tab. It takes the keyboard while it is open and gives it back after. */
 function OpenLookalikes(): JSX.Element {
-  const root = useTakesKeys(onKey);
   return (
-    <div class="tagman lookalikes" ref={root} tabIndex={-1}>
+    <ToolTab name="lookalikes" onKey={onKey}>
       <Problem />
       <Body />
-    </div>
+    </ToolTab>
   );
 }
 
@@ -173,13 +179,12 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
           <GroupRow key={g.id} group={g} selected={g.id === chosen} />
         ))}
       </div>
-      {left > 0 ? (
-        <span class="dupes__more">
-          <Button variant="plain" size="sm" onClick={() => void lk.more()}>
-            {t("lookalikes.more", { count: Math.min(left, lk.PAGE) })}
-          </Button>
-        </span>
-      ) : null}
+      <ShowMore
+        left={left}
+        page={lk.PAGE}
+        label={(count) => t("lookalikes.more", { count })}
+        onMore={() => void lk.more()}
+      />
       <Against />
     </section>
   );

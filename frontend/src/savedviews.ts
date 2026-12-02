@@ -12,7 +12,7 @@ import { errorText } from "./i18n";
 import * as flt from "./filter";
 import { latest } from "./latest";
 import * as ord from "./order";
-import type { Point } from "./ui";
+import { menuState } from "./menus";
 import * as scope from "./scope";
 import { queryText, readTerm, lastTokenStart, type SearchTerm } from "./searchterms";
 import * as s from "./state";
@@ -35,11 +35,7 @@ export interface Saving {
 export const saving = signal<Saving | null>(null);
 
 /** The open menu of a view in the sidebar. */
-export interface ViewMenu {
-  at: Point;
-  id: number;
-}
-export const menu = signal<ViewMenu | null>(null);
+export const { menu, open: openMenu, close: closeMenu } = menuState<{ id: number }>();
 
 /** The counts are read at most this often after tags change (board 40, rule 5). */
 export const COUNT_MS = 60_000;
@@ -330,12 +326,4 @@ export async function moveBy(id: number, by: -1 | 1): Promise<void> {
 /** Deletes a view, never a file; it does not ask: the toast has Undo. */
 export async function remove(id: number): Promise<void> {
   await change(() => api.deleteView(id));
-}
-
-export function openMenu(id: number, at: Point): void {
-  menu.value = { at, id };
-}
-
-export function closeMenu(): void {
-  menu.value = null;
 }

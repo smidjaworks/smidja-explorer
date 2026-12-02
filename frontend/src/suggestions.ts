@@ -13,6 +13,7 @@
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
+import { menuState } from "./menus";
 import * as meta from "./metadata";
 import * as s from "./state";
 import { display, forViewer, type Display } from "./tagdisplay";
@@ -34,12 +35,6 @@ export interface Parts {
  */
 export type Standing = "outside" | "reading" | "due" | "none" | "waiting";
 
-/** A suggested chip's menu, where it was opened. */
-export interface ChipMenu {
-  tag: number;
-  at: { x: number; y: number };
-}
-
 /** What waits on the file shown; null while it is read, and for a file outside the library. */
 export const shown = signal<api.FileReview | null>(null);
 /** The file shown is a library file: suggestions are read for it. */
@@ -50,8 +45,8 @@ export const chosenName = signal("");
 export const whyTag = signal(0);
 /** The fold of the ignored names; closed at first, and not kept. */
 export const ignoredOpen = signal(false);
-/** The open menu of a suggested chip, or null. */
-export const menu = signal<ChipMenu | null>(null);
+/** The open menu of a suggested chip, where it was opened (a right click there), or null. */
+export const { menu, open: openMenu, close: closeMenu } = menuState<{ tag: number }>();
 /** The owner answered on the file shown: its new mark for the merge is not "not read yet". */
 export const answered = signal(false);
 
@@ -240,13 +235,4 @@ export function explain(tag: number): void {
     whyTag.value = tag;
   });
   if (!meta.panel.value.why) meta.setOpen("why", true);
-}
-
-/** A right click on a suggested chip opens its menu there. */
-export function openMenu(tag: number, at: { x: number; y: number }): void {
-  menu.value = { tag, at };
-}
-
-export function closeMenu(): void {
-  menu.value = null;
 }

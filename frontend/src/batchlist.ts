@@ -7,7 +7,7 @@
 
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
-import type { Point } from "./ui";
+import { menuState } from "./menus";
 import * as s from "./state";
 
 /** How many batches one read asks for. */
@@ -30,7 +30,7 @@ export const cursor = signal(0);
 /** The rows of the rows' small pictures (board 57), by file, as they are read. */
 export const pictures = signal<ReadonlyMap<number, api.FileRow>>(new Map());
 /** The open menu of a row, at the pointer; null while none is open. */
-export const menu = signal<{ batch: api.Batch; at: Point } | null>(null);
+export const { menu, open: openMenu, close: closeMenu } = menuState<{ batch: api.Batch }>();
 /** Goes up when the find field is to take the keys (Ctrl K). */
 export const findFocus = signal(0);
 
@@ -168,14 +168,6 @@ export function choose(place: number): void {
 
 /** The chosen row's batch, once read. */
 export const chosen = (): api.Batch | undefined => rows.value.get(cursor.value);
-
-export function openMenu(batch: api.Batch, at: Point): void {
-  menu.value = { batch, at };
-}
-
-export function closeMenu(): void {
-  menu.value = null;
-}
 
 // ---- kept with the tab ----
 

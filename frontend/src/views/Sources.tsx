@@ -10,7 +10,7 @@ import { formatNumber, t } from "../i18n";
 import * as s from "../state";
 import * as src from "../sources";
 import { batchesShown, openBatches } from "../tabs";
-import { SidebarRow } from "../ui";
+import { pointOf, SidebarRow } from "../ui";
 import { SidebarSection } from "./SidebarHeading";
 
 export interface SiteRowProps {
@@ -52,7 +52,7 @@ function SitesGroup(): JSX.Element | null {
 function BatchRow({ batch }: BatchRowProps): JSX.Element {
   const onContextMenu = (e: MouseEvent): void => {
     e.preventDefault();
-    src.openMenu(batch, { x: e.clientX, y: e.clientY });
+    src.openMenu({ batch }, pointOf(e));
   };
   return (
     <SidebarRow

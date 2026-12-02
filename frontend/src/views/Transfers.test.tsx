@@ -297,6 +297,25 @@ describe("dragging onto a folder", () => {
     expect(drag.hint.value).toBeNull();
   });
 
+  it("tells a leave for a place inside from one out", async () => {
+    const drag = await import("../dragging");
+    const outer = document.createElement("div");
+    const inner = outer.appendChild(document.createElement("div"));
+    expect(drag.leftForInside({ currentTarget: outer, relatedTarget: inner })).toBe(true);
+    expect(drag.leftForInside({ currentTarget: outer, relatedTarget: document.body })).toBe(false);
+    expect(drag.leftForInside({ currentTarget: outer, relatedTarget: null })).toBe(false);
+  });
+
+  it("lets a place of its own take the drag, with no folder's hint", async () => {
+    const drag = await import("../dragging");
+    drag.hint.value = { x: 0, y: 0, op: "move", count: 1, dest: "Art", outside: false, whole: false };
+    const event = press({ dataTransfer: files(1) });
+    drag.takeOver(event, "copy");
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(event.dataTransfer?.dropEffect).toBe("copy");
+    expect(drag.hint.value).toBeNull();
+  });
+
   it("marks a place that takes Explorer's files, by folder or by path", async () => {
     const drag = await import("../dragging");
     expect(drag.dropTarget({ id: 7 })).toEqual({ "data-file-drop-target": "", "data-drop-dir": "7" });

@@ -7,6 +7,7 @@
 import { batch, computed, effect, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
+import { menuState } from "./menus";
 import * as s from "./state";
 
 /** Every tag, most used first, as the Go side lists them. */
@@ -232,31 +233,10 @@ export const tagById = (id: number): api.Tag | undefined => byId.value.get(id);
 
 // ---- the menu of a tag: in the sidebar and on a file ----
 
-export interface OpenTagMenu {
-  tag: number;
-  at: { x: number; y: number };
-}
-
-export const menu = signal<OpenTagMenu | null>(null);
-
-export function openMenu(tag: number, at: { x: number; y: number }): void {
-  menu.value = { tag, at };
-}
-
-export function closeMenu(): void {
-  menu.value = null;
-}
+export const { menu, open: openMenu, close: closeMenu } = menuState<{ tag: number }>();
 
 /** The menu of a tag chip of the filter (board 53), at the chip; null while closed. */
-export const filterMenu = signal<OpenTagMenu | null>(null);
-
-export function openFilterMenu(tag: number, at: { x: number; y: number }): void {
-  filterMenu.value = { tag, at };
-}
-
-export function closeFilterMenu(): void {
-  filterMenu.value = null;
-}
+export const { menu: filterMenu, open: openFilterMenu, close: closeFilterMenu } = menuState<{ tag: number }>();
 
 // ---- the tag editor on a selection (board 24) ----
 

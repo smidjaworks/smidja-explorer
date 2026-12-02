@@ -7,6 +7,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
+import { menuState } from "./menus";
 import { say } from "./notice";
 import * as s from "./state";
 
@@ -20,7 +21,7 @@ export const left = signal<{ step: api.Step; files: readonly api.UndoLeft[] } | 
 /** The row chosen in the History tab, for "Undo to here"; 0 for none. */
 export const chosen = signal(0);
 /** The menu of a step of the History tab and where it opens (board 62: "Show in the file log"); null while closed. */
-export const menu = signal<{ step: number; at: { x: number; y: number } } | null>(null);
+export const { menu, open: openMenu, close: closeMenu } = menuState<{ step: number }>();
 
 /**
  * The actions whose toast their caller says, with what only it knows: an

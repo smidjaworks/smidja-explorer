@@ -8,6 +8,7 @@ import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import * as s from "./state";
 import * as tm from "./tagmanager";
+import { menuState } from "./menus";
 import { normal } from "./tagging";
 
 /** The tags picked together, by ID; empty while one tag is chosen. */
@@ -19,7 +20,7 @@ export const otherName = signal<string | null>(null);
 /** The tag Go said has the name typed, when the list did not know it yet. */
 export const refusedBy = signal<api.Tag | null>(null);
 /** The menu of a picked row, at the pointer; null when closed. */
-export const menu = signal<{ x: number; y: number } | null>(null);
+export const { menu, open: openMenu, close: closeMenu } = menuState<object>();
 
 /** Picks a tag beside the others, or leaves it out; the tag chosen counts as picked until another is added. A tag left out stops being the one chosen, so its row is not drawn picked. */
 export function pick(id: number): void {

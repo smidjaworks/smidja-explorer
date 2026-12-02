@@ -36,6 +36,3 @@ export function showMenu(menu: PictureMenuOpen): void {
 export function closeMenu(): void {
   shown.value = null;
 }
-
-/** Where a right click asks for the menu. */
-export const pointOf = (e: MouseEvent): Point => ({ x: e.clientX, y: e.clientY });

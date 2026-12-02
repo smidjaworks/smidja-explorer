@@ -14,10 +14,9 @@ import {
   Banner,
   Button,
   Field,
-  Floating,
   Heading,
-  Menu,
   MenuButton,
+  pointOf,
   PropertyList,
   Table,
   type MenuEntry,
@@ -25,6 +24,7 @@ import {
   type TableColumn,
 } from "../ui";
 import { kindName } from "./kindText";
+import { MenuAt } from "./MenuAt";
 
 /** The panel's button, which "Merge the N picked…" of the menu moves the focus to. */
 const BUTTON = "tagman__merge-picked";
@@ -223,16 +223,15 @@ const focusButton = (): void => {
 export function openPickedMenu(tag: Tag, event: MouseEvent): void {
   if (!picks.picked.value.has(tag.id) || picks.pickedTags().length < 2) return;
   event.preventDefault();
-  picks.menu.value = { x: event.clientX, y: event.clientY };
+  picks.openMenu({}, pointOf(event));
 }
 
 type PickedCommand = "merge" | "clear";
 
 /** The menu of a picked row: what the panel does, for the pointer as for the keyboard. */
 export function PickedMenu(): JSX.Element | null {
-  const at = picks.menu.value;
-  if (!at) return null;
-  const close = (): void => void (picks.menu.value = null);
+  const open = picks.menu.value;
+  if (!open) return null;
   const list = picks.pickedTags();
   const items: MenuEntry<PickedCommand>[] = [
     {
@@ -245,19 +244,13 @@ export function PickedMenu(): JSX.Element | null {
     { value: "clear", label: t("tagman.picked.clear"), hint: t("key.clear") },
   ];
   return (
-    <Floating at={at} onClose={close}>
-      <Menu
-        autoFocus
-        aria-label={t("tagman.picked.menu")}
-        items={items}
-        onSelect={(command) => {
-          close();
-          if (command === "merge") focusButton();
-          else picks.clear();
-        }}
-        onClose={close}
-      />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={t("tagman.picked.menu")}
+      items={items}
+      onSelect={(command) => (command === "merge" ? focusButton() : picks.clear())}
+      onClose={picks.closeMenu}
+    />
   );
 }
 

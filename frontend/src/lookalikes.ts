@@ -16,6 +16,7 @@ import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import { say } from "./notice";
+import { menuState } from "./menus";
 import { pagedGroups } from "./pagedgroups";
 import type { Point } from "./ui";
 import * as sel from "./selection";
@@ -375,13 +376,14 @@ export function moveTo(index: number, extend = false): void {
   selection.value = extend ? sel.extendTo(selection.value, index) : sel.moveTo(selection.value, index);
 }
 
+const fileMenu = menuState<object>();
 /** The menu of the group's files that is open, at the pointer; null while none is. */
-export const menu = signal<Point | null>(null);
+export const { menu, close: closeMenu } = fileMenu;
 
 /** A right click on a file of the group: it is selected unless it is already, and the menu opens. */
 export function openMenu(index: number, at: Point): void {
   if (!sel.has(selection.value, index)) click(index, { ctrlKey: false, shiftKey: false });
-  menu.value = at;
+  fileMenu.open({}, at);
 }
 
 /** "Select all": every file of the group. */

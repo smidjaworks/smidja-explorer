@@ -16,7 +16,7 @@ import { visible } from "../onscreen";
 import { matchesVersion, needMatches } from "../searching";
 import { has } from "../selection";
 import * as s from "../state";
-import { VirtualGrid, type DrawnRange, type GridSection } from "../ui";
+import { middleOf, sideOfMiddle, pointOf, VirtualGrid, type DrawnRange, type GridSection } from "../ui";
 import { DetailsHead, DetailsRow, detailsSections } from "./Details";
 import { GridCell, gridSections } from "./GridView";
 import { ListCell, listSections } from "./ListView";
@@ -104,18 +104,10 @@ function onContextMenu(event: MouseEvent): void {
   const at = indexAt(event.target);
   const cursor = s.selection.value.cursor;
   if (at < 0 && event.button !== 2 && cursor >= 0) {
-    act.openMenu(cursor, tileMiddle(event.currentTarget, cursor) ?? { x: event.clientX, y: event.clientY });
+    act.openMenu(cursor, middleOf(event.currentTarget, `[data-index="${cursor}"]`) ?? pointOf(event));
     return;
   }
-  act.openMenu(at, { x: event.clientX, y: event.clientY });
-}
-
-/** The middle of the entry at `index`, while it is drawn. */
-function tileMiddle(grid: EventTarget | null, index: number): { x: number; y: number } | undefined {
-  const box = grid instanceof Element ? grid.querySelector(`[data-index="${index}"]`) : null;
-  if (!box) return undefined;
-  const r = box.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  act.openMenu(at, pointOf(event));
 }
 
 /** A drag starts on an entry: the selection goes, or this entry alone when it is not selected. */
@@ -130,17 +122,13 @@ function startDrag(index: number, event: DragEvent): void {
 function reorderLineAt(event: DragEvent, index: number): number {
   const box = event.currentTarget instanceof Element ? event.currentTarget.getBoundingClientRect() : undefined;
   if (!box) return index;
-  const wide = s.view.value === "grid";
-  const past = wide ? event.clientX > box.left + box.width / 2 : event.clientY > box.top + box.height / 2;
-  return past ? index + 1 : index;
+  return sideOfMiddle(box, pointOf(event), s.view.value === "grid" ? "x" : "y") > 0 ? index + 1 : index;
 }
 
 /** Files of the collection dragged over a file: the drop line shows where they would go. */
 function onReorderOver(event: DragEvent, index: number): void {
   if (!drag.carriedItems()) return;
-  event.preventDefault();
-  drag.hint.value = null;
-  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+  drag.takeOver(event, "move");
   coll.reorderLine.value = reorderLineAt(event, index);
 }
 
