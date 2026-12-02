@@ -121,7 +121,7 @@ Size: small.
 
 ### 9. The scheduled backup, branch `feat/scheduled-backup`
 
-Postponed by the owner on 2026-12-02. The findings below are kept for when it comes back.
+Moved to phase 8 by the owner on 2026-12-02. The findings below are kept for then.
 
 - **Copy:** `VACUUM INTO`, as `backUp` already does (`internal/sqlitedb/migrate.go:166-188`), exported as `sqlitedb.BackUpAs(ctx, db, path, infix)`, with a `CopyTo` on `sqlitelib.Library`.
 - **Name:** a second name, `.scheduled-<when>.bak`. `Backups`, `BackupGlob` and `SoundBackup` take both names, so the start-up window restores from either. Each name is pruned on its own.
