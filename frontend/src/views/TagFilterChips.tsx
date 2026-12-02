@@ -10,7 +10,8 @@ import { takesSuggested } from "../filter";
 import { t } from "../i18n";
 import * as s from "../state";
 import * as tagging from "../tagging";
-import { Floating, Chip, Menu, type MenuEntry } from "../ui";
+import { Chip, type MenuEntry } from "../ui";
+import { MenuAt } from "./MenuAt";
 
 type Takes = "both" | "confirmed";
 
@@ -31,7 +32,7 @@ function TagFilterChip({ tag }: TagFilterChipProps): JSX.Element {
   const box = useRef<HTMLSpanElement>(null);
   const open = (): void => {
     const r = box.current?.getBoundingClientRect();
-    tagging.openFilterMenu(tag, r ? { x: r.left, y: r.bottom + 4 } : { x: 0, y: 0 });
+    tagging.openFilterMenu({ tag }, r ? { x: r.left, y: r.bottom + 4 } : { x: 0, y: 0 });
   };
   return (
     <span ref={box}>
@@ -56,19 +57,16 @@ export function TagFilterMenu(): JSX.Element | null {
   if (!open) return null;
   const both = takesSuggested(s.filter.value, open.tag);
   const pick = (takes: Takes): void => {
-    tagging.closeFilterMenu();
     s.setTagSuggested(open.tag, takes === "both");
   };
   return (
-    <Floating at={open.at} onClose={tagging.closeFilterMenu}>
-      <Menu
-        autoFocus
-        aria-label={tagging.tagById(open.tag)?.name ?? ""}
-        items={choices(both)}
-        onSelect={pick}
-        onClose={tagging.closeFilterMenu}
-      />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={tagging.tagById(open.tag)?.name ?? ""}
+      items={choices(both)}
+      onSelect={pick}
+      onClose={tagging.closeFilterMenu}
+    />
   );
 }
 

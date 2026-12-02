@@ -6,7 +6,8 @@ import type { JSX } from "preact";
 import * as fi from "../folderimport";
 import { t } from "../i18n";
 import { openFileLog } from "../tabs";
-import { Floating, Menu, type MenuEntry } from "../ui";
+import { pointOf, type MenuEntry } from "../ui";
+import { MenuAt } from "./MenuAt";
 import * as undo from "../undo";
 
 export type StepCommand = "result" | "undoTo" | "fileLog";
@@ -26,12 +27,8 @@ function items(canUndo: boolean, hasResult: boolean): MenuEntry<StepCommand>[] {
 export function openStepMenu(step: number, event: MouseEvent): void {
   event.preventDefault();
   undo.chosen.value = step;
-  undo.menu.value = { step, at: { x: event.clientX, y: event.clientY } };
+  undo.openMenu({ step }, pointOf(event));
 }
-
-const close = (): void => {
-  undo.menu.value = null;
-};
 
 /** Does what was chosen in a step's menu. */
 function run(step: number, command: StepCommand): void {
@@ -46,17 +43,12 @@ export function HistoryMenu(): JSX.Element | null {
   if (!open) return null;
   const step = undo.history.value?.steps.find((s) => s.id === open.step);
   return (
-    <Floating at={open.at} onClose={close}>
-      <Menu
-        autoFocus
-        aria-label={t("history.menu.label")}
-        items={items(step !== undefined && undo.canUndoTo(step), step?.hasResult === true)}
-        onSelect={(command) => {
-          close();
-          run(open.step, command);
-        }}
-        onClose={close}
-      />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={t("history.menu.label")}
+      items={items(step !== undefined && undo.canUndoTo(step), step?.hasResult === true)}
+      onSelect={(command) => run(open.step, command)}
+      onClose={undo.closeMenu}
+    />
   );
 }

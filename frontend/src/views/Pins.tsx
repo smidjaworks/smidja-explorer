@@ -15,7 +15,7 @@ import { t, textFor } from "../i18n";
 import * as pm from "../pinmenu";
 import * as pins from "../pins";
 import * as s from "../state";
-import { Field, SidebarRow, type SidebarRowProps } from "../ui";
+import { Field, sideOfMiddle, pointOf, SidebarRow, type SidebarRowProps } from "../ui";
 import { cx } from "../ui/cx";
 import { SidebarHeading } from "./SidebarHeading";
 
@@ -40,25 +40,21 @@ const PIN_TYPE = "application/x-reflib-pin";
 function lineAt(event: DragEvent, count: number): number {
   const row = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-pin-index]") : null;
   if (!row) return count;
-  const box = row.getBoundingClientRect();
-  return pins.dropAt(Number(row.dataset["pinIndex"]), box.top, box.height, event.clientY);
+  const index = Number(row.dataset["pinIndex"]);
+  return sideOfMiddle(row.getBoundingClientRect(), pointOf(event), "y") < 0 ? index : index + 1;
 }
 
 /** A drag over the section: a pin, items of the app or files from Explorer show the drop line, and a folded section opens. */
 function onOver(event: DragEvent, count: number): void {
   const ours = pins.dragged.value !== null || drag.carriedItems() !== null;
   if (!ours && !(event.dataTransfer?.types.includes("Files") ?? false)) return;
-  event.preventDefault();
-  drag.hint.value = null;
-  if (event.dataTransfer) event.dataTransfer.dropEffect = pins.dragged.value !== null ? "move" : "copy";
+  drag.takeOver(event, pins.dragged.value !== null ? "move" : "copy");
   pins.dropLine.value = lineAt(event, count);
 }
 
 /** The pointer left the section, not for a place inside it. */
 function onLeave(event: DragEvent): void {
-  const { currentTarget: place, relatedTarget: to } = event;
-  if (place instanceof Node && to instanceof Node && place.contains(to)) return;
-  pins.dropLine.value = null;
+  if (!drag.leftForInside(event)) pins.dropLine.value = null;
 }
 
 /** A drop on the section. Files from Explorer are left to the window's drop. */
@@ -170,7 +166,7 @@ function PinLine({ pin, index }: PinLineProps): JSX.Element {
         onKeyDown={(e) => onPinKey(e, pin)}
         onContextMenu={(e) => {
           e.preventDefault();
-          pm.open(pin, { x: e.clientX, y: e.clientY });
+          pm.open({ pin }, pointOf(e));
         }}
       >
         <SidebarRow

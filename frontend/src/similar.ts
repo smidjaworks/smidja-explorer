@@ -7,6 +7,7 @@
 // of the scope are read. The state of each tab is kept here by its ID.
 
 import { batch, signal } from "@preact/signals";
+import { menuState } from "./menus";
 import type { Point } from "./ui";
 import * as api from "./api";
 import { formatPercent } from "./i18n";
@@ -64,8 +65,9 @@ export interface Asked {
 /** How many of the files asked about the heading shows (board 25). */
 export const SHOWN_ASKED = 6;
 
+const fileMenu = menuState<object>();
 /** The menu of the files found that is open, at the pointer; null while none is. */
-export const menu = signal<Point | null>(null);
+export const { menu, close: closeMenu } = fileMenu;
 
 /** Each find similar tab's search, by the tab's ID. */
 export const searches = signal<ReadonlyMap<number, SimilarSearch>>(new Map());
@@ -285,7 +287,7 @@ export function targets(tab: number): api.FileRow[] {
 export function openMenu(tab: number, index: number, at: Point): void {
   const search = searchOf(tab);
   if (search && !sel.has(search.selection, index)) click(tab, index, { ctrlKey: false, shiftKey: false });
-  menu.value = at;
+  fileMenu.open({}, at);
 }
 
 /** What a find similar from a tab's files asks: the files, the name of the one, and the tab's own folder. */

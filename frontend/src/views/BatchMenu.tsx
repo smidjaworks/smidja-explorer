@@ -7,7 +7,8 @@ import { t } from "../i18n";
 import type { Point } from "../ui";
 import * as src from "../sources";
 import { showBatch } from "../tabs";
-import { Floating, Menu, type MenuEntry } from "../ui";
+import type { MenuEntry } from "../ui";
+import { MenuAt } from "./MenuAt";
 
 export type BatchCommand = "open" | "openTab" | "rename" | "clear";
 
@@ -30,18 +31,13 @@ export interface BatchMenuAtProps {
 /** A batch's menu at a point. A press outside closes it. */
 export function BatchMenuAt({ batch, at, onChoose, onClose }: BatchMenuAtProps): JSX.Element {
   return (
-    <Floating at={at} onClose={onClose}>
-      <Menu
-        autoFocus
-        aria-label={t("sources.batch.menu", { name: src.batchName(batch) })}
-        items={items(batch)}
-        onSelect={(command) => {
-          onClose();
-          onChoose(command);
-        }}
-        onClose={onClose}
-      />
-    </Floating>
+    <MenuAt
+      at={at}
+      label={t("sources.batch.menu", { name: src.batchName(batch) })}
+      items={items(batch)}
+      onSelect={onChoose}
+      onClose={onClose}
+    />
   );
 }
 

@@ -10,7 +10,8 @@ import { formatNumber, t, textFor } from "../i18n";
 import * as views from "../savedviews";
 import * as s from "../state";
 import * as tabs from "../tabs";
-import { Floating, Menu, SidebarRow, type MenuEntry } from "../ui";
+import { pointOf, SidebarRow, type MenuEntry } from "../ui";
+import { MenuAt } from "./MenuAt";
 import { NameField } from "./Collections";
 import { SidebarSection } from "./SidebarHeading";
 
@@ -90,7 +91,7 @@ function ViewLine({ view }: ViewLineProps): JSX.Element {
         onClick={() => void (away ? views.count() : views.open(view))}
         onContextMenu={(e) => {
           e.preventDefault();
-          views.openMenu(view.id, { x: e.clientX, y: e.clientY });
+          views.openMenu({ id: view.id }, pointOf(e));
         }}
       />
     </div>
@@ -128,7 +129,6 @@ export function viewItems(view: SavedView, at: number, count: number): MenuEntry
 
 /** Runs a command of a view's menu. */
 function runView(view: SavedView, command: ViewCommand): void {
-  views.closeMenu();
   if (command === "open") void views.open(view);
   else if (command === "newTab") void openInNewTab(view);
   else if (command === "rename") views.renaming.value = view.id;
@@ -145,14 +145,12 @@ export function ViewMenu(): JSX.Element | null {
   const view = open ? list.find((v) => v.id === open.id) : undefined;
   if (!open || !view) return null;
   return (
-    <Floating at={open.at} onClose={views.closeMenu}>
-      <Menu
-        autoFocus
-        aria-label={t("views.menu.label", { name: view.name })}
-        items={viewItems(view, list.indexOf(view), list.length)}
-        onSelect={(command) => runView(view, command)}
-        onClose={views.closeMenu}
-      />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={t("views.menu.label", { name: view.name })}
+      items={viewItems(view, list.indexOf(view), list.length)}
+      onSelect={(command) => runView(view, command)}
+      onClose={views.closeMenu}
+    />
   );
 }

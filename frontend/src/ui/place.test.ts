@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARGIN, placeInside } from "./place";
+import { MARGIN, middleOf, sideOfMiddle, placeInside, pointOf } from "./place";
 
 const room = { width: 1280, height: 800 };
 const menu = { width: 240, height: 130 };
@@ -23,5 +23,43 @@ describe("placeInside", () => {
 
   it("starts at the margin when the box is larger than the window", () => {
     expect(placeInside({ x: 50, y: 50 }, { width: 2000, height: 900 }, room)).toEqual({ x: MARGIN, y: MARGIN });
+  });
+});
+
+describe("pointOf", () => {
+  it("is where the pointer was", () => {
+    expect(pointOf(new MouseEvent("contextmenu", { clientX: 12, clientY: 34 }))).toEqual({ x: 12, y: 34 });
+  });
+});
+
+describe("sideOfMiddle", () => {
+  const box = { left: 100, top: 200, width: 40, height: 20 };
+
+  it("reads x across and y down", () => {
+    expect(sideOfMiddle(box, { x: 121, y: 0 }, "x")).toBe(1);
+    expect(sideOfMiddle(box, { x: 119, y: 999 }, "x")).toBe(-1);
+    expect(sideOfMiddle(box, { x: 0, y: 211 }, "y")).toBe(1);
+    expect(sideOfMiddle(box, { x: 999, y: 209 }, "y")).toBe(-1);
+  });
+
+  it("is 0 on the middle itself", () => {
+    expect(sideOfMiddle(box, { x: 120, y: 0 }, "x")).toBe(0);
+    expect(sideOfMiddle(box, { x: 0, y: 210 }, "y")).toBe(0);
+  });
+});
+
+describe("middleOf", () => {
+  it("is the middle of the element found in the grid", () => {
+    const grid = document.createElement("div");
+    grid.innerHTML = '<div data-index="1"></div><div data-index="2"></div>';
+    const tile = grid.querySelector('[data-index="2"]');
+    if (!tile) throw new Error("no tile");
+    tile.getBoundingClientRect = () => new DOMRect(10, 20, 100, 50);
+    expect(middleOf(grid, '[data-index="2"]')).toEqual({ x: 60, y: 45 });
+  });
+
+  it("is undefined when the element is not drawn, or there is no grid", () => {
+    expect(middleOf(document.createElement("div"), '[data-index="9"]')).toBeUndefined();
+    expect(middleOf(null, '[data-index="9"]')).toBeUndefined();
   });
 });

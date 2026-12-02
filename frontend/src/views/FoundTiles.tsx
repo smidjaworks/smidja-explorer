@@ -14,7 +14,7 @@ import { pictureProps } from "../picture";
 import type { Point } from "../ui";
 import * as sel from "../selection";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
-import { GridTile, VirtualGrid } from "../ui";
+import { GridTile, middleOf, pointOf, VirtualGrid } from "../ui";
 import { tileAction } from "./TileFind";
 
 /** The row a tile sits in at a picture height (the one size, board 66), with the gap under it. */
@@ -54,14 +54,6 @@ export interface FoundTilesProps {
   onMenu: (index: number, at: Point) => void;
 }
 
-/** The middle of the tile of a file, while it is drawn. */
-function tileMiddle(grid: EventTarget | null, file: number): Point | undefined {
-  const box = grid instanceof Element ? grid.querySelector(`[data-file="${file}"]`) : null;
-  if (!box) return undefined;
-  const r = box.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-}
-
 /**
  * The files, in a grid that draws only the rows on screen. The menu key or
  * Shift+F10, pressed on the grid itself, opens the menu of the file under the
@@ -87,7 +79,7 @@ export function FoundTiles({
     const row = rows[at];
     if (e.defaultPrevented || e.button === 2 || !row) return;
     e.preventDefault();
-    onMenu(at, tileMiddle(e.currentTarget, row.id) ?? { x: e.clientX, y: e.clientY });
+    onMenu(at, middleOf(e.currentTarget, `[data-file="${row.id}"]`) ?? pointOf(e));
   };
   return (
     <div class="found__files" onContextMenu={onGridMenu}>
@@ -157,7 +149,7 @@ function FoundTile({
   const picture = pictureProps(row, wantsLargeAt(height));
   const onContextMenu = (e: MouseEvent): void => {
     e.preventDefault();
-    onMenu({ x: e.clientX, y: e.clientY });
+    onMenu(pointOf(e));
   };
   return (
     <div

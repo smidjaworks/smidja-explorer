@@ -12,7 +12,8 @@ import { findImagesFor, openTags } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import * as scoring from "../tagscoring";
-import { Floating, Dialog, Field, Menu, type MenuEntry } from "../ui";
+import { Dialog, Field, pointOf, type MenuEntry } from "../ui";
+import { MenuAt } from "./MenuAt";
 import { isUndoCommand, runUndo, undoItems, type UndoCommand } from "./menuParts";
 
 type TagCommand = "filter" | "find" | "describe" | "manage" | "pin" | `media:${TagMedia}` | UndoCommand;
@@ -53,7 +54,6 @@ function items(tag: number): MenuEntry<TagCommand>[] {
 const mediaIn = (command: TagCommand): TagMedia | undefined => tagging.MEDIA.find((m) => command === `media:${m}`);
 
 function choose(tag: number, command: TagCommand): void {
-  tagging.closeMenu();
   const media = mediaIn(command);
   if (isUndoCommand(command)) runUndo(command);
   else if (media) void tagging.setMedia(tag, media);
@@ -72,15 +72,13 @@ export function TagMenu(): JSX.Element | null {
   const open = tagging.menu.value;
   if (!open) return null;
   return (
-    <Floating at={open.at} onClose={tagging.closeMenu}>
-      <Menu
-        autoFocus
-        aria-label={t("tags.menu.label", { name: tagging.tagById(open.tag)?.name ?? "" })}
-        items={items(open.tag)}
-        onSelect={(command) => choose(open.tag, command)}
-        onClose={tagging.closeMenu}
-      />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={t("tags.menu.label", { name: tagging.tagById(open.tag)?.name ?? "" })}
+      items={items(open.tag)}
+      onSelect={(command) => choose(open.tag, command)}
+      onClose={tagging.closeMenu}
+    />
   );
 }
 
@@ -139,6 +137,6 @@ export function MediaQuestion(): JSX.Element | null {
 export function onTagContextMenu(tag: number): (event: MouseEvent) => void {
   return (event) => {
     event.preventDefault();
-    tagging.openMenu(tag, { x: event.clientX, y: event.clientY });
+    tagging.openMenu({ tag }, pointOf(event));
   };
 }

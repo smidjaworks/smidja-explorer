@@ -32,7 +32,7 @@ async function opened(on: DirNode) {
   const { TreeMenu } = await import("./TreeMenu");
   lib.folders.value = [{ id: 1, path: "C:\Art", files: 0, state: "watching", scanned: 0 }];
   render(<TreeMenu />);
-  tm.open(on, { x: 10, y: 10 });
+  tm.open({ node: on }, { x: 10, y: 10 });
   await screen.findByRole("menu");
   return { api, tm };
 }

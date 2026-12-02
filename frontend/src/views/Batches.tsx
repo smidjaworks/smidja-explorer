@@ -20,6 +20,7 @@ import { batchesShown, closeBatches, openListedBatch } from "../tabs";
 import {
   Badge,
   GridTile,
+  pointOf,
   Heading,
   ListRow,
   Status,
@@ -188,7 +189,7 @@ function BatchLine({ place, batch, chosen, columns: cols }: BatchLineProps): JSX
   const onContextMenu = (e: MouseEvent): void => {
     e.preventDefault();
     bl.choose(place);
-    bl.openMenu(batch, { x: e.clientX, y: e.clientY });
+    bl.openMenu({ batch }, pointOf(e));
   };
   return (
     <div

@@ -161,7 +161,7 @@ describe("the files found", () => {
     tabs.openSimilar({ files: [101], name: "x.png", dir: 4, dirName: "Pictures", rows: [] });
     const { tab } = await shownSearch(app);
     similar.openMenu(tab, 1, { x: 5, y: 6 });
-    expect(similar.menu.value).toEqual({ x: 5, y: 6 });
+    expect(similar.menu.value).toEqual({ at: { x: 5, y: 6 } });
     expect(similar.targets(tab).map((f) => f.id)).toEqual([902]);
   });
 });

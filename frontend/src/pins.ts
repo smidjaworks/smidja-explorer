@@ -127,11 +127,6 @@ export function pinKeyFor({ key, ctrlKey, altKey, shiftKey }: KeyPress): PinKey 
   return Object.hasOwn(pinKeys, name) ? pinKeys[name] : undefined;
 }
 
-/** The position a drop on a row of a pin goes to: before it in its upper half, after it in its lower half. */
-export function dropAt(index: number, top: number, height: number, y: number): number {
-  return y < top + height / 2 ? index : index + 1;
-}
-
 /** The position a pin at `from` takes when it is dropped on the line before position `line`. */
 export const movedTo = (from: number, line: number): number => (line > from ? line - 1 : line);
 

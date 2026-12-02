@@ -90,11 +90,6 @@ describe("Ctrl+D", () => {
 });
 
 describe("dragging onto the pins", () => {
-  it("drops before a row in its upper half and after it in its lower half", () => {
-    expect(pins.dropAt(2, 100, 32, 110)).toBe(2);
-    expect(pins.dropAt(2, 100, 32, 120)).toBe(3);
-  });
-
   it("moves a pin to the line, counting the place it leaves", () => {
     expect(pins.movedTo(0, 3)).toBe(2);
     expect(pins.movedTo(3, 1)).toBe(1);

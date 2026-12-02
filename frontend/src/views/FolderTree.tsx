@@ -16,7 +16,7 @@ import { visibleRows, type TreeRow } from "../tree";
 import * as tm from "../treemenu";
 import * as tree from "../treeState";
 import * as drag from "../dragging";
-import { Button, SidebarRow, type SidebarRowProps } from "../ui";
+import { Button, pointOf, SidebarRow, type SidebarRowProps } from "../ui";
 import { NameField } from "./NameField";
 
 export interface FolderTreeProps {
@@ -118,7 +118,7 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
       onKeyDown={(e) => onTreeKey(e, row, locked)}
       onContextMenu={(e) => {
         e.preventDefault();
-        if (!locked) tm.open(node, { x: e.clientX, y: e.clientY });
+        if (!locked) tm.open({ node }, pointOf(e));
       }}
       onDragOver={takes ? (e) => drag.over(e, { id: node.id, name: node.name }) : undefined}
       onDragLeave={drag.leave}

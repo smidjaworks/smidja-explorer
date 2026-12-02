@@ -16,8 +16,9 @@ import * as similar from "../similar";
 import { lookInSimilar } from "../looks";
 import { findSimilarOf } from "../findsimilar";
 import { closeActive, similarShown } from "../tabs";
-import { Floating, Banner, EmptyState, GridTile, Heading, Menu, Status, type MenuEntry, MenuButton } from "../ui";
+import { Banner, EmptyState, GridTile, Heading, Status, type MenuEntry, MenuButton } from "../ui";
 import { FoundTiles } from "./FoundTiles";
+import { MenuAt } from "./MenuAt";
 import { pictureItems, runPicture, type PictureCommand } from "./pictureLines";
 import { Problem } from "./Problem";
 import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarOutside";
@@ -234,26 +235,20 @@ function Body({ tab, search }: BodyProps): JSX.Element {
 
 /** Runs a line of the menu, the picture's first lines (board 71), on the files selected. */
 function runFile(tab: number, command: PictureCommand): void {
-  similar.menu.value = null;
   runPicture(command, { rows: similar.targets(tab), open: () => openFirst(tab), folder: folderOf(tab) });
 }
 
 /** The menu of the files selected, while it is open. */
 function FileMenu({ tab }: SimilarTabProps): JSX.Element | null {
-  const at = similar.menu.value;
-  if (!at) return null;
-  const close = (): void => {
-    similar.menu.value = null;
-  };
+  const open = similar.menu.value;
+  if (!open) return null;
   return (
-    <Floating at={at} onClose={close}>
-      <Menu
-        autoFocus
-        aria-label={t("similar.menu.label")}
-        items={pictureItems(similar.targets(tab))}
-        onSelect={(c) => runFile(tab, c)}
-        onClose={close}
-      />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={t("similar.menu.label")}
+      items={pictureItems(similar.targets(tab))}
+      onSelect={(c) => runFile(tab, c)}
+      onClose={similar.closeMenu}
+    />
   );
 }
