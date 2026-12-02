@@ -1,6 +1,6 @@
 # 0059: Model contracts, their implementations, and search by meaning
 
-Status: Proposed (the owner agreed the direction on 2026-12-02); the image-space source and the joiner are built in phase 4d, the rest with phase 5
+Status: Proposed (the owner agreed the direction on 2026-12-02); the image-space source and the joiner are built in phase 4d; the contracts, the servers and the server runners with their conformance tests are built against fakes in phase 5, before the spike; the rest with phase 5
 
 ## Context
 
@@ -14,10 +14,10 @@ Phase 4 put taggers and embedders behind two small interfaces described by their
 |---|---|---|
 | `Tagger` | Raw tags for views | `internal/contracts/taggers.go` (0047 §15) |
 | `Embedder` | A vector for each view; text lands in the same space as the model's images when its entry says so (section 3) | the same |
-| `Captioner` | A description of each image view: `Describe(ctx, []Input) ([]CaptionResult, error)`, `CaptionResult{File, Ref, Caption, Err}`, one result per input in order, a bad input failing alone, as `TagResult` | Phase 5 |
-| `ModelServer` | A server that answers OpenAI-style requests: `Start(ctx)`, `Stop(ctx)`, `Health(ctx)` | Phase 5; it replaces the old `List`-only interface |
+| `Captioner` | A description of each image view: `Info()`, `Describe(ctx, []Input) ([]CaptionResult, error)`, `CaptionResult{File, Ref, Caption, Err}`, one result per input in order, a bad input failing alone, as `TagResult`; `Caption` is the evidence's `{Text, Fields}` | `internal/contracts/captioners.go` |
+| `ModelServer` | A server that answers OpenAI-style requests: `Start(ctx)`, `Stop(ctx)`, `Health(ctx)`, and `BaseURL()`, the address of its API that the runners send to (empty while a server the app runs is stopped). Starting a running server and stopping a stopped one are no-ops | `internal/contracts/models.go`; it replaces the old `List`-only interface |
 
-The UI calls a captioner a "Description model".
+The UI calls a captioner a "Description model". A captioner's `ModelInfo` carries its prompt's version (`PromptVersion`).
 
 ### 2. One implementation per place a model runs, never one per model
 
@@ -26,16 +26,22 @@ The UI calls a captioner a "Description model".
 | `WorkerTagger`, `WorkerEmbedder` | `Tagger`, `Embedder` | The worker over ONNX Runtime (built, `internal/models`) |
 | `ServerEmbedder` | `Embedder` | OpenAI-style `/embeddings` on a `ModelServer` |
 | `ServerCaptioner` | `Captioner` | OpenAI-style chat with the image, on a `ModelServer` |
-| `LlamaServer` | `ModelServer` | The app runs `llama-server` on a loopback address: starts it with the model's files, stops it when the work is held or done |
-| `OwnServer` | `ModelServer` | An address the owner gives; the app never starts or stops it, `Start` and `Stop` only check it, `Health` asks it |
+| `LlamaServer` | `ModelServer` | The app runs `llama-server` on `127.0.0.1` with a free port: `Start` starts it with the model's files and waits until `/health` answers; `Stop` ends it (it is killed: `llama-server` has no request to end it, and keeps nothing but the model it read). When it goes away by itself it is started once again; the second time it stays down until `Stop` |
+| `OwnServer` | `ModelServer` | An address the owner gives; the app never starts or stops it: `Start` only checks it, `Stop` does nothing, `Health` asks its `/models` |
 
-Locality comes from the address, never from a setting ([0016](0016-privacy-local-and-remote-producers.md)): a loopback address is local, anything else is remote and shown as such.
+Locality comes from the address, never from a setting ([0016](0016-privacy-local-and-remote-producers.md)): a loopback address is local, anything else is remote. Until the rules for a remote producer are built (0016), `OwnServer` takes a loopback address only; any other is refused.
 
-**Everything particular to a model is in its catalogue entry**: its files, family, roles (`captioner:image` and `embedder:text` join `tagger:image` and `embedder:image`), the prompt and its version, the output's schema or grammar, the image's long edge, the token limit, temperature 0 and a fixed seed, and the calibration (section 3).
+**The programs are started in `internal/worker`** (`worker.StartProcess`), beside the worker, so the linter's rule that only `internal/platform`, `internal/worker` and the shell start programs holds; their output goes to the log a line at a time with their name and process ID.
+
+**Everything particular to a model is in its catalogue entry**: its files, family, roles (`captioner:image` and `embedder:text` join `tagger:image` and `embedder:image`), the prompt and its version, the output's schema or grammar, the image's long edge, the token limit, temperature 0 and a fixed seed, and the calibration (section 3). A model `llama-server` runs says `"runs_in": "llama-server"` and has a `server` part: the GGUF file and the projector's (both among its files), the context, the layers on the card, the pooling of an embedder, and for a captioner the prompt, `prompt_version`, `schema` (a JSON schema of an object with a `description`), `image_edge`, `max_tokens` and `seed`; temperature is always 0, so it is not in the entry. An entry is validated whole: a captioner without its projector, prompt, version, edge or limit, or a text embedder without its `dim` and `text_length`, is left out. Such an entry is not offered until the description job is built.
+
+**A captioner's request** is a chat with the prompt and the image as a JPEG data address, shrunk to the entry's long edge by the worker's thumbnail (the worker reads the owner's file, as for every model), with `response_format` set to the entry's schema. **A text embedder's** is `/embeddings` with one text; the vector is normalised in Go. Each input is one request, one at a time. A server that cannot be reached or says it is not ready fails the batch; any other refusal, and an answer that cannot be read or was cut at the token limit, fails only its input. `TextFits` counts the tokens with the model's tokenizer when the app has it, else asks the server's `/tokenize`.
+
+**The governor holds a server like the taggers** ([0008](0008-two-tier-image-description.md)): when heavy work becomes held, `models.HoldServer` stops it, which frees the card; the next batch's `Start` starts it again. The owner's server is left alone.
 
 **A captioner's output** is English, two to four sentences, with the fields subject, setting, style, text in the picture and number of people, as the entry's schema asks. Its evidence is keyed by the model and the prompt's version, so a new prompt is new evidence beside the old, as a new model is.
 
-**Every implementation passes a conformance suite** in `internal/models/modeltest`, as `RunTagger` and `RunEmbedder` do now: `RunCaptioner` and `RunModelServer` join them with phase 5, run against fakes, against a scripted local HTTP server, and against the real thing when the owner's models are given.
+**Every implementation passes a conformance suite** in `internal/models/modeltest`, as `RunTagger` and `RunEmbedder` do: `RunCaptioner` and `RunModelServer` join them, all four on one generic core, run against fakes, against a scripted local HTTP server (`FakeServer`) and the test binary started as a fake `llama-server`, and against the real thing when the owner's models are given.
 
 ### 3. Capabilities, not model names
 
@@ -93,5 +99,6 @@ The package is `internal/meaning`; it is pure except for the source's own calls,
 ## Consequences
 
 - Phase 4d adds `internal/meaning` (the source, the joiner, the image-space source), `like:` in `internal/search`, and the estimate in "Find images for a tag". No `Captioner`, `ModelServer` or server implementation is written in 4d.
-- Phase 5 adds `Captioner`, rewrites `ModelServer` and adds the server implementations and their conformance tests, then the descriptions' source; search by a sentence changes nowhere else.
+- Phase 5 adds `Captioner`, rewrites `ModelServer` and adds the server implementations and their conformance tests (built against fakes before the spike), then the descriptions' source; search by a sentence changes nowhere else.
+- The spike settles what the fakes cannot: which `llama-server` release and its flags, whether it honours `response_format` with a schema for these models, the seed's effect on the same image, the context a captioner needs, how long a model takes to load (`Start` waits two minutes), and how a text past the embedder's context is cut.
 - A model that embeds text in its image space and gives a calibration works for search by a sentence with only its catalogue entry.

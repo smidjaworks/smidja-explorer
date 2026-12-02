@@ -1,7 +1,9 @@
-// Package modeltest holds fakes of contracts.Tagger and contracts.Embedder
-// and the conformance tests every tagger and embedder passes (ADR 0047 §15).
-// The fakes answer from a hash of the view's path or text, the same every
-// run, without reading files beyond checking they are there.
+// Package modeltest holds fakes of contracts.Tagger, contracts.Embedder
+// and contracts.Captioner, a scripted OpenAI-style model server, and the
+// conformance tests every tagger, embedder, captioner and model server
+// passes (ADR 0047 §15, 0059 §2). The fakes answer from a hash of the
+// view's path or text, the same every run, without reading files beyond
+// checking they are there.
 package modeltest
 
 import (
@@ -181,6 +183,43 @@ func (f *FakeEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResult
 		out[i] = c.EmbedResult{File: input.File, Ref: input.View.Ref, Vector: vecs[i], Err: errs[i]}
 	}
 	return out, nil
+}
+
+// FakeCaptioner is a captioner made from a ModelInfo: a description of
+// each image from a hash of its path, the same every run.
+type FakeCaptioner struct{ fake }
+
+var _ c.Captioner = (*FakeCaptioner)(nil)
+
+// NewFakeCaptioner is a fake captioner of info.
+func NewFakeCaptioner(info c.ModelInfo) *FakeCaptioner {
+	return &FakeCaptioner{fake{info: info, Fail: map[string]error{}}}
+}
+
+func (f *FakeCaptioner) Describe(ctx context.Context, in []c.Input) ([]c.CaptionResult, error) {
+	caps, errs, err := answer(ctx, &f.fake, in, func(_ c.Input, key string) c.Caption { return Caption(key) })
+	if err != nil {
+		return nil, err
+	}
+	out := make([]c.CaptionResult, len(in))
+	for i, input := range in {
+		out[i] = c.CaptionResult{File: input.File, Ref: input.View.Ref, Caption: caps[i], Err: errs[i]}
+	}
+	return out, nil
+}
+
+// subjects are what the fakes' descriptions are of.
+var subjects = []string{"a red fox", "a lighthouse", "two people", "a bowl of fruit", "a city street"}
+
+// Caption is the fakes' description of key: two sentences and the
+// schema's other fields, from a hash.
+func Caption(key string) c.Caption {
+	h := hashOf(key)
+	subject := subjects[h%uint64(len(subjects))]
+	return c.Caption{
+		Text:   fmt.Sprintf("A picture of %s. It is drawn in style %d.", subject, h%7),
+		Fields: map[string]string{"subject": subject, "people": fmt.Sprint(h % 3)},
+	}
 }
 
 // Vector is the fake embedders' vector of key: dim numbers, L2-normalised.

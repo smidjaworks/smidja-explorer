@@ -16,45 +16,64 @@ import (
 	"reflib/internal/vectors"
 )
 
-// RunTagger runs the conformance tests of a tagger: its Info is valid; a
-// batch gets one result per input, in order; a bad input fails alone; a
-// cancelled context stops before the batch; an empty batch is answered
-// with nothing; the same input gets the same tags. newTagger makes the
-// tagger, once per test.
-func RunTagger(t *testing.T, newTagger func() c.Tagger) {
-	t.Run("Info", func(t *testing.T) { checkInfo(t, newTagger().Info(), c.ProducerTagger) })
+// model is what the conformance tests every kind of model runs need of
+// one: its info, a batch answered, and of each result its file, view and
+// error.
+type model[R any] struct {
+	info c.ModelInfo
+	run  func(context.Context, []c.Input) ([]R, error)
+}
+
+// runModel runs the tests every kind of model passes: its Info is valid; a
+// batch gets one result per input, in order, each checked by check; a bad
+// input fails alone; a cancelled context stops before the batch; an empty
+// batch is answered with nothing. newModel makes the model, once per test.
+func runModel[R any](t *testing.T, producer string, newModel func() model[R],
+	of func(R) (c.FileID, c.ViewRef, error), check func(t *testing.T, i int, r R, info c.ModelInfo),
+) {
+	t.Run("Info", func(t *testing.T) { checkInfo(t, newModel().info, producer) })
 	t.Run("OneResultPerInputInOrder", func(t *testing.T) {
-		tg := newTagger()
-		in := Inputs(t, tg.Info(), false)
-		res, err := tg.Tag(context.Background(), in)
+		m := newModel()
+		in := Inputs(t, m.info, false)
+		res, err := m.run(context.Background(), in)
 		if err != nil {
 			t.Fatal(err)
 		}
-		checkOrder(t, in, res, func(r c.TagResult) (c.FileID, c.ViewRef, error) { return r.File, r.Ref, r.Err })
+		checkOrder(t, in, res, of)
 		for i, r := range res {
-			checkTags(t, i, r.Tags)
+			check(t, i, r, m.info)
 		}
 	})
 	t.Run("ABadInputFailsAlone", func(t *testing.T) {
-		tg := newTagger()
-		in := Inputs(t, tg.Info(), true)
-		res, err := tg.Tag(context.Background(), in)
+		m := newModel()
+		in := Inputs(t, m.info, true)
+		res, err := m.run(context.Background(), in)
 		if err != nil {
 			t.Fatal(err)
 		}
-		checkBad(t, in, res, func(r c.TagResult) (c.FileID, c.ViewRef, error) { return r.File, r.Ref, r.Err })
+		checkBad(t, in, res, of)
 	})
 	t.Run("ACancelledContextStops", func(t *testing.T) {
-		tg := newTagger()
-		res, err := tg.Tag(cancelled(), Inputs(t, tg.Info(), false))
+		m := newModel()
+		res, err := m.run(cancelled(), Inputs(t, m.info, false))
 		checkCancelled(t, len(res), err)
 	})
 	t.Run("AnEmptyBatch", func(t *testing.T) {
-		res, err := newTagger().Tag(context.Background(), nil)
+		res, err := newModel().run(context.Background(), nil)
 		if err != nil || len(res) != 0 {
 			t.Errorf("an empty batch: %d results, %v", len(res), err)
 		}
 	})
+}
+
+// RunTagger runs the conformance tests of a tagger: runModel's, with tags
+// highest first, and the same input getting the same tags.
+func RunTagger(t *testing.T, newTagger func() c.Tagger) {
+	runModel(t, c.ProducerTagger, func() model[c.TagResult] {
+		tg := newTagger()
+		return model[c.TagResult]{info: tg.Info(), run: tg.Tag}
+	}, func(r c.TagResult) (c.FileID, c.ViewRef, error) { return r.File, r.Ref, r.Err },
+		func(t *testing.T, i int, r c.TagResult, _ c.ModelInfo) { checkTags(t, i, r.Tags) })
 	t.Run("TheSameInputTheSameTags", func(t *testing.T) {
 		tg := newTagger()
 		in := Inputs(t, tg.Info(), false)[:1]
@@ -69,47 +88,18 @@ func RunTagger(t *testing.T, newTagger func() c.Tagger) {
 	})
 }
 
-// RunEmbedder runs the conformance tests of an embedder: as RunTagger's,
-// with vectors of Info.Dim numbers, L2-normalised, the same input giving
-// the same vector, and text read when Info says so.
+// RunEmbedder runs the conformance tests of an embedder: runModel's, with
+// vectors of Info.Dim numbers, L2-normalised, the same input giving the
+// same vector, and a short text read whole.
 func RunEmbedder(t *testing.T, newEmbedder func() c.Embedder) {
-	t.Run("Info", func(t *testing.T) {
-		info := newEmbedder().Info()
-		checkInfo(t, info, c.ProducerEmbedder)
-		if info.Dim < 1 {
-			t.Errorf("Dim %d", info.Dim)
-		}
-	})
-	t.Run("OneResultPerInputInOrder", func(t *testing.T) {
+	runModel(t, c.ProducerEmbedder, func() model[c.EmbedResult] {
 		e := newEmbedder()
-		in := Inputs(t, e.Info(), false)
-		res, err := e.Embed(context.Background(), in)
-		if err != nil {
-			t.Fatal(err)
-		}
-		checkOrder(t, in, res, func(r c.EmbedResult) (c.FileID, c.ViewRef, error) { return r.File, r.Ref, r.Err })
-		for i, r := range res {
-			checkVector(t, i, r.Vector, e.Info().Dim)
-		}
-	})
-	t.Run("ABadInputFailsAlone", func(t *testing.T) {
-		e := newEmbedder()
-		in := Inputs(t, e.Info(), true)
-		res, err := e.Embed(context.Background(), in)
-		if err != nil {
-			t.Fatal(err)
-		}
-		checkBad(t, in, res, func(r c.EmbedResult) (c.FileID, c.ViewRef, error) { return r.File, r.Ref, r.Err })
-	})
-	t.Run("ACancelledContextStops", func(t *testing.T) {
-		e := newEmbedder()
-		res, err := e.Embed(cancelled(), Inputs(t, e.Info(), false))
-		checkCancelled(t, len(res), err)
-	})
-	t.Run("AnEmptyBatch", func(t *testing.T) {
-		res, err := newEmbedder().Embed(context.Background(), nil)
-		if err != nil || len(res) != 0 {
-			t.Errorf("an empty batch: %d results, %v", len(res), err)
+		return model[c.EmbedResult]{info: e.Info(), run: e.Embed}
+	}, func(r c.EmbedResult) (c.FileID, c.ViewRef, error) { return r.File, r.Ref, r.Err },
+		func(t *testing.T, i int, r c.EmbedResult, info c.ModelInfo) { checkVector(t, i, r.Vector, info.Dim) })
+	t.Run("DimIsSet", func(t *testing.T) {
+		if dim := newEmbedder().Info().Dim; dim < 1 {
+			t.Errorf("Dim %d", dim)
 		}
 	})
 	t.Run("AShortTextFits", func(t *testing.T) {
@@ -133,11 +123,93 @@ func RunEmbedder(t *testing.T, newEmbedder func() c.Embedder) {
 	})
 }
 
-// Inputs are three generated images in a folder of the test's, files 1 to
-// 3, and a text of no file when the model reads text. With bad, a fourth
-// image that is not there comes second, file 4.
+// RunCaptioner runs the conformance tests of a captioner (ADR 0059 §2):
+// runModel's, with a description of some words for each image, its
+// prompt's version set, and the same image getting the same description.
+func RunCaptioner(t *testing.T, newCaptioner func() c.Captioner) {
+	runModel(t, c.ProducerCaptioner, func() model[c.CaptionResult] {
+		k := newCaptioner()
+		return model[c.CaptionResult]{info: k.Info(), run: k.Describe}
+	}, func(r c.CaptionResult) (c.FileID, c.ViewRef, error) { return r.File, r.Ref, r.Err },
+		func(t *testing.T, i int, r c.CaptionResult, _ c.ModelInfo) {
+			if len(r.Caption.Text) < 2 {
+				t.Errorf("input %d: the description %q", i, r.Caption.Text)
+			}
+		})
+	t.Run("PromptVersionIsSet", func(t *testing.T) {
+		if v := newCaptioner().Info().PromptVersion; v < 1 {
+			t.Errorf("prompt version %d", v)
+		}
+	})
+	t.Run("TheSameImageTheSameDescription", func(t *testing.T) {
+		k := newCaptioner()
+		in := Inputs(t, k.Info(), false)[:1]
+		first, err1 := k.Describe(context.Background(), in)
+		again, err2 := k.Describe(context.Background(), in)
+		if err1 != nil || err2 != nil {
+			t.Fatal(err1, err2)
+		}
+		if first[0].Caption.Text != again[0].Caption.Text {
+			t.Errorf("the description changed: %q, then %q", first[0].Caption.Text, again[0].Caption.Text)
+		}
+	})
+}
+
+// RunModelServer runs the conformance tests of a model server: once
+// started it is healthy and has an address; starting it again is a no-op;
+// a cancelled context stops Start; stopping it twice is no error.
+// newServer makes the server, once per test; the test stops it after.
+func RunModelServer(t *testing.T, newServer func(t *testing.T) c.ModelServer) {
+	started := func(t *testing.T) c.ModelServer {
+		t.Helper()
+		s := newServer(t)
+		t.Cleanup(func() { _ = s.Stop(context.Background()) })
+		if err := s.Start(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	t.Run("StartedItIsHealthy", func(t *testing.T) {
+		s := started(t)
+		if err := s.Health(context.Background()); err != nil {
+			t.Error(err)
+		}
+		if s.BaseURL() == "" {
+			t.Error("no address once started")
+		}
+	})
+	t.Run("StartingItAgainIsANoOp", func(t *testing.T) {
+		s := started(t)
+		base := s.BaseURL()
+		if err := s.Start(context.Background()); err != nil || s.BaseURL() != base {
+			t.Errorf("started again: %v, at %q then %q", err, base, s.BaseURL())
+		}
+	})
+	t.Run("ACancelledContextStopsStart", func(t *testing.T) {
+		s := newServer(t)
+		t.Cleanup(func() { _ = s.Stop(context.Background()) })
+		if err := s.Start(cancelled()); !errors.Is(err, context.Canceled) {
+			t.Errorf("a cancelled Start: %v", err)
+		}
+	})
+	t.Run("StoppingItTwice", func(t *testing.T) {
+		s := started(t)
+		if err1, err2 := s.Stop(context.Background()), s.Stop(context.Background()); err1 != nil || err2 != nil {
+			t.Errorf("stopped twice: %v, %v", err1, err2)
+		}
+	})
+}
+
+// Inputs are, for a model that reads images, three generated images in a
+// folder of the test's, files 1 to 3, and a text of no file when the model
+// reads text too; with bad, a fourth image that is not there comes second,
+// file 4. For a model of text alone they are three texts of files 1 to 3,
+// and the bad one an image, which it does not read.
 func Inputs(t *testing.T, info c.ModelInfo, bad bool) []c.Input {
 	t.Helper()
+	if !info.Reads(c.ViewImage) {
+		return texts(t, bad)
+	}
 	dir := t.TempDir()
 	colours := []color.RGBA{{200, 30, 30, 255}, {30, 160, 60, 255}, {40, 60, 210, 255}}
 	var in []c.Input
@@ -152,6 +224,19 @@ func Inputs(t *testing.T, info c.ModelInfo, bad bool) []c.Input {
 	}
 	if info.Reads(c.ViewText) {
 		in = append(in, c.Input{View: c.View{Ref: c.ViewRef{Kind: c.ViewText}, Text: "a red square on a white background"}})
+	}
+	return in
+}
+
+// texts are the inputs of a model of text alone.
+func texts(t *testing.T, bad bool) []c.Input {
+	var in []c.Input
+	for i, s := range []string{"a red square on white", "a green square on white", "a blue square on white"} {
+		in = append(in, c.Input{File: c.FileID(i + 1), View: c.View{Ref: c.ViewRef{Kind: c.ViewText}, Text: s}})
+	}
+	if bad {
+		pic := c.Input{File: 4, View: c.View{Ref: c.ViewRef{Kind: c.ViewImage}, ImagePath: filepath.Join(t.TempDir(), "a.png")}}
+		in = slices.Insert(in, BadIndex, pic)
 	}
 	return in
 }

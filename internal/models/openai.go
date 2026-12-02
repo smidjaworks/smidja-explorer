@@ -1,0 +1,129 @@
+package models
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// The OpenAI-style requests the server runners make (ADR 0059 §2), and how
+// their errors split: a server that cannot be reached, or says it is not
+// ready, fails the whole batch; any other answer that is not 200 is the
+// input's own (coded bad_request), as is an answer that cannot be read
+// (coded internal).
+
+// requestLimit is the longest one request may take: a description of one
+// image takes seconds; past this the server is taken as hung.
+const requestLimit = 3 * time.Minute
+
+// serverClient is the HTTP client of the server runners.
+func serverClient() *http.Client { return &http.Client{Timeout: requestLimit} }
+
+// postJSON sends req to url as JSON and reads the answer into reply.
+func postJSON(ctx context.Context, hc *http.Client, url string, req, reply any) error {
+	body, err := json.Marshal(req)
+	if err != nil {
+		return err
+	}
+	hr, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	hr.Header.Set("Content-Type", "application/json")
+	resp, err := hc.Do(hr)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+	if err != nil {
+		return err
+	}
+	switch {
+	case resp.StatusCode == http.StatusServiceUnavailable:
+		return fmt.Errorf("the model server is not ready: %s", short(data))
+	case resp.StatusCode != http.StatusOK:
+		return &c.WorkerError{Code: c.ErrBadRequest, Message: fmt.Sprintf("the model server: %d %s", resp.StatusCode, short(data))}
+	}
+	if err := json.Unmarshal(data, reply); err != nil {
+		return answerError("an answer that is not JSON: %v", err)
+	}
+	return nil
+}
+
+// getOK asks url and says whether it answered 200.
+func getOK(ctx context.Context, hc *http.Client, url string) error {
+	hr, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := hc.Do(hr)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%s: %d", url, resp.StatusCode)
+	}
+	return nil
+}
+
+// answerError is an input's error for an answer that cannot be used.
+func answerError(format string, args ...any) error {
+	return &c.WorkerError{Code: c.ErrInternal, Message: fmt.Sprintf(format, args...)}
+}
+
+// short is the start of a body, for an error.
+func short(b []byte) string {
+	const most = 200
+	if len(b) > most {
+		return string(b[:most]) + "…"
+	}
+	return string(b)
+}
+
+// runServer answers a batch on a server: the server started (a no-op when
+// it runs), then one request per input, in order, one at a time, as the
+// server's one slot takes them. An input's own error stays with it; any
+// other ends the batch.
+func runServer[V any](ctx context.Context, srv c.ModelServer, in []c.Input,
+	one func(ctx context.Context, base string, in c.Input) (V, error),
+) ([]V, []error, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+	if len(in) == 0 {
+		return nil, nil, nil
+	}
+	if err := srv.Start(ctx); err != nil {
+		return nil, nil, err
+	}
+	base := srv.BaseURL()
+	out, errs := make([]V, len(in)), make([]error, len(in))
+	for i, input := range in {
+		out[i], errs[i] = one(ctx, base, input)
+		if errs[i] != nil && !ownError(errs[i]) {
+			if err := ctx.Err(); err != nil {
+				return nil, nil, err
+			}
+			return nil, nil, errs[i]
+		}
+	}
+	return out, errs, nil
+}
+
+// results are a batch's answers as results, one per input in order.
+func results[V, R any](in []c.Input, vals []V, errs []error, of func(c.Input, V, error) R) []R {
+	out := make([]R, len(in))
+	for i, input := range in {
+		out[i] = of(input, vals[i], errs[i])
+	}
+	return out
+}
