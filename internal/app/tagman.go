@@ -304,26 +304,52 @@ func (s *TagService) merge(action string, from, into int64, across bool) error {
 	}
 	ctx := context.Background()
 	info := s.core.tagStep(ctx, action, 0, tagArg{"tag", src.ID}, tagArg{"into", dst.ID})
-	// The files of from are found while it is there; the merge then reads the new vocabulary.
-	if err := s.core.vocabularyChanged(ctx, []c.TagID{src.ID}, nil); err != nil {
+	return s.mergeAll(ctx, info, []c.Tag{src}, dst, nil)
+}
+
+// mergeAll folds every tag of from into into, in that order, as one step:
+// the one merge of two tags and of several (board 74). then runs last in
+// the same step, after the merges; nil for nothing.
+func (s *TagService) mergeAll(ctx context.Context, info c.StepInfo, from []c.Tag, into c.Tag, then func(step c.StepID) error) error {
+	ids := mapSlice(from, func(t c.Tag) c.TagID { return t.ID })
+	// The files of the tags are found while they are there; the merge then reads the new vocabulary.
+	if err := s.core.vocabularyChanged(ctx, ids, nil); err != nil {
 		return err
 	}
+	keys := mapSlice(from, func(t c.Tag) string { return tagkey.Alias(t.Name) })
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
-		if err := s.keepSeries(ctx, step, src, dst); err != nil {
+		if err := s.keepSeries(ctx, step, from, into); err != nil {
 			return err
 		}
-		return s.vocabularyChanged(s.core.Lib.MergeTags(ctx, step, src.ID, dst.ID), dst.ID, tagkey.Alias(src.Name))
+		for _, src := range from {
+			if err := s.core.Lib.MergeTags(ctx, step, src.ID, into.ID); err != nil {
+				return tagError(err)
+			}
+		}
+		if err := s.vocabularyChanged(nil, into.ID, keys...); err != nil || then == nil {
+			return err
+		}
+		return then(step)
 	})
 }
 
-// keepSeries gives a character merged into another the series of both.
-func (s *TagService) keepSeries(ctx context.Context, step c.StepID, from, into c.Tag) error {
-	if from.Type != c.TagCharacter || into.Type != c.TagCharacter || len(from.Series) == 0 {
+// keepSeries gives a character the series of every character merged into it.
+func (s *TagService) keepSeries(ctx context.Context, step c.StepID, from []c.Tag, into c.Tag) error {
+	if into.Type != c.TagCharacter {
 		return nil
 	}
-	both := append(slices.Clone(into.Series), from.Series...)
-	slices.Sort(both)
-	return tagError(s.core.Lib.SetSeries(ctx, step, into.ID, slices.Compact(both)))
+	all := slices.Clone(into.Series)
+	for _, t := range from {
+		if t.Type == c.TagCharacter {
+			all = append(all, t.Series...)
+		}
+	}
+	slices.Sort(all)
+	all = slices.Compact(all)
+	if len(all) == len(into.Series) {
+		return nil
+	}
+	return tagError(s.core.Lib.SetSeries(ctx, step, into.ID, all))
 }
 
 // Delete removes a tag from every file, with its aliases.

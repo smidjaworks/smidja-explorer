@@ -13,6 +13,7 @@ import { closeTags, reviewSiteNames, reviewTag, tagsShown } from "../tabs";
 import * as ignoring from "../tagignored";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
+import * as picks from "../tagpicks";
 import * as scoring from "../tagscoring";
 import * as tagging from "../tagging";
 import { useKeepChosen } from "../listview";
@@ -36,6 +37,7 @@ import { SplitDialog } from "./TagManagerIdentity";
 import { NewTagDialog } from "./TagManagerNew";
 import { PairList, PairPanel } from "./TagManagerPairs";
 import { scoredText, TagPanel } from "./TagManagerPanel";
+import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManagerPicked";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
 
 const escapes = escapeCloses(closeTags);
@@ -44,12 +46,15 @@ const escapes = escapeCloses(closeTags);
 const isNewKey = (event: KeyboardEvent): boolean =>
   event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "n";
 
-/** Escape goes back and Ctrl+N opens "New tag"; while a dialog of the manager is open, the keys are its own. */
+/** Escape clears the tags picked, else goes back, and Ctrl+N opens "New tag"; while a dialog of the manager is open, the keys are its own. */
 function onKey(event: KeyboardEvent): void {
   if (tm.creating.value || tm.splitting.value !== null) return;
   if (isNewKey(event)) {
     event.preventDefault();
     tm.askNew();
+  } else if (event.key === "Escape" && !event.defaultPrevented && picks.picked.value.size > 0) {
+    event.preventDefault();
+    picks.clear();
   } else escapes(event);
 }
 
@@ -62,6 +67,7 @@ export function TagManager(): JSX.Element | null {
 function OpenManager(): JSX.Element {
   const root = useTakesKeys(onKey);
   useEffect(() => void scoring.load(), [tm.tags.value]); // the rules are fitted again after answers
+  useEffect(() => picks.clear, []); // the picks go with the screen
   return (
     <div class="tagman" ref={root} tabIndex={-1}>
       <Bar />
@@ -73,6 +79,7 @@ function OpenManager(): JSX.Element {
       </div>
       <SplitDialog />
       <NewTagDialog />
+      <PickedMenu />
     </div>
   );
 }
@@ -245,8 +252,9 @@ type TagColumn = tm.TagSort | "aliases" | "scored";
 /** Whether a column sorts the tags. */
 const sorts = (key: TagColumn): key is tm.TagSort => key !== "aliases" && key !== "scored";
 
-/** A tag as a row of the table: on no file, muted. */
+/** A tag as a row of the table: picked with others, drawn so; on no file, muted. */
 const tagRow = (tag: Tag, scored: boolean): TableRow => ({
+  ...(picks.picked.value.has(tag.id) ? { selected: true } : {}),
   key: tag.id,
   cells: [
     tag.name,
@@ -276,6 +284,13 @@ function tagColumns(scored: boolean): TableColumn<TagColumn>[] {
     { key: "suggested", label: t("tagman.head.suggested"), width: "12ch", ...count },
     ...(scored ? [{ key: "scored" as const, label: t("tagman.head.scored"), width: "160px" }] : []),
   ];
+}
+
+/** A click, Space or the arrows choose a tag; Ctrl and a click or Ctrl+Space picks it beside the others (board 74). */
+function chooseTag(tag: Tag, extend: boolean): void {
+  if (extend) return picks.pick(tag.id);
+  picks.clear();
+  tm.choose(tag.id);
 }
 
 /** Puts the focus in the panel's first field: Enter on a row, as board 50 says. */
@@ -317,8 +332,9 @@ function TagTable(): JSX.Element {
           if (sorts(key)) tm.list.press(key, dir);
         }}
         chosen={tm.chosen.value}
-        onChoose={(tag) => tm.choose(tag.id)}
+        onChoose={chooseTag}
         onOpen={focusPanel}
+        onMenu={openPickedMenu}
         empty={noTags()}
         onEmptyAction={() => (tm.query.value = "")}
         sticky
@@ -371,6 +387,7 @@ function Chosen(): JSX.Element {
       </section>
     );
   }
+  if (showsPicked()) return <PickedPanel />;
   const tag = tm.current();
   return (
     <section class="panel tagman__panel" aria-label={tag?.name ?? t("tagman.choose")} onKeyDown={backToList}>

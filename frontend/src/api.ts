@@ -1005,6 +1005,9 @@ export const mergeTags = (from: number, into: number): Promise<void> => TagServi
 /** "Change the kind and merge": folds a tag of another kind into a tag, in one step. */
 export const changeKindAndMerge = (from: number, into: number): Promise<void> =>
   TagService.ChangeKindAndMerge(from, into);
+/** Folds several tags of one kind into one, in one step (board 74); a name not the kept tag's renames it and keeps its old one as an other name. */
+export const mergeManyTags = (from: readonly number[], into: number, name: string): Promise<void> =>
+  TagService.MergeMany([...from], into, name);
 
 // ---- tag identity (ADR 0049 §3, §4, §7) ----
 
