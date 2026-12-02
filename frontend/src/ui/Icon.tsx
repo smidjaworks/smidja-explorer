@@ -3,6 +3,7 @@
 // alert is the warning mark beside words, file the page of a SourceChip. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
 
 import type { JSX } from "preact";
+import { cx } from "./cx";
 
 type Rect = { x: number; y: number; width: number; height: number; rx: number };
 /** A path is filled only where the icon is the filled form of another. */
@@ -138,6 +139,8 @@ export interface IconProps {
   size?: number;
   /** Only when the icon stands alone and carries meaning. */
   label?: string;
+  /** A class beside ap-icon, such as the sort's arrow in a table's header. */
+  class?: string;
 }
 
 /** One part of an icon's drawing as its SVG element. */
@@ -148,11 +151,11 @@ function shape(s: Shape): JSX.Element {
 }
 
 /** One of the stroke icons. */
-export function Icon({ name, size = 16, label }: IconProps): JSX.Element {
+export function Icon({ name, size = 16, label, class: extra }: IconProps): JSX.Element {
   const parts: Shape[] = ICONS[name];
   return (
     <svg
-      class="ap-icon"
+      class={cx("ap-icon", extra)}
       width={size}
       height={size}
       viewBox="0 0 16 16"

@@ -61,4 +61,23 @@ describe("ListRow", () => {
     render(<ListRow cells={[{ text: "a.png", onClick: () => undefined }]} />);
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("sets a cell at the end of its column, the header's arrow before its words there", () => {
+    render(
+      <>
+        <ListRow header cells={["Name", { text: "Files", align: "end", sort: "descending" }]} />
+        <ListRow cells={["a.png", { text: 12, mono: true, align: "end" }]} />
+      </>,
+    );
+    const files = screen.getAllByRole("columnheader")[1];
+    expect(files?.className).toBe("is-end");
+    expect(files?.firstElementChild?.getAttribute("class")).toBe("ap-icon ap-lrow__dir is-down");
+    expect(screen.getAllByRole("cell")[1]?.className).toBe("ap-mono is-end");
+  });
+
+  it("puts the arrow after the words of a column at the start, up for ascending", () => {
+    render(<ListRow header cells={[{ text: "Name", sort: "ascending", onClick: () => undefined }]} />);
+    const button = screen.getByRole("button", { name: "Name" });
+    expect(button.lastElementChild?.getAttribute("class")).toBe("ap-icon ap-lrow__dir");
+  });
 });
