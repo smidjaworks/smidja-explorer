@@ -1,28 +1,35 @@
 // The duplicates (design board 12, ADR 0043): a tab of its own, like the
 // tag manager. The bar with the count and "Look again"; the groups at the
-// left, the same file first, 20 at a time; the group chosen at the right
-// (DuplicatesGroup.tsx). Escape closes it. The only markup written here is
-// layout.
+// left on the Table (board 68), the same file first under its heading, 20 at
+// a time; the group chosen at the right (DuplicatesGroup.tsx). Escape closes
+// it. The only markup written here is layout.
 
 import type { JSX } from "preact";
-import { useRef } from "preact/hooks";
 import type { DuplicateGroup } from "../api";
 import * as dupes from "../duplicates";
 import { lookInDuplicates } from "../looks";
 import { formatNumber, formatSize, t } from "../i18n";
 import { isTyping } from "../keymap";
 import { stepByKey } from "../tilesize";
-import { focusChosen, headCells, onListKey, type Heading as Column } from "../listview";
 import * as s from "../state";
 import { closeDuplicates, duplicatesShown } from "../tabs";
-import { Button, EmptyState, Heading, ListRow, SegmentedControl, Status, type SegmentOption } from "../ui";
+import {
+  Button,
+  EmptyState,
+  Heading,
+  SegmentedControl,
+  Status,
+  Table,
+  type SegmentOption,
+  type TableColumn,
+  type TableEmpty,
+  type TableGroup,
+  type TableRow,
+} from "../ui";
 import { BinDialog, GroupPanel, RemoveDialog } from "./DuplicatesGroup";
-import { ListFind, NoMatch, type FindFilter } from "./ListFind";
+import { ListFind, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
 import { escapeCloses, questionOpen, useTakesKeys } from "./takesKeys";
-
-/** The suggested copy's name, the copies, the largest copy's size. Every row shares them. */
-const COLUMNS = "minmax(0, 1fr) 56px 64px";
 
 /** What each key does to the group shown (board 51): Left and Right choose a copy, K keeps it, Delete moves it to the bin, N says not a duplicate, Up and Down show another group, Enter opens the copy in the look-only viewer (board 57). */
 const copyKeys: Readonly<Record<string, () => void>> = {
@@ -131,28 +138,48 @@ export interface GroupListProps {
   chosen: number;
 }
 
+/** A group as the table lists it, under its kind's heading. */
+interface GroupLine {
+  group: DuplicateGroup;
+  kind: TableGroup;
+}
+
+/** The groups in the order drawn: the same file first, each under its kind's heading. */
+function groupLines(groups: readonly DuplicateGroup[]): GroupLine[] {
+  const exact: TableGroup = { key: "exact", title: t("dupes.exact"), note: t("dupes.exact.note") };
+  const near: TableGroup = { key: "near", title: t("dupes.near"), note: t("dupes.near.note") };
+  return [
+    ...groups.filter((g) => g.exact).map((group) => ({ group, kind: exact })),
+    ...groups.filter((g) => !g.exact).map((group) => ({ group, kind: near })),
+  ];
+}
+
+/** Shows a group at the right. */
+const show = (l: GroupLine): void => dupes.choose(dupes.keyOf(l.group));
+
 /** The groups read so far under the find and the headings, the same file first, and "Show 20 more" while there are more; the arrow keys choose a group. */
 function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
-  const box = useRef<HTMLElement>(null);
-  const exact = groups.filter((g) => g.exact);
-  const near = groups.filter((g) => !g.exact);
-  const rows = [...exact, ...near];
   const left = dupes.total.value - groups.length;
-  const at = rows.findIndex((g) => dupes.keyOf(g) === chosen);
-  const onKey = (e: KeyboardEvent): void => {
-    if (onListKey(e, rows, at, (g) => dupes.choose(dupes.keyOf(g)))) focusChosen(box.current);
-  };
   return (
-    <section class="panel dupes__list" aria-label={t("dupes.groups")} ref={box} onKeyDown={onKey}>
+    <section class="panel dupes__list" aria-label={t("dupes.groups")}>
       <DupesFind />
-      <ListRow header columns={COLUMNS} cells={headCells(headings(), dupes.list, () => void dupes.relist())} />
-      {rows.length === 0 ? <NoGroup /> : null}
-      {exact.length > 0 ? (
-        <GroupRows name={t("dupes.exact")} note={t("dupes.exact.note")} groups={exact} chosen={chosen} />
-      ) : null}
-      {near.length > 0 ? (
-        <GroupRows name={t("dupes.near")} note={t("dupes.near.note")} groups={near} chosen={chosen} />
-      ) : null}
+      <Table
+        aria-label={t("dupes.groups")}
+        columns={groupColumns()}
+        rows={groupLines(groups)}
+        draw={groupRow}
+        sort={dupes.list.sort.value}
+        onSort={(k, dir) => {
+          dupes.list.press(k, dir);
+          void dupes.relist();
+        }}
+        chosen={chosen}
+        onChoose={show}
+        onOpen={show}
+        empty={noGroup()}
+        onEmptyAction={() => dupes.findText("")}
+        sticky
+      />
       {left > 0 ? (
         <span class="dupes__more">
           <Button variant="plain" size="sm" onClick={() => void dupes.more()}>
@@ -164,11 +191,31 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
   );
 }
 
-/** The headings: the copy suggested to keep, the copies, the largest copy's size. */
-const headings = (): Column<dupes.DupSort>[] => [
-  { label: t("dupes.head.name"), key: "name" },
-  { label: t("dupes.head.copies"), key: "copies", first: "descending", mono: true },
-  { label: t("dupes.head.size"), key: "size", first: "descending", mono: true },
+/**
+ * The columns: the copy suggested to keep, the copies and the largest copy's
+ * size at the right; each sorts. Copies is sized in the type's units, so its
+ * header and its sort arrow fit.
+ */
+const groupColumns = (): TableColumn<dupes.DupSort>[] => [
+  { key: "name", label: t("dupes.head.name"), width: "minmax(0, 1fr)", sortable: true },
+  {
+    key: "copies",
+    label: t("dupes.head.copies"),
+    width: "9ch",
+    align: "end",
+    mono: true,
+    sortable: true,
+    first: "descending",
+  },
+  {
+    key: "size",
+    label: t("dupes.head.size"),
+    width: "64px",
+    align: "end",
+    mono: true,
+    sortable: true,
+    first: "descending",
+  },
 ];
 
 /** A kind in the switch. */
@@ -204,68 +251,25 @@ function DupesFind(): JSX.Element {
 }
 
 /** Nothing the find, the kind and the folder keep: what was looked for, and "Clear the find". */
-function NoGroup(): JSX.Element {
+function noGroup(): TableEmpty {
   const text = dupes.list.find.value.trim();
-  return (
-    <NoMatch
-      icon="images"
-      title={text ? t("dupes.noMatch", { text }) : t("dupes.noMatch.filters")}
-      {...(text ? { onClear: () => dupes.findText("") } : {})}
-    >
-      {t("dupes.noMatch.body")}
-    </NoMatch>
-  );
-}
-
-export interface GroupRowsProps {
-  name: string;
-  note: string;
-  groups: readonly DuplicateGroup[];
-  chosen: number;
-}
-
-/** One kind of group under its header. */
-function GroupRows({ name, note, groups, chosen }: GroupRowsProps): JSX.Element {
-  return (
-    <div class="dupes__kind" role="table" aria-label={name}>
-      <Heading level={4} title={name} note={note} sticky />
-      {groups.map((g) => (
-        <GroupRow key={dupes.keyOf(g)} group={g} selected={dupes.keyOf(g) === chosen} />
-      ))}
-    </div>
-  );
-}
-
-export interface GroupRowProps {
-  group: DuplicateGroup;
-  selected: boolean;
-}
-
-/** One group: the copy suggested to keep, how many copies, and its size. A click or Enter shows it. */
-function GroupRow({ group, selected }: GroupRowProps): JSX.Element {
-  const kept = group.copies.find((c) => c.id === group.keep) ?? group.copies[0];
-  const name = kept?.row.name ?? "";
-  const show = (): void => dupes.choose(dupes.keyOf(group));
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    show();
+  return {
+    title: text ? t("dupes.noMatch", { text }) : t("dupes.noMatch.filters"),
+    body: t("dupes.noMatch.body"),
+    ...(text ? { action: t("list.clearFind") } : {}),
   };
-  const cells = [
-    name,
-    { text: formatNumber(group.copies.length), mono: true },
-    { text: formatSize(Math.max(0, ...group.copies.map((c) => c.row.size))), mono: true },
-  ];
-  return (
-    <div
-      class="tagman__row"
-      tabIndex={selected ? 0 : -1}
-      data-chosen={selected}
-      aria-label={t("dupes.choose", { name })}
-      onClick={show}
-      onKeyDown={onKeyDown}
-    >
-      <ListRow columns={COLUMNS} cells={cells} selected={selected} />
-    </div>
-  );
+}
+
+/** One group: the copy suggested to keep, how many copies, and the largest copy's size. */
+function groupRow({ group, kind }: GroupLine): TableRow {
+  const kept = group.copies.find((c) => c.id === group.keep) ?? group.copies[0];
+  return {
+    key: dupes.keyOf(group),
+    cells: [
+      kept?.row.name ?? "",
+      formatNumber(group.copies.length),
+      formatSize(Math.max(0, ...group.copies.map((c) => c.row.size))),
+    ],
+    group: kind,
+  };
 }

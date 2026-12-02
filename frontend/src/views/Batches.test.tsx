@@ -74,7 +74,9 @@ describe("the Batches tab", () => {
     const table = await open();
     fireEvent.click(within(table).getByRole("button", { name: "Files" }));
     await vi.waitFor(() => expect(within(table).queryByText("December 2026")).toBeNull());
-    expect(within(table).getAllByRole("columnheader")[2]?.getAttribute("aria-sort")).toBe("descending");
+    const files = within(table).getAllByRole("columnheader")[2];
+    expect(files?.getAttribute("aria-sort")).toBe("descending");
+    expect(files?.className).toContain("is-end");
   });
 
   it("opens a batch in the tab it came from on a click, and stays open behind it", async () => {

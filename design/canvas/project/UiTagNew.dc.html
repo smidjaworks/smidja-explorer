@@ -151,7 +151,7 @@ const kinds = [
   { label: 'General', count: '1,130' },
   { label: 'Meta', count: '18' },
 ];
-const cols = 'minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px';
+const cols = 'minmax(0, 1fr) 90px minmax(0, 1fr) 64px 12ch';
 const head = ['Tag', 'Kind', 'Other names', 'Files', 'Suggested'];
 const row = (name, aka, files, sugg, selected) => ({ selected: !!selected, muted: files === '0', cells: [name, 'Character', aka, n(files), n(sugg)] });
 const rows = [

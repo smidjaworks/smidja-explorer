@@ -66,6 +66,15 @@ dialog.ap-dialog--wide {
   position: absolute;
 }
 
+/* A layer that lets presses through to the window, such as a tag field's list: only what floats takes them. */
+.overlay--through {
+  pointer-events: none;
+}
+
+.overlay--through > .overlay__box {
+  pointer-events: auto;
+}
+
 /* A floating Menu longer than the window, such as the programs running now, scrolls inside it
    rather than running past its edge; a menu with submenus does not, as they open beside it. */
 .overlay__box > .ap-menu:not(:has(.ap-menu__parent)) {

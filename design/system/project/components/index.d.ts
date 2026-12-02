@@ -295,7 +295,7 @@ export declare function Marked(props: MarkedProps): JSX.Element;
 export interface TableProps {
   /** The columns, in order. width is a CSS grid track (120px, minmax(0, 2fr)); without it the first column takes minmax(0, 2fr) and the others minmax(0, 1fr). align: 'end' with mono for a number: at the right, in count type, its header at the right too. sortable makes the header a button; first is the order its first press gives: ascending for names and dates, descending for counts and sizes. Default ascending. */
   columns?: {key, label, width?, align?, mono?, sortable?, first?}[];
-  /** The rows. cells as ListRow takes them, one per column; key names the row for chosen, onChoose and onOpen. selected marks a row picked beside the one chosen, as Ctrl and a click pick. muted and tone as ListRow. group ({key, title, count?}) puts a level 4 Heading with its count before the first row of each run of rows with one group; it stays on top while its rows scroll, and the keys move across the groups. */
+  /** The rows. cells as ListRow takes them, one per column; key names the row for chosen, onChoose and onOpen. selected marks a row picked beside the one chosen, as Ctrl and a click pick. muted and tone as ListRow. group ({key, title, count?, note?}) puts a level 4 Heading with its count or its note before the first row of each run of rows with one group; it stays on top while its rows scroll, and the keys move across the groups. */
   rows?: {key, cells, selected?, muted?, tone?, group?}[];
   /** The column the rows are in the order of, and which way (ascending or descending): its header in the strong weight with the arrow, and aria-sort on it. The table never sorts rows itself: the screen does, in Go or in its state. */
   sort?: {key, dir};

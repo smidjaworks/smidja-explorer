@@ -47,6 +47,28 @@ describe("the tags of the file in the viewer", () => {
     expect(api.addTag).toHaveBeenCalledWith([259], 1);
   });
 
+  it("floats its list over what is below, Down enters it, and a press outside hides it until the text changes", async () => {
+    const { v } = await started();
+    const { Viewer } = await import("./Viewer");
+    v.open(260);
+    render(<Viewer />);
+    const field = await screen.findByRole("textbox", { name: "Add a tag" });
+    type(field, "rim light");
+    const line = await screen.findByRole("menuitem", { name: /New tag "rim light"/ });
+    expect(line.closest(".overlay--through")).not.toBeNull();
+    expect(line.closest(".tag-field")).not.toBeNull();
+    press("ArrowDown", field);
+    expect(document.activeElement).toBe(line);
+    press("Escape", line);
+    expect(document.activeElement).toBe(field);
+    fireEvent.mouseDown(field);
+    expect(screen.queryByRole("menuitem", { name: /New tag/ })).not.toBeNull();
+    fireEvent.mouseDown(document.body);
+    await vi.waitFor(() => expect(screen.queryByRole("menuitem", { name: /New tag/ })).toBeNull());
+    type(field, "rim ligh");
+    expect(await screen.findByRole("menuitem", { name: /New tag "rim ligh"/ })).toBeTruthy();
+  });
+
   it("adds the tag an other name belongs to with Enter, and offers the kind a prefix names", async () => {
     const { api, v, tagging } = await started();
     const shenhe = await api.addNewTag([], "character:Shenhe");

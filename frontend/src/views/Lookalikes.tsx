@@ -24,10 +24,11 @@ import {
   EmptyState,
   GridTile,
   Heading,
-  ListRow,
   SegmentedControl,
   Status,
+  Table,
   type SegmentOption,
+  type TableColumn,
 } from "../ui";
 import { GroupPanel } from "./LookalikeGroup";
 import { Problem } from "./Problem";
@@ -242,21 +243,24 @@ const againstRows = (): AgainstRow[] =>
     t(`lookalikes.vs.${k}.lookalikes`),
   ]);
 
-/** The label column, then the two kinds. */
-const AGAINST_COLUMNS = "72px minmax(0, 1fr) minmax(0, 1fr)";
+/** The label column, then the two kinds; nothing sorts. */
+const againstColumns = (): TableColumn<"what" | "duplicates" | "lookalikes">[] => [
+  { key: "what", label: "", width: "72px" },
+  { key: "duplicates", label: t("lookalikes.vs.duplicates"), width: "minmax(0, 1fr)" },
+  { key: "lookalikes", label: t("lookalikes.vs.lookalikes"), width: "minmax(0, 1fr)" },
+];
 
 /** How look-alikes differ from duplicates (board 11), folded until asked for. */
 function Against(): JSX.Element {
-  const head = ["", t("lookalikes.vs.duplicates"), t("lookalikes.vs.lookalikes")];
   return (
     <div class="lookalikes__against">
       <Disclosure title={t("lookalikes.vs.title")} defaultOpen={false}>
-        <div role="table" aria-label={t("lookalikes.vs.title")}>
-          <ListRow header columns={AGAINST_COLUMNS} cells={head} />
-          {againstRows().map((r) => (
-            <ListRow key={r[0]} columns={AGAINST_COLUMNS} cells={[...r]} />
-          ))}
-        </div>
+        <Table
+          aria-label={t("lookalikes.vs.title")}
+          columns={againstColumns()}
+          rows={againstRows()}
+          draw={(r) => ({ key: r[0], cells: r })}
+        />
       </Disclosure>
     </div>
   );

@@ -180,6 +180,13 @@ describe("the group", () => {
     fireEvent.click(screen.getByRole("button", { name: /Look-alikes against duplicates/ }));
     expect(await screen.findAllByText("The image similarity model")).toHaveLength(2);
     expect(screen.getByText("Keep one, send the others to the recycle bin")).toBeTruthy();
+    const table = screen.getByRole("table", { name: "Look-alikes against duplicates" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["", "Duplicates", "Look-alikes"]);
+    expect(within(table).getAllByRole("row")).toHaveLength(5);
   });
 });
 

@@ -36,11 +36,13 @@ export interface TableRow {
   readonly group?: TableGroup;
 }
 
-/** A heading over a run of rows: a level 4 Heading with its count that stays on top while its rows scroll. */
+/** A heading over a run of rows: a level 4 Heading with its count or its note that stays on top while its rows scroll. */
 export interface TableGroup {
   readonly key: string;
   readonly title: string;
   readonly count?: string;
+  /** A few words at the right of the heading, as Heading's `note`. */
+  readonly note?: string;
 }
 
 /** What a Table says with no rows: a plain EmptyState under the header. */
@@ -94,8 +96,8 @@ function headCells<K extends string>(
 }
 
 /** A row's cells with its column's alignment and type where the cell does not set them. */
-function rowCells<K extends string>(row: TableRow, columns: readonly TableColumn<K>[]): ListCell[] {
-  return row.cells.map((value, i): ListCell => {
+export function tableCells<K extends string>(cells: TableRow["cells"], columns: readonly TableColumn<K>[]): ListCell[] {
+  return cells.map((value, i): ListCell => {
     const cell: ListCell = typeof value === "object" ? { ...value } : { text: value };
     const column = columns[i];
     if (cell.align === undefined && column?.align) cell.align = column.align;
@@ -188,7 +190,7 @@ interface RowContext<K extends string> {
 
 /** The ListRow of one row: in a grid chosen by a click (with Ctrl, picked) and in the tab order when chosen; opened by a double click. */
 function rowProps<K extends string>(view: TableRow, place: number, x: RowContext<K>): ListRowProps {
-  const props: ListRowProps = { columns: x.tracks, cells: rowCells(view, x.columns), place };
+  const props: ListRowProps = { columns: x.tracks, cells: tableCells(view.cells, x.columns), place };
   if (view.muted) props.muted = true;
   if (view.tone) props.tone = view.tone;
   if (x.grid) {
@@ -248,6 +250,7 @@ function TableRows<K extends string>({ x }: TableRowsProps<K>): JSX.Element {
               sticky
               title={run.group.title}
               {...(run.group.count !== undefined ? { count: run.group.count } : {})}
+              {...(run.group.note !== undefined ? { note: run.group.note } : {})}
             />
           ) : null}
           {run.rows.map((view, i) => line(view, run.start + i))}
@@ -255,6 +258,21 @@ function TableRows<K extends string>({ x }: TableRowsProps<K>): JSX.Element {
       ))}
     </>
   );
+}
+
+export interface TableHeadProps<K extends string> {
+  columns: readonly TableColumn<K>[];
+  sort?: TableSort<K> | undefined;
+  onSort?: ((key: K, dir: SortDir) => void) | undefined;
+}
+
+/**
+ * A Table's header alone, for rows a screen draws a window at a time (rule
+ * 6): the same cells, widths, sort buttons and arrows. Its rows are ListRows
+ * with `tableTracks(columns)` and `tableCells`.
+ */
+export function TableHead<K extends string>({ columns, sort, onSort }: TableHeadProps<K>): JSX.Element {
+  return <ListRow header columns={tableTracks(columns)} cells={headCells(columns, sort, onSort)} />;
 }
 
 export interface TableEmptyStateProps {
@@ -310,7 +328,7 @@ export function Table<T, K extends string>({
       aria-label={ariaLabel}
       style={maxHeight !== undefined ? { maxHeight: `${maxHeight}px` } : undefined}
     >
-      <ListRow header columns={tracks} cells={headCells(columns, sort, onSort)} />
+      <TableHead columns={columns} sort={sort} onSort={onSort} />
       <div
         ref={body}
         class="ap-table__body"

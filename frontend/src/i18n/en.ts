@@ -590,6 +590,35 @@ export const en = defineMessages({
   "review.noMatch.names": 'No name matches "{text}"',
   "review.noMatch.filters": "Nothing to review with these filters",
   "review.noMatch.body": "The find looks at the names of the tags, their other names, and the series proposed.",
+  "review.arrived.suggested": {
+    one: "{count} new suggestion since this list was read.",
+    other: "{count} new suggestions since this list was read.",
+  },
+  "review.arrived.unsure": {
+    one: "{count} new unsure item since this list was read.",
+    other: "{count} new unsure items since this list was read.",
+  },
+  "review.arrived.conflict": {
+    one: "{count} new conflict since this list was read.",
+    other: "{count} new conflicts since this list was read.",
+  },
+  "review.arrived.unresolved": {
+    one: "{count} new name since this list was read.",
+    other: "{count} new names since this list was read.",
+  },
+  "review.arrived.recheck": {
+    one: "{count} new item to check again since this list was read.",
+    other: "{count} new items to check again since this list was read.",
+  },
+  "review.arrived.show": { one: "Show it", other: "Show them" },
+  "review.noMatch.on": { one: "Filter on: {filters}.", other: "Filters on: {filters}." },
+  "review.noMatch.bodyOn": {
+    one: "The find looks at the names of the tags, their other names, and the series proposed. Filter still on: {filters}.",
+    other:
+      "The find looks at the names of the tags, their other names, and the series proposed. Filters still on: {filters}.",
+  },
+  "review.noMatch.filter": '{label} "{value}"',
+  "review.noMatch.clearFilters": "Clear the filters",
   "review.choose": "Show {name}",
   "review.more": { one: "Show {count} more tag", other: "Show {count} more tags" },
   "review.more.names": { one: "Show {count} more name", other: "Show {count} more names" },
@@ -2326,6 +2355,9 @@ export const en = defineMessages({
   "about.library.failed": "Jobs failed",
   "about.problems": "Recent problems",
   "about.problems.none": "No problems since the app started.",
+  "about.problems.head.when": "When",
+  "about.problems.head.kind": "Kind",
+  "about.problems.head.what": "What happened",
   "about.licences": "Licences",
   "about.licences.hint":
     "Reference library is under the MIT licence. It is built from the work of others, listed here with their licences; open a row for the text.",
@@ -2893,6 +2925,7 @@ export const en = defineMessages({
   "exchange.roots.inExport": "In the export",
   "exchange.roots.here": "On this computer",
   "exchange.roots.files": "Files",
+  "exchange.roots.table": "Where the folders are",
   "exchange.roots.notChosen": "Not chosen",
   "exchange.roots.leftOut": "Left out",
   "exchange.roots.isNow": "{name} is now",

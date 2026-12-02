@@ -152,7 +152,7 @@ body{margin:0}
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="color: var(--mute)">Already on some:</span><x-import component-from-global-scope="AtelierPaper.Chip" count="38">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" count="12">wuthering waves</x-import></div>
 </div>
-<span style="color: var(--mute)">Agreed 2026-12-02, round C. One tag field, one rule: its list floats in every place the field is (the viewer's panel, the tag editor, Review, the tag manager, here), at the field's foot, moved to stay on screen, its keys unchanged (Down enters it, Escape closes it). Nothing under the field moves while one types.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C. One tag field, one rule: its list floats in every place the field is (the viewer's panel, the tag editor, Review, the tag manager, here), at the field's foot, moved to stay on screen, its keys unchanged (Down enters it, Escape closes it). Nothing under the field moves while one types. Built 2026-12-02 (TagField.tsx, through Floating without a layer over the window); a press outside the field and its list hides the list until the text changes.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
@@ -171,7 +171,7 @@ body{margin:0}
 <div style="flex: 0 0 150px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#6b7f93" state="focus" name="aemeath_ref_12.png" label="96% · Close to it" style="display: block"></x-import></div>
 <div style="display: flex; margin-top: 90px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import></div>
 </div>
-<span style="color: var(--mute)">Agreed 2026-12-02, round C. In this grid and in Find similar's (board 25), the menu key or Shift+F10 opens the menu of the file under the cursor, at the middle of its tile, as the file grid does; with no file under the cursor, nothing opens. A right click is unchanged: the menu of the file under the pointer, at the pointer. Escape closes the menu and gives the focus back to the tile.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C. In this grid and in Find similar's (board 25), the menu key or Shift+F10 opens the menu of the file under the cursor, at the middle of its tile, as the file grid does; with no file under the cursor, nothing opens. A right click is unchanged: the menu of the file under the pointer, at the pointer. Escape closes the menu and gives the focus back to the tile. Built 2026-12-02 (FoundTiles.tsx).</span>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)"><span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Menu</x-import> or <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Shift F10</x-import> The file's menu</span><span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">I</x-import> Why it is here</span></div>
 </div>
 

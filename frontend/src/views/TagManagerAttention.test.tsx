@@ -105,7 +105,13 @@ describe("the tag manager's second half", () => {
     const tm = await import("../tagmanager");
     await tm.load();
     fireEvent.click(line(/Ignored names/));
-    const table = await screen.findByRole("table");
+    const table = await screen.findByRole("table", { name: "Ignored names" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Name", "Ignored by", ""]);
+    expect(within(table).queryByRole("row", { selected: true })).toBeNull();
     within(table).getByText("Built in");
     fireEvent.click(within(table).getByRole("button", { name: 'Stop ignoring "highres"' }));
     await vi.waitFor(() => expect(api.stopIgnoring).toHaveBeenCalledWith("highres"));
@@ -115,6 +121,16 @@ describe("the tag manager's second half", () => {
     fireEvent.submit(field);
     await vi.waitFor(() => expect(api.notATag).toHaveBeenCalledWith(["1girl"]));
     await within(screen.getByRole("table")).findByText("1girl");
+  });
+
+  it("keeps the ignored names' header over the empty state", async () => {
+    const { fake } = await opened();
+    fake.review.ignored = [];
+    await (await import("../tagmanager")).load();
+    fireEvent.click(line(/Ignored names/));
+    const table = await screen.findByRole("table", { name: "Ignored names" });
+    within(table).getByText("No names are ignored");
+    expect(within(table).getAllByRole("columnheader")).toHaveLength(3);
   });
 
   it("says there are no tags yet", async () => {
