@@ -7,7 +7,7 @@ import { names } from "../modelnames";
 import { vocabulary } from "../tagging";
 import { reviewFiles, reviewGroup } from "../test/fakeReview";
 import { groupCells } from "./ReviewGroups";
-import { entryKind, entryName, entryScore, evidenceLabel, evidenceValue, groupBody } from "./reviewText";
+import { entryKind, entryName, entryScore, evidenceLabel, evidenceValue, groupBody, whyRows } from "./reviewText";
 
 const ignored: ReviewEntry = {
   kind: "ignored",
@@ -111,5 +111,48 @@ describe("a conflict on a file", () => {
       ],
     };
     expect(entryName(conflict)).toBe("Artist: alpha or beta");
+  });
+});
+
+describe("why a suggestion is on a file", () => {
+  it("names each model's line as what it is: the tagger, the description, your examples", () => {
+    names.value = new Map([
+      ["pixai-v0.9", "PixAI tagger v0.9"],
+      ["siglip2-v1", "SigLIP 2"],
+    ]);
+    const base = { format: "", from: "", text: "" };
+    const entry: ReviewEntry = {
+      kind: "unsure",
+      key: "",
+      item: 1,
+      type: "medium",
+      name: "",
+      score: 0.49,
+      disagreed: [],
+      candidates: [
+        {
+          tag: 7,
+          score: 0.49,
+          evidence: [
+            { ...base, producer: "tagger", text: "pixel_art", score: 0.4, model: "pixai-v0.9", raw: 0.5 },
+            { ...base, producer: "classifier", score: 0.49, model: "siglip2-v1", rule: "phrase", raw: 0.89 },
+            {
+              ...base,
+              producer: "classifier",
+              score: 0.3,
+              model: "siglip2-v1",
+              rule: "centroid",
+              positives: 4,
+              negatives: 1,
+            },
+          ],
+        },
+      ],
+    };
+    expect(whyRows(entry).slice(0, 3)).toEqual([
+      { label: "Tagger", value: "PixAI tagger v0.9, 50% · 40%" },
+      { label: "Description", value: "SigLIP 2 · 49%" },
+      { label: "Your examples", value: "Your examples: 4 confirmed, 1 rejected · 30%" },
+    ]);
   });
 });
