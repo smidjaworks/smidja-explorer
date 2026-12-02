@@ -804,6 +804,7 @@
     return h('div', { className: cx('ap-download', 'ap-download--' + state, p.className) },
       h('div', { className: 'ap-download__line' },
         h('span', { className: 'ap-download__name' }, p.name),
+        has(p.mark) ? h('span', { className: 'ap-download__mark' }, p.mark) : null,
         has(p.detail) ? h('span', { className: 'ap-download__detail' }, p.detail) : null,
         has(p.status) ? h(Status, { tone: DOWNLOAD_TONE[state] }, p.status) : null,
         toggle || p.action ? h('span', { className: 'ap-download__actions' }, toggle,
@@ -876,7 +877,7 @@
   // The terms of a download: the licence's name, a plain line, the source, a warning note, the links, and the text when open.
   function LicenceBlock(p) {
     var links = p.readLabel || p.cardLabel;
-    return h('section', { className: cx('ap-licence', p.className), 'aria-label': p.name },
+    return h('section', { className: cx('ap-licence', p.plain && 'ap-licence--plain', p.className), 'aria-label': p.name },
       h('div', { className: 'ap-licence__line' },
         h('span', { className: 'ap-licence__name' }, p.name),
         has(p.licence) ? h('span', { className: 'ap-licence__id' }, p.licence) : null,
