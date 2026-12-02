@@ -4,8 +4,26 @@
 // every sentence is in the catalogue.
 
 import type { OutsideImage, SimilarScope } from "../api";
+import type { Block } from "../findsimilar";
 import { formatNumber, formatPercent, formatTime, t } from "../i18n";
 import type { SimilarSearch } from "../similar";
+
+/** Why Find similar cannot run, as a tooltip and a toast say it; the card's reason is the one a search with an outside image gives too. */
+export function offText(block: Block): string {
+  if (block === "noCard") return t("similar.off.noCard");
+  return t(block === "noModel" ? "similar.off.noModel" : "similar.off.notRead");
+}
+
+/** Why an image from outside cannot be searched with (board 72): the card's reason in Find similar's words, or the model the board names. */
+export function outsideOffText(block: "noCard" | "noModel"): string {
+  return block === "noCard" ? offText("noCard") : t("outside.noModel");
+}
+
+/** Why Find similar cannot run, in the few words of a menu line's hint. */
+export function offHint(block: Block): string {
+  if (block === "noCard") return t("similar.off.hint.noCard");
+  return t(block === "noModel" ? "similar.off.hint.noModel" : "similar.off.hint.notRead");
+}
 
 /** "Similar to a.jpg", "Like these 6 files", or "Look-alike group of 214 files": the tab's label and the heading. */
 export function similarTitle(search: SimilarSearch): string {

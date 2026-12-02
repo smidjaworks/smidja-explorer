@@ -16,6 +16,7 @@ import { openHistory } from "../tabs";
 import { Toast, type ToastAction } from "../ui";
 import * as undo from "../undo";
 import { partlyText, refusedText, stepText } from "./stepText";
+import { offText } from "./similarText";
 
 const sentences = {
   copied: "toast.pathsCopied",
@@ -68,6 +69,7 @@ function lookalikesText(told: Extract<Told, { kind: "lookalikes" }>): string {
 
 /** Why an outside image was not searched with (board 72). */
 const refusalKeys = {
+  noCard: "similar.off.noCard",
   noModel: "outside.noModel",
   notImage: "outside.notImage",
   tooMany: "outside.tooMany",
@@ -78,6 +80,7 @@ function sentence(told: Told): string {
   if (told.kind === "imageSearch") return t(refusalKeys[told.refusal]);
   if (told.kind === "imageSaved") return t("outside.saved", { name: told.name, folder: told.folder });
   if (isUndo(told)) return undoSentence(told);
+  if (told.kind === "similarOff") return offText(told.block);
   if (told.kind === "photoRule") return photoRuleSentence(told);
   if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
   if (told.kind === "dataMoved") return t("toast.dataMoved");

@@ -85,6 +85,18 @@ describe("a pasted image", () => {
     expect(app.tabs.similarShown()).toBeUndefined();
   });
 
+  it("says the graphics card's reason, as Find similar does, without a supported card", async () => {
+    const app = await started();
+    const models = await import("./models");
+    const st = await app.api.models();
+    models.state.value = { ...st, features: { ...st.features, on: false, reason: "no_nvidia" } };
+    app.fake.outside.clipboard = {};
+    app.fake.outside.blocked = "no_embedder";
+    await app.outside.paste();
+    expect(app.outside.block()).toBe("noCard");
+    expect(app.notice.notice.value).toEqual({ kind: "imageSearch", refusal: "noCard" });
+  });
+
   it("shows why it could not be read in place of the files", async () => {
     const app = await started();
     app.fake.outside.clipboard = {};

@@ -303,11 +303,11 @@ Done when each item above is built, closed with a reason, or moved to a later ph
 
 ### Phase 4d: find similar everywhere, search by a sentence, merging tags
 
-- [ ] Find similar on every screen that shows a picture through one shared action, Review, Duplicates and Batches included ([0055](adr/0055-find-similar-from-anywhere.md)).
-- [ ] A Find similar button on the picture tile, on hover and keyboard focus, one design-system component.
-- [x] Search with an image dropped on the app or pasted, not added to the library (board 72): dropped on the search field or the button after it, pasted with Ctrl+V when nothing is cut or copied in the app, or chosen in the button's popover; up to 20 together, a file the library has alone is Find similar on it; read by the active image embedder as an on-demand job, even while paused; a small picture and the vector held in memory while the tab is open; "Save it to a folder…" through the file log. Open: the graphics-card reason, and the header becoming the saved file.
+- [x] Find similar on every screen that shows a picture through one shared action, Review, Duplicates and Batches included ([0055](adr/0055-find-similar-from-anywhere.md)). Built 2026-12-02 (board 71): `findsimilar.ts` is the one command and says whether it can run (`SimilarReady`: the model in use, the files it has read); every picture's menu starts Open, Find similar, Show in Explorer (`views/pictureLines.ts`; `PictureMenu.tsx` for Review, Duplicates, Find images for a tag and the import result, which had none); Shift+S in every grid; "Find images like these" first on Find images for a tag's bar; the scope's folder is the picture's own (`SimilarFolder`) where no folder is open. Batches has no tiles: a batch opens in the browser's grid, as board 71 agreed.
+- [x] A Find similar button on the picture tile, on hover and keyboard focus, one design-system component: GridTile's `action` with the `find-similar` icon (`views/TileFind.tsx`), disabled with the reason as its tooltip.
+- [x] Search with an image dropped on the app or pasted, not added to the library (board 72): dropped on the search field or the button after it, pasted with Ctrl+V when nothing is cut or copied in the app, or chosen in the button's popover; up to 20 together, a file the library has alone is Find similar on it; read by the active image embedder as an on-demand job, even while paused; a small picture and the vector held in memory while the tab is open; "Save it to a folder…" through the file log; without a model or a supported graphics card the button, the popover and Ctrl+V give Find similar's own reason (board 71). Open: the header becoming the saved file.
 - [ ] Search by a sentence through SigLIP 2's text half, locally.
-- [ ] Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18).
+- [x] Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18): board 74, `TagAPI.MergeMany`.
 
 Boards first: the tile trigger, the drop and paste target, the sentence search, the merge of tags.
 

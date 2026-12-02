@@ -1,6 +1,6 @@
 // The stroke icons of the design system: a 16px grid, a 1.5px stroke, in the colour of the text beside them.
 // The interface's own, the icons a pin in the sidebar can take, and the viewer's tools.
-// alert is the warning mark beside words, file the page of a SourceChip. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
+// alert is the warning mark beside words, file the page of a SourceChip, find-similar GridTile's action. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
 
 import type { JSX } from "preact";
 import { cx } from "./cx";
@@ -49,12 +49,6 @@ const ICONS = {
   images: [
     ["rect", { x: 2, y: 5.5, width: 9.5, height: 8, rx: 1.5 }],
     ["path", { d: "M4.5 3h8a1.5 1.5 0 0 1 1.5 1.5V11M2 11.5l3-3 3.5 3.5" }],
-  ],
-  "find-similar": [
-    ["rect", { x: 1.5, y: 2.5, width: 9, height: 7.5, rx: 1.5 }],
-    ["path", { d: "M1.5 8.5 4.5 5.5 7 8" }],
-    ["circle", { cx: 11, cy: 11, r: 2.5 }],
-    ["path", { d: "M12.8 12.8 14.5 14.5" }],
   ],
   palette: [
     [
@@ -135,6 +129,13 @@ const ICONS = {
   ],
   // A page: a file's name, a sidecar file (SourceChip).
   file: [["path", { d: "M4 2.5h5l3 3v8H4zM9 2.5v3h3M6 9h4M6 11h3" }]],
+  // Find similar: a picture with a magnifier (GridTile's action).
+  "find-similar": [
+    ["rect", { x: 1.5, y: 2.5, width: 9, height: 7.5, rx: 1.5 }],
+    ["path", { d: "M1.5 8.5 4.5 5.5 7 8" }],
+    ["circle", { cx: 11, cy: 11, r: 2.5 }],
+    ["path", { d: "M12.8 12.8 14.5 14.5" }],
+  ],
 } satisfies Record<string, Shape[]>;
 
 export type IconName = keyof typeof ICONS;

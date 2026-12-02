@@ -6,6 +6,7 @@
 import type { JSX } from "preact";
 import * as drag from "../dragging";
 import { t } from "../i18n";
+import { outsideOffText } from "./similarText";
 
 /** Where the dragged items would go, by the pointer; nothing while no folder is under it. */
 export function DragHint(): JSX.Element | null {
@@ -25,7 +26,7 @@ export function DragHint(): JSX.Element | null {
 
 /** What a drop on the search field does, and the line under it: searched with, not added; or why it is not taken. */
 export function searchLines(search: drag.SearchDrop): [string, string] {
-  if (search === "noModel") return [t("outside.noModel"), ""];
+  if (search === "noCard" || search === "noModel") return [outsideOffText(search), ""];
   if (search === "notImage") return [t("outside.notImage"), ""];
   return [t(search === "images" ? "outside.drop.many" : "outside.drop.one"), t("outside.drop.notAdded")];
 }

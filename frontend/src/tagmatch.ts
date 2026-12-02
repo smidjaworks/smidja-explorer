@@ -64,6 +64,9 @@ export function pickAll(on: boolean): void {
   picked.value = on ? new Set((found.value?.files ?? []).map((f) => f.id)) : new Set();
 }
 
+/** The rows of the files picked, in the order found. */
+export const pickedRows = (): api.FileRow[] => (found.value?.files ?? []).filter((f) => picked.value.has(f.id));
+
 /** The files found that are picked, in the order found. */
 export const pickedFiles = (): number[] =>
   (found.value?.files ?? []).map((f) => f.id).filter((id) => picked.value.has(id));
@@ -72,8 +75,13 @@ export const pickedFiles = (): number[] =>
 export const partly = (m: api.TagMatches): boolean => m.embedded < m.images;
 
 /** Adds the tag to the files picked; they leave the list, which no longer offers them. */
-export async function addToPicked(): Promise<void> {
-  const files = pickedFiles();
+export const addToPicked = (): Promise<void> => addTo(pickedFiles());
+
+/** The files a picture's menu acts on (board 71): those picked when the file is one of them, else the file alone. */
+export const menuFiles = (file: api.FileRow): api.FileRow[] => (picked.value.has(file.id) ? pickedRows() : [file]);
+
+/** Adds the tag to the files; they leave the list and the pick. */
+export async function addTo(files: readonly number[]): Promise<void> {
   if (files.length === 0 || tag.value === 0) return;
   try {
     await api.addTag(files, tag.value);
@@ -85,7 +93,7 @@ export async function addToPicked(): Promise<void> {
   const now = found.value;
   batch(() => {
     if (now) found.value = withoutFiles(now, gone);
-    picked.value = new Set();
+    picked.value = new Set([...picked.value].filter((id) => !gone.has(id)));
   });
 }
 

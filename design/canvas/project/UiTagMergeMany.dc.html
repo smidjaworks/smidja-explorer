@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Agreed 2026-12-02, round 4d: several tags merged into one, one step of undo (ADR 0047 question 18, ADR 0049 §3) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" icon="pencil" detail="Agreed 2026-12-02, round 4d: pick several tags in the tag manager and merge them into one, as one step" style="display: flex">Agreed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-02, round 4d, and built 2026-12-02 (TagManagerPicked.tsx, tagpicks.ts, TagAPI.MergeMany): pick several tags in the tag manager and merge them into one, as one step" style="display: flex">Built</x-import></div>
 
 <!-- The tag manager of board 38, three tags picked -->
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
@@ -50,26 +50,26 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Done, not asked first</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Merged 3 tags into “raiden shogun”: 206 files</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="History" columns="{{histCols}}" rows="{{history}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. As a merge of two (board 38): done at once, a toast with Undo, one line in History (board 42). The panel above is the confirmation: it says what will happen before the press. The tag kept is chosen in the list after.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. As a merge of two (board 38): done at once, a toast with Undo, one line in History (board 42). The panel above is the confirmation: it says what will happen before the press. The tag kept is chosen in the list after. Built 2026-12-02: the step "tag.mergeMany" is one line in History and the toast, naming the tag by the name it ends with.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Another name for the tag kept</span>
 <x-import component-from-global-scope="AtelierPaper.Field" label="Keep the name" value="raiden" hint="The three names become other names of “raiden”." style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" label="Keep the name" value="shogun" error="“shogun” is a character tag already, on 4 files." style="display: block"></x-import>
 <div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Pick “shogun” too</x-import></div>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. "Another name…" opens a field: the tag kept takes the name and keeps its own as an other name, as board 49's "Rename to … and keep" does, in the same step. A name another tag of the kind has is offered to be picked too, never merged into silently.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. "Another name…" opens a field: the tag kept takes the name and keeps its own as an other name, as board 49's "Rename to … and keep" does, in the same step. A name another tag of the kind has is offered to be picked too, never merged into silently. Built 2026-12-02: the error shows as one types and the button waits; "Pick it too" picks that tag and keeps its name; Go refuses the same with tag_name_taken.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags of two kinds</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="2 tags picked" style="display: block">Ctrl and a click picks another tag, or leaves one out.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">These are of two kinds, Character and Artist. Tags are merged only within one kind: change the kind of one first, or pick only one kind.</x-import>
 <div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" disabled="{{yes}}">Merge 2 tags</x-import></div>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. As the merge of two refuses two kinds (ADR 0049 §3). "Change the kind and merge" stays a pair's answer under Possible duplicates.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. As the merge of two refuses two kinds (ADR 0049 §3). "Change the kind and merge" stays a pair's answer under Possible duplicates. Built 2026-12-02: the kinds are listed as the language lists names ("Character, Artist").</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The menu of a picked row</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{rowMenu}}" aria-label="Tags picked"></x-import></div>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. A right click on a picked row offers what the panel does, for the keyboard and the pointer alike: Merge moves the focus to the panel's button. Escape clears the picks and the panel shows the tag chosen again.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. A right click on a picked row offers what the panel does, for the keyboard and the pointer alike: Merge moves the focus to the panel's button. Escape clears the picks and the panel shows the tag chosen again. Built 2026-12-02 without "Show their files": the browser's tag filter keeps files with every tag, not any of them, so it would show the wrong files; it comes back with a filter of any tag.</span>
 </div>
 </div>
 </div>
@@ -134,9 +134,10 @@ const names = [
   'Another name…',
 ];
 const after = [
-  { label: 'Files', value: '206: 7 files had two of them; each keeps its stronger state' },
-  { label: 'Other names', value: 'raiden ei and baal (genshin) join 雷電将軍 and ei' },
-  { label: 'Series', value: 'genshin impact, every series of the three' },
+  // As built: the panel knows each tag's files, not how many have two of them; the toast tells the count after.
+  { label: 'Files', value: 'At most 213: a file that has two of them keeps its stronger state' },
+  { label: 'Other names', value: 'raiden ei, baal (genshin) become other names of "raiden shogun"' },
+  { label: 'Series', value: 'genshin impact, every series of the 3' },
   { label: 'Description', value: 'raiden shogun\'s; the others\' are dropped, and Undo brings them back' },
   { label: 'Suggested', value: '15 suggestions move with their files' },
 ];
@@ -145,7 +146,7 @@ const history = [
   { key: 'h1', cells: ['Merged 3 tags into raiden shogun', '14:02'] },
   { key: 'h2', cells: ['Renamed "raiden" to "raiden ei"', '13:58'] },
 ];
-const rowMenu = [{ label: 'Merge the 3 picked…', active: true }, 'Show their files', '-', { label: 'Clear the picks', hint: 'Esc' }];
+const rowMenu = [{ label: 'Merge the 3 picked…', active: true }, '-', { label: 'Clear the picks', hint: 'Esc' }];
 const rules = [
   { n: '1', text: 'Several tags are picked in the tag manager\'s list as in every Table that picks: Ctrl and a click, Ctrl+Space (board 68). The chosen tag counts among them.' },
   { n: '2', text: 'Two or more picked, the panel shows them in place of one tag\'s fields: the tags with their files and other names, the name to keep, what the merge will do, and the one button.' },

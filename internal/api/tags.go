@@ -297,6 +297,14 @@ type TagAPI interface {
 	// ChangeKindAndMerge folds a tag of another kind into a tag, in one
 	// step: "Change the kind and merge" of Possible duplicates.
 	ChangeKindAndMerge(from, into int64) error
+	// MergeMany folds several tags of one kind into one (board 74), each
+	// as Merge does, the next on most files first, in one step. A name
+	// that is not into's renames it after and keeps its old name as an
+	// other name, as RenameKeeping; the name of another tag in from keeps
+	// that tag instead. Everything is checked first: tags of two kinds
+	// are refused with tag_merge_kind, a name another tag of the kind has
+	// with tag_name_taken, fewer than two tags with tag_merge_self.
+	MergeMany(from []int64, into int64, name string) error
 	// Delete removes a tag from every file, with its aliases. Files stay.
 	Delete(tag int64) error
 	// DeleteEmpty deletes every tag no file carries, confirmed or

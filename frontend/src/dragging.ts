@@ -24,7 +24,7 @@ export interface Hint {
 }
 
 /** What a drop on the search field would do: search with an image, or several; or why it would not. */
-export type SearchDrop = "image" | "images" | "notImage" | "noModel";
+export type SearchDrop = "image" | "images" | "notImage" | "noModel" | "noCard";
 
 /** A folder the items can be dropped on: by its ID, or for a tab by its path, which only Explorer's files take. */
 export interface Target {
@@ -171,15 +171,15 @@ function allImages(data: DragData): boolean {
   return true;
 }
 
-/** What a drop on the search field would do: search with the images, unless there is no model or a file is not an image. */
-export function searchDropOf(data: DragData, blocked: boolean): SearchDrop {
-  if (blocked) return "noModel";
+/** What a drop on the search field would do: search with the images, unless there is no card or no model (`blocked`) or a file is not an image. */
+export function searchDropOf(data: DragData, blocked?: "noCard" | "noModel"): SearchDrop {
+  if (blocked) return blocked;
   if (!allImages(data)) return "notImage";
   return data.items.length > 1 ? "images" : "image";
 }
 
 /** Files from Explorer over the search field or its button: they are searched with (board 72); the app's own items are not taken. */
-export function overSearch(event: DragPress, blocked: boolean): void {
+export function overSearch(event: DragPress, blocked?: "noCard" | "noModel"): void {
   if (event.defaultPrevented || !fromOutside(event) || !event.dataTransfer) return;
   event.preventDefault();
   event.dataTransfer.dropEffect = "copy";

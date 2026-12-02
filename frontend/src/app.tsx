@@ -10,6 +10,7 @@ import * as dupes from "./duplicates";
 import * as exchange from "./exchange";
 import * as filelog from "./filelog";
 import * as filemodels from "./filemodels";
+import * as findsimilar from "./findsimilar";
 import * as folderimport from "./folderimport";
 import * as filesource from "./filesource";
 import * as integrity from "./integrity";
@@ -87,6 +88,7 @@ function listenToWork(): void {
   void photorules.load();
   void tagscoring.load();
   models.listen();
+  findsimilar.listen();
 }
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, changed sources, and a missed event of any kind. */
@@ -147,4 +149,5 @@ export function readShownAgain(): void {
   void photorules.load();
   void tagscoring.load();
   void models.load();
+  findsimilar.forget();
 }

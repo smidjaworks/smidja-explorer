@@ -7,13 +7,14 @@
 
 import type { JSX } from "preact";
 import * as api from "../api";
+import { cardOff } from "../findsimilar";
 import { t } from "../i18n";
 import * as outside from "../outside";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as similar from "../similar";
 import { openModels } from "../tabs";
 import { Banner, Button, GridTile, Heading, Status } from "../ui";
-import { outsideBody, outsideTitle } from "./similarText";
+import { outsideBody, outsideOffText, outsideTitle } from "./similarText";
 
 export interface OutsideHeadProps {
   search: similar.SimilarSearch;
@@ -121,7 +122,7 @@ export function OutsideState({ search, img }: OutsideStateProps): JSX.Element | 
   if (search.failed === api.REASON_NO_EMBEDDER) {
     return (
       <Banner action={t("outside.openModels")} onAction={openModels}>
-        {t("outside.noModel")}
+        {outsideOffText(cardOff() ? "noCard" : "noModel")}
       </Banner>
     );
   }

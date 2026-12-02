@@ -2,27 +2,51 @@
 // heading says what the images were ranked by; a banner says when image
 // similarity has not read every image, or the tag can be found by neither
 // description nor examples. The images, most alike first, with their score;
-// a click picks one, and the bar adds the tag to those picked. Escape
-// closes it. The only markup written here is layout.
+// a click picks one, and the bar adds the tag to those picked; "Find images
+// like these" comes first on it, and each picture has Find similar on its
+// tile, in its menu and with Shift+S (board 71). Escape closes it. The only
+// markup written here is layout.
 
 import type { JSX } from "preact";
 import type { FileRow } from "../api";
+import { findSimilarOf, isFindKey } from "../findsimilar";
 import { formatNumber, formatPercent, t } from "../i18n";
+import { isTyping } from "../keymap";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { pointOf, showMenu } from "../picturemenu";
 import { closeTagMatch, showFile, tagMatchShown } from "../tabs";
 import * as tagging from "../tagging";
 import * as tm from "../tagmatch";
 import { Banner, Button, EmptyState, GridTile, Heading, SelectionBar, Status, VirtualGrid } from "../ui";
 import { Problem } from "./Problem";
 import { tagName } from "./reviewText";
-import { escapeCloses, useTakesKeys } from "./takesKeys";
+import { escapeCloses, questionOpen, useTakesKeys } from "./takesKeys";
+import { tileAction } from "./TileFind";
 
 /** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
 const TILE = 136;
 const CELL = 102 + 8;
 const ROW = TILE + 8;
 
-const onKey = escapeCloses(closeTagMatch);
+const escape = escapeCloses(closeTagMatch);
+
+/** The file whose tile holds the focus, else those picked: what Shift+S finds similar to (board 71). */
+function focusedRows(): FileRow[] {
+  const tile = document.activeElement?.closest("[data-file]");
+  const id = Number(tile?.getAttribute("data-file"));
+  const row = tm.found.value?.files.find((f) => f.id === id);
+  return row ? [row] : tm.pickedRows();
+}
+
+/** Escape closes the tab; Shift+S finds similar to the file in focus, or to those picked. */
+function onKey(event: KeyboardEvent): void {
+  escape(event);
+  if (event.defaultPrevented || questionOpen() || isTyping(event.target) || !isFindKey(event)) return;
+  const rows = focusedRows();
+  if (rows.length === 0) return;
+  event.preventDefault();
+  void findSimilarOf(rows);
+}
 
 /** The tab over the browser while it is shown, or nothing. */
 export function TagMatch(): JSX.Element | null {
@@ -128,18 +152,33 @@ export interface TileProps {
   score: number;
 }
 
-/** One image: a click picks it or takes it out of the pick; a double click opens it in the viewer. */
+/** The menu of a picture found (board 71): the first three lines, then Add the tag; on a picked file, for all picked. */
+function openMenu(e: MouseEvent, file: FileRow): void {
+  e.preventDefault();
+  const rows = tm.menuFiles(file);
+  const own = [{ value: "add", label: t("tagmatch.add", { name: tagName(tm.tag.value) }) }];
+  const onOwn = (): void => void tm.addTo(rows.map((r) => r.id));
+  showMenu({ at: pointOf(e), rows, open: () => void showFile(file.id), own, onOwn });
+}
+
+/** One image: a click picks it or takes it out of the pick; a double click opens it in the viewer; Find similar on its tile. */
 function Tile({ file, score }: TileProps): JSX.Element {
   const src = pictureUrl(file, failedPictures.value);
   const picked = tm.picked.value.has(file.id);
   return (
-    <div class="review__tile" onClick={() => tm.toggle(file.id)}>
+    <div
+      class="review__tile"
+      data-file={file.id}
+      onClick={() => tm.toggle(file.id)}
+      onContextMenu={(e) => openMenu(e, file)}
+    >
       <GridTile
         state={picked ? "selected" : "default"}
         height={TILE}
         title={file.name}
         badge={formatPercent(score)}
         onDblClick={() => void showFile(file.id)}
+        {...tileAction(file)}
         {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
       />
     </div>
@@ -166,6 +205,9 @@ function Picked({ name }: PickedProps): JSX.Element | null {
   }
   return (
     <SelectionBar summary={t("tagmatch.picked", { count })} aria-label={t("tagmatch.bar")}>
+      <Button size="sm" onClick={() => void findSimilarOf(tm.pickedRows())}>
+        {count > 1 ? t("action.findLikeThese") : t("action.findSimilar")}
+      </Button>
       <Button size="sm" variant="primary" onClick={() => void tm.addToPicked()}>
         {t("tagmatch.add", { name })}
       </Button>

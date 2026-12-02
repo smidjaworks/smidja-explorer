@@ -13,6 +13,7 @@ import * as outside from "../outside";
 import { openModels } from "../tabs";
 import { Banner, Button, Icon, Popover, type Point } from "../ui";
 import { under } from "./ChooseTags";
+import { outsideOffText } from "./similarText";
 
 /** The drag handlers of a place that takes files from Explorer to search with: the label by the pointer says what the drop does. */
 export function searchDropHandlers(): {
@@ -21,7 +22,7 @@ export function searchDropHandlers(): {
   onDrop: () => void;
 } {
   return {
-    onDragOver: (e) => drag.overSearch(e, outside.blocked.value !== ""),
+    onDragOver: (e) => drag.overSearch(e, outside.block()),
     onDragLeave: drag.leave,
     onDrop: drag.end,
   };
@@ -60,7 +61,7 @@ export interface ImagePopoverProps {
 
 /** The popover of the button: the area, or the banner without the model; and what is kept of the image. */
 function ImagePopover({ at }: ImagePopoverProps): JSX.Element {
-  const blocked = outside.blocked.value !== "";
+  const block = outside.block();
   return (
     <Popover
       title={t("outside.popover.title")}
@@ -71,9 +72,9 @@ function ImagePopover({ at }: ImagePopoverProps): JSX.Element {
       autoFocus
     >
       <div class="image-search" onKeyDown={onPopoverKey}>
-        {blocked ? (
+        {block ? (
           <Banner action={t("outside.openModels")} onAction={openModels}>
-            {t("outside.noModel")}
+            {outsideOffText(block)}
           </Banner>
         ) : (
           <DropArea />
@@ -87,7 +88,7 @@ function ImagePopover({ at }: ImagePopoverProps): JSX.Element {
 /** The button after the search field: a drop on it searches with the image; a press opens its popover. */
 export function ImageSearchButton(): JSX.Element {
   const box = useRef<HTMLSpanElement>(null);
-  const blocked = outside.blocked.value !== "";
+  const block = outside.block();
   const at = outside.popover.value;
   const toggle = (): void => {
     outside.popover.value = at ? null : under(box.current);
@@ -98,9 +99,9 @@ export function ImageSearchButton(): JSX.Element {
         variant="plain"
         icon="find-similar"
         iconOnly
-        disabled={blocked}
+        disabled={block !== undefined}
         aria-label={t("outside.button")}
-        title={t(blocked ? "outside.noModel" : "outside.button.title")}
+        title={block ? outsideOffText(block) : t("outside.button.title")}
         onClick={toggle}
       />
       {at ? <ImagePopover at={at} /> : null}

@@ -12,6 +12,7 @@ import { signal } from "@preact/signals";
 import type { Point } from "./ui";
 import * as api from "./api";
 import * as clip from "./clipboard";
+import { cardOff } from "./findsimilar";
 import { t } from "./i18n";
 import { say } from "./notice";
 import * as s from "./state";
@@ -19,6 +20,15 @@ import { openOutside, openSimilar } from "./tabs";
 
 /** Why an image cannot be searched with now, a reason code; "" when it can. Until Go has said, there is no model. */
 export const blocked = signal<string>(api.REASON_NO_EMBEDDER);
+
+/** Why an image cannot be searched with, as the UI words it: no supported graphics card, as Find similar says it (board 71); no model; undefined when it can. */
+export type OutsideBlock = "noCard" | "noModel";
+
+/** Why an image cannot be searched with now; the card's reason first, since no model runs without one. */
+export function block(): OutsideBlock | undefined {
+  if (cardOff()) return "noCard";
+  return blocked.value === "" ? undefined : "noModel";
+}
 
 /** Where the popover of the button after the search field is open, under the button; null while it is closed. */
 export const popover = signal<Point | null>(null);
@@ -61,7 +71,7 @@ export function take(img: api.OutsideImage): void {
 
 /** Says why nothing was taken; a reason the toast does not word is the window's problem. */
 function refuse(reason: string, err?: unknown): void {
-  if (reason === api.REASON_NO_EMBEDDER) say({ kind: "imageSearch", refusal: "noModel" });
+  if (reason === api.REASON_NO_EMBEDDER) say({ kind: "imageSearch", refusal: cardOff() ? "noCard" : "noModel" });
   else if (reason === REASON_NOT_IMAGE) say({ kind: "imageSearch", refusal: "notImage" });
   else if (reason === REASON_TOO_MANY) say({ kind: "imageSearch", refusal: "tooMany" });
   else if (err !== undefined) s.complain(err);

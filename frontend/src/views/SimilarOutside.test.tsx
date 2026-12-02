@@ -83,6 +83,22 @@ describe("the button after the search field", () => {
   });
 });
 
+describe("without a supported graphics card", () => {
+  it("gives Find similar's reason on the button and in the popover", async () => {
+    const app = await started();
+    const models = await import("../models");
+    const st = await app.api.models();
+    models.state.value = { ...st, features: { ...st.features, on: false, reason: "card_old" } };
+    const { ImageSearchButton } = await import("./ImageSearch");
+    render(<ImageSearchButton />);
+    const button = screen.getByRole("button", { name: "Search with an image" });
+    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("title")).toBe(
+      "Find similar needs a supported NVIDIA graphics card. Models says why this one can't be used.",
+    );
+  });
+});
+
 describe("Ctrl+V over a tool", () => {
   it("searches with the picture on the clipboard while Review is shown", async () => {
     const app = await started();

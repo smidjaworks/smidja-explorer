@@ -25,6 +25,7 @@ import {
   type PhotoPick,
 } from "./menuParts";
 import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
+import { pictureItems } from "./pictureLines";
 
 type MenuCommand =
   | "open"
@@ -78,18 +79,17 @@ function favouriteItem(): MenuEntry<MenuCommand> {
   return { value: "favourite", label, hint: t("key.favourite") };
 }
 
-/** "Find similar" on a file, "Find images like these" on several (board 25). */
-function similarItem(): MenuEntry<MenuCommand> {
-  const label = act.selectedFiles().length > 1 ? t("action.findLikeThese") : t("action.findSimilar");
-  return { value: "similar", label, hint: t("key.similar") };
+/** The first lines of the menu of the files selected (board 71), then the screen's own; a file whose row is not read yet counts as an image. */
+function pictureMenu(own: readonly MenuEntry<MenuCommand>[]): MenuEntry<MenuCommand>[] {
+  const asked = act.similarAsked(act.selectedFiles());
+  return pictureItems<MenuCommand>(asked.rows, own, asked.files);
 }
 
-/** Tags, Add to favourites and Add to a collection ›, while a file is selected (board 41); Find similar before them (board 25). */
+/** Tags, Add to favourites and Add to a collection ›, while a file is selected (board 41). */
 function tagItems(): MenuEntry<MenuCommand>[] {
   if (act.selectedFiles().length === 0) return [];
   return [
     "-",
-    similarItem(),
     { value: "tags", label: t("tags.title"), hint: t("key.tag") },
     favouriteItem(),
     collectionSubmenu(false),
@@ -108,7 +108,7 @@ function pinItem(): MenuEntry<MenuCommand> {
   return { value: "togglePin", label, hint: t("key.pin") };
 }
 
-/** On a file in a collection (board 41): Remove from this collection is what Delete does; the recycle bin is apart. */
+/** On a file in a collection (board 41): the picture's first lines, then Remove from this collection, which is what Delete does; the recycle bin is apart. */
 function inCollectionItems(): MenuEntry<MenuCommand>[] {
   const recycle: MenuEntry<MenuCommand>[] = allowDelete()
     ? [{ value: "recycle", label: t("action.recycle"), danger: true }]
@@ -116,11 +116,9 @@ function inCollectionItems(): MenuEntry<MenuCommand>[] {
   const order: MenuEntry<MenuCommand>[] = s.yourOrder()
     ? [{ value: "toStart", label: t("action.toStart") }, { value: "toEnd", label: t("action.toEnd") }, "-"]
     : [];
-  return [
+  return pictureMenu([
     ...undoItems(),
-    { value: "open", label: t("action.open"), hint: t("key.open") },
     { value: "showInFolder", label: t("action.showInFolder") },
-    similarItem(),
     "-",
     favouriteItem(),
     collectionSubmenu(false),
@@ -128,16 +126,12 @@ function inCollectionItems(): MenuEntry<MenuCommand>[] {
     ...order,
     { value: "removeFromCollection", label: t("action.removeFromCollection"), hint: t("key.delete"), active: true },
     ...recycle,
-  ];
+  ]);
 }
 
-/** On a file or a folder: what the selection bar offers, and Open. */
-function entryItems(): MenuEntry<MenuCommand>[] {
-  if (listsCollection(s.filter.value)) return inCollectionItems();
+/** What the selection bar offers on files and folders: copying the path, the pin, moving, renaming, tags, the photo tagger and the bin. */
+function ownItems(): MenuEntry<MenuCommand>[] {
   return [
-    ...undoItems(),
-    { value: "open", label: t("action.open"), hint: t("key.open"), active: true },
-    { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyPath"), hint: t("key.copyPath") },
     pinItem(),
     "-",
@@ -146,6 +140,18 @@ function entryItems(): MenuEntry<MenuCommand>[] {
     ...tagItems(),
     ...photoItems(),
     ...deleteItems(),
+  ];
+}
+
+/** On a file: the picture's first lines (board 71), then undo and the rest; on folders alone, undo, Open and Show in Explorer first. */
+function entryItems(): MenuEntry<MenuCommand>[] {
+  if (listsCollection(s.filter.value)) return inCollectionItems();
+  if (act.selectedFiles().length > 0) return pictureMenu([...undoItems(), ...ownItems()]);
+  return [
+    ...undoItems(),
+    { value: "open", label: t("action.open"), hint: t("key.open"), active: true },
+    { value: "reveal", label: t("action.reveal") },
+    ...ownItems(),
   ];
 }
 

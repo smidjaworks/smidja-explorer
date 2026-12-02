@@ -7,6 +7,7 @@
 
 import type { JSX } from "preact";
 import { REVIEW_KINDS, type ReviewKind } from "../api";
+import { findSimilarOf, isFindKey } from "../findsimilar";
 import { t } from "../i18n";
 import { isTyping, reviewCommandFor, type ReviewCommand } from "../keymap";
 import { stepByKey } from "../tilesize";
@@ -39,10 +40,20 @@ const escape = escapeCloses(closeReview);
 /** Space and Enter on a button are the button's. */
 const isButton = (target: EventTarget | null): boolean => target instanceof HTMLButtonElement;
 
-/** Escape goes back; the keys of the key hints act, and Ctrl+ and Ctrl- step the size of the tiles, unless a question is open or the key is a field's or a button's. */
+/** Shift+S (board 71): find similar on the file under the cursor alone; the ticks answer a tag and are no selection. */
+function findCursor(event: KeyboardEvent): void {
+  const id = review.cursorFile();
+  const row = id === undefined ? undefined : review.rows.value.get(id);
+  if (!row) return;
+  event.preventDefault();
+  void findSimilarOf([row]);
+}
+
+/** Escape goes back; Shift+S finds similar; the keys of the key hints act, and Ctrl+ and Ctrl- step the size of the tiles, unless a question is open or the key is a field's or a button's. */
 function onKey(event: KeyboardEvent): void {
   escape(event);
   if (event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event)) return;
+  if (isFindKey(event)) return findCursor(event);
   const command = reviewCommandFor(event);
   if (command === undefined || ((command === "tick" || command === "open") && isButton(event.target))) return;
   event.preventDefault();

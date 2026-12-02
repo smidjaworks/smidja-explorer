@@ -2,6 +2,7 @@
 
 import { signal } from "@preact/signals";
 import type { Step, UndoLeft } from "./api";
+import type { Block } from "./findsimilar";
 
 /** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin. */
 export interface Counted {
@@ -164,7 +165,7 @@ export interface RunningNow {
 /** A search with an outside image not taken (board 72): without the model, not an image, or too many. */
 export interface ImageRefused {
   kind: "imageSearch";
-  refusal: "noModel" | "notImage" | "tooMany";
+  refusal: "noCard" | "noModel" | "notImage" | "tooMany";
 }
 
 /** An outside image saved to a folder (board 72): its name and the folder, which Show opens. */
@@ -176,9 +177,16 @@ export interface ImageSaved {
   dir: number;
 }
 
+/** Find similar could not run (board 71): Shift+S says why, as the disabled line and button do. */
+export interface SimilarOff {
+  kind: "similarOff";
+  block: Block;
+}
+
 export type Notice =
   | ImageRefused
   | ImageSaved
+  | SimilarOff
   | Counted
   | Renamed
   | Transferred

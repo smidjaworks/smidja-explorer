@@ -1005,6 +1005,9 @@ export const mergeTags = (from: number, into: number): Promise<void> => TagServi
 /** "Change the kind and merge": folds a tag of another kind into a tag, in one step. */
 export const changeKindAndMerge = (from: number, into: number): Promise<void> =>
   TagService.ChangeKindAndMerge(from, into);
+/** Folds several tags of one kind into one, in one step (board 74); a name not the kept tag's renames it and keeps its old one as an other name. */
+export const mergeManyTags = (from: readonly number[], into: number, name: string): Promise<void> =>
+  TagService.MergeMany([...from], into, name);
 
 // ---- tag identity (ADR 0049 §3, §4, §7) ----
 
@@ -1692,6 +1695,27 @@ export async function findSimilar(q: SimilarQuery): Promise<Similar> {
   const res = await LookalikeService.FindSimilar({ files: [...q.files], scope: q.scope, dir: q.dir, limit: 0 });
   return { files: res.files ?? [], similarity: res.similarity ?? [], inScope: res.inScope, read: res.read };
 }
+
+/** Whether find similar can start (board 71): an image similarity model is in use, and the files it has read. */
+export interface SimilarReady {
+  inUse: boolean;
+  read: readonly number[];
+}
+
+/** Whether an image similarity model is in use, and which of the files it has read. */
+export async function similarReady(files: readonly number[]): Promise<SimilarReady> {
+  const res = await LookalikeService.SimilarReady([...files]);
+  return { inUse: res.inUse, read: res.read ?? [] };
+}
+
+/** The folder a file is in: the scope of a find similar from a screen with no folder open. */
+export interface SimilarFolder {
+  dir: number;
+  name: string;
+}
+
+/** The folder the file is in. */
+export const similarFolder = (file: number): Promise<SimilarFolder> => LookalikeService.SimilarFolder(file);
 
 /** The order of the groups: the most files first, or the most alike first. */
 export type LookalikeOrder = "largest" | "alike";

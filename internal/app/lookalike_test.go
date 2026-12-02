@@ -122,6 +122,32 @@ func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
 	if _, err := svc.LookalikeGroups(0, 10, ""); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("groups without vectors: %v", err)
 	}
+	ready, err := svc.SimilarReady([]int64{1})
+	if err != nil || ready.InUse || len(ready.Read) != 0 {
+		t.Errorf("ready without vectors: %+v, %v; want not in use", ready, err)
+	}
+}
+
+// SimilarReady names the files the model has read; SimilarFolder the
+// folder a file is in (board 71).
+func TestSimilarReadyNamesTheFilesRead(t *testing.T) {
+	l := newLookalikeLib(t)
+	svc := NewLookalikeService(l.core)
+	in := idsIn(t, l.core, l.sub)
+	must(t, l.core.Vectors.DeleteFileVectors(tctx, []c.FileID{in[1]}))
+	ready, err := svc.SimilarReady([]int64{int64(in[0]), int64(in[1]), int64(in[2])})
+	must(t, err)
+	if !ready.InUse || !slices.Equal(ready.Read, []int64{int64(in[0]), int64(in[2])}) {
+		t.Errorf("ready %+v; want in use, %d and %d read", ready, in[0], in[2])
+	}
+	folder, err := svc.SimilarFolder(int64(in[0]))
+	must(t, err)
+	if folder.Dir != int64(l.sub) || folder.Name != "sub" {
+		t.Errorf("folder %+v; want sub, %d", folder, l.sub)
+	}
+	if _, err := svc.SimilarFolder(999999); err == nil {
+		t.Error("the folder of no file: no failure")
+	}
 }
 
 func TestFindSimilarFindsTheMatesFirstInItsScope(t *testing.T) {

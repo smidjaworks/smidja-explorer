@@ -115,7 +115,7 @@ const tones = [['#6b7f93', '#5f7386', '#788b9e'], ['#8c7767', '#7f6b5c', '#99847
 const meta = [['214 files · 88 %', 'aemeath_fullbody_03.jpg'], ['1,940 files · 86 %', '8841_p0.jpg'], ['980 files · 87 %', 'forest_path_02.png'], ['744 files · 91 %', 'face_study_11.png'], ['610 files · 86 %', 'line_hands_04.png'], ['502 files · 89 %', 'city_night_wide.jpg'], ['388 files · 92 %', 'cosplay_set_07.jpg'], ['301 files · 85 %', 'hands_study_3.png']];
 const groups = meta.map((m, i) => ({ count: m[0], hint: m[1], thumbs: tones[i], bg: i === 0 ? 'var(--chip)' : 'transparent' }));
 const tiles = Array.from({ length: 14 }, (_, k) => ({ tone: tones[0][k % 3], state: k === 4 ? 'selected' : 'default', badge: k === 2 ? '2 copies' : '' }));
-const fileMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Shift S' }, '-', { label: 'Take out of this group', active: true }, '-', 'Show in Explorer'];
+const fileMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Shift S' }, 'Show in Explorer', '-', { label: 'Take out of this group', active: true }];
 const vcols = '160px minmax(0, 1fr) minmax(0, 1fr)';
 const vh = ['', 'Duplicates', 'Look-alikes'];
 const vs = [
