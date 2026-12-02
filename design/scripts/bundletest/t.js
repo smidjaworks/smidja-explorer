@@ -7,5 +7,5 @@ for(const n of fs.readdirSync(dir)){const f=path.join(dir,n,'preview.html');if(!
  const src=fs.readFileSync(f,'utf8');const m=/<script>\n([\s\S]*?)<\/script>/.exec(src);
  let el=null;const ReactDOM={createRoot:()=>({render:e=>{el=e}})};const document={getElementById:()=>({})};
  try{new Function('window','React','ReactDOM','document',m[1])(window,React,ReactDOM,document);const out=S.renderToStaticMarkup(el);if(!A[n])throw new Error('no export');console.log('ok',n,out.length);}catch(e){bad++;console.log('FAIL',n,e.message)}}
-const want=39;if(Object.keys(A).length!==want){bad++;console.log('FAIL exports: want',want)}
+const want=42;if(Object.keys(A).length!==want){bad++;console.log('FAIL exports: want',want)}
 console.log('exports',Object.keys(A).length,'bad',bad);process.exitCode=bad?1:0;

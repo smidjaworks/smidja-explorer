@@ -3,7 +3,9 @@ One table: a header whose columns sort, rows to choose and open from the keyboar
 - Every list of rows with columns is a Table: the Queue's lists, the tag manager, Review's names, Duplicates, the file log, Batches, the settings' lists of folders. A view never lays out a header and rows by hand.
 - A sortable header is a button in the tab order; the column the rows are in is in the strong weight with an arrow (up ascending, down descending) and carries `aria-sort`. A first press sorts names A to Z and counts most first; a second press turns it (board 50). The screen sorts; the table draws.
 - Numbers (counts, sizes, tries) sit at the right of their column in `count` type, their header too, so the digits line up.
-- Rows as ListRow: `row` height, `raised` under the pointer, the row chosen `chip` with the 3px `accent` bar. The rows are one stop in the tab order: Tab reaches the chosen row, Up, Down, Home and End move, Space chooses, Enter or a double click opens. Where a list picks several, Ctrl and a click or Ctrl+Space picks a row beside the others, drawn as chosen. A right click opens the row's menu. With `chosen` or `onOpen` the table is a `grid` and its rows carry `aria-selected`; without, a plain `table`.
+- Rows as ListRow: `row` height, `raised` under the pointer, the row chosen `chip` with the 3px `accent` bar. The rows are one stop in the tab order: Tab reaches the focused row (the chosen one, until Ctrl moves the focus away). With `chosen` or `onOpen` the table is a `grid` and its rows carry `aria-selected`; without, a plain `table`.
+- Keys, as in Windows Explorer (board 76). Up and Down move the choice and the focus one row; Page Up and Page Down a box of rows (as many as show, less one); Home and End to the first and the last. With Ctrl held the same keys move only the focus: the ring goes to a row, nothing is chosen. Space chooses the focused row alone; Ctrl+Space picks it beside the rows already picked, or unpicks it. Ctrl and a click does the same with the pointer. Enter or a double click opens; the menu key or Shift+F10 opens the focused row's menu, as a right click does.
+- Picked rows look as the chosen row (`chip`, the `accent` bar). The focus is the inset ring (`ring-inset`) on its own, so a focused row that is not picked shows the ring and no fill.
 - Rows in groups (the tag manager's possible duplicates by why, Review's tags by kind): one header over all, a level 4 Heading with its count before each group's rows, staying on top while they scroll.
 - With no rows the header stays and a plain EmptyState under it says why; a find that matched nothing offers to clear it.
 - `sticky` keeps the header on top while the rows scroll, in the panel or in the table's own box (`maxHeight`). A long list is drawn a window at a time by the screen, with the same rows.
@@ -20,9 +22,9 @@ One table: a header whose columns sort, rows to choose and open from the keyboar
 | `onSort` | `(key, dir) => void` | A press on a sortable header: the first press on a column gives its `first`, a press on the column already sorted turns it. |
 | `chosen` | `string \| number` | The key of the row chosen: the `chip` fill and the `accent` bar, and the row in the tab order. Leave out, with `defaultChosen`, for a table that keeps its own. |
 | `defaultChosen` | `string \| number` |  |
-| `onChoose` | `(key, extend) => void` | A click, Space, or Up, Down, Home and End in the rows. `extend` is true when Ctrl was held on the click or the Space: the screen picks the row beside the others. |
+| `onChoose` | `(key, extend) => void` | A click, Space, or Up, Down, Page Up, Page Down, Home and End in the rows. `extend` is true for Ctrl and a click or Ctrl+Space: the screen picks the row beside the others, or unpicks it when it was picked. |
 | `onOpen` | `(key) => void` | A double click or Enter on a row. |
-| `onMenu` | `(key, event) => void` | A right click on a row: the screen opens the row's Menu at the pointer. |
+| `onContextMenu` | `(key, event) => void` | A right click on a row, or the menu key or Shift+F10 on the focused row: the screen opens the row's Menu at the pointer or under the row. Was `onMenu`: `onMenu` is a menu button's, as Chip's. |
 | `empty` | `{title, body?, action?}` | What the table shows with no rows, under its header: a plain EmptyState. Say what is the case and what to do; for a find that matched nothing, the action clears it. |
 | `onEmptyAction` | `() => void` |  |
 | `sticky` | `boolean` | The header stays on top while the rows scroll: in the table's own box (`maxHeight`) or in the panel's. |

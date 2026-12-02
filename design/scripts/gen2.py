@@ -13,12 +13,18 @@ T = {
     "rowh": "var(--row, 32px)", "mono": 'var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace)',
     "cool": "var(--thumb-cool, #6b7f93)", "warm": "var(--thumb-warm, #8c7767)",
     "mark": "var(--mark, #d4d4d4)",
+    "ring": "var(--ring, 0 0 0 2px var(--panel, #ffffff), 0 0 0 4px var(--accent, #151515))",
+    "ringin": "var(--ring-inset, 2px solid var(--accent, #151515))",
+    "sfloat": "var(--shadow-float, 0 0 0 1px var(--line, #c4c4c4), 0 8px 24px rgba(0, 0, 0, 0.14))",
+    "sdialog": "var(--shadow-dialog, 0 0 0 1px var(--line, #c4c4c4), 0 16px 40px rgba(0, 0, 0, 0.18))",
+    "stoast": "var(--shadow-toast, 0 6px 20px rgba(0, 0, 0, 0.18))",
+    "lraised": "var(--layer-raised, 1)", "ldrop": "var(--layer-drop, 4)", "lfloat": "var(--layer-float, 10)", "ltoast": "var(--layer-toast, 20)",
 }
 
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:$mono;font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-focus,.ap-ring:focus-visible,.ap-ring.is-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:$ring}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
@@ -54,12 +60,13 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-slider{display:inline-flex;align-items:center;gap:8px;color:$mute}
 .ap-slider input{width:96px;height:4px;margin:0;accent-color:$accent}
 
-.ap-picker{display:inline-flex;align-items:center;gap:8px;height:$ctl;padding:0 10px;border:0;border-radius:$rsm;background:$raised;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
+.ap-picker{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;box-sizing:border-box;height:$ctl;padding:0 10px;border:0;border-radius:$rsm;background:$raised;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-picker--fill{display:flex;width:100%;box-sizing:border-box}
 .ap-picker--fill .ap-picker__value{flex:1;text-align:left}
 .ap-picker--lg{height:40px;padding:0 12px;border-radius:$rmd}
-.ap-picker__label{color:$mute}
+.ap-picker__label{flex:none;color:$mute}
 .ap-picker .ap-icon{color:$mute}
+.ap-picker__value{min-width:0;overflow:hidden;text-overflow:ellipsis}
 
 .ap-field,.ap-field__main{display:flex;flex-direction:column;gap:4px}
 .ap-field__label{color:$mute}
@@ -76,7 +83,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-field__error{color:$danger}
 .ap-field__hint{color:$mute}
 .ap-field--float{position:relative}
-.ap-field--float>.ap-field__error,.ap-field--float>.ap-field__hint{position:absolute;top:100%;left:0;z-index:13;margin-top:4px;padding:4px 8px;border-radius:$rsm;background:$panel;box-shadow:0 0 0 1px $line;white-space:nowrap}
+.ap-field--float>.ap-field__error,.ap-field--float>.ap-field__hint{position:absolute;top:100%;left:0;z-index:$lfloat;margin-top:4px;padding:4px 8px;border-radius:$rsm;background:$panel;box-shadow:0 0 0 1px $line;white-space:nowrap}
 
 .ap-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:$rsm;background:$chip;color:$text;box-sizing:border-box;white-space:nowrap}
 .ap-chip--suggested{background:transparent;border:1px dashed $mute}
@@ -159,7 +166,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-row--warm .ap-icon{color:$warm}
 .ap-row.is-muted .ap-icon{color:$mute}
 
-.ap-menu{display:inline-flex;flex-direction:column;min-width:240px;padding:4px;border-radius:$rmd;background:$panel;box-shadow:0 0 0 1px $line,0 8px 24px rgba(0,0,0,.14)}
+.ap-menu{display:inline-flex;flex-direction:column;min-width:240px;padding:4px;border-radius:$rmd;background:$panel;box-shadow:$sfloat}
 .ap-menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;height:30px;padding:0 10px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
 .ap-menu button:hover,.ap-menu button.is-active{background:$chip}
 .ap-menu kbd{font-family:$mono;font-size:11px;font-weight:500;color:$mute}
@@ -169,7 +176,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-menu button>.ap-icon{color:$mute}
 .ap-menu button[aria-expanded=true]{background:$chip}
 .ap-menu__parent{position:relative;display:flex;flex-direction:column}
-.ap-menu--sub{position:absolute;top:-4px;left:calc(100% + 4px);z-index:1}
+.ap-menu--sub{position:absolute;top:-4px;left:calc(100% + 4px);z-index:$lraised}
 .ap-menu--sub.is-flipped{left:auto;right:calc(100% + 4px)}
 
 .ap-tile{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -177,21 +184,21 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile__img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ap-tile--hover .ap-tile__img,.ap-tile--default:hover .ap-tile__img{box-shadow:0 0 0 2px $line}
 .ap-tile--selected .ap-tile__img{box-shadow:0 0 0 3px $accent}
-.ap-tile--focus .ap-tile__img{box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-tile--focus .ap-tile__img{box-shadow:$ring}
 .ap-tile--loading .ap-tile__img{background:$raised}
 .ap-tile--error .ap-tile__img{background:$raised;box-shadow:inset 0 0 0 1px $line}
 .ap-tile--cut .ap-tile__img{opacity:.45}
 .ap-tile--gone .ap-tile__img{filter:grayscale(1)}
-.ap-tile--gone .ap-tile__img::before{content:"";position:absolute;inset:0;z-index:1;border:1px dashed $mute;border-radius:inherit;pointer-events:none}
+.ap-tile--gone .ap-tile__img::before{content:"";position:absolute;inset:0;z-index:$lraised;border:1px dashed $mute;border-radius:inherit;pointer-events:none}
 .ap-tile--gone .ap-tile__img::after{content:"";position:absolute;inset:0;background:$panel;opacity:.6;pointer-events:none}
-.ap-tile__gone{position:absolute;left:6px;top:6px;z-index:1;max-width:calc(100% - 12px);box-sizing:border-box;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-tile__gone{position:absolute;left:6px;top:6px;z-index:$lraised;max-width:calc(100% - 12px);box-sizing:border-box;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-tile--gone .ap-tile__name,.ap-tile--gone .ap-tile__label{color:$mute}
 .ap-tile__corner{position:absolute;right:6px;bottom:6px;display:flex;gap:4px;opacity:0}
 .ap-tile--hover .ap-tile__corner,.ap-tile--focus .ap-tile__corner,.ap-tile:hover .ap-tile__corner,.ap-tile:focus-within .ap-tile__corner,.ap-tile__corner.is-shown{opacity:1}
 .ap-tile__action{display:flex;opacity:0}
 .ap-tile--hover .ap-tile__action,.ap-tile--focus .ap-tile__action,.ap-tile:hover .ap-tile__action,.ap-tile:focus-within .ap-tile__action{opacity:1}
 .ap-tile__corner .ap-btn,.ap-tile__corner .ap-btn[aria-pressed=true],.ap-tile__corner .ap-btn--plain:hover{background:$panel;color:$text;box-shadow:0 0 0 1px $line}
-.ap-tile__corner .ap-btn:focus-visible{box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-tile__corner .ap-btn:focus-visible{box-shadow:$ring}
 .ap-tile__badge{position:absolute;left:6px;bottom:6px;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-family:$mono;font-size:11px}
 .ap-tile__label{color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -241,10 +248,10 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-selbar .ap-btn{height:$ctlsm;padding:0 10px;background:transparent;color:$on;box-shadow:inset 0 0 0 1px $on}
 .ap-selbar .ap-btn--primary{background:$on;color:$accent;box-shadow:none}
 
-.ap-toast{display:inline-flex;align-items:center;gap:12px;padding:10px 12px;border-radius:$rmd;background:$accent;color:$on;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.ap-toast{display:inline-flex;align-items:center;gap:12px;padding:10px 12px;border-radius:$rmd;background:$accent;color:$on;box-shadow:$stoast}
 .ap-toast__action{height:24px;padding:0 8px;border:0;border-radius:$rsm;background:$on;color:$accent;font:inherit;font-weight:600;cursor:pointer}
 
-.ap-dialog{display:flex;flex-direction:column;gap:12px;max-width:440px;padding:20px;border-radius:$rlg;background:$panel;color:$text;box-shadow:0 0 0 1px $line,0 16px 40px rgba(0,0,0,.18);box-sizing:border-box}
+.ap-dialog{display:flex;flex-direction:column;gap:12px;max-width:440px;padding:20px;border-radius:$rlg;background:$panel;color:$text;box-shadow:$sdialog;box-sizing:border-box}
 .ap-dialog__title{font-size:15px;line-height:22px;font-weight:600}
 .ap-dialog__body{color:$mute}
 .ap-dialog__actions{display:flex;justify-content:flex-end;gap:8px}
@@ -305,9 +312,9 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-licence__source{color:$mute;font-family:$mono;font-size:12px;line-height:16px;overflow-wrap:anywhere}
 .ap-licence__links{display:flex;flex-wrap:wrap;gap:4px;margin-left:-8px}
 .ap-licence__text{max-height:200px;margin:4px 0 0;padding:10px 12px;overflow:auto;border-radius:$rsm;background:$panel;color:$text;font-family:$mono;font-size:12px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere}
-.ap-licence__text:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-licence__text:focus-visible{outline:0;box-shadow:$ring}
 
-.ap-iconpick{display:inline-flex;flex-direction:column;gap:10px;padding:10px;border-radius:$rmd;background:$panel;box-shadow:0 0 0 1px $line,0 8px 24px rgba(0,0,0,.14)}
+.ap-iconpick{display:inline-flex;flex-direction:column;gap:10px;padding:10px;border-radius:$rmd;background:$panel;box-shadow:$sfloat}
 .ap-iconpick__grid{display:grid;grid-template-columns:repeat(6, $ctl);gap:4px}
 .ap-iconpick__grid button{display:flex;align-items:center;justify-content:center;width:$ctl;height:$ctl;padding:0;border:0;border-radius:$rsm;background:transparent;color:$text;cursor:pointer}
 .ap-iconpick__grid button:hover{background:$raised}
@@ -316,13 +323,13 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-iconpick--warm .ap-iconpick__grid .ap-icon{color:$warm}
 .ap-iconpick__tints{display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid $line}
 .ap-iconpick__tints button{width:24px;height:24px;padding:0;border:0;border-radius:$rsm;cursor:pointer}
-.ap-iconpick__tints button[aria-pressed=true]{box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-iconpick__tints button[aria-pressed=true]{box-shadow:$ring}
 .ap-iconpick__tint--ink{background:$text}
 .ap-iconpick__tint--cool{background:$cool}
 .ap-iconpick__tint--warm{background:$warm}
 
 /* Round A (item 15): one heading with levels, one fold, one status, Popover, MenuButton, one toast host, MediumBadge, SourceChip. */
-.ap-heading__fold:focus-visible,.ap-heading--button:focus-visible,.ap-toast__close:focus-visible,.ap-toast__action:focus-visible,.ap-source.is-pressable:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-heading__fold:focus-visible,.ap-heading--button:focus-visible,.ap-toast__close:focus-visible,.ap-toast__action:focus-visible,.ap-source.is-pressable:focus-visible{outline:0;box-shadow:$ring}
 .ap-heading--l1 .ap-heading__title{font-size:20px;line-height:28px}
 .ap-heading--l3 .ap-heading__line,.ap-heading--l4 .ap-heading__line,.ap-heading--fold .ap-heading__line{align-items:center}
 .ap-heading--l3 .ap-heading__title{padding:4px 8px;font-size:12px;line-height:16px;color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -330,7 +337,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-heading--l4{width:100%;padding:10px 2px 4px;border:0;border-bottom:1px solid $line;border-radius:0;background:transparent;color:$text;font:inherit;text-align:left;box-sizing:border-box}
 .ap-heading--l4 .ap-heading__line{gap:8px}
 .ap-heading--l4 .ap-heading__title{font-size:13px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ap-heading--sticky{position:sticky;top:0;z-index:1;background:$panel}
+.ap-heading--sticky{position:sticky;top:0;z-index:$lraised;background:$panel}
 .ap-heading--button{border-radius:$rsm $rsm 0 0;cursor:pointer}
 .ap-heading--button:hover{background:$raised}
 .ap-heading__fold{display:inline-flex;align-items:center;gap:6px;min-width:0;min-height:$ctlsm;margin:0 0 0 -6px;padding:0 8px 0 6px;border:0;border-radius:$rsm;background:transparent;color:inherit;font:inherit;font-weight:inherit;text-align:left;cursor:pointer}
@@ -361,24 +368,24 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-source.is-pressable{cursor:pointer}
 .ap-source.is-pressable:hover{background:$chip}
 
-.ap-popover{display:inline-flex;flex-direction:column;gap:8px;min-width:240px;max-width:100%;padding:10px 12px 12px;border-radius:$rmd;background:$panel;color:$text;box-shadow:0 0 0 1px $line,0 8px 24px rgba(0,0,0,.14);box-sizing:border-box}
+.ap-popover{display:inline-flex;flex-direction:column;gap:8px;min-width:240px;max-width:100%;padding:10px 12px 12px;border-radius:$rmd;background:$panel;color:$text;box-shadow:$sfloat;box-sizing:border-box}
 .ap-popover__head{display:flex;align-items:center;gap:8px;min-height:24px}
 .ap-popover__title{flex:1;min-width:0;font-weight:600}
 .ap-popover__body{display:flex;flex-direction:column;gap:8px;min-width:0}
 .ap-popover__foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:4px}
 
-.ap-menubutton{position:relative;display:inline-flex}
-.ap-menubutton__menu{position:absolute;top:calc(100% + 4px);left:0;z-index:10;display:flex}
+.ap-menubutton{position:relative;display:inline-flex;min-width:0;max-width:100%}
+.ap-menubutton__menu{position:absolute;top:calc(100% + 4px);left:0;z-index:$lfloat;display:flex}
 .ap-menubutton--end .ap-menubutton__menu{left:auto;right:0}
 .ap-menubutton .ap-btn .ap-icon:last-child:not(:first-child){color:$mute}
 .ap-menu button>span{white-space:nowrap}
 
 .ap-toast__text{flex:1;min-width:0}
-.ap-toast--danger{box-shadow:inset 3px 0 0 $danger,0 6px 20px rgba(0,0,0,.18)}
+.ap-toast--danger{box-shadow:inset 3px 0 0 $danger,$stoast}
 .ap-toast__close{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:-4px;padding:0;border:0;border-radius:4px;background:transparent;color:$on;opacity:.75;cursor:pointer}
 .ap-toast__close:hover{opacity:1}
 .ap-toast__action+.ap-toast__action{margin-left:-6px}
-.ap-toasts{position:fixed;left:50%;bottom:24px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);pointer-events:none}
+.ap-toasts{position:fixed;left:50%;bottom:24px;z-index:$ltoast;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);pointer-events:none}
 .ap-toasts>*{pointer-events:auto}
 .ap-toasts--inline{position:static;transform:none}
 
@@ -407,15 +414,33 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-lrow__dir.is-down{transform:rotate(180deg)}
 .ap-table{display:flex;flex-direction:column;width:100%;min-width:0;box-sizing:border-box}
 .ap-table--scroll{overflow:auto}
-.ap-table--sticky>.ap-lrow.is-header{position:sticky;top:0;z-index:1;background:$panel}
+.ap-table--sticky>.ap-lrow.is-header{position:sticky;top:0;z-index:$lraised;background:$panel}
 .ap-table__body{display:flex;flex-direction:column;min-width:0}
 .ap-table__group{display:flex;flex-direction:column;min-width:0}
 .ap-table__body>.ap-lrow,.ap-table__group>.ap-lrow{cursor:default}
 .ap-table__body>.ap-lrow:not(.is-selected):hover,.ap-table__body>.ap-lrow.is-hover:not(.is-selected),.ap-table__group>.ap-lrow:not(.is-selected):hover,.ap-table__group>.ap-lrow.is-hover:not(.is-selected){background:$raised}
-.ap-table__body>.ap-lrow:focus-visible,.ap-table__body>.ap-lrow.is-focus,.ap-table__group>.ap-lrow:focus-visible,.ap-table__group>.ap-lrow.is-focus{outline:2px solid $accent;outline-offset:-2px}
+.ap-table__body>.ap-lrow:focus-visible,.ap-table__body>.ap-lrow.is-focus,.ap-table__group>.ap-lrow:focus-visible,.ap-table__group>.ap-lrow.is-focus{outline:$ringin;outline-offset:-2px}
 .ap-table__body>.ap-empty{padding:16px}
 .ap-dialog--wide{max-width:none}
 .ap-dialog--wide .ap-dialog__body{color:$text}
+
+/* Round 4: Heading flush; the focus ring for custom targets; the drop target; a tool tab's states. */
+.ap-heading--flush .ap-heading__title{padding:0}
+.ap-ring-inset:focus-visible,.ap-ring-inset.is-focus{outline:$ringin;outline-offset:-2px}
+.ap-drop.is-over{outline:2px dashed $text;outline-offset:-2px}
+.ap-droptarget,.ap-disclosure.ap-drop{border-radius:$rsm}
+.ap-droptarget.ap-drop--outside{border-radius:$rmd}
+.ap-drop--outside.is-over{outline-offset:2px}
+.ap-drop--area{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 12px;border:2px dashed $line;border-radius:$rmd;text-align:center}
+.ap-drop--area.is-over{outline:0;border-color:$text}
+.ap-drop--veil{position:relative}
+.ap-drop--veil.is-over{outline:0}
+.ap-drop__veil{position:absolute;inset:8px;z-index:$ldrop;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed $text;border-radius:$rmd;background:color-mix(in srgb,$panel 80%,transparent);text-align:center;pointer-events:none}
+.ap-drop__what{font-size:15px;line-height:22px;font-weight:600}
+.ap-drop__how{color:$mute}
+.ap-drop-line{height:2px;margin:0 8px;border-radius:1px;background:$accent}
+.ap-tabstate{display:flex;flex-direction:column;align-items:center;min-width:0;padding:48px 24px}
+.ap-tabstate .ap-empty{max-width:440px;padding:0}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -549,7 +574,7 @@ add("RelationList", "Content", 210, [
 
 
 add("Tabs", "Navigation", 80, [
-    ("items", "(string | {value, label, hovered?, focused?})[]", "The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. `hovered` and `focused` draw a tab under the pointer or with the keyboard focus, for a still board."),
+    ("items", "(string | {value, label, hovered?, focused?, over?})[]", "The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. `hovered` and `focused` draw a tab under the pointer or with the keyboard focus, for a still board. `over` draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it."),
     ("value", "string", "The value of the active tab. Leave out to let it keep its own state."),
     ("onChange", "(value: string) => void", ""),
     ("onClose", "(value: string) => void", "The close button of a tab, and a middle click on it."),
@@ -635,9 +660,9 @@ add("Table", "Content", 520, [
     ("onSort", "(key, dir) => void", "A press on a sortable header: the first press on a column gives its `first`, a press on the column already sorted turns it."),
     ("chosen", "string | number", "The key of the row chosen: the `chip` fill and the `accent` bar, and the row in the tab order. Leave out, with `defaultChosen`, for a table that keeps its own."),
     ("defaultChosen", "string | number", ""),
-    ("onChoose", "(key, extend) => void", "A click, Space, or Up, Down, Home and End in the rows. `extend` is true when Ctrl was held on the click or the Space: the screen picks the row beside the others."),
+    ("onChoose", "(key, extend) => void", "A click, Space, or Up, Down, Page Up, Page Down, Home and End in the rows. `extend` is true for Ctrl and a click or Ctrl+Space: the screen picks the row beside the others, or unpicks it when it was picked."),
     ("onOpen", "(key) => void", "A double click or Enter on a row."),
-    ("onMenu", "(key, event) => void", "A right click on a row: the screen opens the row's Menu at the pointer."),
+    ("onContextMenu", "(key, event) => void", "A right click on a row, or the menu key or Shift+F10 on the focused row: the screen opens the row's Menu at the pointer or under the row. Was `onMenu`: `onMenu` is a menu button's, as Chip's."),
     ("empty", "{title, body?, action?}", "What the table shows with no rows, under its header: a plain EmptyState. Say what is the case and what to do; for a find that matched nothing, the action clears it."),
     ("onEmptyAction", "() => void", ""),
     ("sticky", "boolean", "The header stays on top while the rows scroll: in the table's own box (`maxHeight`) or in the panel's."),
@@ -651,7 +676,9 @@ add("Table", "Content", 520, [
     ["Every list of rows with columns is a Table: the Queue's lists, the tag manager, Review's names, Duplicates, the file log, Batches, the settings' lists of folders. A view never lays out a header and rows by hand.",
      "A sortable header is a button in the tab order; the column the rows are in is in the strong weight with an arrow (up ascending, down descending) and carries `aria-sort`. A first press sorts names A to Z and counts most first; a second press turns it (board 50). The screen sorts; the table draws.",
      "Numbers (counts, sizes, tries) sit at the right of their column in `count` type, their header too, so the digits line up.",
-     "Rows as ListRow: `row` height, `raised` under the pointer, the row chosen `chip` with the 3px `accent` bar. The rows are one stop in the tab order: Tab reaches the chosen row, Up, Down, Home and End move, Space chooses, Enter or a double click opens. Where a list picks several, Ctrl and a click or Ctrl+Space picks a row beside the others, drawn as chosen. A right click opens the row's menu. With `chosen` or `onOpen` the table is a `grid` and its rows carry `aria-selected`; without, a plain `table`.",
+     "Rows as ListRow: `row` height, `raised` under the pointer, the row chosen `chip` with the 3px `accent` bar. The rows are one stop in the tab order: Tab reaches the focused row (the chosen one, until Ctrl moves the focus away). With `chosen` or `onOpen` the table is a `grid` and its rows carry `aria-selected`; without, a plain `table`.",
+     "Keys, as in Windows Explorer (board 76). Up and Down move the choice and the focus one row; Page Up and Page Down a box of rows (as many as show, less one); Home and End to the first and the last. With Ctrl held the same keys move only the focus: the ring goes to a row, nothing is chosen. Space chooses the focused row alone; Ctrl+Space picks it beside the rows already picked, or unpicks it. Ctrl and a click does the same with the pointer. Enter or a double click opens; the menu key or Shift+F10 opens the focused row's menu, as a right click does.",
+     "Picked rows look as the chosen row (`chip`, the `accent` bar). The focus is the inset ring (`ring-inset`) on its own, so a focused row that is not picked shows the ring and no fill.",
      "Rows in groups (the tag manager's possible duplicates by why, Review's tags by kind): one header over all, a level 4 Heading with its count before each group's rows, staying on top while they scroll.",
      "With no rows the header stays and a plain EmptyState under it says why; a find that matched nothing offers to clear it.",
      "`sticky` keeps the header on top while the rows scroll, in the panel or in the table's own box (`maxHeight`). A long list is drawn a window at a time by the screen, with the same rows.",
@@ -849,14 +876,16 @@ add("Heading", "Content", 420, [
     ("onAction", "() => void", ""),
     ("end", "ReactNode", "One control at the right in place of `action`, such as a MenuButton."),
     ("sticky", "boolean", "Stays at the top of the scrolling panel while its group is scrolled; `panel` ground."),
+    ("flush", "boolean", "Level 3 only: the label without its 4px by 8px padding, its words in line with the content under it, for a group inside a panel, a card or a box of facts (the viewer's panel, Models' cards, the Queue's worker). In a sidebar it keeps the padding, in line with the rows' icons."),
     ("onClick", "() => void", "Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold."),
     ("tooltip", "string", "Tooltip of the heading."),
     ("children", "ReactNode", "One or two lines under the title, in `mute`: what it is, or what to do. Levels 1 and 2."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:14,maxWidth:560}},h(A.Heading,{level:1,title:'Tags'},'Which tags show in the sidebar, on the tiles and in the viewer.'),h(A.Heading,{title:'hatsune miku',meta:'Character · vocaloid',count:'38 files'},'Suggested for 38 files, 80% to 94%.'),h(A.Heading,{level:3,title:'Library folders'}),h(A.Heading,{level:3,title:'Sites',defaultOpen:true,action:'Choose'}),h(A.Heading,{level:4,title:'November 2026',count:'212',note:'Newest first'}),h(A.Heading,{level:2,title:'File',defaultOpen:false,summary:'JPEG · 2.4 MB · 2480 × 3508'}))""",
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:14,maxWidth:560}},h(A.Heading,{level:1,title:'Tags'},'Which tags show in the sidebar, on the tiles and in the viewer.'),h(A.Heading,{title:'hatsune miku',meta:'Character · vocaloid',count:'38 files'},'Suggested for 38 files, 80% to 94%.'),h(A.Heading,{level:3,title:'Library folders'}),h('div',{style:{padding:12,borderRadius:8,background:'var(--raised)'}},h(A.Heading,{level:3,flush:true,title:'Worker'}),h('span',null,'Ready')),h(A.Heading,{level:3,title:'Sites',defaultOpen:true,action:'Choose'}),h(A.Heading,{level:4,title:'November 2026',count:'212',note:'Newest first'}),h(A.Heading,{level:2,title:'File',defaultOpen:false,summary:'JPEG · 2.4 MB · 2480 × 3508'}))""",
     "One heading, four levels: the title of a page, of a panel, of a group in a sidebar, of a group of items. Any level can fold.",
     ["Level 1 is the one title of a tab's page, such as a section of Settings: 20/28, 600.",
      "Level 2 is what a panel shows (a group of duplicates, a batch, a tag): the `title` type, with a few words in `mute` and a count beside it, and one or two lines under it. One per panel, at its top.",
      "Level 3 is the label over a group of a sidebar or a panel: the `label` type in `mute`, sentence case, no letter spacing. The raw `section-label` spans are gone.",
+     "Round 4: `flush` takes the level 3 label's padding away, for a group inside a panel, a card or a box of facts, where its words line up with what is under them. In a sidebar it keeps the padding. A screen never takes the padding away in its own stylesheet.",
      "Level 4 is the header over a group of items in a grid or a list: the strong body weight, a count Badge, the `line` divider under it; `sticky` keeps it at the top while its group scrolls, `onClick` makes it a button.",
      "Folding is the same at every level: the chevron (right when folded, down when open) and the title are one button with `aria-expanded`. The heading folds nothing itself; the screen draws the group only while it is open, or uses Disclosure, which does that.",
      "At the right, at most: a note, the summary while folded, and one small button or control.",
@@ -876,13 +905,15 @@ add("Disclosure", "Content", 420, [
     ("onAction", "() => void", ""),
     ("end", "ReactNode", "As Heading: one control at the right in place of `action`, such as a MenuButton."),
     ("toggleLabel", "string", "As Heading: the fold's tooltip, such as `Hide pinned`."),
+    ("drop", "{over, onDragEnter?, onDragOver?, onDragLeave?, onDrop?}", "Makes the whole section a DropTarget (edge inside), with DropTarget's props: the dashed outline while `over`. The sidebar's Pinned takes a drag this way; the line where the drop goes between its rows is `ap-drop-line`."),
     ("children", "ReactNode", "The body, drawn only while it is open."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Disclosure,{title:'File',summary:'JPEG · 2.4 MB · 2480 × 3508'},'Hidden while closed.'),h(A.Disclosure,{title:'Metadata',defaultOpen:true,action:'Copy all'},h(A.PropertyList,{items:[{label:'Camera',value:'Canon EOS R6'},{label:'Lens',value:'RF 50mm F1.8 STM'}]})),h('div',{style:{width:228,display:'flex',flexDirection:'column'}},h(A.Disclosure,{level:3,title:'Pinned',defaultOpen:true},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'palette',tint:'cool',label:'Colour keys'})),h(A.Disclosure,{level:3,title:'To sort out',defaultOpen:true},h(A.SidebarRow,{icon:'tag',label:'Review',count:'1,204'}),h(A.SidebarRow,{icon:'images',label:'Duplicates',count:'38'})),h(A.Disclosure,{level:3,title:'This PC',defaultOpen:false})))""",
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Disclosure,{title:'File',summary:'JPEG · 2.4 MB · 2480 × 3508'},'Hidden while closed.'),h(A.Disclosure,{title:'Metadata',defaultOpen:true,action:'Copy all'},h(A.PropertyList,{items:[{label:'Camera',value:'Canon EOS R6'},{label:'Lens',value:'RF 50mm F1.8 STM'}]})),h('div',{style:{width:228,display:'flex',flexDirection:'column'}},h(A.Disclosure,{level:3,title:'Pinned',defaultOpen:true},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'palette',tint:'cool',label:'Colour keys'})),h(A.Disclosure,{level:3,title:'To sort out',defaultOpen:true},h(A.SidebarRow,{icon:'tag',label:'Review',count:'1,204'}),h(A.SidebarRow,{icon:'images',label:'Duplicates',count:'38'})),h(A.Disclosure,{level:3,title:'This PC',defaultOpen:false})),h('div',{style:{width:228,display:'flex',flexDirection:'column'}},h(A.Disclosure,{level:3,title:'Pinned',defaultOpen:true,drop:{over:true}},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h('div',{className:'ap-drop-line'}),h(A.SidebarRow,{icon:'palette',tint:'cool',label:'Colour keys'}))))""",
     "A section that folds: a folding Heading and its body. The one way to fold a section.",
     ["It is a Heading with a fold, at level 2 (or 3 in a sidebar), and the body under it, drawn only while open. The panel remembers which sections are open.",
      "At level 3 it is a section of a sidebar (board 65): 16px above the heading, 2px below it, and the rows indented 12px, so a row's icon sits under the heading's words. A level 3 Heading inside the body, such as a tag kind under Tags in this view, takes 8px above it. The sidebar adds no gap of its own.",
      "Where the screen draws the group itself, such as a sidebar whose rows are windowed, it uses a folding Heading alone; the fold looks and works the same.",
-     "Round A: SectionLabel's own fold button is gone; every fold is this one."])
+     "Round A: SectionLabel's own fold button is gone; every fold is this one.",
+     "Round 4: given `drop`, the section is a DropTarget: the dashed outline inside its edge while a drag it takes is over it; a folded section opens under the drag. A screen never builds a section by hand to take a drop."])
 
 add("Badge", "Content", 70, [
     ("variant", "'count' | 'alert' | 'key'", "Plain count, a count needing attention, or a key hint. Default `count`."),
@@ -913,13 +944,13 @@ add("Status", "Content", 170, [
 
 add("Toast", "Feedback", 150, [
     ("children", "ReactNode", "What just happened, in one line."),
-    ("actions", "{label, onClick}[]", "At most two: `Undo` where the app can undo it, and one more such as `Show the result`."),
-    ("action", "string", "One action, as before; `actions` wins."),
+    ("actions", "UiAction[]", "At most two, each `{label, onClick, variant?, icon?}` (UiAction, as JobCard's): `Undo` where the app can undo it, and one more such as `Show the result`. A toast draws them all alike, so it reads neither `variant` nor `icon`."),
+    ("action", "string", "For a board only: one action by its label. In the app `actions` is the one way."),
     ("onAction", "() => void", ""),
     ("tone", "'danger'", "Something failed: a `danger` bar at the left. The words say what failed."),
     ("onClose", "() => void", "Adds the close button."),
     ("onTimeout", "() => void", "Called when it leaves by itself: after 6 s, or 10 s with an action, counted again once the pointer leaves it. Never for a `danger` toast."),
-    ("closable", "boolean", "Draws the close button without `onClose`, for a board."),
+    ("closable", "boolean", "For a board only: draws the close button without `onClose`."),
     ("closeLabel", "string", "Names the close button. Default `Close`."),
 ], """col(h(A.Toast,{action:'Undo'},'4 files moved to the recycle bin'),h(A.Toast,{actions:[{label:'Undo'},{label:'Show the result'}],onClose:function(){}},'212 files imported from Downloads\\\\refs'),h(A.Toast,{tone:'danger',actions:[{label:'Show'}],onClose:function(){}},'3 files could not be moved'))""",
     "What just happened, in one line, with at most two actions. Always inside the one ToastHost.",
@@ -927,7 +958,8 @@ add("Toast", "Feedback", 150, [
      "At most two actions: Undo first where the app can undo it, then one more (`Show`, `Show the result`). Ctrl+Z does what Undo does.",
      "It leaves by itself after 6 seconds, or 10 with an action; the pointer over it holds it. The close button takes it away at once.",
      "A failure keeps its toast until it is closed, with a `danger` bar; the words say what failed.",
-     "Round A: one host for every toast (the app had two, Notice and the export's toast)."])
+     "Round A: one host for every toast (the app had two, Notice and the export's toast).",
+     "Round 4: actions are UiActions, the one shape of an action handed to a component: `{label, onClick, variant?, icon?}`. `action` and `closable` are a board's shorthands; the app passes `actions` and `onClose`."])
 
 add("ToastHost", "Feedback", 200, [
     ("children", "ReactNode", "The Toasts, oldest first; the last three are shown."),
@@ -953,7 +985,8 @@ add("Popover", "Feedback", 260, [
     "What floats over the screen and is not a menu: a list to tick, a short form, a few facts, placed at the pointer or under the control that opened it.",
     ["A `panel` with `radius-md` and the menu's shadow. A title and a close button when it has a title; buttons at the bottom right when it has any.",
      "Placed under the control that opened it, or at the pointer for a right click, moved as far as needed to be on screen whole.",
-     "Escape, a press outside, or the close button closes it. Keys pressed in it stay in it: the screen's own keys do not act under it.",
+     "Escape, a press outside with either button (a click or a right click), or the close button closes it. A right click outside closes it and opens that place's menu in the same press. Keys pressed in it stay in it: the screen's own keys do not act under it.",
+     "It floats on the `layer-float` layer with the `shadow-float` elevation, as a Menu does.",
      "A list of choices is a Menu, not a Popover. A question that blocks is a Dialog.",
      "Round A (item 15): the app's `views/Popover.tsx` moves into the system under this name."])
 
@@ -979,7 +1012,8 @@ add("MenuButton", "Navigation", 330, [
 ], """h('div',{style:{display:'flex',gap:12,alignItems:'flex-start',minHeight:290}},h(A.MenuButton,{label:'Found from',value:'Any source',items:['Any source','-','File name','Metadata','Sidecar','Download record','-','Tagger: PixAI v0.9','Tagger: WD EVA02','Image model (SigLIP): description','Image model (SigLIP): your examples'],defaultOpen:true}),h(A.MenuButton,{label:'More',icon:'tag',size:'sm',items:['Choose tags','Hide artists','-','Manage tags']}),h(A.MenuButton,{label:'Folder',value:'D:\\\\Refs\\\\Armor',mono:true,items:['D:\\\\Refs\\\\Armor']}),h(A.MenuButton,{label:'Sort',value:'Newest first',disabled:true,items:['Newest first']}))""",
     "A button that opens a Menu under itself: the one way a screen opens a menu from a button.",
     ["With a value it is a Picker (the choice in a `raised` well, a chevron at the right); without, a Button with a small chevron, or an icon button.",
-     "A press opens the Menu under it, lined up with its start (or end); a choice, Escape or a press outside closes it and gives the focus back to the button.",
+     "A press opens the Menu under it, lined up with its start (or end); a choice, Escape or a press outside (a click or a right click) closes it and gives the focus back to the button.",
+     "With a value it is cut with an ellipsis as a Picker is, and its tooltip gives the value whole.",
      "It carries `aria-haspopup=\"menu\"` and `aria-expanded`. Down or Enter opens it with the focus on the first item.",
      "Round A (item 15): screens no longer open a Picker and a Menu by hand (Review's names, the Batches bar)."])
 
@@ -990,10 +1024,12 @@ add("Picker", "Inputs", 120, [
     ("size", "'md' | 'lg'", "32 or 40px tall."),
     ("mono", "boolean", "Set the value in mono type, for paths."),
     ("expanded", "boolean", "What it opens is open: `aria-expanded`."),
+    ("title", "string", "Tooltip. Default the value, so a value cut with an ellipsis can be read whole."),
     ("onClick", "() => void", "Opens what it chooses from."),
-], """col(row(h(A.Picker,{value:'Newest first'}),h(A.Picker,{label:'Sort',value:'Name, A to Z'})),h('div',{style:{width:320}},h(A.Picker,{fill:true,value:'WD tagger, large'})))""",
+], """col(row(h(A.Picker,{value:'Newest first'}),h(A.Picker,{label:'Sort',value:'Name, A to Z'})),h('div',{style:{width:320}},h(A.Picker,{fill:true,value:'WD tagger, large'})),h('div',{style:{width:260,display:'flex'}},h(A.Picker,{label:'Folder',mono:true,value:'D:/Refs/Characters/aemeath/turnarounds/2024'})))""",
     "The look of a button that shows the current choice. To open a Menu from it, use MenuButton with a `value`.",
     ["A `raised` well, 32px tall, with a chevron at the right.",
+     "Round 4: it never grows past its container: a long value (a path, a model's name) is cut with an ellipsis, the label and the chevron stay, and the tooltip gives the value whole. A screen does not restyle it for that.",
      "It shows the choice in words. Use SegmentedControl when there are four choices or fewer and room to show them all.",
      "Round A: a Picker that opens a Menu is a MenuButton; a Picker alone is for what opens something else, such as a folder dialog."])
 
@@ -1007,7 +1043,7 @@ add("JobCard", "Feedback", 420, [
     ("value", "number", "How far, from 0 to max; the bar is drawn while it has both and is not idle or failed."),
     ("max", "number", ""),
     ("now", "string", "What the work is doing now, in `mute`: the folder, the batch."),
-    ("actions", "{label, onClick?, variant?, icon?}[]", "Its own buttons at the right of the name, small: `Pause`, `Resume now`, `9 failed`. At most three; `variant` as Button."),
+    ("actions", "UiAction[]", "Its own buttons at the right of the name, small: `Pause`, `Resume now`, `9 failed`. At most three, each `{label, onClick, variant?, icon?}` (UiAction, as Toast's); `variant` as Button, default `quiet`."),
     ("children", "ReactNode", "A line under it: what failed, what happens next; on a failed card in `danger`."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:560}},h(A.JobCard,{name:'Thumbnails and embedded metadata',state:'working',status:'Working',count:'380 of 2,410',value:380,max:2410,now:'Files found in D:\\\\Refs\\\\Armor; what is on screen comes first',actions:[{label:'Pause',icon:'pause'},{label:'9 failed',variant:'danger'}]}),h(A.JobCard,{name:'Tags with PixAI tagger v0.9',detail:'Tags',state:'held',status:'Held: another program is using the graphics card',reason:'since 12:31',count:'31,960 of 150,000',value:31960,max:150000,actions:[{label:'Pause',icon:'pause'},{label:'Resume now'}]}),h(A.JobCard,{name:'Look-alike groups',state:'paused',status:'Paused by you',reason:'since 09:40',count:'Last finished 08:55',actions:[{label:'Resume now',variant:'primary'}]}),h(A.JobCard,{name:'Search index',state:'failed',status:'Stopped: library.db cannot be written',actions:[{label:'Try again'}]},'The drive of the data folder is full. Browsing still works.'),h(A.JobCard,{name:'Library check',state:'idle',status:'Passed',count:'Last finished 09:13'}))""",
     "One kind of background work on the Queue: what it is, its state as a Status, how far, what it does now, and its own buttons.",
@@ -1016,7 +1052,8 @@ add("JobCard", "Feedback", 420, [
      "A bar while there is a total and the work is not idle or failed: `accent` while it works, `warn` while it waits, is held or is paused.",
      "Paused by the owner and failed stand out with a 3px bar at the left, `warn` or `danger`; the words still say why.",
      "At most three small buttons, the card's own: Pause, Resume now, the failed count. The Queue's one primary button is in its summary; a card's button is primary only while it is the one thing to do.",
-     "The words are the screen's: the card writes no text of its own."])
+     "The words are the screen's: the card writes no text of its own.",
+     "Round 4: its actions are UiActions, the shape Toast takes too."])
 
 add("MediumBadge", "Content", 190, [
     ("children", "ReactNode", "The medium's group in a word: `Photo`, `Art`, `AI-generated`, `Screenshot`."),
@@ -1046,6 +1083,57 @@ add("SourceChip", "Content", 200, [
      "One chip per source; a suggestion found three ways has three. The words come from the evidence: the image model is named with the embedding model's name, and says whether it matched the tag's description or the owner's examples.",
      "The same words split the Found from filter in Review.",
      "The words are the screen's: the chip writes no text of its own."])
+
+add("DropTarget", "Feedback", 330, [
+    ("over", "boolean", "Something it takes is held over it: the dashed outline in `text`. The screen sets it from the drag (in the app, Wails' `file-drop-target-active` class means the same)."),
+    ("edge", "'inside' | 'outside' | 'area'", "`inside` (default): the outline 2px inside the edge, for rows, tiles, tabs, a tree line, a sidebar section, so a scrolling box does not cut it. `outside`: 2px beyond the edge, for a field or a button whose own edge must stay seen (the search field). `area`: a box that waits for a drop, dashed in `line`, then in `text` while something is over it (the image search's popover)."),
+    ("veil", "string", "What the drop does, in the `title` type, on a veil over the target while `over`, such as `Copy 14 items to Characters`: for a large target, the open folder."),
+    ("how", "string", "A line under the veil's words, in `mute`, such as `Hold Shift to move them instead`."),
+    ("as", "'div' | 'span'", "The element. Default `div`."),
+    ("onDragEnter", "(event) => void", ""),
+    ("onDragOver", "(event) => void", ""),
+    ("onDragLeave", "(event) => void", ""),
+    ("onDrop", "(event) => void", ""),
+    ("children", "ReactNode", "What takes the drop."),
+], """col(row(h(A.FolderTile,{name:'Characters',count:'1,204',className:'ap-drop is-over'}),h(A.Tabs,{items:[{value:'a',label:'Armor'},{value:'c',label:'Characters',over:true}],value:'a'}),h(A.DropTarget,{over:true,edge:'outside'},h(A.Field,{search:true,placeholder:'Search names, tags and text'}))),h('div',{style:{width:228,display:'flex',flexDirection:'column'}},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h('div',{className:'ap-drop-line'}),h(A.SidebarRow,{icon:'palette',tint:'cool',label:'Colour keys'})),row(h(A.DropTarget,{edge:'area'},h(A.Icon,{name:'find-similar',size:24}),h('strong',null,'Drop an image here, or paste one')),h(A.DropTarget,{edge:'area',over:true},h(A.Icon,{name:'find-similar',size:24}),h('strong',null,'Drop an image here, or paste one'))),h('div',{style:{width:420,height:110}},h(A.DropTarget,{over:true,veil:'Copy 14 items to Characters',how:'Hold Shift to move them instead',as:'div'},h('div',{style:{height:110,borderRadius:8,background:'var(--raised)'}}))))""",
+    "Where a drag can be let go: a dashed outline in `text` while something it takes is over it. One look for every drop.",
+    ["A drop target is a state, not a box of its own: the element keeps its look and gains the dashed 2px outline in `text` while a drag it would take is over it. Nothing changes while a drag it would refuse is over it; the label by the pointer says why (DragHint, board 23).",
+     "`inside` for anything in a list or a strip (a folder tile, a row, a tab, a tree line, a sidebar section): the outline lies within the edge, where a scrolling box cannot cut it. `outside` for a field or a button: 2px beyond the edge, so its own edge stays seen.",
+     "`area` is a box that waits for a drop, dashed in `line` while nothing is over it and in `text` while something is: the image search's popover (board 72). It is the one dashed box that shows before a drag.",
+     "`veil`: on a large target, the open folder, a veil of `panel` at 80% says what the drop does and how to change it, in the middle (board 23).",
+     "In an ordered list (the pins, a collection's own order) the place the drop goes is a 2px `accent` line between the rows, `ap-drop-line`.",
+     "Any element can take the state with the classes `ap-drop` and `is-over` (`ap-drop--outside` beside them for a field); a Disclosure takes it with `drop`. A view never draws its own dashed outline.",
+     "Dashed in `line` still means suggested or pending (a chip, a badge); dashed in `text` means a drop. The two never meet on one element.",
+     "The words are the screen's: the target writes no text of its own."])
+
+add("TabState", "Feedback", 420, [
+    ("state", "'loading' | 'empty' | 'needs'", "`loading`: the content is on its way. `empty`: there is nothing to show yet, and why. `needs`: the tab needs something first, a model, a supported graphics card or a switch in Settings. Default `loading`."),
+    ("title", "string", "One sentence: `Loading the duplicate groups…`, `No duplicates found`, `Look-alike groups need the image similarity model`."),
+    ("children", "ReactNode", "Empty and needs: what to do about it, in `mute`."),
+    ("icon", "IconName", "Empty: the tab's own icon (`images`, `layers`, `tag`). Needs: `lock`, always; leave it out."),
+    ("action", "string", "The one button: `Open Models`, `Open Settings`, `Clear the filter`."),
+    ("onAction", "() => void", ""),
+], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3, minmax(0, 1fr))',gap:8}},h(A.TabState,{state:'loading',title:'Loading the duplicate groups…'}),h(A.TabState,{state:'empty',icon:'images',title:'No duplicates found'},'Exact copies and near copies show here as the library is read.'),h(A.TabState,{state:'needs',title:'Look-alike groups need the image similarity model',action:'Open Models'},'Download it in Models; groups appear once your images are read.'))""",
+    "What a tool tab shows in place of its content: loading, nothing yet, or what it needs first. One look and one place in every tab.",
+    ["One component for the three states every tool tab has: Duplicates, Look-alikes, Review, Find images for a tag, Find similar, Models, About, Licences, Storage (board 75). A tab never writes its own `hint` paragraph or its own empty state.",
+     "It stands where the content would be, under the tab's heading and its bar, centred, 48px below them; the heading and the bar stay, so the tab does not jump when the content comes.",
+     "`loading` is a Status in `idle`: `Loading …` and what, with the ellipsis. It shows only once the load has taken 300 ms, so a quick load does not flash.",
+     "`empty` is a plain EmptyState with the tab's icon: what is the case, then what makes it fill. A filter that matched nothing has the action that clears it.",
+     "`needs` is the same with the `lock` icon and never a tone: a missing model is not a failure. The title names the tab and what it needs, in one wording everywhere: `{What} needs the image similarity model`, the body `Download it in Models; {what} appear once your images are read.`, the action `Open Models`. Without a supported graphics card: `{What} needs a supported NVIDIA graphics card`, no action.",
+     "Where only a part of a screen needs the model (the browser's Search by a sentence, a tile's Find similar), the Banner (info) or the disabled control's tooltip says it in the same words.",
+     "A load that failed is LoadFailed, not a TabState."])
+
+add("LoadFailed", "Feedback", 170, [
+    ("title", "string", "What could not be loaded, as a lead-in: `The licences could not be loaded.`"),
+    ("children", "ReactNode", "Why, in the error's words: `The data folder cannot be read.`"),
+    ("action", "string", "The one button: `Try again`, where trying again can help."),
+    ("onAction", "() => void", ""),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:560}},h(A.LoadFailed,{title:'The licences could not be loaded.',action:'Try again'},'The data folder cannot be read.'),h(A.LoadFailed,{title:'The models could not be checked.',action:'Try again'},'The worker is not running.'))""",
+    "A tab's content could not be loaded: one `danger` Banner with what, why and Try again. The same in every tab.",
+    ["A Banner in `danger` (the 3px bar at the left), `role=alert`: a load that failed is a failure, never `warn` (`warn` is paused, held or needs a look).",
+     "In place of the content when nothing was loaded, under the tab's heading where a TabState would be; above the content when only a reload failed, so what was shown stays.",
+     "The lead-in says what could not be loaded, the words after it why, in the error's own words (Go sends a code; the screen words it). One button, Try again, where trying again can help; a file the app cannot open has none.",
+     "One look in every tab: Models, About, Licences, Storage, Duplicates, Look-alikes, Review, Find images for a tag, Find similar (board 75)."])
 
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
@@ -1077,7 +1165,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(%(js)s);
 """
 
 dts = ["// Atelier Paper components: window.AtelierPaper", "import type { ReactNode } from 'react';", "",
-       "export type IconName = " + " | ".join("'%s'" % n for n in ICON_NAMES) + ";", ""]
+       "export type IconName = " + " | ".join("'%s'" % n for n in ICON_NAMES) + ";", "",
+       "/** The one shape of an action handed to a component (Toast, JobCard). */",
+       "export interface UiAction {", "  label: string;", "  onClick: () => void;",
+       "  /** As Button. Default quiet. */", "  variant?: 'primary' | 'quiet' | 'plain' | 'danger';", "  icon?: IconName;", "}", ""]
 for name, c in P.items():
     d = os.path.join(comp, name)
     os.makedirs(d, exist_ok=True)
@@ -1109,7 +1200,7 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Thirty-nine coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Forty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
@@ -1117,7 +1208,7 @@ Thirty-nine coded components, each with a live example, its rules and its props 
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
 | Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
-| Feedback | SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, DownloadRow, JobCard |
+| Feedback | SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
 
@@ -1128,9 +1219,12 @@ Rules that hold across all of them:
 - Text the interface writes is in sentence case: a capital first letter, the rest lower. That covers headings, section labels, column headers, buttons and tool tabs. No all-capitals labels. Names the user owns (folders, files, tags, programs, model ids) are shown exactly as they are.
 - The current item, wherever it is (sidebar, list, menu), is a `chip` fill; a 3px `accent` bar marks the one you are in.
 - Filled chips were confirmed by a person; dashed outlined chips were proposed by a model.
-- Shadows appear only on things that float: menus, dialogs and toasts.
-- Keyboard focus is a 2px `panel` gap and a 2px `accent` ring.
-- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost. A view never draws its own copy.
+- Shadows appear only on things that float: menus, dialogs and toasts, each from its elevation token (`shadow-float`, `shadow-dialog`, `shadow-toast`).
+- Keyboard focus is a 2px `panel` gap and a 2px `accent` ring, the `ring` token. A screen's own focus target takes the class `ap-ring` (the ring on `:focus-visible`, or with `is-focus` on a board); in a box that scrolls, where the ring outside would be cut, `ap-ring-inset` (`ring-inset`, inside the edge). A view never draws its own outline.
+- What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
+- A drop is one look, DropTarget: the dashed outline in `text`.
+- An action handed to a component is a UiAction, `{label, onClick, variant?, icon?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
+- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget. A view never draws its own copy.
 
 """
 s = s[:a] + new + s[b:]

@@ -6,6 +6,7 @@ One kind of background work on the Queue: what it is, its state as a Status, how
 - Paused by the owner and failed stand out with a 3px bar at the left, `warn` or `danger`; the words still say why.
 - At most three small buttons, the card's own: Pause, Resume now, the failed count. The Queue's one primary button is in its summary; a card's button is primary only while it is the one thing to do.
 - The words are the screen's: the card writes no text of its own.
+- Round 4: its actions are UiActions, the shape Toast takes too.
 
 ## Props
 
@@ -20,7 +21,7 @@ One kind of background work on the Queue: what it is, its state as a Status, how
 | `value` | `number` | How far, from 0 to max; the bar is drawn while it has both and is not idle or failed. |
 | `max` | `number` |  |
 | `now` | `string` | What the work is doing now, in `mute`: the folder, the batch. |
-| `actions` | `{label, onClick?, variant?, icon?}[]` | Its own buttons at the right of the name, small: `Pause`, `Resume now`, `9 failed`. At most three; `variant` as Button. |
+| `actions` | `UiAction[]` | Its own buttons at the right of the name, small: `Pause`, `Resume now`, `9 failed`. At most three, each `{label, onClick, variant?, icon?}` (UiAction, as Toast's); `variant` as Button, default `quiet`. |
 | `children` | `ReactNode` | A line under it: what failed, what happens next; on a failed card in `danger`. |
 
 Mount it as `AtelierPaper.JobCard`.

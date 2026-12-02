@@ -13,7 +13,7 @@ The strip of open folders and tools at the top of the window.
 
 | Prop | Type | Notes |
 |---|---|---|
-| `items` | `(string \| {value, label, hovered?, focused?})[]` | The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. `hovered` and `focused` draw a tab under the pointer or with the keyboard focus, for a still board. |
+| `items` | `(string \| {value, label, hovered?, focused?, over?})[]` | The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. `hovered` and `focused` draw a tab under the pointer or with the keyboard focus, for a still board. `over` draws the tab as a DropTarget with files held over it (board 23); in the app the drag sets it. |
 | `value` | `string` | The value of the active tab. Leave out to let it keep its own state. |
 | `onChange` | `(value: string) => void` |  |
 | `onClose` | `(value: string) => void` | The close button of a tab, and a middle click on it. |

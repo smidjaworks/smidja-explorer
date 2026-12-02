@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Round 4: one heading, one ring, one drop, one set of layers</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Round 4: what the screens drew by hand, now in the design system -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Round 4, 2026-12-02: the design system first; then the stylesheet drops its copies, one branch per finding" style="display: flex">Proposed</x-import></div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<!-- Heading flush -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Heading level 3, flush</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Worker" style="display: block"></x-import>
+<span>Ready</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Worker" style="display: block"></x-import>
+<span>Ready</span>
+</div>
+</div>
+<span style="color: var(--mute)">Left, level 3 as in a sidebar: its 4px by 8px padding sets the words in from what is under them. Right, flush: the words line up. Sixteen places take the padding away in style.css today (the viewer's panel, Models' cards, the Queue's facts, Licences, the key help, the settings' sections); each becomes flush, and the two that pulled the heading left by a negative margin (Queue facts, the limits) need nothing.</span>
+</div>
+
+<!-- Focus ring -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The focus ring, one token and two classes</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 8px 4px">
+<div class="ap-ring is-focus" style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="40" tone="#7d6a85" style="flex: 0 0 52px"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" height="40" tone="#85665c" style="flex: 0 0 52px"></x-import><span>A look-alike row</span></div>
+</div>
+<div style="display: flex; flex-direction: column; border-radius: 6px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{ringRowA}}" columns="minmax(0, 1fr) 80px" style="display: block"></x-import>
+<div class="ap-ring-inset is-focus" style="border-radius: 6px"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{ringRowB}}" columns="minmax(0, 1fr) 80px" style="display: block"></x-import></div>
+</div>
+<span style="color: var(--mute)">ring: a 2px panel gap and a 2px accent ring, every component's focus. A screen's own target takes ap-ring (the look-alike row, a tag in the sidebar, a grid of results). In a box that scrolls, where the ring outside would be cut (a row, an entry, a card), ap-ring-inset: 2px inside the edge, box-shadow left to the row's bar. Seven hand-drawn outlines in style.css go (offsets 1px, 2px, -2px, a 3px ring).</span>
+</div>
+
+<!-- Picker -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Picker: a long value cut with an ellipsis</span>
+<div style="width: 300px; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Picker" label="Folder" mono="{{yes}}" value="D:\Refs\Characters\aemeath\turnarounds\2024\front and back" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Export to" value="E:\Backups\Reference library exports\2026-12" mono="{{yes}}" items="{{exportTo}}" style="display: flex"></x-import>
+</div>
+<span style="color: var(--mute)">In a box 300px wide. The label and the chevron stay; the value is cut and its tooltip gives it whole. MenuButton's Picker look the same. The two copies of this in style.css (the export's and the folder import's dialogs) go.</span>
+</div>
+
+<!-- Drop target -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">DropTarget: one dashed outline for every drop</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="color: var(--mute)">Inside the edge: a folder, a tab, a tree line</span>
+<x-import component-from-global-scope="AtelierPaper.DropTarget" over="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.FolderTile" name="Characters" count="1,204" style="display: flex"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{dropTabs}}" value="a" aria-label="Open tabs" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DropTarget" over="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Gesture" count="940" style="display: block"></x-import></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="color: var(--mute)">Outside the edge: the search field; a sidebar section</span>
+<x-import component-from-global-scope="AtelierPaper.DropTarget" edge="outside" over="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names, tags and text" key-hint="Ctrl K" style="display: block"></x-import></x-import>
+<div style="width: 228px; display: flex; flex-direction: column; padding-top: 6px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Pinned" default-open="{{yes}}" drop="{{dropOver}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="star" tint="warm" label="Poses to study" style="display: block"></x-import>
+<div class="ap-drop-line"></div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="palette" tint="cool" label="Colour keys" style="display: block"></x-import>
+</x-import>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="color: var(--mute)">An area that waits; the open folder's veil</span>
+<x-import component-from-global-scope="AtelierPaper.DropTarget" edge="area" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Icon" name="find-similar" size="24"></x-import><span style="font-weight: 600">Drop an image here, or paste one</span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DropTarget" over="{{yes}}" veil="Copy 14 items to Characters" how="Hold Shift to move them instead" style="display: block"><div style="height: 120px; border-radius: 8px; background: var(--raised)"></div></x-import>
+</div>
+</div>
+<span style="color: var(--mute)">A state, not a box: the element keeps its look and gains the 2px dashed outline in text while a drag it takes is over it. Replaces the five copies in style.css (the search field and its button, the image area, the pins, the open folder's overlay, the folder, tree line and tab) and VirtualGrid's three fill overrides that made room for them. A Disclosure takes it with drop, so Pins is a Disclosure again; the line where a pin will go is ap-drop-line. Dashed in line stays "suggested"; dashed in text is a drop.</span>
+</div>
+
+<!-- UiAction and the names of menus -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">One action shape; onMenu and onContextMenu</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" actions="{{toastActions}}" closable="{{yes}}">212 files imported from Downloads\refs</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Look-alike groups" state="paused" status="Paused by you" reason="since 09:40" count="Last finished 08:55" actions="{{jobActions}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{names}}"></x-import>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<!-- Layers and elevation -->
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Layers" meta="Tokens layer-*" style="display: block">What lies over what, by name. Twelve numbers in style.css and the system today, two clashes: Floating and the drop overlay both 10; the full-screen viewer and the label by the pointer both 20, so a menu opened in full screen lay under it.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Layers" columns="{{layerCols}}" rows="{{layerRows}}" style="display: flex"></x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Elevation" meta="Tokens shadow-*" style="display: block">Shadows only on what floats, one token each. The viewer's navigator copied the menu's shadow by hand; it takes shadow-float.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; padding: 8px 4px 16px">
+<div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menuItems}}"></x-import><span style="color: var(--mute)">shadow-float: menus, popovers, the icon picker, the navigator</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Toast">4 files moved to the recycle bin</x-import><span style="color: var(--mute)">shadow-toast</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 360px"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Move 4 files to the recycle bin?" confirm="Move 4 files" style="display: flex"></x-import><span style="color: var(--mute)">shadow-dialog</span></div>
+</div>
+</div>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Rails" meta="Token rail, 228px" style="display: block">Three rails at the left of a screen, three widths: the sidebar 228, Settings' sections 220, the tag manager's kinds 230. One width, the sidebar's, so the eye finds the content at one place in every screen.</x-import>
+<div style="display: grid; grid-template-columns: repeat(3, 228px); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 1px; padding: 8px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="images" label="All files" count="148,212" current="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="star" label="Favourites" count="412" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 1px; padding: 8px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Folders" current="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Tags" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 1px; padding: 8px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Character" count="412" current="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="General" count="2,904" style="display: block"></x-import></div>
+</div>
+<span style="color: var(--mute)">Sidebar, Settings, Tag manager: each 228px, rows 1px apart as a sidebar section's.</span>
+</div>
+</div>
+</div>
+
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Spacings off the scale" meta="27 in style.css" style="display: block">The scale is 4, 8, 12, 16, 24. A 2px step, space-half, is added: the system itself uses it between a title and its body and in a segmented control's track. Everything else snaps to the scale; lines and optical nudges are not spacing and stay.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Spacings off the scale" columns="{{spaceCols}}" rows="{{spaceRows}}" style="display: flex"></x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Popover: a right click outside closes it too</span>
+<div style="display: flex; align-items: flex-start; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Popover" title="Choose tags" closable="{{yes}}" width="260" style="display: block"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="armor"></x-import><x-import component-from-global-scope="AtelierPaper.Checkbox" label="rim light"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{tileMenu}}" style="margin-top: 60px"></x-import>
+</div>
+<span style="color: var(--mute)">A right click on a tile while the popover is open closes it and opens the tile's menu in the same press, as a left click outside closes it and acts. Today a right click left the popover open (Popover listened to the left button only); the Menu's Floating already closed on both. One press-outside for both, in the system's Popover and MenuButton.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Where each finding lands</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{lands}}"></x-import>
+</div>
+</div>
+</div>
+
+<!-- Rules, questions -->
+<div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 44px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Rules (design system: Heading, DropTarget, Disclosure, Picker, Popover, Toast, JobCard, Table; tokens)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() {
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const ringRowA = ['dusk_knight.jpg', '1.2 MB'];
+const ringRowB = ['armor_sheet.tif', '48 MB'];
+const exportTo = ['E:\\Backups\\Reference library exports\\2026-12', '-', 'Choose a folder…'];
+const dropTabs = [{ value: 'a', label: 'Armor' }, { value: 'c', label: 'Characters', over: true }];
+const dropOver = { over: true };
+const toastActions = [{ label: 'Undo' }, { label: 'Show the result' }];
+const jobActions = [{ label: 'Resume now', variant: 'primary' }];
+const names = [
+  { label: 'UiAction', value: '{label, onClick, variant?, icon?}: Toast\'s actions and JobCard\'s, one type; a toast draws them alike' },
+  { label: 'One button', value: 'action and onAction, as today: Banner, EmptyState, Heading, Disclosure, Status, DownloadRow, TabState, LoadFailed' },
+  { label: 'onMenu', value: 'A menu button was pressed: Chip\'s chevron (More)' },
+  { label: 'onContextMenu', value: 'A right click, the menu key or Shift+F10: Table (was onMenu), ListRow, SidebarRow, Chip' },
+  { label: 'Dropped', value: 'Toast\'s action and closable in the app (a board\'s shorthands); SegmentedControl\'s defaultValue and string options in the app' },
+];
+const menuItems = ['Open', 'Open in a new tab', '-', 'Find similar', 'Show in Explorer'];
+const tileMenu = ['Open', 'Find similar', '-', 'Add to favourites', 'Show in Explorer'];
+
+const layerCols = [col('name', 'Token', { width: '150px', mono: true }), col('v', 'Value', { width: '56px', align: 'end', mono: true }), col('what', 'What lies there', { width: 'minmax(0, 1.6fr)' }), col('today', 'Today', { width: 'minmax(0, 1fr)' })];
+const layer = (key, name, v, what, today, tone) => ({ key, cells: [name, v, what, tone ? { text: today, tone } : today] });
+const layerRows = [
+  layer('l1', 'layer-raised', '1', 'A sticky heading or table header, a tree\'s expander, a tile\'s badges, a submenu', '1 (six places)'),
+  layer('l2', 'layer-edit', '2', 'A name typed in place over the tiles or rows', '3'),
+  layer('l3', 'layer-drop', '4', 'The veil over the open folder; under a screen over the browser', '10: the same as Floating', 'warn'),
+  layer('l4', 'layer-screen', '5', 'The viewer, Settings, the Queue, the tag manager over the browser', '5'),
+  layer('l5', 'layer-fullscreen', '8', 'The viewer\'s full screen: under what floats, so its menu shows', '20: over its own menus', 'warn'),
+  layer('l6', 'layer-float', '10', 'Menus, popovers, a list under a field, a field\'s floating error, the file log\'s chooser', '6, 10, 11, 12, 13'),
+  layer('l7', 'layer-toast', '20', 'The ToastHost', '20'),
+  layer('l8', 'layer-drag', '30', 'The label by the pointer while dragging', '20: the same as full screen', 'warn'),
+];
+const spaceCols = [col('where', 'Where', { width: 'minmax(0, 1.4fr)' }), col('now', 'Today', { width: '120px', mono: true }), col('to', 'Becomes', { width: '160px', mono: true }), col('why', 'Why', { width: 'minmax(0, 1.6fr)' })];
+const sp = (key, where, now, to, why) => ({ key, cells: [where, now, to, why] });
+const spaceRows = [
+  sp('s1', 'Boxes of facts: queue, settings data, storage, about checks, models check and folder, look-alike facts, where the data is (9)', 'gap 2px', 'space-half', 'A label and the value under it belong together, as a heading and its body'),
+  sp('s2', 'Duplicates\' list, the look-alike thumbnails, the key help\'s groups (3)', 'gap 2px', 'space-half', 'Rows or thumbnails of one strip'),
+  sp('s3', 'A name typed in place: pins, tree (2); the window strip\'s pill', '2px', 'space-half', 'The padding of a field in a row; the pill\'s nudge to the tabs\' baseline'),
+  sp('s4', 'The tag manager\'s kinds', 'gap 1px', 'rail rows, 1px', 'A rail: its rows stand 1px apart as a sidebar section\'s; not a spacing token'),
+  sp('s5', 'Box padding: queue facts, look-alike facts, file log sum, duplicates\' list (4)', '8px 10px', 'space-2 space-3', 'A raised box\'s padding, as a Banner\'s and a JobCard\'s'),
+  sp('s6', 'Duplicates\' card, the look-alike row', '10px, 6px', 'space-3, space-2', 'A card\'s padding; a row of pictures'),
+  sp('s7', 'Gaps between buttons or links: duplicates\' card actions, file log count and links, choose tags\' kinds (4)', 'gap 6px', 'space-2', 'Controls stand 8px apart; chips 4px (choose tags\' kinds: space-1)'),
+  sp('s8', 'Duplicates\' "more" line', 'margin 6px', 'space-2', 'The line under a list'),
+  sp('s9', 'The key help\'s group heading', 'padding 6px', 'flush, gap space-1', 'A flush level 3 heading and the group\'s own gap'),
+  sp('s10', 'The minimise glyph, the viewer\'s rule, the sidebar tag icon\'s -1px', '10px, 1px, -1px', 'stay', 'Drawing and optical alignment, not spacing'),
+];
+const lands = [
+  { label: 'Heading', value: 'flush (level 3)' },
+  { label: 'Tokens', value: 'ring, ring-inset; layer-*; shadow-float, shadow-dialog, shadow-toast; rail; space-half' },
+  { label: 'Classes', value: 'ap-ring, ap-ring-inset; ap-drop with is-over; ap-drop-line' },
+  { label: 'DropTarget', value: 'New: inside, outside, area, veil' },
+  { label: 'TabState, LoadFailed', value: 'New: board 75' },
+  { label: 'Table', value: 'Ctrl and the arrows, Ctrl+Space, Page Up and Page Down, the menu key; onContextMenu: board 76' },
+  { label: 'Disclosure, Tabs', value: 'drop; a tab\'s over' },
+  { label: 'Picker, MenuButton', value: 'Cut with an ellipsis; the tooltip gives the value' },
+  { label: 'Popover, MenuButton', value: 'A right click outside closes them' },
+  { label: 'Toast, JobCard', value: 'UiAction' },
+  { label: 'Boards', value: '23 (the open folder\'s veil), 29 (the worker on PropertyList), 34 (Pinned on a Disclosure), 68 (rule 4), 72 (the drop look; saved, the tab becomes the file)' },
+];
+const rules = [
+  { n: '1', text: 'A level 3 Heading over content that starts at its own edge (a box of facts, a card, a part of the viewer\'s panel) is flush; over rows with icons (a sidebar, a list) it keeps its padding, in line with the icons. A screen never restyles a heading\'s padding.' },
+  { n: '2', text: 'Keyboard focus is the ring token. A screen\'s own focus target takes ap-ring, or ap-ring-inset in a box that scrolls. No outline is typed in a stylesheet.' },
+  { n: '3', text: 'A drop is DropTarget\'s look, on any element: the dashed 2px outline in text while a drag it takes is over it; outside the edge for a field or a button; area for a box that waits; a veil on the open folder; ap-drop-line in an ordered list.' },
+  { n: '4', text: 'What lies over what is a layer token. Everything that floats is one layer, layer-float; a later one lies over an earlier one. The full screen lies under what floats; the label by the pointer over everything.' },
+  { n: '5', text: 'A shadow is an elevation token; only what floats has one.' },
+  { n: '6', text: 'Every rail at the left of a screen is the rail width, 228px.' },
+  { n: '7', text: 'Spacing is on the scale, with space-half (2px) for a line and the line that belongs to it. Lines and optical nudges are not spacing.' },
+  { n: '8', text: 'A Picker never grows past its box: the value is cut with an ellipsis and the tooltip gives it whole.' },
+  { n: '9', text: 'An action handed to a component is a UiAction. onMenu is a menu button\'s press; onContextMenu a right click or the menu key.' },
+  { n: '10', text: 'A popover or a menu closes on a press outside with either button.' },
+];
+const questions = [
+  { n: 'Q1', text: 'The rail width: 228px, the sidebar\'s, for Settings\' sections (now 220) and the tag manager\'s kinds (now 230)? Recommended: yes. The alternative, 224px, is on the 8px grid but narrows the sidebar.' },
+  { n: 'Q2', text: 'The layer names (raised, edit, drop, screen, fullscreen, float, toast, drag) and their order? Recommended as drawn. It moves the full screen under what floats (its right-click menu shows) and the drop veil under the screens.' },
+  { n: 'Q3', text: 'A 2px step, space-half, rather than snapping the 2px gaps to 4? Recommended: yes; snapping to 4 opens every box of facts and the strips of thumbnails.' },
+  { n: 'Q4', text: 'Dashed in text for a drop, dashed in line for suggested, never on one element? Recommended: yes, as boards 23 and 72 already draw it.' },
+  { n: 'Q5', text: 'Keep action and closable on Toast for the boards only? Recommended: yes; 53 boards use them. The app passes actions and onClose.' },
+];
+return { yes: true, ringRowA, ringRowB, exportTo, dropTabs, dropOver, toastActions, jobActions, names, menuItems, tileMenu, layerCols, layerRows, spaceCols, spaceRows, lands, rules, questions };
+}
+}
+</script>
+</body>
+</html>

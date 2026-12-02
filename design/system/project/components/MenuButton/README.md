@@ -1,7 +1,8 @@
 A button that opens a Menu under itself: the one way a screen opens a menu from a button.
 
 - With a value it is a Picker (the choice in a `raised` well, a chevron at the right); without, a Button with a small chevron, or an icon button.
-- A press opens the Menu under it, lined up with its start (or end); a choice, Escape or a press outside closes it and gives the focus back to the button.
+- A press opens the Menu under it, lined up with its start (or end); a choice, Escape or a press outside (a click or a right click) closes it and gives the focus back to the button.
+- With a value it is cut with an ellipsis as a Picker is, and its tooltip gives the value whole.
 - It carries `aria-haspopup="menu"` and `aria-expanded`. Down or Enter opens it with the focus on the first item.
 - Round A (item 15): screens no longer open a Picker and a Menu by hand (Review's names, the Batches bar).
 
