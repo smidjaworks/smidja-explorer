@@ -48,6 +48,11 @@ describe("the tag manager's second half", () => {
     await vi.waitFor(() => expect(line(/Possible duplicates/).textContent).toContain("1"));
     fireEvent.click(line(/Possible duplicates/));
     await screen.findByText("Names alike");
+    const table = screen.getByRole("grid", { name: "Possible duplicates" });
+    const group = within(table).getByRole("rowgroup", { name: "Names alike" });
+    const pair = within(group).getByRole("row");
+    expect(pair.getAttribute("aria-selected")).toBe("true");
+    expect(within(table).getAllByRole("columnheader")[2]?.className).toContain("is-end");
     fireEvent.click(screen.getByRole("button", { name: 'Merge into "hatsune miku"' }));
     expect(screen.queryByRole("dialog")).toBeNull();
     await vi.waitFor(() => expect(api.mergeTags).toHaveBeenCalledWith(2, 1));
