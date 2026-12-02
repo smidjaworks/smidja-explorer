@@ -82,3 +82,22 @@ describe("the button after the search field", () => {
     expect(button.getAttribute("title")).toMatch(/needs the image similarity model/);
   });
 });
+
+describe("Ctrl+V over a tool", () => {
+  it("searches with the picture on the clipboard while Review is shown", async () => {
+    const app = await started();
+    app.fake.outside.clipboard = {};
+    const { Browser } = await import("./Browser");
+    const { Review } = await import("./Review");
+    render(
+      <>
+        <Browser />
+        <Review />
+      </>,
+    );
+    app.tabs.openReview();
+    await vi.waitFor(() => expect(document.querySelector(".review")).not.toBeNull());
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "v", code: "KeyV", ctrlKey: true });
+    await vi.waitFor(() => expect(app.api.pasteImage).toHaveBeenCalled());
+  });
+});

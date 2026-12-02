@@ -4,6 +4,7 @@ package platform
 
 import (
 	"fmt"
+	"runtime"
 	"time"
 	"unsafe"
 
@@ -37,6 +38,10 @@ const (
 const clipboardTries = 5
 
 func (native) ClipboardImage() ([]byte, error) {
+	// The clipboard is open to the thread that opened it: closing it from
+	// another one fails and leaves it open to every program.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	if err := openClipboard(); err != nil {
 		return nil, err
 	}
