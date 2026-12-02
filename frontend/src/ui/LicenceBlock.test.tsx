@@ -78,7 +78,7 @@ describe("LicenceBlock", () => {
     );
     const block = container.querySelector(".ap-licence");
     expect(block?.classList.contains("ap-licence--plain")).toBe(true);
-    expect(container.querySelector(".ap-licence__name")?.textContent).toBe("");
+    expect(container.querySelector(".ap-licence__name")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Licence" }));
     expect(onRead).toHaveBeenCalledOnce();
     rerender(<LicenceBlock name="JoyTag" licence="Apache-2.0" />);

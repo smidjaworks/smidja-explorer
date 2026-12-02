@@ -879,7 +879,7 @@
     var links = p.readLabel || p.cardLabel;
     return h('section', { className: cx('ap-licence', p.plain && 'ap-licence--plain', p.className), 'aria-label': p.name },
       h('div', { className: 'ap-licence__line' },
-        h('span', { className: 'ap-licence__name' }, p.name),
+        has(p.name) ? h('span', { className: 'ap-licence__name' }, p.name) : null,
         has(p.licence) ? h('span', { className: 'ap-licence__id' }, p.licence) : null,
         has(p.note) ? h(Status, { tone: 'warn' }, p.note) : null,
         has(p.accepted) ? h(Status, { tone: 'ok' }, p.accepted) : null),

@@ -55,7 +55,7 @@ export function LicenceBlock(props: LicenceBlockProps): JSX.Element {
   return (
     <section class={cx("ap-licence", plain && "ap-licence--plain")} aria-label={name}>
       <div class="ap-licence__line">
-        <span class="ap-licence__name">{name}</span>
+        {has(name) ? <span class="ap-licence__name">{name}</span> : null}
         {has(licence) ? <span class="ap-licence__id">{licence}</span> : null}
         {has(note) ? <Status tone="warn">{note}</Status> : null}
         {has(accepted) ? <Status tone="ok">{accepted}</Status> : null}
