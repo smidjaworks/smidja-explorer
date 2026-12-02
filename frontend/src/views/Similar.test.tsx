@@ -89,6 +89,13 @@ describe("the files found", () => {
     fireEvent.click(within(grid).getByTitle("near.png"));
     fireEvent.click(within(grid).getByTitle("close.png"), { ctrlKey: true });
     fireEvent.contextMenu(within(grid).getByTitle("close.png"));
+    const menu = await screen.findByRole("menu", { name: "File found" });
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((m) => m.textContent),
+    ).toEqual(["OpenEnter", "Find images like theseShift S", "Show in Explorer"]); // the first lines of every picture's menu (board 71)
+    expect(within(grid).getAllByRole("button", { name: "Find similar" })).toHaveLength(3);
     fireEvent.click(await screen.findByRole("menuitem", { name: /Find images like these/ }));
     await screen.findByRole("heading", { name: "Like these 2 files" });
     expect(api.findSimilar).toHaveBeenLastCalledWith({ files: [901, 902], scope: "library", dir: 4 });
@@ -149,7 +156,9 @@ describe("the look-only viewer over the files found (board 57)", () => {
     await screen.findByText("Look only");
     expect(v.ids()).toEqual([101, 901, 902, 903]);
     expect(v.file()).toBe(902);
-    expect(screen.getByRole("button", { name: "Find similar" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Find similar" }).some((b) => b.textContent === "Find similar")).toBe(
+      true,
+    );
     await vi.waitFor(() => {
       fireEvent.keyDown(window, { key: "ArrowRight" }); // once the viewer listens to the keys
       expect(v.file()).toBe(903);

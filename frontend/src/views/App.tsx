@@ -27,6 +27,7 @@ import { Similar } from "./Similar";
 import { KeysHelp } from "./KeysHelp";
 import { Notice } from "./Notice";
 import { Models } from "./Models";
+import { PictureMenu } from "./PictureMenu";
 import { TaggerCompare } from "./TaggerCompare";
 import { Queue } from "./Queue";
 import { EndingDialog } from "./RenameNotices";
@@ -83,6 +84,7 @@ export function App(): JSX.Element {
       <DragHint />
       <TagEditor />
       <TagMenu />
+      <PictureMenu />
       <DescribeTag />
       <MediaQuestion />
       <KeysHelp />

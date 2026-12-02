@@ -2,6 +2,7 @@
 
 import { signal } from "@preact/signals";
 import type { Step, UndoLeft } from "./api";
+import type { Block } from "./findsimilar";
 
 /** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin. */
 export interface Counted {
@@ -161,7 +162,14 @@ export interface RunningNow {
   untilMs: number;
 }
 
+/** Find similar could not run (board 71): Shift+S says why, as the disabled line and button do. */
+export interface SimilarOff {
+  kind: "similarOff";
+  block: Block;
+}
+
 export type Notice =
+  | SimilarOff
   | Counted
   | Renamed
   | Transferred

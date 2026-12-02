@@ -9,16 +9,20 @@
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import { showFileInFolder } from "../actions";
-import type { FolderImport, FolderImportResult, Step } from "../api";
+import type { FileRow, FolderImport, FolderImportResult, SimilarFolder, Step } from "../api";
+import { findSimilarOf, isFindKey } from "../findsimilar";
 import * as fi from "../folderimport";
 import { formatDayMonth, formatNumber, formatTime, t } from "../i18n";
 import { lookInImport } from "../looks";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { pointOf, showMenu } from "../picturemenu";
 import * as s from "../state";
 import * as tiles from "../tilesize";
 import { Button, Dialog, GridTile, Heading, PropertyList, Status } from "../ui";
 import * as undo from "../undo";
 import { SameRows } from "./FolderImport";
+import { PictureMenu } from "./PictureMenu";
+import { tileAction } from "./TileFind";
 import { dayOf } from "./stepText";
 
 export interface ImportResultProps {
@@ -76,7 +80,13 @@ function DoneResult({ view, onClose }: DoneResultProps): JSX.Element {
     >
       {step ? <MadeLine step={step} from={view.from} /> : null}
       <PropertyList items={resultItems(view, onClose)} />
-      <ResultPictures dest={result.dest} place={view.place} fresh={step ? `${step.id}/${step.state}` : "last"} />
+      <ResultPictures
+        dest={result.dest}
+        place={view.place}
+        fresh={step ? `${step.id}/${step.state}` : "last"}
+        onLeave={onClose}
+      />
+      <PictureMenu inDialog />
     </Dialog>
   );
 }
@@ -141,15 +151,33 @@ export interface ResultPicturesProps {
   place: string;
   /** What the pictures are read again for: another step, or its state since. */
   fresh: string;
+  /** Closes the dialog before Find similar opens its tab (board 71). */
+  onLeave: () => void;
 }
 
-/** The first pictures of the folder the import made as it is now, with how many it holds; a double-click opens one over all of them. Nothing until read. */
-function ResultPictures({ dest, place, fresh }: ResultPicturesProps): JSX.Element | null {
+/** Shift+S on a picture's Find similar (board 71): the file whose tile holds the focus. */
+function findKey(e: KeyboardEvent, rows: readonly FileRow[], folder: SimilarFolder, leave: () => void): void {
+  if (!isFindKey(e) || !(e.target instanceof Element)) return;
+  const id = Number(e.target.closest("[data-file]")?.getAttribute("data-file"));
+  const row = rows.find((r) => r.id === id);
+  if (!row) return;
+  e.preventDefault();
+  leave();
+  void findSimilarOf([row], folder);
+}
+
+/** The first pictures of the folder the import made as it is now, with how many it holds; a double-click opens one over all of them; each has Find similar on its tile and in its menu. Nothing until read. */
+function ResultPictures({ dest, place, fresh, onLeave }: ResultPicturesProps): JSX.Element | null {
   const key = `${dest}/${fresh}`;
   useEffect(() => void fi.readResultPictures(dest, key), [dest, key]);
   const got = fi.resultPictures.value;
   if (!got || got.key !== key || got.rows.length === 0) return null;
   const open = (id: number): void => lookInImport(got.ids, id, place, (file) => (fi.resultChosen.value = file));
+  const folder: SimilarFolder = { dir: dest, name: place.slice(place.lastIndexOf("\\") + 1) };
+  const menu = (e: MouseEvent, r: FileRow): void => {
+    e.preventDefault();
+    showMenu({ at: pointOf(e), rows: [r], open: () => open(r.id), folder, leave: onLeave, inDialog: true });
+  };
   const height = tiles.size.value;
   const large = tiles.wantsLargeAt(height);
   return (
@@ -160,19 +188,22 @@ function ResultPictures({ dest, place, fresh }: ResultPicturesProps): JSX.Elemen
         style={`--tile: ${height}px`}
         role="group"
         aria-label={t("folderImport.result.pictures")}
+        onKeyDown={(e) => findKey(e, got.rows, folder, onLeave)}
       >
         {got.rows.map((r) => {
           const url = pictureUrl(r, failedPictures.value, large);
           return (
-            <GridTile
-              key={r.id}
-              height={height}
-              state={r.id === fi.resultChosen.value ? "selected" : "default"}
-              title={r.name}
-              alt={r.name}
-              onDblClick={() => open(r.id)}
-              {...(url === undefined ? {} : { src: url, onPictureError: () => pictureFailed(url) })}
-            />
+            <div key={r.id} data-file={r.id} onContextMenu={(e) => menu(e, r)}>
+              <GridTile
+                height={height}
+                state={r.id === fi.resultChosen.value ? "selected" : "default"}
+                title={r.name}
+                alt={r.name}
+                onDblClick={() => open(r.id)}
+                {...tileAction(r, folder, onLeave)}
+                {...(url === undefined ? {} : { src: url, onPictureError: () => pictureFailed(url) })}
+              />
+            </div>
           );
         })}
       </div>

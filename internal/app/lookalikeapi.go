@@ -75,6 +75,49 @@ func (s *LookalikeService) FindSimilar(q api.SimilarQuery) (api.SimilarResult, e
 	return out, err
 }
 
+// SimilarReady says whether find similar can start from the files: the
+// model in use, and those of them it has read. No model in use is an
+// answer, not a failure.
+func (s *LookalikeService) SimilarReady(files []int64) (api.SimilarReady, error) {
+	ctx := context.Background()
+	off := api.SimilarReady{Read: []int64{}}
+	if s.core.Vectors == nil || s.core.Held == nil {
+		return off, nil
+	}
+	model, err := s.core.embedder(ctx)
+	if err != nil || model == "" {
+		return off, err
+	}
+	has, err := s.core.Vectors.HasVectors(ctx, model, ids[c.FileID](files))
+	if err != nil {
+		return api.SimilarReady{}, storeError(err, errNotEmbedded())
+	}
+	read := []int64{}
+	for _, f := range files {
+		if has[c.FileID(f)] {
+			read = append(read, f)
+		}
+	}
+	return api.SimilarReady{InUse: true, Read: read}, nil
+}
+
+// SimilarFolder is the folder the file is in.
+func (s *LookalikeService) SimilarFolder(file int64) (api.SimilarFolder, error) {
+	ctx := context.Background()
+	got, err := s.core.Lib.Files(ctx, []c.FileID{c.FileID(file)})
+	if err != nil {
+		return api.SimilarFolder{}, storeError(err, errFileUnknown())
+	}
+	if len(got) == 0 {
+		return api.SimilarFolder{}, errFileUnknown()
+	}
+	d, err := s.core.Lib.Dir(ctx, got[0].Dir)
+	if err != nil {
+		return api.SimilarFolder{}, storeError(err, errFolderUnknown())
+	}
+	return api.SimilarFolder{Dir: int64(d.ID), Name: d.Name}, nil
+}
+
 // readIn counts the files held that keep lets be found.
 func readIn(held *vectors.Loaded, keep func(c.FileID) bool) int {
 	files, _ := held.PerFile()

@@ -889,6 +889,23 @@ function fakeTagManager(store: TagStore, act: () => Promise<void>, otherNames: (
     carried.delete(tag);
     forgetPairs(store, tag);
   };
+  /** Folds a tag into another: its files, its names, its description when the other has none. */
+  const fold = (from: number, into: number): void => {
+    const src = known(from);
+    const dst = known(into);
+    const on = new Set([...(carried.get(into) ?? []), ...(carried.get(from) ?? [])]);
+    carried.set(into, on);
+    const names = [...(dst.aliases ?? []), ...(src.aliases ?? []), normalAlias(src.name)].filter(
+      (a) => a !== normalAlias(dst.name),
+    );
+    vocabulary.set(into, {
+      ...dst,
+      aliases: [...new Set(names)].sort(),
+      description: dst.description || src.description,
+    });
+    drop(from);
+    forgetPairs(store, into);
+  };
   return {
     ...fakeTagEdits(store, act),
     managedTags: vi.fn(async (): Promise<Tag[]> =>
@@ -899,20 +916,28 @@ function fakeTagManager(store: TagStore, act: () => Promise<void>, otherNames: (
     mergeTags: vi.fn(async (from: number, into: number): Promise<void> => {
       await act();
       if (from === into) throw rejection("invalid", "tag_merge_self");
-      const src = known(from);
-      const dst = known(into);
-      const on = new Set([...(carried.get(into) ?? []), ...(carried.get(from) ?? [])]);
-      carried.set(into, on);
-      const names = [...(dst.aliases ?? []), ...(src.aliases ?? []), normalAlias(src.name)].filter(
-        (a) => a !== normalAlias(dst.name),
-      );
+      fold(from, into);
+    }),
+    mergeManyTags: vi.fn(async (from: readonly number[], into: number, name: string): Promise<void> => {
+      await act();
+      const kept = known(into);
+      const other = from.map(known).find((t) => t.type !== kept.type);
+      if (other) throw rejection("invalid", "tag_merge_kind", { name: other.name, intoName: kept.name });
+      if (name !== "")
+        nameTaken(
+          { ...store, vocabulary: new Map([...vocabulary].filter(([id]) => !from.includes(id))) },
+          into,
+          kept.type,
+          name,
+        );
+      for (const id of from) fold(id, into);
+      if (name === "" || name === kept.name) return;
+      const now = known(into);
       vocabulary.set(into, {
-        ...dst,
-        aliases: [...new Set(names)].sort(),
-        description: dst.description || src.description,
+        ...now,
+        name,
+        aliases: [...new Set([...(now.aliases ?? []), normalAlias(kept.name)])].sort(),
       });
-      drop(from);
-      forgetPairs(store, into);
     }),
     deleteTag: vi.fn(async (tag: number): Promise<void> => {
       await act();

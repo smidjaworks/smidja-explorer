@@ -8,6 +8,8 @@ import type { JSX } from "preact";
 import type { DuplicateCopy, DuplicateGroup } from "../api";
 import * as dupes from "../duplicates";
 import { lookInDuplicates } from "../looks";
+import { pointOf, showMenu } from "../picturemenu";
+import { tileAction } from "./TileFind";
 import { formatDate, formatList, formatNumber, formatSize, t, textFor } from "../i18n";
 import { pictureUrl } from "../picture";
 import { allowDelete, section } from "../settings";
@@ -96,12 +98,19 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
   const height = tiles.size.value;
   const src = pictureUrl(copy.row, undefined, tiles.wantsLargeAt(height));
   const tile = gone ? "gone" : copy.id === kept ? "selected" : "default";
+  const onMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+    if (gone) return;
+    dupes.cursor.value = copy.id;
+    showMenu({ at: pointOf(e), rows: [copy.row], open: () => lookInDuplicates(copy.id) });
+  };
   return (
     <div
       class={cls}
       tabIndex={under ? 0 : -1}
       aria-label={copy.row.name}
       onFocus={() => (gone ? undefined : (dupes.cursor.value = copy.id))}
+      onContextMenu={onMenu}
     >
       <GridTile
         height={height}
@@ -110,7 +119,7 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
         {...(gone ? { reason: t("dupes.copy.binned") } : {})}
         name={copy.row.name}
         title={copy.row.name}
-        {...(gone ? {} : { onDblClick: () => lookInDuplicates(copy.id) })}
+        {...(gone ? {} : { onDblClick: () => lookInDuplicates(copy.id), ...tileAction(copy.row) })}
       />
       <CopyStatus group={group} copy={copy} kept={kept} />
       <PropertyList items={facts(copy)} />

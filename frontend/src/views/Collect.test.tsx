@@ -60,6 +60,44 @@ function firstFile(container: Element): HTMLElement {
 
 const filled = (corner: HTMLElement): boolean => corner.querySelector("path[fill='currentColor']") !== null;
 
+describe("Find similar on a tile and in the menu (board 71)", () => {
+  it("sits left of the heart, Tab reaching it first, and opens the tab without selecting", async () => {
+    const { view, s } = await started();
+    const corner = cornerAt(view.container, 0);
+    const buttons = within(corner).getAllByRole("button");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Find similar", "Favourite"]);
+    expect(buttons[0]?.getAttribute("title")).toBe("Find similar (Shift S)");
+    const tabs = await import("../tabs");
+    if (buttons[0]) fireEvent.click(buttons[0]);
+    await vi.waitFor(() => expect(tabs.similarShown()).toBeDefined());
+    expect(s.selection.value.ranges).toEqual([]);
+  });
+
+  it("stays in its place, disabled with the reason, without the model; Shift+S says it in a toast", async () => {
+    const { view, fake } = await started();
+    fake.lookalikes.inUse = false;
+    const fs = await import("../findsimilar");
+    fs.forget();
+    await vi.waitFor(() =>
+      expect(within(cornerAt(view.container, 0)).getByRole("button", { name: "Find similar" })).toHaveProperty(
+        "disabled",
+        true,
+      ),
+    );
+    const button = within(cornerAt(view.container, 0)).getByRole("button", { name: "Find similar" });
+    expect(button.getAttribute("title")).toBe("Find similar needs the image similarity model");
+    const tile = firstFile(view.container);
+    fireEvent.click(tile);
+    fireEvent.contextMenu(tile);
+    const line = within(await screen.findByRole("menu")).getByRole("menuitem", { name: /Find similar/ });
+    expect(line.textContent).toBe("Find similarNeeds the image model");
+    expect(line).toHaveProperty("disabled", true);
+    const act = await import("../actions");
+    act.run("similar");
+    await screen.findByText("Find similar needs the image similarity model");
+  });
+});
+
 describe("the heart on a tile (board 41)", () => {
   it("is hidden and outlined on a file not in favourites, shown and filled on one in, and a click toggles it", async () => {
     const { view, coll, s } = await started();
@@ -102,7 +140,13 @@ describe("collections from the menu, the sidebar and the tab (boards 40 and 41)"
     fireEvent.click(tile);
     fireEvent.contextMenu(tile);
     const menu = await screen.findByRole("menu");
-    expect(within(menu).getAllByRole("menuitem")[0]?.textContent).toContain("Nothing to undo");
+    const lines = within(menu).getAllByRole("menuitem");
+    expect(lines.slice(0, 3).map((m) => m.textContent)).toEqual([
+      "OpenEnter",
+      "Find similarShift S",
+      "Show in Explorer",
+    ]);
+    expect(lines[3]?.textContent).toContain("Nothing to undo");
     fireEvent.click(within(menu).getByRole("menuitem", { name: /Add to a collection/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "New collection…" }));
     const dialog = await screen.findByRole("dialog", { name: "New collection" });

@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import type { DuplicateGroup } from "../api";
 import * as dupes from "../duplicates";
+import { findSimilarOf, isFindKey } from "../findsimilar";
 import { lookInDuplicates } from "../looks";
 import { formatNumber, formatSize, t } from "../i18n";
 import { isTyping } from "../keymap";
@@ -52,9 +53,19 @@ function onCursor(act: (id: number) => void): void {
 const escape = escapeCloses(closeDuplicates);
 
 /** Escape goes back; Ctrl+ and Ctrl- step the size of the tiles; the keys of a copy act unless a question is open, a key is a field's, or a modifier is held. */
+/** Shift+S (board 71): find similar on the copy under the cursor; the group stays as it was. */
+function findCursor(event: KeyboardEvent): void {
+  const group = dupes.current();
+  const copy = group?.copies.find((c) => c.id === dupes.cursorCopy(group));
+  if (!copy || dupes.isBinned(copy.id)) return;
+  event.preventDefault();
+  void findSimilarOf([copy.row]);
+}
+
 function onKey(event: KeyboardEvent): void {
   escape(event);
   if (event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event)) return;
+  if (isFindKey(event)) return findCursor(event);
   if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
   const act = copyKeys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
   if (!act || (event.key === "Enter" && event.target instanceof HTMLButtonElement)) return;

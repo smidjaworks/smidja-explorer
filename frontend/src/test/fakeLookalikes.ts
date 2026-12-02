@@ -12,7 +12,9 @@ import type {
   LookalikeOrder,
   LookalikePage,
   Similar,
+  SimilarFolder,
   SimilarQuery,
+  SimilarReady,
 } from "../api";
 import type { Made } from "./fakeUndo";
 
@@ -46,9 +48,18 @@ export interface LookalikeData {
   /** What the groups fail with; null answers. */
   groupsFail: Error | null;
   tau: number;
+  /** Whether an image similarity model is in use (board 71). */
+  inUse: boolean;
+  /** The files the model has not read; every other is read. */
+  unread: Set<number>;
+  /** The folder each file is in. */
+  folder: (file: number) => SimilarFolder;
 }
 
 const empty = (): LookalikeData => ({
+  inUse: true,
+  unread: new Set(),
+  folder: () => ({ dir: 4, name: "Pictures" }),
   similar: () => undefined,
   similarFails: null,
   groups: [],
@@ -111,6 +122,10 @@ export function fakeLookalikes({ act, reject, made }: LookalikeHooks) {
       if (data.similarFails) throw data.similarFails;
       return data.similar(q) ?? { files: [], similarity: [], inScope: 0, read: 0 };
     }),
+    similarReady: vi.fn(async (files: readonly number[]): Promise<SimilarReady> =>
+      data.inUse ? { inUse: true, read: files.filter((f) => !data.unread.has(f)) } : { inUse: false, read: [] },
+    ),
+    similarFolder: vi.fn(async (file: number): Promise<SimilarFolder> => data.folder(file)),
     lookalikeGroups: vi.fn(async (offset: number, limit: number, order: LookalikeOrder): Promise<LookalikePage> => {
       if (data.groupsFail) throw data.groupsFail;
       const all = ordered(data.groups, order);

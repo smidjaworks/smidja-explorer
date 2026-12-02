@@ -12,6 +12,8 @@ import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { lookInReview } from "../looks";
+import { pointOf, showMenu } from "../picturemenu";
+import { tileAction } from "./TileFind";
 import { Button, GridTile, Heading, ListRow, PropertyList } from "../ui";
 import { entryKind, entryName, entryScore, whyRows } from "./reviewText";
 import { SourceChips } from "./SourceChips";
@@ -42,19 +44,26 @@ export interface PictureProps {
   id: number;
 }
 
-/** The file's picture and name. */
+/** The file's picture and name, with Find similar on it and in its menu (board 71). */
 function Picture({ id }: PictureProps): JSX.Element {
   const row = review.rows.value.get(id);
   const src = row ? pictureUrl(row, failedPictures.value) : undefined;
+  const onMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+    if (row) showMenu({ at: pointOf(e), rows: [row], open: () => lookInReview(id) });
+  };
   return (
-    <GridTile
-      ratio="4 / 3"
-      state={row ? "default" : "loading"}
-      name={row?.name ?? ""}
-      title={row?.name ?? ""}
-      onDblClick={() => lookInReview(id)}
-      {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
-    />
+    <div onContextMenu={onMenu}>
+      <GridTile
+        ratio="4 / 3"
+        state={row ? "default" : "loading"}
+        name={row?.name ?? ""}
+        title={row?.name ?? ""}
+        onDblClick={() => lookInReview(id)}
+        {...(row ? tileAction(row) : {})}
+        {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
+      />
+    </div>
   );
 }
 
