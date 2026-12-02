@@ -4,6 +4,7 @@
 
 import type { JSX } from "preact";
 import * as coll from "../collections";
+import * as fs from "../findsimilar";
 import { formatNumber, t } from "../i18n";
 import { allowDelete } from "../settings";
 import * as s from "../state";
@@ -15,6 +16,22 @@ import { PickerButton } from "./CollectionPicker";
 import { nameOf } from "./Collections";
 import type { OpenViewerProps } from "./Viewer";
 import { ZoomField } from "./ZoomField";
+
+export interface FindButtonProps {
+  id: number;
+}
+
+/** Find similar on the file shown (board 25); disabled with the reason while it cannot run (board 71). */
+function FindButton({ id }: FindButtonProps): JSX.Element {
+  const row = v.row(id);
+  const block = row && fs.offered(row) ? fs.blockOf([id]) : undefined;
+  const why = block === "noModel" ? t("similar.off.noModel") : block === "notRead" ? t("similar.off.notRead") : "";
+  return (
+    <Button title={why || t("viewer.findSimilar")} disabled={why !== ""} onClick={v.findSimilar}>
+      {t("action.findSimilar")}
+    </Button>
+  );
+}
 
 function zoomOptions(): SegmentOption<ZoomMode>[] {
   return [
@@ -163,9 +180,8 @@ function FullBar({ id, index }: OpenViewerProps): JSX.Element {
         <Switch label={t("viewer.grey")} checked={v.grey.value} onChange={(on) => (v.grey.value = on)} />
         <span class="viewer__rule" />
         <Tool icon="full-screen" label={t("viewer.fullScreen")} command="fullScreen" />
-        <Button title={t("viewer.findSimilar")} onClick={v.findSimilar}>
-          {t("action.findSimilar")}
-        </Button>
+        <FindButton id={id} />
+
         <Button onClick={() => void s.revealFile(id)}>{t("action.reveal")}</Button>
         {allowDelete() ? <Button onClick={v.askDelete}>{t("viewer.delete")}</Button> : null}
       </div>

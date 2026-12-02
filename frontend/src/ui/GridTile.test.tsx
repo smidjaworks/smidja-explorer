@@ -129,6 +129,83 @@ describe("GridTile", () => {
     });
   });
 
+  describe("with an action", () => {
+    const find = (onClick: () => void, disabled = false): JSX.Element => (
+      <Button
+        variant="plain"
+        size="xs"
+        icon="find-similar"
+        iconOnly
+        aria-label="Find similar"
+        title={disabled ? "Not read yet" : "Find similar (Shift+S)"}
+        disabled={disabled}
+        onClick={onClick}
+      />
+    );
+    const heart = <Button variant="plain" size="xs" icon="heart" iconOnly pressed={false} aria-label="Favourite" />;
+
+    it("puts it left of the corner control, in the same corner", () => {
+      const { container } = render(<GridTile src="/thumb/1" action={find(() => undefined)} corner={heart} />);
+      const corner = container.querySelector(".ap-tile__img > .ap-tile__corner");
+      expect(corner?.firstElementChild?.className).toBe("ap-tile__action");
+      expect(corner?.children[1]?.getAttribute("aria-label")).toBe("Favourite");
+    });
+
+    it("draws the corner with the action alone, in a grid with no heart", () => {
+      const { container } = render(<GridTile src="/thumb/1" action={find(() => undefined)} />);
+      expect(container.querySelector(".ap-tile__corner .ap-tile__action")).not.toBeNull();
+      expect(screen.queryByRole("button", { name: "Favourite" })).toBeNull();
+    });
+
+    it("is never shown by cornerShown: a favourite at rest shows its heart alone", () => {
+      const { container } = render(
+        <GridTile src="/thumb/1" cornerShown action={find(() => undefined)} corner={heart} />,
+      );
+      expect(container.querySelector(".ap-tile__corner")?.className).toBe("ap-tile__corner is-shown");
+      expect(container.querySelector(".ap-tile__corner.is-shown .ap-tile__action.is-shown")).toBeNull();
+    });
+
+    it("is reached by Tab before the heart", () => {
+      render(<GridTile src="/thumb/1" action={find(() => undefined)} corner={heart} />);
+      const buttons = screen.getAllByRole("button");
+      expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Find similar", "Favourite"]);
+      const first = buttons[0];
+      first?.focus();
+      expect(document.activeElement).toBe(first);
+      expect(first?.tabIndex).toBe(0);
+    });
+
+    it("keeps its presses and keys from the tile and the grid", () => {
+      const found = vi.fn<() => void>();
+      const opened = vi.fn<() => void>();
+      const grid = vi.fn<(event: Event) => void>();
+      render(
+        <div onMouseDown={grid} onClick={grid} onKeyDown={grid}>
+          <GridTile src="/thumb/1" onDblClick={opened} action={find(found)} />
+        </div>,
+      );
+      const button = screen.getByRole("button", { name: "Find similar" });
+      fireEvent.mouseDown(button);
+      fireEvent.click(button);
+      fireEvent.dblClick(button);
+      fireEvent.keyDown(button, { key: "Enter" });
+      fireEvent.keyDown(button, { key: " " });
+      expect(found).toHaveBeenCalledOnce();
+      expect(opened).not.toHaveBeenCalled();
+      expect(grid).not.toHaveBeenCalled();
+    });
+
+    it("stays in its place when it cannot run, disabled with the reason as its tooltip", () => {
+      const found = vi.fn<() => void>();
+      render(<GridTile src="/thumb/1" action={find(found, true)} corner={heart} />);
+      const button = screen.getByRole("button", { name: "Find similar" });
+      expect(button.hasAttribute("disabled")).toBe(true);
+      expect(button.getAttribute("title")).toBe("Not read yet");
+      fireEvent.click(button);
+      expect(found).not.toHaveBeenCalled();
+    });
+  });
+
   describe("medium", () => {
     it("shows the medium badge top right, filled when confirmed", () => {
       const { container } = render(<GridTile src="/thumb/1" medium="Photo" mediumStateLabel="confirmed" />);

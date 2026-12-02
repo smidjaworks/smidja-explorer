@@ -70,6 +70,25 @@ describe("History", () => {
     expect(screen.queryByText("60 files imported into Artists")).toBeNull();
   });
 
+  it("offers Find similar on the folder's pictures, its menu starting with the three lines (board 71)", async () => {
+    const { row } = await opened();
+    fireEvent.dblClick(row(/^Imported/));
+    const pictures = await screen.findByRole("group", { name: "Pictures of the folder it made" });
+    expect(within(pictures).getAllByRole("button", { name: "Find similar" })).toHaveLength(16);
+    const first = pictures.querySelector<HTMLElement>("[data-file]");
+    if (!first) throw new Error("no picture");
+    fireEvent.contextMenu(first);
+    const menu = await screen.findByRole("menu");
+    expect(menu.closest("dialog")).not.toBeNull(); // drawn inside the dialog, which lies over everything
+    const lines = within(menu).getAllByRole("menuitem");
+    expect(lines.map((m) => m.textContent)).toEqual(["OpenEnter", "Find similarShift S", "Show in Explorer"]);
+    fireEvent.click(lines[1] ?? menu);
+    await vi.waitFor(() => expect(screen.queryByText("60 files imported into Artists")).toBeNull());
+    const tabs = await import("../tabs");
+    const similar = await import("../similar");
+    await vi.waitFor(() => expect(similar.searchOf(tabs.similarShown() ?? 0)?.dir).toBe(5));
+  });
+
   it("is a Table: the arrows choose a step, Enter on the import's row shows its result", async () => {
     const { undo, step, row } = await opened();
     fireEvent.click(row(/^Added/));

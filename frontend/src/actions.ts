@@ -10,6 +10,7 @@ import type { DirNode } from "./api";
 import { entryAt, pick, type Entry, type Picked } from "./entries";
 import * as del from "./deleting";
 import { stepGroup } from "./grouping";
+import { findSimilarOfFiles } from "./findsimilar";
 import { t } from "./i18n";
 import type { Command } from "./keymap";
 import { say } from "./notice";
@@ -222,10 +223,16 @@ export function similarAsked(files: readonly number[]): Asked {
   return { files, name, dir: dir?.id ?? 0, dirName: dir?.name ?? "", rows };
 }
 
-/** Shift+S, the menu and the selection bar: "Find similar" on one file, "Find images like these" on several, in a new tab. */
+/**
+ * Shift+S, the menu and the selection bar: "Find similar" on one file, "Find
+ * images like these" on several, in a new tab, through the one command of
+ * every screen (board 71); the folder open is the scope's, else the one the
+ * first file is in.
+ */
 export function findSimilar(): void {
-  const files = selectedFiles();
-  if (files.length > 0) tabs.openSimilar(similarAsked(files));
+  const asked = similarAsked(selectedFiles());
+  const dir = s.location.value?.dir;
+  void findSimilarOfFiles(asked.files, asked.rows, dir ? { dir: dir.id, name: dir.name } : undefined);
 }
 
 /** "Move to the start" and "Move to the end" in a collection in your order. */

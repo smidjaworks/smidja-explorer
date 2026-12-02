@@ -137,6 +137,27 @@ describe("the group", () => {
     await screen.findByRole("heading", { name: "3 files alike" });
   });
 
+  it("starts a file's menu with the three lines of every picture, then its own (board 71)", async () => {
+    const { tabs } = await started([group(10, 4, 0.9)]);
+    await open();
+    const grid = await screen.findByLabelText("The files of the group");
+    expect(within(grid).getAllByRole("button", { name: "Find similar" })).toHaveLength(4);
+    fireEvent.contextMenu(within(grid).getByText("look12.png"));
+    const menu = await screen.findByRole("menu");
+    const lines = within(menu).getAllByRole("menuitem");
+    expect(lines.slice(0, 4).map((m) => m.textContent)).toEqual([
+      "OpenEnter",
+      "Find similarShift S",
+      "Show in Explorer",
+      "Why it is hereI",
+    ]);
+    fireEvent.keyDown(lines[0] ?? menu, { key: "Escape" });
+    await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: "S", shiftKey: true }); // once the tab listens to the keys
+      expect(tabs.similarShown()).toBeDefined();
+    });
+  });
+
   it("takes one file out from its menu, never the file the group is named by", async () => {
     const { api } = await started([group(10, 4, 0.9)]);
     await open();

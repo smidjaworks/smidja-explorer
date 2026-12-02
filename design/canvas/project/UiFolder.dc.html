@@ -117,7 +117,7 @@ const files = Array.from({ length: 14 }, (_, i) => {
 const other = i === 6 ? 'PDF' : i === 12 ? 'ZIP' : '';
 return { bg: other ? '' : pal[(i * 3 + (i >> 1)) % pal.length], kind: other, icon: other ? docIcon : '', name: other ? (other === 'PDF' ? 'brush_notes.pdf' : 'texture_pack.zip') : 'concept_sheet_' + (i + 12) + '.png', state: sel[i] ? 'selected' : 'default' };
 });
-const menu = [{ label: 'Open', hint: 'Enter', active: true }, 'Show in Explorer', { label: 'Copy path', hint: 'Ctrl Shift C' }, '-', { label: 'Rename', hint: 'F2' }, 'Move to', 'Copy to', '-', { label: 'Move to the recycle bin', hint: 'Del', danger: true }];
+const menu = [{ label: 'Open', hint: 'Enter', active: true }, { label: 'Find similar', hint: 'Shift S' }, 'Show in Explorer', '-', { label: 'Copy path', hint: 'Ctrl Shift C' }, '-', { label: 'Rename', hint: 'F2' }, 'Move to', 'Copy to', '-', { label: 'Move to the recycle bin', hint: 'Del', danger: true }];
 return { yes: true, folders, files, menu };
 }
 }

@@ -10,6 +10,7 @@
 import type { JSX } from "preact";
 import type { LookalikeGroup, LookalikeOrder } from "../api";
 import * as api from "../api";
+import { findSimilarOf, isFindKey } from "../findsimilar";
 import { t } from "../i18n";
 import { isTyping } from "../keymap";
 import { stepByKey } from "../tilesize";
@@ -35,7 +36,7 @@ import { Problem } from "./Problem";
 import { alikeText } from "./similarText";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
-/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Enter opens the file under the cursor in the look-only viewer (board 57); I says why it is in the group; Ctrl+ and Ctrl- step the size of the tiles. */
+/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Enter opens the file under the cursor in the look-only viewer (board 57); Shift+S finds similar; I says why it is in the group; Ctrl+ and Ctrl- step the size of the tiles. */
 function onKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event)) return;
   if (event.key === "Escape") {
@@ -47,9 +48,20 @@ function onKey(event: KeyboardEvent): void {
     lk.selectAll();
   } else if (event.key === "Enter" && !event.ctrlKey && !(event.target instanceof HTMLButtonElement) && openCursor()) {
     event.preventDefault();
+  } else if (isFindKey(event) && findFromCursor()) {
+    event.preventDefault();
   } else if (event.key.toLowerCase() === "i" && !event.ctrlKey && !event.altKey && !event.metaKey && whyCursor()) {
     event.preventDefault();
   }
+}
+
+/** Shift+S (board 71): find similar on the files selected, else on the one under the cursor. */
+function findFromCursor(): boolean {
+  const picked = lk.selectedFiles();
+  const at = lk.files.value?.[lk.selection.value.cursor];
+  const rows = picked.length > 0 ? picked : at ? [at] : [];
+  if (rows.length > 0) void findSimilarOf(rows);
+  return rows.length > 0;
 }
 
 /** Opens "Why it is here" for the file under the cursor, under its tile, when the cursor is on one. */

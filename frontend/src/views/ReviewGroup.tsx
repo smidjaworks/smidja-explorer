@@ -4,7 +4,9 @@
 // through an other name since split off (ADR 0049 §7), nothing ticked
 // first; or a new name (ReviewNames.tsx).
 // The files are a grid that draws only the rows on screen, with the
-// confidence on each tile; the arrow keys move the cursor in it.
+// confidence on each tile; the arrow keys move the cursor in it. Each
+// picture has Find similar on its tile and in its menu (board 71), per
+// picture only: the ticks answer a tag.
 
 import type { JSX } from "preact";
 import type { ReviewFile, ReviewGroup as Group } from "../api";
@@ -17,7 +19,9 @@ import { allState } from "../reviewTicks";
 import { openTags } from "../tabs";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import { Badge, Button, Checkbox, GridTile, Heading, ListRow, VirtualGrid, type DrawnRange } from "../ui";
+import { pointOf, showMenu } from "../picturemenu";
 import { ReviewName } from "./ReviewNames";
+import { tileAction } from "./TileFind";
 import { conflictTitle, foundFrom, groupBody, groupMeta, tagName } from "./reviewText";
 import { kindName } from "./kindText";
 import { SourceChips } from "./SourceChips";
@@ -235,14 +239,20 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
   const src = row ? pictureUrl(row, failedPictures.value, wantsLargeAt(height)) : undefined;
   const name = row?.name ?? "";
   const state = !row ? "loading" : index === review.cursor.value ? "focus" : "default";
+  const onMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+    void review.moveTo(index);
+    if (row) showMenu({ at: pointOf(e), rows: [row], open: () => lookInReview(file.file) });
+  };
   return (
-    <div class="review__tile" onClick={() => void review.moveTo(index)}>
+    <div class="review__tile" onClick={() => void review.moveTo(index)} onContextMenu={onMenu}>
       <GridTile
         state={state}
         height={height}
         title={name}
         badge={formatPercent(file.score)}
         onDblClick={() => lookInReview(file.file)}
+        {...(row ? tileAction(row) : {})}
         {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
       >
         {ticks ? (

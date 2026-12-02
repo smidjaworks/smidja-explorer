@@ -19,10 +19,10 @@ body{margin:0}
 
 <!-- Agreed 2026-12-02, round 4d: one action on every picture (ADR 0055 points 1 and 2) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" icon="pencil" detail="Agreed 2026-12-02, round 4d: one Find similar on every picture, and its button on the tile" style="display: flex">Agreed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-02, round 4d: one Find similar on every picture, and its button on the tile; built in phase 4d" style="display: flex">Built</x-import></div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="The button on the tile" meta="GridTile's action, new in the design system" style="display: block">Agreed 2026-12-02, round 4d. Find similar sits left of the heart in the tile's bottom-right corner, the same small plain icon button, on the same panel fill with a line edge. It shows while the pointer is over the tile or the focus is in it; a favourite at rest keeps its heart alone, and the heart never moves.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The button on the tile" meta="GridTile's action, new in the design system" style="display: block">Agreed 2026-12-02, round 4d. Find similar sits left of the heart in the tile's bottom-right corner, the same small plain icon button, on the same panel fill with a line edge. It shows while the pointer is over the tile or the focus is in it; a favourite at rest keeps its heart alone, and the heart never moves. Built 2026-12-02 (GridTile's action, TileFind.tsx).</x-import>
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px 12px">
 <sc-for list="{{states}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" kind="{{t.kind}}" action="{{t.action}}" corner="{{t.corner}}" corner-shown="{{t.shown}}" label="{{t.label}}" title="{{t.tip}}" style="display: block"></x-import></sc-for>
 </div>
@@ -30,7 +30,7 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="The same menu on every picture" style="display: block">Agreed 2026-12-02, round 4d. A picture's menu starts with the same three lines everywhere, in the same order and words: Open, Find similar (Find images like these for several), Show in Explorer. The screen's own lines follow after a rule, as they are today. Shift+S on the focused tile does the same in every grid.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The same menu on every picture" style="display: block">Agreed 2026-12-02, round 4d. A picture's menu starts with the same three lines everywhere, in the same order and words: Open, Find similar (Find images like these for several), Show in Explorer. The screen's own lines follow after a rule, as they are today. Shift+S on the focused tile does the same in every grid. Built 2026-12-02 (pictureLines.ts, PictureMenu.tsx, findsimilar.ts).</x-import>
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
 <sc-for list="{{screens}}" as="s" hint-placeholder-count="4">
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: var(--raised)">
@@ -44,7 +44,7 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Where Find similar starts" count="13 places" style="display: block">Agreed 2026-12-02, round 4d. Every screen that shows a picture, with what is built and what this round adds. A list or details row has no button: its menu and Shift+S do the same.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Where Find similar starts" count="13 places" style="display: block">Agreed 2026-12-02, round 4d. Every screen that shows a picture, with what is built and what this round adds. A list or details row has no button: its menu and Shift+S do the same. Built 2026-12-02.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where Find similar starts" columns="{{placeCols}}" rows="{{places}}" style="display: flex"></x-import>
 </div>
 
@@ -52,17 +52,17 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Several picked: Find images for a tag (board 27)</span>
 <x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="5 picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Add "rim light"</x-import></x-import>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. Where a screen picks several pictures and has a selection bar, "Find images like these" is its first button, as in the browser. Review's ticks answer a tag and are not a selection: Review offers it per picture only.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. Where a screen picks several pictures and has a selection bar, "Find images like these" is its first button, as in the browser. Review's ticks answer a tag and are not a selection: Review offers it per picture only. Built 2026-12-02 (TagMatch.tsx).</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">When it cannot run</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{offMenu}}" aria-label="File"></x-import></div>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. Without the image similarity model in use, or for a file it has not read yet, the line and the tile's button stay where they are, disabled, with the reason as their hint and tooltip; Shift+S says the same in a toast. Nothing moves or hides, so the place is learnt once.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. Without the image similarity model in use, or for a file it has not read yet, the line and the tile's button stay where they are, disabled, with the reason as their hint and tooltip; Shift+S says the same in a toast. Nothing moves or hides, so the place is learnt once. Built 2026-12-02: SimilarReady tells which files the model has read.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Where the results go</span>
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="sim" style="display: block"></x-import>
-<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. From every screen the same tab of board 25 opens after the one active, and the screen it came from stays as it was: Review keeps its place, Duplicates its group. The scope's folder is the one the picture is in when the screen has no open folder.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round 4d. From every screen the same tab of board 25 opens after the one active, and the screen it came from stays as it was: Review keeps its place, Duplicates its group. The scope's folder is the one the picture is in when the screen has no open folder. Built 2026-12-02 (SimilarFolder); from the import result's dialog, the dialog closes first.</span>
 </div>
 </div>
 </div>
@@ -109,7 +109,7 @@ const screens = [
 const col = (key, label, width) => ({ key, label, width });
 const placeCols = [col('screen', 'Screen', 'minmax(0, 1.6fr)'), col('board', 'Board', '120px'), col('menu', 'Menu and Shift+S', 'minmax(0, 1fr)'), col('tile', 'Button on the tile', 'minmax(0, 1fr)'), col('several', 'Several picked', 'minmax(0, 1fr)')];
 const built = 'Built';
-const added = 'New in 4d';
+const added = 'Built in 4d';
 const place = (screen, board, menu, tileCell, several, o) => Object.assign({ key: screen, cells: [screen, { text: board, mono: true }, menu, tileCell, several] }, o || {});
 const places = [
   place('Browser: a folder, a search, a collection, a saved view, a batch opened', '1, 37, 40, 52', built, added, built + ': the selection bar'),

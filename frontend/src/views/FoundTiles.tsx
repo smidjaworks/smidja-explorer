@@ -9,12 +9,13 @@
 // The selection is the screen's own, in its state module.
 
 import type { JSX } from "preact";
-import type { FileRow } from "../api";
+import type { FileRow, SimilarFolder } from "../api";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import type { Point } from "../ui";
 import * as sel from "../selection";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import { GridTile, VirtualGrid } from "../ui";
+import { tileAction } from "./TileFind";
 
 /** The row a tile sits in at a picture height (the one size, board 66), with the gap under it. */
 const rowOf = (tile: number): number => tile + 8;
@@ -40,6 +41,8 @@ export interface FoundTilesProps {
   /** Each tile's name and caption, by its place: the tiles are captioned with it. */
   captions?: readonly TileCaption[];
   selection: sel.Selection;
+  /** The scope's folder of a tile's Find similar (board 71); none for the folder each file is in. */
+  folder?: SimilarFolder | undefined;
   /** A new value is a new list: the scroll goes back to its top. */
   listKey: string | number;
   "aria-label": string;
@@ -70,6 +73,7 @@ export function FoundTiles({
   badges,
   captions,
   selection,
+  folder,
   listKey,
   "aria-label": ariaLabel,
   onClick,
@@ -108,6 +112,7 @@ export function FoundTiles({
             height={tile}
             badge={badges?.[i] ?? ""}
             caption={captions?.[i]}
+            folder={folder}
             selected={sel.has(selection, i)}
             cursor={selection.cursor === i}
             onClick={(held) => onClick(i, held)}
@@ -127,6 +132,8 @@ export interface FoundTileProps {
   badge: string;
   /** Captioned: the name, then this; undefined for none. */
   caption: TileCaption | undefined;
+  /** The scope's folder of its Find similar. */
+  folder: SimilarFolder | undefined;
   selected: boolean;
   cursor: boolean;
   onClick: (held: Held) => void;
@@ -140,6 +147,7 @@ function FoundTile({
   height,
   badge,
   caption,
+  folder,
   selected,
   cursor,
   onClick,
@@ -166,6 +174,7 @@ function FoundTile({
         {...(caption ? { name: row.name, label: caption.label } : {})}
         onDblClick={onOpen}
         {...(badge === "" ? {} : { badge })}
+        {...tileAction(row, folder)}
         {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
       />
     </div>

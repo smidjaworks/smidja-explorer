@@ -58,11 +58,20 @@ export interface GridTileProps {
   corner?: ComponentChildren;
   /** Keep the corner control shown without the pointer, such as the filled heart of a favourite. */
   cornerShown?: boolean;
+  /**
+   * The tile's own action, left of the corner control in the same corner:
+   * Find similar, the smallest plain icon Button with the find-similar icon.
+   * Shown only while the pointer is over the tile or the focus is in it,
+   * never by cornerShown; Tab reaches it before the corner control, and its
+   * presses stay in it, as the corner's do.
+   */
+  action?: ComponentChildren;
 }
 
 export interface TileCornerProps {
-  /** Shown without the pointer too. */
+  /** Shown without the pointer too; the action is not. */
   shown: boolean;
+  action: ComponentChildren;
   children: ComponentChildren;
 }
 
@@ -74,8 +83,8 @@ const keepPress = (event: KeyboardEvent): void => {
   if (event.key === "Enter" || event.key === " ") event.stopPropagation();
 };
 
-/** The corner of a tile that holds one control of its own. */
-function TileCorner({ shown, children }: TileCornerProps): JSX.Element {
+/** The corner of a tile that holds its controls: the action, then the corner control. */
+function TileCorner({ shown, action, children }: TileCornerProps): JSX.Element {
   return (
     <span
       class={cx("ap-tile__corner", shown && "is-shown")}
@@ -84,6 +93,7 @@ function TileCorner({ shown, children }: TileCornerProps): JSX.Element {
       onDblClick={keep}
       onKeyDown={keepPress}
     >
+      {action ? <span class="ap-tile__action">{action}</span> : null}
       {children}
     </span>
   );
@@ -142,6 +152,7 @@ function Picture({
   children,
   corner,
   cornerShown = false,
+  action,
   medium,
   mediumState,
   mediumStateLabel,
@@ -164,7 +175,11 @@ function Picture({
       {flat ? null : (
         <TileMedium medium={medium} state={mediumState} stateLabel={mediumStateLabel} title={mediumTitle} />
       )}
-      {corner ? <TileCorner shown={cornerShown}>{corner}</TileCorner> : null}
+      {corner || action ? (
+        <TileCorner shown={cornerShown} action={action}>
+          {corner}
+        </TileCorner>
+      ) : null}
     </div>
   );
 }

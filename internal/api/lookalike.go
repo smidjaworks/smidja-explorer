@@ -40,6 +40,21 @@ type SimilarResult struct {
 	Read    int `json:"read"`
 }
 
+// SimilarReady says whether find similar can start from some files
+// (ADR 0055 §1): an image similarity model is in use, and which of the
+// files it has read. Without the model, Read is empty.
+type SimilarReady struct {
+	InUse bool    `json:"inUse"`
+	Read  []int64 `json:"read"`
+}
+
+// SimilarFolder is the folder a file is in: the scope's folder of a find
+// similar asked from a screen that has no open folder (board 71).
+type SimilarFolder struct {
+	Dir  int64  `json:"dir"`
+	Name string `json:"name"`
+}
+
 // The orders of the look-alike groups.
 const (
 	LookalikesLargest = "largest" // the most files first; the default
@@ -116,6 +131,12 @@ type LookalikeAPI interface {
 	// FindSimilar is an exact scan of every vector of the model in use;
 	// the vectors are loaded on the first call after a rest.
 	FindSimilar(q SimilarQuery) (SimilarResult, error)
+	// SimilarReady says whether an image similarity model is in use and
+	// which of the files it has read; Find similar on the others is
+	// disabled with the reason (board 71).
+	SimilarReady(files []int64) (SimilarReady, error)
+	// SimilarFolder is the folder a file is in.
+	SimilarFolder(file int64) (SimilarFolder, error)
 	// LookalikeGroups lists the groups from offset, at most limit of them
 	// (20 when limit is 0 or less, 100 at most), in an order of
 	// LookalikesLargest (also for an empty or unknown one) or

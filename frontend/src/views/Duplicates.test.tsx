@@ -39,11 +39,13 @@ async function started(groups: DuplicateGroup[], allow = true) {
   const { Sidebar } = await import("./Sidebar");
   const { Duplicates } = await import("./Duplicates");
   const { Notice } = await import("./Notice");
+  const { PictureMenu } = await import("./PictureMenu");
   render(
     <>
       <Sidebar />
       <Duplicates />
       <Notice />
+      <PictureMenu />
     </>,
   );
   return { ...app, dupes, tabs, set };
@@ -67,6 +69,31 @@ const kinds = (): (string | null)[] =>
   within(screen.getByRole("grid", { name: "Groups of copies" }))
     .getAllByRole("rowgroup")
     .map((g) => g.getAttribute("aria-label"));
+
+describe("Find similar on a copy (board 71)", () => {
+  it("is on each copy's tile and starts its menu, the group kept as it was", async () => {
+    const { tabs, dupes } = await started([exact()]);
+    await open();
+    const copy = card("hands copy.png");
+    expect(within(copy).getByRole("button", { name: "Find similar" })).toBeTruthy();
+    fireEvent.contextMenu(copy);
+    const menu = await screen.findByRole("menu");
+    const lines = within(menu).getAllByRole("menuitem");
+    expect(lines.map((m) => m.textContent)).toEqual(["OpenEnter", "Find similarShift S", "Show in Explorer"]);
+    expect(dupes.cursor.value).toBe(2);
+    fireEvent.click(lines[1] ?? menu);
+    await vi.waitFor(() => expect(tabs.similarShown()).toBeDefined());
+    expect(dupes.current()?.copies.map((c) => c.id)).toEqual([1, 2]);
+  });
+
+  it("finds similar to the copy under the cursor with Shift+S", async () => {
+    const { api } = await started([exact()]);
+    await open();
+    fireEvent.keyDown(window, { key: "S", shiftKey: true });
+    await vi.waitFor(() => expect(api.findSimilar).toHaveBeenCalled());
+    expect(vi.mocked(api.findSimilar).mock.calls[0]?.[0].files).toEqual([1]);
+  });
+});
 
 describe("the duplicates", () => {
   it("open in a tab from the sidebar, the same file first", async () => {

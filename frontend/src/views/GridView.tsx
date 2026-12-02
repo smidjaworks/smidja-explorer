@@ -1,6 +1,7 @@
 // The grid view (design board 2): folder tiles under "Folders", then a tile
 // per file under "Files", or under the header of its date group (board 30).
-// Every file tile has the favourites heart in its corner (board 41); in a
+// Every file tile has the favourites heart in its corner (board 41), and
+// an image's tile Find similar left of it (board 71); in a
 // collection a missing file keeps its place, muted with "Missing" (board 40).
 
 import type { JSX } from "preact";
@@ -12,7 +13,7 @@ import * as medium from "../medium";
 import { formatList, formatNumber, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { captionLine, matchOf } from "../searching";
-import { row, searched } from "../state";
+import { location, row, searched } from "../state";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
@@ -20,6 +21,7 @@ import { Button, Chip, FolderTile, GridTile, Marked, type GridSection, Heading }
 import { asTurn } from "../transform";
 import { tileType } from "./kind";
 import { turnBadge, Turned } from "./look";
+import { tileAction } from "./TileFind";
 import { NameField } from "./NameField";
 import { groupSections } from "./DateHeader";
 import { FILES, FOLDERS, type CellProps, type Files, type Item } from "./sections";
@@ -165,10 +167,17 @@ function folderCount(dir: DirNode): { count?: string } {
   return dir.counted ? { count: t("folder.tile.files", { count: dir.files }) } : {};
 }
 
-/** The heart in a tile's corner: hidden unless the file is a favourite, outlined under the pointer or the focus. */
+/** The heart in a tile's corner: hidden unless the file is a favourite, outlined under the pointer or the focus; Find similar left of it (board 71). */
 export interface Heart {
   corner: JSX.Element;
   cornerShown: boolean;
+  action?: JSX.Element;
+}
+
+/** The heart and Find similar of a file's tile; the open folder is the scope's. */
+function controlsOf(r: FileRow): Heart {
+  const dir = location.value?.dir;
+  return { ...heartOf(r.id), ...tileAction(r, dir ? { dir: dir.id, name: dir.name } : undefined) };
 }
 
 /** The heart of a file's tile: a click takes the file into favourites or out, without selecting or opening it. */
@@ -271,7 +280,7 @@ function FileTile({ id, selected, editing, cut, gone }: FileTileProps): JSX.Elem
   if (!r) return <GridTile state="loading" height={height} />;
   const { state, reason } = lookOf(r, { selected, cut, gone });
   const named: { name?: string; label?: JSX.Element } = editing ? {} : { name: r.name, ...caption(id) };
-  const heart = heartOf(id);
+  const heart = controlsOf(r);
   if (r.thumbFailed && state === "default") {
     return (
       <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} {...heart} />
