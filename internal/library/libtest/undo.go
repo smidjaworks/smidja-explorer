@@ -24,6 +24,31 @@ var undoTests = map[string]func(*testing.T, Store){
 	"ANotUndoableStepIsListed":        testANotUndoableStepIsListed,
 	"AStepOfSeveralCalls":             testAStepOfSeveralCalls,
 	"AnImportsResultGoesWithItsStep":  testAnImportsResultGoesWithItsStep,
+	"AnImportsCopiesWaitForTags":      testAnImportsCopiesWaitForTags,
+}
+
+// The copies of an import kept with their tags until dropped, by path,
+// the tags of a path put twice joined (ADR 0052 §3).
+func testAnImportsCopiesWaitForTags(t *testing.T, l Store) {
+	none, err := l.ImportTaggings(ctx)
+	if err != nil || len(none) != 0 {
+		t.Fatalf("before any: %v, %v", none, err)
+	}
+	a, b, empty := p("/lib/in/a.png"), p("/lib/in/b.png"), p("/lib/in/c.png")
+	must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: b, Tags: []c.TagID{7, 3}}, {Path: a, Tags: []c.TagID{3}}, {Path: empty}}))
+	must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: a, Tags: []c.TagID{9, 3}}}))
+	got, err := l.ImportTaggings(ctx)
+	must(t, err)
+	want := []c.ImportTagging{{Path: a, Tags: []c.TagID{3, 9}}, {Path: b, Tags: []c.TagID{3, 7}}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("kept\n got %+v\nwant %+v", got, want)
+	}
+	must(t, l.DropImportTaggings(ctx, []string{a, p("/lib/in/never.png")}))
+	got, err = l.ImportTaggings(ctx)
+	must(t, err)
+	if !reflect.DeepEqual(got, want[1:]) {
+		t.Errorf("after the drop: %+v", got)
+	}
 }
 
 // libraryState is everything of the owner's a step can change, as the
