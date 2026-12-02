@@ -37,14 +37,13 @@ func (s *LibraryService) DuplicateGroups(q api.DuplicateQuery, offset, limit int
 		return api.DuplicatePage{}, storeError(err, errFileUnknown())
 	}
 	page := pageOf(groups, offset, limit)
+	read, err := s.readPage(ctx, page)
+	if err != nil {
+		return api.DuplicatePage{}, storeError(err, errFileUnknown())
+	}
 	out := api.DuplicatePage{Groups: make([]api.DuplicateGroup, 0, len(page)), Total: len(groups)}
-	where := s.core.newPlaces(ctx)
 	for _, g := range page {
-		dto, err := s.duplicateGroup(ctx, g, where)
-		if err != nil {
-			return api.DuplicatePage{}, storeError(err, errFileUnknown())
-		}
-		out.Groups = append(out.Groups, dto)
+		out.Groups = append(out.Groups, s.core.duplicateGroup(ctx, g, read))
 	}
 	return out, nil
 }
@@ -91,51 +90,75 @@ type dupeFinder struct {
 	find dupes.Finder
 }
 
+// pageRead is what the cards of a page of groups show, read for the whole
+// page at once rather than group by group and copy by copy: the rows, the
+// files and their sites, by file.
+type pageRead struct {
+	rows  map[c.FileID]api.FileRow
+	files map[c.FileID]c.File
+	sites map[c.FileID]c.FileSite
+	where *places
+}
+
+// readPage reads the files of every group of the page.
+func (s *LibraryService) readPage(ctx context.Context, page []dupes.Group) (*pageRead, error) {
+	var all []c.FileID
+	for _, g := range page {
+		all = append(all, g.Files...)
+	}
+	rows, err := s.Rows(plain(all))
+	if err != nil {
+		return nil, err
+	}
+	files, err := s.core.Lib.Files(ctx, all)
+	if err != nil {
+		return nil, err
+	}
+	sites, err := s.core.Lib.SitesOf(ctx, all)
+	if err != nil {
+		return nil, err
+	}
+	return &pageRead{
+		rows:  keyed(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) }),
+		files: keyed(files, func(f c.File) c.FileID { return f.ID }),
+		sites: sites,
+		where: s.core.newPlaces(ctx),
+	}, nil
+}
+
 // duplicateGroup is a group with its rows, what each card shows and the
-// copy suggested to keep.
-func (s *LibraryService) duplicateGroup(ctx context.Context, g dupes.Group, where *places) (api.DuplicateGroup, error) {
-	rows, err := s.Rows(plain(g.Files))
-	if err != nil {
-		return api.DuplicateGroup{}, err
-	}
-	files, err := s.core.Lib.Files(ctx, g.Files)
-	if err != nil {
-		return api.DuplicateGroup{}, err
-	}
-	tagged := map[c.FileID]bool{}
-	for _, r := range rows {
-		tagged[c.FileID(r.ID)] = len(r.Tags) > 0
+// copy suggested to keep, in the order of the group's files.
+func (k *Core) duplicateGroup(ctx context.Context, g dupes.Group, read *pageRead) api.DuplicateGroup {
+	rows := make([]api.FileRow, 0, len(g.Files))
+	files := make([]c.File, 0, len(g.Files))
+	for _, id := range g.Files {
+		if r, ok := read.rows[id]; ok {
+			rows = append(rows, r)
+		}
+		if f, ok := read.files[id]; ok {
+			files = append(files, f)
+		}
 	}
 	choices := mapSlice(files, func(f c.File) dupes.Choice {
-		return dupes.Choice{ID: f.ID, Size: f.Size, Created: f.CreatedAt, Owned: tagged[f.ID] || f.Note != ""}
+		tagged := len(read.rows[f.ID].Tags) > 0
+		return dupes.Choice{ID: f.ID, Size: f.Size, Created: f.CreatedAt, Owned: tagged || f.Note != ""}
 	})
 	keep, why := dupes.SuggestKeep(choices)
-	copies := make([]api.DuplicateCopy, 0, len(files))
-	for _, f := range files {
-		cp, err := s.core.duplicateCopy(ctx, g, f, where)
-		if err != nil {
-			return api.DuplicateGroup{}, err
-		}
-		copies = append(copies, cp)
-	}
-	return api.DuplicateGroup{Exact: g.Exact, Files: rows, Copies: copies, Keep: int64(keep), KeepReason: string(why)}, nil
+	copies := mapSlice(files, func(f c.File) api.DuplicateCopy { return k.duplicateCopy(ctx, g, f, read) })
+	return api.DuplicateGroup{Exact: g.Exact, Files: rows, Copies: copies, Keep: int64(keep), KeepReason: string(why)}
 }
 
 // duplicateCopy is what the card of one file of a group shows besides its
 // row: its folder, its note, its site and its pairs.
-func (k *Core) duplicateCopy(ctx context.Context, g dupes.Group, f c.File, where *places) (api.DuplicateCopy, error) {
+func (k *Core) duplicateCopy(ctx context.Context, g dupes.Group, f c.File, read *pageRead) api.DuplicateCopy {
 	out := api.DuplicateCopy{
-		ID: int64(f.ID), Place: placeOf(k.pathOf(ctx, where, f.Dir), where.roots), Note: f.Note, Pairs: pairsOf(g, f.ID),
-		Kept: g.KeptCopy(f.ID),
+		ID: int64(f.ID), Place: placeOf(k.pathOf(ctx, read.where, f.Dir), read.where.roots), Note: f.Note,
+		Pairs: pairsOf(g, f.ID), Kept: g.KeptCopy(f.ID),
 	}
-	read, ok, err := k.Lib.SiteOf(ctx, f.ID)
-	if err != nil {
-		return out, err
+	if site, ok := read.sites[f.ID]; ok {
+		out.Site, out.SiteName = site.Site, siteName(site.Site)
 	}
-	if ok {
-		out.Site, out.SiteName = read.Site, siteName(read.Site)
-	}
-	return out, nil
+	return out
 }
 
 // pairsOf are the files of the group a file is a pair of, the pair not
