@@ -23,6 +23,8 @@ const ICON = 16; // the icon in the small picture, in CSS pixels
 
 export interface ListPictureProps {
   item: Item;
+  /** Its library folder cannot be reached. */
+  gone: boolean;
 }
 
 export function listSections(dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
@@ -34,25 +36,32 @@ function nameOf(item: Item): string {
   return typeof item === "number" ? (row(item)?.name ?? "") : item.name;
 }
 
-/** What stands before the name: a folder mark, the picture of an image, or the icon of its type for anything else. */
-function ListPicture({ item }: ListPictureProps): JSX.Element {
+/**
+ * What stands before the name: a folder mark, the picture of an image, or the icon of its type for anything else.
+ * A file that is gone (its folder not connected, or missing) is a gone tile, too small for words.
+ */
+function ListPicture({ item, gone }: ListPictureProps): JSX.Element {
   if (typeof item !== "number") return <Icon name="folder" />;
   const r = row(item);
   if (!r) return <GridTile state="loading" height={PICTURE} />;
+  const state = gone || r.missing ? "gone" : "default";
   const src = pictureUrl(r, failedPictures.value);
-  if (src !== undefined) return <GridTile src={src} height={PICTURE} onPictureError={(): void => pictureFailed(src)} />;
+  if (src !== undefined) {
+    return <GridTile src={src} state={state} height={PICTURE} onPictureError={(): void => pictureFailed(src)} />;
+  }
   const icon = iconUrl(r, ICON * (window.devicePixelRatio || 1), failedPictures.value);
-  if (icon === undefined) return <GridTile kind={NO_TEXT} height={PICTURE} title={tileType(r)} />;
-  return <GridTile icon={icon} onIconError={(): void => pictureFailed(icon)} height={PICTURE} title={tileType(r)} />;
+  if (icon === undefined) return <GridTile kind={NO_TEXT} state={state} height={PICTURE} title={tileType(r)} />;
+  const iconed = { icon, onIconError: (): void => pictureFailed(icon) };
+  return <GridTile {...iconed} state={state} height={PICTURE} title={tileType(r)} />;
 }
 
 /** One entry of the list: its small picture and its name, or the name field while it is renamed. */
-export function ListCell({ item, selected, editing }: CellProps): JSX.Element {
+export function ListCell({ item, selected, editing, gone = false }: CellProps): JSX.Element {
   const name = nameOf(item);
   return (
     <div class={selected ? "list-entry is-selected" : "list-entry"} title={name}>
       <span class="list-entry__picture">
-        <ListPicture item={item} />
+        <ListPicture item={item} gone={gone} />
       </span>
       {editing ? (
         <span class="list-entry__field">

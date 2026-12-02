@@ -1,7 +1,7 @@
 // How big the tiles of every grid of pictures are (design board 66): one
 // size for the app, kept between starts in the settings. The size is the
-// height of a tile's picture; the default is the design system's `tile`
-// token. The browser's slider and Ctrl+ and Ctrl- step through the sizes;
+// height of a tile's picture, its width four thirds of it; the default is the
+// design system's `tile` token. The browser's slider and Ctrl+ and Ctrl- step through the sizes;
 // Ctrl+ and Ctrl- work in every tab with a grid of pictures.
 
 import { signal } from "@preact/signals";
@@ -58,8 +58,17 @@ export function stepByKey(event: KeyboardEvent): boolean {
   return true;
 }
 
-/** The width of a cell of a grid whose tiles are all 3 by 4, at a picture height. */
-export const portraitWidth = (height: number): number => Math.round((height * 3) / 4);
+/** The space beside a tile in a grid: the `space-2` token. */
+export const GAP = 8;
+
+/** The width of a tile at a picture height: four thirds of it, the shape of a landscape picture (board 66). */
+export const tileWidth = (height: number): number => Math.round((height * 4) / 3);
+
+/**
+ * The cell of a tile in a grid, with the gap beside it. The cells keep this width however wide
+ * the grid: as many columns as fit, centred, the space left over around them (board 66).
+ */
+export const cellWidth = (height: number): number => tileWidth(height) + GAP;
 
 /**
  * Whether a tile asks for the large thumbnail: when its picture, in device pixels, is bigger than the normal

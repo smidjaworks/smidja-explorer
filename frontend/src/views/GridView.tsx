@@ -15,7 +15,7 @@ import { captionLine, matchOf } from "../searching";
 import { row, searched } from "../state";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
-import { size, wantsLargeAt } from "../tilesize";
+import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import { Button, Chip, FolderTile, GridTile, Marked, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
 import { tileType } from "./kind";
@@ -24,7 +24,6 @@ import { NameField } from "./NameField";
 import { groupSections } from "./DateHeader";
 import { FILES, FOLDERS, type CellProps, type Files, type Item } from "./sections";
 
-const cellOf = (picture: number): number => picture + 8; // the narrowest a tile may be, with the gap beside it
 const rowOf = (picture: number): number => picture + 6 + 20 + 12; // picture, the tile's own gap, one line of name, the space under it
 const CAPTION = 20; // the line under the name that says where a search matched (board 37)
 
@@ -59,6 +58,8 @@ export interface FileTileProps {
   selected: boolean;
   editing: boolean;
   cut: boolean;
+  /** Its library folder cannot be reached: a gone tile, without words, for the banner says it once. */
+  gone: boolean;
 }
 
 /** The title of a section with how many it holds. */
@@ -73,7 +74,7 @@ function SectionHead({ title, count }: SectionHeadProps): JSX.Element {
 /** Folders and files as sections of tiles: the folders under their heading, the files under theirs or under their date groups' headers. */
 export function gridSections(dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
   const picture = size.value;
-  const tiles = { cellWidth: cellOf(picture), rowHeight: rowFor(picture) };
+  const tiles = { cellWidth: cellWidth(picture), fixed: true, rowHeight: rowFor(picture) };
   const folders: GridSection<Item> = {
     key: FOLDERS,
     items: dirs,
@@ -138,10 +139,10 @@ function withTags(tile: JSX.Element, r: FileRow | undefined): JSX.Element {
 }
 
 /** One entry of the grid: a folder tile or a file tile, with the name field over it while it is renamed. */
-export function GridCell({ item, selected, editing, cut = false }: CellProps): JSX.Element {
+export function GridCell({ item, selected, editing, cut = false, gone = false }: CellProps): JSX.Element {
   const tile =
     typeof item === "number" ? (
-      withTags(<FileTile id={item} selected={selected} editing={editing} cut={cut} />, row(item))
+      withTags(<FileTile id={item} selected={selected} editing={editing} cut={cut} gone={gone} />, row(item))
     ) : (
       <FolderTile name={editing ? "" : item.name} title={item.path} selected={selected} {...folderCount(item)} />
     );
@@ -196,10 +197,35 @@ export interface PictureTileProps {
   /** Where the file matched the words searched. */
   label: JSX.Element | undefined;
   src: string;
-  state: "default" | "selected" | "cut";
+  state: TileState;
+  /** Where a gone file went, at the top left of its tile. */
+  reason: string | undefined;
   height: number;
   /** The name under the tile; not while it is renamed. */
   named: boolean;
+}
+
+/** How a file's tile is drawn. */
+type TileState = "default" | "selected" | "cut" | "gone";
+
+/** What a file's tile shows of where it went: Missing, Not found, or nothing when it is not gone. */
+interface GoneLook {
+  state: TileState;
+  reason?: string;
+}
+
+/**
+ * Selected and cut first; then gone (board 8, board 40): a file whose library
+ * folder cannot be reached says nothing, for the banner says it once; a file
+ * missing from a collection, or not found when its thumbnail was made, says so.
+ */
+function lookOf(r: FileRow, { selected, cut, gone }: Pick<FileTileProps, "selected" | "cut" | "gone">): GoneLook {
+  if (selected) return { state: "selected" };
+  if (cut) return { state: "cut" };
+  if (gone) return { state: "gone" };
+  if (r.missing) return { state: "gone", reason: t("tile.missing") };
+  if (r.thumbFailed === "not_found") return { state: "gone", reason: failedText(r.thumbFailed) };
+  return { state: "default" };
 }
 
 /** The medium badge of a file's tile (board 58), as Settings › Tags sets the medium kind's tiles; nothing for none. */
@@ -209,13 +235,14 @@ function badgeProps(r: FileRow): { medium?: string; mediumState?: "confirmed" | 
 }
 
 /** A file's thumbnail as a tile, drawn turned with a mark when the owner turned the file in the viewer (board 35); its medium badge top right. */
-function PictureTile({ row: r, heart, label, src, state, height, named }: PictureTileProps): JSX.Element {
+function PictureTile({ row: r, heart, label, src, state, reason, height, named }: PictureTileProps): JSX.Element {
   const turn = asTurn(r.turn);
   return (
     <Turned turn={turn}>
       <GridTile
         src={src}
         state={state}
+        {...(reason === undefined ? {} : { reason })}
         height={height}
         title={r.name}
         onPictureError={() => pictureFailed(src)}
@@ -234,31 +261,40 @@ const failedText = (code: string): string => textFor(`tile.failed.${code}`) ?? t
 
 /**
  * A file as a tile: its thumbnail, or its type when it has no picture or the
- * picture failed. One whose thumbnail failed for good is marked with why
+ * picture failed. One that is gone keeps its picture greyed, with where it
+ * went (lookOf); one whose thumbnail failed for good is marked with why
  * (board 8), unless it is selected or cut. No name while it is renamed.
  */
-function FileTile({ id, selected, editing, cut }: FileTileProps): JSX.Element {
+function FileTile({ id, selected, editing, cut, gone }: FileTileProps): JSX.Element {
   const r = row(id);
   const height = size.value;
   if (!r) return <GridTile state="loading" height={height} />;
-  const state = selected ? "selected" : cut ? "cut" : "default";
+  const { state, reason } = lookOf(r, { selected, cut, gone });
   const named: { name?: string; label?: JSX.Element } = editing ? {} : { name: r.name, ...caption(id) };
   const heart = heartOf(id);
-  if (r.missing && state === "default") {
-    return <GridTile state="error" reason={t("tile.missing")} height={height} title={r.name} {...named} {...heart} />;
-  }
   if (r.thumbFailed && state === "default") {
     return (
       <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} {...heart} />
     );
   }
+  const why = reason === undefined ? {} : { reason };
   const src = pictureUrl(r, failedPictures.value, wantsLargeAt(height));
   if (src !== undefined) {
-    return (
-      <PictureTile row={r} heart={heart} label={named.label} src={src} state={state} height={height} named={!editing} />
-    );
+    const tile = { row: r, heart, label: named.label, src, state, reason, height, named: !editing };
+    return <PictureTile {...tile} />;
   }
   const icon = iconUrl(r, iconWidth(height) * (window.devicePixelRatio || 1), failedPictures.value);
   const iconed = icon === undefined ? {} : { icon, onIconError: (): void => pictureFailed(icon) };
-  return <GridTile kind={tileType(r)} state={state} height={height} title={r.name} {...iconed} {...named} {...heart} />;
+  return (
+    <GridTile
+      kind={tileType(r)}
+      state={state}
+      height={height}
+      title={r.name}
+      {...why}
+      {...iconed}
+      {...named}
+      {...heart}
+    />
+  );
 }

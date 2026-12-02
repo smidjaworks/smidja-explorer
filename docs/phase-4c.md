@@ -95,9 +95,9 @@ Size: small.
 |---|---|---|
 | Sidebar | Sections that read as sections: headings with more room above than below, rows indented under them or a divider between sections; the lone rows (Missing, Duplicates, Look-alikes, Review) put under one heading; the tag kinds' level-4 headings matched to the rest (`views/Sidebar.tsx`, `style.css:281-368`, `ui/components.css:246-314`) | The owner's screenshot |
 | Sidebar tags | Per kind: all, pinned only, off (`tagDisplay.sidebar` becomes three values, an old stored bool read as all or off; ADR 0054 edited) | Pinned-only or a hide per tag |
-| Tabs | The × on every tab on hover and focus, space reserved so tabs do not jump; a middle click on a tab closes it (`ui/Tabs.tsx:76-80`; `tabs.close` already takes any tab) | Agreed? |
+| Tabs | The × on every tab on hover and focus, space reserved so tabs do not jump; a middle click on a tab closes it (`ui/Tabs.tsx:76-80`; `tabs.close` already takes any tab) | Agreed 2026-12-02 (board 67): a middle click closes the active tab too |
 | Tile size | Steps 120, 168, 240, 320, 480 and 640; the Slider (exists, unused) in the toolbar; one size for every grid of pictures; kept between starts | Decided 2026-12-02 (board 66): the large thumbnail stretched at 640; the slider hidden in List and Details; saved views keep their size |
-| Gone tile | A tile state of its own for a gone or unreachable file, in place of "cut" in `DuplicatesGroup.tsx:81` (dimmed twice there today) | |
+| Gone tile | A tile state of its own for a gone or unreachable file, in place of "cut" in `DuplicatesGroup.tsx:81` (dimmed twice there today) | Agreed 2026-12-02 (boards 8, 40, 51) |
 | Table | One table component, sortable, for Queue and the hand-laid settings and tag rows | Drawn 2026-12-02 (board 68; `Table` in the design system, 42 components): the arrow on the sorted header, Recent activity's new header, Which tags show as a table of settings, the build order |
 | Sweep findings | Panel titles on one Heading level; the sort popover and keyboard help on Popover and Dialog; "Add a program" on MenuButton; the renaming row on ListRow; 39 boards off SectionLabel, GroupHeader and StatusPill | Drawn 2026-12-02 (board 69; boards 7, 13, 15, 26 redrawn, 36 boards off the aliases, 8 and 51 left; `Dialog` takes `width`): panel titles at level 2, the aliases' removal |
 | Storage page | Phase 4d's page, drawn now so the backup's numbers fit it | Drawn 2026-12-02 (board 70): a Settings section or a tab, library.db by table, which proposed actions |
@@ -109,8 +109,8 @@ Size: small.
 |---|---|---|
 | Tile size everywhere: done | `tilesize.ts` with the new steps and a stored setting (`SaveTileSize`); `ReviewGroup.tsx` and `FoundTiles.tsx` (Find similar, a look-alike group) read it instead of their 136/110 constants; the copies' cards of Duplicates and the import result size from it; `savedviews.ts` `sizeOf`. Tag match keeps its own size: board 66 does not list it | Medium |
 | [x] Sidebar layout and pinned-only (built 2026-12-02, boards 65 and 59: each group a level 3 `Disclosure`, "To sort out", tag kinds as level 3 headings; All, Pinned only, Off) | `Sidebar.tsx`, `SidebarHeading.tsx`, `SidebarTags.tsx`, `tagdisplay.ts` `inViewLayout`, `internal/app/tagdisplay.go` with the old bool read, `TagSettings.tsx`, `ChooseTags.tsx`, tests | Medium |
-| Tabs | `Tabs.tsx`, `components.css:123-126`, `Tabs.test.tsx` | Small |
-| Gone tile | `GridTile.tsx:10`, `components.css:161`, `DuplicatesGroup.tsx:81`, tests | Small |
+| Tabs, done (`feat/tabs-gone-tiles`) | `Tabs.tsx`, `components.css:123-126`, `Tabs.test.tsx` | Small |
+| Gone tile, done (`feat/tabs-gone-tiles`): also the library folder not connected (`Entries.tsx`, no words), a missing or not-found file (`GridView.tsx`, `ListView.tsx`) | `GridTile.tsx:10`, `components.css:161`, `DuplicatesGroup.tsx:81`, tests | Small |
 | Table component | `ui/` with its test, then Queue first | Medium |
 | Sweep findings | One branch per finding | Small each |
 

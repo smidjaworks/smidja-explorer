@@ -179,8 +179,9 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile--loading .ap-tile__img{background:$raised}
 .ap-tile--error .ap-tile__img{background:$raised;box-shadow:inset 0 0 0 1px $line}
 .ap-tile--cut .ap-tile__img{opacity:.45}
-.ap-tile--gone .ap-tile__img{filter:grayscale(1);outline:1px dashed $mute;outline-offset:-1px}
-.ap-tile--gone .ap-tile__img::after{content:"";position:absolute;inset:0;background:$panel;opacity:.6}
+.ap-tile--gone .ap-tile__img{filter:grayscale(1)}
+.ap-tile--gone .ap-tile__img::before{content:"";position:absolute;inset:0;z-index:1;border:1px dashed $mute;border-radius:inherit;pointer-events:none}
+.ap-tile--gone .ap-tile__img::after{content:"";position:absolute;inset:0;background:$panel;opacity:.6;pointer-events:none}
 .ap-tile__gone{position:absolute;left:6px;top:6px;z-index:1;max-width:calc(100% - 12px);box-sizing:border-box;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-tile--gone .ap-tile__name,.ap-tile--gone .ap-tile__label{color:$mute}
 .ap-tile__corner{position:absolute;right:6px;bottom:6px;display:flex;opacity:0}
