@@ -14,15 +14,19 @@ const maxLine = 4 << 10
 // with the time and the worker's process ID, so the lines of a worker that
 // crashed can be told from those of the one that replaced it.
 type stderrLog struct {
-	out *log.Logger
+	out  *log.Logger
+	name string // the program the lines are of: "worker", "llama-server"
 
 	mu      sync.Mutex // held from before the start until pid is known
 	pid     int
 	partial []byte
 }
 
-func newStderrLog(w io.Writer) *stderrLog {
-	return &stderrLog{out: log.New(w, "", log.LstdFlags|log.Lmicroseconds)}
+func newStderrLog(w io.Writer) *stderrLog { return newNamedLog(w, "worker") }
+
+// newNamedLog is a stderrLog of another program the app starts.
+func newNamedLog(w io.Writer, name string) *stderrLog {
+	return &stderrLog{out: log.New(w, "", log.LstdFlags|log.Lmicroseconds), name: name}
 }
 
 func (s *stderrLog) Write(p []byte) (int, error) {
@@ -58,6 +62,6 @@ func (s *stderrLog) flush() {
 func (s *stderrLog) line(b []byte) {
 	b = bytes.TrimRight(b, "\r")
 	if len(b) > 0 {
-		s.out.Printf("worker %d: %s", s.pid, b)
+		s.out.Printf("%s %d: %s", s.name, s.pid, b)
 	}
 }
