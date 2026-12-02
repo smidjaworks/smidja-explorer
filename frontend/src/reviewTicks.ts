@@ -3,7 +3,8 @@
 // together. Pure: sets in, sets out. A suggestion's files start ticked, an
 // unsure item's not; a file that stays in its group keeps its tick when the
 // group is read again, and one new to it starts unticked: the owner has not
-// seen it.
+// seen it. After "Show them" the owner asked for what arrived: a file new to
+// the group starts as in a fresh list of its kind.
 
 import type { ReviewKind } from "./api";
 
@@ -20,6 +21,18 @@ export const initial = (kind: ReviewKind, files: readonly number[]): Ticks<numbe
 /** The ticks after the group was read again: a file seen before keeps its tick, a new one is not ticked. */
 export function carried(ticks: Ticks<number>, files: readonly number[]): Ticks<number> {
   return new Set(files.filter((f) => ticks.has(f)));
+}
+
+/** The ticks after "Show them" read the group again: a file seen before keeps its tick, a new one starts as in a fresh list of the kind. */
+export function withArrived(
+  kind: ReviewKind,
+  ticks: Ticks<number>,
+  seen: readonly number[],
+  files: readonly number[],
+): Ticks<number> {
+  const before = new Set(seen);
+  const fresh = startsTicked(kind);
+  return new Set(files.filter((f) => (before.has(f) ? ticks.has(f) : fresh)));
 }
 
 /** Ticks one item, or unticks it. */
