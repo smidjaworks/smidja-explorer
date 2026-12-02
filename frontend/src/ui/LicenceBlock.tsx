@@ -1,11 +1,11 @@
 import type { ComponentChildren, JSX } from "preact";
 import { Button } from "./Button";
-import { has } from "./cx";
+import { cx, has } from "./cx";
 import { Status } from "./Status";
 
 export interface LicenceBlockProps {
-  /** What the licence covers: a model, the runtime, a part of the GPU pack. */
-  name: string;
+  /** What the licence covers: a model, the runtime, a part of the GPU pack; the block is named by it. Left out inside a row that names it already. */
+  name?: string;
   /** The licence's short name or SPDX ID, such as Apache-2.0. */
   licence?: string;
   /** One plain line on what it allows. */
@@ -24,6 +24,8 @@ export interface LicenceBlockProps {
   onCard?: () => void;
   /** Show the text under the block. */
   open?: boolean;
+  /** No ground and no padding, inside a raised row such as a model's DownloadRow. */
+  plain?: boolean;
   /** The licence text, shown as written in a scrolling well while open. */
   children?: ComponentChildren;
 }
@@ -49,11 +51,11 @@ function Links({ readLabel, onRead, cardLabel, onCard }: LicenceBlockProps): JSX
 
 /** The terms of a download: the licence's name, a plain line, the source, a warning, and the text when open. */
 export function LicenceBlock(props: LicenceBlockProps): JSX.Element {
-  const { name, licence, summary, source, note, accepted, open = false, children } = props;
+  const { name, licence, summary, source, note, accepted, open = false, plain = false, children } = props;
   return (
-    <section class="ap-licence" aria-label={name}>
+    <section class={cx("ap-licence", plain && "ap-licence--plain")} aria-label={name}>
       <div class="ap-licence__line">
-        <span class="ap-licence__name">{name}</span>
+        {has(name) ? <span class="ap-licence__name">{name}</span> : null}
         {has(licence) ? <span class="ap-licence__id">{licence}</span> : null}
         {has(note) ? <Status tone="warn">{note}</Status> : null}
         {has(accepted) ? <Status tone="ok">{accepted}</Status> : null}

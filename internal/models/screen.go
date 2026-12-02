@@ -22,6 +22,9 @@ func (s *Service) CancelSwitch(role string) error {
 // RevealFolder shows the models folder in Explorer.
 func (s *Service) RevealFolder() error { return s.m.RevealFolder(s.ctx()) }
 
+// ShowModelFiles opens the folder an entry's files go in by hand.
+func (s *Service) ShowModelFiles(id string) error { return s.m.ShowFiles(s.ctx(), id) }
+
 // CancelSwitch drops a role's pending model, so the active one serves on
 // and the pending one's describe jobs go.
 func (m *Manager) CancelSwitch(ctx context.Context, role c.ModelRole) error {

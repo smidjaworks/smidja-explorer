@@ -208,8 +208,15 @@ export interface ColourCopied {
   hex: string;
 }
 
+/** The addresses of a model's files put on the clipboard (board 87). */
+export interface AddressesCopied {
+  kind: "addressesCopied";
+  count: number;
+}
+
 export type Notice =
   | ColourCopied
+  | AddressesCopied
   | ImageRefused
   | ImageSaved
   | SimilarOff

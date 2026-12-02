@@ -867,7 +867,7 @@ add("DownloadRow", "Feedback", 300, [
      "The words are the screen's: the row writes no text of its own."])
 
 add("LicenceBlock", "Content", 300, [
-    ("name", "string", "What the licence covers: a model, the runtime, a part of the GPU pack."),
+    ("name", "string", "What the licence covers: a model, the runtime, a part of the GPU pack. Left out inside a row that names it already, as a plain block in a model's DownloadRow."),
     ("licence", "string", "The licence's short name or SPDX ID, such as `Apache-2.0`."),
     ("summary", "string", "One plain line on what it allows."),
     ("source", "string", "Where the files come from, in mono: repository and commit."),

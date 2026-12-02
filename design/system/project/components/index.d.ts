@@ -543,7 +543,7 @@ export interface DownloadRowProps {
 export declare function DownloadRow(props: DownloadRowProps): JSX.Element;
 
 export interface LicenceBlockProps {
-  /** What the licence covers: a model, the runtime, a part of the GPU pack. */
+  /** What the licence covers: a model, the runtime, a part of the GPU pack. Left out inside a row that names it already, as a plain block in a model's DownloadRow. */
   name?: string;
   /** The licence's short name or SPDX ID, such as Apache-2.0. */
   licence?: string;

@@ -64,4 +64,24 @@ describe("LicenceBlock", () => {
     expect(container.querySelector(".ap-licence__links")).toBeNull();
     expect(container.querySelector(".ap-licence__summary")).toBeNull();
   });
+
+  it("sits plain inside a row, without a name of its own, and opens its page", () => {
+    const onRead = vi.fn();
+    const { container, rerender } = render(
+      <LicenceBlock
+        plain
+        licence="Apache-2.0"
+        summary="Use, change and share it for anything, keeping its notices."
+        readLabel="Licence"
+        onRead={onRead}
+      />,
+    );
+    const block = container.querySelector(".ap-licence");
+    expect(block?.classList.contains("ap-licence--plain")).toBe(true);
+    expect(container.querySelector(".ap-licence__name")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Licence" }));
+    expect(onRead).toHaveBeenCalledOnce();
+    rerender(<LicenceBlock name="JoyTag" licence="Apache-2.0" />);
+    expect(container.querySelector(".ap-licence--plain")).toBeNull();
+  });
 });
