@@ -25,7 +25,8 @@ import {
   Status,
   type ListCell,
 } from "../ui";
-import { escapeCloses, useTakesKeys } from "./takesKeys";
+import { escapeCloses } from "./takesKeys";
+import { ToolTab } from "./ToolTab";
 
 /** Escape goes back. */
 const onKey = escapeCloses(() => closeModelTool("compare"));
@@ -48,7 +49,6 @@ export function TaggerCompare(): JSX.Element | null {
 
 /** The open screen: the two taggers, then the run, the report or why there is none. */
 function OpenCompare(): JSX.Element {
-  const root = useTakesKeys(onKey);
   useEffect(() => {
     void compare.load();
     return compare.listen();
@@ -58,7 +58,7 @@ function OpenCompare(): JSX.Element {
   const title = active && other ? t("compare.title", { active: active.name, other: other.name }) : t("compare.tab");
   const st = stateOf(answered.value, report.value, progress.value);
   return (
-    <div class="tagman models" ref={root} tabIndex={-1}>
+    <ToolTab name="models" onKey={onKey}>
       <section class="panel models__panel" aria-label={t("compare.tab")}>
         {st.kind === "report" ? (
           <Report report={st.report} {...pair} />
@@ -71,7 +71,7 @@ function OpenCompare(): JSX.Element {
         <Refused />
         {compare.asking.value && active && other ? <Ask active={active} other={other} /> : null}
       </section>
-    </div>
+    </ToolTab>
   );
 }
 

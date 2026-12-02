@@ -7,11 +7,10 @@
 import type { JSX } from "preact";
 import type { DuplicateGroup } from "../api";
 import * as dupes from "../duplicates";
-import { findSimilarOf, isFindKey } from "../findsimilar";
+import { findSimilarOf } from "../findsimilar";
 import { lookInDuplicates } from "../looks";
 import { formatNumber, formatSize, t } from "../i18n";
-import { isTyping } from "../keymap";
-import { stepByKey } from "../tilesize";
+import { dupesCommandFor, type DupesCommand } from "../keymap";
 import * as s from "../state";
 import { closeDuplicates, duplicatesShown } from "../tabs";
 import {
@@ -30,19 +29,20 @@ import {
 import { BinDialog, GroupPanel, RemoveDialog } from "./DuplicatesGroup";
 import { ListFind, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
+import { ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
-import { escapeCloses, questionOpen, useTakesKeys } from "./takesKeys";
+import { escapeCloses, notForTab } from "./takesKeys";
 
 /** What each key does to the group shown (board 51): Left and Right choose a copy, K keeps it, Delete moves it to the bin, N says not a duplicate, Up and Down show another group, Enter opens the copy in the look-only viewer (board 57). */
-const copyKeys: Readonly<Record<string, () => void>> = {
-  ArrowLeft: () => dupes.moveCursor(-1),
-  ArrowRight: () => dupes.moveCursor(1),
-  ArrowUp: () => dupes.stepGroup(-1),
-  ArrowDown: () => dupes.stepGroup(1),
-  k: () => onCursor((id) => void dupes.keep(id)),
-  Delete: () => onCursor(dupes.askBin),
-  n: () => onCursor((id) => void dupes.notDuplicate(id)),
-  Enter: () => onCursor(lookInDuplicates),
+const copyCommands: Readonly<Record<Exclude<DupesCommand, "similar">, () => void>> = {
+  previousCopy: () => dupes.moveCursor(-1),
+  nextCopy: () => dupes.moveCursor(1),
+  previousGroup: () => dupes.stepGroup(-1),
+  nextGroup: () => dupes.stepGroup(1),
+  keep: () => onCursor((id) => void dupes.keep(id)),
+  bin: () => onCursor(dupes.askBin),
+  notDuplicate: () => onCursor((id) => void dupes.notDuplicate(id)),
+  open: () => onCursor(lookInDuplicates),
 };
 
 /** Calls `act` with the copy under the cursor of the group shown. */
@@ -53,7 +53,6 @@ function onCursor(act: (id: number) => void): void {
 
 const escape = escapeCloses(closeDuplicates);
 
-/** Escape goes back; Ctrl+ and Ctrl- step the size of the tiles; the keys of a copy act unless a question is open, a key is a field's, or a modifier is held. */
 /** Shift+S (board 71): find similar on the copy under the cursor; the group stays as it was. */
 function findCursor(event: KeyboardEvent): void {
   const group = dupes.current();
@@ -63,15 +62,15 @@ function findCursor(event: KeyboardEvent): void {
   void findSimilarOf([copy.row]);
 }
 
+/** Escape goes back; Ctrl+ and Ctrl- step the size of the tiles; the keys of a copy act unless a question is open, a key is a field's, or a modifier is held. */
 function onKey(event: KeyboardEvent): void {
   escape(event);
-  if (event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event)) return;
-  if (isFindKey(event)) return findCursor(event);
-  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-  const act = copyKeys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
-  if (!act || (event.key === "Enter" && event.target instanceof HTMLButtonElement)) return;
+  if (notForTab(event)) return;
+  const command = dupesCommandFor(event);
+  if (command === "similar") return findCursor(event);
+  if (command === undefined || (command === "open" && event.target instanceof HTMLButtonElement)) return;
   event.preventDefault();
-  act();
+  copyCommands[command]();
 }
 
 /** The duplicates over the browser while their tab is shown, or nothing. */
@@ -81,15 +80,14 @@ export function Duplicates(): JSX.Element | null {
 
 /** The open screen. It takes the keyboard while it is open and gives it back after. */
 function OpenDuplicates(): JSX.Element {
-  const root = useTakesKeys(onKey);
   return (
-    <div class="tagman dupes" ref={root} tabIndex={-1}>
+    <ToolTab name="dupes" onKey={onKey}>
       <Bar />
       <Problem />
       <Body />
       <RemoveDialog />
       <BinDialog />
-    </div>
+    </ToolTab>
   );
 }
 

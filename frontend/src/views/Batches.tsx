@@ -12,7 +12,7 @@ import type { JSX } from "preact";
 import type { Batch, BatchSort } from "../api";
 import * as bl from "../batchlist";
 import { formatMonthYear, formatNumber, formatShortDateTime, t } from "../i18n";
-import { isTyping } from "../keymap";
+import { batchesCommandFor, isTyping, type BatchesCommand } from "../keymap";
 import * as src from "../sources";
 import { lookInBatch } from "../looks";
 import { pictureProps } from "../picture";
@@ -39,7 +39,8 @@ import { BatchesEmpty, BatchesTop } from "./BatchesTop";
 import { BatchMenuAt, type BatchCommand } from "./BatchMenu";
 import { GROUP_HEADING } from "./DateHeader";
 import { Problem } from "./Problem";
-import { escapeCloses, useTakesKeys } from "./takesKeys";
+import { ToolTab } from "./ToolTab";
+import { escapeCloses } from "./takesKeys";
 
 /** Date, site, files at the right, and the label or where from, as board 52 draws them; each sorts. */
 const columns = (): TableColumn<BatchSort>[] => [
@@ -60,18 +61,23 @@ function openChosen(how: "here" | "newTab" | "rename"): void {
   if (b) void openListedBatch(b, how);
 }
 
-/** A key of the tab: Ctrl K finds, Up and Down choose, Enter opens, Ctrl Enter in a new tab, F2 renames. */
+/** What each key of the tab does; Enter with Ctrl opens in a new tab. */
+const commands: Readonly<Record<BatchesCommand, (event: KeyboardEvent) => void>> = {
+  find: () => bl.findFocus.value++,
+  previous: () => bl.choose(bl.cursor.value - 1),
+  next: () => bl.choose(bl.cursor.value + 1),
+  open: (event) => openChosen(event.ctrlKey ? "newTab" : "here"),
+  rename: () => openChosen("rename"),
+};
+
+/** A key of the tab: Ctrl K finds, even in the find field; Up and Down choose, Enter opens, Ctrl Enter in a new tab, F2 renames. */
 function onKey(event: KeyboardEvent): void {
   escape(event);
   if (event.defaultPrevented) return;
-  if (event.ctrlKey && event.key.toLowerCase() === "k") bl.findFocus.value++;
-  else if (isTyping(event.target)) return;
-  else if (event.key === "ArrowDown" || event.key === "ArrowUp")
-    bl.choose(bl.cursor.value + (event.key === "ArrowDown" ? 1 : -1));
-  else if (event.key === "Enter") openChosen(event.ctrlKey ? "newTab" : "here");
-  else if (event.key === "F2") openChosen("rename");
-  else return;
+  const command = batchesCommandFor(event);
+  if (command === undefined || (command !== "find" && isTyping(event.target))) return;
   event.preventDefault();
+  commands[command](event);
 }
 
 /** The Batches tab over the browser while it is shown, or nothing. */
@@ -81,9 +87,8 @@ export function Batches(): JSX.Element | null {
 
 /** The open tab. It takes the keyboard while it is open and gives it back after. */
 function OpenBatches(): JSX.Element {
-  const root = useTakesKeys(onKey);
   return (
-    <div class="tagman batches" ref={root} tabIndex={-1}>
+    <ToolTab name="batches" onKey={onKey}>
       <Problem />
       <BatchesTop />
       <section class="panel batches__panel" aria-label={t("batches.list")}>
@@ -91,7 +96,7 @@ function OpenBatches(): JSX.Element {
         <KeyHints />
       </section>
       <ListMenu />
-    </div>
+    </ToolTab>
   );
 }
 

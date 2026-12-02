@@ -12,13 +12,15 @@ import type { JSX } from "preact";
 import type { Step } from "../api";
 import * as fi from "../folderimport";
 import { formatNumber, t } from "../i18n";
+import { historyCommandFor } from "../keymap";
 import { closeHistory, historyShown } from "../tabs";
 import { Banner, Button, Heading, Table, type TableColumn, type TableRow } from "../ui";
 import * as undo from "../undo";
 import { HistoryMenu, openStepMenu } from "./HistoryMenu";
 import { Problem } from "./Problem";
+import { ToolTab } from "./ToolTab";
 import { leftText, stateText, stepText, whenText } from "./stepText";
-import { escapeCloses, questionOpen, useTakesKeys } from "./takesKeys";
+import { escapeCloses, questionOpen } from "./takesKeys";
 
 /** Escape goes back. */
 const onEscape = escapeCloses(closeHistory);
@@ -29,7 +31,7 @@ const chosenStep = (): Step | undefined => undo.history.value?.steps.find((s) =>
 /** Escape goes back; Enter shows the chosen import's result. */
 function onKey(event: KeyboardEvent): void {
   onEscape(event);
-  if (event.defaultPrevented || event.key !== "Enter" || questionOpen() || undo.menu.value) return;
+  if (event.defaultPrevented || historyCommandFor(event) === undefined || questionOpen() || undo.menu.value) return;
   const step = chosenStep();
   if (!step?.hasResult) return;
   event.preventDefault();
@@ -43,9 +45,8 @@ export function History(): JSX.Element | null {
 
 /** The open screen. It takes the keyboard while it is open and gives it back after. */
 function OpenHistory(): JSX.Element {
-  const root = useTakesKeys(onKey);
   return (
-    <div class="tagman history" ref={root} tabIndex={-1}>
+    <ToolTab name="history" onKey={onKey}>
       <Problem />
       <section class="panel tagman__list history__panel" aria-label={t("history.title")}>
         <Top />
@@ -53,7 +54,7 @@ function OpenHistory(): JSX.Element {
         <Steps />
         <HistoryMenu />
       </section>
-    </div>
+    </ToolTab>
   );
 }
 

@@ -9,8 +9,7 @@ import type { JSX } from "preact";
 import * as api from "../api";
 import type { FileRow } from "../api";
 import { t } from "../i18n";
-import { isTyping } from "../keymap";
-import { stepByKey } from "../tilesize";
+import { similarCommandFor, type SimilarCommand } from "../keymap";
 import { pictureProps } from "../picture";
 import * as similar from "../similar";
 import { lookInSimilar } from "../looks";
@@ -21,9 +20,10 @@ import { FoundTiles } from "./FoundTiles";
 import { MenuAt } from "./MenuAt";
 import { pictureItems, runPicture, type PictureCommand } from "./pictureLines";
 import { Problem } from "./Problem";
+import { ToolTab } from "./ToolTab";
 import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarOutside";
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
-import { questionOpen, useTakesKeys } from "./takesKeys";
+import { escapeCloses, notForTab } from "./takesKeys";
 
 /** A find similar tab over the browser while one is shown, or nothing. */
 export function Similar(): JSX.Element | null {
@@ -53,32 +53,31 @@ function findAgain(tab: number): void {
   void findSimilarOf(similar.targets(tab), folderOf(tab));
 }
 
-/** The keys of the tab: Escape, Ctrl+A, Enter and Shift+S; Ctrl+ and Ctrl- step the size of the tiles. */
-function keysOf(tab: number): (event: KeyboardEvent) => void {
-  return (event) => {
-    if (event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event)) return;
-    const run = command(tab, event);
-    if (!run) return;
-    event.preventDefault();
-    run();
-  };
-}
+/** What each key does on the tab. */
+const commands: Readonly<Record<SimilarCommand, (tab: number) => void>> = {
+  open: openFirst,
+  selectAll: (tab) => similar.selectAll(tab),
+  findAgain,
+};
 
-/** What a key asks of the tab, or undefined. */
-function command(tab: number, e: KeyboardEvent): (() => void) | undefined {
-  if (e.key === "Escape") return () => similar.clearSelection(tab) || closeActive();
-  if (e.key === "Enter" && !e.ctrlKey && !e.altKey) return () => openFirst(tab);
-  if (e.key.toLowerCase() === "a" && e.ctrlKey && !e.altKey && !e.shiftKey) return () => similar.selectAll(tab);
-  if (e.key.toLowerCase() === "s" && e.shiftKey && !e.ctrlKey && !e.altKey) return () => findAgain(tab);
-  return undefined;
+/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A, Enter and Shift+S; Ctrl+ and Ctrl- step the size of the tiles. */
+function keysOf(tab: number): (event: KeyboardEvent) => void {
+  const escape = escapeCloses(() => similar.clearSelection(tab) || closeActive());
+  return (event) => {
+    if (notForTab(event)) return;
+    escape(event);
+    const command = similarCommandFor(event);
+    if (command === undefined) return;
+    event.preventDefault();
+    commands[command](tab);
+  };
 }
 
 /** The open tab. It takes the keyboard while it is open and gives it back after. */
 function OpenSimilar({ tab }: SimilarTabProps): JSX.Element {
-  const root = useTakesKeys(keysOf(tab));
   const search = similar.searchOf(tab);
   return (
-    <div class="tagman similar" ref={root} tabIndex={-1}>
+    <ToolTab name="similar" onKey={keysOf(tab)}>
       <section class="panel similar__panel" aria-label={search ? similarTitle(search) : undefined}>
         {search ? <Head search={search} /> : null}
         {search && !search.group ? <ScopeLine tab={tab} search={search} /> : null}
@@ -86,7 +85,7 @@ function OpenSimilar({ tab }: SimilarTabProps): JSX.Element {
         {search ? <Body tab={tab} search={search} /> : null}
       </section>
       <FileMenu tab={tab} />
-    </div>
+    </ToolTab>
   );
 }
 

@@ -20,8 +20,9 @@ import * as tagging from "../tagging";
 import * as tm from "../tagmatch";
 import { Banner, Button, EmptyState, GridTile, Heading, SelectionBar, Status, VirtualGrid } from "../ui";
 import { Problem } from "./Problem";
+import { ToolTab } from "./ToolTab";
 import { tagName } from "./reviewText";
-import { escapeCloses, questionOpen, useTakesKeys } from "./takesKeys";
+import { escapeCloses, questionOpen } from "./takesKeys";
 import { tileAction } from "./TileFind";
 
 /** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
@@ -56,12 +57,11 @@ export function TagMatch(): JSX.Element | null {
 
 /** The open tab. It takes the keyboard while it is open and gives it back after. */
 function OpenTagMatch(): JSX.Element {
-  const root = useTakesKeys(onKey);
   return (
-    <div class="tagman tagmatch" ref={root} tabIndex={-1}>
+    <ToolTab name="tagmatch" onKey={onKey}>
       <Problem />
       <Body />
-    </div>
+    </ToolTab>
   );
 }
 
