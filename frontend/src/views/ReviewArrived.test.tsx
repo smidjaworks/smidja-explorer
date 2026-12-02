@@ -86,6 +86,32 @@ describe("what arrives while the list holds still", () => {
     expect(app.review.current()?.key).toBe("30");
   });
 
+  it("ticks the files new to the group shown on Show them, as a fresh list, and leaves unticked what the owner unticked", async () => {
+    const app = await opened();
+    act(() => app.review.toggleTick(1001));
+    await screen.findByRole("button", { name: "Confirm 4 ticked" });
+    vi.useFakeTimers();
+    app.fake.review.groups.set("suggested", [
+      reviewGroup("suggested", "30", { tags: [30], name: "portrait", files: 8 }),
+    ]);
+    app.fake.review.files.set("suggested:30", reviewFiles(ids(1000, 8)));
+    act(() => app.fake.reviewCount());
+    act(() => void vi.advanceTimersByTime(5000));
+    vi.useRealTimers();
+    const box = banner()?.closest(".ap-banner");
+    if (!(box instanceof HTMLElement)) throw new Error("no banner");
+    fireEvent.click(within(box).getByRole("button", { name: "Show them" }));
+    await screen.findByRole("button", { name: "Confirm 7 ticked" });
+    expect(app.review.tickedFiles()).toEqual([1000, 1002, 1003, 1004, 1005, 1006, 1007]);
+  });
+
+  it("leaves the files new to the group unticked when it is read again for another reason", async () => {
+    const app = await opened();
+    app.fake.review.files.set("suggested:30", reviewFiles(ids(1000, 7)));
+    await app.review.load();
+    expect(app.review.tickedFiles()).toEqual(ids(1000, 5));
+  });
+
   it("counts only the kind shown", async () => {
     const app = await opened();
     vi.useFakeTimers();
