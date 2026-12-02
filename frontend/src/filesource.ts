@@ -85,11 +85,9 @@ export function sourceRows(data: api.FileSource): SourceRow[] {
 
 /** Opens a post in the system's browser; a refusal shows as the window's problem. */
 export async function openPost(url: string): Promise<void> {
-  try {
+  await s.attempt(async () => {
     await api.openURL(url);
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** The rows of the Batch part: its span and count, and its label when it has one. */

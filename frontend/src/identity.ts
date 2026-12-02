@@ -48,11 +48,7 @@ export function pick(id: number): void {
 async function settle(chosen: number): Promise<void> {
   const now = current.value;
   if (!now) return;
-  try {
-    await api.resolveIdentityChoice(now.file.id, chosen);
-  } catch (err) {
-    s.complain(err);
-  }
+  await s.attempt(() => api.resolveIdentityChoice(now.file.id, chosen));
   await load();
 }
 

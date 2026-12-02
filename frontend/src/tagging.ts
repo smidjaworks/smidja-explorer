@@ -136,13 +136,8 @@ function mediaFits(files: readonly number[], tag: api.Tag): Promise<boolean> {
 export async function add(files: readonly number[], tag: api.Tag | string): Promise<boolean> {
   if (files.length === 0) return false;
   if (typeof tag !== "string" && !(await mediaFits(files, tag))) return false;
-  try {
-    if (typeof tag === "string") await api.addNewTag(files, tag);
-    else await api.addTag(files, tag.id);
-  } catch (err) {
-    s.complain(err);
-    return false;
-  }
+  const put = (): Promise<unknown> => (typeof tag === "string" ? api.addNewTag(files, tag) : api.addTag(files, tag.id));
+  if (!(await s.attempt(put))) return false;
   await changed(files);
   return true;
 }
@@ -150,12 +145,7 @@ export async function add(files: readonly number[], tag: api.Tag | string): Prom
 /** Takes a tag off files by hand. */
 export async function takeOff(files: readonly number[], tag: number): Promise<boolean> {
   if (files.length === 0) return false;
-  try {
-    await api.takeOffTag(files, tag);
-  } catch (err) {
-    s.complain(err);
-    return false;
-  }
+  if (!(await s.attempt(() => api.takeOffTag(files, tag)))) return false;
   await changed(files);
   return true;
 }
@@ -218,12 +208,7 @@ export function stopDescribing(): void {
 export async function saveDescription(text: string): Promise<void> {
   const tag = describing.value;
   if (!tag) return;
-  try {
-    await api.setTagDescription(tag.id, text);
-  } catch (err) {
-    s.complain(err);
-    return;
-  }
+  if (!(await s.attempt(() => api.setTagDescription(tag.id, text)))) return;
   describing.value = null;
   await readVocabulary();
 }
@@ -234,12 +219,7 @@ export const mediaOf = (tag: api.Tag): api.TagMedia => MEDIA.find((m) => m === t
 
 /** Sets which files a tag is for, one step of undo; the vocabulary is read again after. */
 export async function setMedia(tag: number, media: api.TagMedia): Promise<void> {
-  try {
-    await api.setTagMedia(tag, media);
-  } catch (err) {
-    s.complain(err);
-    return;
-  }
+  if (!(await s.attempt(() => api.setTagMedia(tag, media)))) return;
   await readVocabulary();
   changes.value++;
 }

@@ -6,35 +6,33 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { Model, Storage, StorageDrive, StorageFolder, StorageItem } from "./api";
+import { failure } from "./apiError";
 import { cleanUpNow } from "./cleanup";
 import { openDuplicates, openModels } from "./tabs";
 
 /** The measurement; null until it is read. */
 export const info = signal<Storage | null>(null);
+const reading = failure();
+const refusal = failure();
 /** Why it could not be read; null when it was. */
-export const failed = signal<api.ApiError | null>(null);
+export const failed = reading.error;
 
 /** Reads the measurement kept, measured now when there is none. */
 export async function load(): Promise<void> {
-  if (await api.failInto(failed, async () => (info.value = await api.storage()))) failed.value = null;
+  await reading.read(info, api.storage);
 }
 
 /** "Measure again": the quick part at once, the rest when Go says it is there. */
 export async function measureAgain(): Promise<void> {
-  if (await api.failInto(failed, async () => (info.value = await api.measureStorage()))) failed.value = null;
+  await reading.read(info, api.measureStorage);
 }
 
 /** Why the last action of the page failed; null when none did. */
-export const refused = signal<api.ApiError | null>(null);
+export const refused = refusal.error;
 
 /** Runs an action that exists today, its failure shown on the page. */
 function act(run: () => Promise<unknown>): () => void {
-  return () => {
-    void api.failInto(refused, async () => {
-      await run();
-      refused.value = null;
-    });
-  };
+  return () => void refusal.run(run);
 }
 
 /** The actions the page offers, each the one that exists today (board 70, "The actions on this page"). */

@@ -25,9 +25,7 @@ export async function toggle(heading: Heading): Promise<void> {
   if (!boot) return;
   const next = toggled(foldedNow(), heading);
   s.info.value = { ...boot, settings: { ...boot.settings, folded: next } };
-  try {
+  await s.attempt(async () => {
     await api.saveFolded(next);
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }

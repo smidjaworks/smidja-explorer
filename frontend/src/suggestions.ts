@@ -189,11 +189,7 @@ async function answer(call: (file: number) => Promise<unknown>): Promise<void> {
   const id = wanted;
   if (id === undefined || !inLibrary.value) return;
   menu.value = null;
-  try {
-    await call(id);
-  } catch (err) {
-    s.complain(err);
-  }
+  await s.attempt(() => call(id));
   if (wanted !== id) return;
   answered.value = true;
   afterAnswer(id);

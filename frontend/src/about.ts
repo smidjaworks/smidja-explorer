@@ -6,13 +6,15 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { AboutApp, AboutData, AboutLibrary, AboutWorker, Diagnostics, Problem } from "./api";
+import { failure } from "./apiError";
 import { formatDate, formatDateTime, formatList, formatNumber, formatSize, t, textFor } from "./i18n";
 import type { Tone } from "./ui";
 
 /** What Go reported; null until it is read. */
 export const info = signal<Diagnostics | null>(null);
+const reading = failure();
 /** Why it could not be read, or why the last button failed; null when nothing did. */
-export const failed = signal<api.ApiError | null>(null);
+export const failed = reading.error;
 
 /** One line of a section: what it is, and its value. */
 export interface AboutRow {
@@ -38,7 +40,7 @@ const row = (label: string, value: string, mono = true, tone?: Tone): AboutRow =
 
 /** Reads the diagnostics again. */
 export async function load(): Promise<void> {
-  if (await api.failInto(failed, async () => (info.value = await api.diagnostics()))) failed.value = null;
+  await reading.read(info, api.diagnostics);
 }
 
 /** Puts the page on the clipboard as text. */

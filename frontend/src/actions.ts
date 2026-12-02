@@ -203,15 +203,13 @@ export async function showInFolder(): Promise<void> {
 
 /** Opens the folder a file is in, in a new tab, with the file selected. */
 export async function showFileInFolder(id: number): Promise<void> {
-  try {
+  await s.attempt(async () => {
     const dir = folderOf((await api.detail(id)).path);
     if (dir === "") return;
     await tabs.openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
     const at = s.ids.value.indexOf(id);
     if (at >= 0) s.selection.value = sel.only(at);
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 // ---- find similar (board 25) ----

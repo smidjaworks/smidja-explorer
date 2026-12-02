@@ -5,6 +5,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import { say } from "./notice";
 import * as models from "./models";
 
@@ -16,8 +17,11 @@ export interface Move {
   moving: boolean;
 }
 export const move = signal<Move | null>(null);
+const refusal = failure();
 /** Why the move or the folder chosen was refused; null when nothing was. */
-export const refused = signal<api.ApiError | null>(null);
+export const refused = refusal.error;
+/** Closes the note on a refused move. */
+export const dismiss = refusal.dismiss;
 
 /** The old copies a move left: where they are, and what. */
 export interface Left {
@@ -39,9 +43,8 @@ export const folderPath = (): string => models.state.value?.folder.path ?? "";
 
 /** Asks for a folder with the system's dialog; one chosen is asked about before the move. */
 export async function choose(title: string): Promise<void> {
-  refused.value = null;
   let to = "";
-  if (!(await api.failInto(refused, async () => (to = await api.pickFolder(title)))) || to === "") return;
+  if (!(await refusal.run(async () => (to = await api.pickFolder(title)))) || to === "") return;
   const from = folderPath();
   move.value = { to, sameDrive: from !== "" && driveOf(from) === driveOf(to), moving: false };
 }
@@ -72,11 +75,6 @@ export function cancel(): void {
 /** Hides the note on the old copies; the copies stay. */
 export function hideLeft(): void {
   left.value = null;
-}
-
-/** Closes the note on a refused move. */
-export function dismiss(): void {
-  refused.value = null;
 }
 
 /** Shows the models folder in Explorer. */

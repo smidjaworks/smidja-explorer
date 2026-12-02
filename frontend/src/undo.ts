@@ -118,11 +118,9 @@ export async function undoStep(step: number): Promise<boolean> {
 
 /** Runs an undo or a redo and says what it did; a failure shows as the window's problem. */
 async function walk(call: () => Promise<api.UndoResult>, back: boolean): Promise<void> {
-  try {
+  await s.attempt(async () => {
     tell(await call(), back);
-  } catch (err) {
-    s.complain(err);
-  }
+  });
   walked();
 }
 
@@ -157,13 +155,11 @@ export const redo = (): Promise<void> => walk(api.redo, false);
 
 /** "Undo to here": the step and every done step after it, newest first; the toast says how the last went. */
 export async function undoTo(step: number): Promise<void> {
-  try {
+  await s.attempt(async () => {
     const done = await api.undoTo(step);
     const last = done.find((r) => r.reason !== "" || r.left.length > 0) ?? done[done.length - 1];
     if (last) tell(last, true);
-  } catch (err) {
-    s.complain(err);
-  }
+  });
   walked();
 }
 

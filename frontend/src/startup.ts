@@ -6,6 +6,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 
 /** Whether this page is the start-up window rather than the app. */
 export const isStartup = (search: string): boolean => new URLSearchParams(search).has("startup");
@@ -16,8 +17,9 @@ export const problem = signal<api.StartupProblem | null>(null);
 export const asking = signal<string | null>(null);
 /** Try again found the folder still away. */
 export const stillAway = signal(false);
+const steps = failure();
 /** Why the last step failed; null when nothing went wrong. */
-export const failed = signal<api.ApiError | null>(null);
+export const failed = steps.error;
 /** How far moving the data folder is; null before it starts. */
 export const moving = signal<api.MoveProgress | null>(null);
 
@@ -130,20 +132,17 @@ export function checkPercent(check: api.LibraryCheck | null): number {
 
 /** Puts the copy from before the last update in place; the app starts again. */
 export async function useCopy(): Promise<void> {
-  failed.value = null;
-  await api.failInto(failed, api.startupUseCopy);
+  await steps.run(api.startupUseCopy);
 }
 
 /** Sets the damaged file aside and starts a new library; the app starts again. */
 export async function startFresh(): Promise<void> {
-  failed.value = null;
-  await api.failInto(failed, api.startupStartFresh);
+  await steps.run(api.startupStartFresh);
 }
 
 /** Opens the damaged file as it is; the app starts again with its work paused. */
 export async function openAnyway(): Promise<void> {
-  failed.value = null;
-  await api.failInto(failed, api.startupOpenAnyway);
+  await steps.run(api.startupOpenAnyway);
 }
 
 /** Opens the folder of the log. */
@@ -158,8 +157,7 @@ export async function tryAgain(): Promise<void> {
 
 /** Asks for another data folder. One without a library is asked about first. */
 export async function choose(title: string): Promise<void> {
-  failed.value = null;
-  await api.failInto(failed, async () => {
+  await steps.run(async () => {
     const got = await api.startupChoose(title);
     if (got.path && !got.hasLibrary) asking.value = got.path;
   });

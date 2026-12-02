@@ -320,6 +320,9 @@ export function complain(err: unknown): void {
   problem.value = api.toApiError(err);
 }
 
+/** Runs a call; a failure shows as the window's problem. Resolves to whether it worked. */
+export const attempt = (call: () => Promise<unknown>): Promise<boolean> => api.failInto(problem, call);
+
 /** Shows a failure: in place of the folder when it is why the folder cannot be shown, else as the window's problem. */
 export function report(err: unknown): void {
   const e = api.toApiError(err);

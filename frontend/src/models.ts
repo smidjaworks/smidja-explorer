@@ -8,14 +8,20 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { Model, ModelProgress, ModelsChanged, ModelsState } from "./api";
+import { failure } from "./apiError";
 import { withSample, type Sample } from "./downloadrate";
 
 /** The screen; null until it is read. */
 export const state = signal<ModelsState | null>(null);
+const reading = failure();
+const refusal = failure();
+const checking = failure();
 /** Why it could not be read; null when it was. */
-export const failed = signal<api.ApiError | null>(null);
+export const failed = reading.error;
 /** Why the last action was refused; null when none was. */
-export const refused = signal<api.ApiError | null>(null);
+export const refused = refusal.error;
+/** Closes the note on a refused action. */
+export const dismiss = refusal.dismiss;
 
 /** The bytes of each download over the last seconds, for its speed. */
 export const samples = signal<ReadonlyMap<string, readonly Sample[]>>(new Map());
@@ -33,7 +39,7 @@ export const removing = signal("");
 
 /** The last "Check for new models" this run: how it ended, or why the call failed. */
 export const checked = signal<api.CatalogueCheck | null>(null);
-export const checkFailed = signal<api.ApiError | null>(null);
+export const checkFailed = checking.error;
 
 /** The catalogue as read last, empty before. */
 export const list = (): readonly Model[] => state.value?.models ?? [];
@@ -46,7 +52,7 @@ export const running = (): Model | undefined => list().find((m) => m.state === "
 
 /** Reads the screen. */
 export async function load(): Promise<void> {
-  if (await api.failInto(failed, async () => (state.value = await api.models()))) failed.value = null;
+  await reading.read(state, api.models);
 }
 
 let stops: (() => void)[] = [];
@@ -70,8 +76,7 @@ export function changed(e: ModelsChanged, atMs = Date.now()): Promise<void> {
 
 /** Runs an action, keeping why it was refused, and reads the screen again. */
 async function act(run: () => Promise<unknown>): Promise<boolean> {
-  refused.value = null;
-  const ok = await api.failInto(refused, run);
+  const ok = await refusal.run(run);
   await load();
   return ok;
 }
@@ -125,8 +130,7 @@ export function closeQuestion(): void {
 
 /** "Check for new models": the catalogue is read, off while it has no address; nothing downloads (rule 11). */
 export async function check(): Promise<void> {
-  checkFailed.value = null;
-  if (await api.failInto(checkFailed, async () => (checked.value = await api.checkForModels()))) await load();
+  await checking.run(async () => (checked.value = await api.checkForModels()), load);
 }
 
 /** How the check reads now: off, done (with when it last worked), failed with its reason, or not asked yet this run. */
@@ -160,9 +164,4 @@ export function readingOf(id: string, role: string): Reading | null {
   const p = progress.value.find((m) => m.model === id && m.role === role);
   if (!p) return null;
   return { done: p.done, total: p.done + p.pending + p.running + p.failed };
-}
-
-/** Closes the note on a refused action. */
-export function dismiss(): void {
-  refused.value = null;
 }

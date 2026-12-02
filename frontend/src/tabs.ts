@@ -403,12 +403,7 @@ export function closeReview(): void {
 /** Opens a file in the viewer from a tool: a new tab on its folder, then the viewer on it. */
 export async function showFile(id: number): Promise<void> {
   let path = "";
-  try {
-    path = (await api.detail(id)).path;
-  } catch (err) {
-    s.complain(err);
-    return;
-  }
+  if (!(await s.attempt(async () => (path = (await api.detail(id)).path)))) return;
   const cut = path.lastIndexOf("\\");
   if (cut < 0) return;
   const dir = cut === 2 ? path.slice(0, 3) : path.slice(0, cut); // a file at the top of a drive: "D:\"

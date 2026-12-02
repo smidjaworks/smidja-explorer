@@ -95,12 +95,7 @@ export const pinned = (): readonly number[] => s.info.value?.settings?.sidebarTa
 
 /** Stores the pinned tags with their own call; they show once Go has them. */
 export async function setPinned(next: readonly number[]): Promise<void> {
-  try {
-    await api.saveSidebarTags(next);
-  } catch (err) {
-    s.complain(err);
-    return;
-  }
+  if (!(await s.attempt(() => api.saveSidebarTags(next)))) return;
   const now = s.info.value;
   if (now) s.info.value = { ...now, settings: { ...now.settings, sidebarTags: [...next] } };
 }

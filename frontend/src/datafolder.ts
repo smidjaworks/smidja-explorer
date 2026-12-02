@@ -4,14 +4,18 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import { say } from "./notice";
 
 /** The data folder; null until it is read. */
 export const info = signal<api.DataFolderInfo | null>(null);
 /** A folder chosen to move to, waiting for the owner to agree; null when none. */
 export const target = signal<api.MoveTarget | null>(null);
+const refusal = failure();
 /** Why the folder chosen was refused; null when nothing was. */
-export const refused = signal<api.ApiError | null>(null);
+export const refused = refusal.error;
+/** Closes the note on a refused folder. */
+export const dismiss = refusal.dismiss;
 
 /** Reads the data folder. */
 export async function load(): Promise<void> {
@@ -27,8 +31,7 @@ export async function announce(): Promise<void> {
 
 /** Asks for a folder to move to; a good one waits for the owner to agree. */
 export async function choose(title: string): Promise<void> {
-  refused.value = null;
-  await api.failInto(refused, async () => {
+  await refusal.run(async () => {
     const got = await api.chooseDataFolder(title);
     if (got.path) target.value = got;
   });
@@ -39,17 +42,12 @@ export async function move(): Promise<void> {
   const to = target.value;
   if (!to) return;
   target.value = null;
-  await api.failInto(refused, () => api.moveDataFolder(to.path));
+  await refusal.run(() => api.moveDataFolder(to.path));
 }
 
 /** The owner did not agree. */
 export function cancel(): void {
   target.value = null;
-}
-
-/** Closes the note on a refused folder. */
-export function dismiss(): void {
-  refused.value = null;
 }
 
 /** Stops naming the old folder; the folder itself stays. */

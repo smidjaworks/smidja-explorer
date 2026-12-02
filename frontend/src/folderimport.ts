@@ -87,14 +87,12 @@ export function showLast(): void {
 
 /** Reads the result kept with an import's step and opens its dialog (board 63): from History. */
 export async function showKept(step: number): Promise<void> {
-  try {
+  await s.attempt(async () => {
     const result = await api.folderImportResult(step);
     resultOpen.value = false;
     resultChosen.value = 0;
     kept.value = { step, result };
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** Closes the dialog of a result read again. */
@@ -353,20 +351,16 @@ function ended(f: api.FolderImport): void {
 
 /** Puts the import's tags on the files it skipped (Q5). */
 export async function tagSkipped(): Promise<void> {
-  try {
+  await s.attempt(async () => {
     await api.tagSkipped();
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** Saves the list of the skipped files where the owner picks. */
 export async function saveSkipped(title: string, name: string): Promise<void> {
-  try {
+  await s.attempt(async () => {
     await api.saveSkipped(title, name);
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** Reads the import that runs or ran, and listens for its changes. */

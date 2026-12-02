@@ -76,11 +76,9 @@ export interface Target {
 /** Sets the rule on the folders and says what it did; a refusal shows as the window's problem. */
 export async function set(target: Target, mode: api.RoleMode): Promise<void> {
   if (target.dirs.length === 0) return;
-  try {
+  await s.attempt(async () => {
     const change = await api.setRoleRule(target.dirs, api.ROLE_PHOTO, mode);
     say({ kind: "photoRule", mode, name: target.name, folders: target.dirs.length, ...change });
-  } catch (err) {
-    s.complain(err);
-  }
+  });
   await load();
 }

@@ -83,12 +83,7 @@ export const menuFiles = (file: api.FileRow): api.FileRow[] => (picked.value.has
 /** Adds the tag to the files; they leave the list and the pick. */
 export async function addTo(files: readonly number[]): Promise<void> {
   if (files.length === 0 || tag.value === 0) return;
-  try {
-    await api.addTag(files, tag.value);
-  } catch (err) {
-    s.complain(err);
-    return;
-  }
+  if (!(await s.attempt(() => api.addTag(files, tag.value)))) return;
   const gone = new Set(files);
   const now = found.value;
   batch(() => {

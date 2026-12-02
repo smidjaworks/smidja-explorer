@@ -47,11 +47,9 @@ export async function run(command: TreeCommand): Promise<void> {
   const node = menu.value?.node;
   close();
   if (!node) return;
-  try {
+  await s.attempt(async () => {
     await commands[command](node);
-  } catch (err) {
-    s.complain(err);
-  }
+  });
 }
 
 /** Reads the folder again: the library is scanned when it is in it, the tree's list of its folders, and the folder when it is open. */
