@@ -35,13 +35,6 @@ export function withArrived(
   return new Set(files.filter((f) => (before.has(f) ? ticks.has(f) : fresh)));
 }
 
-/** Ticks one item, or unticks it. */
-export function toggle<T>(ticks: Ticks<T>, item: T): Ticks<T> {
-  const next = new Set(ticks);
-  if (!next.delete(item)) next.add(item);
-  return next;
-}
-
 /** Every one of the items ticked, or none. */
 export const every = <T>(items: readonly T[], on: boolean): Ticks<T> => new Set(on ? items : []);
 

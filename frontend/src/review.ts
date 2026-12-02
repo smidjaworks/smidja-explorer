@@ -25,6 +25,7 @@ import { isFoundFrom } from "./foundfrom";
 import { formatChoices } from "./i18n";
 import { latest } from "./latest";
 import * as ticks from "./reviewTicks";
+import { toggled } from "./sets";
 import * as s from "./state";
 import { tagById } from "./tagging";
 import { isKind, KINDS } from "./kinds";
@@ -393,7 +394,7 @@ export function choose(key: string, adding = false): Promise<void> {
   if (adding && kind.value === "unresolved") {
     const shownKey = current()?.key; // the name shown counts as picked until another is added
     const from = picked.value.size === 0 && shownKey !== undefined ? new Set([shownKey]) : picked.value;
-    picked.value = ticks.toggle(from, key);
+    picked.value = toggled(from, key);
   } else picked.value = new Set();
   if (key === current()?.key) return Promise.resolve();
   batch(() => {
@@ -428,7 +429,7 @@ export function moveToFile(id: number): Promise<void> {
 
 /** Ticks a file of the group, or unticks it. */
 export function toggleTick(file: number): void {
-  ticked.value = ticks.toggle(ticked.value, file);
+  ticked.value = toggled(ticked.value, file);
 }
 
 /** Ticks or unticks the file under the cursor (Space). */
