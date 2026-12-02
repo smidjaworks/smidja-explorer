@@ -70,6 +70,7 @@ type matcher struct {
 	dirs   map[c.DirID]bool // nil = every folder
 	states map[c.TagState]bool
 	kinds  map[c.MediaKind]bool
+	only   map[c.FileID]bool // nil = every file
 }
 
 func (l *Library) newMatcher(q c.Query) *matcher {
@@ -85,6 +86,12 @@ func (l *Library) newMatcher(q c.Query) *matcher {
 	}
 	if len(m.states) == 0 {
 		m.states[c.TagConfirmed] = true
+	}
+	if len(q.Only) > 0 {
+		m.only = map[c.FileID]bool{}
+		for _, f := range q.Only {
+			m.only[f] = true
+		}
 	}
 	for _, k := range q.Kinds {
 		m.kinds[k] = true
@@ -103,6 +110,7 @@ func (m *matcher) place(f *c.File) bool {
 	case m.q.Collection != 0 && !m.l.inCollectionNow(m.q.Collection, f.ID):
 	case m.q.Collection == 0 && m.dirs != nil && !m.dirs[f.Dir]:
 	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
+	case m.only != nil && !m.only[f.ID]:
 	case m.q.Unprobed && f.Probed:
 	default:
 		return true

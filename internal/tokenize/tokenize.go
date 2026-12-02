@@ -49,6 +49,10 @@ func Open(path string, length int) (*Tokenizer, error) {
 // Length is the number of IDs Encode returns.
 func (t *Tokenizer) Length() int { return t.length }
 
+// Fits reports whether the whole of text is read: its pieces and EOS
+// within Length. Encode cuts a text that does not fit.
+func (t *Tokenizer) Fits(text string) bool { return len(t.proc.Encode(text)) <= t.length-1 }
+
 // Encode returns exactly Length IDs for text: its pieces, cut to leave room
 // for EOS, then EOS, then the pad ID to the end.
 func (t *Tokenizer) Encode(text string) []int32 {

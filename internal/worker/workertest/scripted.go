@@ -63,7 +63,7 @@ func subject(req c.Request) string {
 	case c.MethodLoadRuntime:
 		return p.Dir
 	case c.MethodEmbed, c.MethodTag:
-		return p.Input.Path
+		return inputName(p.Input)
 	default:
 		return p.Model
 	}
@@ -208,6 +208,19 @@ func (f *fake) tag(raw json.RawMessage) (any, *c.WorkerError) {
 		}
 	}
 	return c.TagReply{Model: p.Model, Tags: kept}, nil
+}
+
+// inputName is the name that scripts an input: its path, or for text the
+// token IDs read as characters, so IDs spelling "hang" hang.
+func inputName(in c.InputParams) string {
+	if in.Kind != c.InputTokens {
+		return in.Path
+	}
+	runes := make([]rune, len(in.IDs))
+	for i, id := range in.IDs {
+		runes[i] = rune(id)
+	}
+	return string(runes)
 }
 
 // inputKey is what an input's answer is made from.

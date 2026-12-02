@@ -146,6 +146,16 @@ func TestPadsWithPad(t *testing.T) {
 	}
 }
 
+func TestFitsWhenThePiecesAndEOSAreRead(t *testing.T) {
+	// "a photo of a cat" is five pieces, then EOS.
+	if !open(t, 6).Fits("a photo of a cat") || open(t, 5).Fits("a photo of a cat") {
+		t.Error("five pieces fit in six IDs, not in five")
+	}
+	if open(t, sigLIP2Length).Fits(strings.Repeat("a photo of a cat ", 40)) {
+		t.Error("a long text fits")
+	}
+}
+
 func TestOpenRefuses(t *testing.T) {
 	if _, err := Open(modelPath(), 0); err == nil {
 		t.Error("length 0 opened")

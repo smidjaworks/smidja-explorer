@@ -11,22 +11,24 @@ import (
 )
 
 // The medium filter (board 58): a file's medium is its medium tag
-// confirmed, or suggested while it has none confirmed.
+// confirmed, or suggested while it has none confirmed. A tag of another
+// kind is no file's medium.
 
 // mediumNotConfirmed tests that the file (?) has no tag of the medium kind
 // (?) confirmed (?).
 const mediumNotConfirmed = `NOT EXISTS (SELECT 1 FROM file_tags AS b JOIN tags AS t ON t.id = b.tag_id
 	WHERE b.file_id = ? AND b.state = ? AND t.type = ?)`
 
-// mediumOf tests a file for one of the medium tags (?) as its medium:
-// confirmed (?), or suggested (?) while it has none confirmed.
-const mediumOf = `EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.tag_id IN (?)
+// mediumOf tests a file for one of the tags (?) of the medium kind (?) as
+// its medium: confirmed (?), or suggested (?) while it has none confirmed.
+const mediumOf = `EXISTS (SELECT 1 FROM file_tags AS a JOIN tags AS m ON m.id = a.tag_id
+	WHERE a.file_id = f.id AND a.tag_id IN (?) AND m.type = ?
 	AND (a.state = ? OR (a.state = ? AND ` + mediumNotConfirmed + `)))`
 
 // mediumArgs are the arguments of mediumOf for these tags, the file being f.
 func mediumArgs(tags []c.TagID) []any {
 	return []any{
-		bun.List(sqlitedb.IDs(tags)), c.TagConfirmed, c.TagSuggested,
+		bun.List(sqlitedb.IDs(tags)), string(c.TagMedium), c.TagConfirmed, c.TagSuggested,
 		bun.Ident("f.id"), c.TagConfirmed, string(c.TagMedium),
 	}
 }
@@ -42,9 +44,10 @@ func byMedia(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	return sel
 }
 
-// mediaOfFiles lists the media (file, tag) of the medium tags (?) on the
-// files a query (?) matches.
-const mediaOfFiles = `SELECT a.file_id, a.tag_id FROM file_tags AS a WHERE a.tag_id IN (?) AND a.file_id IN (?)
+// mediaOfFiles lists the media (file, tag) of the tags (?) of the medium
+// kind (?) on the files a query (?) matches.
+const mediaOfFiles = `SELECT a.file_id, a.tag_id FROM file_tags AS a JOIN tags AS m ON m.id = a.tag_id
+	WHERE a.tag_id IN (?) AND m.type = ? AND a.file_id IN (?)
 	AND (a.state = ? OR (a.state = ? AND ` + mediumNotConfirmed + `))`
 
 // fileMedium is one medium of a file.
@@ -70,7 +73,7 @@ func (l *Library) CountMediaIn(ctx context.Context, q c.Query, sets [][]c.TagID)
 		return nil, err
 	}
 	var rows []fileMedium
-	if err := l.db.NewRaw(mediaOfFiles, bun.List(sqlitedb.IDs(all)), sel, c.TagConfirmed, c.TagSuggested,
+	if err := l.db.NewRaw(mediaOfFiles, bun.List(sqlitedb.IDs(all)), string(c.TagMedium), sel, c.TagConfirmed, c.TagSuggested,
 		bun.Ident("a.file_id"), c.TagConfirmed, string(c.TagMedium)).Scan(ctx, &rows); err != nil {
 		return nil, err
 	}

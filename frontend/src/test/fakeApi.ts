@@ -87,7 +87,7 @@ import type { OutsideImage } from "../api";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
 import { fakeCompare, type CompareData } from "./fakeCompare";
-import { fakeSearch, searchStateOf, sortKeys, wordsOf, type SearchData } from "./fakeSearch";
+import { fakeSearch, searchStateOf, sentenceFound, sortKeys, wordsOf, type SearchData } from "./fakeSearch";
 
 interface Folder {
   id: number;
@@ -1499,6 +1499,7 @@ function fakeFiles(
   { act }: Refusals,
   tags: ReturnType<typeof fakeTags>,
   inCollection: (id: number) => readonly number[] | undefined,
+  searchData: SearchData,
 ) {
   const notes = new Map<number, string>();
   const turns = new Map<number, number>();
@@ -1506,11 +1507,15 @@ function fakeFiles(
   const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tags.idsOn(id), turn: turns.get(id) ?? 0 });
   const spies = {
     filesIn: vi.fn(async (dir: number, listing: Listing): Promise<FileList> => {
-      const search = searchStateOf(listing, tags.knows);
-      const found = search.unknownTags.length > 0 ? [] : await filesIn(dir, listing, inCollection);
-      const ids = found.filter((id) => tags.carriesAll(id, listing));
+      const search = searchStateOf(listing, tags.knows, searchData);
+      const nothing = search.unknownTags.length > 0 || search.sentence.reason !== "";
+      const found = nothing ? [] : await filesIn(dir, listing, inCollection);
+      const carried = found.filter((id) => tags.carriesAll(id, listing));
+      const { ids, fit } = search.sentence.asked
+        ? sentenceFound(carried, listing, searchData)
+        : { ids: carried, fit: [] };
       const first = listing.order[0]?.key ?? "created";
-      return { ids, times: datesOf(ids, first), search };
+      return { ids, times: datesOf(ids, first), search, fit };
     }),
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
     folderFiles: vi.fn(async (dir: number): Promise<number[]> => subtree(dir).flatMap(filesOf)),
@@ -1724,7 +1729,8 @@ export function fakeApi() {
   const hooks = { act: refused.act, reject: rejection, made: undo.made, missing: (f: number) => fileRow(f).missing };
   const collections = fakeCollections(hooks);
   const views = fakeViews(hooks);
-  const files = fakeFiles(refused, tags, collections.filesOf);
+  const search = fakeSearch();
+  const files = fakeFiles(refused, tags, collections.filesOf, search.data);
   const settings = fakeSettings(refused);
   const library = fakeLibrary(refused);
   const events = fakeEvents();
@@ -1737,7 +1743,6 @@ export function fakeApi() {
   const duplicates = fakeDuplicates(refused.act);
   const lookalikes = fakeLookalikes(hooks);
   const outside = fakeOutside(refused.act, rejection);
-  const search = fakeSearch();
   const review = fakeReview(refused.act);
   const exchange = fakeExchange();
   const fileWork = fakeFileWork();
@@ -1882,7 +1887,15 @@ export function fakeApi() {
     SITE_UNKNOWN: "-",
     FAVOURITES: "favourites",
     REASON_BATCH_UNKNOWN: "batch_unknown",
-    notSearched: { active: false, words: false, scope: "", unknownTags: [], unknownBatches: [], unknownKinds: [] },
+    notSearched: {
+      active: false,
+      words: false,
+      scope: "",
+      unknownTags: [],
+      unknownBatches: [],
+      unknownKinds: [],
+      sentence: { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0 },
+    },
     REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved", "recheck"],
     PAIR_REASONS: ["alike", "kind", "alias"],
     FOUND_FROM: ["filename", "keyword", "sidecar", "download"],

@@ -46,6 +46,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"CountingTags":                                 testCountingTags,
 		"CountingAnswers":                              testCountingAnswers,
 		"CountingTagUses":                              testCountingTagUses,
+		"OnlyKeepsTheFilesNamed":                       testOnlyKeepsTheFilesNamed,
 		"CountingTagsLeavesFilesOut":                   testCountingTagsLeavesFilesOut,
 		"FilteringOnSuggestedTags":                     testFilteringOnSuggestedTags,
 		"TagDescriptionAndTagsOf":                      testTagDescriptionAndTagsOf,

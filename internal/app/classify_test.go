@@ -233,6 +233,10 @@ func TestADescriptionMakesAPhraseRuleAndFindsImages(t *testing.T) {
 	if len(got) != 3 || got[0].File != target {
 		t.Errorf("found %+v", got)
 	}
+	scale := classify.Scale(classtest.SigLIP)
+	if want := scale.Estimate(1); len(got) > 0 && math.Abs(got[0].Cosine-want) > 1e-3 {
+		t.Errorf("the best shows %v, want the model's estimate %v, as a sentence does", got[0].Cosine, want)
+	}
 	plain, err := r.lib.PutTag(r.ctx, 0, c.Tag{Type: c.TagGeneral, Name: "coat"})
 	must(t, err)
 	if _, err := r.k.FindForTag(r.ctx, plain, 3); !errors.Is(err, errNoDescription) {

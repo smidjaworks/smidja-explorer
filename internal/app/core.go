@@ -10,6 +10,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/index"
+	"reflib/internal/meaning"
 	"reflib/internal/transfer"
 	"reflib/internal/vectors"
 
@@ -45,6 +46,8 @@ type Core struct {
 	// let go when the window has been hidden a while (ADR 0047 §5). nil
 	// when Vectors is.
 	Held *vectors.Loader
+	// sentences keeps the last sentences searched, embedded (ADR 0059 §4).
+	sentences meaning.Sentences
 	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).
 	// nil means there are none.
 	Lookalikes *Lookalikes

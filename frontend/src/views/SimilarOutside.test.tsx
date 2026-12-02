@@ -83,6 +83,21 @@ describe("the button after the search field", () => {
   });
 });
 
+describe("the search field", () => {
+  it("takes a drop to search with and still takes what is typed", async () => {
+    const app = await started();
+    const { SearchField } = await import("./SearchField");
+    render(<SearchField />);
+    const box = document.querySelector(".search-field");
+    const field = box?.querySelector("input");
+    if (!field) throw new Error("no search field");
+    expect(box?.getAttribute("data-file-drop-target")).toBe("");
+    expect(box?.getAttribute("data-drop-similar")).toBe("1");
+    fireEvent.input(field, { target: { value: "a knight at dusk" } });
+    await vi.waitFor(() => expect(app.s.filter.value.text).toBe("a knight at dusk"));
+  });
+});
+
 describe("without a supported graphics card", () => {
   it("gives Find similar's reason on the button and in the popover", async () => {
     const app = await started();

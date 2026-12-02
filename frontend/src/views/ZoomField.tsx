@@ -92,6 +92,7 @@ export function ZoomField(): JSX.Element {
     <div class="viewer__zoom" onKeyDown={onKeyDown} onFocusIn={onFocusIn} onFocusOut={(e) => leftAll(e) && leave()}>
       <Field
         aria-label={t("viewer.zoom.field")}
+        below="float"
         value={draft ?? current()}
         onChange={onChange}
         {...(wrong ? { error: t("viewer.zoom.range") } : {})}

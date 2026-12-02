@@ -1,16 +1,17 @@
 // The search field of the toolbar (board 37): the chips of the search,
 // the text typed, the error for a name the library lacks, and while a tag
-// term is typed the list of tags under it. Escape empties it and leaves it.
+// term or plain text is typed the list under it: the tags, the text, and
+// the text as a sentence (board 73). Escape empties it and leaves it.
 
 import type { ComponentChildren, JSX } from "preact";
-import { useRef } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import * as drag from "../dragging";
 import { listsCollection } from "../filter";
 import { formatNumber, t } from "../i18n";
 import * as outside from "../outside";
 import * as field from "../searchfield";
 import type { SearchTerm, Suggestion } from "../searchterms";
-import { chipVariant, lastToken } from "../searchterms";
+import { asSentence, chipVariant, lastToken } from "../searchterms";
 import * as s from "../state";
 import { Chip, Field, Menu, type MenuEntry } from "../ui";
 import { searchDropHandlers } from "./ImageSearch";
@@ -39,8 +40,8 @@ function TermChip({ term }: TermChipProps): JSX.Element {
   );
 }
 
-/** What a line of the list stands for: a tag offered, by its place in the list, or the text as it is. */
-type Line = number | "text";
+/** What a line of the list stands for: a tag offered, by its place in the list, the text as it is, or the text as a sentence. */
+type Line = number | "text" | "sentence";
 
 /** A line for a tag: as it would be typed, with its kind or the other name that found it, and how many files carry it. */
 function suggestionLine(sug: Suggestion, at: number): MenuEntry<Line> {
@@ -54,12 +55,26 @@ function suggestionLine(sug: Suggestion, at: number): MenuEntry<Line> {
   };
 }
 
-/** The list under the field: the tags found, then the line that searches the text as typed. */
-function lines(found: readonly Suggestion[], text: string): MenuEntry<Line>[] {
+/** The line that searches by what the pictures show: disabled, with the reason, while no model reads a sentence. */
+function sentenceLine(text: string): MenuEntry<Line> {
+  if (!field.sentenceReady()) {
+    return {
+      value: "sentence",
+      label: t("search.suggest.sentenceOff"),
+      hint: t("search.suggest.needsModel"),
+      disabled: true,
+    };
+  }
+  return { value: "sentence", label: t("search.suggest.sentence", { text: asSentence(text) }) };
+}
+
+/** The list under the field: the tags found, the line that searches the text as typed, and last the text as a sentence. */
+function lines(found: readonly Suggestion[], text: string, sentence: boolean): MenuEntry<Line>[] {
   return [
     ...found.map(suggestionLine),
-    "-",
+    ...(found.length > 0 ? ["-" as const] : []),
     { value: "text", label: t("search.suggest.text", { text: lastToken(text) }), hint: t("search.suggest.enter") },
+    ...(sentence ? [sentenceLine(text)] : []),
   ];
 }
 
@@ -90,10 +105,13 @@ function onPaste(event: ClipboardEvent): void {
   void outside.paste();
 }
 
-/** The error under the field, in a library folder, while the search names something the library lacks. */
-function errorOf(library: boolean): { error?: string } {
-  const error = library ? field.unknownText(s.searched.value.search) : undefined;
-  return error === undefined ? {} : { error };
+/** The error under the field, in a library folder, while the search names something the library lacks or a sentence no model reads; else the hint of a long sentence. */
+function belowOf(library: boolean): { error?: string; hint?: string } {
+  if (!library) return {};
+  const error = field.unknownText(s.searched.value.search);
+  if (error !== undefined) return { error };
+  const hint = field.sentenceHint(s.searched.value.search);
+  return hint === undefined ? {} : { hint };
 }
 
 /** The field's example text: a collection's, the library's, or the name filter's. */
@@ -102,24 +120,39 @@ function placeholderKey(library: boolean): "collection.search" | "search.placeho
   return library ? "search.placeholder" : "toolbar.filter.placeholder";
 }
 
-/** The search field: chips, the text, the error under it, and the list of tags while a tag term is typed. */
+/** The search field: chips, the text, the error or hint under it, and the list while a tag term or plain text is typed. */
 export function SearchField({ children }: SearchFieldProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
+  const [typing, setTyping] = useState<boolean>(false);
   const f = s.filter.value;
   const library = field.inLibrary();
   const found = field.suggestions();
+  const sentence = typing && field.offersSentence();
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
   const choose = (line: Line): void => {
-    const sug = line === "text" ? undefined : found[line];
+    const sug = typeof line === "number" ? found[line] : undefined;
     if (sug) field.pickSuggestion(sug);
+    else if (line === "sentence") field.pickSentence();
     else field.enter();
+    setTyping(false);
     input()?.focus();
+  };
+  const type = (text: string): void => {
+    setTyping(true);
+    field.typeText(text);
+  };
+  const leave = (event: FocusEvent): void => {
+    if (!(event.relatedTarget instanceof Node && box.current?.contains(event.relatedTarget))) setTyping(false);
   };
   return (
     <div
       class="search-field"
       ref={box}
-      onKeyDown={(e) => onKey(e, box.current)}
+      onFocusOut={leave}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === "Escape") setTyping(false);
+        onKey(e, box.current);
+      }}
       onPaste={onPaste}
       {...drag.searchDropTarget}
       {...searchDropHandlers()}
@@ -131,18 +164,19 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
         keyHint={t("key.filter")}
         spellcheck={false}
         value={f.text}
-        {...errorOf(library)}
-        onChange={field.typeText}
+        below="float"
+        {...belowOf(library)}
+        onChange={type}
       >
         {children}
         {f.terms.map((term) => (
           <TermChip key={`${term.negated ? "-" : ""}${term.key}:${term.value}`} term={term} />
         ))}
       </Field>
-      {found.length > 0 ? (
+      {found.length > 0 || sentence ? (
         <Menu
           aria-label={t("search.suggest.label")}
-          items={lines(found, f.text)}
+          items={lines(found, f.text, sentence)}
           onSelect={choose}
           onClose={() => input()?.focus()}
         />

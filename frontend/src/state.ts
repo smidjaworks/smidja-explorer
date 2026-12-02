@@ -80,9 +80,11 @@ export interface Searched {
   text: string;
   dir: number;
   listing: api.Listing | null;
+  /** With a sentence: how well each file found fits it, 0 to 1, by ID (board 73); empty otherwise. */
+  fit: ReadonlyMap<number, number>;
 }
 /** What the list on screen searched for; nothing while no search is typed. */
-export const searched = signal<Searched>({ search: api.notSearched, text: "", dir: 0, listing: null });
+export const searched = signal<Searched>({ search: api.notSearched, text: "", dir: 0, listing: null, fit: new Map() });
 
 /** Counts the asks to put the cursor into the address field (Ctrl+L). */
 export const addressFocus = signal(0);
@@ -232,11 +234,13 @@ async function listFiles(
   return { ...list, dir: loc.dir.id, listing: asked };
 }
 
-/** Keeps what the list on screen searched for; "Best match" stays picked only while words are searched. */
+/** Keeps what the list on screen searched for; "Best match" stays picked only while words or a sentence are searched. */
 function keepSearched(list: Listed): void {
-  searched.value = { search: list.search, text: list.listing.text, dir: list.dir, listing: list.listing };
+  const fit = new Map(list.fit.map((v, i): [number, number] => [list.ids[i] ?? 0, v]));
+  searched.value = { search: list.search, text: list.listing.text, dir: list.dir, listing: list.listing, fit };
   const f = filter.value;
-  if (f.bestMatch && !ord.keepsBestMatch(f.bestMatch, list.search.words)) filter.value = { ...f, bestMatch: false };
+  if (f.bestMatch && !ord.keepsBestMatch(f.bestMatch, ord.ranked(list.search)))
+    filter.value = { ...f, bestMatch: false };
 }
 
 /** How a folder is ordered: by its own order, or by the default one. */

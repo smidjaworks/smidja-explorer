@@ -68,4 +68,19 @@ func testFilteringAndCountingMedia(t *testing.T, l Store) {
 	if want := []int{1, 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("counts in a folder: got %v, want %v", got, want)
 	}
+	// A tag of another kind is no file's medium, though confirmed on b.
+	night := makeTags(t, l, "pose")[0]
+	must(t, l.SetState(ctx, 0, []c.FileID{b}, night, c.TagConfirmed))
+	check("a tag that is not a medium", c.Query{Media: ids(night)})
+	check("without a tag that is not a medium", c.Query{NoMedia: ids(night)}, a, b, cc)
+	got, err = l.CountMediaIn(ctx, c.Query{}, [][]c.TagID{ids(night), ids(night, photo)})
+	must(t, err)
+	if want := []int{0, 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("a tag that is not a medium counts no file: got %v, want %v", got, want)
+	}
+	got, err = l.CountMediaIn(ctx, c.Query{Only: []c.FileID{b, cc}}, [][]c.TagID{ids(photo), ids(sketch, illus)})
+	must(t, err)
+	if want := []int{1, 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("counts over the files named (Query.Only): got %v, want %v", got, want)
+	}
 }

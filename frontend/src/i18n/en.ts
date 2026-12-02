@@ -59,6 +59,31 @@ export const en = defineMessages({
   "search.empty.library": "Nothing matches in the library",
   "search.empty.hint": "Try fewer words, or arm* for words that start with arm.",
   "search.empty.wholeLibrary": "Search the whole library",
+  "search.chip.like": "Looks like: {text}",
+  "search.suggest.sentence": 'Search by what the pictures show: "{text}"',
+  "search.suggest.sentenceOff": "Search by what the pictures show",
+  "search.suggest.needsModel": "Needs the image model",
+  "search.sentence.noModel": "Searching by what pictures show needs the image similarity model.",
+  "search.sentence.tooLong": "The model reads about the first 40 words; the rest is left out.",
+  "search.sentence.banner": "Download the image similarity model in Models; pictures are found once they are read.",
+  "search.sentence.openModels": "Open Models",
+  "search.sentence.found.folder": {
+    one: "The {found} that fit best, of {count} image read in {folder}",
+    other: "The {found} that fit best, of {count} images read in {folder}",
+  },
+  "search.sentence.found.below": {
+    one: "The {found} that fit best, of {count} image read in {folder} and below",
+    other: "The {found} that fit best, of {count} images read in {folder} and below",
+  },
+  "search.sentence.found.library": {
+    one: "The {found} that fit best, of {count} image read in the library",
+    other: "The {found} that fit best, of {count} images read in the library",
+  },
+  "search.sentence.unread": {
+    one: "{read} of {count} image is read by the image similarity model so far; the others are not in the results yet.",
+    other:
+      "{read} of {count} images are read by the image similarity model so far; the others are not in the results yet.",
+  },
   "search.index.covers": {
     one: "Text search covers {indexed} of {count} file so far. Names and tags are searched in all of them.",
     other: "Text search covers {indexed} of {count} files so far. Names and tags are searched in all of them.",
