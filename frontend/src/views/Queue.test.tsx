@@ -122,6 +122,17 @@ describe("the files that could not be processed", () => {
     expect(await screen.findByText("Every file was processed.")).toBeTruthy();
   });
 
+  it("heads the list with its count, Retry all and the log folder as on board 68", async () => {
+    const { fake } = await drawn();
+    fake.fail(rows);
+    await openFromPill(fake);
+    await screen.findByText("pose.jpg");
+    const heading = screen.getByRole("heading", { level: 2, name: "Could not be processed" });
+    expect(heading.parentElement?.querySelector(".ap-heading__count")?.textContent).toBe("2");
+    expect(screen.getByRole("button", { name: "Retry all" }).className).toContain("ap-btn--quiet");
+    expect(screen.getByRole("button", { name: "Open the log folder" }).className).toContain("ap-btn--plain");
+  });
+
   it("opens the log folder", async () => {
     const { api, fake } = await drawn();
     await openFromPill(fake);
@@ -263,6 +274,13 @@ describe("every line of background work (board 6)", () => {
     expect(within(table).queryByRole("button")).toBeNull();
     fake.activity(activityOf({ kind: "lookalike", made: 4 }));
     expect(await screen.findByText("Made again: 4 groups")).toBeTruthy();
+    fake.activity(activityOf({ kind: "thumbnail", files: 12, failed: 2 }));
+    expect((await screen.findByText("12 files; 2 failed")).className).toBe("ap-lrow__cell--danger");
+    fake.activity(activityOf({ kind: "check", result: "stopped", reason: "" }));
+    expect((await screen.findByText("Stopped")).className).toBe("ap-lrow__cell--warn");
+    expect(screen.getByText("Made again: 4 groups").hasAttribute("class")).toBe(false);
+    fake.activity(activityOf({ kind: "check" }));
+    expect((await screen.findByText("Passed")).className).toBe("ap-lrow__cell--ok");
     expect(screen.getByText("Look-alike groups")).toBeTruthy();
   });
 });

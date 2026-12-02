@@ -242,15 +242,15 @@ function Failures(): JSX.Element {
   return (
     <section class="panel queue__failures" aria-label={t("queue.failed")}>
       <div class="queue__failures-head">
-        <Heading title={t("queue.failed")} />
-        <span class="queue__count queue__count--danger">{count}</span>
-        <span class="queue__spacer" />
+        <div class="queue__failures-title">
+          <Heading title={t("queue.failed")} count={count} />
+        </div>
         {list.length > 0 ? (
           <Button variant="quiet" size="sm" onClick={() => void queue.retryAll()}>
             {t("queue.failed.retryAll")}
           </Button>
         ) : null}
-        <Button variant="quiet" size="sm" onClick={() => void queue.showLog()}>
+        <Button variant="plain" size="sm" onClick={() => void queue.showLog()}>
           {t("action.openLogFolder")}
         </Button>
       </div>

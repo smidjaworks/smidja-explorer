@@ -112,7 +112,7 @@ body{margin:0}
 </div>
 <div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Decided 2026-12-02" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -255,7 +255,7 @@ const rules = [
 const questions = [
   { n: 'Q1', text: 'Decided 2026-12-02: the arrow beside the sorted header, up for ascending and down for descending, with the strong weight.' },
   { n: 'Q2', text: 'Decided 2026-12-02: Recent activity gains the header Ended, Work, What happened, and nothing sorts.' },
-  { n: 'Q3', text: 'Which tags show becomes a table of settings with SegmentedControls in its cells (drawn), or stays a form? Recommended: the table; it is one today in all but name.' },
+  { n: 'Q3', text: 'Decided 2026-12-02: Which tags show becomes a table of settings with its SegmentedControls in the cells, built in the Settings branch.' },
   { n: 'Q4', text: 'Decided 2026-12-02: the Queue first, then Settings, then the tag lists, each in its own branch.' },
 ];
 return { yes: true, none: [], failSteps, failCols, failRows, failSort, failEmpty, actCols, actRows, actEmpty, tagCols, states, libCols, libRows, libSort, exCols, exRows, exSort, showCols, showRows, tmCols, tmRows: tmShown, tmSort, moves, stays, rules, questions };

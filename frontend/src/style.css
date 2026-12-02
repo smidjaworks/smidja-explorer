@@ -1422,10 +1422,6 @@ textarea {
   font: var(--type-count);
 }
 
-.queue__count--danger {
-  color: var(--danger);
-}
-
 .queue__worker {
   display: flex;
   flex-direction: column;
@@ -1459,8 +1455,10 @@ textarea {
   gap: var(--space-2);
 }
 
-.queue__spacer {
-  flex: 1;
+/* The heading takes the room left, the buttons after it (board 68). */
+.queue__failures-title {
+  flex: 1 1 320px;
+  min-width: 0;
 }
 
 .queue__hint {

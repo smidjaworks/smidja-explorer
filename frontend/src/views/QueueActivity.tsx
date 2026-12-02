@@ -6,7 +6,7 @@ import type { Activity } from "../api";
 import { formatTime, t } from "../i18n";
 import * as lines from "../queuelines";
 import { Heading, Table, type TableColumn, type TableRow } from "../ui";
-import { passName, passText } from "./linesText";
+import { passName, passText, passTone } from "./linesText";
 
 /** When it ended, the line's name and what it did (board 68): a plain table, newest first, nothing sorts. */
 const columns = (): readonly TableColumn<"ended" | "work" | "what">[] => [
@@ -21,11 +21,12 @@ interface Ended {
   at: number;
 }
 
-/** One pass as a row. */
-const passRow = ({ pass: a, at }: Ended): TableRow => ({
-  key: `${a.endMs}-${a.kind}-${a.model}-${at}`,
-  cells: [formatTime(a.endMs), passName(a), passText(a)],
-});
+/** One pass as a row; what happened in its tone's colour when it failed, stopped or passed a check. */
+function passRow({ pass: a, at }: Ended): TableRow {
+  const tone = passTone(a);
+  const what = tone ? { text: passText(a), tone } : passText(a);
+  return { key: `${a.endMs}-${a.kind}-${a.model}-${at}`, cells: [formatTime(a.endMs), passName(a), what] };
+}
 
 /** The passes that ended since the app started. */
 export function QueueActivity(): JSX.Element {
