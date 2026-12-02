@@ -17,6 +17,7 @@ import (
 	"reflib/internal/search"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The timings of the hot paths on a seeded library (cmd/perfseed), with
@@ -335,7 +336,7 @@ func reviewCases(t *testing.T, l *Library) []perfCase {
 	must(t, err)
 	entries, err := l.ReviewGroupFiles(ctx, c.ReviewSuggested, groups[0].Key)
 	must(t, err)
-	files := mapSlice(entries, func(e c.ReviewEntry) c.FileID { return e.File })
+	files := conv.Map(entries, func(e c.ReviewEntry) c.FileID { return e.File })
 	tag := c.ReviewKeyTags(groups[0].Key)[0]
 	return append(cases,
 		perfCase{fmt.Sprintf("review: group files (%d)", len(files)), false, func(l *Library) error {
@@ -354,7 +355,7 @@ func reviewCases(t *testing.T, l *Library) []perfCase {
 			if err != nil {
 				return err
 			}
-			_, err = l.MergeInputs(ctx, mapSlice(due, func(m c.MergeTicket) c.FileID { return m.File }))
+			_, err = l.MergeInputs(ctx, conv.Map(due, func(m c.MergeTicket) c.FileID { return m.File }))
 			return err
 		}},
 		perfCase{"review: index those files again", true, func(l *Library) error {

@@ -5,9 +5,8 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The medium filter (board 58): a file's medium is its medium tag
@@ -28,7 +27,7 @@ const mediumOf = `EXISTS (SELECT 1 FROM file_tags AS a JOIN tags AS m ON m.id = 
 // mediumArgs are the arguments of mediumOf for these tags, the file being f.
 func mediumArgs(tags []c.TagID) []any {
 	return []any{
-		bun.List(sqlitedb.IDs(tags)), string(c.TagMedium), c.TagConfirmed, c.TagSuggested,
+		bun.List(conv.Plain(tags)), string(c.TagMedium), c.TagConfirmed, c.TagSuggested,
 		bun.Ident("f.id"), c.TagConfirmed, string(c.TagMedium),
 	}
 }
@@ -73,7 +72,7 @@ func (l *Library) CountMediaIn(ctx context.Context, q c.Query, sets [][]c.TagID)
 		return nil, err
 	}
 	var rows []fileMedium
-	if err := l.db.NewRaw(mediaOfFiles, bun.List(sqlitedb.IDs(all)), string(c.TagMedium), sel, c.TagConfirmed, c.TagSuggested,
+	if err := l.db.NewRaw(mediaOfFiles, bun.List(conv.Plain(all)), string(c.TagMedium), sel, c.TagConfirmed, c.TagSuggested,
 		bun.Ident("a.file_id"), c.TagConfirmed, string(c.TagMedium)).Scan(ctx, &rows); err != nil {
 		return nil, err
 	}

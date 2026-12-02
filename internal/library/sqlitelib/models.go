@@ -49,15 +49,6 @@ func fromJSON[T any](s string) T {
 	return v
 }
 
-// mapSlice applies f to every element. It never returns nil.
-func mapSlice[A, B any](in []A, f func(A) B) []B {
-	out := make([]B, len(in))
-	for i, v := range in {
-		out[i] = f(v)
-	}
-	return out
-}
-
 // ---- folders and files ----
 
 type dirRow struct {

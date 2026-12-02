@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 type key struct {
@@ -124,17 +125,7 @@ func (s *Memory) FileIDs(_ context.Context, after contracts.FileID, limit int) (
 	for id := range s.previews {
 		seen[id] = true
 	}
-	ids := []contracts.FileID{}
-	for id := range seen {
-		if id > after {
-			ids = append(ids, id)
-		}
-	}
-	slices.Sort(ids)
-	if limit < 0 {
-		return ids, nil
-	}
-	return ids[:min(limit, len(ids))], nil
+	return conv.PageOf(seen, after, limit), nil
 }
 
 // Space is the bytes held; a map has no free room.

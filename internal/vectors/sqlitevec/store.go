@@ -11,6 +11,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/vectors"
 )
@@ -120,7 +121,7 @@ func (s *Store) HasVectors(ctx context.Context, model string, files []c.FileID) 
 	var have []int64
 	err := s.DB.NewSelect().Model((*vectorRow)(nil)).Distinct().Column("file_id").
 		Where("model_id = ?", model).
-		Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
+		Where("file_id IN (?)", bun.List(conv.Plain(files))).
 		Scan(ctx, &have)
 	if err != nil {
 		return nil, err
@@ -137,7 +138,7 @@ func (s *Store) DeleteFileVectors(ctx context.Context, files []c.FileID) error {
 	if len(files) == 0 {
 		return nil
 	}
-	ids := bun.List(sqlitedb.IDs(files))
+	ids := bun.List(conv.Plain(files))
 	return s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		for _, model := range []any{(*vectorRow)(nil), (*neighbourRow)(nil), (*groupRow)(nil)} {
 			if _, err := tx.NewDelete().Model(model).Where("file_id IN (?)", ids).Exec(ctx); err != nil {

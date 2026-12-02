@@ -6,7 +6,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/sqlitedb"
+	"reflib/internal/conv"
 	"reflib/internal/vectors"
 )
 
@@ -22,7 +22,7 @@ func (s *Store) GetVectors(ctx context.Context, model string, files []c.FileID) 
 	var rows []vectorRow
 	err := s.DB.NewSelect().Model(&rows).
 		Where("model_id = ?", model).
-		Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
+		Where("file_id IN (?)", bun.List(conv.Plain(files))).
 		Order("file_id", "view_kind", "view_index").
 		Scan(ctx)
 	if err != nil {
@@ -59,7 +59,7 @@ func (s *Store) FilesOf(ctx context.Context, model string, after c.FileID, limit
 	if err != nil {
 		return nil, err
 	}
-	return sqlitedb.Typed[c.FileID](ids), nil
+	return conv.Typed[c.FileID](ids), nil
 }
 
 // DeleteModelData deletes the model's rows of each table, deleteStep rows a
@@ -98,7 +98,7 @@ func (s *Store) FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.Fil
 	if err != nil {
 		return nil, err
 	}
-	return sqlitedb.Typed[c.FileID](ids), nil
+	return conv.Typed[c.FileID](ids), nil
 }
 
 // modelBytes is the bytes of one model's vectors.

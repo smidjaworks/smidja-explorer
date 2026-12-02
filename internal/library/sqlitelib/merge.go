@@ -7,6 +7,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The merge of phase 3 (ADR 0045 §6): which files are due, what the merge
@@ -267,7 +268,7 @@ func (l *Library) replaceMerge(ctx context.Context, tx bun.Tx, file c.FileID, r 
 		return false, err
 	}
 	if len(review) > 0 {
-		items := mapSlice(review, func(item c.ReviewItem) reviewRow { return newReviewRow(file, item) })
+		items := conv.Map(review, func(item c.ReviewItem) reviewRow { return newReviewRow(file, item) })
 		if _, err := tx.NewInsert().Model(&items).Exec(ctx); err != nil {
 			return false, err
 		}

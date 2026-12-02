@@ -11,9 +11,8 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The export's reads and the import's writes (ADR 0046 §4, §5). Each read
@@ -54,7 +53,7 @@ func (l *Library) ExportIDs(ctx context.Context, in c.CollectionID) ([]c.FileID,
 	if err := q.Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
-	return sqlitedb.Typed[c.FileID](ids), nil
+	return conv.Typed[c.FileID](ids), nil
 }
 
 // exportRow is the part of a file's row the export writes, with its folder.
@@ -167,7 +166,7 @@ func (l *Library) exportSources(ctx context.Context, part []int64, byID map[c.Fi
 	}
 	var rows []sourceRow
 	if err := l.db.NewSelect().Model(&rows).
-		Where("s.id IN (?)", bun.List(mapSlice(links, func(k sourceLink) int64 { return k.SourceID }))).Scan(ctx); err != nil {
+		Where("s.id IN (?)", bun.List(conv.Map(links, func(k sourceLink) int64 { return k.SourceID }))).Scan(ctx); err != nil {
 		return err
 	}
 	sources := map[int64]c.Source{}
@@ -224,7 +223,7 @@ func (l *Library) FilesByContent(ctx context.Context, keys []c.ContentKey) ([]c.
 	out := []c.FileAt{}
 	for part := range slices.Chunk(keys, idChunk) {
 		var rows []fileAtRow
-		md5s := mapSlice(part, func(k c.ContentKey) string { return k.MD5 })
+		md5s := conv.Map(part, func(k c.ContentKey) string { return k.MD5 })
 		if err := l.filesOnDisk().Where("f.md5 IN (?)", bun.List(md5s)).Where("f.md5 <> ''").Scan(ctx, &rows); err != nil {
 			return nil, err
 		}
@@ -244,8 +243,8 @@ func (l *Library) FilesAt(ctx context.Context, paths []string) ([]c.FileAt, erro
 	}
 	out := []c.FileAt{}
 	for part := range slices.Chunk(paths, idChunk) {
-		dirs := mapSlice(part, func(p string) string { return c.PathKey(filepath.Dir(p)) })
-		names := mapSlice(part, func(p string) string { return c.NameKey(filepath.Base(p)) })
+		dirs := conv.Map(part, func(p string) string { return c.PathKey(filepath.Dir(p)) })
+		names := conv.Map(part, func(p string) string { return c.NameKey(filepath.Base(p)) })
 		var rows []fileAtRow
 		if err := l.filesOnDisk().Where("d.path_key IN (?)", bun.List(dirs)).
 			Where("f.name_key IN (?)", bun.List(names)).Scan(ctx, &rows); err != nil {
@@ -275,7 +274,7 @@ func (l *Library) HashCounts(ctx context.Context, dirs []c.DirID, maxSize int64)
 		ColumnExpr("count(*) AS files").
 		ColumnExpr("coalesce(sum(f.md5 <> '' OR (? > 0 AND f.size > ?)), 0) AS hashed", maxSize, maxSize).
 		Where("NOT f.missing").Where("f.deleted_at = 0").
-		Where("f.dir_id IN "+inSubtree, bun.List(sqlitedb.IDs(dirs)), true).
+		Where("f.dir_id IN "+inSubtree, bun.List(conv.Plain(dirs)), true).
 		Scan(ctx, &n.Files, &n.Hashed)
 	return n, err
 }
@@ -308,7 +307,7 @@ func (l *Library) ImportFiles(ctx context.Context, step c.StepID, files []c.Impo
 		if err := importLookalikes(ctx, tx, known); err != nil {
 			return err
 		}
-		return markDue(ctx, tx, mapSlice(known, func(f c.ImportFile) c.FileID { return f.File }), false)
+		return markDue(ctx, tx, conv.Map(known, func(f c.ImportFile) c.FileID { return f.File }), false)
 	})
 	return n, err
 }
@@ -335,7 +334,7 @@ func importLookalikes(ctx context.Context, tx bun.Tx, files []c.ImportFile) erro
 
 // importTargets reads the note and turn of the files that are stored.
 func importTargets(ctx context.Context, tx bun.Tx, files []c.ImportFile) (map[c.FileID]fileRow, error) {
-	ids := mapSlice(files, func(f c.ImportFile) c.FileID { return f.File })
+	ids := conv.Map(files, func(f c.ImportFile) c.FileID { return f.File })
 	out := map[c.FileID]fileRow{}
 	err := eachChunk(ids, func(part []int64) error {
 		var rows []fileRow
@@ -428,7 +427,7 @@ func tagsHere(ctx context.Context, tx bun.Tx, files []c.ImportFile) (map[int64]b
 		return nil, nil, err
 	}
 	have := map[[2]int64]assignmentRow{}
-	err = eachChunk(mapSlice(files, func(f c.ImportFile) c.FileID { return f.File }), func(part []int64) error {
+	err = eachChunk(conv.Map(files, func(f c.ImportFile) c.FileID { return f.File }), func(part []int64) error {
 		var rows []assignmentRow
 		err := tx.NewSelect().Model(&rows).Where("a.file_id IN (?)", bun.List(part)).Scan(ctx)
 		for _, r := range rows {

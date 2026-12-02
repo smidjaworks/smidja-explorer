@@ -121,24 +121,6 @@ func connectImmutable(path string) (*bun.DB, error) {
 	return bun.NewDB(sqldb, sqlitedialect.New()), nil
 }
 
-// IDs turns typed IDs into what a query takes: bun.List(sqlitedb.IDs(ids)).
-func IDs[T ~int64](in []T) []int64 {
-	out := make([]int64, len(in))
-	for i, v := range in {
-		out[i] = int64(v)
-	}
-	return out
-}
-
-// Typed is the way back: the IDs a query read, as their type.
-func Typed[T ~int64](in []int64) []T {
-	out := make([]T, len(in))
-	for i, v := range in {
-		out[i] = T(v)
-	}
-	return out
-}
-
 // Exists reports whether a database file is at path: anything there but a
 // path that is not (an error reading it counts as there, so a database
 // that cannot be read is not taken for none).

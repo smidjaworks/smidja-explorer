@@ -11,9 +11,8 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // inSubtree is a list of folder IDs for an IN test: the given folders and
@@ -205,7 +204,7 @@ func (l *Library) HasChildren(ctx context.Context, ids []c.DirID, showHidden boo
 		return out, nil
 	}
 	q := l.db.NewSelect().Model((*dirRow)(nil)).ColumnExpr("DISTINCT d.parent_id").
-		Where("d.parent_id IN (?)", bun.List(sqlitedb.IDs(ids))).Where("NOT d.missing")
+		Where("d.parent_id IN (?)", bun.List(conv.Plain(ids))).Where("NOT d.missing")
 	if !showHidden {
 		q = q.Where("NOT d.hidden")
 	}
@@ -246,7 +245,7 @@ func (l *Library) FileCounts(ctx context.Context, dirs []c.DirID, showHidden boo
 		N     int   `bun:"n"`
 	}
 	q := l.db.NewSelect().Model((*fileRow)(nil)).ColumnExpr("f.dir_id, count(*) AS n").
-		Where("f.dir_id IN (?)", bun.List(sqlitedb.IDs(dirs))).Where("NOT f.missing").Where("f.deleted_at = 0").
+		Where("f.dir_id IN (?)", bun.List(conv.Plain(dirs))).Where("NOT f.missing").Where("f.deleted_at = 0").
 		Group("f.dir_id")
 	if !showHidden {
 		q = q.Where("NOT f.hidden")
@@ -277,7 +276,7 @@ func (l *Library) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, error
 	if err := q.Scan(ctx, &rows); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, func(r dirRow) c.Dir { return r.dir(inherited) }), nil
+	return conv.Map(rows, func(r dirRow) c.Dir { return r.dir(inherited) }), nil
 }
 
 func (l *Library) FileNames(ctx context.Context, dir c.DirID) ([]c.FileName, error) {
@@ -285,7 +284,7 @@ func (l *Library) FileNames(ctx context.Context, dir c.DirID) ([]c.FileName, err
 	if err := fileNamesQuery(l.db.NewSelect().Model(&rows), dir).Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, func(r fileNameRow) c.FileName { return c.FileName{ID: c.FileID(r.ID), Name: r.Name} }), nil
+	return conv.Map(rows, func(r fileNameRow) c.FileName { return c.FileName{ID: c.FileID(r.ID), Name: r.Name} }), nil
 }
 
 // fileNameRow is the two columns FileNames reads of a file.
@@ -355,7 +354,7 @@ func (l *Library) LibraryDirs(ctx context.Context) ([]c.Dir, error) {
 	if err := l.db.NewSelect().Model(&rows).Where("own_library").Order("path_key").Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, func(r dirRow) c.Dir { return r.dir(true) }), nil
+	return conv.Map(rows, func(r dirRow) c.Dir { return r.dir(true) }), nil
 }
 
 func (l *Library) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
@@ -368,7 +367,7 @@ func markDirsGone(ctx context.Context, tx bun.Tx, ids []c.DirID, at int64) error
 	if len(ids) == 0 {
 		return nil
 	}
-	gone := bun.List(sqlitedb.IDs(ids))
+	gone := bun.List(conv.Plain(ids))
 	if _, err := tx.NewUpdate().Model((*dirRow)(nil)).
 		Set("missing = ?", true).Where("id IN "+inSubtree, gone, true).Exec(ctx); err != nil {
 		return err
@@ -429,7 +428,7 @@ func (l *Library) pruneChunk(ctx context.Context, held string, cutoff int64) (fi
 // sortedIDs is the IDs in order, as their type.
 func sortedIDs(ids []int64) []c.FileID {
 	slices.Sort(ids)
-	return sqlitedb.Typed[c.FileID](ids)
+	return conv.Typed[c.FileID](ids)
 }
 
 // dropDirs deletes folders with their files. Everything stored for a file

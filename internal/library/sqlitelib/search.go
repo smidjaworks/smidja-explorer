@@ -7,6 +7,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The full-text index (ADR 0045). The triggers of the migration
@@ -27,7 +28,7 @@ func (l *Library) SearchDue(ctx context.Context, limit int) ([]c.DueFile, error)
 	err := l.db.NewRaw(`SELECT d.seq, d.file_id, COALESCE(f.dir_id IN `+inLibraries+`, 0) AS lib
 		FROM search_due AS d LEFT JOIN files AS f ON f.id = d.file_id
 		ORDER BY d.seq LIMIT ?`, limit).Scan(ctx, &rows)
-	return mapSlice(rows, func(r dueRow) c.DueFile {
+	return conv.Map(rows, func(r dueRow) c.DueFile {
 		return c.DueFile{File: c.FileID(r.FileID), Mark: r.Seq, InLibrary: r.Lib}
 	}), err
 }

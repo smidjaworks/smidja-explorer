@@ -25,6 +25,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 	"reflib/internal/library/changes"
 	"reflib/internal/sqlitedb"
 )
@@ -108,12 +109,12 @@ func setColumn[M any](ctx context.Context, db bun.IDB, column string, value any,
 
 // rowsOfFile reads the rows of model R that belong to one file, in order,
 // as T.
-func rowsOfFile[R, T any](ctx context.Context, db bun.IDB, file c.FileID, order string, conv func(R) T) ([]T, error) {
+func rowsOfFile[R, T any](ctx context.Context, db bun.IDB, file c.FileID, order string, as func(R) T) ([]T, error) {
 	var rows []R
 	if err := db.NewSelect().Model(&rows).Where("file_id = ?", int64(file)).Order(order).Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, conv), nil
+	return conv.Map(rows, as), nil
 }
 
 // changed turns "the statement matched no row" into ErrNoRow.

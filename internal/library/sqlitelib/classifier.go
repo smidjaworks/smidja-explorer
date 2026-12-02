@@ -9,9 +9,8 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The classifier's rules and the tags due for a fit (ADR 0047 §8), the
@@ -138,7 +137,7 @@ func (l *Library) ClassifierRules(ctx context.Context, model string) ([]c.Classi
 	if err := l.db.NewSelect().Model(&rows).Where("cr.model_id = ?", model).Order("cr.tag_id").Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, classifierRuleRow.rule), nil
+	return conv.Map(rows, classifierRuleRow.rule), nil
 }
 
 // ---- the census ----
@@ -234,7 +233,7 @@ func (l *Library) EvidenceAfter(ctx context.Context, producer string, after c.Fi
 		Where("file_id IN (?)", bun.List(files)).Order("file_id", "id").Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, evidenceRow.evidence), nil
+	return conv.Map(rows, evidenceRow.evidence), nil
 }
 
 // ---- look-alike answers ----
@@ -279,13 +278,13 @@ func (l *Library) LookalikeDismissed(ctx context.Context, files []c.FileID) ([]c
 	var rows []lookalikeRow
 	q := l.db.NewSelect().Model(&rows).Order("ld.file_id", "ld.anchor_id")
 	if len(files) > 0 {
-		ids := bun.List(sqlitedb.IDs(files))
+		ids := bun.List(conv.Plain(files))
 		q = q.Where("ld.file_id IN (?) OR ld.anchor_id IN (?)", ids, ids)
 	}
 	if err := q.Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, func(r lookalikeRow) c.LookalikePair {
+	return conv.Map(rows, func(r lookalikeRow) c.LookalikePair {
 		return c.LookalikePair{File: c.FileID(r.FileID), Anchor: c.FileID(r.AnchorID)}
 	}), nil
 }

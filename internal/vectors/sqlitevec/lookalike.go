@@ -8,7 +8,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/sqlitedb"
+	"reflib/internal/conv"
 	"reflib/internal/vectors"
 )
 
@@ -136,7 +136,7 @@ func (s *Store) NeighboursOf(ctx context.Context, model string, files []c.FileID
 	for start := 0; start < len(files); start += insertBatch {
 		var rows []neighbourRow
 		err := s.DB.NewSelect().Model(&rows).Where("model_id = ?", model).
-			Where("file_id IN (?)", bun.List(sqlitedb.IDs(files[start:min(start+insertBatch, len(files))]))).
+			Where("file_id IN (?)", bun.List(conv.Plain(files[start:min(start+insertBatch, len(files))]))).
 			Scan(ctx)
 		if err != nil {
 			return nil, err
@@ -205,7 +205,7 @@ func (s *Store) GroupOf(ctx context.Context, model string, file c.FileID) (c.Loo
 	if err != nil {
 		return c.LookalikeGroup{}, false, err
 	}
-	ids := sqlitedb.Typed[c.FileID](members)
+	ids := conv.Typed[c.FileID](members)
 	at := place[0]
 	return c.LookalikeGroup{
 		Medoid: c.FileID(at.GroupID), Size: len(ids), Members: ids, Alike: float32(at.Alike), Tau: float32(at.Tau),

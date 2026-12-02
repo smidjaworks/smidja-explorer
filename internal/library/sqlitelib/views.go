@@ -8,6 +8,7 @@ import (
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // Saved views (ADR 0046 §1): few, so each change numbers their positions
@@ -45,7 +46,7 @@ func (l *Library) Views(ctx context.Context) ([]c.SavedView, error) {
 	err := l.db.NewSelect().Model(&rows).ColumnExpr("sv.id, sv.name, sv.name_key, sv.query, sv.position, sv.created_at, sv.dir_id").
 		ColumnExpr("coalesce(d.path, sv.path) AS path").
 		Join("LEFT JOIN dirs AS d ON d.id = sv.dir_id").Order("sv.position", "sv.id").Scan(ctx)
-	return mapSlice(rows, savedViewRow.view), err
+	return conv.Map(rows, savedViewRow.view), err
 }
 
 func (l *Library) SaveView(ctx context.Context, step c.StepID, v c.SavedView) (c.SavedView, error) {

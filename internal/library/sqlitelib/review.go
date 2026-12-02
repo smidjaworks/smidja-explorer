@@ -7,6 +7,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The review screen (ADR 0045 §7): what waits, grouped across files, and
@@ -160,7 +161,7 @@ func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, f c.Revie
 	} else {
 		rows, total, err = l.itemGroups(ctx, kind, f, offset, limit)
 	}
-	out := mapSlice(rows, func(r groupRow) c.ReviewGroup {
+	out := conv.Map(rows, func(r groupRow) c.ReviewGroup {
 		g := c.ReviewGroup{
 			Kind: kind, Key: r.Key, Type: c.TagType(r.Type), Files: r.Files, Score: float32(r.Score),
 			KindSource: c.KindSource(r.KindSource), Sample: c.FileID(r.Sample),
@@ -202,7 +203,7 @@ func (l *Library) groupSites(ctx context.Context, kind c.ReviewKind, groups []c.
 	if len(groups) == 0 {
 		return nil
 	}
-	keys := mapSlice(groups, func(g c.ReviewGroup) string { return g.Key })
+	keys := conv.Map(groups, func(g c.ReviewGroup) string { return g.Key })
 	var rows []siteRow
 	err := onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r"), "r.file_id").
 		Join("JOIN source_reads AS sr ON sr.file_id = r.file_id").
@@ -301,7 +302,7 @@ func (l *Library) ReviewGroupFiles(ctx context.Context, kind c.ReviewKind, key s
 			Where("r.kind = ?", kind).Where("r.key = ?", key).
 			OrderExpr("r.score DESC, r.file_id").Scan(ctx, &rows)
 	}
-	return mapSlice(rows, entryRow.entry), err
+	return conv.Map(rows, entryRow.entry), err
 }
 
 func (l *Library) ReviewOf(ctx context.Context, file c.FileID) ([]c.ReviewItem, error) {
@@ -331,7 +332,7 @@ func (l *Library) settleChunk(ctx context.Context, tx bun.Tx, files []int64, dec
 	if len(known) == 0 || len(decisions) == 0 {
 		return nil
 	}
-	tags := mapSlice(decisions, func(d c.TagDecision) int64 { return int64(d.Tag) })
+	tags := conv.Map(decisions, func(d c.TagDecision) int64 { return int64(d.Tag) })
 	candidates, items, err := settledItems(ctx, tx, known, tags)
 	if err != nil {
 		return err
@@ -383,7 +384,7 @@ func settledItems(ctx context.Context, tx bun.Tx, files, tags []int64) (map[file
 // settledRows are the rows the answers leave: each file's row of each tag
 // in its new state, made from the candidate where there was none.
 func (l *Library) settledRows(ctx context.Context, tx bun.Tx, files []int64, decisions []c.TagDecision, candidates map[fileTag]c.TagAssignment) ([]assignmentRow, error) {
-	tags := mapSlice(decisions, func(d c.TagDecision) int64 { return int64(d.Tag) })
+	tags := conv.Map(decisions, func(d c.TagDecision) int64 { return int64(d.Tag) })
 	var stored []assignmentRow
 	if err := tx.NewSelect().Model(&stored).Where("a.file_id IN (?)", bun.List(files)).
 		Where("a.tag_id IN (?)", bun.List(tags)).Scan(ctx); err != nil {
@@ -428,7 +429,7 @@ func (l *Library) IgnoredNames(ctx context.Context) ([]c.IgnoredName, error) {
 	if err := l.db.NewSelect().Model(&rows).Order("key").Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, func(r ignoredRow) c.IgnoredName {
+	return conv.Map(rows, func(r ignoredRow) c.IgnoredName {
 		return c.IgnoredName{Key: r.Key, Ignored: r.Ignored, At: fromNanos(r.ChangedAt)}
 	}), nil
 }

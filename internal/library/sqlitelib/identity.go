@@ -6,6 +6,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // File identity (ADR 0043): a file moved outside the app takes the row it
@@ -31,7 +32,7 @@ func (l *Library) ClaimNew(ctx context.Context, id c.FileID) (_ []c.File, err er
 	if err != nil {
 		return nil, err
 	}
-	return mapSlice(twins, fileRow.file), nil
+	return conv.Map(twins, fileRow.file), nil
 }
 
 // missingTwins selects the missing files, not deleted, with the size and
@@ -253,7 +254,7 @@ func (l *Library) AddIdentityChoice(ctx context.Context, found c.FileID, candida
 		if _, err := tx.NewDelete().Model((*identityChoiceRow)(nil)).Where("file_id = ?", int64(found)).Exec(ctx); err != nil {
 			return err
 		}
-		rows := mapSlice(candidates, func(id c.FileID) identityChoiceRow {
+		rows := conv.Map(candidates, func(id c.FileID) identityChoiceRow {
 			return identityChoiceRow{FileID: int64(found), CandidateID: int64(id)}
 		})
 		if len(rows) == 0 {

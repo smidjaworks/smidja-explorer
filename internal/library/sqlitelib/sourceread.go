@@ -8,9 +8,8 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The reading of sources (ADR 0043): what the last read of each file
@@ -45,7 +44,7 @@ const idChunk = 500
 // eachChunk calls fn with the IDs in parts of idChunk.
 func eachChunk[T ~int64](ids []T, fn func(part []int64) error) error {
 	for start := 0; start < len(ids); start += idChunk {
-		if err := fn(sqlitedb.IDs(ids[start:min(start+idChunk, len(ids))])); err != nil {
+		if err := fn(conv.Plain(ids[start:min(start+idChunk, len(ids))])); err != nil {
 			return err
 		}
 	}

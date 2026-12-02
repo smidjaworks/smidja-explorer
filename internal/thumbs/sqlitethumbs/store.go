@@ -13,6 +13,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 	"reflib/internal/sqlitedb"
 )
 
@@ -118,7 +119,7 @@ func (s *Store) Delete(ctx context.Context, ids []c.FileID) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	list := bun.List(sqlitedb.IDs(ids))
+	list := bun.List(conv.Plain(ids))
 	return s.DB.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewDelete().Model((*thumbRow)(nil)).Where("file_id IN (?)", list).Exec(ctx); err != nil {
 			return err
@@ -194,7 +195,7 @@ func (s *Store) TrimPreviews(ctx context.Context, maxBytes int64) error {
 		return nil
 	}
 	_, err = s.DB.NewDelete().Model((*previewRow)(nil)).
-		Where("file_id IN (?)", bun.List(sqlitedb.IDs(gone))).
+		Where("file_id IN (?)", bun.List(conv.Plain(gone))).
 		Exec(ctx)
 	return err
 }
@@ -209,7 +210,7 @@ func (s *Store) FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.Fil
 	if err != nil {
 		return nil, err
 	}
-	return sqlitedb.Typed[c.FileID](ids), nil
+	return conv.Typed[c.FileID](ids), nil
 }
 
 // sizeBytes is the bytes of the pictures of one size.

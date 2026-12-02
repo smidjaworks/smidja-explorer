@@ -2,15 +2,16 @@ package sqlitelib
 
 import (
 	"context"
+	"maps"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The batches as the grouping makes them (ADR 0043).
@@ -58,7 +59,7 @@ func (l *Library) BatchItems(ctx context.Context, from, to time.Time) ([]c.Batch
 			return q.Where("f.created_at BETWEEN ? AND ?", lo, hi).WhereOr("bf.batch_id IN (?)", touched)
 		}).
 		OrderExpr("f.created_at, f.id").Scan(ctx, &rows)
-	return mapSlice(rows, batchItemRow.item), err
+	return conv.Map(rows, batchItemRow.item), err
 }
 
 func (l *Library) SaveBatches(ctx context.Context, scope []c.BatchID, groups []c.BatchGroup) (err error) {
@@ -68,7 +69,7 @@ func (l *Library) SaveBatches(ctx context.Context, scope []c.BatchID, groups []c
 		if err != nil {
 			return err
 		}
-		if err := clearLibraryMembers(ctx, tx, keys(open)); err != nil {
+		if err := clearLibraryMembers(ctx, tx, slices.Collect(maps.Keys(open))); err != nil {
 			return err
 		}
 		others, err := batchesOf(ctx, tx, groups)
@@ -89,7 +90,7 @@ func (l *Library) SaveBatches(ctx context.Context, scope []c.BatchID, groups []c
 		if err := recount(ctx, tx, kept); err != nil {
 			return err
 		}
-		return dropEmptied(ctx, tx, append(keys(open), others...))
+		return dropEmptied(ctx, tx, append(slices.Collect(maps.Keys(open)), others...))
 	})
 }
 
@@ -111,7 +112,7 @@ func batchesOf(ctx context.Context, tx bun.Tx, groups []c.BatchGroup) ([]int64, 
 		}
 		return err
 	})
-	return keys(set), err
+	return slices.Collect(maps.Keys(set)), err
 }
 
 // dropEmptied recounts the batches and deletes those left with no file.
@@ -122,7 +123,7 @@ func dropEmptied(ctx context.Context, tx bun.Tx, ids []int64) error {
 	if err := recount(ctx, tx, ids); err != nil {
 		return err
 	}
-	return eachChunk(sqlitedb.Typed[c.BatchID](ids), func(part []int64) error {
+	return eachChunk(conv.Typed[c.BatchID](ids), func(part []int64) error {
 		_, err := tx.NewDelete().Table("batches").Where("id IN (?)", bun.List(part)).
 			Where("NOT EXISTS (SELECT 1 FROM batch_files AS bf WHERE bf.batch_id = batches.id)").Exec(ctx)
 		return err
@@ -173,7 +174,7 @@ func saveGroup(ctx context.Context, tx bun.Tx, g c.BatchGroup, open map[int64]bo
 	if err != nil {
 		return 0, err
 	}
-	members := mapSlice(files, func(id int64) batchFileRow { return batchFileRow{FileID: id, BatchID: row.ID} })
+	members := conv.Map(files, func(id int64) batchFileRow { return batchFileRow{FileID: id, BatchID: row.ID} })
 	_, err = tx.NewInsert().Model(&members).On("CONFLICT (file_id) DO UPDATE").Set("batch_id = EXCLUDED.batch_id").Exec(ctx)
 	return row.ID, err
 }
@@ -196,21 +197,12 @@ func freeFiles(ctx context.Context, tx bun.Tx, files []c.FileID) ([]int64, error
 
 // recount sets the file count of the batches from their members.
 func recount(ctx context.Context, tx bun.Tx, ids []int64) error {
-	return eachChunk(sqlitedb.Typed[c.BatchID](ids), func(part []int64) error {
+	return eachChunk(conv.Typed[c.BatchID](ids), func(part []int64) error {
 		_, err := tx.NewUpdate().Table("batches").
 			Set("file_count = (SELECT COUNT(*) FROM batch_files AS bf WHERE bf.batch_id = batches.id)").
 			Where("id IN (?)", bun.List(part)).Exec(ctx)
 		return err
 	})
-}
-
-// keys are the members of a set, in no order.
-func keys(set map[int64]bool) []int64 {
-	out := make([]int64, 0, len(set))
-	for id := range set {
-		out = append(out, id)
-	}
-	return out
 }
 
 // batchOnDisk is the files of batch b that are on disk in a library
@@ -246,7 +238,7 @@ func (l *Library) BatchPage(ctx context.Context, offset, limit int) ([]c.Batch, 
 	if err != nil {
 		return nil, 0, err
 	}
-	return mapSlice(rows, batchRow.batch), total, nil
+	return conv.Map(rows, batchRow.batch), total, nil
 }
 
 // Batch is one batch, counted as BatchPage counts.
@@ -336,7 +328,7 @@ func (l *Library) BatchList(ctx context.Context, q c.BatchQuery) ([]c.Batch, err
 	var rows []batchRow
 	err := pickBatches(l.libraryBatches(), q).OrderExpr(strings.Join(batchOrder(q.Order, q.Ascending), ", ")).
 		Offset(int64(max(q.Offset, 0))).Limit(limit).Scan(ctx, &rows)
-	return mapSlice(rows, batchRow.batch), err
+	return conv.Map(rows, batchRow.batch), err
 }
 
 func (l *Library) BatchBriefs(ctx context.Context, q c.BatchQuery) ([]c.BatchBrief, error) {

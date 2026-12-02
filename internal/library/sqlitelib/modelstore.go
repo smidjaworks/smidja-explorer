@@ -10,6 +10,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The installed models and their roles (ADR 0047 §10), and the backlog's
@@ -124,7 +125,7 @@ func (l *Library) Models(ctx context.Context) ([]c.InstalledModel, error) {
 	if err := l.db.NewSelect().Model(&rows).Order("m.id").Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, modelRow.model), nil
+	return conv.Map(rows, modelRow.model), nil
 }
 
 func (l *Library) Model(ctx context.Context, id string) (c.InstalledModel, error) {
@@ -196,7 +197,7 @@ func (l *Library) Roles(ctx context.Context) ([]c.RoleSlot, error) {
 	if err := l.db.NewSelect().Model(&rows).Order("mr.role").Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, func(r modelRoleRow) c.RoleSlot {
+	return conv.Map(rows, func(r modelRoleRow) c.RoleSlot {
 		return c.RoleSlot{Role: c.ModelRole(r.Role), Active: r.ActiveID, Pending: r.PendingID}
 	}), nil
 }
@@ -296,7 +297,7 @@ func (l *Library) DescribeDue(ctx context.Context, s c.DescribeScan) ([]c.FileID
 		Where("f.dir_id IN "+inLibraries).
 		Where("NOT EXISTS (SELECT 1 FROM evidence AS e WHERE e.file_id = f.id AND e.model = ? AND e.producer = ?)", s.Model, s.Producer).
 		Order("f.id").Limit(int64(s.Limit)).Scan(ctx, &ids)
-	return mapSlice(ids, func(id int64) c.FileID { return c.FileID(id) }), err
+	return conv.Map(ids, func(id int64) c.FileID { return c.FileID(id) }), err
 }
 
 func (l *Library) CountModelJobs(ctx context.Context, producer, model string) (c.JobCounts, error) {

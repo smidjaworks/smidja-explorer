@@ -7,9 +7,8 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // Tag identity (ADR 0049): a character's series, the owner's check of an
@@ -56,14 +55,14 @@ func moveCharacters(ctx context.Context, tx bun.Tx, from, into int64) error {
 		Where("series_id = ?", from).Order("character_id").Scan(ctx, &chars); err != nil || len(chars) == 0 {
 		return err
 	}
-	rows := mapSlice(chars, func(id int64) seriesRow { return seriesRow{CharacterID: id, SeriesID: into} })
+	rows := conv.Map(chars, func(id int64) seriesRow { return seriesRow{CharacterID: id, SeriesID: into} })
 	_, err := tx.NewInsert().Model(&rows).On("CONFLICT (character_id, series_id) DO NOTHING").Exec(ctx)
 	return err
 }
 
 // SetSeries replaces a character's series, writing only the rows that change.
 func (l *Library) SetSeries(ctx context.Context, step c.StepID, character c.TagID, series []c.TagID) error {
-	want := sqlitedb.IDs(uniqueIDs(series))
+	want := conv.Plain(uniqueIDs(series))
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustBeOfType(ctx, tx, c.TagCharacter, []int64{int64(character)}); err != nil {
 			return err
@@ -94,7 +93,7 @@ func replaceSeries(ctx context.Context, tx bun.Tx, character int64, have, want [
 	if len(added) == 0 {
 		return nil
 	}
-	rows := mapSlice(added, func(id int64) seriesRow { return seriesRow{CharacterID: character, SeriesID: id} })
+	rows := conv.Map(added, func(id int64) seriesRow { return seriesRow{CharacterID: character, SeriesID: id} })
 	_, err := tx.NewInsert().Model(&rows).Exec(ctx)
 	return err
 }
@@ -141,7 +140,7 @@ func (l *Library) Characters(ctx context.Context, series c.TagID) ([]c.TagID, er
 	var ids []int64
 	err := l.db.NewSelect().Model((*seriesRow)(nil)).Column("character_id").
 		Where("series_id = ?", int64(series)).Order("character_id").Scan(ctx, &ids)
-	return mapSlice(ids, func(id int64) c.TagID { return c.TagID(id) }), err
+	return conv.Map(ids, func(id int64) c.TagID { return c.TagID(id) }), err
 }
 
 // CheckAlias keeps the owner's "It is the same" on an alias.
@@ -162,7 +161,7 @@ func (l *Library) Related(ctx context.Context, tag c.TagID) ([]c.TagCooccurrence
 	err := onLibraryDisk(q, "a.file_id").
 		Where("a.tag_id = ?", int64(tag)).Where("a.state = ?", c.TagConfirmed).Where("b.state = ?", c.TagConfirmed).
 		Group("b.tag_id").OrderExpr("n DESC, b.tag_id").Scan(ctx, &rows)
-	return mapSlice(rows, func(r tagCount) c.TagCooccurrence {
+	return conv.Map(rows, func(r tagCount) c.TagCooccurrence {
 		return c.TagCooccurrence{Tag: c.TagID(r.Tag), Files: r.N}
 	}), err
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The embeddings' markers, for the repair of vectors.db (ADR 0027, 0047
@@ -39,5 +40,5 @@ func (l *Library) MarkedFiles(ctx context.Context, model string, after c.FileID,
 	}
 	err := l.markers(model).Distinct().Column("file_id").Where("file_id > ?", int64(after)).
 		Order("file_id").Limit(int64(limit)).Scan(ctx, &ids)
-	return mapSlice(ids, func(id int64) c.FileID { return c.FileID(id) }), err
+	return conv.Map(ids, func(id int64) c.FileID { return c.FileID(id) }), err
 }

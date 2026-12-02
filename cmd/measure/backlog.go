@@ -8,6 +8,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // Kill is one time the worker was killed during the backlog.
@@ -85,7 +86,7 @@ func (m *measurer) during(ctx context.Context, b *backlogRun) error {
 // loadedThumbs times single thumbnails not yet stored while the backlog
 // runs.
 func (m *measurer) loadedThumbs(ctx context.Context) {
-	rows, err := m.h.files.Rows(plain(m.unstored(ctx, m.o.samples)))
+	rows, err := m.h.files.Rows(conv.Plain(m.unstored(ctx, m.o.samples)))
 	if err != nil {
 		log.Printf("rows for the singles under load: %v", err)
 		return
@@ -151,13 +152,4 @@ func (m *measurer) backlogDone(b *backlogRun, took time.Duration) {
 		Measure: "Memory during the backlog", Target: "(no target)", Verdict: Info,
 		Measured: fmt.Sprintf("%s app and worker at most (sum of their peaks %s)", mb(b.peak.Now), mb(b.peak.Peak)),
 	})
-}
-
-// plain is IDs as the services take them.
-func plain[T ~int64](ids []T) []int64 {
-	out := make([]int64, len(ids))
-	for i, id := range ids {
-		out[i] = int64(id)
-	}
-	return out
 }

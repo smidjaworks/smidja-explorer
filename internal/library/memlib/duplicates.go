@@ -44,12 +44,8 @@ func (l *Library) answerDuplicates(files []c.FileID, answer c.DuplicateAnswer) e
 			return ErrNotFound
 		}
 	}
-	for i, a := range files {
-		for _, b := range files[i+1:] {
-			if a != b {
-				l.answers[c.PairOf(a, b)] = answer
-			}
-		}
+	for _, p := range c.PairsOf(files) {
+		l.answers[p] = answer
 	}
 	return nil
 }

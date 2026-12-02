@@ -2,6 +2,7 @@ package tagcompare
 
 import (
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // Answer is a tag the owner confirmed or rejected on a file, with its kind.
@@ -102,7 +103,7 @@ type groupKey struct {
 // tallyFile adds one file's answers to the rows, and the file to the
 // groups it belongs in.
 func tallyFile(f File, rows map[c.TagType]*Row, groups map[groupKey][]c.FileID, taggers [2]Tagger) {
-	gave := [2]map[c.TagID]bool{set(f.Suggested[0]), set(f.Suggested[1])}
+	gave := [2]map[c.TagID]bool{conv.Set(f.Suggested[0]), conv.Set(f.Suggested[1])}
 	in := map[groupKey]bool{}
 	for _, a := range f.Answers {
 		row := rows[a.Type]
@@ -173,14 +174,6 @@ func report(kinds []c.TagType, rows map[c.TagType]*Row, groups map[groupKey][]c.
 				}
 			}
 		}
-	}
-	return out
-}
-
-func set(tags []c.TagID) map[c.TagID]bool {
-	out := make(map[c.TagID]bool, len(tags))
-	for _, t := range tags {
-		out[t] = true
 	}
 	return out
 }
