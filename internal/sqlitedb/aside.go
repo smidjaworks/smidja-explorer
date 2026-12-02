@@ -8,6 +8,8 @@ import (
 	"os"
 	"slices"
 	"time"
+
+	"reflib/internal/ownfiles"
 )
 
 // A damaged file is never deleted (ADR 0033, 0046): it is set aside as
@@ -92,7 +94,7 @@ func UseCopy(path, copyPath string, at time.Time) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return aside, copyFile(copyPath, path)
+	return aside, ownfiles.Copy(copyPath, path, ownfiles.CopyOptions{Exclusive: true})
 }
 
 // SoundBackup is the newest copy of the file at path made before a schema

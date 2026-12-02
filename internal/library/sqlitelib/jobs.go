@@ -8,9 +8,8 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // crashNote is the reason recorded on the job that was alone in flight when
@@ -35,7 +34,7 @@ func (l *Library) Ensure(ctx context.Context, jobs []c.Job, retryFailed bool) er
 			return err
 		}
 		for start := 0; start < len(jobs); start += ensureChunk {
-			rows := mapSlice(jobs[start:min(start+ensureChunk, len(jobs))], newJobRow)
+			rows := conv.Map(jobs[start:min(start+ensureChunk, len(jobs))], newJobRow)
 			if err := ensureRows(ctx, tx, rows, retryFailed); err != nil {
 				return err
 			}
@@ -139,12 +138,12 @@ func (l *Library) Take(ctx context.Context, kinds []c.JobKind, n int) ([]c.Job, 
 		if len(picked) == 0 {
 			return nil
 		}
-		ids := mapSlice(picked, func(r jobRow) int64 { return r.ID })
+		ids := conv.Map(picked, func(r jobRow) int64 { return r.ID })
 		if _, err := tx.NewUpdate().Model((*jobRow)(nil)).
 			Set("state = ?", c.JobRunning).Where("id IN (?)", bun.List(ids)).Exec(ctx); err != nil {
 			return err
 		}
-		out = mapSlice(picked, func(r jobRow) c.Job {
+		out = conv.Map(picked, func(r jobRow) c.Job {
 			r.State = string(c.JobRunning)
 			return r.job()
 		})
@@ -322,7 +321,7 @@ func (l *Library) Release(ctx context.Context, ids []c.JobID) error {
 		return nil
 	}
 	_, err := l.db.NewUpdate().Model((*jobRow)(nil)).Set("state = ?", c.JobPending).
-		Where("state = ?", c.JobRunning).Where("id IN (?)", bun.List(sqlitedb.IDs(ids))).Exec(ctx)
+		Where("state = ?", c.JobRunning).Where("id IN (?)", bun.List(conv.Plain(ids))).Exec(ctx)
 	return err
 }
 
@@ -362,7 +361,7 @@ func (l *Library) FailedJobs(ctx context.Context, kind c.JobKind, limit int) ([]
 	if err := q.Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, jobRow.job), nil
+	return conv.Map(rows, jobRow.job), nil
 }
 
 func (l *Library) FailedOf(ctx context.Context, kind c.JobKind, files []c.FileID) (map[c.FileID]string, error) {
@@ -399,5 +398,5 @@ func (l *Library) Jobs(ctx context.Context) ([]c.Job, error) {
 	if err := l.db.NewSelect().Model(&rows).Order("id").Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, jobRow.job), nil
+	return conv.Map(rows, jobRow.job), nil
 }

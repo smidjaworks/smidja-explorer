@@ -256,16 +256,12 @@ pub fn imagePreps(alloc: std.mem.Allocator) error{OutOfMemory}![]shims.Prep {
 /// The `load_model` method.
 pub fn handleLoad(reply: *protocol.ReplyWriter, req: *protocol.Request) error{OutOfMemory}!void {
     var why: protocol.Failure = .{};
-    load(reply, req, &why) catch |err| switch (err) {
-        error.Failed => return reply.fail(req.id, why.code, why.message()),
-        error.OutOfMemory => return error.OutOfMemory,
-    };
-    reply.ok(req.id, "{}");
+    if (try reply.attempt(req.id, &why, load(reply, req, &why))) reply.ok(req.id, "{}");
 }
 
 fn load(reply: *protocol.ReplyWriter, req: *protocol.Request, why: *protocol.Failure) error{ Failed, OutOfMemory }!void {
     const spec = try parseSpec(req, why);
-    if (!ort.loaded()) return why.fail(.runtime_missing, "load_runtime has not succeeded", .{});
+    try ort.needLoaded(why);
     if (spec.cuda and !ort.hasCuda()) return why.fail(.unsupported, "the CUDA provider is not available", .{});
     if (loadedAs(spec.id)) |canon| {
         if (std.mem.eql(u8, canon, spec.canon)) return;

@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/vectors"
 )
 
 // Background picks up to n of total library vectors as a tag's weak
@@ -70,16 +71,15 @@ func rankBy(views Views, n int, least float64, score func(v []float32) float64) 
 	if n <= 0 {
 		return nil
 	}
-	var all []Match
+	top := vectors.NewTopN(n, func(a, b Match) int {
+		return cmp.Or(cmp.Compare(b.Cosine, a.Cosine), cmp.Compare(a.File, b.File))
+	})
 	for file, vecs := range views {
 		m := Match{File: file, Cosine: least}
 		for _, v := range vecs {
 			m.Cosine = max(m.Cosine, score(v))
 		}
-		all = append(all, m)
+		top.Push(m)
 	}
-	slices.SortFunc(all, func(a, b Match) int {
-		return cmp.Or(cmp.Compare(b.Cosine, a.Cosine), cmp.Compare(a.File, b.File))
-	})
-	return all[:min(n, len(all))]
+	return top.Sorted()
 }

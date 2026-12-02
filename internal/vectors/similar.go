@@ -2,7 +2,6 @@ package vectors
 
 import (
 	"cmp"
-	"container/heap"
 	"context"
 	"fmt"
 	"math"
@@ -60,9 +59,10 @@ type Hit struct {
 	Similarity float32
 }
 
-// Normalised returns vec at length one, in a new slice; ok is false for a
-// vector of length zero or one that is not a number.
-func Normalised(vec []float32) ([]float32, bool) {
+// Normalised returns vec at length one, in a new slice of float32; ok is
+// false for a vector of length zero or one that is not a number. The length
+// is worked out in float64 for either kind of input.
+func Normalised[F float32 | float64](vec []F) ([]float32, bool) {
 	var sum float64
 	for _, f := range vec {
 		sum += float64(f) * float64(f)
@@ -76,6 +76,44 @@ func Normalised(vec []float32) ([]float32, bool) {
 		out[i] = float32(float64(f) / norm)
 	}
 	return out, true
+}
+
+// Dot32 is the dot product of two vectors over the numbers both have, in
+// four running sums so the loop is not one long chain.
+func Dot32(a, b []float32) float32 {
+	n := min(len(a), len(b))
+	a, b = a[:n], b[:n]
+	var s0, s1, s2, s3 float32
+	i := 0
+	for ; i+4 <= n; i += 4 {
+		s0 += a[i] * b[i]
+		s1 += a[i+1] * b[i+1]
+		s2 += a[i+2] * b[i+2]
+		s3 += a[i+3] * b[i+3]
+	}
+	for ; i < n; i++ {
+		s0 += a[i] * b[i]
+	}
+	return s0 + s1 + s2 + s3
+}
+
+// Cosine is the cosine similarity of two vectors of one length, summed in
+// float64; 0 when the lengths differ or either is empty or of length zero.
+func Cosine(a, b []float32) float64 {
+	if len(a) != len(b) || len(a) == 0 {
+		return 0
+	}
+	var ab, aa, bb float64
+	for i := range a {
+		x, y := float64(a[i]), float64(b[i])
+		ab += x * y
+		aa += x * x
+		bb += y * y
+	}
+	if aa == 0 || bb == 0 {
+		return 0
+	}
+	return ab / math.Sqrt(aa*bb)
 }
 
 // Mean is "images like these" (ADR 0044, 0047 §5): the mean of the given
@@ -148,7 +186,7 @@ func (l *Loaded) scoreAll(ctx context.Context, query []float32) ([]float32, erro
 }
 
 // best keeps the n best files of the scores: each file's best view, those
-// keep refuses left out, through a heap of n.
+// keep refuses left out.
 func (l *Loaded) best(scores []float32, n int, keep func(c.FileID) bool) []Hit {
 	idx := l.index()
 	perFile := make([]float32, len(idx.files))
@@ -160,44 +198,20 @@ func (l *Loaded) best(scores []float32, n int, keep func(c.FileID) bool) []Hit {
 			perFile[p] = s
 		}
 	}
-	top := hitHeap{}
+	top := NewTopN(n, byBest)
 	for p, s := range perFile {
 		f := idx.files[p]
 		if keep != nil && !keep(f) {
 			continue
 		}
-		h := Hit{File: f, Similarity: s}
-		if len(top) < n {
-			heap.Push(&top, h)
-		} else if worse(top[0], h) {
-			top[0] = h
-			heap.Fix(&top, 0)
-		}
+		top.Push(Hit{File: f, Similarity: s})
 	}
-	slices.SortFunc(top, func(a, b Hit) int { return byBest(a, b) })
-	return top
+	return top.Sorted()
 }
 
 // byBest orders hits best first, then by file ID.
 func byBest(a, b Hit) int {
 	return cmp.Or(cmp.Compare(b.Similarity, a.Similarity), cmp.Compare(a.File, b.File))
-}
-
-// worse reports whether a comes after b in the order of byBest.
-func worse(a, b Hit) bool { return byBest(a, b) > 0 }
-
-// hitHeap is a heap with the worst hit on top.
-type hitHeap []Hit
-
-func (h hitHeap) Len() int           { return len(h) }
-func (h hitHeap) Less(i, j int) bool { return worse(h[i], h[j]) }
-func (h hitHeap) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
-func (h *hitHeap) Push(x any)        { *h = append(*h, x.(Hit)) }
-func (h *hitHeap) Pop() any {
-	old := *h
-	x := old[len(old)-1]
-	*h = old[:len(old)-1]
-	return x
 }
 
 // fileIndex is where each file's vectors are: Files are the distinct

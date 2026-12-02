@@ -2,7 +2,9 @@ package transfer
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -150,7 +152,12 @@ func (p *plan) takenByFile(path string) bool {
 // of the same name that is there.
 func (p *plan) addDir(op Op, src, to string, home bool) {
 	if home || p.isFile(to) {
-		to = p.freeName(to)
+		free, err := p.freeName(to)
+		if err != nil {
+			p.failed = append(p.failed, Failure{Path: src, To: to, Code: codeOf(err)})
+			return
+		}
+		to = free
 	}
 	if op == Move && !p.exists(to) {
 		files, bytes := p.count(src)
@@ -216,20 +223,45 @@ func (lk look) count(dir string) (files int, bytes int64) {
 	return files, bytes
 }
 
-// freeName is the first of "name (2).ext", "name (3).ext" that is free.
-func (lk look) freeName(path string) string {
+// MaxFreeName is how far FreeName counts: "name (999).ext" is the last
+// name tried.
+const MaxFreeName = 999
+
+// FreeName is path when nothing is there, or else the first of
+// "name (2).ext", "name (3).ext", ... up to "name (limit).ext" that is free;
+// a folder's name is counted whole, without an extension. An error reading
+// a name other than "not there" is returned, and c.ErrNameTaken when every
+// name up to limit is taken.
+func FreeName(ctx context.Context, files c.Files, path string, limit int) (string, error) {
+	there, err := files.Stat(ctx, path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return path, nil
+	}
+	if err != nil {
+		return "", err
+	}
 	dir, base := filepath.Split(path)
 	ext := filepath.Ext(base)
-	if e, err := lk.stat(path); err == nil && e.Dir {
+	if there.Dir {
 		ext = ""
 	}
 	stem := strings.TrimSuffix(base, ext)
-	for n := 2; ; n++ {
+	for n := 2; n <= limit; n++ {
 		p := filepath.Join(dir, fmt.Sprintf("%s (%d)%s", stem, n, ext))
-		if !lk.exists(p) {
-			return p
+		_, err := files.Stat(ctx, p)
+		if errors.Is(err, fs.ErrNotExist) {
+			return p, nil
+		}
+		if err != nil {
+			return "", err
 		}
 	}
+	return "", c.ErrNameTaken
+}
+
+// freeName is FreeName on the disk the transfer looks at.
+func (lk look) freeName(path string) (string, error) {
+	return FreeName(lk.ctx, lk.disk, path, MaxFreeName)
 }
 
 // stat reads the entry at path, a link as a link.

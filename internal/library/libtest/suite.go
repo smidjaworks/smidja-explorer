@@ -5,11 +5,11 @@ package libtest
 
 import (
 	"context"
-	"maps"
 	"testing"
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/suite"
 )
 
 // Store is a Library with the two extras the tests need.
@@ -105,21 +105,5 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"IdentityChoicesAreListedAndResolved":          testIdentityChoicesAreListedAndResolved,
 		"MissingAtIsOneTimePerMarking":                 testMissingAtIsOneTimePerMarking,
 	}
-	maps.Copy(tests, sourceTests)
-	maps.Copy(tests, duplicateTests)
-	maps.Copy(tests, foldingTests)
-	maps.Copy(tests, mergeTests)
-	maps.Copy(tests, tagman3Tests)
-	maps.Copy(tests, tagIdentityTests)
-	maps.Copy(tests, searchTests)
-	maps.Copy(tests, mediaTests)
-	maps.Copy(tests, collectionTests)
-	maps.Copy(tests, undoTests)
-	maps.Copy(tests, exchangeTests)
-	maps.Copy(tests, modelTests)
-	maps.Copy(tests, classifierTests)
-	maps.Copy(tests, changeTests)
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) { test(t, open(t)) })
-	}
+	suite.Run(t, open, tests, sourceTests, duplicateTests, foldingTests, mergeTests, tagman3Tests, tagIdentityTests, searchTests, mediaTests, collectionTests, undoTests, exchangeTests, modelTests, classifierTests, changeTests)
 }

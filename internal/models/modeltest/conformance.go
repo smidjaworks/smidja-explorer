@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/vectors"
 )
 
 // RunTagger runs the conformance tests of a tagger: its Info is valid; a
@@ -111,6 +112,11 @@ func RunEmbedder(t *testing.T, newEmbedder func() c.Embedder) {
 			t.Errorf("an empty batch: %d results, %v", len(res), err)
 		}
 	})
+	t.Run("AShortTextFits", func(t *testing.T) {
+		if !newEmbedder().TextFits("a cat") {
+			t.Error("a text of two words is cut")
+		}
+	})
 	t.Run("TheSameInputTheSameVector", func(t *testing.T) {
 		e := newEmbedder()
 		in := Inputs(t, e.Info(), false)
@@ -120,7 +126,7 @@ func RunEmbedder(t *testing.T, newEmbedder func() c.Embedder) {
 			t.Fatal(err1, err2)
 		}
 		for i := range in {
-			if cos := cosine(first[i].Vector, again[i].Vector); cos < 0.999 {
+			if cos := vectors.Cosine(first[i].Vector, again[i].Vector); cos < 0.999 {
 				t.Errorf("input %d: cosine %.4f between two runs", i, cos)
 			}
 		}
@@ -255,22 +261,7 @@ func checkVector(t *testing.T, i int, vec []float32, dim int) {
 	if len(vec) != dim {
 		t.Fatalf("input %d: %d numbers, want %d", i, len(vec), dim)
 	}
-	if n := math.Sqrt(dot(vec, vec)); math.Abs(n-1) > 0.01 {
+	if n := math.Sqrt(float64(vectors.Dot32(vec, vec))); math.Abs(n-1) > 0.01 {
 		t.Errorf("input %d: length %.4f, want 1", i, n)
 	}
-}
-
-func dot(a, b []float32) float64 {
-	var s float64
-	for i := range a {
-		s += float64(a[i]) * float64(b[i])
-	}
-	return s
-}
-
-func cosine(a, b []float32) float64 {
-	if len(a) != len(b) || len(a) == 0 {
-		return 0
-	}
-	return dot(a, b) / math.Sqrt(dot(a, a)*dot(b, b))
 }

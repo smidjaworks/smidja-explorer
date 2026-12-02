@@ -9,6 +9,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The pins of the sidebar (ADR 0041). They are few, so each change reads
@@ -23,7 +24,7 @@ func (l *Library) Pins(ctx context.Context) ([]c.Pin, error) {
 	if err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, func(r pinRow) c.Pin {
+	return conv.Map(rows, func(r pinRow) c.Pin {
 		if path, ok := live[r.ID]; ok {
 			r.Path = path
 		}
@@ -113,7 +114,7 @@ func placePin(ctx context.Context, tx bun.Tx, id int64, to int) error {
 	if err != nil {
 		return err
 	}
-	ids := c.Reordered(mapSlice(rows, func(r pinRow) int64 { return r.ID }), id, to)
+	ids := c.Reordered(conv.Map(rows, func(r pinRow) int64 { return r.ID }), id, to)
 	for at, pin := range ids {
 		if _, err := tx.NewUpdate().Model((*pinRow)(nil)).Set("position = ?", at).Where("id = ?", pin).Exec(ctx); err != nil {
 			return err
@@ -137,7 +138,7 @@ func linkPin(ctx context.Context, db bun.IDB, row *pinRow) error {
 	}
 	var ids []int64
 	err = db.NewSelect().Model((*fileRow)(nil)).Column("f.id").
-		Where("f.dir_id = ?", dir).Where("f.name_key = ?", key(filepath.Base(row.Path))).Scan(ctx, &ids)
+		Where("f.dir_id = ?", dir).Where("f.name_key = ?", c.NameKey(filepath.Base(row.Path))).Scan(ctx, &ids)
 	if err == nil && len(ids) > 0 {
 		row.FileID = ids[0]
 	}

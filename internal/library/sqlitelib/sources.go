@@ -8,9 +8,8 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // ---- origins ----
@@ -100,7 +99,7 @@ func (l *Library) SourcesOf(ctx context.Context, file c.FileID) ([]c.Source, err
 	if err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, sourceRow.source), nil
+	return conv.Map(rows, sourceRow.source), nil
 }
 
 func (l *Library) SourceAuthors(ctx context.Context) ([]string, error) {
@@ -126,7 +125,7 @@ func (l *Library) FilesToEnrich(ctx context.Context, limit int) ([]c.FileID, err
 	if err := q.Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
-	return sqlitedb.Typed[c.FileID](ids), nil
+	return conv.Typed[c.FileID](ids), nil
 }
 
 // ---- batches ----
@@ -144,7 +143,7 @@ func (l *Library) CreateBatch(ctx context.Context, b c.Batch, files []c.FileID) 
 		if err != nil || len(known) == 0 {
 			return err
 		}
-		members := mapSlice(known, func(id int64) batchFileRow { return batchFileRow{FileID: id, BatchID: row.ID} })
+		members := conv.Map(known, func(id int64) batchFileRow { return batchFileRow{FileID: id, BatchID: row.ID} })
 		if _, err := tx.NewInsert().Model(&members).
 			On("CONFLICT (file_id) DO UPDATE").Set("batch_id = EXCLUDED.batch_id").Exec(ctx); err != nil {
 			return err
@@ -162,7 +161,7 @@ func (l *Library) Batches(ctx context.Context) ([]c.Batch, error) {
 	if err := l.db.NewSelect().Model(&rows).Order("started_at DESC", "id DESC").Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, batchRow.batch), nil
+	return conv.Map(rows, batchRow.batch), nil
 }
 
 func (l *Library) LabelBatch(ctx context.Context, step c.StepID, id c.BatchID, label string) (err error) {
@@ -314,7 +313,7 @@ func (l *Library) FilesWithEvidence(ctx context.Context, producer, model string,
 		err := l.db.NewSelect().Model((*evidenceRow)(nil)).Distinct().Column("file_id").
 			Where("model = ?", model).Where("producer = ?", producer).Where("file_id IN (?)", bun.List(part)).
 			Scan(ctx, &ids)
-		out = append(out, sqlitedb.Typed[c.FileID](ids)...)
+		out = append(out, conv.Typed[c.FileID](ids)...)
 		return err
 	})
 	slices.Sort(out)
@@ -362,7 +361,7 @@ func storedFiles(ctx context.Context, tx bun.Tx, files []c.FileID) ([]int64, err
 		return known, nil
 	}
 	err := tx.NewSelect().Model((*fileRow)(nil)).Column("id").
-		Where("id IN (?)", bun.List(sqlitedb.IDs(files))).Scan(ctx, &known)
+		Where("id IN (?)", bun.List(conv.Plain(files))).Scan(ctx, &known)
 	return known, err
 }
 

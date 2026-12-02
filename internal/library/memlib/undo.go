@@ -72,7 +72,7 @@ func (l *Library) inStep(step c.StepID, fn func() error) error {
 	before := l.snapshot()
 	l.mu.Unlock()
 	if !known {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	if err := fn(); err != nil {
 		return err
@@ -81,7 +81,7 @@ func (l *Library) inStep(step c.StepID, fn func() error) error {
 	defer l.mu.Unlock()
 	s := l.step(step)
 	if s == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	s.rows = foldRows(s.rows, diffRows(before, l.snapshot()))
 	if len(s.rows) > 0 {
@@ -149,7 +149,7 @@ func (l *Library) AddPaths(_ context.Context, step c.StepID, changes []c.PathCha
 	defer l.mu.Unlock()
 	s := l.step(step)
 	if s == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	s.paths = append(s.paths, changes...)
 	if len(s.paths) > 0 {
@@ -189,7 +189,7 @@ func (l *Library) SetStepState(_ context.Context, step c.StepID, state c.StepSta
 	defer l.mu.Unlock()
 	s := l.step(step)
 	if s == nil || s.open {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	s.State = state
 	if state == c.StepUndone {
@@ -245,7 +245,7 @@ func (l *Library) turnStep(id c.StepID, from, to c.StepState, back bool) (c.Undo
 	defer l.mu.Unlock()
 	s := l.step(id)
 	if s == nil || s.open || s.State != from || s.NotUndoable != "" {
-		return c.UndoResult{}, ErrNotFound
+		return c.UndoResult{}, c.ErrNoRow
 	}
 	rows := slices.Clone(s.rows)
 	if back {
@@ -341,7 +341,7 @@ func (l *Library) PutImportResult(_ context.Context, step c.StepID, result strin
 	defer l.mu.Unlock()
 	s := l.step(step)
 	if s == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	s.result, s.hasResult = result, true
 	return nil

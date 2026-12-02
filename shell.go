@@ -170,8 +170,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	}
 	sh.emitFrom(core)
 	sh.useDialogs(core)
-	core.Thumbs = app.NewThumbs(thumbs, sh.host, lib, sh.gw.files)
-	core.UseEvents(sh.emit)
+	sh.backlog = core.StartThumbWork(thumbs, sh.host, sh.gw.files, sh.emit)
 	sh.useBackground(plat, core)
 	core.UseCleanup(app.NewCleanup(lib, thumbs, sh.backlog.HeldFor(api.JobCleanup)))
 	if err := sh.useVectors(plat, core); err != nil {
@@ -354,13 +353,10 @@ func (sh *shell) quitToRestart() {
 	sh.wails.Quit()
 }
 
-// useBackground makes the thumbnail backlog, the reading of sources, the
-// search indexer and the governor that holds them, with their stored
+// useBackground makes the reading of sources, the search indexer and the
+// governor that holds them and the thumbnail backlog, with their stored
 // settings.
 func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
-	sh.backlog = app.NewBacklog(core.Lib, core.Thumbs, sh.host.Available)
-	sh.host.Changed = sh.backlog.Kick
-	core.UseBacklog(sh.backlog)
 	core.UseSources(app.NewSources(core.Lib, sh.gw.files))
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(app.NewSearchIndexer(core.Lib))

@@ -6,6 +6,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // Hashing in Go (ADR 0043): the MD5 of the files the worker's probe never
@@ -23,7 +24,7 @@ func (l *Library) UnhashedTwins(ctx context.Context, skip []string) ([]c.File, e
 	if err := twinsQuery(l.db.NewSelect().Model(&rows), skip).Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, fileRow.file), nil
+	return conv.Map(rows, fileRow.file), nil
 }
 
 func (l *Library) Unhashed(ctx context.Context, skip []string, maxSize int64, after c.HashCursor, limit int) ([]c.File, error) {
@@ -31,7 +32,7 @@ func (l *Library) Unhashed(ctx context.Context, skip []string, maxSize int64, af
 	if err := unhashedQuery(l.db.NewSelect().Model(&rows), skip, maxSize, after, limit).Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, fileRow.file), nil
+	return conv.Map(rows, fileRow.file), nil
 }
 
 func (l *Library) CountUnhashed(ctx context.Context, skip []string, maxSize int64) (int, error) {

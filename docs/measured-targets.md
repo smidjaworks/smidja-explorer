@@ -66,7 +66,7 @@ Still to do for the phase 1a "Done when": the same run on the real 150k folder, 
 
 ### How to run it
 
-`cmd/perfseed` writes a `library.db` of the synthetic library (150,000 files in 489 folders) through the store, the same for the same seed: the files as a scan records them, the top folder a library folder, a site for each file over 200 site IDs (Pixiv 29,467 files, Twitter/X 13,846, 12,008 with none known, a long tail) with 137,992 posts, 6,495 batches, 3,006 tags with 442,808 confirmed on files, 115,336 suggestions and 35,977 review items (10,538 unsure, 3,063 conflicts, 22,376 new names over 5,000 names), and the full-text index. It took 23 minutes, 9 of them reading the sites.
+`cmd/perfseed` writes a `library.db` of the synthetic library (150,000 files in 489 folders) through the store, the same for the same seed: the files as the app's scanner records them (`index.Scanner.ScanTree`, since 2026-12-02; the figures below were taken with a walk of its own, which dated each file by its modification time), the top folder a library folder, a site for each file over 200 site IDs (Pixiv 29,467 files, Twitter/X 13,846, 12,008 with none known, a long tail) with 137,992 posts, 6,495 batches, 3,006 tags with 442,808 confirmed on files, 115,336 suggestions and 35,977 review items (10,538 unsure, 3,063 conflicts, 22,376 new names over 5,000 names), and the full-text index. It took 23 minutes, 9 of them reading the sites.
 
 ```
 go run ./cmd/perfseed -tree $REFLIB_PERF/lib150k -data $REFLIB_PERF/runs/seed-2026-12-01

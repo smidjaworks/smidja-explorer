@@ -74,7 +74,7 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 |---|---|---|
 | Library | The only code that opens `library.db`: files, sources, evidence, tags, jobs | `Library` |
 | Thumb store | Thumbnails in `thumbs.db` | `ThumbStore` |
-| Vector index | Embeddings in memory, brute-force search; persisted in `vectors.db` ([ADR 0027](adr/0027-embeddings-in-their-own-file.md)) | `VectorIndex`, `VectorStore` |
+| Vector index | Embeddings in memory, brute-force search; persisted in `vectors.db` ([ADR 0027](adr/0027-embeddings-in-their-own-file.md)) | `VectorStore`, `vectors.Loaded` |
 | Indexer | Scan, watch, batch grouping | `Files`, `FileStore` |
 | File gateway | The one way to the owner's files; every change recorded in `logs/files.jsonl` before and after it ([0050](adr/0050-one-gateway-for-file-operations.md)) | `Files`, `internal/audit` |
 | Job queue and scheduler | Priorities, what is on screen, hand-out, retries, crash isolation | `JobQueue` |

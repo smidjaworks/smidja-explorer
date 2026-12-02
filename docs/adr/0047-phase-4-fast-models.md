@@ -333,6 +333,7 @@ CREATE TABLE name_census (
 ALTER TABLE models ADD COLUMN state TEXT NOT NULL DEFAULT 'ready';
     -- 'downloading', 'paused', 'checking', 'ready', 'failed_check', 'failed', 'disabled'
 ALTER TABLE models ADD COLUMN state_detail     TEXT    NOT NULL DEFAULT ''; -- a code: the worst cosine, a hash that differs
+ALTER TABLE models ADD COLUMN queued_at        INTEGER NOT NULL DEFAULT 0;  -- a queued download's place: Unix ms when queued, 0 first
 ALTER TABLE models ADD COLUMN licence_sha256   TEXT    NOT NULL DEFAULT '';
 ALTER TABLE models ADD COLUMN licence_accepted INTEGER NOT NULL DEFAULT 0;  -- when, Unix nanoseconds as every time here; 0 not accepted
 ALTER TABLE models ADD COLUMN bytes_done       INTEGER NOT NULL DEFAULT 0;
@@ -676,7 +677,7 @@ No migration of existing data: evidence and vectors are keyed by view kind alrea
 
 | State | Means | Next |
 |---|---|---|
-| `queued` | Accepted, waiting for the download before it: **one download runs at a time**, the runtime pack before any model, then in the order asked; `state_detail` holds when it was queued, so the queue outlives a restart, and a download that was running goes on first | `downloading` when the one before it ends, however it ends; `paused` on Cancel |
+| `queued` | Accepted, waiting for the download before it: **one download runs at a time**, the runtime pack before any model, then in the order asked; `queued_at` holds when it was queued (Unix milliseconds), so the queue outlives a restart, and a download that was running goes on first | `downloading` when the one before it ends, however it ends; `paused` on Cancel |
 | `downloading`, `paused` | Its files are coming, with the bytes so far | `checking` when every file is whole and its hash right; `failed` on a second wrong hash |
 | `checking` | The known-answer check runs (section 1) | `ready` when it passes, `failed_check` when not |
 | `ready` | Installed and checked; it can take a role | `disabled` after three crashes (section 13) |

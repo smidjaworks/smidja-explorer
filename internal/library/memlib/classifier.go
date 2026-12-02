@@ -137,7 +137,7 @@ func (l *Library) PutClassifierRule(_ context.Context, r c.ClassifierRule) (err 
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[r.Tag]; !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	r.Weights = slices.Clone(r.Weights)
 	l.rules[ruleKey{r.Tag, r.Model}] = r
@@ -227,7 +227,7 @@ func (l *Library) DismissLookalikes(_ context.Context, step c.StepID, anchor c.F
 		defer l.mu.Unlock()
 		for _, f := range append([]c.FileID{anchor}, files...) {
 			if l.files[f] == nil {
-				return ErrNotFound
+				return c.ErrNoRow
 			}
 		}
 		for _, f := range files {

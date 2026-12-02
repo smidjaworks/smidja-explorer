@@ -52,7 +52,7 @@ func (l *Library) setSeries(character c.TagID, series []c.TagID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if !l.ofType(c.TagCharacter, character) || !l.ofType(c.TagSeries, series...) {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	maps.DeleteFunc(l.charSeries, func(k seriesKey, _ bool) bool { return k.character == character })
 	for _, s := range series {

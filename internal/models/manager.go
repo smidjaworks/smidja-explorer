@@ -123,7 +123,7 @@ func (m *Manager) Start(ctx context.Context) error {
 	for _, row := range rows {
 		switch row.State {
 		case c.ModelDownloading:
-			m.setState(ctx, row.ID, c.ModelQueued, queueFirst)
+			m.queue(ctx, row.ID, queueFirst)
 		case c.ModelChecking:
 			m.begin(row.ID, m.checkJob)
 		}

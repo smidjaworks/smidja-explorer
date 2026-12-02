@@ -439,12 +439,7 @@ func (s *Supervisor) PID() int {
 
 // Thumbnail asks the running worker for a preview, waiting while one starts.
 func (s *Supervisor) Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error) {
-	cl, err := s.hold(ctx, lane{})
-	if err != nil {
-		return c.ThumbnailResult{}, err
-	}
-	defer s.letGo(lane{})
-	return cl.Thumbnail(ctx, p)
+	return onLane(s, ctx, lane{}, func(cl *Client) (c.ThumbnailResult, error) { return cl.Thumbnail(ctx, p) })
 }
 
 // Stop closes the worker and starts no other.

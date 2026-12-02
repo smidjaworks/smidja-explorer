@@ -7,9 +7,8 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // Duplicates (ADR 0043) and the purge of deleted rows (ADR 0024).
@@ -42,7 +41,7 @@ func (l *Library) DuplicateHashes(ctx context.Context) ([]c.FileHash, error) {
 	if err != nil || len(roots) == 0 {
 		return []c.FileHash{}, err
 	}
-	dirs := mapSlice(roots, func(d c.Dir) c.DirID { return d.ID })
+	dirs := conv.Map(roots, func(d c.Dir) c.DirID { return d.ID })
 	sel, err := l.matching(c.Query{Dirs: dirs, Recursive: true, InLibrary: true, ShowHidden: true})
 	if err != nil {
 		return nil, err
@@ -53,7 +52,7 @@ func (l *Library) DuplicateHashes(ctx context.Context) ([]c.FileHash, error) {
 	if err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, func(r hashRow) c.FileHash {
+	return conv.Map(rows, func(r hashRow) c.FileHash {
 		return c.FileHash{ID: c.FileID(r.ID), Size: r.Size, MD5: r.MD5, PHash: uint64(r.PHash)}
 	}), nil
 }
@@ -119,19 +118,11 @@ func putAnswers(ctx context.Context, tx bun.Tx, rows []duplicateAnswerRow) error
 
 // answerRows is a row for every pair of the files, each pair once.
 func answerRows(files []c.FileID, answer c.DuplicateAnswer, at int64) []duplicateAnswerRow {
-	seen := map[c.DuplicatePair]bool{}
 	var rows []duplicateAnswerRow
-	for i, a := range files {
-		for _, b := range files[i+1:] {
-			pair := c.PairOf(a, b)
-			if a == b || seen[pair] {
-				continue
-			}
-			seen[pair] = true
-			rows = append(rows, duplicateAnswerRow{
-				FileA: int64(pair.A), FileB: int64(pair.B), Answer: string(answer), AnsweredAt: at,
-			})
-		}
+	for _, pair := range c.PairsOf(files) {
+		rows = append(rows, duplicateAnswerRow{
+			FileA: int64(pair.A), FileB: int64(pair.B), Answer: string(answer), AnsweredAt: at,
+		})
 	}
 	return rows
 }
@@ -143,7 +134,7 @@ func allExist(ctx context.Context, tx bun.Tx, files []c.FileID) error {
 		want[id] = true
 	}
 	n, err := tx.NewSelect().Model((*fileRow)(nil)).
-		Where("f.id IN (?)", bun.List(sqlitedb.IDs(files))).Count(ctx)
+		Where("f.id IN (?)", bun.List(conv.Plain(files))).Count(ctx)
 	if err == nil && n != int64(len(want)) {
 		return c.ErrNoRow
 	}
@@ -219,7 +210,7 @@ func (l *Library) PurgeDeleted(ctx context.Context, before time.Time) (_ []c.Fil
 	if err != nil {
 		return nil, err
 	}
-	return sqlitedb.Typed[c.FileID](gone), nil
+	return conv.Typed[c.FileID](gone), nil
 }
 
 // deletedBefore selects the IDs of the files deleted in the app before

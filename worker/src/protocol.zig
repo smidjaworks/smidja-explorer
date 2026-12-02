@@ -546,6 +546,21 @@ pub const ReplyWriter = struct {
         self.flush();
     }
 
+    /// Answers `id` with `why` when `result` is `Failed` and gives false;
+    /// gives true when it succeeded. Out of memory is handed back. The work
+    /// is done before the call, filling `why` as it fails:
+    /// `if (try reply.attempt(id, &why, work(&why))) ...`.
+    pub fn attempt(self: *ReplyWriter, id: u64, why: *const Failure, result: error{ Failed, OutOfMemory }!void) error{OutOfMemory}!bool {
+        result catch |err| switch (err) {
+            error.Failed => {
+                self.fail(id, why.code, why.message());
+                return false;
+            },
+            error.OutOfMemory => return error.OutOfMemory,
+        };
+        return true;
+    }
+
     pub fn fail(self: *ReplyWriter, id: u64, code: ErrorCode, message: []const u8) void {
         self.lock.lock();
         defer self.lock.unlock();

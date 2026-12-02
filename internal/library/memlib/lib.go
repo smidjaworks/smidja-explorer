@@ -5,7 +5,7 @@
 // It follows the rules written on the interfaces, so a test that passes
 // against it should pass against the real store. Its full-text search
 // finds what FTS5 finds (search.go); it does no similarity search: a Query
-// that asks for it returns ErrUnsupported.
+// that asks for it returns c.ErrNotSupported.
 package memlib
 
 import (
@@ -15,18 +15,11 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
-	"strings"
 	"sync"
 	"time"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/library/changes"
-)
-
-// The errors are the shared ones, under the names this package always had.
-var (
-	ErrNotFound    = c.ErrNoRow
-	ErrUnsupported = c.ErrNotSupported
 )
 
 type dir struct {
@@ -252,7 +245,7 @@ func (l *Library) VisitDir(_ context.Context, id c.DirID, below bool) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.dirs[id]; !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	for v := range l.dirSet(c.Query{Dirs: []c.DirID{id}, Recursive: below, ShowHidden: true}) {
 		l.dirs[v].VisitedAt = l.Clock()
@@ -320,7 +313,7 @@ func (l *Library) Dir(_ context.Context, id c.DirID) (c.Dir, error) {
 	defer l.mu.Unlock()
 	d, ok := l.dirs[id]
 	if !ok {
-		return c.Dir{}, ErrNotFound
+		return c.Dir{}, c.ErrNoRow
 	}
 	return l.view(d), nil
 }
@@ -330,7 +323,7 @@ func (l *Library) DirByPath(_ context.Context, path string) (c.Dir, error) {
 	defer l.mu.Unlock()
 	id, ok := l.dirByPath[c.PathKey(c.CleanDirPath(path))]
 	if !ok {
-		return c.Dir{}, ErrNotFound
+		return c.Dir{}, c.ErrNoRow
 	}
 	return l.view(l.dirs[id]), nil
 }
@@ -362,7 +355,7 @@ func (l *Library) ChildDirs(_ context.Context, parent c.DirID) ([]c.Dir, error) 
 			out = append(out, l.view(d))
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
+	sort.Slice(out, func(i, j int) bool { return c.NameKey(out[i].Name) < c.NameKey(out[j].Name) })
 	return out, nil
 }
 
@@ -515,7 +508,7 @@ func (l *Library) dropFile(id c.FileID) {
 	if f == nil {
 		return
 	}
-	if k := (fileKey{f.Dir, strings.ToLower(f.Name)}); l.fileByKey[k] == id {
+	if k := (fileKey{f.Dir, c.NameKey(f.Name)}); l.fileByKey[k] == id {
 		delete(l.fileByKey, k) // a row set aside no longer holds its name
 	}
 	delete(l.files, id)
@@ -560,7 +553,7 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 	d.ListedAt = l.Clock()
 	d.Denied, d.Missing = false, false
 	for _, e := range entries {
-		k := fileKey{d.ID, strings.ToLower(e.Name)}
+		k := fileKey{d.ID, c.NameKey(e.Name)}
 		if id, ok := l.fileByKey[k]; ok {
 			f := l.files[id]
 			if f.Size != e.Size || !f.ModifiedAt.Equal(e.ModifiedAt) {
@@ -668,7 +661,7 @@ func (l *Library) Path(_ context.Context, id c.FileID) (string, error) {
 	defer l.mu.Unlock()
 	f := l.files[id]
 	if f == nil {
-		return "", ErrNotFound
+		return "", c.ErrNoRow
 	}
 	return filepath.Join(l.dirs[f.Dir].Path, f.Name), nil
 }

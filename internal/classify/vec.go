@@ -6,46 +6,14 @@ import (
 	"reflib/internal/vectors"
 )
 
-// dot is the dot product of two vectors of one length, in four running
-// sums so the loop is not one long chain.
-func dot(a, b []float32) float64 {
-	b = b[:len(a)]
-	var s0, s1, s2, s3 float32
-	i := 0
-	for ; i+4 <= len(a); i += 4 {
-		s0 += a[i] * b[i]
-		s1 += a[i+1] * b[i+1]
-		s2 += a[i+2] * b[i+2]
-		s3 += a[i+3] * b[i+3]
-	}
-	for ; i < len(a); i++ {
-		s0 += a[i] * b[i]
-	}
-	return float64(s0 + s1 + s2 + s3)
-}
+// dot is the dot product of two vectors of one length, as float64.
+func dot(a, b []float32) float64 { return float64(vectors.Dot32(a, b)) }
 
 // addScaled adds f times v to sum.
 func addScaled(sum []float64, v []float32, f float64) {
 	for i, x := range v {
 		sum[i] += f * float64(x)
 	}
-}
-
-// unit is v scaled to length 1, as float32; nil for a zero vector.
-func unit(v []float64) []float32 {
-	n := 0.0
-	for _, x := range v {
-		n += x * x
-	}
-	if n == 0 {
-		return nil
-	}
-	n = math.Sqrt(n)
-	out := make([]float32, len(v))
-	for i, x := range v {
-		out[i] = float32(x / n)
-	}
-	return out
 }
 
 // sumOf is the sum of vectors of length dim.

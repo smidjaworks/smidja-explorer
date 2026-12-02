@@ -29,9 +29,13 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"os"
 	"os/signal"
+	"path/filepath"
+
+	"reflib/internal/library/sqlitelib"
 )
 
 func main() {
@@ -62,4 +66,16 @@ func run(ctx context.Context, args []string) error {
 		return fmt.Errorf("unknown command %q", args[0])
 	}
 	return cmd(ctx, args[1:])
+}
+
+// dataFlag adds -data, the scratch data folder every command but images
+// works in.
+func dataFlag(fs *flag.FlagSet) *string {
+	return fs.String("data", "", "the scratch data folder (required)")
+}
+
+// openLibrary opens library.db in the data folder, bringing its schema up
+// to date as the app does.
+func openLibrary(ctx context.Context, data string) (*sqlitelib.Library, error) {
+	return sqlitelib.Open(ctx, filepath.Join(data, sqlitelib.FileName))
 }

@@ -7,9 +7,8 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // Tags lists the tags of one type sorted by name; an empty type lists all.
@@ -22,7 +21,7 @@ func (l *Library) Tags(ctx context.Context, t c.TagType) ([]c.Tag, error) {
 	if err := q.Scan(ctx); err != nil {
 		return nil, err
 	}
-	tags := mapSlice(rows, tagRow.tag)
+	tags := conv.Map(rows, tagRow.tag)
 	return tags, withSeries(ctx, l.db, tags)
 }
 
@@ -108,7 +107,7 @@ func (l *Library) suggest(ctx context.Context, tx bun.Tx, file c.FileID, propose
 		return nil
 	}
 	now := l.clock()
-	rows := mapSlice(proposed, func(a c.TagAssignment) assignmentRow {
+	rows := conv.Map(proposed, func(a c.TagAssignment) assignmentRow {
 		a.File, a.State = file, c.TagSuggested
 		if a.UpdatedAt.IsZero() {
 			a.UpdatedAt = now
@@ -138,7 +137,7 @@ func (l *Library) SetState(ctx context.Context, step c.StepID, files []c.FileID,
 			return err
 		}
 		now := l.clock()
-		rows := mapSlice(known, func(id int64) assignmentRow {
+		rows := conv.Map(known, func(id int64) assignmentRow {
 			return newAssignmentRow(c.TagAssignment{
 				File: c.FileID(id), Tag: tag, State: s, Confidence: 1,
 				Producers: producers[id], UpdatedAt: now,
@@ -168,7 +167,7 @@ func (l *Library) ReviewItems(ctx context.Context, kind c.ReviewKind, limit int)
 	if err := q.Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, reviewRow.item), nil
+	return conv.Map(rows, reviewRow.item), nil
 }
 
 func (l *Library) ResolveReview(ctx context.Context, id c.ReviewID) (err error) {
@@ -232,7 +231,7 @@ func (l *Library) TakeOff(ctx context.Context, step c.StepID, files []c.FileID, 
 		}
 		var rows []assignmentRow
 		if err := tx.NewSelect().Model(&rows).Where("tag_id = ?", int64(tag)).
-			Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).Scan(ctx); err != nil {
+			Where("file_id IN (?)", bun.List(conv.Plain(files))).Scan(ctx); err != nil {
 			return err
 		}
 		var drop, reject []int64
@@ -294,7 +293,7 @@ func (l *Library) CountTags(ctx context.Context, files []c.FileID) (map[c.TagID]
 	if len(files) == 0 {
 		return map[c.TagID]int{}, nil
 	}
-	return l.countConfirmed(ctx, "a.file_id IN (?)", bun.List(sqlitedb.IDs(files)))
+	return l.countConfirmed(ctx, "a.file_id IN (?)", bun.List(conv.Plain(files)))
 }
 
 // CountTagsIn counts the confirmed tags over the files a query matches.
@@ -438,7 +437,7 @@ func (l *Library) FilesAnswered(ctx context.Context, t c.TagType) ([]c.FileID, e
 		OrderExpr("a.file_id").Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
-	return mapSlice(ids, func(id int64) c.FileID { return c.FileID(id) }), nil
+	return conv.Map(ids, func(id int64) c.FileID { return c.FileID(id) }), nil
 }
 
 // Aliases lists every alias, by text.
@@ -447,7 +446,7 @@ func (l *Library) Aliases(ctx context.Context) ([]c.Alias, error) {
 	if err := l.db.NewSelect().Model(&rows).Order("text").Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, aliasRow.alias), nil
+	return conv.Map(rows, aliasRow.alias), nil
 }
 
 // SetTagDescription stores what an image with the tag shows.
@@ -485,7 +484,7 @@ func (l *Library) tagsIn(ctx context.Context, files []c.FileID, state c.TagState
 	}
 	var rows []assignmentRow
 	if err := l.db.NewSelect().Model(&rows).Column("file_id", "tag_id").
-		Where("state = ?", state).Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
+		Where("state = ?", state).Where("file_id IN (?)", bun.List(conv.Plain(files))).
 		Order("file_id", "tag_id").Scan(ctx); err != nil {
 		return nil, err
 	}

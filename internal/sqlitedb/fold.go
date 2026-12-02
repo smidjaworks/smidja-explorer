@@ -2,15 +2,15 @@ package sqlitedb
 
 import (
 	"database/sql/driver"
-	"strings"
 
 	"modernc.org/sqlite"
 
+	c "reflib/internal/contracts"
 	"reflib/internal/tagkey"
 )
 
-// foldFunc is the SQL function fold(text): the text in lower case as Go
-// writes it (strings.ToLower), which is how every *_key column is made.
+// foldFunc is the SQL function fold(text): contracts.NameKey, which is how
+// every *_key column is made.
 // SQLite's own lower() folds ASCII letters only, so "Ärger" would stay as it
 // is and no lower-case search would find it. Every connection the driver
 // opens has it.
@@ -25,7 +25,7 @@ const (
 )
 
 func init() {
-	sqlite.MustRegisterDeterministicScalarFunction(foldFunc, 1, textFunc(strings.ToLower))
+	sqlite.MustRegisterDeterministicScalarFunction(foldFunc, 1, textFunc(c.NameKey))
 	sqlite.MustRegisterDeterministicScalarFunction(tagFoldFunc, 1, textFunc(tagkey.Fold))
 	sqlite.MustRegisterDeterministicScalarFunction(tagAliasFunc, 1, textFunc(tagkey.Alias))
 }

@@ -343,10 +343,14 @@ func (s *Supervisor) Tag(ctx context.Context, p c.TagParams) (c.TagReply, error)
 	return onModels(s, ctx, p.Model, func(cl *Client) (c.TagReply, error) { return cl.Tag(ctx, p) })
 }
 
-// onModels runs call on the worker once it takes model work, holding it
-// from resting meanwhile.
+// onModels is onLane for model work on model.
 func onModels[R any](s *Supervisor, ctx context.Context, model string, call func(*Client) (R, error)) (R, error) {
-	l := lane{forModels: true, model: model}
+	return onLane(s, ctx, lane{forModels: true, model: model}, call)
+}
+
+// onLane runs call on the worker once it takes work of the lane, holding
+// it from resting meanwhile.
+func onLane[R any](s *Supervisor, ctx context.Context, l lane, call func(*Client) (R, error)) (R, error) {
 	cl, err := s.hold(ctx, l)
 	if err != nil {
 		var zero R

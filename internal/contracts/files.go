@@ -137,9 +137,14 @@ func CleanDirPath(path string) string {
 	return path
 }
 
+// NameKey is what two spellings of one file or folder name share, as
+// Windows compares them: the name without regard to case. Every *_key
+// column of the library is made by it, and the SQL function fold is it.
+func NameKey(name string) string { return strings.ToLower(name) }
+
 // PathKey is what two spellings of one folder path share: CleanDirPath,
 // without regard to case.
-func PathKey(path string) string { return strings.ToLower(CleanDirPath(path)) }
+func PathKey(path string) string { return NameKey(CleanDirPath(path)) }
 
 // Within reports whether path is root or lies below it, compared by PathKey.
 func Within(path, root string) bool {

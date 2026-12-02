@@ -58,26 +58,13 @@ func Build(ctx context.Context, p *Points, seed uint64) (Built, error) {
 // file ID; point k itself is passed over.
 func nearest(p *Points, k int, cand []int) []c.Neighbour {
 	q := p.wide(k)
-	out := make([]c.Neighbour, 0, K+1)
+	top := vectors.NewTopN(K, nearer)
 	for _, o := range cand {
-		if o == k {
-			continue
+		if o != k {
+			top.Push(c.Neighbour{File: p.files[o], Similarity: vectors.Dot(p.vecs[o], q)})
 		}
-		out = insert(out, c.Neighbour{File: p.files[o], Similarity: vectors.Dot(p.vecs[o], q)}, K)
 	}
-	return out
-}
-
-// insert puts n into a list kept nearest first, ties by file ID, at most
-// limit long; a file already in it is moved to its new place.
-func insert(list []c.Neighbour, n c.Neighbour, limit int) []c.Neighbour {
-	list = slices.DeleteFunc(list, func(x c.Neighbour) bool { return x.File == n.File })
-	at, _ := slices.BinarySearchFunc(list, n, nearer)
-	if at >= limit {
-		return list
-	}
-	list = slices.Insert(list, at, n)
-	return list[:min(len(list), limit)]
+	return top.Sorted()
 }
 
 // nearer orders neighbours nearest first, then by file ID.

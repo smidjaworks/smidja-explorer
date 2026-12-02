@@ -96,14 +96,6 @@ func TestAFailedMigrationIsNotRecorded(t *testing.T) {
 	}
 }
 
-func TestIDs(t *testing.T) {
-	type id int64
-	got := sqlitedb.IDs([]id{3, 1})
-	if len(got) != 2 || got[0] != 3 || got[1] != 1 {
-		t.Errorf("got %v", got)
-	}
-}
-
 func TestFoldIsGoLowerCase(t *testing.T) {
 	db, err := sqlitedb.Open(ctx, filepath.Join(t.TempDir(), "x.db"), schema(false, false))
 	if err != nil {

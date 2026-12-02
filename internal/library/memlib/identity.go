@@ -3,7 +3,6 @@ package memlib
 import (
 	"context"
 	"slices"
-	"strings"
 
 	c "reflib/internal/contracts"
 )
@@ -17,7 +16,7 @@ func (l *Library) ClaimNew(_ context.Context, id c.FileID) (_ []c.File, err erro
 	defer l.mu.Unlock()
 	f := l.files[id]
 	if f == nil {
-		return nil, ErrNotFound
+		return nil, c.ErrNoRow
 	}
 	twins := []c.File{}
 	if !l.fresh[id] || f.MD5 == "" { // a file with no MD5 stays new until it has one
@@ -45,7 +44,7 @@ func (l *Library) AttachFile(_ context.Context, found, missing c.FileID) (err er
 func (l *Library) attach(found, missing c.FileID) error {
 	from, into := l.files[found], l.files[missing]
 	if from == nil || into == nil || found == missing {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	if !into.Missing || !into.DeletedAt.IsZero() { // a row deleted in the app stays deleted
 		return c.ErrNotMissing
@@ -230,7 +229,7 @@ func (l *Library) moveRest(from, into c.FileID) {
 // takePlace gives the row into the place, the listing and the probe of the
 // file was, whose row is gone, and the note and turn of both.
 func (l *Library) takePlace(was c.File, into *c.File) {
-	if k := (fileKey{into.Dir, strings.ToLower(into.Name)}); l.fileByKey[k] == into.ID {
+	if k := (fileKey{into.Dir, c.NameKey(into.Name)}); l.fileByKey[k] == into.ID {
 		delete(l.fileByKey, k)
 	}
 	id, note, turn := into.ID, c.JoinNotes(into.Note, was.Note), into.Turn
@@ -239,7 +238,7 @@ func (l *Library) takePlace(was c.File, into *c.File) {
 	}
 	*into = was
 	into.ID, into.Note, into.Turn = id, note, turn
-	l.fileByKey[fileKey{was.Dir, strings.ToLower(was.Name)}] = id
+	l.fileByKey[fileKey{was.Dir, c.NameKey(was.Name)}] = id
 	delete(l.fresh, id)
 }
 
@@ -247,11 +246,11 @@ func (l *Library) AddIdentityChoice(_ context.Context, found c.FileID, candidate
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.files[found] == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	for _, id := range candidates {
 		if l.files[id] == nil {
-			return ErrNotFound
+			return c.ErrNoRow
 		}
 	}
 	l.choices[found] = slices.Clone(candidates)
@@ -282,7 +281,7 @@ func (l *Library) ResolveIdentityChoice(_ context.Context, found, chosen c.FileI
 	defer l.mu.Unlock()
 	all, ok := l.choices[found]
 	if !ok || (chosen != 0 && (!slices.Contains(all, chosen) || l.files[chosen] == nil)) {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	if chosen == 0 {
 		delete(l.choices, found)

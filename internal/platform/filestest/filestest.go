@@ -14,6 +14,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/suite"
 )
 
 // Subject is one Files to test, with an empty folder it may change.
@@ -52,14 +53,7 @@ func Run(t *testing.T, open func(t *testing.T) Subject) {
 		"TrashAndRestore":                  testTrashAndRestore,
 		"OpenWithSystemNeedsTheFile":       testOpenWithSystemNeedsTheFile,
 	}
-	names := make([]string, 0, len(tests))
-	for name := range tests {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	for _, name := range names {
-		t.Run(name, func(t *testing.T) { tests[name](t, open(t)) })
-	}
+	suite.Run(t, open, tests)
 }
 
 // ctx names an actor: the fakes refuse a call without one (ADR 0050 §8).

@@ -8,7 +8,6 @@ import (
 	"log"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"reflib/internal/api"
 	"reflib/internal/transfer"
@@ -325,7 +324,7 @@ func (k *Core) doomedAt(ctx context.Context, path string) doomed {
 	if err != nil {
 		log.Printf("undo: the rows of %s: %v", filepath.Dir(path), err)
 	}
-	return doomed{id: rows[strings.ToLower(filepath.Base(path))], path: path}
+	return doomed{id: rows[c.NameKey(filepath.Base(path))], path: path}
 }
 
 // removeMade removes the folders a copy made, the deepest first, while they

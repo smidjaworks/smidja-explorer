@@ -11,6 +11,8 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `docs/adr/` | Decision records; `README.md` is the index |
 | `docs/build.md` | Toolchains, dependencies, the build steps, what is on disk at run time |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
+| `internal/conv/` | The small generic helpers the standard library lacks, shared by the stores and the app: `Map`, IDs as plain numbers and back (`Plain`, `Typed`), `Set`, `PageOf`; standard library only |
+| `internal/suite/` | `suite.Run`: runs a shared test suite (`libtest`, `thumbtest`, `vectest`, `filestest`) over one implementation, in order of name |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |
 | `internal/library/` | `sqlitelib/`: `library.db`, the `Library` interface over SQLite with Bun, schema in `migrations/`; `memlib/`: in memory, for tests; `libtest/`: the tests both run, with the table of every write and the areas it marks (`changes.go`); `changes/`: the sequence of the writes and the marks both tell (ADR 0051) |
 | `internal/sqlitedb/` | How each of the three database files is opened and migrated; `dbtest/`: the tests every schema must pass |

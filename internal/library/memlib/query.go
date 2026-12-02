@@ -27,7 +27,7 @@ func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
 // each file; zero when that key is not a date.
 func (l *Library) QueryDated(_ context.Context, q c.Query) ([]c.DatedFile, error) {
 	if q.Semantic || q.SimilarTo != 0 || q.Sorts(c.SortSimilarity) {
-		return nil, ErrUnsupported
+		return nil, c.ErrNotSupported
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -183,7 +183,7 @@ func before(order []c.SortBy, scores map[c.FileID]float64, a, b *c.File) bool {
 func compare(key c.SortKey, a, b *c.File) int {
 	switch key {
 	case c.SortName:
-		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+		return strings.Compare(c.NameKey(a.Name), c.NameKey(b.Name))
 	case c.SortSize:
 		return cmp.Compare(a.Size, b.Size)
 	case c.SortModified:

@@ -41,6 +41,22 @@ func PairOf(a, b FileID) DuplicatePair {
 	return DuplicatePair{A: a, B: b}
 }
 
+// PairsOf is every pair of two different files among files, each pair
+// once, in the order first met.
+func PairsOf(files []FileID) []DuplicatePair {
+	seen := map[DuplicatePair]bool{}
+	var out []DuplicatePair
+	for i, a := range files {
+		for _, b := range files[i+1:] {
+			if p := PairOf(a, b); a != b && !seen[p] {
+				seen[p] = true
+				out = append(out, p)
+			}
+		}
+	}
+	return out
+}
+
 // DuplicateStore holds what the duplicate search reads and what the owner
 // answered, folds a removed copy into the one kept, and purges deleted rows.
 type DuplicateStore interface {

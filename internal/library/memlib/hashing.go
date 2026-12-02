@@ -95,7 +95,7 @@ func (l *Library) SetMD5(_ context.Context, f c.File, md5 string) (bool, error) 
 	defer l.mu.Unlock()
 	row := l.files[f.ID]
 	if row == nil {
-		return false, ErrNotFound
+		return false, c.ErrNoRow
 	}
 	if row.MD5 != "" || row.Size != f.Size || !row.ModifiedAt.Equal(f.ModifiedAt) {
 		return false, nil

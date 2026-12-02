@@ -126,7 +126,6 @@ type Lost struct {
 	Models  []string
 }
 
-var _ c.Worker = (*Client)(nil)
 
 // Start launches the worker. Its stderr, which carries only log lines, is
 // copied to logs a line at a time, with the time and the process ID.
@@ -422,7 +421,7 @@ func (cl *Client) LoadModel(ctx context.Context, p c.LoadModelParams) error {
 }
 
 func (cl *Client) UnloadModel(ctx context.Context, model string) error {
-	return cl.call(ctx, c.MethodUnloadModel, "", map[string]string{"model": model}, nil)
+	return cl.call(ctx, c.MethodUnloadModel, "", c.UnloadModelParams{Model: model}, nil)
 }
 
 func (cl *Client) Embed(ctx context.Context, p c.EmbedParams) (r c.EmbedReply, err error) {

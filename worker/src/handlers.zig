@@ -44,8 +44,7 @@ fn run(ctx: *Context, req: *protocol.Request) error{OutOfMemory}!bool {
 }
 
 fn thumbnail(ctx: *Context, req: *protocol.Request) error{OutOfMemory}!void {
-    if (!ctx.images) return ctx.reply.fail(req.id, .internal, "the image library did not start");
-    return image.thumbnail(ctx.reply, req, ctx.max_file_mb.load(.monotonic));
+    return image.thumbnail(ctx.reply, req, ctx.max_file_mb.load(.monotonic), ctx.images);
 }
 
 fn hello(ctx: *Context, req: *protocol.Request) error{OutOfMemory}!void {

@@ -67,7 +67,7 @@ var writeAreas = map[string]c.Area{
 	"RemovePin": 0, "RenameCollection": 0, "ReorderCollection": 0, "ReplaceCensus": 0,
 	"RequeueAfterCrash": 0, "ResetRunning": 0, "ResetSearch": 0, "ResolveIdentityChoice": 0, "Retry": 0,
 	"RetryFailed": 0, "RewriteEvidence": 0, "SaveSearch": 0, "SaveView": 0, "SetActive": 0, "SetDirOrder": 0, "SetDirShows": 0,
-	"SetDownload": 0, "SetIgnored": 0, "SetMD5": 0, "SetModelState": 0, "SetNotDuplicate": 0, "SetNote": 0,
+	"SetDownload": 0, "SetIgnored": 0, "SetMD5": 0, "SetModelState": 0, "QueueModel": 0, "SetNotDuplicate": 0, "SetNote": 0,
 	"SetOrigin": 0, "SetPending": 0, "SetProbe": 0, "SetRoleRule": 0, "SetSeries": 0, "SetStepState": 0,
 	"SetTagDescription": 0, "SetTagMedia": 0, "SetTurn": 0, "SetVisible": 0, "Take": 0, "UpdatePin": 0, "UpdateView": 0,
 	"VisitDir": 0, "CheckAlias": 0, "PutImportResult": 0, "PutImportTaggings": 0, "DropImportTaggings": 0,

@@ -172,7 +172,7 @@ func (p *Pass) sidecars(ctx context.Context, path string) []Sidecar {
 	out := []Sidecar{}
 	for _, f := range sidecarNames {
 		for _, name := range f.names(stem, base) {
-			real, ok := names[strings.ToLower(name)]
+			real, ok := names[c.NameKey(name)]
 			if !ok || strings.EqualFold(name, base) {
 				continue
 			}
@@ -199,7 +199,7 @@ func (p *Pass) list(ctx context.Context, dir string) map[string]string {
 	if err == nil {
 		for _, e := range entries {
 			if !e.Dir {
-				names[strings.ToLower(e.Name)] = e.Name
+				names[c.NameKey(e.Name)] = e.Name
 			}
 		}
 	}

@@ -123,7 +123,7 @@ func (k *Core) medoidCosines(ctx context.Context, model string, g c.LookalikeGro
 	}
 	for f, views := range got {
 		if v, ok := normalisedView(views); ok {
-			out[f] = dot(v, medoid)
+			out[f] = vectors.Dot32(v, medoid)
 		}
 	}
 	return out, nil
@@ -145,14 +145,6 @@ func wholeView(views []c.ViewVector) c.ViewVector {
 		}
 	}
 	return views[0]
-}
-
-func dot(a, b []float32) float32 {
-	var sum float32
-	for i := range min(len(a), len(b)) {
-		sum += a[i] * b[i]
-	}
-	return sum
 }
 
 // mutualWithMedoid says, by member, whether it and the medoid name each

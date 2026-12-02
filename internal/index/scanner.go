@@ -103,11 +103,11 @@ func (s *Scanner) store(ctx context.Context, path string, listing []c.Entry, tel
 func countAdded(known []c.FileName, onDisk []c.ScanEntry) int {
 	had := make(map[string]bool, len(known))
 	for _, f := range known {
-		had[strings.ToLower(f.Name)] = true
+		had[c.NameKey(f.Name)] = true
 	}
 	n := 0
 	for _, e := range onDisk {
-		if !had[strings.ToLower(e.Name)] {
+		if !had[c.NameKey(e.Name)] {
 			n++
 		}
 	}
@@ -300,7 +300,7 @@ func sortListing(listing []c.Entry) (files []c.ScanEntry, subdirs []subfolder, o
 	for _, e := range listing {
 		switch {
 		case e.Dir:
-			onDisk[strings.ToLower(e.Name)] = true
+			onDisk[c.NameKey(e.Name)] = true
 			subdirs = append(subdirs, subfolder{name: e.Name, hidden: e.Hidden})
 		case !e.Link:
 			files = append(files, c.ScanEntry{
@@ -324,7 +324,7 @@ func (s *Scanner) goneDirs(ctx context.Context, dir c.DirID, onDisk map[string]b
 	}
 	var gone []c.DirID
 	for _, d := range known {
-		if !d.Missing && !onDisk[strings.ToLower(d.Name)] {
+		if !d.Missing && !onDisk[c.NameKey(d.Name)] {
 			gone = append(gone, d.ID)
 		}
 	}
@@ -336,11 +336,11 @@ func (s *Scanner) goneDirs(ctx context.Context, dir c.DirID, onDisk map[string]b
 func goneFiles(known []c.FileName, onDisk []c.ScanEntry) []c.FileID {
 	seen := make(map[string]bool, len(onDisk))
 	for _, e := range onDisk {
-		seen[strings.ToLower(e.Name)] = true
+		seen[c.NameKey(e.Name)] = true
 	}
 	var gone []c.FileID
 	for _, f := range known {
-		if !seen[strings.ToLower(f.Name)] {
+		if !seen[c.NameKey(f.Name)] {
 			gone = append(gone, f.ID)
 		}
 	}

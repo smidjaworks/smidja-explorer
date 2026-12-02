@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/suite"
 )
 
 var ctx = context.Background()
@@ -37,9 +38,7 @@ func Run(t *testing.T, open func(t *testing.T) c.ThumbStore) {
 		"CompactLeavesNothingFree":        testCompactLeavesNothingFree,
 		"BytesAreSummedBySize":            testBytesAreSummedBySize,
 	}
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) { test(t, open(t)) })
-	}
+	suite.Run(t, open, tests)
 }
 
 func put(t *testing.T, s c.ThumbStore, id c.FileID, size c.ThumbSize, version, webp string) {

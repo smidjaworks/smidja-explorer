@@ -41,15 +41,11 @@ func (l *Library) answerDuplicates(files []c.FileID, answer c.DuplicateAnswer) e
 	defer l.mu.Unlock()
 	for _, id := range files {
 		if l.files[id] == nil {
-			return ErrNotFound
+			return c.ErrNoRow
 		}
 	}
-	for i, a := range files {
-		for _, b := range files[i+1:] {
-			if a != b {
-				l.answers[c.PairOf(a, b)] = answer
-			}
-		}
+	for _, p := range c.PairsOf(files) {
+		l.answers[p] = answer
 	}
 	return nil
 }
@@ -59,7 +55,7 @@ func (l *Library) answerCopy(file c.FileID, others []c.FileID, answer c.Duplicat
 	defer l.mu.Unlock()
 	for _, id := range append([]c.FileID{file}, others...) {
 		if l.files[id] == nil {
-			return ErrNotFound
+			return c.ErrNoRow
 		}
 	}
 	for _, o := range others {
@@ -99,7 +95,7 @@ func (l *Library) mergeDuplicate(removed, kept c.FileID) error {
 	defer l.mu.Unlock()
 	from, into := l.files[removed], l.files[kept]
 	if from == nil || into == nil || removed == kept {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	l.foldOwned(removed, kept)
 	l.clearOwned(removed)

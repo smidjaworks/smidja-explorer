@@ -11,6 +11,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The undo log (ADR 0046 §3). A change that is a step runs through inStep:
@@ -153,7 +154,7 @@ func (l *Library) AddPaths(ctx context.Context, step c.StepID, changes []c.PathC
 	if len(changes) == 0 {
 		return nil
 	}
-	rows := mapSlice(changes, func(p c.PathChange) undoRowRow {
+	rows := conv.Map(changes, func(p c.PathChange) undoRowRow {
 		key := toJSON(map[string]any{"kind": string(p.Kind), "id": p.ID, "at": nanos(p.At)})
 		row := undoRowRow{StepID: int64(step), Tbl: pathTable, Key: key}
 		if p.Before != "" {
@@ -182,7 +183,7 @@ func ptr[T any](v T) *T { return &v }
 func (l *Library) StepPaths(ctx context.Context, step c.StepID) ([]c.PathChange, error) {
 	var rows []undoRowRow
 	err := l.db.NewSelect().Model(&rows).Where("step_id = ?", int64(step)).Where("tbl = ?", pathTable).Order("ord").Scan(ctx)
-	return mapSlice(rows, pathChange), err
+	return conv.Map(rows, pathChange), err
 }
 
 // pathChange reads a row of a file operation.
@@ -216,7 +217,7 @@ func (l *Library) Steps(ctx context.Context, limit int) ([]c.Step, error) {
 		ColumnExpr("EXISTS (SELECT 1 FROM undo_rows AS p WHERE p.step_id = undo_step_row.id AND p.tbl = ?) AS paths", pathTable).
 		ColumnExpr("EXISTS (SELECT 1 FROM import_results AS r WHERE r.step_id = undo_step_row.id) AS has_result").
 		Where("state <> 'open'").Order("id DESC").Limit(int64(max(limit, 1))).Scan(ctx)
-	return mapSlice(rows, undoStepRow.step), err
+	return conv.Map(rows, undoStepRow.step), err
 }
 
 func (l *Library) SetStepState(ctx context.Context, step c.StepID, state c.StepState) error {

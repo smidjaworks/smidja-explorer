@@ -6,7 +6,7 @@ import (
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/sqlitedb"
+	"reflib/internal/conv"
 	"reflib/internal/vectors"
 )
 
@@ -20,9 +20,9 @@ func (s *Store) GetVectors(ctx context.Context, model string, files []c.FileID) 
 		return out, nil
 	}
 	var rows []vectorRow
-	err := s.db.NewSelect().Model(&rows).
+	err := s.DB.NewSelect().Model(&rows).
 		Where("model_id = ?", model).
-		Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
+		Where("file_id IN (?)", bun.List(conv.Plain(files))).
 		Order("file_id", "view_kind", "view_index").
 		Scan(ctx)
 	if err != nil {
@@ -42,7 +42,7 @@ func (s *Store) GetVectors(ctx context.Context, model string, files []c.FileID) 
 // Models lists the models of every table.
 func (s *Store) Models(ctx context.Context) ([]string, error) {
 	var models []string
-	err := s.db.NewRaw(`SELECT DISTINCT model_id FROM vectors
+	err := s.DB.NewRaw(`SELECT DISTINCT model_id FROM vectors
 		UNION SELECT DISTINCT model_id FROM cells
 		UNION SELECT DISTINCT model_id FROM neighbours
 		UNION SELECT DISTINCT model_id FROM lookalike_groups
@@ -52,14 +52,14 @@ func (s *Store) Models(ctx context.Context) ([]string, error) {
 
 func (s *Store) FilesOf(ctx context.Context, model string, after c.FileID, limit int) ([]c.FileID, error) {
 	var ids []int64
-	err := s.db.NewSelect().Model((*vectorRow)(nil)).Distinct().Column("file_id").
+	err := s.DB.NewSelect().Model((*vectorRow)(nil)).Distinct().Column("file_id").
 		Where("model_id = ?", model).Where("file_id > ?", int64(after)).
 		Order("file_id").Limit(int64(limit)).
 		Scan(ctx, &ids)
 	if err != nil {
 		return nil, err
 	}
-	return sqlitedb.Typed[c.FileID](ids), nil
+	return conv.Typed[c.FileID](ids), nil
 }
 
 // DeleteModelData deletes the model's rows of each table, deleteStep rows a
@@ -77,8 +77,8 @@ func (s *Store) DeleteModelData(ctx context.Context, model string) error {
 // a step at a time, until none is left.
 func (s *Store) deleteInSteps(ctx context.Context, table any, model string) error {
 	for {
-		step := s.db.NewSelect().Model(table).Column("rowid").Where("model_id = ?", model).Limit(deleteStep)
-		res, err := s.db.NewDelete().Model(table).Where("rowid IN (?)", step).Exec(ctx)
+		step := s.DB.NewSelect().Model(table).Column("rowid").Where("model_id = ?", model).Limit(deleteStep)
+		res, err := s.DB.NewDelete().Model(table).Where("rowid IN (?)", step).Exec(ctx)
 		if err != nil {
 			return err
 		}
@@ -91,20 +91,14 @@ func (s *Store) deleteInSteps(ctx context.Context, table any, model string) erro
 // FileIDs lists the files with a row in any table.
 func (s *Store) FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.FileID, error) {
 	var ids []int64
-	err := s.db.NewRaw(`SELECT file_id FROM vectors WHERE file_id > ?
+	err := s.DB.NewRaw(`SELECT file_id FROM vectors WHERE file_id > ?
 		UNION SELECT file_id FROM neighbours WHERE file_id > ?
 		UNION SELECT file_id FROM lookalike_groups WHERE file_id > ?
 		ORDER BY file_id LIMIT ?`, int64(after), int64(after), int64(after), limit).Scan(ctx, &ids)
 	if err != nil {
 		return nil, err
 	}
-	return sqlitedb.Typed[c.FileID](ids), nil
-}
-
-// Space is the size of vectors.db and the room deleted rows left in it.
-func (s *Store) Space(ctx context.Context) (c.StoreSpace, error) {
-	size, free, err := sqlitedb.Space(ctx, s.db)
-	return c.StoreSpace{Bytes: size, Free: free}, err
+	return conv.Typed[c.FileID](ids), nil
 }
 
 // modelBytes is the bytes of one model's vectors.
@@ -116,7 +110,7 @@ type modelBytes struct {
 // ModelBytes sums each model's vectors; length() of a blob reads no vector.
 func (s *Store) ModelBytes(ctx context.Context) (map[string]int64, error) {
 	var rows []modelBytes
-	err := s.db.NewSelect().Model((*vectorRow)(nil)).ColumnExpr("model_id, SUM(length(vec)) AS bytes").
+	err := s.DB.NewSelect().Model((*vectorRow)(nil)).ColumnExpr("model_id, SUM(length(vec)) AS bytes").
 		Group("model_id").Scan(ctx, &rows)
 	if err != nil {
 		return nil, err
@@ -126,10 +120,4 @@ func (s *Store) ModelBytes(ctx context.Context) (map[string]int64, error) {
 		out[r.Model] = r.Bytes
 	}
 	return out, nil
-}
-
-// Compact gives free pages back to the disk, step bytes at most; the file's
-// auto_vacuum is INCREMENTAL (Schema), so each step is short.
-func (s *Store) Compact(ctx context.Context, step int64) (int64, error) {
-	return sqlitedb.Shrink(ctx, s.db, step)
 }

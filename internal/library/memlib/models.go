@@ -148,7 +148,7 @@ func (l *Library) Model(_ context.Context, id string) (c.InstalledModel, error) 
 	defer l.mu.Unlock()
 	m, ok := l.models[id]
 	if !ok {
-		return c.InstalledModel{}, ErrNotFound
+		return c.InstalledModel{}, c.ErrNoRow
 	}
 	return copyModel(m), nil
 }
@@ -159,6 +159,15 @@ func (l *Library) SetModelState(_ context.Context, id string, state c.ModelState
 			m.Crashes = 0
 		}
 		m.State, m.StateDetail = state, detail
+	})
+}
+
+func (l *Library) QueueModel(_ context.Context, id string, at int64) error {
+	return editValue(l, l.models, id, func(m *c.InstalledModel) {
+		if m.State == c.ModelDisabled {
+			m.Crashes = 0
+		}
+		m.State, m.StateDetail, m.QueuedAt = c.ModelQueued, "", at
 	})
 }
 
@@ -183,7 +192,7 @@ func (l *Library) DeleteModel(_ context.Context, id string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.models[id]; !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	var touched []c.FileID
 	l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool {
@@ -234,7 +243,7 @@ func (l *Library) SetPending(_ context.Context, role c.ModelRole, id string) err
 func (l *Library) PromotePending(_ context.Context, role c.ModelRole) error {
 	return l.changeRole(role, "", func(s *c.RoleSlot) error {
 		if s.Pending == "" {
-			return ErrNotFound
+			return c.ErrNoRow
 		}
 		s.Active, s.Pending = s.Pending, ""
 		return nil
@@ -247,7 +256,7 @@ func (l *Library) changeRole(role c.ModelRole, id string, change func(s *c.RoleS
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.models[id]; id != "" && !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	slot := l.roles[role]
 	slot.Role = role
@@ -334,7 +343,7 @@ func (l *Library) SetRoleRule(_ context.Context, step c.StepID, dir c.DirID, rol
 		l.mu.Lock()
 		defer l.mu.Unlock()
 		if l.dirs[dir] == nil {
-			return ErrNotFound
+			return c.ErrNoRow
 		}
 		if mode == "" {
 			delete(l.roleRules, roleKey{dir, role})
@@ -439,7 +448,7 @@ func (l *Library) PutConditionScores(_ context.Context, tag c.TagID, model strin
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[tag]; !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	for f, s := range scores {
 		if l.files[f] != nil {

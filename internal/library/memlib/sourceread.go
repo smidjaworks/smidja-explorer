@@ -25,7 +25,7 @@ func (l *Library) SaveSourceRead(_ context.Context, r c.SourceRead) (err error) 
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.files[r.File] == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	if r.HasOrigin {
 		l.origins[r.File] = r.Origin

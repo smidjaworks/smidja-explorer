@@ -11,6 +11,7 @@ const std = @import("std");
 const os = @import("os.zig");
 const protocol = @import("protocol.zig");
 const ort = @import("ort.zig");
+const image = @import("image.zig");
 const prep = @import("prep.zig");
 const models = @import("models.zig");
 
@@ -110,19 +111,12 @@ fn readFloors(f: *protocol.Fields, alloc: std.mem.Allocator) error{OutOfMemory}!
 /// model's queue, which then answers and frees it.
 pub fn submit(reply: *protocol.ReplyWriter, req: *protocol.Request, max_mb: u32, images: bool) error{OutOfMemory}!bool {
     var why: protocol.Failure = .{};
-    queue(req, max_mb, images, &why) catch |err| switch (err) {
-        error.Failed => {
-            reply.fail(req.id, why.code, why.message());
-            return false;
-        },
-        error.OutOfMemory => return error.OutOfMemory,
-    };
-    return true;
+    return reply.attempt(req.id, &why, queue(req, max_mb, images, &why));
 }
 
 fn queue(req: *protocol.Request, max_mb: u32, images: bool, why: *protocol.Failure) error{ Failed, OutOfMemory }!void {
     const p = try readParams(req, why);
-    if (!ort.loaded()) return why.fail(.runtime_missing, "load_runtime has not succeeded", .{});
+    try ort.needLoaded(why);
     const kind = std.meta.stringToEnum(Kind, p.kind) orelse return why.fail(.unsupported, "input kind \"{s}\" is not supported", .{p.kind});
     const m = models.acquire(p.model) orelse return why.fail(.model_not_ready, "model \"{s}\" is not loaded", .{p.model});
     defer models.release(m);
@@ -130,7 +124,7 @@ fn queue(req: *protocol.Request, max_mb: u32, images: bool, why: *protocol.Failu
     const item = try req.allocator().create(Item);
     item.* = .{ .req = req, .kind = kind, .ids = p.ids, .f16 = p.f16, .threshold = p.threshold, .floors = p.floors };
     if (kind == .image) {
-        if (!images) return why.fail(.internal, "the image library did not start", .{});
+        try image.needStarted(images, why);
         item.data = try imageTensor(m, req.allocator(), p.path, @as(u64, max_mb) * 1024 * 1024, why);
     }
     item.at = os.nowMs();

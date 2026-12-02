@@ -14,7 +14,7 @@ func (l *Library) SetOrigin(_ context.Context, file c.FileID, o c.Origin) error 
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.files[file] == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	l.origins[file] = o
 	return nil
@@ -54,10 +54,10 @@ func (l *Library) LinkSource(_ context.Context, file c.FileID, source c.SourceID
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.files[file] == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	if _, ok := l.sources[source]; !ok {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	for _, id := range l.links[file] {
 		if id == source {
@@ -161,7 +161,7 @@ func (l *Library) PutEvidence(_ context.Context, rows []c.Evidence) error {
 	defer l.mu.Unlock()
 	for _, e := range rows {
 		if l.files[e.File] == nil {
-			return ErrNotFound
+			return c.ErrNoRow
 		}
 	}
 	l.putEvidence(rows)
@@ -197,7 +197,7 @@ func (l *Library) DeleteEvidence(_ context.Context, file c.FileID, producer, mod
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.files[file] == nil {
-		return ErrNotFound
+		return c.ErrNoRow
 	}
 	l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool {
 		return e.File == file && e.Producer == producer && e.Model == model

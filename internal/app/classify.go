@@ -15,6 +15,7 @@ import (
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 // The classifier (ADR 0044, 0047 §8): in the background, each tag due
@@ -451,28 +452,7 @@ func embedText(ctx context.Context, e c.Embedder, text string) ([]float32, error
 
 // embedTexts are the texts' vectors, in order, embedded in one call.
 func embedTexts(ctx context.Context, e c.Embedder, texts []string) ([][]float32, error) {
-	if len(texts) == 0 {
-		return nil, nil
-	}
-	in := make([]c.Input, len(texts))
-	for i, text := range texts {
-		in[i] = c.Input{View: c.View{Ref: c.ViewRef{Kind: c.ViewText}, Text: text}}
-	}
-	res, err := e.Embed(ctx, in)
-	switch {
-	case err != nil:
-		return nil, err
-	case len(res) != len(texts):
-		return nil, errors.New("embed: no answer for every text")
-	}
-	out := make([][]float32, len(res))
-	for i, r := range res {
-		if r.Err != nil {
-			return nil, r.Err
-		}
-		out[i] = r.Vector
-	}
-	return out, nil
+	return models.EmbedTexts(ctx, e, texts)
 }
 
 // rescore scores every held vector with the redone tags' rules before and

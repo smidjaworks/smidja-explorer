@@ -2,10 +2,12 @@ package vectors
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"sync"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // key is what identifies a vector: the model, the file and the view. Where a
@@ -68,7 +70,7 @@ func (e entry) view(k key) c.ViewRef {
 }
 
 func (s *Memory) GetVectors(_ context.Context, model string, files []c.FileID) (map[c.FileID][]c.ViewVector, error) {
-	asked := setOf(files)
+	asked := conv.Set(files)
 	out := map[c.FileID][]c.ViewVector{}
 	for k, e := range s.ofModel(model) {
 		if asked[k.file] {
@@ -95,7 +97,7 @@ func (s *Memory) CountVectors(_ context.Context, model string) (int, error) {
 }
 
 func (s *Memory) HasVectors(_ context.Context, model string, files []c.FileID) (map[c.FileID]bool, error) {
-	asked := setOf(files)
+	asked := conv.Set(files)
 	out := map[c.FileID]bool{}
 	for k := range s.ofModel(model) {
 		if asked[k.file] {
@@ -113,15 +115,21 @@ func (s *Memory) Models(context.Context) ([]string, error) {
 		seen[k.model] = true
 	}
 	for model, cells := range s.cells {
-		seen[model] = seen[model] || len(cells) > 0
+		if len(cells) > 0 {
+			seen[model] = true
+		}
 	}
 	for model, lists := range s.neighbours {
-		seen[model] = seen[model] || len(lists) > 0
+		if len(lists) > 0 {
+			seen[model] = true
+		}
 	}
 	for model, places := range s.groups {
-		seen[model] = seen[model] || len(places) > 0
+		if len(places) > 0 {
+			seen[model] = true
+		}
 	}
-	return sortedKeys(seen), nil
+	return slices.Sorted(maps.Keys(seen)), nil
 }
 
 func (s *Memory) FilesOf(_ context.Context, model string, after c.FileID, limit int) ([]c.FileID, error) {
@@ -129,7 +137,7 @@ func (s *Memory) FilesOf(_ context.Context, model string, after c.FileID, limit 
 	for k := range s.ofModel(model) {
 		seen[k.file] = true
 	}
-	return pageOf(seen, after, limit), nil
+	return conv.PageOf(seen, after, limit), nil
 }
 
 func (s *Memory) DeleteModelData(_ context.Context, model string) error {
@@ -144,7 +152,7 @@ func (s *Memory) DeleteModelData(_ context.Context, model string) error {
 }
 
 func (s *Memory) DeleteFileVectors(_ context.Context, files []c.FileID) error {
-	gone := setOf(files)
+	gone := conv.Set(files)
 	s.deleteWhere(func(k key) bool { return gone[k.file] })
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -189,7 +197,7 @@ func (s *Memory) FileIDs(_ context.Context, after c.FileID, limit int) ([]c.File
 			seen[f] = true
 		}
 	}
-	return pageOf(seen, after, limit), nil
+	return conv.PageOf(seen, after, limit), nil
 }
 
 // Space is the bytes the vectors would take stored; a map has no free room.
@@ -216,40 +224,3 @@ func (s *Memory) ModelBytes(context.Context) (map[string]int64, error) {
 
 // Compact has nothing to give back.
 func (s *Memory) Compact(context.Context, int64) (int64, error) { return 0, nil }
-
-// setOf is the set of the files given.
-func setOf(files []c.FileID) map[c.FileID]bool {
-	out := make(map[c.FileID]bool, len(files))
-	for _, f := range files {
-		out[f] = true
-	}
-	return out
-}
-
-// pageOf is the IDs of a set after the given one, in order, at most limit;
-// a negative limit takes them all.
-func pageOf(set map[c.FileID]bool, after c.FileID, limit int) []c.FileID {
-	ids := []c.FileID{}
-	for id := range set {
-		if id > after {
-			ids = append(ids, id)
-		}
-	}
-	slices.Sort(ids)
-	if limit >= 0 && len(ids) > limit {
-		ids = ids[:limit]
-	}
-	return ids
-}
-
-// sortedKeys is the keys of a set of strings, in order.
-func sortedKeys(set map[string]bool) []string {
-	out := make([]string, 0, len(set))
-	for k, in := range set {
-		if in {
-			out = append(out, k)
-		}
-	}
-	slices.Sort(out)
-	return out
-}

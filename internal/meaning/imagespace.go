@@ -8,6 +8,7 @@ import (
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/models"
 )
 
 // ImageSpace is the image-space source (ADR 0059 §4): an embedder whose
@@ -79,31 +80,23 @@ func (s ImageSpace) embed(ctx context.Context, sentence string) ([]float32, erro
 
 // embedNow asks the embedder for the sentence's vector.
 func (s ImageSpace) embedNow(ctx context.Context, sentence string) ([]float32, error) {
-	in := []c.Input{{View: c.View{Ref: c.ViewRef{Kind: c.ViewText}, Text: sentence}}}
-	res, err := s.Embedder.Embed(ctx, in)
+	vecs, err := models.EmbedTexts(ctx, s.Embedder, []string{sentence})
+	var failed *models.TextFailed
 	switch {
+	case errors.Is(err, models.ErrNoAnswer):
+		return nil, ErrNotReadable
+	case errors.As(err, &failed):
+		return nil, failed.Err
 	case err != nil:
 		return nil, err
-	case len(res) != 1:
-		return nil, ErrNotReadable
-	case res[0].Err != nil:
-		return nil, res[0].Err
 	}
-	vec, ok := vectors.Normalised(res[0].Vector)
+	vec, ok := vectors.Normalised(vecs[0])
 	if !ok {
 		return nil, ErrNotReadable
 	}
 	return vec, nil
 }
 
-// textLimit is an embedder that says whether it reads the whole of a text.
-type textLimit interface {
-	TextFits(text string) bool
-}
-
 // Fits says the model reads the whole sentence; false when its token limit
-// cuts it. An embedder that cannot say is taken to read it all.
-func (s ImageSpace) Fits(sentence string) bool {
-	limit, ok := s.Embedder.(textLimit)
-	return !ok || limit.TextFits(sentence)
-}
+// cuts it.
+func (s ImageSpace) Fits(sentence string) bool { return s.Embedder.TextFits(sentence) }

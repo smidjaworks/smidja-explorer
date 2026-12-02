@@ -5,9 +5,8 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // QueryIDs returns every matching ID in order: the grid holds the whole list
@@ -25,7 +24,7 @@ func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
 	if err := inOrder(sel, q).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
-	return sqlitedb.Typed[c.FileID](ids), nil
+	return conv.Typed[c.FileID](ids), nil
 }
 
 // datedRow is one file of QueryDated as it is read.
@@ -79,17 +78,17 @@ func byPlace(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 		sel = sel.Where("f.dir_id IN " + inLibraries)
 	case len(q.Dirs) == 0:
 	case q.Recursive && q.InLibrary:
-		sel = sel.Where("f.dir_id IN "+inLibrarySubtree, bun.List(sqlitedb.IDs(q.Dirs)), q.ShowHidden)
+		sel = sel.Where("f.dir_id IN "+inLibrarySubtree, bun.List(conv.Plain(q.Dirs)), q.ShowHidden)
 	case q.Recursive:
-		sel = sel.Where("f.dir_id IN "+inSubtree, bun.List(sqlitedb.IDs(q.Dirs)), q.ShowHidden)
+		sel = sel.Where("f.dir_id IN "+inSubtree, bun.List(conv.Plain(q.Dirs)), q.ShowHidden)
 	default:
-		sel = sel.Where("f.dir_id IN (?)", bun.List(sqlitedb.IDs(q.Dirs)))
+		sel = sel.Where("f.dir_id IN (?)", bun.List(conv.Plain(q.Dirs)))
 	}
 	if len(q.Kinds) > 0 {
 		sel = sel.Where("f.kind IN (?)", bun.List(q.Kinds))
 	}
 	if len(q.Only) > 0 {
-		sel = sel.Where("f.id IN (?)", bun.List(sqlitedb.IDs(q.Only)))
+		sel = sel.Where("f.id IN (?)", bun.List(conv.Plain(q.Only)))
 	}
 	if q.Unprobed {
 		sel = sel.Where("NOT f.probed")
@@ -124,13 +123,13 @@ func byTags(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 		sel = sel.Where(tagged, bun.List([]int64{int64(tag)}), bun.List(states))
 	}
 	if len(q.AnyTags) > 0 {
-		sel = sel.Where(tagged, bun.List(sqlitedb.IDs(q.AnyTags)), bun.List(states))
+		sel = sel.Where(tagged, bun.List(conv.Plain(q.AnyTags)), bun.List(states))
 	}
 	for _, set := range q.TagSets {
-		sel = sel.Where(tagged, bun.List(sqlitedb.IDs(set)), bun.List(states))
+		sel = sel.Where(tagged, bun.List(conv.Plain(set)), bun.List(states))
 	}
 	if len(q.NoTags) > 0 {
-		sel = sel.Where("NOT "+tagged, bun.List(sqlitedb.IDs(q.NoTags)), bun.List(states))
+		sel = sel.Where("NOT "+tagged, bun.List(conv.Plain(q.NoTags)), bun.List(states))
 	}
 	if q.NeedsReview {
 		sel = sel.Where(`(EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.state = ?)
@@ -169,7 +168,7 @@ func bySource(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 		return sel.Where(`f.id IN (SELECT sr.file_id FROM source_reads AS sr WHERE sr.site = '')`)
 	}
 	if q.Site != "" {
-		sel = sel.Where("f.id IN "+fromSite, key(q.Site))
+		sel = sel.Where("f.id IN "+fromSite, c.NameKey(q.Site))
 	}
 	return sel
 }

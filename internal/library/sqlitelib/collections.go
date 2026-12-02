@@ -6,10 +6,10 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // Favourites and collections (ADR 0046 §2). The collections are few; each
@@ -55,7 +55,7 @@ func (l *Library) Collections(ctx context.Context) ([]c.Collection, error) {
 		ColumnExpr("coalesce(k.files, 0) AS files, coalesce(k.missing, 0) AS missing").
 		Join("LEFT JOIN (?) AS k ON k.collection_id = cl.id", counts).
 		Order("cl.position", "cl.id").Scan(ctx)
-	return mapSlice(rows, collectionRow.collection), err
+	return conv.Map(rows, collectionRow.collection), err
 }
 
 func (l *Library) CreateCollection(ctx context.Context, step c.StepID, name string) (c.Collection, error) {
@@ -218,7 +218,7 @@ func notInCollection(ctx context.Context, tx bun.Tx, id c.CollectionID, files []
 		stored[f] = true
 	}
 	out := []int64{}
-	for _, f := range sqlitedb.IDs(files) {
+	for _, f := range conv.Plain(files) {
 		if stored[f] && !skip[f] {
 			out = append(out, f)
 			skip[f] = true
@@ -234,7 +234,7 @@ func (l *Library) RemoveFromCollection(ctx context.Context, step c.StepID, id c.
 			return err
 		}
 		res, err := tx.NewDelete().Model((*collectionFileRow)(nil)).Where("collection_id = ?", int64(id)).
-			Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).Exec(ctx)
+			Where("file_id IN (?)", bun.List(conv.Plain(files))).Exec(ctx)
 		if err != nil {
 			return err
 		}
@@ -253,7 +253,7 @@ func (l *Library) ReorderCollection(ctx context.Context, step c.StepID, id c.Col
 		if err := tx.NewSelect().Model(&rows).Where("collection_id = ?", int64(id)).Order("position", "file_id").Scan(ctx); err != nil {
 			return err
 		}
-		order := c.ReorderedBlock(mapSlice(rows, func(r collectionFileRow) c.FileID { return c.FileID(r.FileID) }), files, to)
+		order := c.ReorderedBlock(conv.Map(rows, func(r collectionFileRow) c.FileID { return c.FileID(r.FileID) }), files, to)
 		for at, f := range order {
 			if rows[at].FileID == int64(f) && rows[at].Position == at {
 				continue
@@ -272,7 +272,7 @@ func (l *Library) CollectionFiles(ctx context.Context, id c.CollectionID) ([]c.F
 	err := l.db.NewSelect().Model((*collectionFileRow)(nil)).Column("cf.file_id").
 		Join("JOIN files AS f ON f.id = cf.file_id").Where("cf.collection_id = ?", int64(id)).
 		Where("f.deleted_at = 0").Order("cf.position", "cf.file_id").Scan(ctx, &ids)
-	return mapSlice(ids, func(id int64) c.FileID { return c.FileID(id) }), err
+	return conv.Map(ids, func(id int64) c.FileID { return c.FileID(id) }), err
 }
 
 func (l *Library) CollectionsOf(ctx context.Context, file c.FileID) ([]c.CollectionID, error) {
@@ -280,5 +280,5 @@ func (l *Library) CollectionsOf(ctx context.Context, file c.FileID) ([]c.Collect
 	err := l.db.NewSelect().Model((*collectionFileRow)(nil)).Column("cf.collection_id").
 		Join("JOIN collections AS cl ON cl.id = cf.collection_id").Where("cf.file_id = ?", int64(file)).
 		Order("cl.position", "cl.id").Scan(ctx, &ids)
-	return mapSlice(ids, func(id int64) c.CollectionID { return c.CollectionID(id) }), err
+	return conv.Map(ids, func(id int64) c.CollectionID { return c.CollectionID(id) }), err
 }

@@ -286,7 +286,7 @@ func (f *follower) rowAt(ctx context.Context, path string) (c.FileID, error) {
 		}
 		f.dirPath, f.rows = dir, rows
 	}
-	name := strings.ToLower(filepath.Base(path))
+	name := c.NameKey(filepath.Base(path))
 	id := f.rows[name]
 	delete(f.rows, name) // it moves away, or is replaced
 	return id, nil
@@ -314,7 +314,7 @@ func (k *Core) rowsIn(ctx context.Context, dir string) (map[string]c.FileID, err
 	}
 	out := make(map[string]c.FileID, len(files))
 	for _, fl := range files {
-		out[strings.ToLower(fl.Name)] = fl.ID
+		out[c.NameKey(fl.Name)] = fl.ID
 	}
 	return out, nil
 }

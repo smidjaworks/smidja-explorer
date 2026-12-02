@@ -7,10 +7,10 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // Which files a conditional role runs on (ADR 0047 §3): the folders'
@@ -192,11 +192,11 @@ func (l *Library) PutConditionScores(ctx context.Context, tag c.TagID, model str
 			files = append(files, f)
 		}
 		return eachChunk(files, func(part []int64) error {
-			known, err := storedFiles(ctx, tx, sqlitedb.Typed[c.FileID](part))
+			known, err := storedFiles(ctx, tx, conv.Typed[c.FileID](part))
 			if err != nil || len(known) == 0 {
 				return err
 			}
-			rows := mapSlice(known, func(f int64) conditionScoreRow {
+			rows := conv.Map(known, func(f int64) conditionScoreRow {
 				return conditionScoreRow{FileID: f, TagID: int64(tag), ModelID: model, Score: float64(scores[c.FileID(f)])}
 			})
 			_, err = tx.NewInsert().Model(&rows).On("CONFLICT (file_id, tag_id, model_id) DO UPDATE").

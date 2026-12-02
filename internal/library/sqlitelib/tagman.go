@@ -8,6 +8,7 @@ import (
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/conv"
 )
 
 // The tag manager's changes to the vocabulary (ADR 0034).
@@ -46,7 +47,7 @@ func (l *Library) DeleteEmptyTags(ctx context.Context, step c.StepID) (_ []c.Tag
 		_, err := tx.NewDelete().Model((*tagRow)(nil)).Where("id IN (?)", bun.List(ids)).Exec(ctx)
 		return err
 	})
-	return mapSlice(ids, func(id int64) c.TagID { return c.TagID(id) }), err
+	return conv.Map(ids, func(id int64) c.TagID { return c.TagID(id) }), err
 }
 
 // stateRank orders the states of a tag on a file for a merge: a choice to
@@ -105,7 +106,7 @@ type notDuplicateRow struct {
 func (l *Library) NotDuplicates(ctx context.Context) ([]c.TagPair, error) {
 	var rows []notDuplicateRow
 	err := l.db.NewSelect().Model(&rows).Order("tag_a", "tag_b").Scan(ctx)
-	return mapSlice(rows, func(r notDuplicateRow) c.TagPair {
+	return conv.Map(rows, func(r notDuplicateRow) c.TagPair {
 		return c.TagPair{A: c.TagID(r.TagA), B: c.TagID(r.TagB)}
 	}), err
 }
