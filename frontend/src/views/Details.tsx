@@ -117,14 +117,14 @@ function folderCells(d: DirNode): ListCell[] {
  * an empty row. While it is renamed the name field stands in its first cell,
  * as board 15 draws it.
  */
-export function DetailsRow({ item, selected, editing, cut = false }: CellProps): JSX.Element {
+export function DetailsRow({ item, selected, editing, cut = false, gone = false }: CellProps): JSX.Element {
   const r = typeof item === "number" ? s.row(item) : undefined;
   if (typeof item === "number" && !r) {
     return <ListRow columns={columns()} selected={selected} muted cells={["", "", "", "", "", ...blanks()]} />;
   }
   const cells = r ? fileCells(r) : typeof item === "number" ? [] : folderCells(item);
   if (editing) return <RenamingRow cells={cells} />;
-  return <ListRow columns={columns()} selected={selected} muted={cut} cells={cells} />;
+  return <ListRow columns={columns()} selected={selected} muted={cut || gone} cells={cells} />;
 }
 
 export interface RenamingRowProps {

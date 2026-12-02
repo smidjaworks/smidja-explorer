@@ -179,7 +179,12 @@ describe("one copy at a time (board 51)", () => {
         .map((b) => b.textContent),
     ).toEqual(["Cancel", "Move to the recycle bin"]);
     fireEvent.click(within(dialog).getByRole("button", { name: "Move to the recycle bin" }));
-    expect(await within(card("image (14).webp")).findByText("In the recycle bin")).toBeTruthy();
+    const binned = card("image (14).webp");
+    // The tile says where it went at its top left, the status says it too; the card itself is not dimmed.
+    expect(await within(binned).findAllByText("In the recycle bin")).toHaveLength(2);
+    expect(binned.querySelector(".ap-tile--gone .ap-tile__gone")?.textContent).toBe("In the recycle bin");
+    expect(binned.querySelector(".ap-tile--cut")).toBeNull();
+    expect(binned.className).toBe("dupes__card");
     expect(api.removeDuplicates).toHaveBeenCalledWith(11, [13]);
   });
 

@@ -1,7 +1,7 @@
 /* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--control, 32px);padding:0 12px;border:0;border-radius:var(--radius-sm, 6px);background:var(--chip, #e6e6e6);color:var(--text, #151515);font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:var(--accent, #151515);color:var(--on-accent, var(--on, #ffffff));font-weight:600}
@@ -119,11 +119,14 @@
 .ap-crumbs__badge{margin-left:auto;margin-right:4px;padding:1px 8px;border-radius:var(--radius-pill, 999px);background:var(--chip, #e6e6e6);color:var(--text, #151515);font-size:11px;font-weight:500;white-space:nowrap}
 
 .ap-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
-.ap-tab{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:var(--radius-md, 8px) var(--radius-md, 8px) 0 0;color:var(--mute, #5a5a5a)}
-.ap-tab.is-active{padding-right:8px;background:var(--panel, #ffffff);color:var(--text, #151515);font-weight:500}
+.ap-tab{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 8px 0 12px;border-radius:var(--radius-md, 8px) var(--radius-md, 8px) 0 0;color:var(--mute, #5a5a5a)}
+.ap-tab:hover,.ap-tab.is-hover{color:var(--text, #151515)}
+.ap-tab.is-active{background:var(--panel, #ffffff);color:var(--text, #151515);font-weight:500}
 .ap-tab__label{height:100%;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .ap-tab__x,.ap-tabs__new{display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;color:var(--mute, #5a5a5a);cursor:pointer}
-.ap-tab__x{width:18px;height:18px}
+.ap-tab__x{width:18px;height:18px;visibility:hidden}
+.ap-tab.is-active .ap-tab__x,.ap-tab:hover .ap-tab__x,.ap-tab.is-hover .ap-tab__x,.ap-tab:focus-within .ap-tab__x,.ap-tab.is-focus .ap-tab__x{visibility:visible}
+.ap-tab__x:hover{background:var(--chip, #e6e6e6);color:var(--text, #151515)}
 .ap-tabs__new{width:32px;height:32px;border-radius:var(--radius-sm, 6px)}
 
 .ap-row{display:flex;align-items:center;gap:8px;width:100%;height:var(--row, 32px);padding:0 10px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);font:inherit;text-align:left;cursor:pointer}
@@ -159,6 +162,11 @@
 .ap-tile--loading .ap-tile__img{background:var(--raised, #f2f2f2)}
 .ap-tile--error .ap-tile__img{background:var(--raised, #f2f2f2);box-shadow:inset 0 0 0 1px var(--line, #c4c4c4)}
 .ap-tile--cut .ap-tile__img{opacity:.45}
+.ap-tile--gone .ap-tile__img{filter:grayscale(1)}
+.ap-tile--gone .ap-tile__img::before{content:"";position:absolute;inset:0;z-index:1;border:1px dashed var(--mute, #5a5a5a);border-radius:inherit;pointer-events:none}
+.ap-tile--gone .ap-tile__img::after{content:"";position:absolute;inset:0;background:var(--panel, #ffffff);opacity:.6;pointer-events:none}
+.ap-tile__gone{position:absolute;left:6px;top:6px;z-index:1;max-width:calc(100% - 12px);box-sizing:border-box;padding:1px 6px;border-radius:4px;background:var(--panel, #ffffff);color:var(--text, #151515);font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-tile--gone .ap-tile__name,.ap-tile--gone .ap-tile__label{color:var(--mute, #5a5a5a)}
 .ap-tile__corner{position:absolute;right:6px;bottom:6px;display:flex;opacity:0}
 .ap-tile--hover .ap-tile__corner,.ap-tile:hover .ap-tile__corner,.ap-tile:focus-within .ap-tile__corner,.ap-tile__corner.is-shown{opacity:1}
 .ap-tile__corner .ap-btn,.ap-tile__corner .ap-btn[aria-pressed=true],.ap-tile__corner .ap-btn--plain:hover{background:var(--panel, #ffffff);color:var(--text, #151515);box-shadow:0 0 0 1px var(--line, #c4c4c4)}

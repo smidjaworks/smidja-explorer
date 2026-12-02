@@ -44,6 +44,32 @@ describe("GridTile", () => {
     expect(container.querySelector("img")).toBeNull();
   });
 
+  describe("gone", () => {
+    it("keeps the picture, marked gone and not cut, with where it went at the top left", () => {
+      const { container } = render(<GridTile src="/thumb/1" state="gone" reason="In the recycle bin" name="a.jpg" />);
+      const tile = container.querySelector(".ap-tile");
+      expect(tile?.classList.contains("ap-tile--gone")).toBe(true);
+      expect(tile?.classList.contains("ap-tile--cut")).toBe(false);
+      expect(container.querySelector(".ap-tile__img img")?.getAttribute("src")).toBe("/thumb/1");
+      expect(container.querySelector(".ap-tile__img > .ap-tile__gone")?.textContent).toBe("In the recycle bin");
+      expect(container.querySelector(".ap-tile__name")?.textContent).toBe("a.jpg");
+    });
+
+    it("says nothing without a reason, as in a small grid under a banner", () => {
+      const { container } = render(<GridTile src="/thumb/1" state="gone" />);
+      expect(container.querySelector(".ap-tile__gone")).toBeNull();
+      expect(container.querySelector(".ap-tile__img")?.textContent).toBe("");
+    });
+
+    it("draws the reason only for gone and error, each its own way", () => {
+      const { container, rerender } = render(<GridTile src="/thumb/1" state="cut" reason="In the recycle bin" />);
+      expect(container.textContent).toBe("");
+      rerender(<GridTile state="error" reason="Damaged" />);
+      expect(container.querySelector(".ap-tile__gone")).toBeNull();
+      expect(container.textContent).toBe("Damaged");
+    });
+  });
+
   describe("with a corner control", () => {
     const heart = (pressed: boolean, onClick: () => void): JSX.Element => (
       <Button

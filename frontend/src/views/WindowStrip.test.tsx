@@ -1,6 +1,6 @@
 // The strip at the top of the window, over a fake API.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
 
@@ -53,14 +53,25 @@ describe("the strip at the top of the window", () => {
   it("closes the active tab with its close button, and shows another with a click", async () => {
     const { s, tabs } = await drawn();
     tabs.openSettings();
-    await screen.findByRole("tab", { name: "Settings", selected: true });
-    fireEvent.click(screen.getByRole("button", { name: "Close tab" }));
+    const settings = await screen.findByRole("tab", { name: "Settings", selected: true });
+    expect(screen.getAllByRole("button", { name: "Close tab" })).toHaveLength(2);
+    fireEvent.click(within(settings.parentElement ?? document.body).getByRole("button", { name: "Close tab" }));
     await vi.waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(1));
     tabs.openSettings();
     await screen.findByRole("tab", { name: "Settings", selected: true });
     fireEvent.click(await screen.findByRole("tab", { name: "Pictures" }));
     await vi.waitFor(() => expect(tabs.activeTab()?.kind).toBe("folder"));
     await vi.waitFor(() => expect(s.busy.value).toBe(false));
+  });
+
+  it("closes a tab that is not the active one with a middle click, leaving the active one", async () => {
+    const { tabs } = await drawn();
+    tabs.openSettings();
+    await screen.findByRole("tab", { name: "Settings", selected: true });
+    const pictures = screen.getByRole("tab", { name: "Pictures" });
+    fireEvent(pictures, new MouseEvent("auxclick", { button: 1, bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(1));
+    expect(tabs.activeTab()?.kind).toBe("settings");
   });
 
   it("has the window's three buttons, marked for the system", async () => {
