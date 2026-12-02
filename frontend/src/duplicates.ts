@@ -122,9 +122,21 @@ async function readGroups(offset: number, want: number, q: api.DuplicateQuery): 
   return { groups: out, total: all };
 }
 
-/** The group to show after a read: the one shown before, by any of its copies, else the one at its place. */
+/** A file whose group the next read shows: "Show the copies" of the look-alikes (board 64); 0 for none. */
+let wanted = 0;
+
+/** Shows the group of a file: the find is its name and the kind and folder are cleared, so the group is listed, and it is chosen once read. */
+export function showGroupOf(file: number, name: string): Promise<void> {
+  wanted = file;
+  list.find.value = name;
+  list.filter("kind", "");
+  list.filter("folder", "");
+  return relist();
+}
+
+/** The group to show after a read: the one of the file wanted, else the one shown before, by any of its copies, else the one at its place. */
 function follow(before: api.DuplicateGroup | undefined, at: number, list: readonly api.DuplicateGroup[]): number {
-  const ids = new Set(before?.copies.map((c) => c.id) ?? []);
+  const ids = new Set(wanted !== 0 ? [wanted] : (before?.copies.map((c) => c.id) ?? []));
   const same = list.find((g) => g.copies.some((c) => ids.has(c.id)));
   const next = same ?? list[Math.min(at, list.length - 1)];
   return next ? keyOf(next) : 0;
@@ -140,6 +152,7 @@ function took(page: api.DuplicatePage): void {
     total.value = page.total;
     if (!narrowed()) count.value = page.total; // the sidebar counts every group, not those the find keeps
     chosen.value = follow(before, Math.max(at, 0), page.groups);
+    wanted = 0;
     if (!sameGroup(before, current())) leftGroup();
     if (!current()?.copies.some((c) => c.id === keepChoice.value)) keepChoice.value = 0;
   });

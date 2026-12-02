@@ -66,7 +66,7 @@ describe("the evidence of an item", () => {
       model: "pixai-v0.9",
       raw: 0.92,
     };
-    expect(evidenceLabel(tagger)).toBe("PixAI tagger v0.9, 92%");
+    expect(evidenceLabel(tagger)).toBe("PixAI tagger v0.9 read raiden_shogun"); // one score per source: none in the label
     const rule = {
       producer: "classifier",
       format: "",
@@ -149,9 +149,11 @@ describe("why a suggestion is on a file", () => {
         },
       ],
     };
-    expect(whyRows(entry).slice(0, 3)).toEqual([
-      { label: "Tagger", value: "PixAI tagger v0.9, 50% · 40%" },
+    expect(whyRows(entry).slice(0, 5)).toEqual([
+      { label: "Tagger", value: "PixAI tagger v0.9 read pixel_art · 40%" },
+      { label: "Model's own reading", value: "50%, before its trust" },
       { label: "Description", value: "SigLIP 2 · 49%" },
+      { label: "Model's own reading", value: "89%, before calibration" },
       { label: "Your examples", value: "Your examples: 4 confirmed, 1 rejected · 30%" },
     ]);
   });

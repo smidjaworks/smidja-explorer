@@ -151,6 +151,29 @@ describe("the group", () => {
     await screen.findByText("Took 1 file out of the group");
   });
 
+  it("shows copies of one picture as one tile with N copies, and opens them in Duplicates (round C)", async () => {
+    const { tabs, api } = await started([{ ...group(10, 4, 0.9), copies: { 12: [13] } }]);
+    await open();
+    const grid = await screen.findByLabelText("The files of the group");
+    expect(within(grid).queryByText("look13.png")).toBeNull();
+    expect(within(grid).getByText("2 copies")).toBeTruthy();
+    expect(within(grid).getByTitle(/2 copies of the same picture: look12\.png, look13\.png$/)).toBeTruthy();
+    expect(screen.getByText("1 copy under one tile")).toBeTruthy();
+    fireEvent.contextMenu(within(grid).getByText("look11.png"));
+    expect(screen.queryByRole("menuitem", { name: "Show the copies" })).toBeNull();
+    fireEvent.keyDown(await screen.findByRole("menuitem", { name: /Take out of this group/ }), { key: "Escape" });
+    fireEvent.contextMenu(within(grid).getByText("look12.png"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Show the copies" }));
+    await vi.waitFor(() => expect(tabs.activeTab()?.kind).toBe("duplicates"));
+    await vi.waitFor(() =>
+      expect(api.duplicateGroups).toHaveBeenCalledWith(
+        expect.objectContaining({ find: "look12.png" }),
+        expect.any(Number),
+        expect.any(Number),
+      ),
+    );
+  });
+
   it("tells look-alikes from duplicates when asked", async () => {
     await started([group(10, 3, 0.9)]);
     await open();

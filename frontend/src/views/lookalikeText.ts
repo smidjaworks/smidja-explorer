@@ -4,7 +4,7 @@
 // with the mutual flag (ADR 0030); the words are here.
 
 import type { LookalikeGroup, LookalikeMember } from "../api";
-import { t } from "../i18n";
+import { formatList, t } from "../i18n";
 import * as lk from "../lookalikes";
 import type { PropertyItem } from "../ui";
 import type { TileCaption } from "./FoundTiles";
@@ -62,6 +62,28 @@ export function captionOf(m: LookalikeMember, tau: number): TileCaption {
     label: t("lookalikes.caption", { alike, why: whyShort(why) }),
     title: t("lookalikes.tip", { alike, why: long }),
   };
+}
+
+/** A tile's badge: "3 copies" for a copy that stands for others of one picture, itself counted; "" for none. */
+export const copiesBadge = (m: LookalikeMember): string =>
+  m.copies.length > 0 ? t("lookalikes.copies", { count: m.copies.length + 1 }) : "";
+
+/** A tile's caption, its tooltip naming the copies of one picture it stands for. */
+export function tileCaption(m: LookalikeMember, tau: number): TileCaption {
+  const caption = captionOf(m, tau);
+  if (m.copies.length === 0) return caption;
+  const names = formatList(lk.copiesOf(m).map((f) => f.name));
+  return { ...caption, title: t("lookalikes.tip.copies", { tip: caption.title, count: m.copies.length + 1, names }) };
+}
+
+/** How many copies are under the tiles of others, and under how many tiles: "2 copies under one tile"; "" for none. */
+export function copiesNote(members: readonly LookalikeMember[]): string {
+  const tiles = members.filter((m) => m.copies.length > 0);
+  const count = tiles.reduce((n, m) => n + m.copies.length, 0);
+  if (count === 0) return "";
+  return tiles.length === 1
+    ? t("lookalikes.files.copiesOne", { count })
+    : t("lookalikes.files.copiesMany", { count, tiles: tiles.length });
 }
 
 /** Why a file is here in a sentence, naming the file the group is named by. */

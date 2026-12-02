@@ -18,6 +18,7 @@ import type {
   LicenceText,
   Model,
   ModelFilesLeft,
+  ModelName,
   ModelOnFile,
   ModelProgress,
   ModelsChanged,
@@ -81,6 +82,7 @@ const NAMES: readonly [string, string][] = [
 export const modelOf = (m: Partial<Model> & Pick<Model, "id">): Model => ({
   kind: "model",
   name: m.id,
+  shortName: "",
   roles: ["tagger:image"],
   default: false,
   supported: true,
@@ -303,7 +305,10 @@ function modelWork(data: ModelsData, reject: Reject, sendHeavy: (state: HeavySta
       describe.add(fn);
       return () => describe.delete(fn);
     }),
-    modelNames: vi.fn(async (): Promise<Map<string, string>> => new Map(data.names)),
+    modelNames: vi.fn(
+      async (): Promise<Map<string, ModelName>> =>
+        new Map([...data.names].map(([id, name]) => [id, { name, short: name }])),
+    ),
     roleRules: vi.fn(async (): Promise<RoleRule[]> => [...data.rules]),
     setRoleRule: vi.fn(async (dirs: readonly number[], role: string, mode: RoleMode) => setRule(dirs, role, mode)),
     fileModels: vi.fn(async (file: number): Promise<ModelOnFile[]> => [...(data.onFile.get(file) ?? [])]),

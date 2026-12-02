@@ -176,7 +176,7 @@ function SameKind({ pair }: PairActionsProps): JSX.Element {
   );
 }
 
-/** Two kinds (ADR 0049 §8): "Not the same" first; the merge only with a change of kind, into the one on more files. No plain merge. */
+/** Two kinds (ADR 0049 §8): "Not the same" first; the merge only with a change of kind, into the medium if one is, else the one on more files. No plain merge. */
 function AcrossKinds({ pair }: PairActionsProps): JSX.Element {
   const { keep, other } = pairing.keeper(pair);
   return (

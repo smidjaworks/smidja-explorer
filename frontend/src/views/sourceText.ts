@@ -1,16 +1,17 @@
 // Where a suggestion came from, in the words of its SourceChip (board 60):
-// the source, the model or the format, its own score and its Why line as
-// the tooltip; and the lines of review's "Found from" filter, a tagger and
+// the source, the model by its short name or the format, the score the
+// merge took from it (one score per source) and its Why line as the
+// tooltip, a model by its whole name; and the lines of review's "Found from" filter, a tagger and
 // the image model's two rules each on its own line.
 
 import type { Evidence, ReviewFile, ReviewSources } from "../api";
 import { FOUND_FROM, type FoundFrom } from "../api";
 import { fromTagger, taggerOf } from "../foundfrom";
 import { formatPercent, t, textFor } from "../i18n";
-import { nameOf } from "../modelnames";
+import { shortNameOf } from "../modelnames";
 import type { Source } from "../ui";
 import type { FilterOption } from "./ListFind";
-import { evidenceLabel, evidenceValue, fromModel } from "./reviewText";
+import { evidenceLabel, evidenceValue, fromModel, modelTitle } from "./reviewText";
 
 /** What one SourceChip shows. */
 export interface SourceItem {
@@ -21,9 +22,9 @@ export interface SourceItem {
   title: string;
 }
 
-/** The image model by its embedding model's name: "Image model (SigLIP 2)". */
+/** The image model by its embedding model's short name: "Image model (SigLIP 2)". */
 export const imageModel = (model: string): string =>
-  model ? t("source.imageModel", { model: nameOf(model) }) : t("source.imageModel.plain");
+  model ? t("source.imageModel", { model: shortNameOf(model) }) : t("source.imageModel.plain");
 
 /** A source without a model by its producer's code: the icon, the words and what more. */
 function plainSource(producer: string, from: string): Pick<SourceItem, "source" | "label" | "detail"> {
@@ -51,7 +52,7 @@ function plainSource(producer: string, from: string): Pick<SourceItem, "source" 
 /** A model's source: the tagger with its model, or the image model with description or your examples. */
 function modelSource(e: Evidence): Pick<SourceItem, "source" | "label" | "detail"> {
   const model = e.model ?? "";
-  if (e.producer === "tagger") return { source: "tagger", label: t("source.tagger"), detail: nameOf(model) };
+  if (e.producer === "tagger") return { source: "tagger", label: t("source.tagger"), detail: shortNameOf(model) };
   const described = e.rule === "phrase";
   return {
     source: described ? "description" : "examples",
@@ -60,13 +61,13 @@ function modelSource(e: Evidence): Pick<SourceItem, "source" | "label" | "detail
   };
 }
 
-/** A piece of evidence as a chip: its source, its own score, its Why line as the tooltip. */
+/** A piece of evidence as a chip: its source, the score the merge took from it, its Why line as the tooltip (a model by its whole name). */
 export function evidenceSource(e: Evidence): SourceItem {
   const model = fromModel(e);
   const parts = model ? modelSource(e) : plainSource(e.producer, e.from);
   if (!model && e.producer === "sidecar" && e.format) parts.label = t("review.from.sidecar", { format: e.format });
-  const score = formatPercent(model ? (e.raw ?? e.score) : e.score);
-  const title = model ? evidenceLabel(e) : t("source.title", { label: evidenceLabel(e), value: evidenceValue(e) });
+  const score = formatPercent(e.score);
+  const title = model ? modelTitle(e) : t("source.title", { label: evidenceLabel(e), value: evidenceValue(e) });
   return { ...parts, score, title };
 }
 
@@ -76,7 +77,7 @@ export function evidenceSources(evidence: readonly Evidence[]): SourceItem[] {
   for (const e of evidence) {
     const item = evidenceSource(e);
     const key = `${item.source}\u0000${item.label}\u0000${item.detail}`;
-    const score = e.raw ?? e.score;
+    const score = e.score;
     const had = out.get(key);
     if (!had || had.score < score) out.set(key, { item, score });
   }
@@ -109,7 +110,7 @@ export function foundFromOptions(sources: ReviewSources, chosen: string): Filter
     ...FOUND_FROM.map((x, i) => ({ value: x, label: plainLine(x), divided: i === 0 })),
     ...taggers.map((m, i) => ({
       value: fromTagger(m),
-      label: t("source.line.tagger", { model: nameOf(m) }),
+      label: t("source.line.tagger", { model: shortNameOf(m) }),
       divided: i === 0,
     })),
   ];

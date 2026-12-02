@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Evidence } from "../api";
 import { fromTagger, isFoundFrom, taggerOf } from "../foundfrom";
-import { names } from "../modelnames";
+import { names, shorts } from "../modelnames";
 import { evidenceSource, evidenceSources, foundFromOptions, producerSources } from "./sourceText";
 import { reviewFiles } from "../test/fakeReview";
 
@@ -26,6 +26,10 @@ const words = (e: Evidence): string[] => {
 describe("the sources of a suggestion", () => {
   beforeEach(() => {
     names.value = new Map([
+      ["pixai-v0.9", "PixAI tagger v0.9"],
+      ["siglip2-v1", "SigLIP 2 so400m/16, 384 px"],
+    ]);
+    shorts.value = new Map([
       ["pixai-v0.9", "PixAI v0.9"],
       ["siglip2-v1", "SigLIP 2"],
     ]);
@@ -47,24 +51,37 @@ describe("the sources of a suggestion", () => {
     ]);
     expect(words(piece({ producer: "sidecar", format: "txt" }))).toEqual(["sidecar", "Sidecar .txt", "", "80%"]);
     expect(words(piece({ producer: "origin", score: 0.9 }))).toEqual(["origin", "Download record", "", "90%"]);
-    expect(words(piece({ producer: "tagger", model: "pixai-v0.9", raw: 0.84, score: 0.75 }))).toEqual([
+    expect(words(piece({ producer: "tagger", model: "pixai-v0.9", raw: 0.84, score: 0.76 }))).toEqual([
       "tagger",
       "Tagger",
       "PixAI v0.9",
-      "84%",
+      "76%",
     ]);
-    expect(words(piece({ producer: "classifier", model: "siglip2-v1", rule: "phrase", raw: 0.55 }))).toEqual([
-      "description",
+    expect(
+      words(piece({ producer: "classifier", model: "siglip2-v1", rule: "phrase", raw: 0.14, score: 0.55 })),
+    ).toEqual(["description", "Image model (SigLIP 2)", "description", "55%"]);
+    expect(
+      words(piece({ producer: "classifier", model: "siglip2-v1", rule: "centroid", raw: 0.91, score: 0.88 })),
+    ).toEqual(["examples", "Image model (SigLIP 2)", "your examples", "88%"]);
+  });
+
+  it("calls a model by its short name on the chip, its whole name in the tooltip, one score in both (board 60)", () => {
+    const tagger = evidenceSource(piece({ producer: "tagger", model: "pixai-v0.9", raw: 0.84, score: 0.76 }));
+    expect([tagger.detail, tagger.score, tagger.title]).toEqual([
+      "PixAI v0.9",
+      "76%",
+      "PixAI tagger v0.9 read raiden_shogun: 76%",
+    ]);
+    const described = evidenceSource(
+      piece({ producer: "classifier", model: "siglip2-v1", rule: "phrase", raw: 0.14, score: 0.55 }),
+    );
+    expect([described.label, described.score, described.title]).toEqual([
       "Image model (SigLIP 2)",
-      "description",
       "55%",
+      "SigLIP 2 so400m/16, 384 px, description: 55%",
     ]);
-    expect(words(piece({ producer: "classifier", model: "siglip2-v1", rule: "centroid", raw: 0.88 }))).toEqual([
-      "examples",
-      "Image model (SigLIP 2)",
-      "your examples",
-      "88%",
-    ]);
+    shorts.value = new Map();
+    expect(evidenceSource(piece({ producer: "tagger", model: "pixai-v0.9" })).detail).toBe("PixAI tagger v0.9");
   });
 
   it("gives each chip its Why line as the tooltip", () => {
@@ -72,7 +89,7 @@ describe("the sources of a suggestion", () => {
       "Sidecar .txt: raiden_shogun · 80%",
     );
     const rule = piece({ producer: "classifier", model: "siglip2-v1", rule: "linear", positives: 14, negatives: 3 });
-    expect(evidenceSource(rule).title).toBe("Your examples: 14 confirmed, 3 rejected");
+    expect(evidenceSource(rule).title).toBe("SigLIP 2 so400m/16, 384 px, your examples: 80%");
   });
 
   it("shows one source once, the surest first", () => {
@@ -82,7 +99,7 @@ describe("the sources of a suggestion", () => {
       piece({ producer: "filename", score: 0.6 }),
     ]);
     expect(got.map((s) => [s.label, s.score])).toEqual([
-      ["Tagger", "90%"],
+      ["Tagger", "80%"],
       ["File name", "60%"],
     ]);
   });
@@ -99,6 +116,11 @@ describe("the sources of a suggestion", () => {
 describe("Found from", () => {
   beforeEach(() => {
     names.value = new Map([
+      ["pixai-v0.9", "PixAI tagger v0.9"],
+      ["wd-eva02", "WD EVA02-Large tagger v3"],
+      ["siglip2-v1", "SigLIP 2 so400m/16, 384 px"],
+    ]);
+    shorts.value = new Map([
       ["pixai-v0.9", "PixAI v0.9"],
       ["wd-eva02", "WD EVA02"],
       ["siglip2-v1", "SigLIP 2"],

@@ -33,9 +33,7 @@ describe("a tagger's new name", () => {
     const { TaggerName } = await import("./ViewerTaggers");
     render(<TaggerName entry={newName("character", ["wuthering waves"])} />);
     expect(screen.getByText("No tag has the name cartethyia.")).toBeTruthy();
-    expect(
-      screen.getByText("PixAI tagger v0.9, 84%: a character, of the series wuthering waves.", { exact: false }),
-    ).toBeTruthy();
+    expect(screen.getByText(/^PixAI tagger v0\.9 read .*: a character, of the series wuthering waves\.$/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Create it" })).toBeTruthy();
   });
 

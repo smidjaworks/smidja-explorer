@@ -44,7 +44,8 @@ func (k *Core) modelName(model string) string {
 }
 
 // LookalikeGroupFiles lists the files of the group named by its medoid,
-// each with its likeness to the medoid and why it is in the group.
+// each with its likeness to the medoid, why it is in the group, and the
+// copies of one picture among them.
 func (s *LookalikeService) LookalikeGroupFiles(id int64) ([]api.LookalikeMember, error) {
 	ctx := context.Background()
 	model, g, err := s.groupOf(ctx, id)
@@ -63,9 +64,17 @@ func (s *LookalikeService) LookalikeGroupFiles(id int64) ([]api.LookalikeMember,
 	if err != nil {
 		return nil, err
 	}
+	copies, err := s.core.copiesAmong(ctx, g.Members, rows)
+	if err != nil {
+		return nil, err
+	}
 	return mapSlice(rows, func(r api.FileRow) api.LookalikeMember {
 		m := why[c.FileID(r.ID)]
-		m.File = r
+		mark := copies[c.FileID(r.ID)]
+		m.File, m.Copies, m.CopyOf = r, mark.others, int64(mark.shown)
+		if m.Copies == nil {
+			m.Copies = []int64{}
+		}
 		return m
 	}), nil
 }

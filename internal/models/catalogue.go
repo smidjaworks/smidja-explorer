@@ -41,16 +41,19 @@ type Catalogue struct {
 // CatalogueEntry is one model or runtime pack: what to download, under which
 // licences, and everything particular to a model (ADR 0047 §15).
 type CatalogueEntry struct {
-	ID       string        `json:"id"` // stable, with its version: the evidence's model
-	Kind     string        `json:"kind"`
-	Name     string        `json:"name"`
-	Roles    []c.ModelRole `json:"roles"`             // the roles it can take
-	Default  bool          `json:"default,omitempty"` // the catalogue's choice for its first role
-	Family   string        `json:"family,omitempty"`  // selects the worker's code
-	RunsIn   string        `json:"runs_in,omitempty"` // "worker"; a server or Go later
-	Files    []File        `json:"files"`
-	Licences []LicencePart `json:"licences"`
-	VRAMMB   int           `json:"vram_mb,omitempty"` // the card's memory it needs, estimated
+	ID   string `json:"id"` // stable, with its version: the evidence's model
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+	// ShortName is what a source chip, Found from and Why call the model
+	// where it says where something came from (board 60); "" uses Name.
+	ShortName string        `json:"short_name,omitempty"`
+	Roles     []c.ModelRole `json:"roles"`             // the roles it can take
+	Default   bool          `json:"default,omitempty"` // the catalogue's choice for its first role
+	Family    string        `json:"family,omitempty"`  // selects the worker's code
+	RunsIn    string        `json:"runs_in,omitempty"` // "worker"; a server or Go later
+	Files     []File        `json:"files"`
+	Licences  []LicencePart `json:"licences"`
+	VRAMMB    int           `json:"vram_mb,omitempty"` // the card's memory it needs, estimated
 
 	FileKinds  []c.MediaKind                `json:"file_kinds,omitempty"`
 	Inputs     []c.ViewKind                 `json:"inputs,omitempty"`
@@ -195,6 +198,14 @@ func (cat Catalogue) Pack() (CatalogueEntry, bool) {
 		}
 	}
 	return CatalogueEntry{}, false
+}
+
+// Short is the entry's short name, else its name.
+func (e CatalogueEntry) Short() string {
+	if e.ShortName != "" {
+		return e.ShortName
+	}
+	return e.Name
 }
 
 // Valid says what is wrong with an entry, or nil.

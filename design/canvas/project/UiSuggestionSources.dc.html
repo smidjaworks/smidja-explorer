@@ -97,7 +97,7 @@ body{margin:0}
 <!-- Agreed 2026-12-02, round C: findings 1 and 2 of the live check with models (docs/plan.md, 4c) -->
 <div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
 
-<div style="grid-column: span 3; display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Round C: two findings of the live check with models, drawn before any code; not agreed yet" style="display: flex">Proposed</x-import></div>
+<div style="grid-column: span 3; display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Round C: two findings of the live check with models, agreed 2026-12-02 and built in phase 4c" style="display: flex">Built</x-import></div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Finding 1, as built: the catalogue's whole name" style="display: block"></x-import>
@@ -117,7 +117,7 @@ body{margin:0}
 </div>
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{shortHead}}" columns="minmax(0, 1fr) 140px" style="display: block"></x-import>
 <sc-for list="{{shortNames}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="minmax(0, 1fr) 140px" style="display: block"></x-import></sc-for>
-<span style="color: var(--mute)">Agreed 2026-12-02, round C. Each catalogue entry gets a short name beside its name, sent with the names (ModelNames); without one the name is used. The short name goes where a model says where something came from: the source chips, Found from's lines and button, the Why lines. The whole name stays where the model itself is the subject: Settings › Models, the Queue, Taggers on this file, Made with on the look-alikes, and every source's tooltip.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C. Each catalogue entry gets a short name beside its name, sent with the names (ModelNames); without one the name is used. The short name goes where a model says where something came from: the source chips, Found from's lines and button, the Why lines. The whole name stays where the model itself is the subject: Settings › Models, the Queue, Taggers on this file, Made with on the look-alikes, and every source's tooltip. Built 2026-12-02: short_name in the catalogue, ModelDTO.shortName, shortNameOf in the UI.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
@@ -128,7 +128,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{whyOne}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Why raiden shogun" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{whyTwo}}"></x-import>
-<span style="color: var(--mute)">Agreed 2026-12-02, round C. A source has one number everywhere: the score the merge took from it, after the model's calibration or trust (Evidence.score), on its chip, in its Why line and in its tooltip. The model's own reading (Evidence.raw) shows only in Why, on a line of its own under that source. The suggestion's percentage stays on its Chip and on Why's Together line. Board 60 drew this already (court dress 55% on both); the build put raw on the chip.</span>
+<span style="color: var(--mute)">Agreed 2026-12-02, round C. A source has one number everywhere: the score the merge took from it, after the model's calibration or trust (Evidence.score), on its chip, in its Why line and in its tooltip. The model's own reading (Evidence.raw) shows only in Why, on a line of its own under that source. The suggestion's percentage stays on its Chip and on Why's Together line. Board 60 drew this already (court dress 55% on both); the build put raw on the chip. Built 2026-12-02: the chip, Why and the tooltip show Evidence.score; Why has the line "Model's own reading" under a model's source.</span>
 </div>
 
 <div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">

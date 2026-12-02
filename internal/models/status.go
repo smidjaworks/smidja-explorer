@@ -54,7 +54,7 @@ func (m *Manager) State(ctx context.Context) (api.ModelsState, error) {
 // one.
 func modelDTO(e CatalogueEntry, row c.InstalledModel, installed bool, roles []c.RoleSlot) api.ModelDTO {
 	d := api.ModelDTO{
-		ID: e.ID, Kind: e.Kind, Name: e.Name, Roles: []string{}, Default: e.Default, Supported: e.Supported(),
+		ID: e.ID, Kind: e.Kind, Name: e.Name, ShortName: e.Short(), Roles: []string{}, Default: e.Default, Supported: e.Supported(),
 		SizeBytes: e.Size(), VRAMMB: e.VRAMMB, Licences: []api.LicenceDTO{}, LicenceKey: e.LicenceKey(),
 		Active: []string{}, Pending: []string{}, Verified: e.Verified, Unverified: e.Unverified, Total: e.Size(),
 	}

@@ -102,9 +102,12 @@ export function shown(p: api.TagPair, byId: (id: number) => api.Tag | undefined)
   return { first: b, second: a };
 }
 
-/** The tag to keep first: the one on more files; on a tie, the second shown. */
+/** The tag to keep first: a medium beside a tag of another kind, which folds into it (plan 4c: an older ai-generated into the medium AI-generated); else the one on more files; on a tie, the second shown. */
 export function keeper(pair: Shown): { keep: api.Tag; other: api.Tag } {
   const { first, second } = pair;
+  const medium = (t: api.Tag): boolean => t.type === "medium";
+  if (medium(first) !== medium(second))
+    return medium(first) ? { keep: first, other: second } : { keep: second, other: first };
   return weight(first) > weight(second) ? { keep: first, other: second } : { keep: second, other: first };
 }
 

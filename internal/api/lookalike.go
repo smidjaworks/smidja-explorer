@@ -50,7 +50,8 @@ const (
 type LookalikeGroup struct {
 	// ID is the group's medoid: the file most like the others. It names
 	// the group until the groups are made again.
-	ID   int64   `json:"id"`
+	ID int64 `json:"id"`
+	// Size counts the group's files, each copy of one picture too.
 	Size int     `json:"size"`
 	Show FileRow `json:"show"` // the medoid's row, to show the group by
 	// Others are the rows of two more of its files, shown beside Show.
@@ -88,6 +89,12 @@ type LookalikeMember struct {
 	Mutual bool `json:"mutual"`
 	// Reason is LookalikeNamed, LookalikeSplit or LookalikeMutual.
 	Reason string `json:"reason"`
+	// Copies and CopyOf tell the copies of one picture in the group (one
+	// duplicates group, exact or near; board 64): the copy shown, the one
+	// Duplicates suggests keeping, lists the others in Copies; each of
+	// them names it in CopyOf. Empty and 0 for a file with no copy here.
+	Copies []int64 `json:"copies"`
+	CopyOf int64   `json:"copyOf"`
 }
 
 // LookalikePage is one page of the groups, in the order asked, and how
@@ -115,7 +122,8 @@ type LookalikeAPI interface {
 	// LookalikesAlike; ties by size, then by ID.
 	LookalikeGroups(offset, limit int, order string) (LookalikePage, error)
 	// LookalikeGroupFiles lists a group's files, by ID, each with its
-	// likeness to the medoid and why it is in the group.
+	// likeness to the medoid, why it is in the group, and its copies of
+	// one picture in the group.
 	LookalikeGroupFiles(id int64) ([]LookalikeMember, error)
 	// LookalikesTighter and LookalikesLooser move τ by one step and make
 	// the groups again from the stored neighbours; they return τ.
