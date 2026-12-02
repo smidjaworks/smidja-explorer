@@ -80,6 +80,16 @@ func (l *Library) colours(f c.FileID, terms []c.ColourTerm) bool {
 	return true
 }
 
+// coverScores is how much of each file's image the colours searched cover,
+// for "Best match" without words (palette.Covered). The lock is held.
+func (l *Library) coverScores(files []*c.File, terms []c.ColourTerm) map[c.FileID]float64 {
+	out := make(map[c.FileID]float64, len(files))
+	for _, f := range files {
+		out[f.ID] = float64(palette.Covered(l.palettes[f.ID], terms))
+	}
+	return out
+}
+
 func (l *Library) PalettesLike(ctx context.Context, p c.Palette, q c.Query, limit int) ([]c.PaletteHit, error) {
 	m, ok := palette.LikeMatch(p)
 	if !ok {

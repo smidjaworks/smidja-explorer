@@ -11,11 +11,15 @@ export type { SearchIndex, SentenceState };
 export interface SearchState {
   active: boolean;
   words: boolean;
+  /** A colour a file must have is searched (ADR 0057): best match is offered, the tiles show their palettes. */
+  colours: boolean;
   /** "folder", "below" or "library"; "" when nothing was searched. */
   scope: string;
   unknownTags: string[];
   unknownBatches: string[];
   unknownKinds: string[];
+  /** color: values that are not hex codes, as typed. */
+  unknownColours: string[];
   sentence: SentenceState;
 }
 /** No sentence asked for, and none can be. */
@@ -24,10 +28,12 @@ const noSentence: SentenceState = { ready: false, asked: false, reason: "", tooL
 export const notSearched: SearchState = {
   active: false,
   words: false,
+  colours: false,
   scope: "",
   unknownTags: [],
   unknownBatches: [],
   unknownKinds: [],
+  unknownColours: [],
   sentence: noSentence,
 };
 /** Where a row matched the words: the field, as a code; a short excerpt, with text cut before or after it; the words in it by UTF-16 offsets. */

@@ -195,3 +195,37 @@ func TestThePaletteServiceSaysAFilesPaletteAndThoseLikeIt(t *testing.T) {
 		t.Errorf("like no palette: %+v, %v", found, err)
 	}
 }
+
+func TestTheRowsOfAColourSearchComeWithTheirPalettes(t *testing.T) {
+	p := newPaletteLib(t)
+	s := NewPaletteService(p.core)
+	red, _ := palette.FromHex("#ff0000")
+	white, _ := palette.FromHex("#ffffff")
+	a, b := p.image(t, "a.png"), p.image(t, "b.png")
+	must(t, p.core.Lib.SetPalette(tctx, a, c.Palette{Version: palette.Version, Swatches: []c.Swatch{{Lab: white, Share: 700}, {Lab: red, Share: 300}}}))
+	got, err := s.Palettes([]int64{int64(b), int64(a)}, "harbour color:#f00")
+	must(t, err)
+	if len(got) != 2 || got[0].Made || got[1].File != int64(a) || !got[1].Made || got[1].Matched != "#ff0000" {
+		t.Errorf("the rows' palettes: %+v", got)
+	}
+	plain, err := s.Palettes([]int64{int64(a)}, "")
+	must(t, err)
+	if plain[0].Matched != "" {
+		t.Errorf("no colour searched, yet marked %q", plain[0].Matched)
+	}
+	cover, err := s.Coverage()
+	must(t, err)
+	if cover != (api.PaletteCoverage{Images: 2, Read: 1}) {
+		t.Errorf("coverage %+v, want 1 of 2", cover)
+	}
+}
+
+func TestClosenessFollowsTheLimits(t *testing.T) {
+	for d, want := range map[int]string{
+		0: api.CloseVery, palette.VeryClose - 1: api.CloseVery, palette.VeryClose: api.CloseNear, palette.Close: api.CloseSomewhat,
+	} {
+		if got := closeness(d); got != want {
+			t.Errorf("distance %d: %s, want %s", d, got, want)
+		}
+	}
+}

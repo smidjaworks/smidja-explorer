@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1680px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Proposed 2026-12-02, phase 4e: the files with a palette like a file's (ADR 0057 point 3) -->
+<!-- Agreed and built 2026-12-02, phase 4e: the files with a palette like a file's (ADR 0057 point 3) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Phase 4e, 2026-12-02: waits for the owner. PaletteAPI.PaletteLike is built (scope, limit, distance in thousandths); the tab follows this board, on Find similar's (boards 25, 71)" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Phase 4e, 2026-12-02: agreed with the owner and built, on find similar's tab (boards 25, 71): the strip under the heading and the tiles, the closeness in the tooltip, the states" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="pal" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
@@ -53,7 +53,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The image's own colours not read yet</span>
 <x-import component-from-global-scope="AtelierPaper.TabState" state="empty" icon="palette" title="The colours of this image are not read yet" action="Open the Queue" style="display: block">The palette job reads them soon, newest first; the tab fills in when it has.</x-import>
-<span style="color: var(--mute)">PaletteResult.Made false. Not a missing model, so empty with the palette icon and never needs' lock. Seldom: the button and the menu line are disabled until the image has its palette.</span>
+<span style="color: var(--mute)">PaletteResult.Made false. Not a missing model, so empty with the palette icon and never needs' lock. Seldom: the viewer's button is disabled until the image has its palette; the menu line and Shift+C open the tab, which says so and fills in once the job has read it.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Could not load</span>
@@ -91,7 +91,7 @@ body{margin:0}
 <sc-for list="{{goSide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -161,11 +161,11 @@ const rules = [
 const goSide = [
   { n: '1', text: 'Built: PaletteAPI.PaletteLike(ctx, {File, Scope, Dir, Limit}) gives Made, Files (FileRow) and Distance in thousandths, most alike first, the file left out.' },
   { n: '2', text: 'The words of the tooltip come from the distance in the screen\'s formatting, by two limits kept with the palette (50 and 120), so they move with the extraction.' },
-  { n: '3', text: 'The count of palettes read comes with the result, as SimilarResult\'s read count, for the banner.' },
+  { n: '3', text: 'The count of palettes read for the banner is PaletteAPI.Coverage, the same call as the colour search\'s banner (board 78); PaletteResult gives each file\'s closeness code and palette.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'How alike: no number, each tile\'s strip and the words in the tooltip (recommended: a distance in thousandths means nothing to read), or a badge with a percentage made from the distance, as Find similar\'s likeness?' },
-  { n: 'Q2', text: 'Several pictures picked, "Palettes like these": later, when asked for (recommended), or now, beside Find images like these in the selection bar?' },
+  { n: 'Q1', text: 'No number: each tile\'s strip, and the closeness in words in the tooltip.' },
+  { n: 'Q2', text: 'Palettes like these, for several pictures: later, not built now.' },
 ];
 return { tabs, source, results, distances, scopes, fileMenu, rules, goSide, questions };
 }

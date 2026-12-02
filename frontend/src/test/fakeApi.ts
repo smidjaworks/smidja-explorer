@@ -83,6 +83,7 @@ import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
 import { fakeOutside, type OutsideData } from "./fakeOutside";
+import { fakePalette, type PaletteData } from "./fakePalette";
 import type { OutsideImage } from "../api";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
@@ -246,6 +247,8 @@ export interface Controls {
   lookalikesChanged: () => void;
   /** What the search with an outside image answers (board 72). */
   outside: OutsideData;
+  /** The colour palettes (boards 78, 79, 80), as a test sets them. */
+  palette: PaletteData;
   /** Sends similar.outside: files dropped on the search field, or the reason they were not taken. */
   outsideDropped: (over: Partial<OutsideImage>, reason?: string) => void;
   /** The export and the import: what the calls answer. */
@@ -991,6 +994,7 @@ function fakeSettings({ act }: Refusals) {
   let gpuRules: Partial<Pick<Settings, BackgroundRuleKey>> = {}; // phase 4's rules, once a test has stored them
   let tagShown: Pick<Settings, "tagDisplay" | "sidebarTags"> | null = null; // which tags show where, once a test has stored it
   let tileSize = 0; // the size of the tiles, once a test has stored one
+  let recentColours: string[] = []; // the colours searched by, newest first (board 78)
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> &
@@ -1009,6 +1013,7 @@ function fakeSettings({ act }: Refusals) {
         | "tagDisplay"
         | "sidebarTags"
         | "tileSize"
+        | "recentColours"
         | BackgroundRuleKey
       >
     > => ({
@@ -1023,6 +1028,7 @@ function fakeSettings({ act }: Refusals) {
     ...gpuRules,
     ...(tagShown ?? {}),
     ...(tileSize ? { tileSize } : {}),
+    ...(recentColours.length > 0 ? { recentColours } : {}),
     defaultOrder,
   });
   const spies = {
@@ -1072,6 +1078,11 @@ function fakeSettings({ act }: Refusals) {
       await act();
       tileSize = px;
     }),
+    saveRecentColour: vi.fn(async (hex: string): Promise<string[]> => {
+      await act();
+      recentColours = [hex, ...recentColours.filter((h) => h !== hex)].slice(0, 8);
+      return recentColours;
+    }),
     setStartWithWindows: vi.fn(async (on: boolean): Promise<void> => {
       await act();
       autostart = on;
@@ -1100,6 +1111,7 @@ function fakeSettings({ act }: Refusals) {
     atBoot = [];
     gpuRules = {};
     tagShown = null;
+    recentColours = [];
     changed.clear();
   };
   const askAtBoot = (kinds: string[]): void => {
@@ -1743,6 +1755,7 @@ export function fakeApi() {
   const duplicates = fakeDuplicates(refused.act);
   const lookalikes = fakeLookalikes(hooks);
   const outside = fakeOutside(refused.act, rejection);
+  const palettes = fakePalette();
   const review = fakeReview(refused.act);
   const exchange = fakeExchange();
   const fileWork = fakeFileWork();
@@ -1771,6 +1784,7 @@ export function fakeApi() {
     duplicates,
     lookalikes,
     outside,
+    palettes,
     search,
     review,
     undo,
@@ -1795,6 +1809,7 @@ export function fakeApi() {
     ...duplicates.spies,
     ...lookalikes.spies,
     ...outside.spies,
+    ...palettes.spies,
     ...search.spies,
     ...review.spies,
     ...undo.spies,
@@ -1848,6 +1863,7 @@ export function fakeApi() {
     lookalikes: lookalikes.data,
     lookalikesChanged: lookalikes.changed,
     outside: outside.data,
+    palette: palettes.data,
     outsideDropped: outside.dropped,
     search: search.data,
     searchIndex: search.send,
@@ -1890,10 +1906,12 @@ export function fakeApi() {
     notSearched: {
       active: false,
       words: false,
+      colours: false,
       scope: "",
       unknownTags: [],
       unknownBatches: [],
       unknownKinds: [],
+      unknownColours: [],
       sentence: { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0 },
     },
     REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved", "recheck"],

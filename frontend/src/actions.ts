@@ -10,6 +10,7 @@ import { entryAt, pick, type Entry, type Picked } from "./entries";
 import * as del from "./deleting";
 import { stepGroup } from "./grouping";
 import { findSimilarOfFiles } from "./findsimilar";
+import { likePaletteOf } from "./palettelike";
 import { t } from "./i18n";
 import type { Command } from "./keymap";
 import { say } from "./notice";
@@ -385,7 +386,17 @@ const commands: Readonly<Record<Command, () => void>> = {
   favourite: toggleFavourite,
   saveView: views.askSave,
   similar: findSimilar,
+  palette: likePalette,
 };
+
+/** Shift+C and a picture's menu (board 80): Like this palette on the file under the cursor, or the first selected, in a new tab; the folder open is the scope's. */
+export function likePalette(): void {
+  const rows = selectedFiles()
+    .map(s.row)
+    .filter((r): r is api.FileRow => r !== undefined);
+  const dir = s.location.value?.dir;
+  void likePaletteOf(rows, dir ? { dir: dir.id, name: dir.name } : undefined);
+}
 
 export function run(command: Command): void {
   commands[command]();

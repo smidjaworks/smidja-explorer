@@ -14,6 +14,8 @@ import { pictureProps } from "../picture";
 import * as similar from "../similar";
 import { lookInSimilar } from "../looks";
 import { findSimilarOf } from "../findsimilar";
+import { likePaletteOf } from "../palettelike";
+
 import { closeActive, similarShown } from "../tabs";
 import { Banner, GridTile, Heading, TabState, type MenuEntry, MenuButton } from "../ui";
 import { FoundTiles } from "./FoundTiles";
@@ -24,6 +26,7 @@ import { NeedsModel, TabFailed, ToolTab } from "./ToolTab";
 import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarOutside";
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
 import { escapeCloses, notForTab } from "./takesKeys";
+import { PaletteBody, PaletteStripOf } from "./PaletteLike";
 
 /** A find similar tab over the browser while one is shown, or nothing. */
 export function Similar(): JSX.Element | null {
@@ -58,6 +61,7 @@ const commands: Readonly<Record<SimilarCommand, (tab: number) => void>> = {
   open: openFirst,
   selectAll: (tab) => similar.selectAll(tab),
   findAgain,
+  palette: (tab) => void likePaletteOf(similar.targets(tab), folderOf(tab)),
 };
 
 /** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A, Enter and Shift+S; Ctrl+ and Ctrl- step the size of the tiles. */
@@ -98,12 +102,15 @@ function Head({ search }: SearchProps): JSX.Element {
   if (search.outside && !(search.saved && search.rows[0])) return <OutsideHead search={search} img={search.outside} />;
   const found = search.found?.files.length;
   const heading = (
-    <Heading
-      title={similarTitle(search)}
-      {...(found === undefined ? {} : { count: t("similar.count", { count: found }) })}
-    >
-      {similarBody(search)}
-    </Heading>
+    <>
+      <Heading
+        title={similarTitle(search)}
+        {...(found === undefined ? {} : { count: t("similar.count", { count: found }) })}
+      >
+        {similarBody(search)}
+      </Heading>
+      {search.palette ? <PaletteStripOf name={search.name} look={search.palette} /> : null}
+    </>
   );
   const one = search.files.length === 1 ? search.rows[0] : undefined;
   if (one) {
@@ -191,6 +198,7 @@ export interface BodyProps extends SearchProps {
 
 /** Why nothing can be looked for, the line while the index loads, nothing found, or the files found. */
 function Body({ tab, search }: BodyProps): JSX.Element {
+  if (search.palette) return <PaletteBody tab={tab} search={search} look={search.palette} folder={folderOf(tab)} />;
   if (search.outside && outsideStops(search, search.outside)) {
     return <OutsideState search={search} img={search.outside} />;
   }

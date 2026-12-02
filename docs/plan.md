@@ -333,10 +333,11 @@ Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left fo
 - [ ] The adapter registry in Go and adapters in the order PSD, `.clip`, camera raw; files that failed before retried once; the stand-in used by thumbnails, the viewer, the probe, the perceptual hash, the taggers and the embeddings. The describe jobs are kept to the formats the worker decodes until then; drop the evidence stored for these formats before the adapters (bad reads, see the spike).
 - [x] The colour palette per image, from its thumbnail, stored in `library.db`, filled in for existing files by a pausable job, `palette` in the Queue's lines ([0057](adr/0057-colour-palette-and-search-by-colour.md)); `internal/palette`.
 - [x] Search by colour in Go: `color:` with a hex code in the search syntax, the filter in both stores, "like this image's palette" (`PaletteAPI`), measured at 150,000 files.
-- [ ] Search by colour in the UI: the swatch picker, the palette in the viewer, the "like this palette" results, the Queue's card for the palettes, the error for a `color:` value that is not a hex code.
+- [x] Search by colour in the UI: the swatch picker, the palette in the viewer, the "like this palette" results, the Queue's card for the palettes, the error for a `color:` value that is not a hex code ([0057](adr/0057-colour-palette-and-search-by-colour.md)).
 - [x] Searching inside Japanese and Chinese text (Korean too): overlapping pairs of characters in the search index, the index made again once ([0045](adr/0045-phase-3-merge-review-and-search.md) §8).
 
-Boards first: the swatch picker (board 78), the viewer's palette (79), the palette results (80), the viewer's note for an embedded preview (81) and the Queue's card for the palettes (82), on the canvas's Browse and view and Settings and system pages; waiting for the owner.
+Boards first: the swatch picker (board 78), the viewer's palette (79), the palette results (80) and the Queue's card for the palettes (82) are agreed and built; the viewer's note for an embedded preview (81), on the canvas's Browse and view page, waits for the adapters.
+
 
 Done when a PSD, a `.clip` and a DNG file get thumbnails, tags and find similar like a JPEG, and a colour search over 150,000 files answers in search's time.
 

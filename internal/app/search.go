@@ -37,7 +37,7 @@ func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state 
 		return q, state, false, err
 	}
 	k.applySentence(p.Like, &state.Sentence)
-	state.Active, state.Words = true, q.Ranked()
+	state.Active, state.Words, state.Colours = true, q.Ranked(), q.Coloured()
 	state.Scope = withScope(&q, f.Scope)
 	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds) + len(state.UnknownColours)
 	return q, state, unknown == 0 && !noKinds(q, f, p) && state.Sentence.Reason == "", nil

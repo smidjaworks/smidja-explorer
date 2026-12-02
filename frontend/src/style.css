@@ -260,6 +260,52 @@ textarea {
   color: var(--mute);
 }
 
+/* Search by colour (board 78): the picker's grid of 40px swatches, the hex
+   code and its Add, the recent colours, the note. */
+.colour-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.colour-search__grid {
+  display: grid;
+  grid-template-columns: repeat(8, max-content);
+  gap: calc(var(--space-1) + var(--space-half));
+}
+
+.colour-search__hex {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.colour-search__hex > .ap-field {
+  flex: 1;
+}
+
+.colour-search__recent {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) + var(--space-half));
+}
+
+.colour-search__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.colour-search__note {
+  color: var(--mute);
+}
+
+/* A tile's palette under its name while a colour is searched (board 78). */
+.tile-strip {
+  display: block;
+  padding-top: var(--space-1);
+}
+
 .image-drop__title {
   font: var(--type-body-strong);
 }
@@ -1036,6 +1082,27 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+/* The viewer's Colours (board 79): the strip, then a swatch to a line. */
+.viewer__colours {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.viewer__colours-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) + var(--space-half));
+}
+
+.viewer__colour {
+  display: flex;
+}
+
+.viewer__colours-note {
+  color: var(--mute);
 }
 
 .viewer__suggest--names {
@@ -2500,6 +2567,12 @@ textarea {
 .similar__heading {
   flex: 1;
   min-width: 0;
+}
+
+/* Like this palette (board 80): the picture's own palette under the heading. */
+.palette-like__own {
+  max-width: calc(var(--tile) * 2 + var(--space-6));
+  padding-top: var(--space-2);
 }
 
 .similar__many {

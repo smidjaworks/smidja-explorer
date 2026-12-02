@@ -49,6 +49,7 @@ type MenuCommand =
   | "removeFromCollection"
   | "recycle"
   | "similar"
+  | "palette"
   | FolderCommand
   | UndoCommand
   | CollectionPick

@@ -79,7 +79,12 @@ describe("Find similar on a copy (board 71)", () => {
     fireEvent.contextMenu(copy);
     const menu = await screen.findByRole("menu");
     const lines = within(menu).getAllByRole("menuitem");
-    expect(lines.map((m) => m.textContent)).toEqual(["OpenEnter", "Find similarShift S", "Show in Explorer"]);
+    expect(lines.map((m) => m.textContent)).toEqual([
+      "OpenEnter",
+      "Find similarShift S",
+      "Like this paletteShift C",
+      "Show in Explorer",
+    ]);
     expect(dupes.cursor.value).toBe(2);
     fireEvent.click(lines[1] ?? menu);
     await vi.waitFor(() => expect(tabs.similarShown()).toBeDefined());

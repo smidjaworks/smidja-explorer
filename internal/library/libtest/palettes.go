@@ -18,6 +18,27 @@ var paletteTests = map[string]func(*testing.T, Store){
 	"PalettesLikeAreTheMostAlikeFirst":  testPalettesLikeAreTheMostAlikeFirst,
 	"APaletteGoesWithItsFile":           testAPaletteGoesWithItsFile,
 	"AColourIsCountedLikeAnyOtherTerms": testAColourIsCountedLikeAnyOtherTerms,
+	"BestMatchByColourIsTheMostCover":   testBestMatchByColourIsTheMostCover,
+}
+
+// "Best match" with colours and no words puts first the files where the
+// colours searched cover most: the least cover of the colours, a near
+// shade adding to it; ties by the ID, as every order.
+func testBestMatchByColourIsTheMostCover(t *testing.T, l Store) {
+	libraryDir(t, l, "/lib")
+	little := coloured(t, l, "little.png", pal(t, "#ffffff", 900, "#ff0000", 100))
+	most := coloured(t, l, "most.png", pal(t, "#ff0000", 800, "#0000ff", 200))
+	shades := coloured(t, l, "shades.png", pal(t, "#ff0000", 450, "#dc143c", 400, "#ffffff", 150))
+	half := coloured(t, l, "half.png", pal(t, "#ff0000", 500, "#0000ff", 500))
+	red := func(negated bool) c.ColourTerm { return c.ColourTerm{Lab: lab(t, "#ff0000"), Negated: negated} }
+	blue := c.ColourTerm{Lab: lab(t, "#0000ff")}
+	best := []c.SortBy{{Key: c.SortMatch}}
+	same(t, "red", query(t, l, c.Query{Colours: []c.ColourTerm{red(false)}, Order: best}), []c.FileID{shades, most, half, little})
+	same(t, "red, least first", query(t, l, c.Query{Colours: []c.ColourTerm{red(false)}, Order: []c.SortBy{{Key: c.SortMatch, Ascending: true}}}),
+		[]c.FileID{little, half, most, shades})
+	same(t, "red and blue", query(t, l, c.Query{Colours: []c.ColourTerm{red(false), blue}, Order: best}), []c.FileID{half, most})
+	same(t, "not red: the default order", query(t, l, c.Query{Colours: []c.ColourTerm{red(true)}, Order: best}), []c.FileID{})
+	same(t, "no colour: the default order", query(t, l, c.Query{Dirs: nil, Order: best}), []c.FileID{half, shades, most, little})
 }
 
 // lab is the colour of a hex code.

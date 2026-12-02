@@ -23,11 +23,18 @@ Phase 4 listed the palette in the viewer and said search by colour was not plann
   2. Type a hex code in the search syntax: `color:#c03030` (`colour:` the same; `#` optional, three or six digits; several, or `c1,c2`, all of them; `-color:` without it). A value that is not a hex code is named in `SearchState.UnknownColours`, and the search finds nothing, as for an unknown tag.
   3. "Like this image's palette" on any image (`PaletteAPI.PaletteLike`): files with a close palette, most alike first, in the library, the folder or below it. Only files that have the image's first colour, covering at least half its share, are compared: a file with less of it is far anyway, and it keeps the palettes read to a few thousand (about 170 ms at 150,000).
   4. The palette in the viewer's side panel (`PaletteAPI.Palette`, hex codes and shares); a click on a swatch searches by it.
+- **In the UI** (boards 78, 79, 80 and 82, agreed with the owner):
+  - The picker is a palette button after the search with an image: 24 fixed swatches, a hex code, the 8 colours searched last (`recentColours` in the settings, written by `SettingsAPI.SaveRecentColour`). A press picks or unpicks at once. Library folders only; elsewhere the button is disabled and a typed `color:` is an error. Colour names (`color:red`) are not offered.
+  - A colour in the line is a chip with its swatch. Picking one picks Best match, which with colours and no words orders by how much of the image the colours cover: the smallest share among the colours searched, largest first (`SortMatch` in both stores; `SearchState.Colours` offers it).
+  - While a colour is searched each tile shows its palette as a thin strip under its name, the band of the first colour found marked; the rows on screen ask `PaletteAPI.Palettes` once each, as the matches of words are asked. A banner counts the images read while the palette job has some left (`PaletteAPI.Coverage`).
+  - The viewer's Colours part sits after the tags, before the note, and folds. A press on a colour opens a new browser tab searching the whole library for it; a colour's menu searches by it or copies its code (Ctrl+C too). Shift+C is "Like this palette", as Shift+S is Find similar.
+  - "Like this palette" opens find similar's tab over the palettes: no number on the tiles, each one's strip, and its closeness in words in the tooltip (`PaletteResult.Closeness`: very close under 50, close under 120, somewhat alike beyond). "Palettes like these" for several pictures is left for later.
+  - The Queue's card "Colour palettes" sits in New and changed files, right after the thumbnails.
 - New store methods follow the rules: SQLite and in-memory versions with a shared test, the write in `libtest/changes.go`. `SetPalette` marks no area: no count reads the palettes, as none reads the search index.
 
 ## Consequences
 
-- Boards first: the swatch picker, the viewer's palette, the "like this palette" results and the Queue's line for the palettes. The back end is built; the UI waits for them.
+- The palette of a format read through a stand-in (board 81) waits for the adapters of [0056](0056-stand-in-images-for-more-formats.md).
 - Formats with an adapter of [0056](0056-stand-in-images-for-more-formats.md) get a palette from their stand-in's thumbnail.
 - A file's palette is made again when its thumbnail is (after the file changed, or the thumbnail settings did); until then the old one answers.
 - A better extraction raises `palette.Version`; the job then makes every palette again, newest first.

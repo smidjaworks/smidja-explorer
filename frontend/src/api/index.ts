@@ -20,6 +20,7 @@ export * from "./metadata";
 export * from "./models";
 export * from "./nav";
 export * from "./outside";
+export * from "./palette";
 export * from "./pins";
 export * from "./review";
 export * from "./roles";

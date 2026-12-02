@@ -202,7 +202,14 @@ export interface SimilarOff {
   block: Block;
 }
 
+/** A colour's code put on the clipboard (board 79). */
+export interface ColourCopied {
+  kind: "colourCopied";
+  hex: string;
+}
+
 export type Notice =
+  | ColourCopied
   | ImageRefused
   | ImageSaved
   | SimilarOff

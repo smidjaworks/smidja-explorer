@@ -47,10 +47,12 @@ export const inFolder = (dir: number, listing: Listing): Filter => ({
 export const searchState = (s: SearchStateDTO): SearchState => ({
   active: s.active,
   words: s.words,
+  colours: s.colours,
   scope: s.scope,
   unknownTags: s.unknownTags ?? [],
   unknownBatches: s.unknownBatches ?? [],
   unknownKinds: s.unknownKinds ?? [],
+  unknownColours: s.unknownColours ?? [],
   sentence: s.sentence,
 });
 

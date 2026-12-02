@@ -9,13 +9,40 @@
 
 import type { Tag } from "./api";
 
-/** The keys that make a chip. */
-export type TermKey = "tag" | "artist" | "character" | "series" | "medium" | "site" | "batch" | "like";
+/** The keys that make a chip; a colour (color:, colour: the same, ADR 0057) is kept as "color". */
+export type TermKey = "tag" | "artist" | "character" | "series" | "medium" | "site" | "batch" | "like" | "color";
 /** The keys of a tag; the other three name its kind. */
 export type TagKey = Extract<TermKey, "tag" | "artist" | "character" | "series">;
 
 const tagKeys: readonly TagKey[] = ["tag", "artist", "character", "series"];
-const termKeys: readonly TermKey[] = [...tagKeys, "medium", "site", "batch", "like"];
+const termKeys: readonly TermKey[] = [...tagKeys, "medium", "site", "batch", "like", "color"];
+
+/** A key as typed, as the chips keep it: colour: is color:. */
+const keyOf = (typed: string): string => (typed === "colour" ? "color" : typed);
+
+/** A hex code as typed, "#rrggbb", "rrggbb", "#rgb" or "rgb" in any case, written "#rrggbb" in lower case (Go's palette.HexCode); undefined for anything else. */
+export function hexCode(text: string): string | undefined {
+  const h = text.trim().replace(/^#/, "").toLowerCase();
+  const six = h.length === 3 ? [...h].map((c) => c + c).join("") : h;
+  return /^[0-9a-f]{6}$/.test(six) ? `#${six}` : undefined;
+}
+
+/** The colours of a color: value, split at commas; undefined when one of them is no hex code. */
+export function hexCodes(value: string): string[] | undefined {
+  const codes = value.split(",").map(hexCode);
+  return codes.every((c): c is string => c !== undefined) ? codes : undefined;
+}
+
+/** A colour's chip: color:#rrggbb, with a minus for images without it. */
+export const colourTerm = (hex: string, negated = false): SearchTerm => ({ key: "color", value: hex, negated });
+
+/** The colours the chips search by, not those the files must not have. */
+export const coloursOf = (terms: readonly SearchTerm[]): string[] =>
+  terms.filter((t) => t.key === "color" && !t.negated).map((t) => t.value);
+
+/** The text holds a colour term, finished or being typed. */
+export const typesColour = (text: string): boolean =>
+  text.split(/\s+/).some((piece) => readTerm(piece)?.key === "color");
 
 /** The groups of the medium filter, as medium: names them (board 58; Go's search.MediumGroups). */
 export type MediumKey = "photo" | "art" | "ai" | "screenshot";
@@ -112,15 +139,15 @@ export interface PartialTerm {
 
 const TERM = /^(-?)([a-z]+):("?)([^"]*)("?)$/i;
 
-/** A minus may stand before a tag or a medium, not before a site or a batch. */
-const takesMinus = (key: TermKey): boolean => isTagKey(key) || key === "medium";
+/** A minus may stand before a tag, a medium or a colour, not before a site or a batch. */
+const takesMinus = (key: TermKey): boolean => isTagKey(key) || key === "medium" || key === "color";
 
-/** A piece of text read as a term of a chip key; undefined for any other. A minus counts only before a tag or a medium. */
+/** A piece of text read as a term of a chip key; undefined for any other. A minus counts only before a tag, a medium or a colour. */
 export function readTerm(token: string): PartialTerm | undefined {
   const m = TERM.exec(token);
   if (!m) return undefined;
   const [, minus = "", rawKey = "", open = "", value = "", close = ""] = m;
-  const key = rawKey.toLowerCase();
+  const key = keyOf(rawKey.toLowerCase());
   if (!isTermKey(key) || (minus !== "" && !takesMinus(key))) return undefined;
   if (open === "" && close !== "") return undefined;
   return { key, negated: minus !== "", value, quoted: open !== "", closed: open === "" || close !== "" };
@@ -135,10 +162,19 @@ export function tagsNamed(key: TagKey, name: string, vocabulary: readonly Tag[])
   return vocabulary.filter((t) => kindFits(t) && names(t));
 }
 
-/** What the field holds after a finished term was cut off it: the chip, and the text left. */
+/** What the field holds after a finished term was cut off it: the chip, and the text left; several colours typed at once (color:#a,#b) give a chip each, the others in `more`. */
 export interface Completed {
   term: SearchTerm;
   text: string;
+  more?: readonly SearchTerm[];
+}
+
+/** A finished color: term as its chips: one per colour, each a hex code; undefined when a value is none, which stays text for Go to name. */
+function colourChips(read: PartialTerm, text: string): Completed | undefined {
+  const codes = hexCodes(read.value);
+  const [first, ...rest] = (codes ?? []).map((hex) => colourTerm(hex, read.negated));
+  if (!first) return undefined;
+  return rest.length > 0 ? { term: first, text, more: rest } : { term: first, text };
 }
 
 /**
@@ -152,6 +188,7 @@ export function complete(text: string, vocabulary: readonly Tag[], space: boolea
   const start = lastTokenStart(body);
   const read = readTerm(body.slice(start));
   if (!read || !read.closed || read.value.trim() === "") return undefined;
+  if (read.key === "color") return colourChips(read, body.slice(0, start));
   if (isTagKey(read.key) && tagsNamed(read.key, read.value, vocabulary).length === 0) return undefined;
   if (read.key === "medium" && !mediumKnown(read.value, vocabulary)) return undefined;
   const term: SearchTerm = { key: read.key, value: read.value.trim(), negated: read.negated };
@@ -188,7 +225,7 @@ export const removeTerm = (terms: readonly SearchTerm[], term: SearchTerm): Sear
 export const namesSource = (terms: readonly SearchTerm[]): boolean =>
   terms.some((t) => t.key === "site" || t.key === "batch");
 
-/** How a chip looks: crossed out for a tag or a medium the files must not have. */
+/** How a chip looks: crossed out for a tag, a medium or a colour the files must not have. */
 export const chipVariant = (term: SearchTerm): "filter" | "excluded" => (term.negated ? "excluded" : "filter");
 
 /** The name a tag chip shows: the tag's own, when the vocabulary has it; else the name typed, `_` as a space. */
@@ -244,3 +281,26 @@ export function pick(text: string, suggestion: Suggestion): Completed {
 
 /** The last piece of the text, for the line that searches it as text. */
 export const lastToken = (text: string): string => text.slice(lastTokenStart(text));
+
+/** How many recent colours the list under the field offers. */
+export const COLOURS_SUGGESTED = 8;
+
+/**
+ * The recent colours the last piece of the text may be meant as, while a
+ * color: term is typed (board 78): those whose code starts with what is
+ * typed after the last comma, # or not. undefined for any other text, so
+ * the list shows no colour lines.
+ */
+export function suggestColours(text: string, recent: readonly string[]): string[] | undefined {
+  const read = readTerm(lastToken(text));
+  if (read?.key !== "color") return undefined;
+  const part = (read.value.split(",").at(-1) ?? "").trim().replace(/^#/, "").toLowerCase();
+  return recent.filter((hex) => hex.slice(1).startsWith(part)).slice(0, COLOURS_SUGGESTED);
+}
+
+/** The text and chip after a recent colour is picked from the list: the piece being typed goes, the colour comes as a chip with its minus. */
+export function pickColour(text: string, hex: string): Completed {
+  const start = lastTokenStart(text);
+  const read = readTerm(text.slice(start));
+  return { term: colourTerm(hex, read?.negated ?? false), text: text.slice(0, start) };
+}

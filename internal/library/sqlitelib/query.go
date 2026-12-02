@@ -228,7 +228,11 @@ func inOrder(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	for _, by := range order {
 		switch by.Key {
 		case c.SortMatch:
-			sel = byRank(sel, q, by.Ascending)
+			if q.Ranked() {
+				sel = byRank(sel, q, by.Ascending)
+			} else {
+				sel = byCover(sel, q, by.Ascending)
+			}
 		case c.SortPosition:
 			sel = sel.OrderExpr(inCollection+direction(by.Ascending), int64(q.Collection))
 		default:

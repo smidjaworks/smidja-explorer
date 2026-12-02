@@ -81,6 +81,7 @@ describe("the metadata part", () => {
       navigatorOff: false,
       why: false,
       mergeHelp: false,
+      coloursFolded: false,
     });
   });
 

@@ -7,6 +7,7 @@ import { listsCollection } from "../filter";
 import { t } from "../i18n";
 import * as views from "../savedviews";
 import * as scope from "../scope";
+import { partlyText } from "../palettes";
 import * as field from "../searchfield";
 import { coverText, index, libraryCount } from "../searching";
 import * as s from "../state";
@@ -96,7 +97,13 @@ export function SentenceBanner(): JSX.Element | null {
   return <Banner tone="warn">{t("search.sentence.unread", { read: sentence.read, count: sentence.images })}</Banner>;
 }
 
-/** A search that found nothing: where it looked, a hint, and the way to the whole library unless it looked there. */
+/** Above the results of a colour search while the palette job has images left (board 78). */
+export function ColourBanner(): JSX.Element | null {
+  const text = partlyText();
+  return text === null ? null : <Banner>{text}</Banner>;
+}
+
+/** A search that found nothing: where it looked, a hint, and the way to the whole library unless it looked there; of a colour search, with the palette icon (board 78). */
 export function SearchEmpty(): JSX.Element {
   const { search } = s.searched.value;
   const narrower = search.scope !== "library";
@@ -104,11 +111,11 @@ export function SearchEmpty(): JSX.Element {
     <div class="state">
       <EmptyState
         plain
-        icon="search"
+        icon={search.colours ? "palette" : "search"}
         title={field.emptyTitle(search, field.folderName())}
         {...(narrower ? { action: t("search.empty.wholeLibrary"), onAction: field.searchWholeLibrary } : {})}
       >
-        {t("search.empty.hint")}
+        {t(search.colours ? "colour.empty.hint" : "search.empty.hint")}
       </EmptyState>
     </div>
   );

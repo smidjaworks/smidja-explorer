@@ -4,6 +4,7 @@ import { cx } from "./cx";
 import { useTakeFocus } from "./focus";
 import { Icon } from "./Icon";
 import { keepKeys, moveFocus, wrapping } from "./keys";
+import { Swatch } from "./Swatch";
 
 export interface MenuItem<V extends string | number> {
   /** What onSelect is called with. */
@@ -16,6 +17,8 @@ export interface MenuItem<V extends string | number> {
   disabled?: boolean;
   /** The current choice, when the menu chooses among values. */
   active?: boolean;
+  /** A colour as `#rrggbb`, drawn as a small Swatch before the label: a colour offered for the search (board 78). */
+  swatch?: string;
 }
 
 /** An item that opens a menu of its own beside it, such as "Add to a collection". */
@@ -118,7 +121,7 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect, onHover
       onClick={onSelect}
       onMouseEnter={onHover}
     >
-      <span>{item.label}</span>
+      {item.swatch ? <Swatch color={item.swatch} size="sm" label={item.label} /> : <span>{item.label}</span>}
       {item.hint ? <kbd>{item.hint}</kbd> : null}
     </button>
   );

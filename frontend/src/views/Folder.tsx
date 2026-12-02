@@ -17,7 +17,7 @@ import { howKey } from "./DragHint";
 import { Entries } from "./Entries";
 import { MissingFiles } from "./Missing";
 import { RenameBanner } from "./RenameNotices";
-import { IndexBanner, SearchEmpty, SentenceBanner } from "./SearchStrip";
+import { ColourBanner, IndexBanner, SearchEmpty, SentenceBanner } from "./SearchStrip";
 import { TransferBanner } from "./Transfers";
 import { SelectionActions } from "./SelectionActions";
 import { StopBanner } from "./StopBanner";
@@ -64,6 +64,7 @@ export function Folder(): JSX.Element {
       {missing.shown.value ? null : <BatchHeader />}
       {missing.shown.value ? null : <IndexBanner />}
       {missing.shown.value ? null : <SentenceBanner />}
+      {missing.shown.value ? null : <ColourBanner />}
       <Content />
       <WalkProgress />
       <ListingProgress />

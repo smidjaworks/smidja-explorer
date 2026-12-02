@@ -1,7 +1,9 @@
 // The search field of the toolbar (board 37): the chips of the search,
 // the text typed, the error for a name the library lacks, and while a tag
 // term or plain text is typed the list under it: the tags, the text, and
-// the text as a sentence (board 73). Escape empties it and leaves it.
+// the text as a sentence (board 73); while color: is typed, the recent
+// colours and the way to the picker (board 78). Escape empties it and
+// leaves it.
 
 import type { ComponentChildren, JSX } from "preact";
 import { useRef, useState } from "preact/hooks";
@@ -27,12 +29,13 @@ export interface TermChipProps {
   term: SearchTerm;
 }
 
-/** One chip of the search: a tag, crossed out when the files must not have it; a site; a batch. */
+/** One chip of the search: a tag, crossed out when the files must not have it; a site; a batch; a colour with its swatch. */
 function TermChip({ term }: TermChipProps): JSX.Element {
   const name = field.chipName(term);
   return (
     <Chip
       variant={chipVariant(term)}
+      {...(term.key === "color" ? { swatch: term.value } : {})}
       onRemove={() => field.removeTerm(term)}
       removeLabel={t("search.chip.remove", { name })}
     >
@@ -41,8 +44,8 @@ function TermChip({ term }: TermChipProps): JSX.Element {
   );
 }
 
-/** What a line of the list stands for: a tag offered, by its place in the list, the text as it is, or the text as a sentence. */
-type Line = number | "text" | "sentence";
+/** What a line of the list stands for: a tag offered, by its place in the list, the text as it is, the text as a sentence, a recent colour, or the picker. */
+type Line = number | "text" | "sentence" | "pick" | `#${string}`;
 
 /** A line for a tag: as it would be typed, with its kind or the other name that found it, and how many files carry it. */
 function suggestionLine(sug: Suggestion, at: number): MenuEntry<Line> {
@@ -79,6 +82,31 @@ function lines(found: readonly Suggestion[], text: string, sentence: boolean): M
   ];
 }
 
+/** The list while color: is typed: the recent colours that fit, each a swatch with its code, then the way to the picker. */
+function colourLines(recent: readonly string[]): MenuEntry<Line>[] {
+  const hexLine = (hex: string): MenuEntry<Line> => ({
+    value: `#${hex.slice(1)}`,
+    label: hex,
+    swatch: hex,
+    hint: t("colour.suggest.recent"),
+  });
+  return [
+    ...recent.map(hexLine),
+    ...(recent.length > 0 ? ["-" as const] : []),
+    { value: "pick", label: t("colour.suggest.pick") },
+  ];
+}
+
+/** A line of the list picked: a tag, a sentence, a recent colour, the picker, or the text as typed. */
+function chooseLine(line: Line, found: readonly Suggestion[]): void {
+  const sug = typeof line === "number" ? found[line] : undefined;
+  if (sug) field.pickSuggestion(sug);
+  else if (line === "sentence") field.pickSentence();
+  else if (line === "pick") field.openColourPicker();
+  else if (typeof line === "string" && line.startsWith("#")) field.pickRecentColour(line);
+  else field.enter();
+}
+
 /** The keys of the field: Enter makes a chip or searches now, Escape empties, Backspace in it empty takes a chip out, Down goes into the list. */
 function onKey(event: KeyboardEvent, box: HTMLElement | null): void {
   if (!(event.target instanceof HTMLInputElement)) return;
@@ -106,9 +134,12 @@ function onPaste(event: ClipboardEvent): void {
   void outside.paste();
 }
 
-/** The error under the field, in a library folder, while the search names something the library lacks or a sentence no model reads; else the hint of a long sentence. */
+/** The error under the field, in a library folder, while the search names something the library lacks or a sentence no model reads; else the hint of a long sentence. Outside the library, a color: typed is an error: palettes are kept for library files only. */
 function belowOf(library: boolean): { error?: string; hint?: string } {
-  if (!library) return {};
+  if (!library) {
+    const error = field.colourOutside();
+    return error === undefined ? {} : { error };
+  }
   const error = field.unknownText(s.searched.value.search);
   if (error !== undefined) return { error };
   const hint = field.sentenceHint(s.searched.value.search);
@@ -130,15 +161,13 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
   const f = s.filter.value;
   const library = field.inLibrary();
   const found = field.suggestions();
+  const recent = typing ? field.colourSuggestions() : undefined;
   const sentence = typing && field.offersSentence();
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
   const choose = (line: Line): void => {
-    const sug = typeof line === "number" ? found[line] : undefined;
-    if (sug) field.pickSuggestion(sug);
-    else if (line === "sentence") field.pickSentence();
-    else field.enter();
+    chooseLine(line, found);
     setTyping(false);
-    input()?.focus();
+    if (line !== "pick") input()?.focus();
   };
   const type = (text: string): void => {
     setTyping(true);
@@ -179,11 +208,11 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
           <TermChip key={`${term.negated ? "-" : ""}${term.key}:${term.value}`} term={term} />
         ))}
       </Field>
-      {found.length > 0 || sentence ? (
+      {recent !== undefined || found.length > 0 || sentence ? (
         <Floating at={foot.at} width={foot.width} onClose={() => setTyping(false)} passThrough>
           <Menu
-            aria-label={t("search.suggest.label")}
-            items={lines(found, f.text, sentence)}
+            aria-label={t(recent === undefined ? "search.suggest.label" : "colour.suggest.label")}
+            items={recent === undefined ? lines(found, f.text, sentence) : colourLines(recent)}
             onSelect={choose}
             onClose={() => input()?.focus()}
           />

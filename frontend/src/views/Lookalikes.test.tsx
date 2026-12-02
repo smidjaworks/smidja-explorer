@@ -145,9 +145,10 @@ describe("the group", () => {
     fireEvent.contextMenu(within(grid).getByText("look12.png"));
     const menu = await screen.findByRole("menu");
     const lines = within(menu).getAllByRole("menuitem");
-    expect(lines.slice(0, 4).map((m) => m.textContent)).toEqual([
+    expect(lines.slice(0, 5).map((m) => m.textContent)).toEqual([
       "OpenEnter",
       "Find similarShift S",
+      "Like this paletteShift C",
       "Show in Explorer",
       "Why it is hereI",
     ]);
