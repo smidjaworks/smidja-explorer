@@ -131,20 +131,6 @@ var singleValued = map[c.TagType]bool{c.TagMedium: true}
 // particular thing each (ADR 0049 §1).
 var descriptive = map[c.TagType]bool{c.TagMedium: true, c.TagSubject: true, c.TagGeneral: true, c.TagMeta: true}
 
-// namespaces are the namespaces a raw tag may carry that state a kind;
-// copyright is a series, and cosplayer, model and person a person.
-var namespaces = map[string]c.TagType{
-	"artist":    c.TagArtist,
-	"character": c.TagCharacter,
-	"copyright": c.TagSeries,
-	"series":    c.TagSeries,
-	"cosplayer": c.TagPerson,
-	"model":     c.TagPerson,
-	"person":    c.TagPerson,
-	"general":   c.TagGeneral,
-	"meta":      c.TagMeta,
-}
-
 // censusMinFiles is on how many files the census must state a key as one
 // kind for a bare name to be guessed that kind.
 const censusMinFiles = 3

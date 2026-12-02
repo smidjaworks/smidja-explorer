@@ -48,9 +48,9 @@ type Sources struct {
 	Held func() bool
 	// Fault says whether an error is a failed write; nil says none is.
 	Fault func(error) string
-	// Changed is called after a pass that read files or grouped the whole
-	// library: the sites and batches may differ. nil calls nothing.
-	Changed func()
+	// changed is told after a pass that read files or grouped the whole
+	// library: the sites and batches may differ.
+	changed hooks[struct{}]
 	// Line is the sources' line of the Queue. nil reports to no one.
 	Line *JobLine
 
@@ -225,8 +225,8 @@ func (s *Sources) pass(ctx context.Context) error {
 	if err == nil {
 		err = s.labelLater(ctx)
 	}
-	if err == nil && (len(todo) > 0 || regrouped) && s.Changed != nil {
-		s.Changed()
+	if err == nil && (len(todo) > 0 || regrouped) {
+		s.changed.call(struct{}{})
 	}
 	return err
 }
@@ -345,22 +345,22 @@ func (s *Sources) Reread(ctx context.Context, ids []c.FileID) {
 
 // UseSources has the sources read in the background: held with the
 // backlog, kicked by what the scans find, and saying through
-// sources.changed what a pass changed. Call it after UseBacklog.
+// sources.changed what a pass changed and waking the merge, whenever that
+// is set up. Call it after UseBacklog.
 func (k *Core) UseSources(s *Sources) {
 	k.Sources = s
 	s.Files = k.sourceFiles
 	s.Line = k.sourcesLine()
-	s.Changed = func() { k.SourcesChanged.Reset() }
+	s.changed.add(func(struct{}) {
+		k.SourcesChanged.Reset()
+		if k.Merge != nil {
+			k.Merge.Kick()
+		}
+	})
 	if k.Backlog != nil {
 		s.Held = k.Backlog.HeldFor(api.JobSources)
 	}
-	found := k.Scans.Found
-	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
-		if found != nil {
-			found(ctx, root, dirs)
-		}
-		s.Found(dirs)
-	}
+	k.Scans.OnFound(func(_ context.Context, _ string, dirs []c.DirID) { s.Found(dirs) })
 }
 
 // sourceFiles are the images and videos directly in the folders, or of

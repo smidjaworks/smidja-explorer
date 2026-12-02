@@ -36,7 +36,7 @@ func (s *LibraryService) DuplicateGroups(q api.DuplicateQuery, offset, limit int
 	if err != nil {
 		return api.DuplicatePage{}, storeError(err, errFileUnknown())
 	}
-	page := pageOf(groups, offset, limit)
+	page := pageOf(groups, offset, pageLimit(limit, duplicatePage, duplicatePageMax))
 	read, err := s.readPage(ctx, page)
 	if err != nil {
 		return api.DuplicatePage{}, storeError(err, errFileUnknown())
@@ -55,17 +55,6 @@ func (s *LibraryService) DuplicateCount() (int, error) {
 		return 0, storeError(err, errFileUnknown())
 	}
 	return len(groups), nil
-}
-
-// pageOf is the groups from offset, at most limit of them: 20 when limit
-// is 0 or less, 100 at most.
-func pageOf[T any](groups []T, offset, limit int) []T {
-	if limit <= 0 {
-		limit = duplicatePage
-	}
-	limit = min(limit, duplicatePageMax)
-	offset = min(max(offset, 0), len(groups))
-	return groups[offset:min(offset+limit, len(groups))]
 }
 
 // duplicateGroups finds the groups of the library's files, leaving out

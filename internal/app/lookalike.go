@@ -91,13 +91,7 @@ func NewLookalikes(core *Core, emit Emit) *Lookalikes {
 func (k *Core) UseLookalikes(l *Lookalikes) {
 	k.Lookalikes = l
 	if k.Describe != nil {
-		before := k.Describe.Embedded
-		k.Describe.Embedded = func(files []c.FileID) {
-			if before != nil {
-				before(files)
-			}
-			l.Kick()
-		}
+		k.Describe.embedded.add(func([]c.FileID) { l.Kick() })
 	}
 	if k.Models != nil {
 		k.Models.OnChange(func(*models.Registry) { l.Kick() })

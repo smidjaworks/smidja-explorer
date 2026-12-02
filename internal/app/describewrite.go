@@ -147,7 +147,7 @@ func (d *Describe) tell(role models.Role, files []c.FileID) {
 	case len(files) == 0:
 	case role.Tagger != nil && d.Tagged != nil:
 		d.Tagged(len(files))
-	case role.Embedder != nil && !role.Pending && d.Embedded != nil:
-		d.Embedded(files)
+	case role.Embedder != nil && !role.Pending:
+		d.embedded.call(files)
 	}
 }

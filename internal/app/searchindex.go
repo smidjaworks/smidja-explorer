@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"log"
-	"sync"
 	"time"
 
 	"reflib/internal/api"
@@ -46,13 +45,12 @@ type SearchIndexer struct {
 	wake chan struct{}
 	life group
 
-	mu       sync.Mutex
-	rev      int64
-	reported time.Time
+	revs     sequence // of search.index
+	reported throttle
 }
 
 func NewSearchIndexer(lib c.Library) *SearchIndexer {
-	return &SearchIndexer{lib: lib, wake: make(chan struct{}, 1)}
+	return &SearchIndexer{lib: lib, wake: make(chan struct{}, 1), reported: throttle{every: indexReport}}
 }
 
 // Start makes the index again if it was made with another version, then
@@ -130,35 +128,34 @@ func (x *SearchIndexer) pass(ctx context.Context) error {
 }
 
 // report sends search.index: at most once per indexReport while it works,
-// always at the end of a pass.
+// always at the end of a pass. The coverage is read under the sequence's
+// lock, so a newer revision never says an older coverage.
 func (x *SearchIndexer) report(ctx context.Context, last bool) {
-	x.mu.Lock()
-	due := last || time.Since(x.reported) >= indexReport
-	if due {
-		x.reported = time.Now()
-	}
-	x.mu.Unlock()
-	if !due || x.Emit == nil {
+	if !x.reported.due(last) || x.Emit == nil {
 		return
 	}
-	status, err := x.Status(ctx)
-	if err != nil {
-		log.Printf("search index: %v", err)
-		return
-	}
-	x.Emit(api.EvSearchIndex, status)
-	x.Line.Remaining(max(status.Files-status.Indexed, 0))
+	x.revs.send(x.Emit, api.EvSearchIndex, func(rev api.Rev) (any, bool) {
+		status, err := x.status(ctx, rev)
+		if err != nil {
+			log.Printf("search index: %v", err)
+			return nil, false
+		}
+		x.Line.Remaining(max(status.Files-status.Indexed, 0))
+		return status, true
+	})
 }
 
-// Status is how much of the library the index covers, with the next
-// revision of search.index.
+// Status is how much of the library the index covers, with the revision
+// of the last search.index: the coverage is read after it, so it is at
+// least as new as that event's.
 func (x *SearchIndexer) Status(ctx context.Context) (api.SearchIndex, error) {
+	return x.status(ctx, x.revs.last())
+}
+
+// status is the coverage read now, with rev.
+func (x *SearchIndexer) status(ctx context.Context, rev api.Rev) (api.SearchIndex, error) {
 	cover, err := x.lib.SearchCoverage(ctx)
-	x.mu.Lock()
-	x.rev++
-	rev := x.rev
-	x.mu.Unlock()
-	return api.SearchIndex{Rev: api.Rev{Rev: rev}, Files: cover.Files, Indexed: cover.Indexed}, err
+	return api.SearchIndex{Rev: rev, Files: cover.Files, Indexed: cover.Indexed}, err
 }
 
 // turn waits while the work is held; false once Stop was called.
@@ -195,13 +192,7 @@ func (k *Core) UseSearchIndex(x *SearchIndexer, emit Emit) {
 	if k.Backlog != nil {
 		x.Held = k.Backlog.HeldFor(api.JobSearch)
 	}
-	found := k.Scans.Found
-	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
-		if found != nil {
-			found(ctx, root, dirs)
-		}
-		x.Kick()
-	}
+	k.Scans.OnFound(func(context.Context, string, []c.DirID) { x.Kick() })
 }
 
 // indexChanged wakes the indexer after a write of indexed text the owner

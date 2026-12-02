@@ -299,7 +299,7 @@ func vocabularyWith(ctx context.Context, lib c.Library, put *c.Alias) (*merge.Vo
 // UseMerge has the library merged in the background: held with the
 // backlog, woken by every read of sources and every probe, saying through
 // tags.changed which files' suggestions changed; the review counts follow
-// the library's marks. Call it after UseEvents, UseBacklog and UseSources.
+// the library's marks. Call it after UseEvents and UseBacklog.
 func (k *Core) UseMerge(m *Merge) {
 	k.Merge = m
 	m.Line = k.Jobs.Line(api.JobMerge, "")
@@ -307,15 +307,6 @@ func (k *Core) UseMerge(m *Merge) {
 		m.Held = k.Backlog.HeldFor(api.JobMerge)
 	}
 	m.Changed = func(files []c.FileID) { k.TagsChanged.Add(plain(files)...) }
-	if k.Sources != nil {
-		changed := k.Sources.Changed
-		k.Sources.Changed = func() {
-			if changed != nil {
-				changed()
-			}
-			m.Kick()
-		}
-	}
 }
 
 // namesCounted has the merge read the vocabulary again, if there is a

@@ -17,8 +17,9 @@ import (
 //	tag:"rim light"     the same, quoted
 //	-tag:wip            without the tag
 //	artist:alpha        a tag of that kind; the keys are TagKind's:
-//	                    character:, series:, copyright:, person:, artist:,
-//	                    subject:, general:, meta:
+//	                    character:, series:, copyright:, person:,
+//	                    cosplayer:, model:, artist:, subject:, general:,
+//	                    meta:
 //	medium:art          a group of media, or a medium tag (medium.go): by
 //	                    the medium confirmed, or suggested while none is
 //	site:pixiv, site:-  a site; - is "not known"

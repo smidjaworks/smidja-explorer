@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"slices"
-	"sync"
+	"sync/atomic"
 	"time"
 
 	c "reflib/internal/contracts"
@@ -43,8 +43,8 @@ type VectorRepair struct {
 	store c.VectorStore
 	held  func() bool
 
-	stop context.CancelFunc
-	done sync.WaitGroup
+	life    group
+	started atomic.Bool
 }
 
 // NewVectorRepair repairs store against marks. held says whether
@@ -53,24 +53,22 @@ func NewVectorRepair(marks EmbeddingMarkers, store c.VectorStore, held func() bo
 	return &VectorRepair{marks: marks, store: store, held: held}
 }
 
-// Start runs the repair in the background.
+// Start runs the repair in the background. Only the first Start does
+// anything, and none after Stop.
 func (r *VectorRepair) Start() {
-	ctx, cancel := context.WithCancel(context.Background())
-	r.stop = cancel
-	r.done.Go(func() {
+	if r.started.Swap(true) {
+		return
+	}
+	r.life.Go(func(ctx context.Context) {
 		if err := r.Run(ctx); err != nil && ctx.Err() == nil {
 			log.Printf("the repair of vectors.db: %v", err)
 		}
 	})
 }
 
-// Stop ends the repair at its next step and waits for it.
-func (r *VectorRepair) Stop() {
-	if r.stop != nil {
-		r.stop()
-	}
-	r.done.Wait()
-}
+// Stop ends the repair at its next step and waits for it. It may be called
+// before Start and more than once.
+func (r *VectorRepair) Stop() { r.life.Stop() }
 
 // Run repairs every model that has markers or vectors.
 func (r *VectorRepair) Run(ctx context.Context) error {

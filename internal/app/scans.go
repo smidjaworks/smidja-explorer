@@ -31,9 +31,8 @@ type Scans struct {
 	// Settle is how long a watched folder must be quiet before its changes
 	// are listed.
 	Settle time.Duration
-	// Found is told what a walk or a refresh listed: the root with
-	// everything below it (dirs nil), or those folders. nil tells no one.
-	Found func(ctx context.Context, root string, dirs []c.DirID)
+	// onFound is told what a walk or a refresh listed (OnFound).
+	onFound hooks[listed]
 	// Problems is told of each walk that found its folder missing or
 	// failed. nil tells no one.
 	Problems *Problems
@@ -51,7 +50,7 @@ type Scans struct {
 	cancel   context.CancelFunc        // stops that walk
 	busy     bool                      // the goroutine is alive
 	stopped  bool
-	rev      int64    // of library.scan
+	revs     sequence // of library.scan; taken before mu
 	dirRevs  sequence // of dirs.changed
 	fileRevs sequence // of files.changed
 	done     sync.WaitGroup
@@ -67,24 +66,25 @@ func NewScans(scan *index.Scanner, watcher index.Watcher) *Scans {
 // Queue asks for a walk of each folder. A folder already waiting or being
 // walked is not queued twice.
 func (s *Scans) Queue(paths ...string) {
-	s.mu.Lock()
-	var events []api.ScanStatus
 	for _, path := range paths {
-		key := c.PathKey(path)
-		if st := s.status[key].State; st == api.ScanWaiting || st == api.ScanScanning {
-			continue
-		}
-		s.waiting = append(s.waiting, path)
-		events = append(events, s.set(path, api.ScanWaiting, index.Progress{}))
+		s.revs.send(s.emit(), api.EvLibraryScan, func(rev api.Rev) (any, bool) {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			if st := s.status[c.PathKey(path)].State; st == api.ScanWaiting || st == api.ScanScanning {
+				return nil, false
+			}
+			s.waiting = append(s.waiting, path)
+			return s.set(path, api.ScanWaiting, index.Progress{}, rev), true
+		})
 	}
+	s.mu.Lock()
 	start := !s.busy && !s.stopped && len(s.waiting) > 0
 	if start {
 		s.busy = true
 		s.done.Add(1)
 	}
 	s.mu.Unlock()
-	s.send(events...) // before the walk starts, which sends its own
-	if start {
+	if start { // after the events of the queue: the walk sends its own
 		go s.run()
 	}
 }
@@ -141,22 +141,21 @@ func (s *Scans) Stop() {
 	s.done.Wait()
 }
 
-// set records a folder's state and returns the event that says so. The
-// caller holds the lock.
-func (s *Scans) set(path, state string, p index.Progress) api.ScanStatus {
-	s.rev++
-	st := api.ScanStatus{Rev: api.Rev{Rev: s.rev}, Path: path, State: state, Folders: p.Folders, Files: p.Files}
+// set records a folder's state and returns the event that says so, with
+// the revision the sequence gave it. The caller holds the lock.
+func (s *Scans) set(path, state string, p index.Progress, rev api.Rev) api.ScanStatus {
+	st := api.ScanStatus{Rev: rev, Path: path, State: state, Folders: p.Folders, Files: p.Files}
 	s.status[c.PathKey(path)] = st
 	return st
 }
 
-func (s *Scans) send(events ...api.ScanStatus) {
-	if s.Emit == nil {
-		return
+// emit is where library.scan goes: Emit, or nowhere. The state is kept
+// either way, so a sequence that sends nothing still records it.
+func (s *Scans) emit() Emit {
+	if s.Emit != nil {
+		return s.Emit
 	}
-	for _, e := range events {
-		s.Emit(api.EvLibraryScan, e)
-	}
+	return func(string, any) {}
 }
 
 // next takes the first waiting folder, or reports that there is none.
@@ -224,19 +223,24 @@ func (s *Scans) walk(ctx context.Context, path string) {
 }
 
 func (s *Scans) found(ctx context.Context, root string, dirs []c.DirID) {
-	if s.Found != nil {
-		s.Found(ctx, root, dirs)
-	}
+	s.onFound.call(listed{Ctx: ctx, Root: root, Dirs: dirs})
+}
+
+// OnFound has f told what each walk or refresh listed: the root with
+// everything below it (dirs nil), or those folders; ctx is the walk's.
+// Every f added is told, in the order they were added.
+func (s *Scans) OnFound(f func(ctx context.Context, root string, dirs []c.DirID)) {
+	s.onFound.add(func(l listed) { f(l.Ctx, l.Root, l.Dirs) })
 }
 
 // progress records and sends a state, unless the folder was dropped meanwhile.
 func (s *Scans) progress(path, state string, p index.Progress) {
-	s.mu.Lock()
-	if _, known := s.status[c.PathKey(path)]; !known {
-		s.mu.Unlock()
-		return
-	}
-	event := s.set(path, state, p)
-	s.mu.Unlock()
-	s.send(event)
+	s.revs.send(s.emit(), api.EvLibraryScan, func(rev api.Rev) (any, bool) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if _, known := s.status[c.PathKey(path)]; !known {
+			return nil, false
+		}
+		return s.set(path, state, p, rev), true
+	})
 }

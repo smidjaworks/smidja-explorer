@@ -83,13 +83,7 @@ func (k *Core) UseHasher(h *Hasher) {
 	}
 	h.Hashed = k.probed
 	h.Line = k.Jobs.Line(api.JobHash, "")
-	found := k.Scans.Found
-	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
-		if found != nil {
-			found(ctx, root, dirs)
-		}
-		h.Kick()
-	}
+	k.Scans.OnFound(func(context.Context, string, []c.DirID) { h.Kick() })
 }
 
 // probedExts are the extensions the worker's probe reads, as FileExt

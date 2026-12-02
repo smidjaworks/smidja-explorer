@@ -27,20 +27,6 @@ var (
 	generationKeys = []string{"prompt", "negative_prompt", "sampler", "steps", "seed", "cfg_scale", "cfgscale"}
 )
 
-// namespaceKinds are the namespaces a sidecar's tag may carry that state
-// its kind: copyright is a series; cosplayer, model and person a person.
-var namespaceKinds = map[string]c.TagType{
-	"artist":    c.TagArtist,
-	"character": c.TagCharacter,
-	"copyright": c.TagSeries,
-	"series":    c.TagSeries,
-	"general":   c.TagGeneral,
-	"meta":      c.TagMeta,
-	"cosplayer": c.TagPerson,
-	"model":     c.TagPerson,
-	"person":    c.TagPerson,
-}
-
 // fieldNames are the artists and people an object's fields name.
 func fieldNames(obj map[string]any) []c.RawTag {
 	out := artistNames(obj)
@@ -138,13 +124,11 @@ func stated(texts []string, kind c.TagType, from c.NameFrom) []c.RawTag {
 // text sidecar's "artist:name"; an unknown prefix stays part of the text.
 func withKinds(tags []c.RawTag) []c.RawTag {
 	for i, t := range tags {
-		if prefix, rest, ok := strings.Cut(t.Text, ":"); ok && t.Namespace == "" {
-			if _, known := namespaceKinds[strings.ToLower(prefix)]; known && strings.TrimSpace(rest) != "" {
-				t.Namespace, t.Text = strings.ToLower(prefix), strings.TrimSpace(rest)
-			}
+		if ns, rest, ok := tagkey.SplitNamespace(t.Text); ok && t.Namespace == "" {
+			t.Namespace, t.Text = ns, rest
 		}
 		t.From = c.FromSidecarTag
-		if kind, ok := namespaceKinds[strings.ToLower(t.Namespace)]; ok {
+		if kind, ok := tagkey.NamespaceKind(t.Namespace); ok {
 			t.Kind, t.KindSource = kind, c.KindStated
 		}
 		tags[i] = t

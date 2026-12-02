@@ -3,28 +3,28 @@ package search
 import (
 	"strings"
 
+	"reflib/internal/tagkey"
+
 	c "reflib/internal/contracts"
 )
 
-// kindKeys are the keys that name a kind of tag, in search and in the tag
-// field (ADR 0049 §6): the one table of them. A language adds its own keys
-// here, beside the English ones. There are no one-letter forms.
+// kindKeys are the keys that name a kind of tag in search and in the tag
+// field (ADR 0049 §6) beyond the namespaces a tag carries
+// (tagkey.NamespaceKind: character, series and copyright, person,
+// cosplayer and model, artist, general, meta): the kinds no namespace
+// states. A language adds its own keys here, beside the English ones.
+// There are no one-letter forms.
 var kindKeys = map[string]c.TagType{
-	"character": c.TagCharacter,
-	"series":    c.TagSeries,
-	"copyright": c.TagSeries, // the booru word the sidecars use
-	"person":    c.TagPerson,
-	"artist":    c.TagArtist,
-	"medium":    c.TagMedium,
-	"subject":   c.TagSubject,
-	"general":   c.TagGeneral,
-	"meta":      c.TagMeta,
+	"medium":  c.TagMedium,
+	"subject": c.TagSubject,
 }
 
 // TagKind is the kind of tag a key names, read without regard to case.
 func TagKind(key string) (c.TagType, bool) {
-	kind, ok := kindKeys[strings.ToLower(key)]
-	return kind, ok
+	if kind, ok := kindKeys[strings.ToLower(key)]; ok {
+		return kind, true
+	}
+	return tagkey.NamespaceKind(key)
 }
 
 // tagKey says whether a search key, lower case, names tags, and of which

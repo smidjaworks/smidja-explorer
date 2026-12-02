@@ -11,6 +11,7 @@ func TestTagKindKnowsEveryKindAndNoShortForm(t *testing.T) {
 		"character": c.TagCharacter, "series": c.TagSeries, "copyright": c.TagSeries, "person": c.TagPerson,
 		"artist": c.TagArtist, "medium": c.TagMedium, "subject": c.TagSubject, "general": c.TagGeneral,
 		"meta": c.TagMeta, "ARTIST": c.TagArtist, "Copyright": c.TagSeries,
+		"cosplayer": c.TagPerson, "model": c.TagPerson, // the namespaces of tagkey
 	}
 	for key, kind := range want {
 		if got, ok := TagKind(key); !ok || got != kind {
@@ -22,13 +23,9 @@ func TestTagKindKnowsEveryKindAndNoShortForm(t *testing.T) {
 			t.Errorf("TagKind(%q) = %q, want none", key, got)
 		}
 	}
-	named := map[c.TagType]bool{}
-	for _, kind := range kindKeys {
-		named[kind] = true
-	}
 	for _, kind := range c.TagKinds {
-		if !named[kind] {
-			t.Errorf("no key names the kind %q", kind)
+		if got, ok := TagKind(string(kind)); !ok || got != kind {
+			t.Errorf("the kind %q is not named by its own key", kind)
 		}
 	}
 }

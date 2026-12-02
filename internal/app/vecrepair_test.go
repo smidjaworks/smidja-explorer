@@ -152,3 +152,25 @@ func TestTheRepairWalksPageByPage(t *testing.T) {
 		t.Errorf("%d files marked; want %d", len(got), len(all))
 	}
 }
+
+// A second Start runs nothing more, and Stop ends the repair under way
+// however often it was started: held for good, it waits until then.
+func TestStopEndsTheRepairStartedTwice(t *testing.T) {
+	marks, store := newFakeMarkers(), vectors.NewMemory()
+	marks.mark("m", 1) // no vector: the repair walks, and waits while held
+	r := NewVectorRepair(marks, store, func() bool { return true })
+	r.Start()
+	r.Start()
+	stopped := make(chan struct{})
+	go func() {
+		r.Stop()
+		close(stopped)
+	}()
+	select {
+	case <-stopped:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Stop did not end the repair")
+	}
+	r.Start() // after Stop: nothing
+	r.Stop()
+}

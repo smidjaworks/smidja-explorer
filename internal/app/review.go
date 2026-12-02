@@ -19,8 +19,11 @@ import (
 // at once, and tags.changed says what changed; the count service sends
 // the counts (counts.go), and each answer returns its write's sequence.
 
-// reviewPageMax is the most groups one page lists.
-const reviewPageMax = 500
+// The size of a page of review groups: the most one page lists.
+const (
+	reviewPage    = 100
+	reviewPageMax = 500
+)
 
 // reviewKinds are the kinds the review screen lists.
 var reviewKinds = []c.ReviewKind{c.ReviewSuggested, c.ReviewUnsure, c.ReviewConflict, c.ReviewUnresolved, c.ReviewRecheck}
@@ -51,7 +54,7 @@ func (s *ReviewService) Groups(kind string, q api.ReviewQuery, offset, limit int
 	if !slices.Contains(reviewKinds, k) {
 		return api.ReviewGroupPage{}, errReviewKind(kind)
 	}
-	groups, total, err := s.reviewGroups(context.Background(), k, q, max(offset, 0), min(max(limit, 1), reviewPageMax))
+	groups, total, err := s.reviewGroups(context.Background(), k, q, max(offset, 0), pageLimit(limit, reviewPage, reviewPageMax))
 	if err != nil {
 		return api.ReviewGroupPage{}, storeError(err, errTagUnknown())
 	}

@@ -49,10 +49,7 @@ func (s *SourceService) BatchSummary(q api.BatchListQuery) (api.BatchSummary, er
 func (s *SourceService) BatchList(q api.BatchListQuery, offset, limit int) ([]api.BatchDTO, error) {
 	ctx := context.Background()
 	bq := batchQuery(q, time.Now())
-	bq.Offset, bq.Limit = offset, limit
-	if limit <= 0 || limit > maxBatchPage {
-		bq.Limit = maxBatchPage
-	}
+	bq.Offset, bq.Limit = offset, pageLimit(limit, maxBatchPage, maxBatchPage)
 	page, err := s.core.Lib.BatchList(ctx, bq)
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
