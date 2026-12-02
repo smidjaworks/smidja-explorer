@@ -240,10 +240,17 @@ function tookFiles(g: api.ReviewGroup, list: readonly api.ReviewFile[]): void {
   const ids = list.map((f) => f.file);
   const at = on === undefined ? -1 : ids.indexOf(on);
   batch(() => {
-    ticked.value = fresh ? ticks.initial(g.kind, ids) : ticks.carried(ticked.value, ids);
+    ticked.value = fresh ? ticks.initial(g.kind, ids) : carriedTicks(g.kind, ids);
     files.value = list;
     cursor.value = at >= 0 ? at : Math.max(0, Math.min(cursor.value, ids.length - 1));
   });
+}
+
+/** The ticks of the group shown read again: after "Show them" a file new to it starts as in a fresh list of its kind, else unticked; a file seen before keeps its tick. */
+function carriedTicks(k: api.ReviewKind, ids: readonly number[]): ticks.Ticks<number> {
+  if (!showingArrived) return ticks.carried(ticked.value, ids);
+  const seen = (files.value ?? []).map((f) => f.file);
+  return ticks.withArrived(k, ticked.value, seen, ids);
 }
 
 /** Takes out of the group shown the files no longer in Go's list, in place: none is added, none moves, the cursor stays on its file or at its place. */
@@ -505,8 +512,18 @@ function forgetArrivals(counted: boolean): void {
   if (counted) countAtRead = countOf(kind.value);
 }
 
-/** "Show them": the list is read again, as at any natural point; the group shown stays while it is listed. */
-export const showArrived = (): Promise<void> => load();
+/** Whether the read under way is "Show them"'s. */
+let showingArrived = false;
+
+/** "Show them": the list is read again, as at any natural point; the group shown stays while it is listed, the files new to it ticked as in a fresh list. */
+export async function showArrived(): Promise<void> {
+  showingArrived = true;
+  try {
+    await load();
+  } finally {
+    showingArrived = false;
+  }
+}
 
 /** An answer of the screen was stored as write seq: its kind and the total are lowered at once by what it answered (ADR 0051 §4). */
 export function answered(seq: number, kind: api.ReviewKind, by: number, fromSites = 0): void {
