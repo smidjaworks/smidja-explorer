@@ -7,6 +7,7 @@
 
 import { signal } from "@preact/signals";
 import * as transfers from "./transfers";
+import { pointOf } from "./ui/place";
 
 /** Where the dragged items would go, for the label by the pointer. */
 export interface Hint {
@@ -121,17 +122,27 @@ function overFromOutside(event: DragPress, dest: Target): void {
 }
 
 const where = (event: DragPress, dest: Target): Pick<Hint, "x" | "y" | "dest" | "whole"> => ({
-  x: event.clientX,
-  y: event.clientY,
+  ...pointOf(event),
   dest: dest.name,
   whole: dest.whole ?? false,
 });
 
+/** Whether the pointer left a place for a place inside it: then it did not leave. */
+export function leftForInside(event: DragExit): boolean {
+  const { currentTarget: place, relatedTarget: to } = event;
+  return place instanceof Node && to instanceof Node && place.contains(to);
+}
+
 /** The pointer left a folder, not for a place inside it. */
 export function leave(event: DragExit): void {
-  const { currentTarget: place, relatedTarget: to } = event;
-  if (place instanceof Node && to instanceof Node && place.contains(to)) return;
+  if (!leftForInside(event)) hint.value = null;
+}
+
+/** A place of its own takes what is dragged over it (a collection, the pins): the drop is allowed there with `effect`, and no folder's hint shows. */
+export function takeOver(event: DragPress, effect: "copy" | "move"): void {
+  event.preventDefault();
   hint.value = null;
+  if (event.dataTransfer) event.dataTransfer.dropEffect = effect;
 }
 
 /** The items are dropped on a folder. Explorer's files go to Go by the window's drop. */
@@ -185,7 +196,7 @@ export function overSearch(event: DragPress, blocked?: "noCard" | "noModel"): vo
   event.dataTransfer.dropEffect = "copy";
   const search = searchDropOf(event.dataTransfer, blocked);
   const count = event.dataTransfer.items.length;
-  hint.value = { x: event.clientX, y: event.clientY, op: "copy", count, dest: "", outside: true, whole: false, search };
+  hint.value = { ...pointOf(event), op: "copy", count, dest: "", outside: true, whole: false, search };
 }
 
 /** The drag ended, dropped or not. */

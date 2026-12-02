@@ -5,6 +5,7 @@
 import { signal } from "@preact/signals";
 import type * as api from "./api";
 import * as pins from "./pins";
+import { menuState } from "./menus";
 import type { Point } from "./ui";
 
 export type PinCommand =
@@ -16,17 +17,9 @@ export interface OnPin {
   pin: api.Pin;
 }
 
-export const menu = signal<OnPin | null>(null);
+export const { menu, open, close } = menuState<{ pin: api.Pin }>();
 /** The icon picker, opened from the menu under the pin. */
 export const picker = signal<OnPin | null>(null);
-
-export function open(pin: api.Pin, at: Point): void {
-  menu.value = { at, pin };
-}
-
-export function close(): void {
-  menu.value = null;
-}
 
 export function closePicker(): void {
   picker.value = null;
@@ -63,9 +56,7 @@ const commands: Readonly<Record<PinCommand, (on: OnPin) => unknown>> = {
   pointAt: ({ pin }) => pins.pointAt(pin),
 };
 
-/** Runs a command on the pin of the menu and closes it. */
-export function run(command: PinCommand): void {
-  const on = menu.value;
-  close();
-  if (on) void commands[command](on);
+/** Runs a command on the pin its menu was opened on. */
+export function run(on: OnPin, command: PinCommand): void {
+  void commands[command](on);
 }

@@ -12,7 +12,8 @@ import * as drag from "../dragging";
 import * as ex from "../exchange";
 import { formatNumber, t } from "../i18n";
 import * as tabs from "../tabs";
-import { Floating, Field, Menu, SidebarRow, type MenuEntry } from "../ui";
+import { Field, pointOf, SidebarRow, type MenuEntry } from "../ui";
+import { MenuAt } from "./MenuAt";
 import { SidebarSection } from "./SidebarHeading";
 
 export interface CollectionLineProps {
@@ -45,17 +46,13 @@ export function Collections(): JSX.Element | null {
 function onOver(event: DragEvent, id: number): void {
   const items = drag.carriedItems();
   if (!items || items.files.length === 0) return;
-  event.preventDefault();
-  drag.hint.value = null;
-  if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+  drag.takeOver(event, "copy");
   coll.dropOn.value = id;
 }
 
 /** The pointer left the row, not for a place inside it. */
 function onLeave(event: DragEvent): void {
-  const { currentTarget: place, relatedTarget: to } = event;
-  if (place instanceof Node && to instanceof Node && place.contains(to)) return;
-  coll.dropOn.value = 0;
+  if (!drag.leftForInside(event)) coll.dropOn.value = 0;
 }
 
 /** Files dropped on a row go to that collection's end. */
@@ -112,7 +109,7 @@ function CollectionLine({ collection: c }: CollectionLineProps): JSX.Element {
         onClick={() => void tabs.showCollection(c.id)}
         onContextMenu={(e) => {
           e.preventDefault();
-          coll.openMenu(c.id, { x: e.clientX, y: e.clientY });
+          coll.openMenu({ id: c.id }, pointOf(e));
         }}
       />
     </div>
@@ -173,7 +170,6 @@ export function collectionItems(c: Collection, at: number, count: number): MenuE
 
 /** Runs a command of a collection's menu. */
 function runCollection(id: number, command: CollectionCommand): void {
-  coll.closeMenu();
   if (command === "open") void tabs.showCollection(id);
   else if (command === "newTab") void tabs.showCollectionInNewTab(id);
   else if (command === "rename") coll.renaming.value = id;
@@ -189,14 +185,12 @@ export function CollectionMenu(): JSX.Element | null {
   if (!open || !c) return null;
   const all = coll.list.value;
   return (
-    <Floating at={open.at} onClose={coll.closeMenu}>
-      <Menu
-        autoFocus
-        aria-label={t("collections.menu.label", { name: nameOf(c) })}
-        items={collectionItems(c, all.indexOf(c), all.length)}
-        onSelect={(command) => runCollection(c.id, command)}
-        onClose={coll.closeMenu}
-      />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={t("collections.menu.label", { name: nameOf(c) })}
+      items={collectionItems(c, all.indexOf(c), all.length)}
+      onSelect={(command) => runCollection(c.id, command)}
+      onClose={coll.closeMenu}
+    />
   );
 }

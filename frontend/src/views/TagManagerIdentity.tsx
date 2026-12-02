@@ -13,19 +13,9 @@ import { errorText, formatNumber, t, textFor } from "../i18n";
 import { KINDS } from "../kinds";
 import { showTaggedWith } from "../tabs";
 import * as tm from "../tagmanager";
-import {
-  Button,
-  Chip,
-  Dialog,
-  Field,
-  Floating,
-  Menu,
-  RelationList,
-  type MenuEntry,
-  MenuButton,
-  type Point,
-} from "../ui";
+import { Button, Chip, Dialog, Field, RelationList, type MenuEntry, MenuButton, type Point } from "../ui";
 import { kindA, kindName, kindWord } from "./kindText";
+import { MenuAt } from "./MenuAt";
 import { TagField } from "./TagField";
 
 export interface IdentityProps {
@@ -78,7 +68,6 @@ function OtherName({ tag, alias }: OtherNameProps): JSX.Element {
     { value: "remove", label: t("tagman.aliasMenu.remove") },
   ];
   const pick = (what: "split" | "remove"): void => {
-    setAt(null);
     if (what === "split") tm.askSplit(tag, alias.text);
     else void tm.removeAlias(alias.text);
   };
@@ -95,15 +84,13 @@ function OtherName({ tag, alias }: OtherNameProps): JSX.Element {
         {alias.text}
       </Chip>
       {at ? (
-        <Floating at={at} onClose={() => setAt(null)}>
-          <Menu
-            autoFocus
-            aria-label={t("tagman.aliasMenu", { alias: alias.text })}
-            items={items}
-            onSelect={pick}
-            onClose={() => setAt(null)}
-          />
-        </Floating>
+        <MenuAt
+          at={at}
+          label={t("tagman.aliasMenu", { alias: alias.text })}
+          items={items}
+          onSelect={pick}
+          onClose={() => setAt(null)}
+        />
       ) : null}
     </span>
   );

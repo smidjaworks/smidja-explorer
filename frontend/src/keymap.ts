@@ -1,7 +1,8 @@
 // The keys that work anywhere in the browser, as the key map draws them
-// (design board 13, docs/wails.md). Pure: a key press in, a command out. The
-// keys that move the cursor through the files belong to the grid itself, and
-// Enter and Space to the list of files.
+// (design board 13, docs/wails.md), and those of the viewer and of each tool
+// tab. Pure: a key press in, a command out. The keys that move the cursor
+// through the files belong to the grid itself, and Enter and Space to the
+// list of files.
 
 export type Command =
   | "back"
@@ -46,9 +47,11 @@ export interface KeyPress {
   ctrlKey: boolean;
   altKey: boolean;
   shiftKey: boolean;
+  /** The Windows key; the maps leave it out, a tab's keys may not take it. */
+  metaKey?: boolean;
 }
 
-type Held = "" | "ctrl" | "alt" | "ctrl+shift" | "shift";
+type Held = "" | "ctrl" | "alt" | "alt+shift" | "ctrl+shift" | "shift";
 
 const keys: Readonly<Record<string, Command>> = {
   "alt+ArrowLeft": "back",
@@ -86,7 +89,7 @@ const keys: Readonly<Record<string, Command>> = {
 
 /** The keys held with it, or undefined for a combination the map has no keys for. */
 function held({ ctrlKey, altKey, shiftKey }: KeyPress): Held | undefined {
-  if (altKey) return ctrlKey || shiftKey ? undefined : "alt";
+  if (altKey) return ctrlKey ? undefined : shiftKey ? "alt+shift" : "alt";
   if (ctrlKey) return shiftKey ? "ctrl+shift" : "ctrl";
   return shiftKey ? "shift" : "";
 }
@@ -110,17 +113,17 @@ const tabKeys: Readonly<Record<string, TabCommand>> = {
 /** The tab commands a text field keeps for itself: there Ctrl+Z and Ctrl+Y are the field's own undo. */
 const fieldOwns: ReadonlySet<TabCommand> = new Set<TabCommand>(["edit.undo", "edit.redo"]);
 
-/** The command a key press asks for, or undefined when it is not in the map. */
-export function commandFor(press: KeyPress): Command | undefined {
+/** The command a press asks for in a map that names presses as nameOf does, or undefined when the map does not have it. */
+export function lookup<C>(map: Readonly<Record<string, C>>, press: KeyPress): C | undefined {
   const name = nameOf(press);
-  return name !== undefined && Object.hasOwn(keys, name) ? keys[name] : undefined;
+  return name !== undefined && Object.hasOwn(map, name) ? map[name] : undefined;
 }
 
+/** The command a key press asks for, or undefined when it is not in the map. */
+export const commandFor = (press: KeyPress): Command | undefined => lookup(keys, press);
+
 /** The tab command a key press asks for, or undefined. */
-export function tabCommandFor(press: KeyPress): TabCommand | undefined {
-  const name = nameOf(press);
-  return name !== undefined && Object.hasOwn(tabKeys, name) ? tabKeys[name] : undefined;
-}
+export const tabCommandFor = (press: KeyPress): TabCommand | undefined => lookup(tabKeys, press);
 
 /** The tab command a key press asks for where it was pressed: undo and redo are left to a text field. */
 export function tabCommandAt(press: KeyPress, target: EventTarget | null): TabCommand | undefined {
@@ -222,8 +225,8 @@ export function viewerCommandFor(press: KeyPress): ViewerCommand | undefined {
 
 // ---- the review screen (board 4) ----
 
-/** What a key asks of the review screen: its key hints. The arrow keys move through the files in the grid itself. */
-export type ReviewCommand = "tick" | "confirm" | "reject" | "nextGroup" | "previousGroup" | "open";
+/** What a key asks of the review screen: its key hints, and find similar (board 71). The arrow keys move through the files in the grid itself. */
+export type ReviewCommand = "tick" | "confirm" | "reject" | "nextGroup" | "previousGroup" | "open" | "similar";
 
 const reviewKeys: Readonly<Record<string, ReviewCommand>> = {
   " ": "tick",
@@ -232,11 +235,102 @@ const reviewKeys: Readonly<Record<string, ReviewCommand>> = {
   j: "nextGroup",
   k: "previousGroup",
   Enter: "open",
+  "shift+s": "similar",
 };
 
-/** The command a key asks of the review screen, or undefined. Only a key pressed alone counts; Ctrl and Alt stay the tabs'. */
+/** The command a key asks of the review screen, or undefined. Only a key pressed alone counts, but Shift+S; Ctrl and Alt stay the tabs'. */
 export function reviewCommandFor(press: KeyPress): ReviewCommand | undefined {
-  if (press.ctrlKey || press.altKey || press.shiftKey) return undefined;
-  const key = press.key.length === 1 ? press.key.toLowerCase() : press.key;
-  return Object.hasOwn(reviewKeys, key) ? reviewKeys[key] : undefined;
+  return withoutWindows(lookup(reviewKeys, press), press, ["similar"]);
 }
+
+// ---- the tool tabs ----
+
+/** The command, unless the Windows key is held and the command does not take it: those `refused`, or any when none are named. */
+function withoutWindows<C>(command: C | undefined, press: KeyPress, refused?: readonly C[]): C | undefined {
+  if (!press.metaKey || command === undefined) return command;
+  return refused === undefined || refused.includes(command) ? undefined : command;
+}
+
+/** The key alone, whatever is held with it: for the keys of a list that act the same with Ctrl, Alt or Shift. */
+const alone = ({ key }: KeyPress): KeyPress => ({ key, ctrlKey: false, altKey: false, shiftKey: false });
+
+/** Up and Down through a list: the file log's entries, the batches. */
+export type ListCommand = "previous" | "next";
+
+const listKeys: Readonly<Record<string, ListCommand>> = { ArrowUp: "previous", ArrowDown: "next" };
+
+/** The command a key asks of the file log (board 62), with whatever held: Up and Down choose an entry. */
+export const fileLogCommandFor = (press: KeyPress): ListCommand | undefined => lookup(listKeys, alone(press));
+
+/** What a key asks of the Batches tab (board 52). */
+export type BatchesCommand = ListCommand | "find" | "open" | "rename";
+
+const batchesKeys: Readonly<Record<string, BatchesCommand>> = { ...listKeys, Enter: "open", F2: "rename", k: "find" };
+
+/** The command a key asks of the Batches tab, with whatever held: Up and Down choose, Enter opens (Ctrl in a new tab), F2 renames; Ctrl+K finds, K alone is nothing. */
+export function batchesCommandFor(press: KeyPress): BatchesCommand | undefined {
+  const command = lookup(batchesKeys, alone(press));
+  return command === "find" && !press.ctrlKey ? undefined : command;
+}
+
+/** Enter in the History tab (board 62), with whatever held: the import chosen shows its result. */
+export const historyCommandFor = (press: KeyPress): "showResult" | undefined => lookup(historyKeys, alone(press));
+
+const historyKeys: Readonly<Record<string, "showResult">> = { Enter: "showResult" };
+
+/** Ctrl+N alone in the tag manager: "New tag" (board 49, Q1). */
+export const tagManagerCommandFor = (press: KeyPress): "newTag" | undefined =>
+  withoutWindows(lookup(tagManagerKeys, press), press);
+
+const tagManagerKeys: Readonly<Record<string, "newTag">> = { "ctrl+n": "newTag" };
+
+/** What a key asks of the duplicates (board 51): a copy of the group shown, another group, or find similar (board 71). */
+export type DupesCommand =
+  "previousCopy" | "nextCopy" | "previousGroup" | "nextGroup" | "keep" | "bin" | "notDuplicate" | "open" | "similar";
+
+const dupesKeys: Readonly<Record<string, DupesCommand>> = {
+  ArrowLeft: "previousCopy",
+  ArrowRight: "nextCopy",
+  ArrowUp: "previousGroup",
+  ArrowDown: "nextGroup",
+  k: "keep",
+  Delete: "bin",
+  n: "notDuplicate",
+  Enter: "open",
+  "shift+s": "similar",
+};
+
+/** The command a key asks of the duplicates: a key alone, or Shift+S; none with the Windows key. */
+export const dupesCommandFor = (press: KeyPress): DupesCommand | undefined =>
+  withoutWindows(lookup(dupesKeys, press), press);
+
+/** What a key asks of the look-alike groups (board 11): select all, open the file, find similar, why it is here (board 64). */
+export type LookalikesCommand = "selectAll" | "open" | "similar" | "why";
+
+const lookalikesKeys: Readonly<Record<string, LookalikesCommand>> = {
+  "ctrl+a": "selectAll",
+  Enter: "open",
+  "shift+Enter": "open",
+  "alt+Enter": "open",
+  "alt+shift+Enter": "open",
+  "shift+s": "similar",
+  i: "why",
+  "shift+i": "why",
+};
+
+/** The command a key asks of the look-alike groups; Shift+S and I do not take the Windows key. */
+export const lookalikesCommandFor = (press: KeyPress): LookalikesCommand | undefined =>
+  withoutWindows(lookup(lookalikesKeys, press), press, ["similar", "why"]);
+
+/** What a key asks of a find similar tab (board 25): open the first file, select all, find again from those selected. */
+export type SimilarCommand = "open" | "selectAll" | "findAgain";
+
+const similarKeys: Readonly<Record<string, SimilarCommand>> = {
+  Enter: "open",
+  "shift+Enter": "open",
+  "ctrl+a": "selectAll",
+  "shift+s": "findAgain",
+};
+
+/** The command a key asks of a find similar tab. */
+export const similarCommandFor = (press: KeyPress): SimilarCommand | undefined => lookup(similarKeys, press);

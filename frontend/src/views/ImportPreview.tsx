@@ -11,13 +11,11 @@ import { formatSize, t } from "../i18n";
 import { kindOf } from "../kinds";
 import type { Point } from "../ui";
 import {
-  Floating,
   Chip,
   Dialog,
   EmptyState,
   Field,
   Heading,
-  Menu,
   PropertyList,
   SidebarRow,
   Table,
@@ -26,6 +24,7 @@ import {
   type MenuEntry,
 } from "../ui";
 import { kindLabel } from "./FolderImport";
+import { MenuAt } from "./MenuAt";
 
 export interface ImportPreviewProps {
   now: FolderImport;
@@ -273,18 +272,13 @@ function NameChip({ name, given }: NameChipProps): JSX.Element {
         {name.name}
       </Chip>
       {at ? (
-        <Floating at={at} onClose={close}>
-          <Menu
-            autoFocus
-            aria-label={name.name}
-            items={nameItems(name)}
-            onSelect={(command) => {
-              close();
-              chooseFor(name, command);
-            }}
-            onClose={close}
-          />
-        </Floating>
+        <MenuAt
+          at={at}
+          label={name.name}
+          items={nameItems(name)}
+          onSelect={(command) => chooseFor(name, command)}
+          onClose={close}
+        />
       ) : null}
     </span>
   );

@@ -10,7 +10,7 @@ import type { JSX } from "preact";
 import type { FileLogEntry } from "../api";
 import * as fv from "../filelogview";
 import { t } from "../i18n";
-import { isTyping } from "../keymap";
+import { fileLogCommandFor, isTyping } from "../keymap";
 import { closeFileLog, fileLogShown } from "../tabs";
 import {
   Button,
@@ -28,7 +28,8 @@ import { FileLogChosen } from "./FileLogChosen";
 import { FileLogTop } from "./FileLogTop";
 import { cellsOf, toneOf } from "./fileLogText";
 import { Problem } from "./Problem";
-import { escapeCloses, useTakesKeys } from "./takesKeys";
+import { ToolTab } from "./ToolTab";
+import { escapeCloses } from "./takesKeys";
 
 type Column = "time" | "what" | "file" | "by" | "result" | "took";
 
@@ -54,9 +55,10 @@ const escape = escapeCloses(closeFileLog);
 function onKey(event: KeyboardEvent): void {
   escape(event);
   if (event.defaultPrevented || isTyping(event.target)) return;
-  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  const command = fileLogCommandFor(event);
+  if (command === undefined) return;
   event.preventDefault();
-  fv.choose(fv.cursor.value + (event.key === "ArrowDown" ? 1 : -1));
+  fv.choose(fv.cursor.value + (command === "next" ? 1 : -1));
 }
 
 /** The file log over the browser while its tab is shown, or nothing. */
@@ -66,9 +68,8 @@ export function FileLog(): JSX.Element | null {
 
 /** The open tab. It takes the keyboard while it is open and gives it back after. */
 function OpenFileLog(): JSX.Element {
-  const root = useTakesKeys(onKey);
   return (
-    <div class="tagman filelog" ref={root} tabIndex={-1}>
+    <ToolTab name="filelog" onKey={onKey}>
       <Problem />
       <div class="filelog__body">
         <section class="panel filelog__panel" aria-label={t("filelog.title")}>
@@ -79,7 +80,7 @@ function OpenFileLog(): JSX.Element {
         </section>
         <FileLogChosen />
       </div>
-    </div>
+    </ToolTab>
   );
 }
 

@@ -11,7 +11,8 @@ import { formatChoices, formatPercent, t } from "../i18n";
 import * as meta from "../metadata";
 import * as sugg from "../suggestions";
 import { openTags, reviewGroup } from "../tabs";
-import { Floating, Button, Chip, Heading, ListRow, Menu, PropertyList, type MenuEntry } from "../ui";
+import { Button, Chip, Heading, ListRow, pointOf, PropertyList, type MenuEntry } from "../ui";
+import { MenuAt } from "./MenuAt";
 import { candidateRow, foundFrom, fromModel, tagName, whyRows } from "./reviewText";
 import { kindName } from "./kindText";
 import { KindRows } from "./KindRows";
@@ -131,7 +132,7 @@ function SuggestedChip({ entry }: SuggestedChipProps): JSX.Element {
   const name = tagName(tag);
   const onContextMenu = (event: MouseEvent): void => {
     event.preventDefault();
-    sugg.openMenu(tag, { x: event.clientX, y: event.clientY });
+    sugg.openMenu({ tag }, pointOf(event));
   };
   return (
     <Chip
@@ -358,7 +359,6 @@ const menuItems = (): MenuEntry<ChipCommand>[] => [
 
 /** Runs a command of a chip's menu. */
 function run(command: ChipCommand, tag: number, id: number, entries: readonly ReviewEntry[]): void {
-  sugg.closeMenu();
   if (command === "confirm") void sugg.confirm(tag);
   else if (command === "reject") void sugg.reject(tag);
   else if (command === "why") sugg.explain(tag);
@@ -371,14 +371,12 @@ function SuggestionMenu({ id, entries }: FileEntriesProps): JSX.Element | null {
   const open = sugg.menu.value;
   if (!open) return null;
   return (
-    <Floating at={open.at} onClose={sugg.closeMenu}>
-      <Menu
-        autoFocus
-        aria-label={t("viewer.suggest.menu.label", { name: tagName(open.tag) })}
-        items={menuItems()}
-        onSelect={(command) => run(command, open.tag, id, entries)}
-        onClose={sugg.closeMenu}
-      />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={t("viewer.suggest.menu.label", { name: tagName(open.tag) })}
+      items={menuItems()}
+      onSelect={(command) => run(command, open.tag, id, entries)}
+      onClose={sugg.closeMenu}
+    />
   );
 }

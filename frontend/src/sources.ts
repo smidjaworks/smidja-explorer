@@ -10,7 +10,7 @@ import * as api from "./api";
 import * as flt from "./filter";
 import { formatShortDateTime, formatSpan, t } from "./i18n";
 import { latest } from "./latest";
-import type { Point } from "./ui";
+import { menuState } from "./menus";
 import * as s from "./state";
 
 /** The sites with files, "not known" last. */
@@ -35,7 +35,7 @@ export function takeLabelFocus(): boolean {
   return true;
 }
 /** The open menu of a batch, at the pointer; null while none is open. */
-export const menu = signal<{ batch: api.Batch; at: Point } | null>(null);
+export const { menu, open: openMenu, close: closeMenu } = menuState<{ batch: api.Batch }>();
 
 /** How many batches the sidebar lists: a library may have thousands, and "All batches" opens them all (board 52). */
 export const LATEST = 8;
@@ -208,14 +208,4 @@ export const clearLabel = (b: api.Batch): Promise<void> => store(b, "");
 export function rename(b: api.Batch): void {
   open(b);
   labelFocus.value++;
-}
-
-// ---- the menu of a batch ----
-
-export function openMenu(b: api.Batch, at: Point): void {
-  menu.value = { batch: b, at };
-}
-
-export function closeMenu(): void {
-  menu.value = null;
 }

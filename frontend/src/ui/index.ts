@@ -25,7 +25,7 @@ export { MediumBadge, type MediumBadgeProps, type MediumState } from "./MediumBa
 export { Menu, type MenuEntry, type MenuItem, type MenuProps, type MenuSubmenu } from "./Menu";
 export { MenuButton, type MenuButtonProps } from "./MenuButton";
 export { Picker, type PickerProps } from "./Picker";
-export { placeInside, type Point, type Size } from "./place";
+export { middleOf, sideOfMiddle, placeInside, pointOf, type Box, type Point, type Size } from "./place";
 export { Popover, type PopoverProps } from "./Popover";
 export { Progress, type ProgressProps } from "./Progress";
 export { PropertyList, type PropertyItem, type PropertyListProps } from "./PropertyList";

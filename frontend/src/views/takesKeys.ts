@@ -5,6 +5,8 @@
 import type { RefObject } from "preact";
 import { useEffect } from "preact/hooks";
 import { open as helpOpen } from "../keyhelp";
+import { isTyping } from "../keymap";
+import { stepByKey } from "../tilesize";
 import { openModals } from "../ui/Dialog";
 import { useTakeFocus } from "../ui/focus";
 import { useWindowKey } from "../ui/windowKey";
@@ -36,6 +38,14 @@ export const escapeCloses =
     event.preventDefault();
     close();
   };
+
+/**
+ * A key a tool tab with a grid of pictures leaves alone: something nearer
+ * used it, a question is open, or it goes into a text. Ctrl+ and Ctrl- step
+ * the size of the tiles here, and are then used too.
+ */
+export const notForTab = (event: KeyboardEvent): boolean =>
+  event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event);
 
 /**
  * Focuses the element the returned ref is put on and listens to the

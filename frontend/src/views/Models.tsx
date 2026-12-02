@@ -18,7 +18,8 @@ import { FeatureBanner, FolderBanner, FolderNotes, MoveDialog } from "./ModelBan
 import { ModelDialogs } from "./ModelDialogs";
 import { ModelRow } from "./ModelRow";
 import { roleText } from "./modelText";
-import { escapeCloses, useTakesKeys } from "./takesKeys";
+import { escapeCloses } from "./takesKeys";
+import { ToolTab } from "./ToolTab";
 
 /** Escape goes back. */
 const onKey = escapeCloses(() => closeModelTool("models"));
@@ -30,11 +31,10 @@ export function Models(): JSX.Element | null {
 
 /** The open screen. It takes the keyboard while it is open and gives it back after. */
 function OpenModels(): JSX.Element {
-  const root = useTakesKeys(onKey);
   const st = models.state.value;
   const failed = models.failed.value;
   return (
-    <div class="tagman models" ref={root} tabIndex={-1}>
+    <ToolTab name="models" onKey={onKey}>
       <section class="panel models__panel" aria-label={t("models.title")}>
         <Top />
         {failed ? <Banner tone="danger">{errorText(failed)}</Banner> : null}
@@ -42,7 +42,7 @@ function OpenModels(): JSX.Element {
       </section>
       <ModelDialogs />
       <MoveDialog />
-    </div>
+    </ToolTab>
   );
 }
 

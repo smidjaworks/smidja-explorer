@@ -10,7 +10,7 @@ import * as api from "./api";
 import { errorText } from "./i18n";
 import { latest } from "./latest";
 import { say } from "./notice";
-import type { Point } from "./ui";
+import { menuState } from "./menus";
 import * as s from "./state";
 
 /** Favourites, then the owner's collections in their order. */
@@ -36,11 +36,7 @@ export interface Making {
 export const making = signal<Making | null>(null);
 
 /** The open menu of a collection in the sidebar: where, and which. */
-export interface CollectionMenu {
-  at: Point;
-  id: number;
-}
-export const menu = signal<CollectionMenu | null>(null);
+export const { menu, open: openMenu, close: closeMenu } = menuState<{ id: number }>();
 
 /** How many collections the submenu lists first, as the last used. */
 export const RECENT = 2;
@@ -236,14 +232,4 @@ export async function moveBy(id: number, by: -1 | 1): Promise<void> {
 /** Deletes a collection, never its files; it does not ask: the toast has Undo. */
 export async function remove(id: number): Promise<void> {
   await change(() => api.deleteCollection(id));
-}
-
-// ---- the menu in the sidebar ----
-
-export function openMenu(id: number, at: Point): void {
-  menu.value = { at, id };
-}
-
-export function closeMenu(): void {
-  menu.value = null;
 }

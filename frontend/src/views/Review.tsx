@@ -7,23 +7,23 @@
 
 import type { JSX } from "preact";
 import { REVIEW_KINDS, type ReviewKind } from "../api";
-import { findSimilarOf, isFindKey } from "../findsimilar";
+import { findSimilarOf } from "../findsimilar";
 import { t } from "../i18n";
-import { isTyping, reviewCommandFor, type ReviewCommand } from "../keymap";
-import { stepByKey } from "../tilesize";
+import { reviewCommandFor, type ReviewCommand } from "../keymap";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { lookInReview } from "../looks";
 import { closeReview, reviewShown } from "../tabs";
 import { Chip, EmptyState, Heading, SegmentedControl, Status, type SegmentOption } from "../ui";
 import { Problem } from "./Problem";
+import { ToolTab } from "./ToolTab";
 import { ReviewFile } from "./ReviewFile";
 import { ReviewGroup } from "./ReviewGroup";
 import { ReviewGroups } from "./ReviewGroups";
-import { escapeCloses, questionOpen, useTakesKeys } from "./takesKeys";
+import { escapeCloses, notForTab } from "./takesKeys";
 
 /** What each key of the key hints does. */
-const commands: Readonly<Record<ReviewCommand, () => void>> = {
+const commands: Readonly<Record<Exclude<ReviewCommand, "similar">, () => void>> = {
   tick: review.tickCursor,
   confirm: () => void answers.onTicked("confirm"),
   reject: () => void answers.onTicked("reject"),
@@ -52,9 +52,9 @@ function findCursor(event: KeyboardEvent): void {
 /** Escape goes back; Shift+S finds similar; the keys of the key hints act, and Ctrl+ and Ctrl- step the size of the tiles, unless a question is open or the key is a field's or a button's. */
 function onKey(event: KeyboardEvent): void {
   escape(event);
-  if (event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event)) return;
-  if (isFindKey(event)) return findCursor(event);
+  if (notForTab(event)) return;
   const command = reviewCommandFor(event);
+  if (command === "similar") return findCursor(event);
   if (command === undefined || ((command === "tick" || command === "open") && isButton(event.target))) return;
   event.preventDefault();
   commands[command]();
@@ -67,13 +67,12 @@ export function Review(): JSX.Element | null {
 
 /** The open screen. It takes the keyboard while it is open and gives it back after. */
 function OpenReview(): JSX.Element {
-  const root = useTakesKeys(onKey);
   return (
-    <div class="tagman review" ref={root} tabIndex={-1}>
+    <ToolTab name="review" onKey={onKey}>
       <Bar />
       <Problem />
       <Body />
-    </div>
+    </ToolTab>
   );
 }
 

@@ -144,7 +144,7 @@ describe("the tag manager", () => {
     const tm = await import("../tagmanager");
     const { TagMenu } = await import("./TagMenu");
     await tagging.readVocabulary();
-    tagging.openMenu(1, { x: 10, y: 10 });
+    tagging.openMenu({ tag: 1 }, { x: 10, y: 10 });
     render(<TagMenu />);
     fireEvent.click(await screen.findByRole("menuitem", { name: "Manage this tag" }));
     expect(tabs.activeTab()?.kind).toBe("tags");

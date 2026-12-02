@@ -6,7 +6,8 @@ import type { Pin } from "../api";
 import { t, textFor } from "../i18n";
 import * as pm from "../pinmenu";
 import * as pins from "../pins";
-import { Floating, IconPicker, Menu, type MenuEntry, type TintOption } from "../ui";
+import { Floating, IconPicker, type MenuEntry, type TintOption } from "../ui";
+import { MenuAt } from "./MenuAt";
 
 /** The key that does the same as a command, where there is one. */
 const hints: Partial<Record<pm.PinCommand, string>> = {
@@ -44,15 +45,13 @@ export function PinMenu(): JSX.Element | null {
   const open = pm.menu.value;
   if (!open) return <PinIconPicker />;
   return (
-    <Floating at={open.at} onClose={pm.close}>
-      <Menu
-        autoFocus
-        aria-label={t("pins.menu.label", { name: pins.labelOf(open.pin) })}
-        items={items(open.pin)}
-        onSelect={pm.run}
-        onClose={pm.close}
-      />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={t("pins.menu.label", { name: pins.labelOf(open.pin) })}
+      items={items(open.pin)}
+      onSelect={(command) => pm.run(open, command)}
+      onClose={pm.close}
+    />
   );
 }
 

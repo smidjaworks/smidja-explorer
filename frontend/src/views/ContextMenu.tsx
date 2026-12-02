@@ -9,7 +9,8 @@ import { canPaste } from "../clipboard";
 import { listsCollection } from "../filter";
 import { t } from "../i18n";
 import { allowDelete } from "../settings";
-import { Floating, Menu, type MenuEntry } from "../ui";
+import type { MenuEntry } from "../ui";
+import { MenuAt } from "./MenuAt";
 import * as s from "../state";
 import {
   collectionSubmenu,
@@ -197,7 +198,6 @@ function chooseCollected(command: Collected): void {
 }
 
 function choose(command: MenuCommand, onEntry: boolean): void {
-  act.closeMenu();
   if (isFolderCommand(command)) {
     const dir = onEntry ? act.oneDir() : s.location.value?.dir;
     if (dir) runFolderCommand(command, dir);
@@ -214,14 +214,12 @@ export function ContextMenu(): JSX.Element | null {
   if (!open) return null;
   const onEntry = open.on === "entry";
   return (
-    <Floating at={open.at} onClose={act.closeMenu}>
-      <Menu
-        autoFocus
-        aria-label={t(onEntry ? "menu.entry.label" : "menu.folder.label")}
-        items={onEntry ? entryItems() : folderItems()}
-        onSelect={(command) => choose(command, onEntry)}
-        onClose={act.closeMenu}
-      />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={t(onEntry ? "menu.entry.label" : "menu.folder.label")}
+      items={onEntry ? entryItems() : folderItems()}
+      onSelect={(command) => choose(command, onEntry)}
+      onClose={act.closeMenu}
+    />
   );
 }

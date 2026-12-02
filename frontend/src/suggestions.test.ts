@@ -142,7 +142,7 @@ describe("Why", () => {
   it("folds closed at first, is kept, and opens on a tag from the chip's menu", async () => {
     const { api, sugg, meta } = await shown([miku]);
     expect(meta.panel.value.why).toBe(false);
-    sugg.openMenu(10, { x: 4, y: 5 });
+    sugg.openMenu({ tag: 10 }, { x: 4, y: 5 });
     expect(sugg.menu.value?.tag).toBe(10);
     sugg.explain(10);
     expect(sugg.menu.value).toBeNull();

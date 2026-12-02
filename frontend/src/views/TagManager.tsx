@@ -8,6 +8,7 @@ import type { JSX, RefObject } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import type { Tag } from "../api";
 import { formatList, formatNumber, t } from "../i18n";
+import { tagManagerCommandFor } from "../keymap";
 import * as review from "../review";
 import { closeTags, reviewSiteNames, reviewTag, tagsShown } from "../tabs";
 import * as ignoring from "../tagignored";
@@ -30,6 +31,7 @@ import {
 } from "../ui";
 import { ListFind, type FilterOption, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
+import { ToolTab } from "./ToolTab";
 import { kindName } from "./kindText";
 import { IgnoredAbout, IgnoredList } from "./TagManagerIgnored";
 import { CheckAbout, CheckList } from "./TagManagerChecks";
@@ -38,18 +40,14 @@ import { NewTagDialog } from "./TagManagerNew";
 import { PairList, PairPanel } from "./TagManagerPairs";
 import { scoredText, TagPanel } from "./TagManagerPanel";
 import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManagerPicked";
-import { escapeCloses, useTakesKeys } from "./takesKeys";
+import { escapeCloses } from "./takesKeys";
 
 const escapes = escapeCloses(closeTags);
-
-/** Ctrl+N alone: "New tag" (board 49, Q1). */
-const isNewKey = (event: KeyboardEvent): boolean =>
-  event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "n";
 
 /** Escape clears the tags picked, else goes back, and Ctrl+N opens "New tag"; while a dialog of the manager is open, the keys are its own. */
 function onKey(event: KeyboardEvent): void {
   if (tm.creating.value || tm.splitting.value !== null) return;
-  if (isNewKey(event)) {
+  if (tagManagerCommandFor(event) === "newTag") {
     event.preventDefault();
     tm.askNew();
   } else if (event.key === "Escape" && !event.defaultPrevented && picks.picked.value.size > 0) {
@@ -65,11 +63,10 @@ export function TagManager(): JSX.Element | null {
 
 /** The open screen. It takes the keyboard while it is open and gives it back after. */
 function OpenManager(): JSX.Element {
-  const root = useTakesKeys(onKey);
   useEffect(() => void scoring.load(), [tm.tags.value]); // the rules are fitted again after answers
   useEffect(() => picks.clear, []); // the picks go with the screen
   return (
-    <div class="tagman" ref={root} tabIndex={-1}>
+    <ToolTab onKey={onKey}>
       <Bar />
       <Problem />
       <div class="tagman__body">
@@ -80,7 +77,7 @@ function OpenManager(): JSX.Element {
       <SplitDialog />
       <NewTagDialog />
       <PickedMenu />
-    </div>
+    </ToolTab>
   );
 }
 

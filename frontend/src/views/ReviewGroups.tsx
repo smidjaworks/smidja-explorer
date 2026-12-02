@@ -10,18 +10,10 @@ import type { ReviewGroup, ReviewKind } from "../api";
 import { KINDS } from "../kinds";
 import { formatList, formatNumber, formatPercent, t } from "../i18n";
 import * as review from "../review";
-import {
-  Banner,
-  Button,
-  Table,
-  type ListCell,
-  type SortDir,
-  type TableColumn,
-  type TableEmpty,
-  type TableRow,
-} from "../ui";
+import { Banner, Table, type ListCell, type SortDir, type TableColumn, type TableEmpty, type TableRow } from "../ui";
 import { kindName } from "./kindText";
 import { ListFind, type FindFilter } from "./ListFind";
+import { ShowMore } from "./ShowMore";
 import { foundFromOptions } from "./sourceText";
 
 export interface ReviewGroupsProps {
@@ -49,13 +41,12 @@ export function ReviewGroups({ groups, chosen }: ReviewGroupsProps): JSX.Element
       <Arrived />
       <ReviewFind />
       {names ? <NameTable groups={groups} chosen={chosen} /> : <TagTable groups={groups} chosen={chosen} />}
-      {left > 0 ? (
-        <span class="dupes__more">
-          <Button variant="plain" size="sm" onClick={() => void review.more()}>
-            {moreLabel(names, Math.min(left, review.PAGE))}
-          </Button>
-        </span>
-      ) : null}
+      <ShowMore
+        left={left}
+        page={review.PAGE}
+        label={(count) => moreLabel(names, count)}
+        onMore={() => void review.more()}
+      />
     </section>
   );
 }

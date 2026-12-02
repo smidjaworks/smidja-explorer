@@ -22,19 +22,19 @@ import { tagById } from "../tagging";
 import {
   Button,
   Chip,
-  Floating,
   Heading,
-  Menu,
   Popover,
   PropertyList,
   SegmentedControl,
   Status,
   type MenuEntry,
+  type Point,
   type SegmentOption,
 } from "../ui";
 import { FoundTiles } from "./FoundTiles";
 import { copiesBadge, copiesNote, facts, tileCaption, whyItems } from "./lookalikeText";
 import { isPictureCommand, pictureItems, runPicture, type PictureCommand } from "./pictureLines";
+import { MenuAt } from "./MenuAt";
 import { TagField } from "./TagField";
 
 export interface GroupPanelProps {
@@ -229,14 +229,12 @@ function similarTo(picked: readonly LookalikeMember["file"][]): void {
 }
 
 /** Runs a command of the menu on the files selected. */
-function runFile(command: FileCommand | PictureCommand): void {
-  const at = lk.menu.value;
-  lk.menu.value = null;
+function runFile(command: FileCommand | PictureCommand, at: Point): void {
   const picked = lk.selectedFiles();
   const first = picked[0];
   if (!first) return;
   if (isPictureCommand(command)) runPicture(command, { rows: picked, open: () => lookInLookalikes(first.id) });
-  else if (command === "why" && at) lk.openWhy(first.id, at);
+  else if (command === "why") lk.openWhy(first.id, at);
   else if (command === "takeOut") void lk.takeOut(first.id);
   else if (command === "copies") showCopies(first);
 }
@@ -249,15 +247,16 @@ function showCopies(file: LookalikeMember["file"]): void {
 
 /** The menu of the files selected, while it is open. */
 function FileMenu(): JSX.Element | null {
-  const at = lk.menu.value;
-  if (!at || sel.size(lk.selection.value) === 0) return null;
-  const close = (): void => {
-    lk.menu.value = null;
-  };
+  const open = lk.menu.value;
+  if (!open || sel.size(lk.selection.value) === 0) return null;
   return (
-    <Floating at={at} onClose={close}>
-      <Menu autoFocus aria-label={t("lookalikes.menu.label")} items={fileItems()} onSelect={runFile} onClose={close} />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={t("lookalikes.menu.label")}
+      items={fileItems()}
+      onSelect={(command) => runFile(command, open.at)}
+      onClose={lk.closeMenu}
+    />
   );
 }
 

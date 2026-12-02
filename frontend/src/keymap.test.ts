@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  batchesCommandFor,
   commandFor,
+  dupesCommandFor,
+  fileLogCommandFor,
+  historyCommandFor,
+  lookalikesCommandFor,
+  lookup,
   pinNumberFor,
   reviewCommandFor,
+  similarCommandFor,
   tabCommandAt,
   tabCommandFor,
+  tagManagerCommandFor,
   viewerCommandFor,
   type KeyPress,
 } from "./keymap";
@@ -269,5 +277,98 @@ describe("find similar's key (board 25)", () => {
     expect(commandFor(press("T", shift))).toBeUndefined();
     expect(commandFor(press("S", { shiftKey: true, altKey: true }))).toBeUndefined();
     expect(tabCommandFor(press("T", shift))).toBeUndefined();
+  });
+});
+
+describe("lookup", () => {
+  const map = { a: 1, "ctrl+a": 2, "alt+shift+Enter": 3 };
+
+  it("names a press as the maps do: the keys held, a letter in lower case", () => {
+    expect(lookup(map, press("A"))).toBe(1);
+    expect(lookup(map, press("a", ctrl))).toBe(2);
+    expect(lookup(map, press("Enter", { altKey: true, shiftKey: true }))).toBe(3);
+  });
+
+  it("has nothing for a press the map lacks, nor for Ctrl and Alt together", () => {
+    expect(lookup(map, press("b"))).toBeUndefined();
+    expect(lookup(map, press("a", { ctrlKey: true, altKey: true }))).toBeUndefined();
+    expect(lookup(map, press("toString"))).toBeUndefined();
+  });
+});
+
+describe("the keys of the tool tabs", () => {
+  const shift = { shiftKey: true };
+  const win = { metaKey: true };
+
+  it("Batches: Up, Down, Enter and F2 with whatever held; Ctrl+K finds, K alone does not", () => {
+    expect(batchesCommandFor(press("ArrowDown", { ctrlKey: true, shiftKey: true }))).toBe("next");
+    expect(batchesCommandFor(press("ArrowUp", alt))).toBe("previous");
+    expect(batchesCommandFor(press("Enter", ctrl))).toBe("open");
+    expect(batchesCommandFor(press("F2", shift))).toBe("rename");
+    expect(batchesCommandFor(press("K", { ctrlKey: true, altKey: true }))).toBe("find");
+    expect(batchesCommandFor(press("k"))).toBeUndefined();
+  });
+
+  it("the file log: Up and Down with whatever held", () => {
+    expect(fileLogCommandFor(press("ArrowDown", alt))).toBe("next");
+    expect(fileLogCommandFor(press("ArrowUp"))).toBe("previous");
+    expect(fileLogCommandFor(press("Enter"))).toBeUndefined();
+  });
+
+  it("History: Enter with whatever held", () => {
+    expect(historyCommandFor(press("Enter", { ctrlKey: true, altKey: true }))).toBe("showResult");
+    expect(historyCommandFor(press("Escape"))).toBeUndefined();
+  });
+
+  it("the tag manager: Ctrl+N alone", () => {
+    expect(tagManagerCommandFor(press("N", ctrl))).toBe("newTag");
+    expect(tagManagerCommandFor(press("n", { ctrlKey: true, shiftKey: true }))).toBeUndefined();
+    expect(tagManagerCommandFor(press("n", { ctrlKey: true, ...win }))).toBeUndefined();
+    expect(tagManagerCommandFor(press("n"))).toBeUndefined();
+  });
+
+  it("the duplicates: a key alone, or Shift+S; nothing with another key held or the Windows key", () => {
+    expect(dupesCommandFor(press("ArrowLeft"))).toBe("previousCopy");
+    expect(dupesCommandFor(press("ArrowRight"))).toBe("nextCopy");
+    expect(dupesCommandFor(press("ArrowUp"))).toBe("previousGroup");
+    expect(dupesCommandFor(press("ArrowDown"))).toBe("nextGroup");
+    expect(dupesCommandFor(press("K"))).toBe("keep");
+    expect(dupesCommandFor(press("Delete"))).toBe("bin");
+    expect(dupesCommandFor(press("n"))).toBe("notDuplicate");
+    expect(dupesCommandFor(press("Enter"))).toBe("open");
+    expect(dupesCommandFor(press("S", shift))).toBe("similar");
+    expect(dupesCommandFor(press("k", shift))).toBeUndefined();
+    expect(dupesCommandFor(press("Delete", ctrl))).toBeUndefined();
+    expect(dupesCommandFor(press("k", win))).toBeUndefined();
+    expect(dupesCommandFor(press("S", { shiftKey: true, ...win }))).toBeUndefined();
+  });
+
+  it("the review: Shift+S finds similar, not with the Windows key; the key hints take it", () => {
+    expect(reviewCommandFor(press("S", shift))).toBe("similar");
+    expect(reviewCommandFor(press("S", { shiftKey: true, ...win }))).toBeUndefined();
+    expect(reviewCommandFor(press("a", win))).toBe("confirm");
+  });
+
+  it("the look-alikes: Ctrl+A, Enter without Ctrl, Shift+S, and I with or without Shift", () => {
+    expect(lookalikesCommandFor(press("A", { ctrlKey: true, ...win }))).toBe("selectAll");
+    expect(lookalikesCommandFor(press("a", { ctrlKey: true, shiftKey: true }))).toBeUndefined();
+    for (const held of [{}, shift, alt, { altKey: true, shiftKey: true }, win])
+      expect(lookalikesCommandFor(press("Enter", held))).toBe("open");
+    expect(lookalikesCommandFor(press("Enter", ctrl))).toBeUndefined();
+    expect(lookalikesCommandFor(press("S", shift))).toBe("similar");
+    expect(lookalikesCommandFor(press("S", { shiftKey: true, ...win }))).toBeUndefined();
+    expect(lookalikesCommandFor(press("i"))).toBe("why");
+    expect(lookalikesCommandFor(press("I", shift))).toBe("why");
+    expect(lookalikesCommandFor(press("i", alt))).toBeUndefined();
+    expect(lookalikesCommandFor(press("i", win))).toBeUndefined();
+  });
+
+  it("find similar: Enter without Ctrl or Alt, Ctrl+A, Shift+S; the Windows key changes nothing", () => {
+    expect(similarCommandFor(press("Enter", shift))).toBe("open");
+    expect(similarCommandFor(press("Enter", alt))).toBeUndefined();
+    expect(similarCommandFor(press("a", { ctrlKey: true, ...win }))).toBe("selectAll");
+    expect(similarCommandFor(press("a", { ctrlKey: true, altKey: true }))).toBeUndefined();
+    expect(similarCommandFor(press("S", { shiftKey: true, ...win }))).toBe("findAgain");
+    expect(similarCommandFor(press("s"))).toBeUndefined();
   });
 });

@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import { t } from "../i18n";
 import * as pm from "../picturemenu";
-import { Floating, Menu } from "../ui";
+import { MenuAt } from "./MenuAt";
 import { isPictureCommand, pictureItems, runPicture } from "./pictureLines";
 
 export interface PictureMenuProps {
@@ -19,19 +19,16 @@ export function PictureMenu({ inDialog = false }: PictureMenuProps): JSX.Element
   const open = pm.shown.value;
   if (!open || (open.inDialog ?? false) !== inDialog) return null;
   const choose = (value: string): void => {
-    pm.closeMenu();
     if (isPictureCommand(value)) runPicture(value, open);
     else open.onOwn?.(value);
   };
   return (
-    <Floating at={open.at} onClose={pm.closeMenu}>
-      <Menu
-        autoFocus
-        aria-label={t("menu.picture.label", { name: open.rows[0]?.name ?? "" })}
-        items={pictureItems<string>(open.rows, open.own)}
-        onSelect={choose}
-        onClose={pm.closeMenu}
-      />
-    </Floating>
+    <MenuAt
+      at={open.at}
+      label={t("menu.picture.label", { name: open.rows[0]?.name ?? "" })}
+      items={pictureItems<string>(open.rows, open.own)}
+      onSelect={choose}
+      onClose={pm.closeMenu}
+    />
   );
 }
