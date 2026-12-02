@@ -754,7 +754,6 @@ After phase 4e ([ADR 0028](adr/0028-command-line-and-mcp-server.md), proposed). 
 - [ ] MCP is off until switched on, honours the "never send" rules, and returns thumbnails only.
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
 - [ ] `rl` starts the app in the tray to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)); the tray itself comes in phase 1d.
-- [ ] `rl restore` over the backup of phase 4c.
 
 Earlier phases must keep this possible: queries and DTOs in the core, the search filter syntax parsed in Go, no dependency of the core on a window.
 
@@ -773,6 +772,7 @@ The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)).
 - [ ] The grid at 100, 150 and 200% scaling and on several monitors.
 - [ ] NVIDIA's terms for fetching CUDA and cuDNN for another user, read.
 - [ ] A scheduled backup of `library.db`. Today a copy is made only before a schema change (`internal/sqlitedb/backup.go`, the last few kept), and the start-up window already restores the newest sound copy when the quick check fails (board 44). Missing: copies on a schedule (planned in phase 2, never built), how many are kept, and a restore the owner starts from Settings. Moved here from 4c by the owner on 2026-12-02; the code findings are in [phase-4c.md](phase-4c.md) step 9.
+- [ ] `rl restore` over that backup (moved here from phase 7 with the backup).
 
 Done when a clean Windows machine and a clean Linux machine install, update and uninstall the app, keeping the library.
 

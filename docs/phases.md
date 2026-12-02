@@ -181,11 +181,11 @@ Checked by an automated test, with a rename of their folder in the app between (
 
 ## Phase 7: command line and MCP server
 
-**Delivers:** first, the app's own name and icon from the owner, everywhere; then `rl.exe`, a console program with `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm` and `status`, each with `--json`; and `rl mcp`, an MCP server so an assistant can list, search and read the library as a tool ([ADR 0028](adr/0028-command-line-and-mcp-server.md)); the app staying in the tray ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)). `rl restore` over the backup of phase 4c.
+**Delivers:** first, the app's own name and icon from the owner, everywhere; then `rl.exe`, a console program with `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm` and `status`, each with `--json`; and `rl mcp`, an MCP server so an assistant can list, search and read the library as a tool ([ADR 0028](adr/0028-command-line-and-mcp-server.md)); the app staying in the tray ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)).
 
 | Needs | |
 |---|---|
-| From earlier phases | Tags and search (3); the backup (4c); vectors for `similar` (4). Captions appear once phase 5 is built |
+| From earlier phases | Tags and search (3); vectors for `similar` (4). Captions appear once phase 5 is built |
 | You | The name and the icon: SVG or a square PNG of at least 1024 px, and a simpler one for the tray |
 | From the core | Queries and DTOs outside the Wails services; the search filter syntax parsed in Go |
 | Decisions | Whether MCP answers go in the sent list |
@@ -195,7 +195,7 @@ Checked by an automated test, with a rename of their folder in the app between (
 
 ## Phase 8: the release
 
-**Delivers:** a scheduled backup of the library with a restore from Settings; a signed Windows installer and a Linux package, automatic updates with your agreement, uninstall that keeps the library, Slovak or Czech as the second interface language, the grid checked at 100, 150 and 200% scaling ([0058](adr/0058-release-installer-updates-and-languages.md)).
+**Delivers:** a scheduled backup of the library with a restore from Settings and `rl restore`; a signed Windows installer and a Linux package, automatic updates with your agreement, uninstall that keeps the library, Slovak or Czech as the second interface language, the grid checked at 100, 150 and 200% scaling ([0058](adr/0058-release-installer-updates-and-languages.md)).
 
 **Needs:** the name and icon (phase 7); a signing certificate; a place to publish updates; NVIDIA's terms read; your choice of Slovak or Czech.
 
