@@ -325,7 +325,7 @@ Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left fo
 ### On request
 
 - [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, the photo condition on real photos, memory in the tray, a borderless-window game held, a run from a copied folder on a clean machine, and the pause seen after a model's first load (likely cuDNN choosing its kernels).
-- [ ] Upkeep: the folders under `.claude/worktrees/` that are no longer worktrees removed; those Windows keeps locked listed for the owner.
+- [x] Upkeep: the folders under `.claude/worktrees/` that are no longer worktrees removed; those Windows keeps locked listed for the owner.
 
 ### Phase 4e: more formats and colour
 
