@@ -1,25 +1,15 @@
 // The export on screen (design board 43, panels 2 to 4): its dialog, the
 // progress dialog of the export or import that runs, which can be closed
-// while the work goes on, the pill that then shows it, the toast at the end,
-// and the dialog when a job failed. The import's own dialogs are in
-// ImportDialogs.tsx. The only markup written here is layout.
+// while the work goes on, the pill that then shows it, and the dialog when a
+// job failed. The toast at the end is the one of Notice.tsx; the import's own
+// dialogs are in ImportDialogs.tsx. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { Exchange } from "../api";
 import * as ex from "../exchange";
 import * as jobs from "../jobs";
 import { errorText, formatNumber, formatPercent, formatSize, t } from "../i18n";
-import {
-  Dialog,
-  Field,
-  Picker,
-  Progress,
-  PropertyList,
-  Status,
-  Toast,
-  type PropertyItem,
-  type ToastAction,
-} from "../ui";
+import { Dialog, Field, Picker, Progress, PropertyList, Status, type PropertyItem } from "../ui";
 import { ImportProgress, ImportResult } from "./ImportDialogs";
 
 /** What the export's dialog lists: what is in it, how many files, what is not, and about how big. */
@@ -165,35 +155,4 @@ export function ExchangePill(): JSX.Element | null {
       {text}
     </Status>
   );
-}
-
-/** The toast at the end of a job: the export with Show in Explorer, the import with Undo. It goes in the one ToastHost. */
-export function ExchangeToast(): JSX.Element | null {
-  const told = ex.told.value;
-  if (!told) return null;
-  return (
-    <Toast
-      key={ex.toastKey()}
-      actions={actionsOf(told)}
-      onClose={ex.dismissToast}
-      onTimeout={ex.dismissToast}
-      closeLabel={t("toast.close")}
-    >
-      {sentenceOf(told)}
-    </Toast>
-  );
-}
-
-/** What the toast at the end of a job says. */
-function sentenceOf(told: ex.Told): string {
-  if (told.kind === "exported") return t("exchange.exported", { count: told.files, name: told.name });
-  if (told.kind === "imported") return t("exchange.imported", { count: told.files });
-  return t("exchange.importUndone");
-}
-
-/** The toast's button: Show in Explorer after an export, Undo after an import. */
-function actionsOf(told: ex.Told): ToastAction[] {
-  if (told.kind === "exported") return [{ label: t("exchange.showInExplorer"), onClick: ex.reveal }];
-  if (told.kind === "imported") return [{ label: t("exchange.undo"), onClick: () => void ex.undoImport(told.step) }];
-  return [];
 }

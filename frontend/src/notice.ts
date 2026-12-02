@@ -39,6 +39,25 @@ export interface Imported {
   dest: string;
 }
 
+/** The library exported (board 43): how many files, and the file's name; Show in Explorer. */
+export interface Exported {
+  kind: "exported";
+  files: number;
+  name: string;
+}
+
+/** An export imported into the library (board 43): how many files matched, and its step, which the toast's Undo undoes. */
+export interface ExportImported {
+  kind: "exportImported";
+  files: number;
+  step: number;
+}
+
+/** The import of an export undone from its toast. */
+export interface ExportImportUndone {
+  kind: "importUndone";
+}
+
 /** The data folder was moved, on the first start after it. */
 export interface DataMoved {
   kind: "dataMoved";
@@ -192,6 +211,9 @@ export type Notice =
   | Transferred
   | CopiedUp
   | Imported
+  | Exported
+  | ExportImported
+  | ExportImportUndone
   | DataMoved
   | DataNotMoved
   | Reviewed

@@ -6,6 +6,7 @@
 // tools too. A failure has the danger bar; the close button takes it away.
 
 import type { JSX } from "preact";
+import * as ex from "../exchange";
 import * as fi from "../folderimport";
 import { formatDate, formatPercent, formatTime, inside, t } from "../i18n";
 import * as jobs from "../jobs";
@@ -104,6 +105,9 @@ function sentence(told: Told): string {
   }
   if (told.kind === "copiedUp") return copiedUpText(told);
   if (told.kind === "imported") return t("toast.imported", { count: told.count, dest: told.dest });
+  if (told.kind === "exported") return t("exchange.exported", { count: told.files, name: told.name });
+  if (told.kind === "exportImported") return t("exchange.imported", { count: told.files });
+  if (told.kind === "importUndone") return t("exchange.importUndone");
   return t(sentences[told.kind], { count: told.count });
 }
 
@@ -139,6 +143,11 @@ export function actionsOf(told: Told): readonly ToastAction[] {
     return [undoAction(), { label: t("toast.show"), onClick: () => void s.openDir(dir) }];
   }
   if (told.kind === "imported") return [undoAction(), { label: t("folderImport.result.show"), onClick: fi.showLast }];
+  if (told.kind === "exported") return [{ label: t("exchange.showInExplorer"), onClick: ex.reveal }];
+  if (told.kind === "exportImported") {
+    const step = told.step;
+    return [{ label: t("exchange.undo"), onClick: () => void ex.undoImport(step) }];
+  }
   if (told.kind === "imageSaved") {
     const { folder, dir } = told;
     return [{ label: t("toast.show"), onClick: () => outside.showSaved(folder, dir) }];
