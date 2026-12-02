@@ -289,7 +289,7 @@ Round 3C, the UI's seams:
 
 Round 4, the design system and CSS; each item on its boards or in the design system first:
 
-- [ ] Lists under a field one way: the search field and the zoom on `Floating passThrough`, as TagField is, not absolute CSS and offsets.
+- [x] Lists under a field one way: the search field and the zoom on `Floating passThrough`, as TagField is, at the foot `views/fieldFoot.ts` measures (under a floating error or hint), not absolute CSS and offsets.
 - [ ] Heading l3 without padding, restyled 16 times: a `flush` prop in the design system.
 - [ ] The focus ring, drawn 7 ways unlike the system's: one ring token or utility in the design system.
 - [ ] Missing tokens: 12 z-index values (Floating and the drop overlay both 10), the menu shadow copied by hand, 27 off-scale spacings, three rail widths.
