@@ -1,6 +1,6 @@
 # 0003: SQLite as the store
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 
@@ -31,6 +31,6 @@ Reading the folder each time (too slow), a vector database or HNSW (unneeded: on
 
 - Newest-first is a single indexed query.
 - The originals folder stays untouched. `thumbs.db` can be deleted at any time and refills on demand.
-- `library.db` needs backing up: the owner's work (manual tags, confirmations, rejections, labels, notes, aliases) and captured source posts cannot be recreated. The file index, embeddings, tagger output and captions can, at the cost of GPU time.
+- `library.db` needs backing up: the owner's work (manual tags, confirmations, rejections, labels, notes, aliases) and the source posts read from local records cannot be recreated. The file index, embeddings, tagger output and descriptions can, at the cost of GPU time.
 - The pure-Go driver is somewhat slower than the C one; acceptable at this scale.
 - Past about a million files, or once video frames multiply the vectors, search needs an approximate index and tag filtering in-memory bitmaps. Neither changes the schema.

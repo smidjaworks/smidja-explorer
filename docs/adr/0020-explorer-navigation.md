@@ -1,6 +1,6 @@
 # 0020: The app is a file explorer; library folders get the full pipeline
 
-Status: Accepted in principle; built in phases 1a and 1b
+Status: Accepted; built in phases 1a and 1b
 
 ## Context
 
@@ -67,7 +67,7 @@ Not done: shell context menu or extensions ("open in Explorer" covers it), netwo
 
 ## Consequences
 
-- Phase 1 is split: navigation and the expanded view of library folders are 1a; the walk on demand, pruning, system icons and file operations other than delete are 1b ([plan](../plan.md#phases)).
+- Phase 1 is split: navigation and the expanded view of library folders are 1a; the walk on demand, pruning, system icons and file operations other than delete are 1b ([plan](../plan.md#done)).
 - The scanner is a lister for one folder and a walker for a subtree.
 - A grid cell has three forms: folder, media, other file.
 - Models run only on library folders or on request ([0016](0016-privacy-local-and-remote-producers.md)).

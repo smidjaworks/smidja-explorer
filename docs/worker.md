@@ -14,7 +14,7 @@ A small command-line program the app starts and feeds requests. It turns a file 
 | Reduce an image to 32 by 32 grey pixels | Compute the perceptual hash or tokenize text: both are Go |
 | Read embedded metadata | Retry, queue or remember anything |
 | Run ONNX models on the GPU | Download anything or open a network connection |
-| Answer on stdout | Talk to the caption server |
+| Answer on stdout | Talk to `llama-server`, the description model of phase 5: the app does |
 
 It keeps no state between runs; after a crash the app starts a new one and repeats the set-up requests.
 
@@ -164,8 +164,4 @@ Shared: the reply writer (a mutex), the model table (a read-write lock) and the 
 
 ## Open points
 
-| Point | Needed by |
-|---|---|
-| Batch size and gathering time per model family | Phase 4, by measurement |
-| Which Go tokenizer to use | End of phase 4 |
-| Whether animated images give more than the first frame | Later |
+- Whether animated images give more than the first frame: later, not designed (animated thumbnails are not planned).

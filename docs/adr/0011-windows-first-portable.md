@@ -1,6 +1,6 @@
 # 0011: Windows first, Linux in the release, no macOS
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

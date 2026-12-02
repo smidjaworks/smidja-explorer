@@ -1,12 +1,12 @@
 # 0049: Tag identity, other names and relations
 
-Status: Accepted (the owner, 2026-11-30). Built in phase 4b ([plan](../plan.md#phase-4b-tag-identity)); boards 4, 24, 26, 32, 38, 39 and 43 are redrawn for it and agreed with the owner.
+Status: Accepted (the owner, 2026-11-30). Built in phase 4b ([plan](../plan.md#done)); boards 4, 24, 26, 32, 38, 39 and 43 are redrawn for it and agreed with the owner.
 
 ## Context
 
 The owner: "Some images can have multiple tags, sometimes the tag is the name of a character, sometimes the name of the artist who drew it… so showing also known as author name with character doesn't make sense. For example the Shenhe character can have multiple artists, as multiple artists drew her."
 
-The analysis is [tagging-analysis.md](../tagging-analysis.md). In short:
+The analysis is kept in git (`git show 32fdfed:docs/tagging-analysis.md`); its cases are the merge's golden cases of §12. In short:
 
 - An other name (alias, "Also known as") is any text the owner mapped to any tag; nothing keeps it within one kind or one entity. Review makes one **silently** when "Create the tag" is given an existing tag's name (`internal/app/review.go:252-256`), and "Same as an existing tag" and the tag manager's merge accept two kinds.
 - The merge then resolves an artist, stated as an artist by its source, to a character through that alias, whatever the kind asked for (`internal/merge/vocab.go:91-94`): every picture by that artist gets the character suggested, at 0.7 to 0.8.

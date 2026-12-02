@@ -1,6 +1,6 @@
 # 0012: Raw evidence, then a re-runnable merge into tags
 
-Status: Accepted in principle; the trust order and resolver details are proposed
+Status: Accepted; the trust order and resolver details are proposed
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0018: Three toolchains, prebuilt native libraries
 
-Status: Proposed; phase 0 tests it
+Status: Accepted
 
 ## Context
 

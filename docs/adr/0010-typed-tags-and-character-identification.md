@@ -1,6 +1,6 @@
 # 0010: Typed tags and character identification
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

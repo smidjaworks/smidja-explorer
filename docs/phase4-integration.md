@@ -52,7 +52,4 @@ Roles: SigLIP 2 so400m as `embedder:image`, PixAI v0.9 as `tagger:image`, JoyTag
 
 ## What still needs the owner
 
-- The done-when: the whole library in the background without a dropped frame in a game, find similar under 200 ms, the card's memory beside other programs (ADR 0039).
-- The tagger comparison: PixAI against WD on the owner's tags, which sets the default and the trust values.
-- The photo condition on real photos: the zero-shot phrase found no photo among generated images, which is right for synthetic art but says nothing about real ones.
-- WP11's screens, from the owner's boards.
+The owner's checks (the done-when's timings, PixAI against WD on the owner's tags, the photo condition on real photos) are listed in the [plan](plan.md#phase-4c-hardening), run only when the owner asks ([ADR 0039](adr/0039-measuring-performance-on-request.md)).

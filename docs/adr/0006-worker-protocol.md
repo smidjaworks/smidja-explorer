@@ -26,7 +26,7 @@ The app and the worker ([0005](0005-worker-process.md)) exchange requests carryi
 | Method | Purpose |
 |---|---|
 | `hello` | Worker version, formats, the ONNX Runtime version it was built against |
-| `thumbnail` | Read the file once; a thumbnail and the original's size; with `probe`, MD5, grey image and metadata. Also downscales for the caption server. |
+| `thumbnail` | Read the file once; a thumbnail and the original's size; with `probe`, MD5, grey image and metadata. In phase 5 also downscales an image for the description model. |
 | `load_runtime` | Open the GPU pack in a folder; returns version and providers |
 | `load_model`, `unload_model` | ONNX sessions and GPU memory |
 | `embed` | An embedding of one input with its kind: an image file, or token numbers made in Go |

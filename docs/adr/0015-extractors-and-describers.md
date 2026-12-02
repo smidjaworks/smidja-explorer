@@ -12,7 +12,7 @@ Three stages:
 
 1. **Extractors**, one per file type, turn a file into *views* and embedded metadata. A view is an image or a piece of text.
 2. **Taggers and embedders** (and phase 5's captioner), one per model, look at views of the kinds they read and return tags or an embedding. They never see the original file. Each is a Go interface, `contracts.Tagger` or `contracts.Embedder`, taking a batch of views; what is particular to a model is its catalogue entry ([0047](0047-phase-4-fast-models.md) §15).
-3. **Aggregation** combines per-view results into per-file evidence: tags by vote, embeddings by average, with the per-view ones kept. It comes with the first kind of file that has more than one view (phase 6); an image has one.
+3. **Aggregation** combines per-view results into per-file evidence: tags by vote, embeddings by average, with the per-view ones kept. It comes with the first kind of file that has more than one view (video or documents, later); an image has one.
 
 | File type | Extractor produces | Models used |
 |---|---|---|

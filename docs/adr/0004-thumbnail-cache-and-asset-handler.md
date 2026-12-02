@@ -1,6 +1,6 @@
 # 0004: Thumbnail store in one file, served on an HTTP route
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 

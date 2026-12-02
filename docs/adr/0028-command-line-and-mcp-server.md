@@ -1,6 +1,6 @@
 # 0028: A command line and an MCP server over the same core
 
-Status: Accepted in principle. Built in phase 7. The owner settled the scope on 2026-12-01: the command line stays inside the library, and MCP does everything the app does on the library except delete; the remaining details are settled when the phase starts.
+Status: Accepted in principle. Planned for phase 7. The owner settled the scope on 2026-12-01: the command line stays inside the library, and MCP does everything the app does on the library except delete; the remaining details are settled when the phase starts.
 
 ## Context
 

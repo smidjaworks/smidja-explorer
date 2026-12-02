@@ -87,7 +87,7 @@ Errors: `bad_request`.
 
 ### `thumbnail`
 
-Reads the file once and returns a downscaled image and the original's size. With `probe`, the same read also yields the hashes and embedded metadata. The app also uses this method at a larger size for viewer previews and to shrink an image before sending it to the caption server.
+Reads the file once and returns a downscaled image and the original's size. With `probe`, the same read also yields the hashes and embedded metadata. The app also uses this method at a larger size for viewer previews and, in phase 5, to shrink an image before it goes to the local description model.
 
 Params:
 

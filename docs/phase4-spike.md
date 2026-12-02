@@ -233,16 +233,18 @@ Windows' performance counters give more:
 
 So the plan of 0047 §12 holds with NVML alone (per-process use is given), and the counters are the better source for others' use of the compute engine and for per-process memory. The per-process figures with the worker under load were not read (no load generation in this package).
 
-## 8. Open risks
+## 8. Risks found, and where they stand
 
-1. **A broken pack can end the worker** (missing `cudnn_graph64_9.dll`: exit 127 inside cuDNN). Verify every file before `load_runtime`; treat a worker exit during `load_model` as a broken pack.
-2. **cuDNN errors appear at the first run**, not at session creation: warm up in `load_model`.
+Those marked resolved are handled in the code built in phase 4; the rest stay true and are lived with.
+
+1. **A broken pack can end the worker** (missing `cudnn_graph64_9.dll`: exit 127 inside cuDNN). Resolved: every file is checked before `load_runtime`, a damaged pack is refused ([phase4-integration.md](phase4-integration.md)), and the supervisor counts exits per model.
+2. **cuDNN errors appear at the first run**, not at session creation. Resolved: `load_model` warms the model up (`infer.warmUp`).
 3. **The search path is process-wide** (`SetDefaultDllDirectories`). Any later plain `LoadLibrary` in the worker (a future libvips module, a plugin) no longer searches `PATH`.
-4. **TF32** shifts JoyTag's scores by up to 0.078 (section 5); decide `use_tf32` per model or widen the test's tolerance.
-5. **Arena growth**: with the default strategy PixAI reserves 6.4 GB at batch 16; with all four sessions loaded the card's 12 GB (2.7 GB used by the desktop when checked) is not enough without `kSameAsRequested`, a memory limit, or a smaller batch for PixAI.
-6. **No CPU-fallback switch**: ADR 0007's rule has to be met by checking that the CUDA provider was appended, not by `disable_cpu_ep_fallback`.
-7. **The tokenizer's lower-casing and control strings** are ours to decide: the reference processor does neither; ADR 0047 says lower-case first.
-8. **The VC++ runtime** is needed by `onnxruntime.dll` and is not in the pack. Windows 11 with common apps has it; a clean system may not, which would show as error 126 loading the DLL.
+4. **TF32** shifts JoyTag's scores by up to 0.078 (section 5). Resolved: `use_tf32` is 0 for every session (`ort_shim.c`).
+5. **Arena growth**: with the default strategy PixAI reserves 6.4 GB at batch 16; with all four sessions loaded the card's 12 GB (2.7 GB used by the desktop when checked) is not enough. Resolved: every session uses `kSameAsRequested` and a `gpu_mem_limit` from its catalogue entry (`ort_shim.c`).
+6. **No CPU-fallback switch**. Resolved: the shim checks that the CUDA provider was appended and fails with `RL_ORT_NO_PROVIDER` otherwise (ADR 0007).
+7. **The tokenizer's lower-casing and control strings** are ours to decide: the reference processor does neither. Resolved: ADR 0047 §2 takes the text as written, as the reference does, spells control strings out as characters, and `internal/tokenize` is held to golden IDs.
+8. **The VC++ runtime** is needed by `onnxruntime.dll` and is not in the pack. Windows 11 with common apps has it; a clean system may not. Resolved as a check: the pack's check names it (`vc_runtime_missing`) instead of failing with error 126.
 9. **GitHub's ONNX Runtime repository is gone**; NuGet is the only Microsoft source. A NuGet package can be unlisted but not deleted, so a pinned version stays fetchable.
 10. **CUDA 13 needs driver R580 or later** and drops GPUs older than Turing; this card is fine.
 11. **JoyTag's alpha handling** differs from ours on transparent images (section 5); its known answers use opaque images.

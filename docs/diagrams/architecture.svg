@@ -53,8 +53,8 @@ text{fill:#e7ebf3}
 
 <!-- Go core nodes -->
 <rect x="200" y="230" width="160" height="70" rx="6" class="node inner"/>
-<text x="280" y="261" class="t" text-anchor="middle">Capture</text>
-<text x="280" y="279" class="s" text-anchor="middle">planned: paste URL</text>
+<text x="280" y="261" class="t" text-anchor="middle">Sources</text>
+<text x="280" y="279" class="s" text-anchor="middle">origin, names, sidecars</text>
 <rect x="390" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="470" y="261" class="t" text-anchor="middle">Library</text>
 <text x="470" y="279" class="s" text-anchor="middle">files, evidence, tags</text>
@@ -69,7 +69,7 @@ text{fill:#e7ebf3}
 <text x="1040" y="279" class="s" text-anchor="middle">backlog, clean-up</text>
 <rect x="1150" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="1230" y="261" class="t" text-anchor="middle">Model manager</text>
-<text x="1230" y="279" class="s" text-anchor="middle">planned: catalogue</text>
+<text x="1230" y="279" class="s" text-anchor="middle">catalogue, downloads</text>
 
 <!-- worker nodes -->
 <rect x="1015" y="455" width="150" height="70" rx="6" class="node inner"/>
@@ -77,15 +77,12 @@ text{fill:#e7ebf3}
 <text x="1090" y="504" class="s" text-anchor="middle">decode, thumbnails, probe</text>
 <rect x="1185" y="455" width="150" height="70" rx="6" class="node inner"/>
 <text x="1260" y="486" class="t" text-anchor="middle">ONNX Runtime</text>
-<text x="1260" y="504" class="s" text-anchor="middle">planned: CUDA embed, tag</text>
+<text x="1260" y="504" class="s" text-anchor="middle">CUDA: embed, tag</text>
 
 <!-- externals -->
-<rect x="220" y="450" width="160" height="50" rx="25" class="ext"/>
-<text x="300" y="471" class="t" text-anchor="middle">gallery-dl.exe</text>
-<text x="300" y="489" class="s" text-anchor="middle">optional: posts, captions</text>
 <rect x="1380" y="450" width="200" height="50" rx="25" class="ext"/>
-<text x="1480" y="471" class="t" text-anchor="middle">Caption server</text>
-<text x="1480" y="489" class="s" text-anchor="middle">owner's API: Qwen VL</text>
+<text x="1480" y="471" class="t" text-anchor="middle">llama-server</text>
+<text x="1480" y="489" class="s" text-anchor="middle">phase 5: local, loopback</text>
 <rect x="1400" y="90" width="200" height="50" rx="25" class="ext"/>
 <text x="1500" y="111" class="t" text-anchor="middle">Download sources</text>
 <text x="1500" y="129" class="s" text-anchor="middle">Hugging Face, NuGet, NVIDIA</text>
@@ -126,21 +123,19 @@ text{fill:#e7ebf3}
 <path class="store" d="M955 626 A60 6 0 0 1 1075 626 V694 A60 6 0 0 1 955 694 Z"/>
 <path class="lip" d="M955 626 A60 6 0 0 0 1075 626"/>
 <text x="1015" y="660" class="s strong" text-anchor="middle">vectors.db (SQLite)</text>
-<text x="1015" y="678" class="s" text-anchor="middle">planned: embeddings</text>
+<text x="1015" y="678" class="s" text-anchor="middle">embeddings</text>
 <path d="M990 300 V600 H1015 V621" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="998" y="592" class="l">embeddings</text>
 
-<!-- edges: capture -->
-<path d="M300 300 V450" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="308" y="420" class="l">run, read metadata</text>
-<path d="M300 500 V740 H630 V700" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="465" y="732" class="l" text-anchor="middle">save images</text>
+<!-- edges: sources -->
+<path d="M300 300 V740 H630 V700" class="edge" marker-end="url(#arr-architecture)"/>
+<text x="465" y="732" class="l" text-anchor="middle">read origin, sidecars</text>
 
 <!-- edges: job queue -->
 <path d="M1050 300 V400" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1058" y="390" class="l">JSON lines, stdio</text>
 <path d="M1110 300 V360 H1410 V450" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="1260" y="352" class="l" text-anchor="middle">HTTP: caption</text>
+<text x="1260" y="352" class="l" text-anchor="middle">HTTP: describe</text>
 
 <!-- edges: model manager -->
 <path d="M1290 230 V115 H1400" class="edge" marker-end="url(#arr-architecture)"/>
@@ -148,7 +143,7 @@ text{fill:#e7ebf3}
 <path d="M1310 250 H1660 V622" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1500" y="242" class="l" text-anchor="middle">save files</text>
 <path d="M1310 280 H1540 V450" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="1532" y="410" class="l" text-anchor="end">test connection</text>
+<text x="1532" y="410" class="l" text-anchor="end">start, stop</text>
 
 <!-- edges: worker -->
 <path d="M1300 540 V580 H1530 V622" class="edge" marker-end="url(#arr-architecture)"/>

@@ -63,8 +63,8 @@ text{fill:#e7ebf3}
 <text x="569" y="226" class="t" text-anchor="middle">Recorded origin</text>
 <text x="569" y="244" class="s" text-anchor="middle">Zone.Identifier</text>
 <rect x="652" y="195" width="142" height="70" rx="6" class="node inner"/>
-<text x="723" y="226" class="t" text-anchor="middle">Source post</text>
-<text x="723" y="244" class="s" text-anchor="middle">via gallery-dl</text>
+<text x="723" y="226" class="t" text-anchor="middle">Site and post</text>
+<text x="723" y="244" class="s" text-anchor="middle">from origin and name</text>
 
 <!-- extractor and the models -->
 <rect x="850" y="190" width="670" height="50" rx="6" class="node inner"/>
@@ -78,7 +78,7 @@ text{fill:#e7ebf3}
 <text x="1100" y="334" class="s" text-anchor="middle">PixAI, WD, JoyTag</text>
 <rect x="1190" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="1270" y="316" class="t" text-anchor="middle">Captioner</text>
-<text x="1270" y="334" class="s" text-anchor="middle">Qwen VL, pausable</text>
+<text x="1270" y="334" class="s" text-anchor="middle">llama-server, phase 5</text>
 <rect x="1360" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="1440" y="316" class="t" text-anchor="middle">Text models</text>
 <text x="1440" y="334" class="s" text-anchor="middle">later</text>
@@ -114,7 +114,7 @@ text{fill:#e7ebf3}
 
 <!-- edges: file to producers -->
 <path d="M740 100 V125 H415 V150" class="edge" marker-end="url(#arr)"/>
-<text x="577" y="117" class="l" text-anchor="middle">name, metadata, origin, post URL</text>
+<text x="577" y="117" class="l" text-anchor="middle">name, metadata, origin, sidecars</text>
 <path d="M820 100 V125 H1185 V190" class="edge" marker-end="url(#arr)"/>
 <text x="1002" y="117" class="l" text-anchor="middle">content</text>
 

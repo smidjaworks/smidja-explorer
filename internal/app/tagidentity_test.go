@@ -17,8 +17,9 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// The services of ADR 0049 (phase 4b WP5): each faulty path of
-// docs/tagging-analysis.md §2 refused or made right, and the repairs.
+// The services of ADR 0049 (phase 4b WP5): each faulty path of the
+// analysis behind it (git show 32fdfed:docs/tagging-analysis.md, §2)
+// refused or made right, and the repairs.
 
 // identityRig is a library of files with tags made directly in the store.
 type identityRig struct {

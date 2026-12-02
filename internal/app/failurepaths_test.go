@@ -13,8 +13,8 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// The failure paths of phase 4c (docs/phase-4c.md, "Failure paths: what
-// the code does"): each ends in a stated state.
+// The failure paths of phase 4c (docs/failure-paths.md): each ends in a
+// stated state.
 
 // takeOne takes one thumbnail job of the test folder and runs it.
 func (bt *backlogTest) takeOne(t *testing.T) (c.Job, error) {

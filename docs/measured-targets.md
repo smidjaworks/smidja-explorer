@@ -1,6 +1,6 @@
 # Measured targets
 
-The phase 0 targets of the [plan](plan.md#phase-0-prove-the-risky-parts) measured by a script that can be run again at any time: `cmd/synthlib` writes the synthetic library, `cmd/measure` runs the app's own core on it without a window and prints target, measured and verdict. On the synthetic library every target it measures is met.
+The phase 0 targets ([plan](plan.md#done)) measured by a script that can be run again at any time: `cmd/synthlib` writes the synthetic library, `cmd/measure` runs the app's own core on it without a window and prints target, measured and verdict. On the synthetic library every target it measures is met.
 
 ## How to run it
 
@@ -146,12 +146,13 @@ The review counts now read in one read transaction (two statements more, `BEGIN`
 
 The review counts (about 300 ms, counted in the background once a second while the merge runs, ADR 0051), the site counts (160 to 200 ms), the groups of suggestions (210 ms) and the whole-library listing (140 to 180 ms) each step every library file or every suggestion: with the pure-Go SQLite a row costs 0.5 to 1 µs, and no index makes 150,000 rows cheaper than that. The proposal for a change of its own:
 
-1. **Counts kept by triggers** in `library.db`: `review_totals (kind, n)` for suggestions and each kind of review item, `site_totals (site, n)` and `tag_totals (tag_id, state, n)`, each changed by triggers on `file_tags`, `review_items` and `source_reads` for the files that count (on disk, not deleted, in the library). A file's state or folder changing (missing, deleted, hidden, a folder joining or leaving the library) changes many rows at once, so those writes recount the totals in full, as the queries do now; the rest moves each total by one. The distinct counts (new names by key, waiting files) need a count per key or per file, kept the same way.
-Reads shared while they run and the tag list spared on each merge pass, the two other proposals, are done by the counts held of ADR 0051 (above).
+1. **Open. Counts kept by triggers** in `library.db`: `review_totals (kind, n)` for suggestions and each kind of review item, `site_totals (site, n)` and `tag_totals (tag_id, state, n)`, each changed by triggers on `file_tags`, `review_items` and `source_reads` for the files that count (on disk, not deleted, in the library). A file's state or folder changing (missing, deleted, hidden, a folder joining or leaving the library) changes many rows at once, so those writes recount the totals in full, as the queries do now; the rest moves each total by one. The distinct counts (new names by key, waiting files) need a count per key or per file, kept the same way.
 
-Other findings of the review, not changed here:
+**Closed:** reads shared while they run, and the tag list spared on each merge pass, the two other proposals, are done by the counts held of ADR 0051 (above).
 
-- Each action on the Duplicates screen reads each group's files and each copy's site one query at a time (its grouping is kept between calls and an answer groups again only its part).
-- Every vector stored while the vectors are held compares all 150,000 held ones to find the one it replaces.
-- The name census reads all tagger evidence again every 5,000 files tagged.
-- The search index writes a file's row and its mark in three statements (2,008 for 500 files, 57 ms); it runs in the background.
+Other findings of the review, each still open (checked against the code on 2026-12-02):
+
+- **Open.** Each page of the Duplicates screen reads each group's files and each copy's site one query at a time (`duplicateGroup`, `SiteOf`); the grouping is kept between calls, an answer groups again only its part, and the find and sorts read the files of every group in one call.
+- **Open.** Every vector stored while the vectors are held compares all 150,000 held ones to find the one it replaces (`Loader.put` in `internal/vectors/watch.go`).
+- **Open.** The name census reads all tagger evidence again every 5,000 files tagged (`censusEvery` in `internal/app/census.go`).
+- **Open.** The search index writes a file's row and its mark in three statements (2,008 for 500 files, 57 ms); it runs in the background.
