@@ -34,13 +34,14 @@ import * as suggestions from "./suggestions";
 import * as tabs from "./tabs";
 import * as tagging from "./tagging";
 import * as tagman from "./tagmanager";
+import * as tiles from "./tilesize";
 import * as transfers from "./transfers";
 import * as undo from "./undo";
 import * as viewer from "./viewer";
 
 export { App } from "./views/App";
 
-/** Starts the state of the screens with the tabs of the last run, the listening to the library's walks, the missing files and the background work, the tags, how a move of the data folder went, and the tray's text and questions. */
+/** Starts the state of the screens with the tabs of the last run, the size of the tiles, the listening to the library's walks, the missing files and the background work, the tags, how a move of the data folder went, and the tray's text and questions. */
 export function start(): void {
   closing.listen(); // before Boot, which hands over what was asked before
   const booted = state.start(tabs.start);
@@ -50,6 +51,7 @@ export function start(): void {
   void booted.then(listenToWork);
   void booted.then(closing.booted);
   void booted.then(metadata.startPanel);
+  void booted.then(tiles.startSize);
   void datafolder.announce();
   void integrity.announce();
   void tagging.readVocabulary();

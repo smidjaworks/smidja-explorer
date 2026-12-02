@@ -956,6 +956,7 @@ function fakeSettings({ act }: Refusals) {
   let atBoot: string[] = [];
   let gpuRules: Partial<Pick<Settings, BackgroundRuleKey>> = {}; // phase 4's rules, once a test has stored them
   let tagShown: Pick<Settings, "tagDisplay" | "sidebarTags"> | null = null; // which tags show where, once a test has stored it
+  let tileSize = 0; // the size of the tiles, once a test has stored one
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> &
@@ -973,6 +974,7 @@ function fakeSettings({ act }: Refusals) {
         | "startWithWindows"
         | "tagDisplay"
         | "sidebarTags"
+        | "tileSize"
         | BackgroundRuleKey
       >
     > => ({
@@ -986,6 +988,7 @@ function fakeSettings({ act }: Refusals) {
     ...(autostart ? { startWithWindows: true } : {}),
     ...gpuRules,
     ...(tagShown ?? {}),
+    ...(tileSize ? { tileSize } : {}),
     defaultOrder,
   });
   const spies = {
@@ -1030,6 +1033,10 @@ function fakeSettings({ act }: Refusals) {
     saveSidebarTags: vi.fn(async (tags: readonly number[]): Promise<void> => {
       await act();
       tagShown = { tagDisplay: null, ...tagShown, sidebarTags: [...new Set(tags)] };
+    }),
+    saveTileSize: vi.fn(async (px: number): Promise<void> => {
+      await act();
+      tileSize = px;
     }),
     setStartWithWindows: vi.fn(async (on: boolean): Promise<void> => {
       await act();

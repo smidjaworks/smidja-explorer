@@ -2208,9 +2208,10 @@ textarea {
   gap: var(--space-1);
 }
 
+/* A card is as wide as a landscape picture of the one tile size (board 66), or the panel when that is narrower. */
 .dupes__cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--tile) * 4 / 3)), 1fr));
   gap: var(--space-3);
 }
 
@@ -3258,9 +3259,10 @@ textarea {
   margin-top: var(--space-3);
 }
 
+/* Tiles of the one size (board 66): a portrait cell per picture, as many as the dialog has room for. */
 .folder-import__pictures {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--tile) * 3 / 4)), 1fr));
   gap: var(--space-2);
 }
 

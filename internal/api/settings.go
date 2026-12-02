@@ -73,6 +73,10 @@ type SettingsDTO struct {
 	// owner pins one.
 	TagDisplay  map[string]TagShowDTO `json:"tagDisplay"`
 	SidebarTags []int64               `json:"sidebarTags"`
+	// TileSize is the one size of the tiles of every grid of pictures, the
+	// height of a tile's picture in CSS pixels (board 66): 120, 168, 240,
+	// 320, 480 or 640; 168 until the owner changes it.
+	TileSize int `json:"tileSize"`
 }
 
 // TagShowDTO is where the tags of one kind show (ADR 0054): in the sidebar
@@ -182,8 +186,8 @@ type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
 	Get() (SettingsDTO, error)
-	// Set stores the settings; Tabs, Panel, Folded, Lists and SidebarTags
-	// are left as they are, and so is TagDisplay when nil.
+	// Set stores the settings; Tabs, Panel, Folded, Lists, SidebarTags and
+	// TileSize are left as they are, and so is TagDisplay when nil.
 	Set(s SettingsDTO) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
 	// SettingsDTO.Tabs.
@@ -200,6 +204,9 @@ type SettingsAPI interface {
 	// SaveSidebarTags stores the tags pinned to the top of "Tags in this
 	// view", in order, which come back in SettingsDTO.SidebarTags.
 	SaveSidebarTags(tags []int64) error
+	// SaveTileSize stores the one size of the tiles, which comes back in
+	// SettingsDTO.TileSize; a size the grids do not offer is refused.
+	SaveTileSize(px int) error
 	// PickFolder opens the native folder dialog. Empty means cancelled.
 	PickFolder(title string) (string, error)
 	// AddLibraryDir refuses a folder on a network or removable drive, the

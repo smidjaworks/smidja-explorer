@@ -9,6 +9,7 @@ import type { JSX } from "preact";
 import { REVIEW_KINDS, type ReviewKind } from "../api";
 import { t } from "../i18n";
 import { isTyping, reviewCommandFor, type ReviewCommand } from "../keymap";
+import { stepByKey } from "../tilesize";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { lookInReview } from "../looks";
@@ -38,10 +39,10 @@ const escape = escapeCloses(closeReview);
 /** Space and Enter on a button are the button's. */
 const isButton = (target: EventTarget | null): boolean => target instanceof HTMLButtonElement;
 
-/** Escape goes back; the keys of the key hints act, unless a question is open or the key is a field's or a button's. */
+/** Escape goes back; the keys of the key hints act, and Ctrl+ and Ctrl- step the size of the tiles, unless a question is open or the key is a field's or a button's. */
 function onKey(event: KeyboardEvent): void {
   escape(event);
-  if (event.defaultPrevented || questionOpen() || isTyping(event.target)) return;
+  if (event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event)) return;
   const command = reviewCommandFor(event);
   if (command === undefined || ((command === "tick" || command === "open") && isButton(event.target))) return;
   event.preventDefault();

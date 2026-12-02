@@ -21,4 +21,16 @@ describe("Slider", () => {
     render(<Slider label="Size" value={10} />);
     expect(screen.getByRole("slider", { name: "Size" })).toBeTruthy();
   });
+
+  it("says its value in words to a screen reader and in its tooltip", () => {
+    render(<Slider label="Size" value={1} min={0} max={5} step={1} valueText="168 pixels" />);
+    const input = screen.getByRole("slider", { name: "Size" });
+    expect(input.getAttribute("aria-valuetext")).toBe("168 pixels");
+    expect(input.getAttribute("title")).toBe("168 pixels");
+  });
+
+  it("takes a tooltip of its own", () => {
+    render(<Slider label="Size" value={1} valueText="168 pixels" title="Tile size" />);
+    expect(screen.getByRole("slider", { name: "Size" }).getAttribute("title")).toBe("Tile size");
+  });
 });
