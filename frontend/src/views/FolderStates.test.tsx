@@ -23,14 +23,16 @@ async function drawn(before?: Parameters<typeof startedApp>[0]) {
 }
 
 describe("a library folder that cannot be reached", () => {
-  it("is greyed out with a banner naming the drive, and Look again walks the library", async () => {
+  it("draws its files gone, without words, with a banner naming the drive, and Look again walks the library", async () => {
     const { api, fake, s, view } = await drawn();
     fake.away.set(5, "drive");
     await s.openDir(5);
     const banner = await screen.findByText("Drive C: is not connected.");
     expect(banner.parentElement?.textContent).toContain("Thumbnails and tags are kept.");
-    await vi.waitFor(() => expect(view.container.querySelectorAll(".entry.is-cut").length).toBeGreaterThan(0));
-    expect(view.container.querySelectorAll(".entry:not(.is-cut)")).toHaveLength(0);
+    await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--gone").length).toBeGreaterThan(0));
+    expect(view.container.querySelectorAll(".ap-tile:not(.ap-tile--gone)")).toHaveLength(0);
+    expect(view.container.querySelectorAll(".ap-tile__gone")).toHaveLength(0);
+    expect(view.container.querySelectorAll(".ap-tile--cut")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Look again" }));
     await vi.waitFor(() => expect(api.rescan).toHaveBeenCalled());
     await vi.waitFor(() => expect(api.roots).toHaveBeenCalledTimes(2));
@@ -83,6 +85,15 @@ describe("a thumbnail that failed for good", () => {
     await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--error")).toHaveLength(2));
     expect(screen.getByText("Damaged")).toBeTruthy();
     expect(screen.getByText("Failed")).toBeTruthy();
+  });
+
+  it("draws a file not found as gone, not failed, saying so at the top left", async () => {
+    const { fake, s, view } = await drawn();
+    fake.thumbFailed.set(103, "not_found");
+    s.refresh();
+    await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--gone")).toHaveLength(1));
+    expect(view.container.querySelector(".ap-tile--gone .ap-tile__gone")?.textContent).toBe("Not found");
+    expect(view.container.querySelectorAll(".ap-tile--error")).toHaveLength(0);
   });
 });
 
