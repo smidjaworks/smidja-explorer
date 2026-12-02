@@ -29,6 +29,7 @@ import * as s from "./state";
 import { tagById } from "./tagging";
 import { isKind, KINDS } from "./kinds";
 import { listState, type ListState } from "./listview";
+import { pagedGroups } from "./pagedgroups";
 import * as own from "./reviewcounts";
 
 /** How many groups are read first, and how many "Show more" adds. */
@@ -64,10 +65,6 @@ function hold(next: own.Held): void {
 export const kind = signal<api.ReviewKind>("suggested");
 /** New names are filtered to those that came with a site (the tag manager's "Names from sites", board 38). */
 export const fromSites = signal(false);
-/** The groups of the kind read so far; null while they are read. */
-export const groups = signal<readonly api.ReviewGroup[] | null>(null);
-/** How many groups of the kind there are. */
-export const total = signal(0);
 /** The key of the group shown; "" for the first. */
 export const chosen = signal("");
 /** The files of the group shown, the most confident first; null while they are read. */
@@ -149,33 +146,10 @@ export function inKindOrder(list: readonly api.ReviewGroup[]): api.ReviewGroup[]
 
 // ---- reading ----
 
-const groupReads = latest();
 /** Set while the groups are read again for a change of the find, a filter or the sort: the group shown stays if it is still listed, else the first is shown (board 50). */
 let relisting = false;
 const fileReads = latest();
 const reviewReads = latest();
-
-/** Reads groups from offset until there are want of them, and the group of `seek` among them when it is given, or none is left. */
-async function readGroups(
-  k: api.ReviewKind,
-  offset: number,
-  want: number,
-  q: api.ReviewQuery,
-  seek = "",
-): Promise<api.ReviewGroupPage> {
-  const out: api.ReviewGroup[] = [];
-  let all = 0;
-  const found = (): boolean => seek === "" || out.some((g) => g.key === seek);
-  for (;;) {
-    const page = await api.reviewGroups(k, offset + out.length, Math.max(1, Math.min(CALL_MAX, want - out.length)), q);
-    out.push(...page.groups);
-    all = page.total;
-    if (page.groups.length === 0 || offset + out.length >= all) break;
-    if (out.length >= want && found()) break;
-    if (out.length >= want) want = out.length + CALL_MAX; // the group sought is further on
-  }
-  return { groups: out, total: all };
-}
 
 /** The group to show after a read: the one shown before, else the one at its place. */
 function follow(before: string, at: number, list: readonly api.ReviewGroup[]): string {
@@ -207,24 +181,37 @@ function tookGroups(page: api.ReviewGroupPage): void {
   });
 }
 
+/** What the groups are read with: the kind, the find and filters, and the group sought, which a read goes on to. */
+interface GroupQuery {
+  k: api.ReviewKind;
+  q: api.ReviewQuery;
+  seek: string;
+}
+
+/** The groups of the kind, read a page at a time; a superseded read is stopped. "Show more" reads from the start, a page further. */
+const paged = pagedGroups({
+  query: (): GroupQuery => ({ k: kind.value, q: query(), seek: chosen.value }),
+  read: (g: GroupQuery, offset: number, n: number) => api.reviewGroups(g.k, offset, n, g.q),
+  page: PAGE,
+  callMax: CALL_MAX,
+  until: (g, got) => g.seek === "" || got.some((x) => x.key === g.seek),
+  took: tookGroups,
+  more: "again",
+  fail: s.complain,
+});
+/** The groups of the kind read so far; null while they are read. */
+export const groups = paged.groups;
+/** How many groups of the kind there are. */
+export const total = paged.total;
+
 /** Reads the groups shown again, at least a page, then the files of the group shown. */
 export async function load(): Promise<void> {
-  const k = kind.value;
-  const want = Math.max(PAGE, groups.value?.length ?? 0);
-  const q = query();
-  const seek = chosen.value;
-  await groupReads.read(() => readGroups(k, 0, want, q, seek), tookGroups, s.complain);
+  await paged.load();
   await loadFiles();
 }
 
 /** Shows PAGE more groups: the groups are read from their start, so a list that moved since is neither skipped nor read twice. */
-export function more(): Promise<void> {
-  const want = (groups.value?.length ?? 0) + PAGE;
-  const k = kind.value;
-  const q = query();
-  const seek = chosen.value;
-  return groupReads.read(() => readGroups(k, 0, want, q, seek), tookGroups, s.complain);
-}
+export const more = (): Promise<void> => paged.more();
 
 /** The groups once each, the first of a key kept. */
 export function onceEach(list: readonly api.ReviewGroup[]): api.ReviewGroup[] {

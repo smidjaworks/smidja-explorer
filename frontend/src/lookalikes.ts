@@ -16,6 +16,7 @@ import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import { say } from "./notice";
+import { pagedGroups } from "./pagedgroups";
 import type { Point } from "./ui";
 import * as sel from "./selection";
 import * as s from "./state";
@@ -28,10 +29,6 @@ const CALL_MAX = 100;
 
 /** How many groups there are, for the sidebar; 0 without the model. */
 export const count = signal(0);
-/** The groups read, in the order chosen; null while they are read. */
-export const groups = signal<readonly api.LookalikeGroup[] | null>(null);
-/** How many groups there are in all. */
-export const total = signal(0);
 /** How many files the groups hold in all. */
 export const filesInGroups = signal(0);
 /** The likeness two files need to be joined, from 0 to 1. */
@@ -146,20 +143,7 @@ export function tagsOnSome(rows: readonly api.FileRow[]): TagOnSome[] {
 
 // ---- reading ----
 
-const reads = latest();
 const fileReads = latest();
-
-/** Reads groups from offset until there are want of them or none is left. */
-async function readGroups(offset: number, want: number): Promise<api.LookalikePage> {
-  const out: api.LookalikeGroup[] = [];
-  let page: api.LookalikePage = { groups: [], total: 0, files: 0, tau: 0 };
-  for (;;) {
-    page = await api.lookalikeGroups(offset + out.length, Math.min(CALL_MAX, want - out.length), order.value);
-    out.push(...page.groups);
-    if (page.groups.length === 0 || out.length >= want || offset + out.length >= page.total) break;
-  }
-  return { ...page, groups: out };
-}
 
 /** A failure: no model, or groups gone, is shown in place of the list; anything else is the window's problem. */
 function fail(err: unknown): void {
@@ -201,25 +185,27 @@ function took(page: api.LookalikePage): void {
   else void choose(next);
 }
 
+/** The groups in the order chosen, read a page at a time; a superseded read is stopped. */
+const paged = pagedGroups({
+  query: () => order.value,
+  read: (by: api.LookalikeOrder, offset: number, n: number) => api.lookalikeGroups(offset, n, by),
+  page: PAGE,
+  callMax: CALL_MAX,
+  took,
+  more: "after",
+  added: (page: api.LookalikePage) => (count.value = page.total),
+  fail,
+});
+/** The groups read, in the order chosen; null while they are read. */
+export const groups = paged.groups;
+/** How many groups there are in all. */
+export const total = paged.total;
+
 /** Reads the groups shown again, at least a page; the group shown stays while it is there. */
-export function load(): Promise<void> {
-  const want = Math.max(PAGE, groups.value?.length ?? 0);
-  return reads.read(() => readGroups(0, want), took, fail);
-}
+export const load = (): Promise<void> => paged.load();
 
 /** Shows 20 more groups. */
-export function more(): Promise<void> {
-  const before = groups.value ?? [];
-  return reads.read(
-    () => readGroups(before.length, PAGE),
-    (page) => {
-      groups.value = [...before, ...page.groups];
-      total.value = page.total;
-      count.value = page.total;
-    },
-    fail,
-  );
-}
+export const more = (): Promise<void> => paged.more();
 
 /** Keeps the members in the order chosen, a copy under another's tile left out of the tiles, and their rows as the files. */
 function put(list: readonly api.LookalikeMember[]): void {
@@ -293,12 +279,7 @@ export function setOrder(next: api.LookalikeOrder): Promise<void> {
 
 /** Moves the likeness a step, then says what came of it once the groups are read. */
 async function move(call: () => Promise<number>, tighter: boolean): Promise<void> {
-  try {
-    tau.value = await call();
-  } catch (err) {
-    s.complain(err);
-    return;
-  }
+  if (!(await s.attempt(async () => (tau.value = await call())))) return;
   await load();
   say({ kind: "lookalikes", tighter, tau: tau.value, groups: total.value, files: filesInGroups.value });
 }
@@ -311,24 +292,11 @@ export const looser = (): Promise<void> => move(api.lookalikesLooser, false);
 
 // ---- answers ----
 
-/** Runs an answer, then reads the list again; a refusal shows as the problem. */
-async function answer(call: () => Promise<unknown>): Promise<boolean> {
-  let done = true;
-  try {
-    await call();
-  } catch (err) {
-    s.complain(err);
-    done = false;
-  }
-  await load();
-  return done;
-}
-
 /** "Not alike": the group shown goes; one step of undo. */
 export function notAlike(): Promise<boolean> {
   const g = current();
   if (!g) return Promise.resolve(false);
-  return answer(() => api.notAlike(g.id));
+  return paged.answer(() => api.notAlike(g.id));
 }
 
 /** Whether a file can be taken out of the group shown: one of its files that is not the file the group is named by. */
@@ -341,7 +309,7 @@ export function canTakeOut(file: number): boolean {
 export function takeOut(file: number): Promise<boolean> {
   const g = current();
   if (!g || !canTakeOut(file)) return Promise.resolve(false);
-  return answer(() => api.takeOutOfGroup(g.id, file));
+  return paged.answer(() => api.takeOutOfGroup(g.id, file));
 }
 
 // ---- tag all (board 64) ----
@@ -376,15 +344,11 @@ export async function tagAll(): Promise<boolean> {
   const list = taken.value;
   const ids = (everyFile.value ?? []).map((f) => f.id);
   if (list.length === 0 || ids.length === 0) return false;
-  let done = true;
-  try {
+  const done = await s.attempt(async () => {
     await api.addTags(ids, await tagIds(list));
     taken.value = [];
     s.reread(ids);
-  } catch (err) {
-    s.complain(err);
-    done = false;
-  }
+  });
   // A new name made before a refusal is a tag now: the vocabulary is read either way.
   await tagging.readVocabulary();
   tagging.changes.value++;
