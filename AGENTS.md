@@ -50,7 +50,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `cmd/synthlib/`, `cmd/measure/` | The synthetic library (same tree for the same seed) and the measured targets, headless through the real worker ([results](docs/measured-targets.md)) |
 | `cmd/perfseed/`, `internal/library/sqlitelib/perf_test.go` | A `library.db` of the synthetic library with sites, posts, 6,000 batches, 3,000 tags and review items, and the timings and plans of the hot queries on a copy of it (`REFLIB_PERF_DB`; [results](docs/measured-targets.md#library-queries-on-a-large-library)) |
 | `cmd/modelrig/` | The phase 4 integration on scratch folders: installs the pack and models from files already on disk, sets the roles, reads back what the backlog wrote ([commands](docs/build.md#the-models-on-scratch-folders)); no timings |
-| `frontend/` | The Preact UI (Vite). `src/api.ts` is the only module that calls Go |
+| `frontend/` | The Preact UI (Vite). `src/api/` holds the only modules that call Go |
 | `frontend/src/*.ts` | Screen state in small tested modules (`state.ts`, `tabs.ts`, `selection.ts`, `keymap.ts`, `viewer.ts`, ...) |
 | `frontend/src/views/` | The screens: connect `state.ts` to the components, write only layout |
 | `frontend/src/ui/` | The design system ported to Preact; `README.md` lists the components |

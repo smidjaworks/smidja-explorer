@@ -1,6 +1,6 @@
 // What a rejected call carries, and how it is read out of whatever was
-// thrown. Pure, and apart from api.ts so that it can be used without the
-// Wails runtime; api.ts hands it on, and screens import it from there.
+// thrown. Pure, and apart from api/ so that it can be used without the
+// Wails runtime; api/core.ts hands it on, and screens import it from there.
 // `failure()` keeps why a screen's last call failed, to show.
 
 import { signal, type Signal } from "@preact/signals";

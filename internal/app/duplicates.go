@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/dupes"
 
 	c "reflib/internal/contracts"
@@ -94,7 +95,7 @@ func (s *LibraryService) readPage(ctx context.Context, page []dupes.Group) (*pag
 	for _, g := range page {
 		all = append(all, g.Files...)
 	}
-	rows, err := s.Rows(plain(all))
+	rows, err := s.Rows(conv.Plain(all))
 	if err != nil {
 		return nil, err
 	}
@@ -127,12 +128,13 @@ func (k *Core) duplicateGroup(ctx context.Context, g dupes.Group, read *pageRead
 			files = append(files, f)
 		}
 	}
-	choices := mapSlice(files, func(f c.File) dupes.Choice {
+	choices := conv.Map(files, func(f c.File) dupes.Choice {
 		tagged := len(read.rows[f.ID].Tags) > 0
 		return dupes.Choice{ID: f.ID, Size: f.Size, Created: f.CreatedAt, Owned: tagged || f.Note != ""}
 	})
+
 	keep, why := dupes.SuggestKeep(choices)
-	copies := mapSlice(files, func(f c.File) api.DuplicateCopy { return k.duplicateCopy(ctx, g, f, read) })
+	copies := conv.Map(files, func(f c.File) api.DuplicateCopy { return k.duplicateCopy(ctx, g, f, read) })
 	return api.DuplicateGroup{Exact: g.Exact, Files: rows, Copies: copies, Keep: int64(keep), KeepReason: string(why)}
 }
 
@@ -183,7 +185,7 @@ func (s *LibraryService) answer(fileIDs []int64, answer c.DuplicateAnswer) error
 	}
 	ctx := context.Background()
 	return s.core.inStep(ctx, stepOf("duplicates."+string(answer), len(distinct)), func(step c.StepID) error {
-		return storeError(s.core.Lib.AnswerDuplicates(ctx, step, ids[c.FileID](fileIDs), answer), errFileUnknown())
+		return storeError(s.core.Lib.AnswerDuplicates(ctx, step, conv.Typed[c.FileID](fileIDs), answer), errFileUnknown())
 	})
 }
 
@@ -206,7 +208,7 @@ func (s *LibraryService) RemoveDuplicates(keep int64, remove []int64) (api.Remov
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, storeError(err, errFileUnknown())
 	}
-	files, err := s.core.Lib.Files(ctx, ids[c.FileID](remove))
+	files, err := s.core.Lib.Files(ctx, conv.Typed[c.FileID](remove))
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, storeError(err, errFileUnknown())
 	}

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform"
 
@@ -94,7 +95,7 @@ func (d *dupLib) ids(names ...string) []int64 {
 }
 
 func groupIDs(g api.DuplicateGroup) []int64 {
-	return mapSlice(g.Files, func(r api.FileRow) int64 { return r.ID })
+	return conv.Map(g.Files, func(r api.FileRow) int64 { return r.ID })
 }
 
 func TestDuplicateGroupsArePagedWithTheCopyToKeep(t *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -27,7 +28,7 @@ func (k *Core) slowTables(ctx context.Context, slow *slowPart) error {
 	if err != nil {
 		return err
 	}
-	slow.tables = mapSlice(tables, func(t c.TableSpace) api.StorageTable { return api.StorageTable(t) })
+	slow.tables = conv.Map(tables, func(t c.TableSpace) api.StorageTable { return api.StorageTable(t) })
 	return nil
 }
 

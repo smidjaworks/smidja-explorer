@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -68,7 +69,7 @@ func (k *Core) missingCount(ctx context.Context) (int, error) {
 // file that is at its path again is kept: only a row whose file is gone goes.
 func (s *LibraryService) RemoveMissing(fileIDs []int64) (api.RemoveResult, error) {
 	ctx := browse()
-	gone, back, err := s.core.stillGone(ctx, ids[c.FileID](fileIDs))
+	gone, back, err := s.core.stillGone(ctx, conv.Typed[c.FileID](fileIDs))
 	if err != nil {
 		return api.RemoveResult{}, storeError(err, errFileUnknown())
 	}
@@ -79,7 +80,7 @@ func (s *LibraryService) RemoveMissing(fileIDs []int64) (api.RemoveResult, error
 	s.core.dropStored(ctx, removed)
 	s.core.notUndoable(ctx, stepOf("missing.remove", len(removed)), c.UndoRemoved)
 	log.Printf("missing: %d removed from the library, %d on disk again and kept", len(removed), back)
-	return api.RemoveResult{Removed: plain(removed), Back: back}, nil
+	return api.RemoveResult{Removed: conv.Plain(removed), Back: back}, nil
 }
 
 // missingFiles are the rows of every missing file.

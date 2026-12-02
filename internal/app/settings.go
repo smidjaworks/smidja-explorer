@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -185,7 +186,7 @@ func isOrder(o []api.SortBy) bool { return len(orderIn(o)) > 0 }
 // libraryDirsIn adds the library folders to the settings.
 func (k *Core) libraryDirsIn(ctx context.Context, s api.SettingsDTO) (api.SettingsDTO, error) {
 	marked, err := k.Lib.LibraryDirs(ctx)
-	s.LibraryDirs = mapSlice(marked, func(d c.Dir) string { return d.Path })
+	s.LibraryDirs = conv.Map(marked, func(d c.Dir) string { return d.Path })
 	return s, err
 }
 

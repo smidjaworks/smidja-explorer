@@ -6,6 +6,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/classify"
+	"reflib/internal/conv"
 	"reflib/internal/merge"
 	"reflib/internal/tagkey"
 
@@ -157,7 +158,7 @@ func (e explained) disagreed(tag c.TagID, kind c.TagType) []api.CandidateDTO {
 // evidence is the pieces behind a candidate of the tag (0 for a new name),
 // a model's with its ID and own score, the classifier's with its rule.
 func (e explained) evidence(tag c.TagID, pieces []merge.Piece) []api.EvidenceDTO {
-	return mapSlice(pieces, func(p merge.Piece) api.EvidenceDTO {
+	return conv.Map(pieces, func(p merge.Piece) api.EvidenceDTO {
 		out := api.EvidenceDTO{
 			Producer: p.Producer, Format: p.Format, From: p.From, Text: p.Text, Score: share(p.P),
 			Model: p.Model, Raw: share(p.Raw),

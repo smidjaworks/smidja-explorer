@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/search"
 	"reflib/internal/tagkey"
 
@@ -205,7 +206,7 @@ func (s *LibraryService) Matches(fileIDs []int64, text string) ([]api.RowMatch, 
 	if !hasNameWord(words) {
 		return []api.RowMatch{}, nil
 	}
-	docs, err := s.core.documents(ctx, ids[c.FileID](fileIDs))
+	docs, err := s.core.documents(ctx, conv.Typed[c.FileID](fileIDs))
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
@@ -228,9 +229,10 @@ func hasNameWord(words []c.SearchWord) bool {
 }
 
 func rowMatch(id int64, hit search.Hit) api.RowMatch {
-	marks := mapSlice(search.UTF16(hit.Excerpt, hit.Marks), func(s search.Span) api.TextSpan {
+	marks := conv.Map(search.UTF16(hit.Excerpt, hit.Marks), func(s search.Span) api.TextSpan {
 		return api.TextSpan{Start: s.Start, End: s.End}
 	})
+
 	return api.RowMatch{
 		ID: id, Field: hit.Field, Excerpt: hit.Excerpt, CutStart: hit.CutStart, CutEnd: hit.CutEnd, Marks: marks,
 	}

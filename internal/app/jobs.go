@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -245,7 +246,7 @@ func jobKind(kind string) c.JobKind {
 // failureRows are failed jobs with the file and folder of each. A file
 // that is no longer known is left out.
 func (k *Core) failureRows(ctx context.Context, jobs []c.Job) ([]api.JobFailure, error) {
-	files, err := k.Lib.Files(ctx, mapSlice(jobs, func(j c.Job) c.FileID { return j.File }))
+	files, err := k.Lib.Files(ctx, conv.Map(jobs, func(j c.Job) c.FileID { return j.File }))
 	if err != nil {
 		return nil, err
 	}

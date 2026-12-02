@@ -6,6 +6,7 @@ import (
 	"log"
 	"time"
 
+	"reflib/internal/conv"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -66,21 +67,25 @@ type answer struct {
 func (d *Describe) ask(ctx context.Context, role models.Role, in []c.Input) ([]answer, error) {
 	if role.Tagger != nil {
 		res, err := role.Tagger.Tag(ctx, in)
-		return mapSlice(res, func(r c.TagResult) answer {
-			return answer{file: r.File, ref: r.Ref, tags: r.Tags, err: r.Err}
-		}), err
+		return conv.Map(res, func(r c.TagResult) answer {
+				return answer{file: r.File, ref: r.Ref, tags: r.Tags, err: r.Err}
+			}),
+
+			err
 	}
 	res, err := role.Embedder.Embed(ctx, in)
-	return mapSlice(res, func(r c.EmbedResult) answer {
-		return answer{file: r.File, ref: r.Ref, vector: r.Vector, err: r.Err}
-	}), err
+	return conv.Map(res, func(r c.EmbedResult) answer {
+			return answer{file: r.File, ref: r.Ref, vector: r.Vector, err: r.Err}
+		}),
+
+		err
 }
 
 // prepare reads the jobs' files and makes their views. A file gone, or
 // one a conditional role no longer runs on, needs nothing more: its job is
 // done, and a file that stopped matching loses the model's evidence.
 func (d *Describe) prepare(ctx context.Context, b modelBatch) ([]batchFile, error) {
-	ids := mapSlice(b.jobs, func(j c.Job) c.FileID { return j.File })
+	ids := conv.Map(b.jobs, func(j c.Job) c.FileID { return j.File })
 	rows, err := d.lib.Files(ctx, ids)
 	if err != nil {
 		return nil, err
@@ -152,7 +157,7 @@ func (d *Describe) views(ctx context.Context, f c.File) ([]c.View, error) {
 // anything else (no runtime, the model disabled, the card out of memory)
 // is tried again later.
 func (d *Describe) batchFailed(ctx context.Context, files []batchFile, err error) {
-	jobs := mapSlice(files, func(f batchFile) c.Job { return f.job })
+	jobs := conv.Map(files, func(f batchFile) c.Job { return f.job })
 	if ctx.Err() != nil || !d.mayRun() {
 		d.release([]modelBatch{{jobs: jobs}})
 		return

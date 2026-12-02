@@ -6,6 +6,7 @@ import (
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
@@ -142,9 +143,10 @@ func embedPaths(ctx context.Context, e c.Embedder, paths []string) ([][]float32,
 	if len(paths) == 0 {
 		return nil, nil
 	}
-	in := mapSlice(paths, func(p string) c.Input {
+	in := conv.Map(paths, func(p string) c.Input {
 		return c.Input{View: c.View{Ref: c.ViewRef{Kind: c.ViewImage}, ImagePath: p}}
 	})
+
 	res, err := e.Embed(ctx, in)
 	switch {
 	case err != nil:

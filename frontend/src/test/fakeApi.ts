@@ -1,4 +1,4 @@
-// A stand-in for api.ts in the tests of the state: a small disk in memory,
+// A stand-in for the api folder in the tests of the state: a small disk in memory,
 // answering as the Go side does. A test file mocks "./api" with `fakeApi()`
 // and steers it through `controlsOf` of the mocked module.
 //
@@ -499,7 +499,7 @@ function refusals(): Refusals {
   };
 }
 
-/** A set of listeners and the way to add one, as the api.ts events are. */
+/** A set of listeners and the way to add one, as the api folder's events are. */
 function listeners<A extends unknown[]>() {
   const all = new Set<(...args: A) => void>();
   return {
@@ -1720,7 +1720,7 @@ function fakeTransfers({ act }: Refusals) {
   return { spies, send: changes.send, reset };
 }
 
-/** The functions that stand in for those of api.ts, each a spy, over a disk of their own. */
+/** The functions that stand in for those of the api folder, each a spy, over a disk of their own. */
 export function fakeApi() {
   const refused = refusals();
   const dirs = fakeFolders(refused);

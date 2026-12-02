@@ -1,0 +1,45 @@
+// The UI's calls to Go: search (ADR 0045, board 37).
+// Only the files of this folder talk to Go (ADR 0019).
+
+import { SearchIndex as SearchIndexEvent } from "../../bindings/events";
+import type { RowMatch as RowMatchDTO, SearchIndex, SentenceState } from "../../bindings/reflib/internal/api/models";
+import * as LibraryService from "../../bindings/reflib/internal/app/libraryservice";
+import { on } from "./internal";
+
+export type { SearchIndex, SentenceState };
+/** What the text of a filter searched for: a search at all, words (best match is offered), the scope used, the names the library lacks, and a sentence (ADR 0059, board 73). */
+export interface SearchState {
+  active: boolean;
+  words: boolean;
+  /** "folder", "below" or "library"; "" when nothing was searched. */
+  scope: string;
+  unknownTags: string[];
+  unknownBatches: string[];
+  unknownKinds: string[];
+  sentence: SentenceState;
+}
+/** No sentence asked for, and none can be. */
+const noSentence: SentenceState = { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0 };
+/** Nothing searched. */
+export const notSearched: SearchState = {
+  active: false,
+  words: false,
+  scope: "",
+  unknownTags: [],
+  unknownBatches: [],
+  unknownKinds: [],
+  sentence: noSentence,
+};
+/** Where a row matched the words: the field, as a code; a short excerpt, with text cut before or after it; the words in it by UTF-16 offsets. */
+export interface RowMatch extends Omit<RowMatchDTO, "marks"> {
+  marks: { start: number; end: number }[];
+}
+/** Where each of the rows on screen matched the words of the text; a row the words do not match is left out. */
+export async function matches(ids: readonly number[], text: string): Promise<RowMatch[]> {
+  const got = (await LibraryService.Matches([...ids], text)) ?? [];
+  return got.map((m) => ({ ...m, marks: m.marks ?? [] }));
+}
+/** How many library files there are and how many the search index covers. */
+export const searchIndex = (): Promise<SearchIndex> => LibraryService.SearchIndex();
+/** Calls back while the search index is filled, and when it is done. Returns the function that stops it. */
+export const onSearchIndex = (fn: (index: SearchIndex) => void): (() => void) => on(SearchIndexEvent, fn);

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/merge"
 	"reflib/internal/tagcompare"
 
@@ -259,7 +260,7 @@ func (k *Comparison) Report() (api.TaggerComparison, error) {
 func comparisonOf(r tagcompare.Report, taggers pair) api.TaggerComparison {
 	out := api.TaggerComparison{
 		Active: taggerOf(taggers[0]), Candidate: taggerOf(taggers[1]), Seed: int64(tagcompare.Seed),
-		Kinds: mapSlice(r.Rows, rowOf), All: rowOf(r.All), Groups: mapSlice(r.Groups, groupOf),
+		Kinds: conv.Map(r.Rows, rowOf), All: rowOf(r.All), Groups: conv.Map(r.Groups, groupOf),
 	}
 	return out
 }
@@ -285,5 +286,5 @@ func groupOf(g tagcompare.Group) api.ComparisonGroup {
 	if g.Tagger == 1 {
 		whose = "candidate"
 	}
-	return api.ComparisonGroup{Kind: string(g.Kind), What: g.What, Tagger: whose, Count: g.Count, Files: plain(g.Files)}
+	return api.ComparisonGroup{Kind: string(g.Kind), What: g.What, Tagger: whose, Count: g.Count, Files: conv.Plain(g.Files)}
 }

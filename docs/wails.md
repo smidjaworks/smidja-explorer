@@ -166,7 +166,7 @@ The design system's port, every component with its props, is in [frontend/src/ui
 
 | Part | Does |
 |---|---|
-| API module (`api.ts`) | The only importer of the bindings. Wraps calls, reads the error's cause into `{code, message}`, cancels superseded calls, subscribes to events. Unit tests replace it with `frontend/src/test/fakeApi.ts` |
+| API modules (`src/api/`) | The only importer of the bindings. Wraps calls, reads the error's cause into `{code, message}`, cancels superseded calls, subscribes to events. Unit tests replace it with `frontend/src/test/fakeApi.ts` |
 | Query store | Filter and ordered ID list; cancels the previous query. One per folder tab |
 | Row cache | Rows by ID, bounded; missing rows fetched in one call per frame. Shared by all tabs |
 | Selection store | Anchor and range over the ID list; "everything" is a flag plus exceptions. One per folder tab |
@@ -180,7 +180,7 @@ The design system's port, every component with its props, is in [frontend/src/ui
 |---|---|
 | Tab strip | Folder and tool tabs, the new-tab button, the status pill at the right. It replaces the system title bar and is the drag region |
 | Window buttons | Minimise, maximise, close, drawn at the right of the strip |
-| Full screen | The viewer's full screen is the window's own, `Window.Fullscreen` and `UnFullscreen` of the runtime, called from `api.ts` ([0042](adr/0042-viewer-transforms.md)) |
+| Full screen | The viewer's full screen is the window's own, `Window.Fullscreen` and `UnFullscreen` of the runtime, called from `api/window.ts` ([0042](adr/0042-viewer-transforms.md)) |
 | Tab store | The tabs and the active one. Each folder tab owns its browser state: history, folder, view, sort, filter, scroll position, selection |
 | Tool tabs | At most one each: Settings, Queue, Tags, Duplicates, Review, History, File log, Look-alikes, Find images for this tag, Batches, Models and the comparison of taggers (`ToolKind` in `tabs.ts`); Find similar opens a tab per search. Missing files is a filter in a folder tab |
 | Hidden tabs | Keep their ID list, drop their rows, are marked stale by change events and refetch when shown |

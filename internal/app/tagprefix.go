@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/search"
 	"reflib/internal/tagkey"
 
@@ -29,9 +30,9 @@ func (s *TagService) Complete(text string) (api.TagCompletion, error) {
 	match, choose := l.match(kind, name)
 	return api.TagCompletion{
 		Kind: string(kind), Name: name,
-		Tags:   plain(l.found(kind, name)),
+		Tags:   conv.Plain(l.found(kind, name)),
 		Match:  int64(match),
-		Choose: plain(choose),
+		Choose: conv.Plain(choose),
 	}, nil
 }
 

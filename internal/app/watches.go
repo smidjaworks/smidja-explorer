@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/index"
 
 	c "reflib/internal/contracts"
@@ -145,7 +146,7 @@ func stopEnded(wg *sync.WaitGroup, w watching, then func()) {
 func (s *Scans) changed(listed []c.DirID, all bool) {
 	if len(listed) > 0 {
 		s.dirRevs.send(s.Emit, api.EvDirsChanged, func(rev api.Rev) (any, bool) {
-			return api.IDsChanged{Rev: rev, IDs: plain(listed)}, true
+			return api.IDsChanged{Rev: rev, IDs: conv.Plain(listed)}, true
 		})
 	}
 	if all {

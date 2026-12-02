@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/index"
 
 	c "reflib/internal/contracts"
@@ -106,7 +107,7 @@ func (o *Outside) hold(e *outsideEntry, origin string) api.OutsideImage {
 	if e.png != nil {
 		e.img.Count, e.img.Outside = 1, 1
 	}
-	e.img.Files = mapSlice(e.files, func(f c.FileID) int64 { return int64(f) })
+	e.img.Files = conv.Map(e.files, func(f c.FileID) int64 { return int64(f) })
 	e.img.Savable = e.img.Outside == 1 && e.img.Count == 1
 	o.held[e.img.ID] = e
 	return e.img

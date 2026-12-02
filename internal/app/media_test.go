@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -38,7 +39,7 @@ func TestMediumGroupsAreSearched(t *testing.T) {
 		t.Helper()
 		res, err := svc.Query(tctx, api.Filter{Text: text, Dirs: []int64{int64(r.dir)}})
 		must(t, err)
-		got := ids[c.FileID](res.IDs)
+		got := conv.Typed[c.FileID](res.IDs)
 		slices.Sort(got)
 		return got, res.Search
 	}

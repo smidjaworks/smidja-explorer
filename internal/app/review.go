@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/merge"
 	"reflib/internal/tagkey"
 
@@ -59,7 +60,7 @@ func (s *ReviewService) Groups(ctx context.Context, kind string, q api.ReviewQue
 		return api.ReviewGroupPage{}, storeError(err, errTagUnknown())
 	}
 	series := s.core.seriesProposer()
-	out := mapSlice(groups, func(g c.ReviewGroup) api.ReviewGroupDTO { return groupDTO(g, series) })
+	out := conv.Map(groups, func(g c.ReviewGroup) api.ReviewGroupDTO { return groupDTO(g, series) })
 	if k == c.ReviewUnresolved {
 		if err := s.nameOrigins(ctx, groups, out); err != nil {
 			return api.ReviewGroupPage{}, err
@@ -72,7 +73,7 @@ func (s *ReviewService) Groups(ctx context.Context, kind string, q api.ReviewQue
 // the taggers propose.
 func groupDTO(g c.ReviewGroup, series func(string) []string) api.ReviewGroupDTO {
 	out := api.ReviewGroupDTO{
-		Kind: string(g.Kind), Key: g.Key, Tags: plain(c.ReviewKeyTags(g.Key)),
+		Kind: string(g.Kind), Key: g.Key, Tags: conv.Plain(c.ReviewKeyTags(g.Key)),
 		Name: g.Name, Type: string(g.Type), Files: g.Files, Score: share(float64(g.Score)),
 		Site: g.Site, SiteName: siteName(g.Site), Series: []string{}, KindSource: string(g.KindSource),
 	}
@@ -87,7 +88,7 @@ func groupDTO(g c.ReviewGroup, series func(string) []string) api.ReviewGroupDTO 
 // guessed by and the translated name it came with (ADR 0049 §9): the merge
 // keeps none of them, so the sample file is merged again here.
 func (s *ReviewService) nameOrigins(ctx context.Context, groups []c.ReviewGroup, out []api.ReviewGroupDTO) error {
-	samples := mapSlice(groups, func(g c.ReviewGroup) c.FileID { return g.Sample })
+	samples := conv.Map(groups, func(g c.ReviewGroup) c.FileID { return g.Sample })
 	inputs, err := s.core.Lib.MergeInputs(ctx, slices.Compact(slices.Sorted(slices.Values(samples))))
 	if err != nil {
 		return storeError(err, errFileUnknown())
@@ -143,11 +144,13 @@ func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFileDTO, error
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
-	return mapSlice(entries, func(e c.ReviewEntry) api.ReviewFileDTO {
-		return api.ReviewFileDTO{
-			File: int64(e.File), Item: int64(e.Item), Score: share(float64(e.Score)), Producers: orEmpty(e.Producers),
-		}
-	}), nil
+	return conv.Map(entries, func(e c.ReviewEntry) api.ReviewFileDTO {
+			return api.ReviewFileDTO{
+				File: int64(e.File), Item: int64(e.Item), Score: share(float64(e.Score)), Producers: orEmpty(e.Producers),
+			}
+		}),
+
+		nil
 }
 
 // share is a confidence as the UI gets it: to three places.
@@ -167,9 +170,10 @@ func (s *ReviewService) ConfirmFile(file int64, tags []int64) (int64, error) {
 	if len(tags) == 0 {
 		return s.answered(nil)
 	}
-	decisions := mapSlice(slices.Compact(slices.Sorted(slices.Values(tags))), func(t int64) c.TagDecision {
+	decisions := conv.Map(slices.Compact(slices.Sorted(slices.Values(tags))), func(t int64) c.TagDecision {
 		return c.TagDecision{Tag: c.TagID(t), State: c.TagConfirmed}
 	})
+
 	info := s.core.tagStep(context.Background(), "review.confirmFile", 1, tagArg{"tag", decisions[0].Tag})
 	info.Args["count"] = strconv.Itoa(len(decisions))
 	return s.answer(info, []int64{file}, decisions)
@@ -180,12 +184,13 @@ func (s *ReviewService) Pick(files []int64, key string, chosen int64) (int64, er
 	if len(tags) < 2 || (chosen != 0 && !slices.Contains(tags, c.TagID(chosen))) {
 		return 0, errReviewPick(key, chosen)
 	}
-	decisions := mapSlice(tags, func(t c.TagID) c.TagDecision {
+	decisions := conv.Map(tags, func(t c.TagID) c.TagDecision {
 		if t == c.TagID(chosen) {
 			return c.TagDecision{Tag: t, State: c.TagConfirmed}
 		}
 		return c.TagDecision{Tag: t, State: c.TagRejected}
 	})
+
 	info := s.core.tagStep(context.Background(), "review.pick", len(files), tagArg{"tag", c.TagID(chosen)})
 	return s.answer(info, files, decisions)
 }
@@ -196,7 +201,7 @@ func (s *ReviewService) Pick(files []int64, key string, chosen int64) (int64, er
 func (s *ReviewService) answer(info c.StepInfo, files []int64, decisions []c.TagDecision) (int64, error) {
 	ctx := context.Background()
 	err := s.core.inStep(ctx, info, func(step c.StepID) error {
-		return tagError(s.core.Lib.SettleTags(ctx, step, ids[c.FileID](files), decisions))
+		return tagError(s.core.Lib.SettleTags(ctx, step, conv.Typed[c.FileID](files), decisions))
 	})
 	if err != nil {
 		return 0, err
@@ -321,9 +326,9 @@ func (s *ReviewService) createAll(ctx context.Context, info c.StepInfo, plans []
 	if err != nil {
 		return nil, err
 	}
-	keys := mapSlice(plans, func(p newTag) string { return p.key })
-	err = s.core.vocabularyChanged(ctx, mapSlice(made, func(t c.Tag) c.TagID { return t.ID }), keys)
-	return mapSlice(made, func(t c.Tag) api.TagDTO { return tagDTO(t, 0) }), err
+	keys := conv.Map(plans, func(p newTag) string { return p.key })
+	err = s.core.vocabularyChanged(ctx, conv.Map(made, func(t c.Tag) c.TagID { return t.ID }), keys)
+	return conv.Map(made, func(t c.Tag) api.TagDTO { return tagDTO(t, 0) }), err
 }
 
 // newTag is a new name's tag as checked: its kind, name and series, its
@@ -430,7 +435,7 @@ func (s *ReviewService) recheck(files []int64, tag int64, keep bool) error {
 	if !keep {
 		info := s.core.tagStep(ctx, "review.recheck", len(files), tagArg{"tag", c.TagID(tag)})
 		err := s.core.inStep(ctx, info, func(step c.StepID) error {
-			return tagError(s.core.Lib.TakeOff(ctx, step, ids[c.FileID](files), c.TagID(tag)))
+			return tagError(s.core.Lib.TakeOff(ctx, step, conv.Typed[c.FileID](files), c.TagID(tag)))
 		})
 		if err != nil {
 			return err
@@ -438,7 +443,7 @@ func (s *ReviewService) recheck(files []int64, tag int64, keep bool) error {
 		s.core.TagsChanged.Add(files...)
 		s.core.mergeDue()
 	}
-	return tagError(s.core.Lib.ResolveRecheck(ctx, ids[c.FileID](files), c.TagID(tag)))
+	return tagError(s.core.Lib.ResolveRecheck(ctx, conv.Typed[c.FileID](files), c.TagID(tag)))
 }
 
 func (s *ReviewService) NotATag(keys []string) (int64, error) {
@@ -500,9 +505,10 @@ func (s *ReviewService) Ignored() ([]api.IgnoredNameDTO, error) {
 	if err != nil {
 		return nil, tagError(err)
 	}
-	out := mapSlice(v.IgnoredKeys(), func(key string) api.IgnoredNameDTO {
+	out := conv.Map(v.IgnoredKeys(), func(key string) api.IgnoredNameDTO {
 		return api.IgnoredNameDTO{Key: key, BuiltIn: merge.BuiltIn(key)}
 	})
+
 	// The owner's first, then the built-in ones; each stays by key.
 	slices.SortStableFunc(out, func(a, b api.IgnoredNameDTO) int { return cmpBool(a.BuiltIn, b.BuiltIn) })
 	return out, nil

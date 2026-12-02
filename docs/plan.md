@@ -283,9 +283,9 @@ Agreed with the owner on 2026-12-02. Each round is a branch of its own.
 
 Round 3C, the UI's seams:
 
-- [ ] `frontend/src/api.ts` (2,256 lines) split per service into `api/*.ts` behind one barrel, still the only module that calls Go.
-- [ ] The `ids`, `plain` and `mapSlice` wrappers of `internal/app/convert.go` replaced by `internal/conv` where they are called.
-- [ ] Export's and import's toasts moved onto `notice.ts`, and the double toast after an import fixed.
+- [x] `frontend/src/api.ts` (2,256 lines) split per service into `api/*.ts` behind one barrel (`api/index.ts`), still the only modules that call Go.
+- [x] The `ids`, `plain` and `mapSlice` wrappers of `internal/app/convert.go` replaced by `internal/conv` where they are called.
+- [x] Export's and import's toasts moved onto `notice.ts`, and the double toast after an import fixed.
 
 Round 4, the design system and CSS; each item on its boards or in the design system first:
 
@@ -308,7 +308,7 @@ Round 4, the design system and CSS; each item on its boards or in the design sys
 
 Round 5, texts:
 
-- [ ] One key family per Go code for holds and stops (`hold.<code>`, `stop.<code>`), worded "a full-screen program is in front" (the owner's choice), one `heldText`, the reason constants of `api.ts` used.
+- [ ] One key family per Go code for holds and stops (`hold.<code>`, `stop.<code>`), worded "a full-screen program is in front" (the owner's choice), one `heldText`, the reason constants of `api/` used.
 - [ ] The 27 or so unused keys deleted.
 - [ ] Plurals for `toast.favourited` (now by `=== 1`), `error.compare_few` and "{done} of {total} files"; `undo.partly` as one sentence; lists through `formatList`, not joined by `", "`; "names and N more" written once (four copies).
 - [ ] `count` props take a `string` only, so no raw number skips the digit grouping.

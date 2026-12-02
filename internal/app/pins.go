@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -76,7 +77,7 @@ func (s *PinService) Pins(ctx context.Context) (api.PinList, error) {
 	if err != nil {
 		return api.PinList{}, storeError(err, errNotBuilt())
 	}
-	return api.PinList{Rev: s.core.pins.revs.last(), Pins: mapSlice(pins, func(p c.Pin) api.PinDTO { return s.core.pinOut(ctx, p) }), Used: used || len(pins) > 0}, nil
+	return api.PinList{Rev: s.core.pins.revs.last(), Pins: conv.Map(pins, func(p c.Pin) api.PinDTO { return s.core.pinOut(ctx, p) }), Used: used || len(pins) > 0}, nil
 }
 
 func (s *PinService) PinDir(dir int64, at int) (api.PinDTO, error) {
@@ -309,7 +310,7 @@ func (k *Core) pinsFollow(ctx context.Context) {
 	if err != nil {
 		return
 	}
-	k.pins.moved(mapSlice(pins, func(p c.Pin) string { return p.Path }))
+	k.pins.moved(conv.Map(pins, func(p c.Pin) string { return p.Path }))
 }
 
 // pinDropped pins what was dragged in from Explorer onto the pins, in the

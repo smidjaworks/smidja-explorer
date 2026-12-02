@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/meaning"
 	"reflib/internal/transfer"
@@ -346,19 +347,21 @@ func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error
 		return nil, err
 	}
 	fixed := map[string]bool{}
-	return mapSlice(dirs, func(d c.Dir) api.DirNode {
-		return api.DirNode{
-			ID:           int64(d.ID),
-			Parent:       int64(d.Parent),
-			Name:         d.Name,
-			Path:         d.Path,
-			Library:      d.Library,
-			Excluded:     d.Excluded != "",
-			Denied:       d.Denied,
-			CanBeLibrary: k.onFixedDrive(fixed, d.Path),
-			HasChildren:  d.ListedAt.IsZero() || kids[d.ID], // a guess until the folder has been listed
-		}
-	}), nil
+	return conv.Map(dirs, func(d c.Dir) api.DirNode {
+			return api.DirNode{
+				ID:           int64(d.ID),
+				Parent:       int64(d.Parent),
+				Name:         d.Name,
+				Path:         d.Path,
+				Library:      d.Library,
+				Excluded:     d.Excluded != "",
+				Denied:       d.Denied,
+				CanBeLibrary: k.onFixedDrive(fixed, d.Path),
+				HasChildren:  d.ListedAt.IsZero() || kids[d.ID],
+			}
+		}),
+
+		nil
 }
 
 // onFixedDrive says whether path is on a fixed drive, asking the platform

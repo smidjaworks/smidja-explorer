@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -40,7 +41,7 @@ func (s *CollectionService) Create(name string, files []int64) (api.CollectionDT
 		if err != nil {
 			return made, s.nameError(err, name)
 		}
-		made.Files, err = s.core.Lib.AddToCollection(ctx, step, made.ID, ids[c.FileID](files))
+		made.Files, err = s.core.Lib.AddToCollection(ctx, step, made.ID, conv.Typed[c.FileID](files))
 		return made, collectionError(err)
 	})
 	s.core.colls.send()
@@ -72,7 +73,7 @@ func (s *CollectionService) Delete(id int64) error {
 func (s *CollectionService) Add(id int64, files []int64) (api.AddResult, error) {
 	var added int
 	err := s.change(id, "collection.add", len(files), func(ctx context.Context, step c.StepID) error {
-		n, err := s.core.Lib.AddToCollection(ctx, step, c.CollectionID(id), ids[c.FileID](files))
+		n, err := s.core.Lib.AddToCollection(ctx, step, c.CollectionID(id), conv.Typed[c.FileID](files))
 		added = n
 		return collectionError(err)
 	})
@@ -82,7 +83,7 @@ func (s *CollectionService) Add(id int64, files []int64) (api.AddResult, error) 
 func (s *CollectionService) Remove(id int64, files []int64) (int, error) {
 	var gone int
 	err := s.change(id, "collection.remove", len(files), func(ctx context.Context, step c.StepID) error {
-		n, err := s.core.Lib.RemoveFromCollection(ctx, step, c.CollectionID(id), ids[c.FileID](files))
+		n, err := s.core.Lib.RemoveFromCollection(ctx, step, c.CollectionID(id), conv.Typed[c.FileID](files))
 		gone = n
 		return collectionError(err)
 	})
@@ -91,18 +92,18 @@ func (s *CollectionService) Remove(id int64, files []int64) (int, error) {
 
 func (s *CollectionService) Reorder(id int64, files []int64, to int) error {
 	return s.change(id, "collection.reorder", len(files), func(ctx context.Context, step c.StepID) error {
-		return collectionError(s.core.Lib.ReorderCollection(ctx, step, c.CollectionID(id), ids[c.FileID](files), to))
+		return collectionError(s.core.Lib.ReorderCollection(ctx, step, c.CollectionID(id), conv.Typed[c.FileID](files), to))
 	})
 }
 
 func (s *CollectionService) Files(id int64) ([]int64, error) {
 	files, err := s.core.Lib.CollectionFiles(context.Background(), c.CollectionID(id))
-	return plain(files), collectionError(err)
+	return conv.Plain(files), collectionError(err)
 }
 
 func (s *CollectionService) Of(file int64) ([]int64, error) {
 	in, err := s.core.Lib.CollectionsOf(context.Background(), c.FileID(file))
-	return plain(in), collectionError(err)
+	return conv.Plain(in), collectionError(err)
 }
 
 // ToggleFavourites puts the files in favourites, or takes them out when
@@ -188,7 +189,7 @@ func listOut[T, D any](in []T, out func(T) D) []D {
 	if len(in) == 0 {
 		return []D{}
 	}
-	return mapSlice(in, out)
+	return conv.Map(in, out)
 }
 
 // collectionError is a store error of a call about a collection.

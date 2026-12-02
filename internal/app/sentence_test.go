@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 	"reflib/internal/models/modeltest"
@@ -156,9 +157,9 @@ func TestTheOtherTermsNarrowAndTheSentenceOrders(t *testing.T) {
 func TestWithoutBestMatchTheFilesFoundKeepTheViewsOrder(t *testing.T) {
 	s := newSentenceLib(t, calibrate)
 	res := s.query(t, `like:"`+sentence+`"`, byName)
-	rows, err := s.core.Lib.Files(tctx, ids[c.FileID](res.IDs))
+	rows, err := s.core.Lib.Files(tctx, conv.Typed[c.FileID](res.IDs))
 	must(t, err)
-	names := mapSlice(rows, func(f c.File) string { return f.Name })
+	names := conv.Map(rows, func(f c.File) string { return f.Name })
 	if !slices.IsSorted(names) || len(names) != 8 {
 		t.Errorf("names %v, want the eight by name", names)
 	}

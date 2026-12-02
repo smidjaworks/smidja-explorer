@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/index"
 	"reflib/internal/transfer"
 
@@ -372,7 +373,7 @@ func (k *Core) sourcePaths(ctx context.Context, files, dirs []int64) ([]string, 
 func (s *FileOpsService) Transfers() ([]api.Transfer, error) {
 	ctx := context.Background()
 	states := s.core.Transfers.States()
-	return mapSlice(states, func(t transfer.State) api.Transfer { return s.core.transferOut(ctx, t) }), nil
+	return conv.Map(states, func(t transfer.State) api.Transfer { return s.core.transferOut(ctx, t) }), nil
 }
 
 func (s *FileOpsService) AnswerClash(id int64, clash int, choice string, all bool) error {

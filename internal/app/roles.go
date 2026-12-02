@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -52,9 +53,11 @@ func (s *RoleService) RoleRules() ([]api.RoleRuleDTO, error) {
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
 	}
-	return mapSlice(rules, func(r c.RoleRule) api.RoleRuleDTO {
-		return api.RoleRuleDTO{Dir: int64(r.Dir), Path: r.Path, Role: string(r.Role), Mode: string(r.Mode)}
-	}), nil
+	return conv.Map(rules, func(r c.RoleRule) api.RoleRuleDTO {
+			return api.RoleRuleDTO{Dir: int64(r.Dir), Path: r.Path, Role: string(r.Role), Mode: string(r.Mode)}
+		}),
+
+		nil
 }
 
 // SetRoleRule sets the rule of library folders for a role, one step of
@@ -67,7 +70,7 @@ func (s *RoleService) SetRoleRule(dirs []int64, role, mode string) (api.RoleRule
 	if mode != "" && mode != api.RoleRuleAlways && mode != api.RoleRuleNever {
 		return api.RoleRuleChange{}, errRoleMode(mode)
 	}
-	folders, err := s.core.libraryFolders(ctx, ids[c.DirID](dirs))
+	folders, err := s.core.libraryFolders(ctx, conv.Typed[c.DirID](dirs))
 	if err != nil || len(folders) == 0 {
 		return api.RoleRuleChange{}, err
 	}
@@ -111,7 +114,7 @@ func (k *Core) libraryFolders(ctx context.Context, dirs []c.DirID) ([]c.Dir, err
 // filesBelow asks for the images in the folders and below them.
 func filesBelow(folders []c.Dir) c.Query {
 	return c.Query{
-		Dirs: mapSlice(folders, func(d c.Dir) c.DirID { return d.ID }), Recursive: true, InLibrary: true,
+		Dirs: conv.Map(folders, func(d c.Dir) c.DirID { return d.ID }), Recursive: true, InLibrary: true,
 		Kinds: []c.MediaKind{c.KindImage}, ShowHidden: true,
 	}
 }
@@ -153,7 +156,7 @@ func (k *Core) roleRuleTurned(ctx context.Context, st c.Step) {
 	if len(dirs) == 0 {
 		return
 	}
-	files, err := k.Lib.QueryIDs(ctx, filesBelow(mapSlice(dirs, func(id c.DirID) c.Dir { return c.Dir{ID: id} })))
+	files, err := k.Lib.QueryIDs(ctx, filesBelow(conv.Map(dirs, func(id c.DirID) c.Dir { return c.Dir{ID: id} })))
 	if err == nil {
 		_, err = k.rulesChanged(ctx, c.ModelRole(st.Args["role"]), files)
 	}

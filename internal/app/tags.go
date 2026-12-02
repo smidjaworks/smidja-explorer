@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/search"
 
 	c "reflib/internal/contracts"
@@ -53,7 +54,7 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.TagDTO, e
 			characters[series]++
 		}
 	}
-	out := mapSlice(tags, func(t c.Tag) api.TagDTO {
+	out := conv.Map(tags, func(t c.Tag) api.TagDTO {
 		d := tagDTO(t, uses[t.ID])
 		d.Characters = characters[t.ID]
 		for _, a := range byTag[t.ID] {
@@ -62,6 +63,7 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.TagDTO, e
 		}
 		return d
 	})
+
 	slices.SortStableFunc(out, func(a, b api.TagDTO) int { return cmp.Compare(b.Count, a.Count) })
 	return out, nil
 }
@@ -86,7 +88,7 @@ func (s *TagService) AnsweredFiles() (map[string]int, error) {
 }
 
 func tagDTO(t c.Tag, count int) api.TagDTO {
-	series := plain(t.Series)
+	series := conv.Plain(t.Series)
 	slices.Sort(series)
 	return api.TagDTO{
 		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Series: series,
@@ -97,7 +99,7 @@ func tagDTO(t c.Tag, count int) api.TagDTO {
 
 // Counts says how many of the files carry each tag, the most common first.
 func (s *TagService) Counts(files []int64) ([]api.TagCount, error) {
-	counts, err := s.core.Lib.CountTags(context.Background(), ids[c.FileID](files))
+	counts, err := s.core.Lib.CountTags(context.Background(), conv.Typed[c.FileID](files))
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
@@ -256,7 +258,7 @@ func firstOfEach[T comparable](in []T) []T {
 
 // add puts a tag on files as part of a step.
 func (s *TagService) add(step c.StepID, files []int64, tag c.TagID) error {
-	err := s.core.Lib.SetState(context.Background(), step, ids[c.FileID](files), tag, c.TagConfirmed)
+	err := s.core.Lib.SetState(context.Background(), step, conv.Typed[c.FileID](files), tag, c.TagConfirmed)
 	if err == nil {
 		s.core.TagsChanged.Add(files...)
 	}
@@ -327,7 +329,7 @@ func (s *TagService) counted(t api.TagDTO) (api.TagDTO, error) {
 func (s *TagService) TakeOff(files []int64, tag int64) error {
 	ctx := context.Background()
 	return s.core.inStep(ctx, s.core.tagStep(ctx, "tags.off", len(files), tagArg{"tag", c.TagID(tag)}), func(step c.StepID) error {
-		err := s.core.Lib.TakeOff(ctx, step, ids[c.FileID](files), c.TagID(tag))
+		err := s.core.Lib.TakeOff(ctx, step, conv.Typed[c.FileID](files), c.TagID(tag))
 		if err == nil {
 			s.core.TagsChanged.Add(files...)
 		}

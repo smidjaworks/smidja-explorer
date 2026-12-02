@@ -26,11 +26,13 @@ export const { menu, open: openMenu, close: closeMenu } = menuState<{ step: numb
 /**
  * The actions whose toast their caller says, with what only it knows: an
  * add counts the files that were in already, a delete those that went, a
- * transfer those that arrived. Those toasts offer Undo too. A note is
- * saved as it is typed, so it says nothing.
+ * transfer those that arrived, the import of an export those it matched.
+ * Those toasts offer Undo too. A note is saved as it is typed, so it says
+ * nothing.
  */
 const saidByCaller: ReadonlySet<string> = new Set([
   "collection.add",
+  "import",
   "file.note",
   "file.delete",
   "file.rename",

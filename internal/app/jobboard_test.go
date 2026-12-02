@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/library/memlib"
 
 	c "reflib/internal/contracts"
@@ -39,7 +40,7 @@ func TestTheBoardHasALineForEveryKindInTheOrderOfTheQueue(t *testing.T) {
 		return []api.JobStatus{{Kind: api.JobDescribe, Model: "siglip", State: api.JobIdle}}, nil
 	}
 	kinds := func() []string {
-		return mapSlice(boardStatus(t, b), func(st api.JobStatus) string { return st.Kind })
+		return conv.Map(boardStatus(t, b), func(st api.JobStatus) string { return st.Kind })
 	}
 	want := []string{
 		api.JobScan, api.JobThumbnail, api.JobSources, api.JobHash, api.JobDescribe, api.JobClassify,

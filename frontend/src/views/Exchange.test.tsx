@@ -7,9 +7,12 @@ import * as api from "../api";
 import { controlsOf } from "../test/fakeApi";
 import { exchangeOf } from "../test/fakeExchange";
 import * as ex from "../exchange";
-import { ExchangeDialogs, ExchangePill, ExchangeToast } from "./Exchange";
+import * as notice from "../notice";
+import * as undo from "../undo";
+import { ExchangeDialogs, ExchangePill } from "./Exchange";
 import { ExchangeCards } from "./ExchangeSettings";
 import { ImportDialogs } from "./ImportDialogs";
+import { Notice } from "./Notice";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -40,7 +43,7 @@ function draw(): void {
       <ExchangeDialogs />
       <ImportDialogs />
       <ExchangePill />
-      <ExchangeToast />
+      <Notice />
     </>,
   );
 }
@@ -50,7 +53,7 @@ beforeEach(() => {
   ex.dialog.value = null;
   ex.now.value = null;
   ex.shown.value = false;
-  ex.told.value = null;
+  notice.dismiss();
   ex.listen();
 });
 
@@ -81,7 +84,7 @@ describe("the export", () => {
   it("ends with a toast that shows the file in Explorer, and no toast for a job that ended before", async () => {
     draw();
     ex.seed(exchangeOf({ id: 1, state: "done" }));
-    expect(ex.told.value).toBeNull();
+    expect(notice.notice.value).toBeNull();
     fake.exchanged(exchangeOf({ id: 2, rev: 1, state: "writing", total: 3 }));
     const result = { path: "C:\\Out\\e.jsonl", bytes: 900, files: 3, tags: 2, aliases: 0, collections: 1, views: 0 };
     fake.exchanged(exchangeOf({ id: 2, rev: 2, state: "done", total: 3, done: 3, export: result }));
@@ -153,6 +156,30 @@ describe("the import", () => {
     fireEvent.click(button("Undo"));
     await vi.waitFor(() => expect(screen.getByText("The import was undone.")).toBeDefined());
     expect(api.undoStep).toHaveBeenCalledWith(9);
+  });
+
+  it("ends with one toast, its own: the history does not announce the import's step again", async () => {
+    const { container } = render(<Notice />);
+    undo.listen();
+    await vi.waitFor(() => expect(undo.history.value).not.toBeNull());
+    fake.made({ action: "import", files: 3 });
+    await vi.waitFor(() => expect(undo.history.value?.steps[0]?.action).toBe("import"));
+    expect(notice.notice.value).toBeNull(); // the step is the import's to say
+    const step = undo.history.value?.steps[0] ?? { id: 0 };
+    const result = {
+      matched: 3,
+      notFound: 0,
+      changed: 0,
+      several: 0,
+      leftOut: 0,
+      notesKept: 0,
+      step: step.id,
+      aliasesSkipped: 0,
+      skippedAliases: [],
+    };
+    fake.exchanged(exchangeOf({ kind: "import", rev: 2, state: "done", import: result }));
+    await vi.waitFor(() => expect(screen.getByText("Imported tags and notes for 3 files")).toBeDefined());
+    expect(container.querySelectorAll(".ap-toast")).toHaveLength(1);
   });
 
   it("refuses an export of a newer version, and a file that is none", async () => {

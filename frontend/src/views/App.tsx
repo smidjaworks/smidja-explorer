@@ -14,7 +14,7 @@ import { CloseDialog, QuitDialog } from "./ClosingDialogs";
 import { DeleteDialog } from "./DeleteDialog";
 import { DragHint } from "./DragHint";
 import { FileLogBanner } from "./FileLogSettings";
-import { ExchangeDialogs, ExchangeToast } from "./Exchange";
+import { ExchangeDialogs } from "./Exchange";
 import { ImportDialogs } from "./ImportDialogs";
 import { CopyUpDialogs } from "./CopyUp";
 import { FolderImportDialogs } from "./FolderImport";
@@ -68,7 +68,6 @@ export function App(): JSX.Element {
       </div>
       <ToastHost>
         <Notice />
-        <ExchangeToast />
       </ToastHost>
       <DeleteDialog />
       <EndingDialog />

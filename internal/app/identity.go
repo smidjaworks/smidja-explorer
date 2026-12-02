@@ -7,6 +7,7 @@ import (
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/index"
 
 	c "reflib/internal/contracts"
@@ -55,7 +56,7 @@ func (s *LibraryService) IdentityChoices() ([]api.IdentityChoice, error) {
 		}
 		dto := api.IdentityChoice{File: s.core.missingFile(ctx, files[0], folders)}
 		dto.File.SeenMs, dto.File.MissingMs = 0, 0
-		dto.Candidates = mapSlice(files[1:], func(f c.File) api.MissingFile { return s.core.missingFile(ctx, f, folders) })
+		dto.Candidates = conv.Map(files[1:], func(f c.File) api.MissingFile { return s.core.missingFile(ctx, f, folders) })
 		out = append(out, dto)
 	}
 	return out, nil

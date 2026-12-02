@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -20,7 +21,7 @@ func TestUndoOfATaggingOf500FilesDoneWhen(t *testing.T) {
 	r.run(t)
 	var all []int64
 	for g := range 10 {
-		all = append(all, plain(r.files[g])...)
+		all = append(all, conv.Plain(r.files[g])...)
 	}
 	before := tableRows(t, r.path, "file_tags")
 	if _, err := r.review.Confirm(all, int64(r.tags["portrait"])); err != nil {

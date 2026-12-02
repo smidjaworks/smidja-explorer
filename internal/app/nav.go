@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -205,14 +206,14 @@ func (s *NavService) Reveal(dir int64) error {
 
 // orderIn is an order from the UI, with what an order may not hold left out.
 func orderIn(in []api.SortBy) []c.SortBy {
-	return c.CleanOrder(mapSlice(in, func(b api.SortBy) c.SortBy {
+	return c.CleanOrder(conv.Map(in, func(b api.SortBy) c.SortBy {
 		return c.SortBy{Key: c.SortKey(b.Key), Ascending: b.Ascending}
 	}))
 }
 
 // orderOut is an order for the UI; never nil, so it arrives as a list.
 func orderOut(in []c.SortBy) []api.SortBy {
-	out := mapSlice(in, func(b c.SortBy) api.SortBy { return api.SortBy{Key: string(b.Key), Ascending: b.Ascending} })
+	out := conv.Map(in, func(b c.SortBy) api.SortBy { return api.SortBy{Key: string(b.Key), Ascending: b.Ascending} })
 	if out == nil {
 		return []api.SortBy{}
 	}

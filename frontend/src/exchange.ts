@@ -6,6 +6,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { toApiError, type ApiError } from "./api";
+import { dismiss, say } from "./notice";
 import * as s from "./state";
 import * as undo from "./undo";
 
@@ -58,29 +59,17 @@ export interface FailedDialog {
 
 export type Dialog = ExportDialog | RootsDialog | RefusedDialog | NotFoundDialog | FailedDialog;
 
-/** What the toast at the end of a job says. */
-export type Told =
-  | { kind: "exported"; files: number; name: string }
-  | { kind: "imported"; files: number; step: number }
-  | { kind: "importUndone" };
-
 /** The dialog open, if one is. */
 export const dialog = signal<Dialog | null>(null);
 /** The job that runs or ran last, as Go last reported it. */
 export const now = signal<api.Exchange | null>(null);
 /** Whether the job's dialog is open: its progress, or once an import is done, its result. */
 export const shown = signal(false);
-/** The toast at the end of a job. */
-export const told = signal<Told | null>(null);
 /** The last export of the library, for the settings. */
 export const last = signal<api.LastExport | null>(null);
 
 /** How many files the list of those not found shows; Save the list writes them all. */
 export const NOT_FOUND_SHOWN = 500;
-let toasts = 0;
-
-/** Which toast this is, counted up: a new one is a new Toast with its own time. */
-export const toastKey = (): number => toasts;
 
 /** Whether the job runs, waiting or not. */
 export const running = (x: api.Exchange | null): boolean =>
@@ -145,12 +134,11 @@ function ended(x: api.Exchange): void {
   }
   if (x.kind === "export") {
     shown.value = false;
-    if (x.state === "done" && x.export)
-      toast({ kind: "exported", files: x.export.files, name: baseName(x.export.path) });
+    if (x.state === "done" && x.export) say({ kind: "exported", files: x.export.files, name: baseName(x.export.path) });
     void loadLast();
     return;
   }
-  if (x.import && x.import.step !== 0) toast({ kind: "imported", files: x.import.matched, step: x.import.step });
+  if (x.import && x.import.step !== 0) say({ kind: "exportImported", files: x.import.matched, step: x.import.step });
   // The result is shown even when the progress was hidden: it leads to the files not found.
   shown.value = x.state === "done";
 }
@@ -166,16 +154,6 @@ export function fromFailure(f: NonNullable<api.Exchange["failure"]>): ApiError {
 /** The last part of a path. */
 export const baseName = (path: string): string =>
   path.slice(Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/")) + 1);
-
-function toast(next: Told): void {
-  toasts += 1;
-  told.value = next;
-}
-
-/** Takes the toast away: its close button, or its time is up. */
-export function dismissToast(): void {
-  told.value = null;
-}
 
 /** Opens the export's dialog for the library, or for one collection (not 0). */
 export async function beginExport(collection = 0): Promise<void> {
@@ -311,9 +289,9 @@ export const reveal = (): void => void api.revealExport().catch(s.report);
 
 /** Undoes the import the toast is about, when it is still the last step. */
 export async function undoImport(step: number): Promise<void> {
-  told.value = null;
+  dismiss();
   try {
-    if (await undo.undoStep(step)) toast({ kind: "importUndone" });
+    if (await undo.undoStep(step)) say({ kind: "importUndone" });
   } catch (err) {
     s.report(err);
   }

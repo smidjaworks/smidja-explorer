@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 
 	c "reflib/internal/contracts"
 )
@@ -58,7 +59,7 @@ func TestFailuresAreListedByKindByModelAndAll(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		out := mapSlice(got, func(f api.JobFailure) string { return f.Kind })
+		out := conv.Map(got, func(f api.JobFailure) string { return f.Kind })
 		slices.Sort(out)
 		return out
 	}
