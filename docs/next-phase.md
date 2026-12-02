@@ -106,7 +106,7 @@ Done 2026-12-01, merged into `main`. The new ADRs are 0053 (which files a tag is
 These points are still open for the boards:
 
 - Which tags show in the sidebar: ADR 0054 has both a switch per kind in Settings and a quick "hide" in the sidebar's menu. Round A decides whether they become one control.
-- "Resume now" with the override of battery and full screen applies to all background work while it is in force, not only the kind resumed (ADR 0021).
+- "Resume now" with the override of battery and full screen applies to all background work while it is in force, not only the kind resumed; it lifts none of the models' own holds (ADR 0021).
 - The file log is read with no index. A deep page, or a filter that rarely matches, can read all ten files, about a second.
 
 Found during parts 1 and 2, for a later cleanup:
@@ -166,7 +166,7 @@ These pieces do not depend on how the screens will look. They can be built and m
 
 - Each limit has a minimum and maximum checked in Go, plus `Reset` to go back to the defaults.
 - **Make `Pause(kind)` and `Resume(kind)` work per kind.** Today they ignore the kind and pause everything (`app/jobs.go:47`). Keep a set of paused kinds in the backlog.
-- Add `JobAPI.ResumeNow(kind, overrideHolds bool)`. It ends that kind's pause and any timed pause, and starts `RunNow` for that kind. With `overrideHolds`, it also overrides running on battery and a full-screen program (decision 3). The UI asks before it sends `overrideHolds`. A test checks that the override ends at the "run now" limit.
+- Add `JobAPI.ResumeNow(kind, overrideHolds bool)`. It ends that kind's pause and any timed pause, and nothing more: it does not start `RunNow` (the owner's decision of 2026-12-02; Run now stays its own action, with `JobAPI.RunNowPastHolds` for the battery and a full-screen program). With `overrideHolds`, all work also runs past the battery and a full-screen program (decision 3). The UI asks before it sends `overrideHolds`. A test checks that the override ends at the "run now" limit.
 - `BackgroundState` gains a list of the paused kinds.
 - Edit ADR 0021 and ADR 0048.
 

@@ -309,7 +309,7 @@ export const resumeBackground = (): Promise<void> => JobService.Resume("");
 export const pauseKind = (kind: string): Promise<void> => JobService.Pause(kind);
 /** Lets one kind go on; while all work is paused the other kinds stay paused. */
 export const resumeKind = (kind: string): Promise<void> => JobService.Resume(kind);
-/** Ends the kind's pause ("" all) and a timed pause, and runs now until the run-now limit; with overrideHolds also on battery and past a full-screen program (ADR 0021). */
+/** Ends the kind's pause ("" all) and a timed pause, nothing more; with overrideHolds all work also runs on battery and past a full-screen program until the run-now limit (ADR 0021). */
 export const resumeNow = (kind: string, overrideHolds: boolean): Promise<void> =>
   JobService.ResumeNow(kind, overrideHolds);
 /** The kinds with a pause of their own (api.JobThumbnail, ...); the rest are refused with kind_not_pausable. */
@@ -1769,7 +1769,9 @@ export const BACKGROUND_MODES: readonly BackgroundMode[] = ["auto", "scheduled",
 
 /** Lets the models run for up to two hours whatever the card, the list and the hours say. */
 export const runNow = (minutes: number = RUN_NOW_MINUTES): Promise<void> => JobService.RunNow(minutes);
-/** Ends "Run now". */
+/** "Run now" until the run-now limit, with all work also on battery and past a full-screen program until then (ADR 0021). */
+export const runNowPastHolds = (): Promise<void> => JobService.RunNowPastHolds();
+/** Ends "Run now" and a run past the battery and a full-screen program. */
 export const endRunNow = (): Promise<void> => JobService.RunNow(0);
 /** Holds all background work for an hour. */
 export const pauseFor = (minutes: number = PAUSE_MINUTES): Promise<void> => JobService.PauseFor(minutes);

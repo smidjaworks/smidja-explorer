@@ -48,7 +48,7 @@ The controls sit in the status pill at the right of the tab strip ([0022](0022-t
 
 - **Pause and resume all.** The status pill's one button pauses all background work; its Resume ends that pause and every pause of a kind.
 - **Pause and resume one kind.** Each kind of background work with a line in the Queue ([0048](0048-one-line-per-kind-of-background-work.md)) that waits on the backlog's hold has a pause of its own: thumbnails, sources, fingerprints, the models, the classifier, the merge, the census, look-alike groups, the search index, the clean-up and the comparison. The backlog keeps the set of kinds paused, and the background state lists them. Scans, the library check and the pruning are not held by a pause; the work started elsewhere (export, import, download, transfer) has its own controls; Go refuses a pause of them. Resuming one kind while all work is paused turns that pause into a pause of every other kind, so only that kind goes on.
-- **Resume now.** "Resume now" on a kind ends its pause and a timed pause ("pause for an hour"), and starts "Run now" for the run-now limit. The owner may also let it run past a full-screen program and the battery; the UI asks first. It still ends on its own at the run-now limit, like any "Run now". A "Run now" of the models also ends when their work runs out; a "Resume now" of another kind does not.
+- **Resume now and Run now.** "Resume now" is on a paused card: it ends that kind's pause and a timed pause ("pause for an hour"), and nothing more; the models keep their mode, program list, GPU check and set hours. "Run now" is on a held card and the other held states: it runs the models now whatever those say, until the run-now limit, and also ends when their work runs out. While a full-screen program or the battery holds the work, either one asks first; on yes all background work runs past those two holds until the run-now limit. That run past the holds is kept apart from "Run now": the models' work running out does not end it, and it lifts no hold of the models' own. Stop, "pause for an hour" and a lower run-now limit end or shorten both.
 - **Since when.** Each card of the Queue says since when its kind is paused or held (board 61): the job board dates the state of each line, and keeps the date while the state and its reason last; turning a pause of all work into a pause of every other kind keeps it ([0048](0048-one-line-per-kind-of-background-work.md)).
 
 ### Limits
@@ -62,10 +62,10 @@ The governor's numbers are a setting, `backgroundLimits`, which the governor fol
 | Others' encoder use that holds them | 10 % | 1 to 100 % |
 | Use under which the card is quiet | 5 % | 0 to 100 % |
 | Window others' use is averaged over | 10 s | 4 s to 2 min |
-| Longest "Run now" and "Resume now" | 2 h | 5 min to 24 h |
+| Longest "Run now", and a run past a full-screen program and the battery | 2 h | 5 min to 24 h |
 | Card memory a model leaves free | 1,024 MB | 0 to 16,384 MB |
 
-Lowering the run-now limit shortens a "Run now" in force.
+Lowering the run-now limit shortens a "Run now" and a run past the holds in force.
 
 ### Reacting
 

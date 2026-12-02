@@ -1,16 +1,19 @@
-// The question "Resume now" asks first (board 61, rule 6): while the
-// battery or a full-screen program holds the work, resuming now runs all
-// background work past them until the run-now limit. The two holds are
-// worded apart (Q4). Mounted once, beside the pill, so the pill and the
-// Queue's cards share it. The only markup written here is layout.
+// The question "Resume now" and "Run now" ask first (board 61, rule 6):
+// while the battery or a full-screen program holds the work, saying yes
+// runs all background work past them until the run-now limit; "Resume now"
+// leaves the models their other holds, "Run now" lifts them too. The two
+// holds are worded apart (Q4). Mounted once, beside the pill, so the pill
+// and the Queue's cards share it. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { formatTime, t } from "../i18n";
 import * as resume from "../resumenow";
 import { Dialog } from "../ui";
 
-/** The words of the battery's question: naming the kind pressed, or all work. */
-function batteryText(ask: resume.Ask, time: string): string {
+/** The words of the question: naming the kind pressed, or all work, for its action and hold. */
+function askText(ask: resume.Ask, time: string): string {
+  if (ask.action === "run") return t(`runNow.${ask.hold}.text`, { time });
+  if (ask.hold === "game") return t("resume.game.text", { time });
   return ask.name === "" ? t("resume.battery.textAll", { time }) : t("resume.battery.text", { name: ask.name, time });
 }
 
@@ -18,16 +21,16 @@ function batteryText(ask: resume.Ask, time: string): string {
 export function ResumeAsk(): JSX.Element | null {
   const ask = resume.asking.value;
   if (!ask) return null;
-  const time = formatTime(resume.endsAt());
+  const key = ask.action === "run" ? "runNow" : "resume";
   return (
     <Dialog
-      title={t(`resume.${ask.hold}.title`)}
-      confirm={t(`resume.${ask.hold}.confirm`)}
+      title={t(`${key}.${ask.hold}.title`)}
+      confirm={t(`${key}.${ask.hold}.confirm`)}
       cancel={t("resume.cancel")}
       onConfirm={() => void resume.confirm()}
       onCancel={resume.cancel}
     >
-      {ask.hold === "battery" ? batteryText(ask, time) : t("resume.game.text", { time })}
+      {askText(ask, formatTime(resume.endsAt()))}
     </Dialog>
   );
 }

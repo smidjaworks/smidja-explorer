@@ -1,7 +1,7 @@
 // The pill's states of phase 4 (boards 6 and 61): "Pause for an hour" in
-// force, "Run now" with the time left, "Resume now" past the battery and a
+// force, "Run now" with the time left, the work run past the battery and a
 // full-screen program, why the models are held with "Run now" (on battery
-// "Resume now", which asks first), how far the first model with work is,
+// and before a full-screen program it asks first), how far the first model with work is,
 // with Pause, and the kinds paused one by one. One reason, the first that
 // holds; the Queue tab says the rest.
 
@@ -103,33 +103,18 @@ export interface HeldPillProps {
   pill: Extract<ModelPillState, { kind: "heavyHeld" }>;
 }
 
-/** The models held, and why, with "Run now"; on battery "Run now" cannot help, so the pill offers "Resume now", which asks first (board 61). */
+/** The models held, and why, with "Run now"; on battery and before a full-screen program it asks first (board 61). */
 function HeldPill({ pill }: HeldPillProps): JSX.Element {
-  const text = heldText(pill.hold, pill.program);
-  if (pill.hold === "battery") {
-    return (
-      <Status
-        shape="pill"
-        tone="warn"
-        icon="pause"
-        action={t("lines.resumeNow")}
-        onAction={() => void resume.resumeNow("", "", "held")}
-        onOpen={openQueue}
-      >
-        {text}
-      </Status>
-    );
-  }
   return (
     <Status
       shape="pill"
       tone="warn"
       icon="pause"
       action={t("work.runNow")}
-      onAction={() => void jobs.runNow()}
+      onAction={() => void resume.runNow()}
       onOpen={openQueue}
     >
-      {text}
+      {heldText(pill.hold, pill.program)}
     </Status>
   );
 }

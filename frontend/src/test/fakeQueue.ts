@@ -1,5 +1,6 @@
 // The fake of board 61's calls: the owner's pause of one kind, "Resume now"
-// with or without the override of the battery and a full-screen program, and
+// with or without the override of the battery and a full-screen program,
+// "Run now" past them, and
 // the limits of Settings › Background work, checked against their bounds as
 // the Go side does.
 
@@ -83,11 +84,17 @@ export function fakeQueue(reject: Reject, patch: Patch) {
       kinds = kinds.filter((k) => k !== kind);
       patch({ pausedKinds: kinds });
     }),
+    /** Ends the kind's pause, nothing more; with overrideHolds all work runs past the holds until the limit. */
     resumeNow: vi.fn(async (kind: string, overrideHolds: boolean): Promise<void> => {
       check(kind);
       kinds = kind === "" ? [] : kinds.filter((k) => k !== kind);
       const untilMs = Date.now() + data.values.runNowMinutes * MINUTE;
-      patch({ pausedKinds: kinds, override: "run_now", overrideHolds, untilMs });
+      patch(overrideHolds ? { pausedKinds: kinds, overrideHolds, untilMs } : { pausedKinds: kinds });
+    }),
+    /** "Run now" with all work past the holds until the limit. */
+    runNowPastHolds: vi.fn(async (): Promise<void> => {
+      const untilMs = Date.now() + data.values.runNowMinutes * MINUTE;
+      patch({ override: "run_now", overrideHolds: true, untilMs });
     }),
     backgroundLimits: vi.fn(async (): Promise<LimitsState> => ({
       values: { ...data.values },

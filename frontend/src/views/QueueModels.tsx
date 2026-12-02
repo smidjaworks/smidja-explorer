@@ -1,8 +1,8 @@
 // The summary strip's heading parts (boards 6 and 61): the heading's two
 // lines; Pause all, a menu of an hour or until you resume, and Settings;
 // "Pause for an hour" in force; "Run now", also past the battery and a
-// full-screen program; the models held, with "Run now" or, on battery,
-// "Resume now", which asks first; the worker's models and the card's
+// full-screen program; work held, with "Run now", which on battery and
+// before a full-screen program asks first; the worker's models and the card's
 // memory. The only markup written here is layout.
 
 import type { JSX } from "preact";
@@ -102,7 +102,7 @@ export function RunNowHeading({ untilMs }: UntilProps): JSX.Element {
   );
 }
 
-/** "Resume now" past the battery or a full-screen program in force: until when, and Stop (board 61). */
+/** The work run past the battery or a full-screen program, after "Resume now" or "Run now" asked: until when, and Stop (board 61). */
 export function OverrideHeading({ untilMs }: UntilProps): JSX.Element {
   const hold = resume.overrode.value ?? "battery";
   return (
@@ -135,21 +135,10 @@ function heldWhy(hold: jobs.HeavyHold, program: string): string {
   return t(`work.text.${hold}`);
 }
 
-export interface HeldButtonProps {
-  hold: jobs.HeavyHold;
-}
-
-/** The one primary button while the models are held: Run now, or on battery and before a full-screen program Resume now, which asks first. */
-function HeldButton({ hold }: HeldButtonProps): JSX.Element {
-  if (hold === "battery" || hold === "game") {
-    return (
-      <Button variant="primary" onClick={() => void resume.resumeNow("", "", "held")}>
-        {t("lines.resumeNow")}
-      </Button>
-    );
-  }
+/** The one primary button while work is held: Run now, which asks first on battery and before a full-screen program. */
+export function RunNowButton(): JSX.Element {
   return (
-    <Button variant="primary" onClick={() => void jobs.runNow()}>
+    <Button variant="primary" onClick={() => void resume.runNow()}>
       {t("work.runNow")}
     </Button>
   );
@@ -160,7 +149,7 @@ export function HeavyHeading({ hold, program }: HeavyHeadingProps): JSX.Element 
   return (
     <>
       <HeadingText title={heldText(hold, program)} text={heldWhy(hold, program)} />
-      <HeldButton hold={hold} />
+      <RunNowButton />
       <OverrideButtons />
     </>
   );
