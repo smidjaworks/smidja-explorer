@@ -118,7 +118,7 @@ describe("the heart on a tile (board 41)", () => {
       "Take it out of favourites (S)",
     );
     expect(s.selection.value.ranges).toEqual([]); // the click neither selects nor opens
-    await screen.findByText("Added to favourites");
+    await screen.findByText("Added 1 file to favourites");
   });
 
   it("S takes the selection in, and out again when every file is in", async () => {

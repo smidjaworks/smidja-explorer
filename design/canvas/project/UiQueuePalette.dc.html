@@ -104,7 +104,7 @@ const states = [
   card('Colour palettes', 'working', 'Working', { count: '212 of 2,410', value: 212, max: 2410, now: 'Files found in D:\\Refs\\Armor', actions: [P], note: 'New files: each gets its palette as its thumbnail is stored, so the card follows the thumbnails\' count a step behind.' }),
   card('Colour palettes', 'waiting', 'Waiting for the thumbnails', { count: '2,198 due', actions: [P], note: 'An image whose thumbnail is not stored yet waits for it; a thumbnail made while the job was held wakes it.' }),
   card('Colour palettes', 'held', 'Held: a full-screen program is in front', { reason: 'since 20:14', count: '98,400 of 148,212', value: 98400, max: 148212, actions: [{ label: 'Resume now' }], note: 'Light work steps aside for a full-screen program and the battery, as the thumbnails do; Resume now asks first, as on board 61.' }),
-  card('Colour palettes', 'held', 'Paused while on battery', { reason: 'since 13:05', count: '98,400 of 148,212', value: 98400, max: 148212, actions: [{ label: 'Resume now' }], note: 'The battery\'s words are the Queue\'s own (work.held.battery).' }),
+  card('Colour palettes', 'held', 'Held: the computer is on battery', { reason: 'since 13:05', count: '98,400 of 148,212', value: 98400, max: 148212, actions: [{ label: 'Resume now' }], note: 'The battery\'s words are the Queue\'s own (hold.battery in "Held: {why}").' }),
   card('Colour palettes', 'paused', 'Paused by you', { reason: 'since 11:02', count: '98,400 of 148,212', value: 98400, max: 148212, actions: [R], note: 'Paused from the card or the pill; the search by colour and the viewer say "not read yet: paused by you" (boards 78, 79).' }),
   card('Colour palettes', 'idle', 'Up to date', { count: 'Last finished 12:41', actions: [P], note: 'Every image with a thumbnail has its palette of the current version.' }),
   card('Colour palettes', 'failed', 'Stopped: library.db cannot be written', { actions: [{ label: 'Try again' }], note: 'Only the database can stop it: an unreadable thumbnail gets a palette with no colour and is not a failure, so the card has no failed count.' }),
@@ -118,7 +118,7 @@ const actRows = [
 ];
 const rules = [
   { n: '1', text: 'One JobCard for the kind palette, "Colour palettes", in New and changed files right after the thumbnails: it reads them.' },
-  { n: '2', text: 'Its states and words are board 61\'s: Working, Waiting for the thumbnails, Held (a full-screen program is in front; Paused while on battery), Paused by you, Up to date, Stopped.' },
+  { n: '2', text: 'Its states and words are board 61\'s: Working, Waiting for the thumbnails, Held (a full-screen program is in front; the computer is on battery), Paused by you, Up to date, Stopped.' },
   { n: '3', text: 'Pause on the card, Resume now when paused, Resume now when held (asking first for the full-screen program or the battery).' },
   { n: '4', text: 'The count is images with a palette of the current version of those with a thumbnail; the bar while there is a total.' },
   { n: '5', text: 'No failed count: an image it cannot read gets a palette with no colour, shown as "No colours" in the viewer.' },

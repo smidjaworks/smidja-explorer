@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { JobFailure } from "../api";
 import * as bg from "../bgrules";
+import { heldText, stoppedText } from "../holds";
 import { formatList, formatNumber, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
@@ -41,7 +42,7 @@ import {
   SettingsButton,
   workerModelFacts,
 } from "./QueueModels";
-import { stopText } from "./StopBanner";
+import { stopAdvice } from "./StopBanner";
 
 /** The queue over the browser while its tab is shown, or nothing. */
 export function Queue(): JSX.Element | null {
@@ -103,7 +104,7 @@ function headingParts(h: queue.Heading): JSX.Element {
     case "paused":
       return (
         <>
-          <HeadingText title={t("jobs.paused")} text={t("queue.text.paused")} />
+          <HeadingText title={t("hold.paused")} text={t("queue.text.paused")} />
           <Button variant="primary" onClick={() => void jobs.resume()}>
             {t("jobs.resumeAll")}
           </Button>
@@ -113,7 +114,7 @@ function headingParts(h: queue.Heading): JSX.Element {
     case "held":
       return (
         <>
-          <HeadingText title={t(`jobs.held.${h.reason}`)} text={t(`queue.text.held.${h.reason}`)} />
+          <HeadingText title={heldText(h.reason)} text={t(`work.text.${h.reason}`)} />
           <RunNowButton />
           <OverrideButtons />
         </>
@@ -172,7 +173,7 @@ export interface StoppedHeadingProps {
 function StoppedHeading({ stop }: StoppedHeadingProps): JSX.Element {
   return (
     <>
-      <HeadingText title={t(`jobs.stopped.${stop}`)} text={stopText(stop)} />
+      <HeadingText title={stoppedText(stop)} text={stopAdvice(stop)} />
       {stop === "library_damaged" ? null : stop === "worker" ? (
         <Button variant="primary" onClick={() => void jobs.restartWorker()}>
           {t("stop.restart")}

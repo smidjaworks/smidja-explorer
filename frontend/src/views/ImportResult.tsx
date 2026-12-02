@@ -13,7 +13,7 @@ import type { FileRow, FolderImport, FolderImportResult, SimilarFolder, Step } f
 import { dayFrom } from "../days";
 import { findSimilarOf, isFindKey } from "../findsimilar";
 import * as fi from "../folderimport";
-import { formatDayMonth, formatNumber, formatTime, t } from "../i18n";
+import { formatDayMonth, formatNumber, formatTime, namesAndMore, t } from "../i18n";
 import { lookInImport } from "../looks";
 import { pictureProps } from "../picture";
 import { showMenu } from "../picturemenu";
@@ -241,12 +241,11 @@ function resultItems(view: fi.ResultView, close: () => void): ResultItem[] {
 const NEW_SHOWN = 1;
 
 /** The tags the import made: the first and how many more. */
-function newTagsText(names: readonly string[]): string {
-  const first = names.slice(0, NEW_SHOWN).join(", ");
-  const more = names.length - NEW_SHOWN;
-  if (more <= 0) return t("folderImport.result.newTagsFew", { count: names.length, names: first });
-  return t("folderImport.result.newTagsMore", { count: names.length, names: first, more });
-}
+const newTagsText = (names: readonly string[]): string =>
+  t("folderImport.result.newTagsValue", {
+    count: names.length,
+    names: namesAndMore(names.slice(0, NEW_SHOWN), names.length),
+  });
 
 export interface SkippedProps {
   count: number;

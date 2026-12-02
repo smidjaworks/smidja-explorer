@@ -1,11 +1,10 @@
 // What the pill, the queue and the settings write about the models' work
-// (boards 6 and 7): a time left, why the models are held, the work of each
-// role, an hour of the day. Go sends codes; every sentence is in the
+// (boards 6 and 7): a time left, the work of each role, an hour of the day.
+// Why they are held is in holds.ts. Go sends codes; every sentence is in the
 // catalogue.
 
 import * as bg from "../bgrules";
 import { formatTime, t } from "../i18n";
-import type { HeavyHold } from "../jobs";
 import type { Role } from "../modelwork";
 
 /** A time left in minutes: "52 min", "1 h 52 min". */
@@ -18,13 +17,6 @@ export function leftText(minutes: number): string {
 
 /** An hour of the day in the owner's language: "01:00". */
 export const hourText = (hour: number): string => formatTime(bg.hourMs(hour));
-
-/** Why the models are held, in the pill's words: "Held: another program is using the graphics card". */
-export function heldText(hold: HeavyHold, program: string): string {
-  if (hold === "program") return t("work.held.program", { name: program });
-  if (hold === "schedule") return t("work.held.schedule", { time: hourText(bg.rules().from) });
-  return t(`work.held.${hold}`);
-}
 
 /** The work of a role, as the backlog names it: "Image similarity", "Tags", "Photo tags". */
 export const roleWork = (role: Role): string => t(`work.role.${role}`);

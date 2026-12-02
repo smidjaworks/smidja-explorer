@@ -36,7 +36,7 @@ func (s *JobService) Background() (api.BackgroundState, error) {
 	if s.core.Backlog != nil {
 		return s.core.Backlog.Background(), nil
 	}
-	st := api.BackgroundState{Light: "run", Heavy: "run", PausedKinds: []string{}}
+	st := api.BackgroundState{Light: api.BackgroundRun, Heavy: api.BackgroundRun, PausedKinds: []string{}}
 	if s.core.Governor != nil {
 		s.core.Governor.Fill(&st)
 	}

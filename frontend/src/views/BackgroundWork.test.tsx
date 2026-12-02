@@ -55,21 +55,21 @@ describe("the background work's pill", () => {
     const { fake } = await drawn();
     fake.jobs(1, { pending: 10, running: 0, failed: 0, done: 2, paused: true });
     fake.governor("game");
-    expect(await screen.findByText("Paused: a game is running")).toBeTruthy();
+    expect(await screen.findByText("Held: a full-screen program is in front")).toBeTruthy();
     // Its only button is its words, which open the queue: nothing to pause or resume.
     expect(
       within(screen.getByRole("status"))
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Paused: a game is running"]);
+    ).toEqual(["Held: a full-screen program is in front"]);
     fake.governor("battery");
-    expect(await screen.findByText("Paused while on battery")).toBeTruthy();
+    expect(await screen.findByText("Held: the computer is on battery")).toBeTruthy();
     // On battery the pill offers Run now, which asks first (board 61).
     expect(
       within(screen.getByRole("status"))
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Paused while on battery", "Run now"]);
+    ).toEqual(["Held: the computer is on battery", "Run now"]);
     fake.governor("");
     expect(await screen.findByText("Thumbnails 2 of 12")).toBeTruthy();
     fake.governor("game");

@@ -55,7 +55,7 @@ describe("the stop banner", () => {
     const { api, fake } = await drawn();
     fake.workerState("failed");
     expect((await screen.findByRole("alert")).textContent).toContain("The worker has stopped.");
-    expect(screen.getByText("Worker not running")).toBeTruthy();
+    expect(screen.getByText("Stopped: the worker crashed too often")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(api.restartWorker).toHaveBeenCalled();
     await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
@@ -71,7 +71,7 @@ describe("the stop banner", () => {
     expect(screen.getByRole("button", { name: "Export now" })).toBeTruthy();
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    expect(screen.getByText("Paused: library damaged")).toBeTruthy();
+    expect(screen.getByText("Stopped: the library file is damaged")).toBeTruthy();
   });
 
   it("shows the most serious stop when several apply", async () => {

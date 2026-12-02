@@ -160,17 +160,25 @@ func (l *Library) DeleteCollection(_ context.Context, step c.StepID, id c.Collec
 
 // placeCollections puts id at position to and numbers them all again.
 func (l *Library) placeCollections(id c.CollectionID, to int) {
-	ids := make([]c.CollectionID, 0, len(l.collections))
-	for k := range l.collections {
+	place(l.collections, id, to, func(m *memCollection) *int { return &m.Position })
+}
+
+// place puts id at position to among the rows of a map kept in an order
+// (collections, saved views) and numbers them all again; at is a row's
+// position.
+func place[K ~int64, V any](rows map[K]V, id K, to int, at func(*V) *int) {
+	ids := make([]K, 0, len(rows))
+	for k := range rows {
 		ids = append(ids, k)
 	}
-	slices.SortFunc(ids, func(a, b c.CollectionID) int {
-		return cmpPosition(l.collections[a].Position, l.collections[b].Position, int64(a), int64(b))
+	slices.SortFunc(ids, func(a, b K) int {
+		ra, rb := rows[a], rows[b]
+		return cmpPosition(*at(&ra), *at(&rb), int64(a), int64(b))
 	})
-	for at, k := range c.Reordered(ids, id, to) {
-		m := l.collections[k]
-		m.Position = at
-		l.collections[k] = m
+	for n, k := range c.Reordered(ids, id, to) {
+		r := rows[k]
+		*at(&r) = n
+		rows[k] = r
 	}
 }
 
@@ -393,18 +401,7 @@ func (l *Library) DeleteView(_ context.Context, step c.StepID, id c.ViewID) erro
 
 // placeViews puts id at position to and numbers them all again.
 func (l *Library) placeViews(id c.ViewID, to int) {
-	ids := make([]c.ViewID, 0, len(l.views))
-	for k := range l.views {
-		ids = append(ids, k)
-	}
-	slices.SortFunc(ids, func(a, b c.ViewID) int {
-		return cmpPosition(l.views[a].Position, l.views[b].Position, int64(a), int64(b))
-	})
-	for at, k := range c.Reordered(ids, id, to) {
-		v := l.views[k]
-		v.Position = at
-		l.views[k] = v
-	}
+	place(l.views, id, to, func(v *memView) *int { return &v.Position })
 }
 
 // syncViews keeps the path of each view's folder, after a rename or a move

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formsIn, isMessageKey, textIn, translate } from "./catalogue";
 import { en } from "./en";
-import { errorText, t } from "./index";
+import { errorText, namesAndMore, t } from "./index";
 import { namesOf } from "./message";
 
 describe("translate", () => {
@@ -63,6 +63,21 @@ describe("the active language", () => {
 
   it("an unknown reason falls back to the code", () => {
     expect(errorText({ code: "busy", reason: "new_reason", message: "x" })).toBe(en["error.busy"]);
+  });
+
+  it("reads a count Go sent as text as a number, for the plural form", () => {
+    const few = (count: string) =>
+      errorText({ code: "invalid", reason: "compare_few", message: "x", values: { count, needed: "20" } });
+    expect(few("1")).toBe("Confirm or reject tags on at least 20 files first; 1 file has answers.");
+    expect(few("1500")).toBe("Confirm or reject tags on at least 20 files first; 1,500 files have answers.");
+  });
+});
+
+describe("namesAndMore", () => {
+  it("lists the names, and how many more there are", () => {
+    expect(namesAndMore(["a.jpg", "b.jpg"], 2)).toBe("a.jpg, b.jpg");
+    expect(namesAndMore(["a.jpg", "b.jpg"], 5)).toBe("a.jpg, b.jpg and 3 more");
+    expect(namesAndMore([], 5)).toBe("");
   });
 });
 

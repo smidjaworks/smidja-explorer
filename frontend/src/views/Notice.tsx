@@ -42,8 +42,7 @@ function undoSentence(told: UndoTold): string {
   if (told.kind === "redone") return t("toast.redone", { step: inside(stepText(told.step)) });
   if (told.kind === "partly") return partlyText(told.step, told.done, told.left);
   if (told.kind === "refused") return refusedText(told.step, told.reason);
-  if (told.favourites)
-    return told.added === 1 ? t("toast.favourited") : t("toast.favouritedMany", { count: told.added });
+  if (told.favourites) return t("toast.favourited", { count: told.added });
   if (told.already === 0) return t("toast.added", { count: told.added, name: told.name });
   return t("toast.addedAlready", {
     added: t("toast.files", { count: told.added }),

@@ -124,7 +124,7 @@ func (m *Manager) SetCatalogueAddress(ctx context.Context, addr string) error {
 // httpsAddress says whether addr is an https address with a host.
 func httpsAddress(addr string) bool {
 	u, err := url.Parse(addr)
-	return err == nil && u.Scheme == "https" && u.Host != ""
+	return err == nil && u.Scheme == schemeHTTPS && u.Host != ""
 }
 
 // Updates is where the catalogue's updates come from, for the screen.

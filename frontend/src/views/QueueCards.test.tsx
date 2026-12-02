@@ -174,7 +174,7 @@ describe("the Queue's cards", () => {
       return box;
     };
     await vi.waitFor(() => expect(within(fact("Models")).getByText("Held")).toBeTruthy());
-    expect(within(fact("Models")).getByText(/^graphics card busy, since /)).toBeTruthy();
+    expect(within(fact("Models")).getByText(/^another program is using the graphics card, since /)).toBeTruthy();
     expect(within(fact("Light work")).getByText("Running")).toBeTruthy();
     expect(within(fact("Paused by you")).getByText("None")).toBeTruthy();
     expect(within(fact("Your override")).getByText("None")).toBeTruthy();

@@ -7,7 +7,7 @@
 
 import type { JSX } from "preact";
 import * as bg from "../bgrules";
-import { formatNumber, formatPercent, formatTime, t } from "../i18n";
+import { formatList, formatNumber, formatPercent, formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import { runNowMinutes } from "../limits";
 import { nameOf } from "../modelnames";
@@ -15,8 +15,9 @@ import * as resume from "../resumenow";
 import { section } from "../settings";
 import * as s from "../state";
 import { openSettings } from "../tabs";
+import { heldText } from "../holds";
 import { Button, Heading, MenuButton, type PropertyItem } from "../ui";
-import { heldText, hourText, leftText } from "./workText";
+import { hourText, leftText } from "./workText";
 
 export interface HeadingTextProps {
   title: string;
@@ -159,7 +160,7 @@ export function HeavyHeading({ hold, program }: HeavyHeadingProps): JSX.Element 
 function loadedText(): string {
   const w = s.worker.value;
   const loaded = w?.models ?? [];
-  if (loaded.length > 0) return loaded.map(nameOf).join(", ");
+  if (loaded.length > 0) return formatList(loaded.map(nameOf));
   const held = jobs.heavyHold(jobs.background.value?.heavyReason);
   return held ? t("work.worker.unloaded") : t("work.worker.none");
 }
