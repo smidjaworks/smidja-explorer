@@ -50,6 +50,17 @@ describe("the strip at the top of the window", () => {
     expect(await screen.findAllByRole("tab", { name: "Pictures" })).toHaveLength(2);
   });
 
+  it("leaves the tab keys alone while any dialog is open, one no list names included", async () => {
+    await drawn();
+    const { Dialog } = await import("../ui");
+    const question = render(<Dialog title="Any question" cancel="Cancel" />);
+    fireEvent.keyDown(window, { key: "t", ctrlKey: true });
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    question.unmount();
+    fireEvent.keyDown(window, { key: "t", ctrlKey: true });
+    expect(await screen.findAllByRole("tab", { name: "Pictures" })).toHaveLength(2);
+  });
+
   it("closes the active tab with its close button, and shows another with a click", async () => {
     const { s, tabs } = await drawn();
     tabs.openSettings();

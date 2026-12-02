@@ -3,6 +3,7 @@
 // in words, for Recent activity.
 
 import type * as api from "../api";
+import { dayFrom, midnight } from "../days";
 import { formatShortDateTime, formatTime, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import { nameOf } from "../modelnames";
@@ -10,8 +11,6 @@ import { ROLES, type Role } from "../modelwork";
 import { kindOf } from "../queuelines";
 import type { Tone } from "../ui";
 import { heldText, roleWork } from "./workText";
-
-const DAY = 24 * 60 * 60 * 1000;
 
 /** A model's role, when it is one the app knows. */
 const roleOf = (l: api.JobStatus): Role | undefined => ROLES.find((r) => r === l.role);
@@ -39,8 +38,7 @@ export const cardDetail = (l: api.JobStatus): string => (kindOf(l) === "describe
 /** "since 09:40" today, else "since" a short date and time; "" for not known (board 61, Q2). */
 export function sinceText(ms: number, now = Date.now()): string {
   if (ms <= 0) return "";
-  const today = new Date(now).setHours(0, 0, 0, 0);
-  return ms >= today
+  return ms >= midnight(now)
     ? t("lines.since.today", { time: formatTime(ms) })
     : t("lines.since.date", { date: formatShortDateTime(ms) });
 }
@@ -96,9 +94,9 @@ export function stateTone(l: api.JobStatus): Tone {
 /** "Last finished 12:40", "yesterday 21:10" or a date; "" for never (rule 5). */
 export function lastText(ms: number, now = Date.now()): string {
   if (ms <= 0) return "";
-  const today = new Date(now).setHours(0, 0, 0, 0);
-  if (ms >= today) return t("lines.last.today", { time: formatTime(ms) });
-  if (ms >= today - DAY) return t("lines.last.yesterday", { time: formatTime(ms) });
+  const day = dayFrom(ms, now);
+  if (day === "today") return t("lines.last.today", { time: formatTime(ms) });
+  if (day === "yesterday") return t("lines.last.yesterday", { time: formatTime(ms) });
   return t("lines.last.date", { date: formatShortDateTime(ms) });
 }
 

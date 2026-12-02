@@ -11,7 +11,7 @@ import { lookInDuplicates } from "../looks";
 import { pointOf, showMenu } from "../picturemenu";
 import { tileAction } from "./TileFind";
 import { formatDate, formatList, formatNumber, formatSize, t, textFor } from "../i18n";
-import { pictureUrl } from "../picture";
+import { pictureProps } from "../picture";
 import { allowDelete, section } from "../settings";
 import { openSettings } from "../tabs";
 import { tagById } from "../tagging";
@@ -96,7 +96,7 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
   const under = !gone && copy.id === dupes.cursorCopy(group);
   const cls = `dupes__card${under ? " dupes__card--under" : ""}`;
   const height = tiles.size.value;
-  const src = pictureUrl(copy.row, undefined, tiles.wantsLargeAt(height));
+  const picture = pictureProps(copy.row, tiles.wantsLargeAt(height));
   const tile = gone ? "gone" : copy.id === kept ? "selected" : "default";
   const onMenu = (e: MouseEvent): void => {
     e.preventDefault();
@@ -114,7 +114,7 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
     >
       <GridTile
         height={height}
-        {...(src === undefined ? {} : { src })}
+        {...picture}
         state={tile}
         {...(gone ? { reason: t("dupes.copy.binned") } : {})}
         name={copy.row.name}

@@ -8,7 +8,7 @@
 import type { JSX } from "preact";
 import type { ReviewEntry, ReviewGroup } from "../api";
 import { formatNumber, t } from "../i18n";
-import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { pictureProps } from "../picture";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { lookInReview } from "../looks";
@@ -47,7 +47,7 @@ export interface PictureProps {
 /** The file's picture and name, with Find similar on it and in its menu (board 71). */
 function Picture({ id }: PictureProps): JSX.Element {
   const row = review.rows.value.get(id);
-  const src = row ? pictureUrl(row, failedPictures.value) : undefined;
+  const picture = pictureProps(row);
   const onMenu = (e: MouseEvent): void => {
     e.preventDefault();
     if (row) showMenu({ at: pointOf(e), rows: [row], open: () => lookInReview(id) });
@@ -61,7 +61,7 @@ function Picture({ id }: PictureProps): JSX.Element {
         title={row?.name ?? ""}
         onDblClick={() => lookInReview(id)}
         {...(row ? tileAction(row) : {})}
-        {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
+        {...picture}
       />
     </div>
   );

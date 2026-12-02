@@ -10,7 +10,7 @@ import * as api from "../api";
 import { cardOff } from "../findsimilar";
 import { t } from "../i18n";
 import * as outside from "../outside";
-import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { pictureProps } from "../picture";
 import * as similar from "../similar";
 import { openModels } from "../tabs";
 import { Banner, Button, GridTile, Heading, Status } from "../ui";
@@ -81,16 +81,8 @@ function Pictures({ search, img }: OutsideHeadProps): JSX.Element {
   return (
     <div class="similar__chosen">
       {rows.map((row) => {
-        const src = pictureUrl(row, failedPictures.value);
         return (
-          <GridTile
-            key={row.id}
-            state="selected"
-            ratio="1"
-            title={row.name}
-            alt={row.name}
-            {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
-          />
+          <GridTile key={row.id} state="selected" ratio="1" title={row.name} alt={row.name} {...pictureProps(row)} />
         );
       })}
       {others.map((n) => (

@@ -118,6 +118,18 @@ describe("the duplicates", () => {
     expect(screen.queryByRole("button", { name: "Not a duplicate" })).toBeNull();
   });
 
+  it("remember a copy's picture that failed, so it is not asked for again", async () => {
+    await started([exact()]);
+    await open();
+    const img = card("hands.png").querySelector("img");
+    if (!img) throw new Error("no picture on the card");
+    const url = img.getAttribute("src") ?? "";
+    fireEvent.error(img);
+    const picture = await import("../picture");
+    expect(picture.failedPictures.value.has(url)).toBe(true);
+    await vi.waitFor(() => expect(card("hands.png").querySelector(`img[src="${url}"]`)).toBeNull());
+  });
+
   it("show a chain's far copy as staying, and keep another copy on request", async () => {
     await started([chain()]);
     await open();

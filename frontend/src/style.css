@@ -2297,13 +2297,6 @@ textarea {
   position: relative;
 }
 
-.review__kind > .ap-menu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 2;
-}
-
 .review__conflict,
 .review__name {
   display: flex;

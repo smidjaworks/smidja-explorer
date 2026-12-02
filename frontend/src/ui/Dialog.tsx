@@ -1,3 +1,4 @@
+import { type ReadonlySignal, signal } from "@preact/signals";
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { Button } from "./Button";
@@ -23,7 +24,12 @@ export interface DialogProps {
   width?: number;
 }
 
-/** Opens the element as a modal while it is on the page: the browser keeps focus inside and gives it back after. */
+const modals = signal(0);
+
+/** How many modals are on the page now: the keys of the screens under them wait while one is. */
+export const openModals: ReadonlySignal<number> = modals;
+
+/** Opens the element as a modal while it is on the page, counted in `openModals`: the browser keeps focus inside and gives it back after. */
 export function useModal(): RefObject<HTMLDialogElement | null> {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -32,7 +38,11 @@ export function useModal(): RefObject<HTMLDialogElement | null> {
   });
   useLayoutEffect(() => {
     const el = dialog.current;
-    return () => el?.close();
+    modals.value += 1;
+    return () => {
+      modals.value -= 1;
+      el?.close();
+    };
   }, []);
   return dialog;
 }

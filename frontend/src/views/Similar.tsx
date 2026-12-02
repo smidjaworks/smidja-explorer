@@ -11,7 +11,7 @@ import type { FileRow } from "../api";
 import { t } from "../i18n";
 import { isTyping } from "../keymap";
 import { stepByKey } from "../tilesize";
-import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { pictureProps } from "../picture";
 import * as similar from "../similar";
 import { lookInSimilar } from "../looks";
 import { findSimilarOf } from "../findsimilar";
@@ -148,14 +148,14 @@ export interface PictureProps {
 
 /** A file asked about, drawn selected as the board draws it. */
 function Picture({ row, height }: PictureProps): JSX.Element {
-  const src = pictureUrl(row, failedPictures.value);
+  const picture = pictureProps(row);
   return (
     <GridTile
       state="selected"
       title={row.name}
       alt={row.name}
       {...(height === undefined ? { ratio: "1" } : { height })}
-      {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
+      {...picture}
     />
   );
 }

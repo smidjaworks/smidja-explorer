@@ -15,7 +15,7 @@ import { formatMonthYear, formatNumber, formatShortDateTime, t } from "../i18n";
 import { isTyping } from "../keymap";
 import * as src from "../sources";
 import { lookInBatch } from "../looks";
-import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { pictureProps } from "../picture";
 import { batchesShown, closeBatches, openListedBatch } from "../tabs";
 import {
   Badge,
@@ -234,7 +234,7 @@ export interface BatchPictureProps {
 /** One small picture, loading until its row is read. */
 function BatchPicture({ id, onOpen }: BatchPictureProps): JSX.Element {
   const row = bl.pictures.value.get(id);
-  const url = row ? pictureUrl(row, failedPictures.value) : undefined;
+  const picture = pictureProps(row);
   return (
     <GridTile
       height={PICTURE}
@@ -242,7 +242,7 @@ function BatchPicture({ id, onOpen }: BatchPictureProps): JSX.Element {
       title={row?.name ?? ""}
       alt={row?.name ?? ""}
       onDblClick={onOpen}
-      {...(url === undefined ? {} : { src: url, onPictureError: () => pictureFailed(url) })}
+      {...picture}
     />
   );
 }

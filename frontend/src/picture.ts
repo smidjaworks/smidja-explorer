@@ -75,6 +75,22 @@ export function pictureUrl(
   return url !== undefined && failures.has(url) ? undefined : url;
 }
 
+/** What a tile is given to show a file's picture: its address and the call that records its failure. */
+export interface TilePicture {
+  src?: string;
+  onPictureError?: () => void;
+}
+
+/**
+ * A tile's picture of a file, to spread on a GridTile: nothing when there is no row yet, no picture or the
+ * picture failed, else its address and the call that records its failure, so it is not asked for again.
+ * large asks for the large thumbnail.
+ */
+export function pictureProps(r: Pictured | undefined, large = false): TilePicture {
+  const src = r ? pictureUrl(r, failed.value, large) : undefined;
+  return src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) };
+}
+
 /** The address of a file at full size for the viewer, or undefined when it has no picture or the picture failed. */
 export function fullUrl(r: Pictured, failures: ReadonlySet<string> = failed.value): string | undefined {
   if (r.kind !== "image") return undefined;

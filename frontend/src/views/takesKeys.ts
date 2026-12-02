@@ -5,50 +5,17 @@
 import type { RefObject } from "preact";
 import { useEffect } from "preact/hooks";
 import { open as helpOpen } from "../keyhelp";
-import { asking as closingAsks } from "../closing";
-import { making } from "../collections";
-import { resultShown } from "../folderimport";
-import { asking } from "../deleting";
-import { asking as licenceAsks } from "../licenceask";
-import { removing as removingModel, switching as switchingModel } from "../models";
-import { move as modelsMove } from "../modelsfolder";
-import { asking as removingCopies, binning as binningCopy } from "../duplicates";
-import { asked as removingMissing } from "../missing";
-import { ending } from "../renaming";
-import { saving } from "../savedviews";
-import * as tagging from "../tagging";
-import * as transfers from "../transfers";
+import { openModals } from "../ui/Dialog";
 import { useTakeFocus } from "../ui/focus";
 import { useWindowKey } from "../ui/windowKey";
 import { looking } from "../viewer";
 
-/** A transfer's dialog is open: its progress, or the question about a taken name. */
-const transferOpen = (): boolean =>
-  transfers.asking.value !== undefined ||
-  (transfers.current.value !== undefined && transfers.shown.value === transfers.current.value.id);
-
-/** A question is asked: before deleting or about a new ending, before moving the copies of a duplicate or removing missing files, the tag editor, a tag's description, an import's result, a transfer's dialog, or closing's and quitting's. */
-export const questionAsked = (): boolean =>
-  asking.value !== null ||
-  removingCopies.value ||
-  binningCopy.value !== 0 ||
-  removingMissing.value ||
-  closingAsks.value !== null ||
-  ending.value !== null ||
-  tagging.editing.value !== null ||
-  tagging.describing.value !== null ||
-  making.value !== null ||
-  saving.value !== null ||
-  (resultShown() && !looking()) ||
-  transferOpen() ||
-  modelQuestion();
-
-/** A question of the model screens: the licences, a switch, a removal, or a move of the models folder. */
-const modelQuestion = (): boolean =>
-  licenceAsks.value !== null ||
-  switchingModel.value !== null ||
-  removingModel.value !== "" ||
-  (modelsMove.value !== null && !modelsMove.value.moving);
+/**
+ * A question is asked: a dialog other than the keyboard help is on the
+ * page. Every dialog counts itself while it is open (`useModal`), so none
+ * can be left out.
+ */
+export const questionAsked = (): boolean => openModals.value > (helpOpen.value ? 1 : 0);
 
 /** A dialog is open and has the keys: a question, or the keyboard help. */
 export const questionOpen = (): boolean => questionAsked() || helpOpen.value;
