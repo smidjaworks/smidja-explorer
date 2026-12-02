@@ -44,7 +44,7 @@ describe("JobCard", () => {
         reason="since 11:02"
         value={0}
         max={380}
-        actions={[{ label: "Resume now" }]}
+        actions={[{ label: "Resume now", onClick: () => undefined }]}
       />,
     );
     expect(container.querySelector(".ap-job--paused")).toBeTruthy();
@@ -66,7 +66,7 @@ describe("JobCard", () => {
         status="Stopped: the worker stopped"
         value={3}
         max={9}
-        actions={[{ label: "A" }, { label: "B" }, { label: "C" }, { label: "D" }]}
+        actions={["A", "B", "C", "D"].map((label) => ({ label, onClick: () => undefined }))}
       >
         The other models go on.
       </JobCard>,

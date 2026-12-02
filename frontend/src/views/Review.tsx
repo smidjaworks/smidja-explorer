@@ -89,7 +89,7 @@ function kindOption(kind: ReviewKind): SegmentOption<ReviewKind> {
 /** The title, what it is about, and the kinds with their counts. */
 function Bar(): JSX.Element {
   return (
-    <div class="panel tagman__bar review__bar">
+    <div class="panel tool__bar">
       <Heading title={t("review.title")} />
       <span class="hint">{t("review.about", { count: review.counts.value.files })}</span>
       <span class="dupes__push">
@@ -122,14 +122,14 @@ function Body(): JSX.Element {
   const group = review.current();
   if (!group && review.narrowed()) {
     return (
-      <div class="tagman__body review__body">
+      <div class="tool__body">
         <ReviewGroups groups={list} chosen="" />
       </div>
     );
   }
   if (!group) return <Nothing />;
   return (
-    <div class="tagman__body review__body">
+    <div class="tool__body">
       <ReviewGroups groups={list} chosen={group.key} />
       <ReviewGroup key={group.key} group={group} />
       <ReviewFile group={group} />

@@ -69,7 +69,7 @@ function OpenManager(): JSX.Element {
     <ToolTab onKey={onKey}>
       <Bar />
       <Problem />
-      <div class="tagman__body">
+      <div class="tool__body">
         <Kinds />
         <Middle />
         <Chosen />
@@ -84,7 +84,7 @@ function OpenManager(): JSX.Element {
 /** Back, the title, and the find with the Kind and Files filters. */
 function Bar(): JSX.Element {
   return (
-    <div class="panel tagman__bar">
+    <div class="panel tool__bar">
       <Button icon="chevron-left" onClick={closeTags}>
         {t("tagman.back")}
       </Button>
@@ -331,7 +331,7 @@ function TagTable(): JSX.Element {
         chosen={tm.chosen.value}
         onChoose={chooseTag}
         onOpen={focusPanel}
-        onMenu={openPickedMenu}
+        onContextMenu={openPickedMenu}
         empty={noTags()}
         onEmptyAction={() => (tm.query.value = "")}
         sticky

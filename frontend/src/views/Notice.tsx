@@ -14,7 +14,7 @@ import * as outside from "../outside";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import { openHistory } from "../tabs";
-import { Toast, type ToastAction } from "../ui";
+import { Toast, type UiAction } from "../ui";
 import * as undo from "../undo";
 import { partlyText, refusedText, stepText } from "./stepText";
 import { offText } from "./similarText";
@@ -134,10 +134,10 @@ const undoable: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
 ]);
 
 /** Undo, the first button of a step that can be undone. */
-const undoAction = (): ToastAction => ({ label: t("toast.undo"), onClick: () => void undo.undo() });
+const undoAction = (): UiAction => ({ label: t("toast.undo"), onClick: () => void undo.undo() });
 
 /** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
-export function actionsOf(told: Told): readonly ToastAction[] {
+export function actionsOf(told: Told): readonly UiAction[] {
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     const dir = told.dir;
     return [undoAction(), { label: t("toast.show"), onClick: () => void s.openDir(dir) }];

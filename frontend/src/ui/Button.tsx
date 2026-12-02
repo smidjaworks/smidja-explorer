@@ -28,6 +28,28 @@ export interface ButtonProps {
   children?: ComponentChildren;
 }
 
+/** What a button's look is made of: what `buttonClass` reads. */
+export type ButtonLook = Pick<ButtonProps, "variant" | "size" | "shape" | "iconOnly" | "muted">;
+
+/** The classes of a Button's look; MenuButton's button without a value takes the same. */
+export function buttonClass({
+  variant = "quiet",
+  size = "md",
+  shape,
+  iconOnly = false,
+  muted = false,
+}: ButtonLook): string {
+  return cx(
+    "ap-btn",
+    `ap-btn--${variant}`,
+    size === "sm" && "ap-btn--sm",
+    size === "xs" && "ap-btn--xs",
+    iconOnly && "ap-btn--icon",
+    shape === "round" && "ap-btn--round",
+    muted && "is-muted",
+  );
+}
+
 /** Starts an action. With icon and iconOnly it is the icon button. */
 export function Button({
   variant = "quiet",
@@ -44,19 +66,10 @@ export function Button({
   onClick,
   children,
 }: ButtonProps): JSX.Element {
-  const classes = cx(
-    "ap-btn",
-    `ap-btn--${variant}`,
-    size === "sm" && "ap-btn--sm",
-    size === "xs" && "ap-btn--xs",
-    iconOnly && "ap-btn--icon",
-    shape === "round" && "ap-btn--round",
-    muted && "is-muted",
-  );
   return (
     <button
       type={type}
-      class={classes}
+      class={buttonClass({ variant, size, ...(shape ? { shape } : {}), iconOnly, muted })}
       disabled={disabled}
       aria-label={ariaLabel}
       aria-pressed={pressed}

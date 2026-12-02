@@ -29,7 +29,7 @@ const empty = (): OutsideData => ({
   chosen: null,
   readFails: null,
   found: () => ({ files: [], similarity: [], inScope: 0, read: 0 }),
-  saved: { path: "", name: "", folder: "", dir: 0 },
+  saved: { path: "", name: "", folder: "", dir: 0, file: 0 },
   forgotten: [],
 });
 

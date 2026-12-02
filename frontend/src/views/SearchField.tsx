@@ -13,7 +13,8 @@ import * as field from "../searchfield";
 import type { SearchTerm, Suggestion } from "../searchterms";
 import { asSentence, chipVariant, lastToken } from "../searchterms";
 import * as s from "../state";
-import { Chip, Field, Menu, type MenuEntry } from "../ui";
+import { Chip, Field, Floating, Menu, type MenuEntry } from "../ui";
+import { useFoot } from "./fieldFoot";
 import { searchDropHandlers } from "./ImageSearch";
 import { kindName } from "./kindText";
 
@@ -124,6 +125,7 @@ function placeholderKey(library: boolean): "collection.search" | "search.placeho
 export function SearchField({ children }: SearchFieldProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [typing, setTyping] = useState<boolean>(false);
+  const foot = useFoot(box);
   const f = s.filter.value;
   const library = field.inLibrary();
   const found = field.suggestions();
@@ -174,12 +176,14 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
         ))}
       </Field>
       {found.length > 0 || sentence ? (
-        <Menu
-          aria-label={t("search.suggest.label")}
-          items={lines(found, f.text, sentence)}
-          onSelect={choose}
-          onClose={() => input()?.focus()}
-        />
+        <Floating at={foot} onClose={() => setTyping(false)} passThrough>
+          <Menu
+            aria-label={t("search.suggest.label")}
+            items={lines(found, f.text, sentence)}
+            onSelect={choose}
+            onClose={() => input()?.focus()}
+          />
+        </Floating>
       ) : null}
     </div>
   );
