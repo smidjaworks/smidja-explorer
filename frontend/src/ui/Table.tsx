@@ -36,11 +36,13 @@ export interface TableRow {
   readonly group?: TableGroup;
 }
 
-/** A heading over a run of rows: a level 4 Heading with its count that stays on top while its rows scroll. */
+/** A heading over a run of rows: a level 4 Heading with its count or its note that stays on top while its rows scroll. */
 export interface TableGroup {
   readonly key: string;
   readonly title: string;
   readonly count?: string;
+  /** A few words at the right of the heading, as Heading's `note`. */
+  readonly note?: string;
 }
 
 /** What a Table says with no rows: a plain EmptyState under the header. */
@@ -248,6 +250,7 @@ function TableRows<K extends string>({ x }: TableRowsProps<K>): JSX.Element {
               sticky
               title={run.group.title}
               {...(run.group.count !== undefined ? { count: run.group.count } : {})}
+              {...(run.group.note !== undefined ? { note: run.group.note } : {})}
             />
           ) : null}
           {run.rows.map((view, i) => line(view, run.start + i))}

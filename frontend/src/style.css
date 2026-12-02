@@ -2110,16 +2110,6 @@ textarea {
   overflow: auto;
 }
 
-.dupes__kind {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.dupes__kind + .dupes__kind {
-  padding-top: 10px;
-}
-
 .dupes__more {
   align-self: flex-start;
   margin: 6px 0 0 var(--space-1);

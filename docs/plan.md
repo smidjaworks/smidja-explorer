@@ -275,10 +275,8 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
   - [x] Settings: library folders and excluded folders sorted by path at first, which tags show as a table of settings (2026-12-02).
   - [x] The tag lists: the tag manager's tags, its possible duplicates, Review's groups and names, History; the Table picks rows with Ctrl, opens a row's menu and groups rows under headings (2026-12-02).
   - [x] The tag manager's Other names to check and Ignored names (2026-12-02).
-  - [ ] The other lists of board 68.
-    - [x] The plain tables: the import dialogs' lists, a duplicate group's result, Look-alikes' comparison, About's problems (2026-12-02).
-    - [x] The windowed lists, Batches, the file log and the missing files: the Table's header (`TableHead`) and rows over their own window (2026-12-02).
-    - [ ] Duplicates, the candidates of a file that came back, the details view.
+  - [x] The other lists of board 68 (2026-12-02): the import dialogs' lists, a duplicate group's result, Look-alikes' comparison and About's problems as plain tables; Batches, the file log and the missing files keep their window under the Table's header (`TableHead`) and rows; a file that came back keeps its radio group under the header; Duplicates in one table with a note on each kind's heading.
+  - [ ] Settled with the owner: the details view keeps its own header, which sorts by several keys with each key's place (ADR 0035); the Table sorts by one. Either the Table learns several keys or the details view stays as it is.
 - [x] The Queue: the merge's line says what it updates (the folder most of a chunk's files are in, "From new tags of" the tagger whose evidence is the newest) and counts the new suggestions of each pass for Recent activity: the folders and the suggested tags before and after are read only when the merge has a line (`internal/app/mergeline.go`; board 61).
 - [x] The Queue: a folder scan's "files found" counts the files the watch adds after the walk, not only those of the walk: a listing counts the files the library did not list on disk before (`index.Progress.Added`, `Refreshed.Added`).
 - [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
