@@ -455,7 +455,8 @@ type TagStore interface {
 	CountTagUsesIn(ctx context.Context, q Query) (map[TagID]TagUse, error)
 	// CountMediaIn says, for each set of medium tags, how many files the
 	// query matches have one of them as Query.Media reads it: confirmed,
-	// or suggested while the file has no medium confirmed (board 58).
+	// or suggested while the file has no medium confirmed (board 58). A
+	// tag of another kind is no file's medium: a set of them counts 0.
 	CountMediaIn(ctx context.Context, q Query, sets [][]TagID) ([]int, error)
 	// CountAnswered says, for each tag type, how many files not deleted
 	// carry a tag of it the owner confirmed or rejected: the answers the

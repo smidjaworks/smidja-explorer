@@ -114,10 +114,10 @@ export const sentenceHint = (search: api.SearchState): string | undefined =>
 /** The scope Go used, as one of the strip's. */
 const usedScope = (search: api.SearchState): scope.Scope => scope.scopes.find((x) => x === search.scope) ?? "below";
 
-/** The line of the strip: how many files match, and where. */
+/** The line of the strip: how many files match, and where; of a sentence only while it was searched, not when a name the library lacks stopped the search (the error under the field says why). */
 export function foundText(search: api.SearchState, count: number, folder: string): string {
   const where = usedScope(search);
-  if (search.sentence.asked)
+  if (search.sentence.asked && unknownText(search) === undefined)
     return t(`search.sentence.found.${where}`, { found: count, count: search.sentence.read, folder });
   if (where === "library") return t("search.found.library", { count });
   return t(where === "folder" ? "search.found.folder" : "search.found.below", { count, folder });
