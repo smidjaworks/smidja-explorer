@@ -10,7 +10,7 @@ type Filter struct {
 	Missing bool `json:"missing"`
 	// Text is the search field, in its syntax (ADR 0045): words, `arm*`,
 	// "phrases", -word, tag:, -tag:, artist:, character:, series:, site:,
-	// batch:, kind:. With Semantic it is a description instead.
+	// batch:, kind:, like:"…". With Semantic it is a description instead.
 	Text      string   `json:"text"`
 	Semantic  bool     `json:"semantic"`
 	Dirs      []int64  `json:"dirs"`
@@ -58,6 +58,10 @@ type QueryResult struct {
 	Times []int64 `json:"times"`
 	// Search is what the text of the filter searched for.
 	Search SearchState `json:"search"`
+	// Fit is, with a sentence, how likely the model reckons it that the
+	// sentence describes each file, 0 to 1, in the order of IDs: the
+	// tile's badge. Empty without a sentence.
+	Fit []float64 `json:"fit"`
 }
 
 // FileRow is what one grid cell and one list row need. Kept small: a screen

@@ -1,21 +1,21 @@
 // The terms of the search field that stand as chips (ADR 0045, board 37):
 // a tag (tag:, artist:, character:, series:, with or without a minus), a
 // medium (medium:art or medium:sketch, with or without a minus; board 58),
-// a site and a batch. Pure. Go parses the whole text; the UI only cuts a
-// finished term off the typed text, shows it as a chip and writes it back
-// in the syntax. A tag term becomes a chip only when the vocabulary has the
-// tag: a name no tag has stays in the text, where Go names it back and the
-// field shows the error.
+// a site, a batch and a sentence (like:"…", board 73). Pure. Go parses the
+// whole text; the UI only cuts a finished term off the typed text, shows it
+// as a chip and writes it back in the syntax. A tag term becomes a chip
+// only when the vocabulary has the tag: a name no tag has stays in the
+// text, where Go names it back and the field shows the error.
 
 import type { Tag } from "./api";
 
 /** The keys that make a chip. */
-export type TermKey = "tag" | "artist" | "character" | "series" | "medium" | "site" | "batch";
+export type TermKey = "tag" | "artist" | "character" | "series" | "medium" | "site" | "batch" | "like";
 /** The keys of a tag; the other three name its kind. */
 export type TagKey = Extract<TermKey, "tag" | "artist" | "character" | "series">;
 
 const tagKeys: readonly TagKey[] = ["tag", "artist", "character", "series"];
-const termKeys: readonly TermKey[] = [...tagKeys, "medium", "site", "batch"];
+const termKeys: readonly TermKey[] = [...tagKeys, "medium", "site", "batch", "like"];
 
 /** The groups of the medium filter, as medium: names them (board 58; Go's search.MediumGroups). */
 export type MediumKey = "photo" | "art" | "ai" | "screenshot";
@@ -50,10 +50,10 @@ export const tagKeyOf = (name: string): string =>
 /** A name typed in a term, as the field shows it back: `_` as a space. */
 export const shownName = (name: string): string => name.replace(/_/g, " ");
 
-/** A term in the syntax Go reads: quoted when it holds a space; quotes inside it are dropped. */
+/** A term in the syntax Go reads: quoted when it holds a space, a sentence always; quotes inside it are dropped. */
 export function termText(term: SearchTerm): string {
   const bare = term.value.replace(/"/g, "");
-  const value = /\s/.test(bare) || bare === "" ? `"${bare}"` : bare;
+  const value = /\s/.test(bare) || bare === "" || term.key === "like" ? `"${bare}"` : bare;
   return `${term.negated ? "-" : ""}${term.key}:${value}`;
 }
 
@@ -131,12 +131,24 @@ export function complete(text: string, vocabulary: readonly Tag[], space: boolea
   return { term, text: body.slice(0, start) };
 }
 
-/** The terms with this one added; a site or a batch replaces the site or batch there (the last counts). */
+/** The terms with this one added; a site or a batch replaces the site or batch there, a sentence the sentence (the last counts). */
 export function addTerm(terms: readonly SearchTerm[], term: SearchTerm): SearchTerm[] {
   const source = term.key === "site" || term.key === "batch";
-  const kept = terms.filter((t) => !(source && (t.key === "site" || t.key === "batch")) && !sameTerm(t, term));
+  const replaced = (t: SearchTerm): boolean =>
+    (source && (t.key === "site" || t.key === "batch")) || (term.key === "like" && t.key === "like");
+  const kept = terms.filter((t) => !replaced(t) && !sameTerm(t, term));
   return [...kept, term];
 }
+
+/** The typed text as a sentence: its quotes dropped, one space between words; "" when nothing is typed. */
+export const asSentence = (typed: string): string => typed.replace(/"/g, "").trim().replace(/\s+/g, " ");
+
+/** The chip of a sentence typed as plain text. */
+export const sentenceTerm = (typed: string): SearchTerm => ({ key: "like", value: asSentence(typed), negated: false });
+
+/** Plain text is typed that the list may offer as a sentence: something, and its last piece is not a key's term. */
+export const offersSentence = (typed: string): boolean =>
+  asSentence(typed) !== "" && readTerm(typed.slice(lastTokenStart(typed))) === undefined;
 
 const sameTerm = (a: SearchTerm, b: SearchTerm): boolean =>
   a.key === b.key && a.negated === b.negated && tagKeyOf(a.value) === tagKeyOf(b.value);

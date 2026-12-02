@@ -1,0 +1,101 @@
+// Search by a sentence as it is drawn (board 73), over a fake API, in
+// Pictures made a library folder: the list's last line, the chip "Looks
+// like", Best match, the fit on the tiles, the read banner, the hint of a
+// long sentence, and the error and the way to Models without a model.
+
+import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { controlsOf } from "../test/fakeApi";
+import { startedApp } from "../test/app";
+import { layoutEachTest } from "../test/layout";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+layoutEachTest();
+
+const SENTENCE = "a knight in red armour at dusk";
+
+/** Pictures as a library folder, the sentence's model in use or not, files 101 to 103 fitting it; the toolbar, the strip and the folder drawn. */
+async function drawn(ready = true) {
+  const all = await startedApp(async (api) => {
+    controlsOf(api).libraryFolder(4);
+  });
+  all.fake.search.sentence = {
+    ready,
+    tooLong: false,
+    fit: new Map([
+      [101, 0.64],
+      [102, 0.97],
+      [103, 0.08],
+    ]),
+  };
+  const searching = await import("../searching");
+  onTestFinished(searching.listen());
+  const { Toolbar } = await import("./Toolbar");
+  const { ScopeStrip } = await import("./SearchStrip");
+  const { Folder } = await import("./Folder");
+  render(
+    <>
+      <Toolbar />
+      <ScopeStrip />
+      <Folder />
+    </>,
+  );
+  const field = await screen.findByRole("textbox", { name: "Search" });
+  return { ...all, field };
+}
+
+describe("the list's last line", () => {
+  it("offers the text typed as a sentence and makes the chip of it, ordered by Best match", async () => {
+    const { s, field } = await drawn();
+    fireEvent.input(field, { target: { value: "x" } }); // a first search says the model is in use
+    await vi.waitFor(() => expect(s.searched.value.search.sentence.ready).toBe(true));
+    fireEvent.input(field, { target: { value: SENTENCE } });
+    const list = await screen.findByRole("menu", { name: "Tags for the search" });
+    const items = within(list).getAllByRole("menuitem");
+    expect(items.at(-1)?.textContent).toContain(`Search by what the pictures show: "${SENTENCE}"`);
+    fireEvent.click(items.at(-1) as HTMLElement);
+    expect(await screen.findByRole("button", { name: `Take Looks like: ${SENTENCE} out of the search` })).toBeTruthy();
+    await vi.waitFor(() => expect(s.searched.value.text).toBe(`like:"${SENTENCE}"`));
+    expect(s.filter.value.bestMatch).toBe(true);
+    expect(s.filter.value.text).toBe("");
+    await vi.waitFor(() => expect(s.ids.value).toEqual([102, 101, 103]));
+    expect(await screen.findByRole("button", { name: "Best match" })).toBeTruthy();
+  });
+
+  it("shows how well each tile fits, and how many images the model read", async () => {
+    const { s, field } = await drawn();
+    fireEvent.input(field, { target: { value: `like:"${SENTENCE}" ` } });
+    await vi.waitFor(() => expect(s.filter.value.terms.map((t) => t.key)).toEqual(["like"]));
+    expect(await screen.findByText("97%")).toBeTruthy();
+    expect(screen.getByText("8%")).toBeTruthy();
+    expect(await screen.findByText("The 3 that fit best, of 3 images read in Pictures and below")).toBeTruthy();
+  });
+
+  it("disables the line without the model, and a typed sentence is an error with the way to Models", async () => {
+    const { s, field } = await drawn(false);
+    fireEvent.input(field, { target: { value: SENTENCE } });
+    await vi.waitFor(() => expect(s.searched.value.text).toBe(SENTENCE)); // Go says no model reads it
+    const list = await screen.findByRole("menu", { name: "Tags for the search" });
+    const line = within(list).getAllByRole("menuitem").at(-1);
+    expect(line?.textContent).toContain("Search by what the pictures show");
+    expect(line?.textContent).toContain("Needs the image model");
+    expect(line?.hasAttribute("disabled")).toBe(true);
+    fireEvent.input(field, { target: { value: `like:"${SENTENCE}" ` } });
+    expect(await screen.findByText("Searching by what pictures show needs the image similarity model.")).toBeTruthy();
+    expect(
+      screen.getByText("Download the image similarity model in Models; pictures are found once they are read."),
+    ).toBeTruthy();
+    expect(s.ids.value).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Open Models" }));
+    const tabs = await import("../tabs");
+    await vi.waitFor(() => expect(tabs.modelsShown()).toBe(true));
+  });
+
+  it("hints while the sentence is longer than the model reads", async () => {
+    const { fake, field } = await drawn();
+    fake.search.sentence.tooLong = true;
+    fireEvent.input(field, { target: { value: `like:"${SENTENCE}` } });
+    expect(await screen.findByText("The model reads about the first 40 words; the rest is left out.")).toBeTruthy();
+  });
+});

@@ -5,7 +5,7 @@
 // matches names as it always did, with no chips and no list.
 
 import * as api from "./api";
-import { listsCollection, searching } from "./filter";
+import { listsCollection, searching, type Filter } from "./filter";
 import { t } from "./i18n";
 import * as scope from "./scope";
 import * as terms from "./searchterms";
@@ -21,30 +21,49 @@ export function inLibrary(): boolean {
   return Boolean(dir?.library && !dir.excluded);
 }
 
-/** The text typed: a finished tag, site or batch becomes a chip in a library folder; the files follow a moment after. */
+/** The filter with a chip added and the text left; a sentence picks Best match, its order (board 73). */
+const withTerm = (f: Filter, done: terms.Completed): Filter => ({
+  ...f,
+  terms: terms.addTerm(f.terms, done.term),
+  text: done.text,
+  bestMatch: done.term.key === "like" ? true : f.bestMatch,
+});
+
+/** The text typed: a finished tag, site, batch or sentence becomes a chip in a library folder; the files follow a moment after. */
 export function typeText(text: string): void {
   const done = inLibrary() ? terms.complete(text, tagging.vocabulary.value, true) : undefined;
   if (!done) {
     s.setFilterText(text);
     return;
   }
-  const f = s.filter.value;
-  s.changeFilter({ ...f, terms: terms.addTerm(f.terms, done.term), text: done.text }, true);
+  s.changeFilter(withTerm(s.filter.value, done), true);
 }
 
 /** Enter: the term being typed becomes a chip when it names something; the search runs now. */
 export function enter(): void {
   const f = s.filter.value;
   const done = inLibrary() ? terms.complete(f.text, tagging.vocabulary.value, false) : undefined;
-  s.changeFilter(done ? { ...f, terms: terms.addTerm(f.terms, done.term), text: done.text } : f);
+  s.changeFilter(done ? withTerm(f, done) : f);
 }
 
 /** A tag picked from the list under the field: the piece being typed goes, the tag comes as a chip. */
 export function pickSuggestion(suggestion: terms.Suggestion): void {
   const f = s.filter.value;
-  const done = terms.pick(f.text, suggestion);
-  s.changeFilter({ ...f, terms: terms.addTerm(f.terms, done.term), text: done.text });
+  s.changeFilter(withTerm(f, terms.pick(f.text, suggestion)));
 }
+
+/** The list's last line: the text typed becomes a sentence's chip, ordering the files by what the pictures show (board 73). */
+export function pickSentence(): void {
+  const f = s.filter.value;
+  if (terms.asSentence(f.text) === "") return;
+  s.changeFilter(withTerm(f, { term: terms.sentenceTerm(f.text), text: "" }));
+}
+
+/** A model that reads a sentence is in use, as Go said with the list on screen. */
+export const sentenceReady = (): boolean => s.searched.value.search.sentence.ready;
+
+/** The list offers the text typed as a sentence: in a library folder, while plain text is typed. */
+export const offersSentence = (): boolean => inLibrary() && terms.offersSentence(s.filter.value.text);
 
 /** A chip's cross. */
 export function removeTerm(term: terms.SearchTerm): void {
@@ -69,15 +88,17 @@ export function clearSearch(): void {
 export const suggestions = (): terms.Suggestion[] =>
   inLibrary() ? terms.suggest(s.filter.value.text, tagging.vocabulary.value) : [];
 
-/** What a chip shows: a tag's name, a medium's group or tag, a site's name, a batch's label. */
+/** What a chip shows: a tag's name, a medium's group or tag, a site's name, a batch's label, "Looks like: …" for a sentence. */
 export function chipName(term: terms.SearchTerm): string {
+  if (term.key === "like") return t("search.chip.like", { text: term.value });
   if (term.key === "site") return src.siteNamed(term.value);
   if (term.key === "medium") return termName(term.value);
   return terms.tagChipName(term, tagging.vocabulary.value);
 }
 
-/** The error under the field: the first name the search used that the library lacks, which makes it find nothing. */
+/** The error under the field: a sentence no model reads, or the first name the search used that the library lacks; either makes it find nothing. */
 export function unknownText(search: api.SearchState): string | undefined {
+  if (search.sentence.reason !== "") return t("search.sentence.noModel");
   const tag = search.unknownTags[0];
   if (tag !== undefined) return t("search.unknown.tag", { name: terms.shownName(tag) });
   const batch = search.unknownBatches[0];
@@ -86,12 +107,18 @@ export function unknownText(search: api.SearchState): string | undefined {
   return kind === undefined ? undefined : t("search.unknown.kind", { name: kind });
 }
 
+/** The hint under the field while the sentence is longer than the model reads. */
+export const sentenceHint = (search: api.SearchState): string | undefined =>
+  search.sentence.tooLong ? t("search.sentence.tooLong") : undefined;
+
 /** The scope Go used, as one of the strip's. */
 const usedScope = (search: api.SearchState): scope.Scope => scope.scopes.find((x) => x === search.scope) ?? "below";
 
 /** The line of the strip: how many files match, and where. */
 export function foundText(search: api.SearchState, count: number, folder: string): string {
   const where = usedScope(search);
+  if (search.sentence.asked)
+    return t(`search.sentence.found.${where}`, { found: count, count: search.sentence.read, folder });
   if (where === "library") return t("search.found.library", { count });
   return t(where === "folder" ? "search.found.folder" : "search.found.below", { count, folder });
 }

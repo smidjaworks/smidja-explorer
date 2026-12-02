@@ -24,6 +24,8 @@ import (
 //	site:pixiv, site:-  a site; - is "not known"
 //	batch:"armor refs"  a batch by its label
 //	kind:video          a kind of file, as the kind picker
+//	like:"a knight"     the pictures that fit the sentence best, by meaning
+//	                    (ADR 0059): the other terms narrow, it orders
 //
 // A minus counts before a word, a phrase and a tag. A key the syntax does
 // not know ("http:") is part of a word. A word without a letter or digit
@@ -45,12 +47,13 @@ type Parsed struct {
 	Batch   string        // the label of the last batch: given
 	Kinds   []c.MediaKind // what the kind: terms name, together
 	BadKind []string      // kind: values the picker does not have
+	Like    string        // the sentence of the last like: given, as typed; it has no minus
 }
 
 // Empty says the text asks for nothing.
 func (p Parsed) Empty() bool {
 	return len(p.Words) == 0 && len(p.Tags) == 0 && len(p.Media) == 0 && p.Site == "" && p.Batch == "" &&
-		len(p.Kinds) == 0 && len(p.BadKind) == 0
+		len(p.Kinds) == 0 && len(p.BadKind) == 0 && p.Like == ""
 }
 
 // kindValues are the values of kind:, as the kind picker shows them.
@@ -102,6 +105,10 @@ func (p *Parsed) add(t term) {
 		p.Batch = strings.TrimSpace(t.value)
 	case "kind":
 		p.addKind(strings.ToLower(strings.TrimSpace(t.value)))
+	case "like":
+		if like := strings.TrimSpace(t.value); like != "" {
+			p.Like = like
+		}
 	default:
 		p.addWord(t)
 	}
@@ -179,6 +186,9 @@ func readTerm(rs []rune, i int) (term, int) {
 	return t, next
 }
 
+// plainKeys are the keys that name no tag.
+var plainKeys = map[string]bool{"site": true, "batch": true, "kind": true, "like": true}
+
 // readKey reads "key:" at rs[i] when key is one the syntax knows.
 func readKey(rs []rune, i int) (key string, after int, ok bool) {
 	for j := i; j < len(rs) && !unicode.IsSpace(rs[j]) && rs[j] != '"'; j++ {
@@ -186,7 +196,7 @@ func readKey(rs []rune, i int) (key string, after int, ok bool) {
 			continue
 		}
 		key = strings.ToLower(string(rs[i:j]))
-		if _, tag := tagKey(key); tag || key == "site" || key == "batch" || key == "kind" {
+		if _, tag := tagKey(key); tag || plainKeys[key] {
 			return key, j + 1, true
 		}
 		return "", i, false

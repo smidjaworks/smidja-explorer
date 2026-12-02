@@ -164,6 +164,7 @@ import type {
   RowMatch as RowMatchDTO,
   SearchIndex,
   SearchState as SearchStateDTO,
+  SentenceState,
 } from "../bindings/reflib/internal/api/models";
 
 export type {
@@ -594,12 +595,14 @@ export interface FileList {
   times: number[];
   /** What the text searched for. */
   search: SearchState;
+  /** With a sentence (like:"…"): how likely the model reckons it that the sentence describes each file, 0 to 1, in the order of `ids`; empty otherwise. */
+  fit: number[];
 }
 
 /** The files of a folder, in order, with their dates when the first key is a date (board 30). */
 export async function filesIn(dir: number, listing: Listing): Promise<FileList> {
   const res = await LibraryService.Query(inFolder(dir, listing));
-  return { ids: res.ids ?? [], times: res.times ?? [], search: searchState(res.search) };
+  return { ids: res.ids ?? [], times: res.times ?? [], search: searchState(res.search), fit: res.fit ?? [] };
 }
 
 export const rows = (ids: number[]): Promise<FileRow[]> => LibraryService.Rows(ids).then((r) => r ?? []);
@@ -1343,8 +1346,8 @@ export const onPinsChanged = (fn: () => void): (() => void) => on(PinsChangedEve
 
 // ---- search (ADR 0045, board 37) ----
 
-export type { SearchIndex };
-/** What the text of a filter searched for: a search at all, words (best match is offered), the scope used, and the names the library lacks. */
+export type { SearchIndex, SentenceState };
+/** What the text of a filter searched for: a search at all, words (best match is offered), the scope used, the names the library lacks, and a sentence (ADR 0059, board 73). */
 export interface SearchState {
   active: boolean;
   words: boolean;
@@ -1353,7 +1356,10 @@ export interface SearchState {
   unknownTags: string[];
   unknownBatches: string[];
   unknownKinds: string[];
+  sentence: SentenceState;
 }
+/** No sentence asked for, and none can be. */
+const noSentence: SentenceState = { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0 };
 /** Nothing searched. */
 export const notSearched: SearchState = {
   active: false,
@@ -1362,6 +1368,7 @@ export const notSearched: SearchState = {
   unknownTags: [],
   unknownBatches: [],
   unknownKinds: [],
+  sentence: noSentence,
 };
 const searchState = (s: SearchStateDTO): SearchState => ({
   active: s.active,
@@ -1370,6 +1377,7 @@ const searchState = (s: SearchStateDTO): SearchState => ({
   unknownTags: s.unknownTags ?? [],
   unknownBatches: s.unknownBatches ?? [],
   unknownKinds: s.unknownKinds ?? [],
+  sentence: s.sentence,
 });
 /** Where a row matched the words: the field, as a code; a short excerpt, with text cut before or after it; the words in it by UTF-16 offsets. */
 export interface RowMatch extends Omit<RowMatchDTO, "marks"> {

@@ -27,14 +27,22 @@ func NewLibraryService(core *Core) *LibraryService { return &LibraryService{core
 // each file's date comes with it, for the date groups (board 30).
 // The text is a search (ADR 0045): what it searched for comes with the
 // result; a tag, batch or kind it names that the library lacks finds nothing.
+// A sentence orders the best files that fit it (ADR 0059), with their fit.
 func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResult, error) {
 	q, state, found, err := s.core.filterQuery(ctx, f)
 	res := api.QueryResult{IDs: []int64{}, Times: []int64{}}
-	if err == nil && found {
+	switch sentence := sentenceOf(f); {
+	case err != nil || !found:
+	case sentence != "":
+		res, err = s.core.listedLike(ctx, q, sentence, &state.Sentence)
+	default:
 		res, err = s.core.listed(ctx, q)
 	}
 	if err != nil {
 		return api.QueryResult{}, storeError(err, errFileUnknown())
+	}
+	if res.Fit == nil {
+		res.Fit = []float64{}
 	}
 	res.Search = state
 	res.Token = s.token.Add(1)

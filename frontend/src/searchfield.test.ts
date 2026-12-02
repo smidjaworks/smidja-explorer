@@ -15,6 +15,7 @@ const state = (over: Partial<SearchState> = {}): SearchState => ({
   unknownTags: [],
   unknownBatches: [],
   unknownKinds: [],
+  sentence: { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0 },
   ...over,
 });
 

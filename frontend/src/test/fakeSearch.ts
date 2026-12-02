@@ -5,16 +5,25 @@
 import { vi } from "vitest";
 import type { ListBy, Listing, RowMatch, SearchIndex, SearchState, SortBy } from "../api";
 
-/** What the tests set: the matches Matches answers, by file. */
+/** What the tests set: the matches Matches answers, by file; and a sentence's model, whether it is in use, cuts the sentence, and how well each file fits (board 73). */
 export interface SearchData {
   matches: Map<number, RowMatch>;
+  sentence: { ready: boolean; tooLong: boolean; fit: Map<number, number> };
 }
 
 const KEYED = /^-?[a-z]+:/i;
+const LIKE = /(^|\s)-?like:("[^"]*"?|\S+)/i;
 
-/** The words of a text: its pieces without a key or a minus. */
+/** The sentence of like:"…" in a text; undefined for none. */
+export function sentenceIn(text: string): string | undefined {
+  const value = LIKE.exec(text)?.[2]?.replace(/"/g, "").trim();
+  return value ? value : undefined;
+}
+
+/** The words of a text: its pieces without a key or a minus, a sentence left out. */
 export const wordsOf = (text: string): string[] =>
   text
+    .replace(LIKE, " ")
     .split(/\s+/)
     .filter((w) => w !== "" && !KEYED.test(w) && !w.startsWith("-"))
     .map((w) => w.replace(/\*$/, "").toLowerCase());
@@ -23,8 +32,16 @@ export const wordsOf = (text: string): string[] =>
 export const sortKeys = (order: readonly ListBy[]): SortBy[] =>
   order.flatMap(({ key, ascending }) => (key === "match" || key === "position" ? [] : [{ key, ascending }]));
 
-/** What Go says a listing searched for: a search at all, words, the scope, and the tags of `tag:` that `known` lacks. */
-export function searchStateOf(listing: Listing, known: (name: string) => boolean): SearchState {
+/** What Go says of a sentence: asked or not, a model to read it or not, and the images it read. */
+function sentenceStateOf(text: string, data: SearchData): SearchState["sentence"] {
+  const asked = sentenceIn(text) !== undefined;
+  const { ready, tooLong, fit } = data.sentence;
+  const reason = asked && !ready ? "no_embedder" : "";
+  return { ready, asked, reason, tooLong: asked && tooLong, images: asked ? fit.size : 0, read: asked ? fit.size : 0 };
+}
+
+/** What Go says a listing searched for: a search at all, words, the scope, the tags of `tag:` that `known` lacks, and a sentence. */
+export function searchStateOf(listing: Listing, known: (name: string) => boolean, data: SearchData): SearchState {
   const text = listing.text.trim();
   const active = text !== "" || listing.scope !== "";
   const unknownTags = text
@@ -40,11 +57,24 @@ export function searchStateOf(listing: Listing, known: (name: string) => boolean
     unknownTags,
     unknownBatches: [],
     unknownKinds: [],
+    sentence: sentenceStateOf(text, data),
   };
 }
 
+/** The files a sentence found among those listed: those the test gave a fit, best first with Best match; their fits. */
+export function sentenceFound(
+  ids: readonly number[],
+  listing: Listing,
+  data: SearchData,
+): { ids: number[]; fit: number[] } {
+  const fit = data.sentence.fit;
+  const found = ids.filter((id) => fit.has(id));
+  if (listing.order[0]?.key === "match") found.sort((a, b) => (fit.get(b) ?? 0) - (fit.get(a) ?? 0));
+  return { ids: found, fit: found.map((id) => fit.get(id) ?? 0) };
+}
+
 export function fakeSearch() {
-  const data: SearchData = { matches: new Map() };
+  const data: SearchData = { matches: new Map(), sentence: { ready: true, tooLong: false, fit: new Map() } };
   const sent = new Set<(index: SearchIndex) => void>();
   let index: SearchIndex = { rev: 0, files: 0, indexed: 0 };
   const spies = {
@@ -67,6 +97,7 @@ export function fakeSearch() {
   };
   const reset = (): void => {
     data.matches.clear();
+    data.sentence = { ready: true, tooLong: false, fit: new Map() };
     sent.clear();
     index = { rev: 0, files: 0, indexed: 0 };
   };
