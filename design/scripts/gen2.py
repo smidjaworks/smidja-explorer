@@ -368,6 +368,28 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-source.is-pressable{cursor:pointer}
 .ap-source.is-pressable:hover{background:$chip}
 
+.ap-swatch{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:0;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;white-space:nowrap;box-sizing:border-box}
+.ap-swatch.is-pressable{margin:-2px;padding:2px;cursor:pointer}
+.ap-swatch.is-pressable:hover{background:$raised}
+.ap-swatch:focus-visible{outline:0;box-shadow:$ring}
+.ap-swatch__colour{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:$rsm;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 22%,transparent);box-sizing:border-box}
+.ap-swatch--xs .ap-swatch__colour{width:12px;height:12px;border-radius:3px}
+.ap-swatch--sm .ap-swatch__colour{width:20px;height:20px;border-radius:4px}
+.ap-swatch--lg .ap-swatch__colour{width:40px;height:40px;border-radius:$rmd}
+.ap-swatch__colour.is-none{box-shadow:none;border:1px dashed $mute}
+.ap-swatch__text{display:inline-flex;align-items:baseline;gap:6px;min-width:0}
+.ap-swatch__label{font-family:$mono;font-size:12px}
+.ap-swatch__share{font-family:$mono;font-size:11px;color:$mute}
+.ap-chip .ap-swatch{margin-left:-2px}
+
+.ap-strip{display:flex;gap:1px;width:100%;height:24px;padding:1px;border-radius:$rsm;background:$line;box-sizing:border-box;overflow:hidden}
+.ap-strip--sm{height:8px;border-radius:3px}
+.ap-strip.is-none{padding:0;border:1px dashed $mute;background:transparent}
+.ap-strip__band{flex:1 1 0;min-width:4px;height:100%;padding:0;border:0;border-radius:0}
+.ap-strip__band.is-pressable{cursor:pointer}
+.ap-strip__band.is-selected{box-shadow:inset 0 0 0 2px $panel,inset 0 0 0 3px $accent}
+.ap-strip__band:focus-visible{outline:$ringin;outline-offset:-2px}
+
 .ap-popover{display:inline-flex;flex-direction:column;gap:8px;min-width:240px;max-width:100%;padding:10px 12px 12px;border-radius:$rmd;background:$panel;color:$text;box-shadow:$sfloat;box-sizing:border-box}
 .ap-popover__head{display:flex;align-items:center;gap:8px;min-height:24px}
 .ap-popover__title{flex:1;min-width:0;font-weight:600}
@@ -545,6 +567,7 @@ add("Chip", "Inputs", 150, [
     ("pressLabel", "string", "Names the press when the name alone does not say what it does."),
     ("onRemove", "() => void", "Adds the remove button."),
     ("removeLabel", "string", "Names the remove button. Default `Remove tag`."),
+    ("swatch", "string", "A colour as `#rrggbb`: a 12px Swatch before the name, for a colour in the search line."),
     ("kind", "string", "The tag's kind in words, before the name in `mute`, where tags of several kinds are mixed: `artist`, `person`. Never a colour."),
     ("warning", "boolean", "A warning mark in `warn` before the name: something about the tag waits for the owner's answer."),
     ("warningLabel", "string", "What the mark means, in words; its tooltip and accessible name, such as `Named as an artist on 34 files`. Required with `warning`."),
@@ -554,7 +577,7 @@ add("Chip", "Inputs", 150, [
     ("menuLabel", "string", "Names the menu button, such as `More for 申鶴`. Default `More`."),
     ("menuOpen", "boolean", "The menu is open: `aria-expanded` on the button."),
     ("children", "ReactNode", "The tag name."),
-], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')),row(h(A.Chip,{kind:'artist'},'xyz'),h(A.Chip,{kind:'person',variant:'suggested',confidence:72},'mira cos'),h(A.Chip,{title:'Answered in Review',onMenu:function(){},menuLabel:'More for 申鶴'},'申鶴'),h(A.Chip,{warning:true,warningLabel:'Named as an artist on 34 files',title:'Made before 30 Nov 2026',onMenu:function(){},menuLabel:'More for xyz',onRemove:function(){},removeLabel:'Remove xyz'},'xyz')))""",
+], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded'),h(A.Chip,{variant:'filter',swatch:'#b3402a',removable:true},'#b3402a'),h(A.Chip,{variant:'excluded',swatch:'#2f6f8f',removable:true},'#2f6f8f')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')),row(h(A.Chip,{kind:'artist'},'xyz'),h(A.Chip,{kind:'person',variant:'suggested',confidence:72},'mira cos'),h(A.Chip,{title:'Answered in Review',onMenu:function(){},menuLabel:'More for 申鶴'},'申鶴'),h(A.Chip,{warning:true,warningLabel:'Named as an artist on 34 files',title:'Made before 30 Nov 2026',onMenu:function(){},menuLabel:'More for xyz',onRemove:function(){},removeLabel:'Remove xyz'},'xyz')))""",
     None, None)
 add("RelationList", "Content", 210, [
     ("title", "string", "The relation, as a label: `Drawn by`, `Cosplayed by`, `Appears with`."),
@@ -1070,15 +1093,15 @@ add("MediumBadge", "Content", 190, [
      "Which tiles show it follows Settings › Tags for the medium kind: none, confirmed only, or suggested too."])
 
 add("SourceChip", "Content", 200, [
-    ("source", "'filename' | 'metadata' | 'sidecar' | 'origin' | 'tagger' | 'description' | 'examples' | 'hand' | 'other'", "Where it came from; sets the icon."),
+    ("source", "'filename' | 'metadata' | 'sidecar' | 'origin' | 'tagger' | 'description' | 'examples' | 'image' | 'caption' | 'hand' | 'other'", "Where it came from; sets the icon. `image` and `caption` are the two sources of a search by meaning: the picture itself and its description."),
     ("label", "string", "The source in words: `File name`, `Metadata`, `Sidecar .txt`, `Download record`, `Tagger`, `Image model (SigLIP)`."),
     ("detail", "string", "What more it says, in `mute`: the model's name, `description`, `your examples`, the site."),
     ("score", "string", "Its own score, such as `92%`."),
     ("title", "string", "Tooltip: the whole evidence in a line."),
     ("onClick", "() => void", "Makes it a button, such as one that opens Why."),
-], """col(row(h(A.SourceChip,{source:'filename',label:'File name'}),h(A.SourceChip,{source:'metadata',label:'Metadata',detail:'XMP keyword'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'}),h(A.SourceChip,{source:'origin',label:'Download record',detail:'Danbooru'})),row(h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9',score:'92%'}),h(A.SourceChip,{source:'description',label:'Image model (SigLIP)',detail:'description',score:'71%'}),h(A.SourceChip,{source:'examples',label:'Image model (SigLIP)',detail:'your examples',score:'88%'})),row(h(A.Chip,{variant:'suggested',confidence:92},'hatsune miku'),h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'})))""",
+], """col(row(h(A.SourceChip,{source:'filename',label:'File name'}),h(A.SourceChip,{source:'metadata',label:'Metadata',detail:'XMP keyword'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'}),h(A.SourceChip,{source:'origin',label:'Download record',detail:'Danbooru'})),row(h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9',score:'92%'}),h(A.SourceChip,{source:'description',label:'Image model (SigLIP)',detail:'description',score:'71%'}),h(A.SourceChip,{source:'examples',label:'Image model (SigLIP)',detail:'your examples',score:'88%'})),row(h(A.SourceChip,{source:'image',label:'By the picture',score:'84%'}),h(A.SourceChip,{source:'caption',label:'By the description',score:'71%'})),row(h(A.Chip,{variant:'suggested',confidence:92},'hatsune miku'),h(A.SourceChip,{source:'tagger',label:'Tagger',detail:'PixAI v0.9'}),h(A.SourceChip,{source:'sidecar',label:'Sidecar .txt'})))""",
     "Where a suggestion came from, beside it: the source in words, the model or the format, and that source's own score.",
-    ["20px, `raised`, 4px corners, 12px text: the source in `text`, the rest in `mute`, the score in mono. A stroke icon at the left: a page for a file name or a sidecar, a box for metadata, a download for an origin, a sparkle for a tagger, an eye for the image model.",
+    ["20px, `raised`, 4px corners, 12px text: the source in `text`, the rest in `mute`, the score in mono. A stroke icon at the left: a page for a file name or a sidecar, a box for metadata, a download for an origin, a sparkle for a tagger, an eye for the image model; in a search by meaning, a picture for the picture's own source and a book for the descriptions' source.",
      "Not a tag: it is never filled or dashed, so it never reads as one. It follows the suggestion it explains.",
      "One chip per source; a suggestion found three ways has three. The words come from the evidence: the image model is named with the embedding model's name, and says whether it matched the tag's description or the owner's examples.",
      "The same words split the Found from filter in Review.",
@@ -1089,7 +1112,7 @@ add("DropTarget", "Feedback", 330, [
     ("edge", "'inside' | 'outside' | 'area'", "`inside` (default): the outline 2px inside the edge, for rows, tiles, tabs, a tree line, a sidebar section, so a scrolling box does not cut it. `outside`: 2px beyond the edge, for a field or a button whose own edge must stay seen (the search field). `area`: a box that waits for a drop, dashed in `line`, then in `text` while something is over it (the image search's popover)."),
     ("veil", "string", "What the drop does, in the `title` type, on a veil over the target while `over`, such as `Copy 14 items to Characters`: for a large target, the open folder."),
     ("how", "string", "A line under the veil's words, in `mute`, such as `Hold Shift to move them instead`."),
-    ("as", "'div' | 'span'", "The element. Default `div`."),
+    ("as", "'div' | 'span' | 'main'", "The element. Default `div`; `main` for the open folder, the window's main landmark."),
     ("onDragEnter", "(event) => void", ""),
     ("onDragOver", "(event) => void", ""),
     ("onDragLeave", "(event) => void", ""),
@@ -1134,6 +1157,39 @@ add("LoadFailed", "Feedback", 170, [
      "In place of the content when nothing was loaded, under the tab's heading where a TabState would be; above the content when only a reload failed, so what was shown stays.",
      "The lead-in says what could not be loaded, the words after it why, in the error's own words (Go sends a code; the screen words it). One button, Try again, where trying again can help; a file the app cannot open has none.",
      "One look in every tab: Models, About, Licences, Storage, Duplicates, Look-alikes, Review, Find images for a tag, Find similar (board 75)."])
+
+add("Swatch", "Content", 200, [
+    ("color", "string", "The colour as `#rrggbb`. Leave out for no colour: a dashed empty square."),
+    ("size", "'xs' | 'sm' | 'md' | 'lg'", "12, 20, 28 or 40px. `xs` sits in a Chip, `sm` in a row of text, `md` in the viewer's panel, `lg` in the picker's grid. Default `md`."),
+    ("label", "string", "Beside it in mono: the hex code, as `#b3402a`."),
+    ("share", "string", "After the label in `mute`: how much of the image it covers, formatted by the screen: `34%`."),
+    ("selected", "boolean", "Picked: a check on the colour, in `panel` or `text`, whichever reads on it. Makes a pressable swatch a toggle (`aria-pressed`)."),
+    ("onClick", "() => void", "Makes it a button: search by the colour, or pick it."),
+    ("title", "string", "Tooltip: what a press does, `Search by #b3402a`."),
+    ("aria-label", "string", "Names it when it has no label."),
+], """col(row(h(A.Swatch,{color:'#b3402a',size:'xs'}),h(A.Swatch,{color:'#b3402a',size:'sm'}),h(A.Swatch,{color:'#b3402a'}),h(A.Swatch,{color:'#b3402a',size:'lg'}),h(A.Swatch,{color:'#f4f1ea',size:'lg'}),h(A.Swatch,{size:'lg','aria-label':'No colour'})),row(h(A.Swatch,{color:'#b3402a',label:'#b3402a',share:'34%',onClick:function(){},title:'Search by #b3402a'}),h(A.Swatch,{color:'#e9d8b4',label:'#e9d8b4',share:'27%',onClick:function(){}}),h(A.Swatch,{color:'#2f3b4a',label:'#2f3b4a',share:'18%',onClick:function(){}})),row(h(A.Swatch,{color:'#b3402a',size:'lg',selected:true,onClick:function(){},'aria-label':'#b3402a'}),h(A.Swatch,{color:'#f4f1ea',size:'lg',selected:true,onClick:function(){},'aria-label':'#f4f1ea'}),h(A.Swatch,{color:'#2f6f8f',size:'lg',selected:false,onClick:function(){},'aria-label':'#2f6f8f'})))""",
+    "One colour: a square of it, and when given its hex code and how much of the image it covers. The one way the app shows a colour.",
+    ["A square with a fine edge in the text colour at 22%, so white and near-white still show on a panel. 12, 20, 28 or 40px; the corners follow the size.",
+     "The colour is the file's own, never a token: the one place a view sets a colour from data.",
+     "With `label` and `share`, both in mono after the square: the hex code in `text`, the share in `mute`. The screen formats the share (format module).",
+     "Pressable with `onClick`: hover is a `raised` fill around it, focus the `ring`. In the viewer a press searches by the colour; in the picker it picks it.",
+     "Picked (`selected`): a check on the colour in `panel` or `text`, whichever has more contrast with it; never a ring, which is focus.",
+     "No colour (`color` left out): a dashed `mute` square, for a palette with no colour.",
+     "In a Chip through `swatch` (size `xs`); a whole palette as one bar is PaletteStrip."])
+
+add("PaletteStrip", "Content", 150, [
+    ("colors", "{hex, share, title?}[]", "The palette, largest share first. `share` in any unit (the API's thousandths); each band is as wide as its share, 4px at least. Empty: a dashed bar, no colour."),
+    ("size", "'sm' | 'md'", "8 or 24px tall. `sm` under a tile, `md` in a panel or a heading. Default `md`."),
+    ("selected", "string", "The hex of the band picked: a `panel` and `accent` edge inside it."),
+    ("onPick", "(hex: string) => void", "Makes each band a button: search by that colour."),
+    ("aria-label", "string", "What the palette is: `Palette of dusk_patrol.png`."),
+], """col(h('div',{style:{width:320}},h(A.PaletteStrip,{'aria-label':'Palette',colors:[{hex:'#b3402a',share:340,title:'#b3402a · 34%'},{hex:'#e9d8b4',share:270,title:'#e9d8b4 · 27%'},{hex:'#2f3b4a',share:180,title:'#2f3b4a · 18%'},{hex:'#7a8f6a',share:130,title:'#7a8f6a · 13%'},{hex:'#f4f1ea',share:80,title:'#f4f1ea · 8%'}],onPick:function(){},selected:'#2f3b4a'})),h('div',{style:{width:160}},h(A.PaletteStrip,{size:'sm',colors:[{hex:'#4f5d72',share:520},{hex:'#c9d4de',share:300},{hex:'#151515',share:180}]})),h('div',{style:{width:160}},h(A.PaletteStrip,{size:'sm',colors:[]})))""",
+    "A palette as one bar: each colour as wide as the share of the image it covers. A band can be pressed to search by its colour.",
+    ["24px in a panel or a heading, 8px under a tile. A 1px `line` edge and 1px `line` gaps between the bands, so neighbours alike and white stay apart.",
+     "Each band's tooltip is its hex and share (`#b3402a · 34%`), given by the screen in `title`.",
+     "With `onPick` every band is a button: a press searches by its colour, as a Swatch's does; focus is the inset ring. The band of the colour searched by is `selected`.",
+     "No colours: a dashed `mute` bar, the same as the empty Swatch.",
+     "The colours of a palette one by one, with their hex and share, are Swatches; the strip is the palette at a glance."])
 
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
@@ -1200,14 +1256,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Forty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Forty-four coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Status, Progress, Icon |
 | Feedback | SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -1224,7 +1280,7 @@ Rules that hold across all of them:
 - What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
 - A drop is one look, DropTarget: the dashed outline in `text`.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget. A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget, one Swatch for a colour and one PaletteStrip for a palette. A view never draws its own copy.
 
 """
 s = s[:a] + new + s[b:]

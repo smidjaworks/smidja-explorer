@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=200 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(col(row(h(A.Swatch,{color:'#b3402a',size:'xs'}),h(A.Swatch,{color:'#b3402a',size:'sm'}),h(A.Swatch,{color:'#b3402a'}),h(A.Swatch,{color:'#b3402a',size:'lg'}),h(A.Swatch,{color:'#f4f1ea',size:'lg'}),h(A.Swatch,{size:'lg','aria-label':'No colour'})),row(h(A.Swatch,{color:'#b3402a',label:'#b3402a',share:'34%',onClick:function(){},title:'Search by #b3402a'}),h(A.Swatch,{color:'#e9d8b4',label:'#e9d8b4',share:'27%',onClick:function(){}}),h(A.Swatch,{color:'#2f3b4a',label:'#2f3b4a',share:'18%',onClick:function(){}})),row(h(A.Swatch,{color:'#b3402a',size:'lg',selected:true,onClick:function(){},'aria-label':'#b3402a'}),h(A.Swatch,{color:'#f4f1ea',size:'lg',selected:true,onClick:function(){},'aria-label':'#f4f1ea'}),h(A.Swatch,{color:'#2f6f8f',size:'lg',selected:false,onClick:function(){},'aria-label':'#2f6f8f'}))));
+})();
+</script>
+</body>
+</html>

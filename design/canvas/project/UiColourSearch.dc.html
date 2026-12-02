@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search by colour</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1580px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Proposed 2026-12-02, phase 4e: the swatch picker and colour terms in the search line (ADR 0057 points 1 and 2) -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Phase 4e, 2026-12-02: waits for the owner. The back end is built (ADR 0057: internal/palette, color: in internal/search, SearchState.UnknownColours); the UI follows this board" style="display: flex">Proposed</x-import></div>
+
+<!-- The browser's toolbar with two colours searched -->
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs\Environments" style="flex: 1 1 160px; min-width: 120px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="pin" icon-only="{{yes}}" aria-label="Pin this folder"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 520px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" swatch="#c62828" removable="{{yes}}">Colour: #c62828</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" swatch="#2f6fb5" removable="{{yes}}">Colour: #2f6fb5</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image" title="Search with an image: drop one here or paste it (Ctrl+V)"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="palette" icon-only="{{yes}}" pressed="{{yes}}" aria-label="Search by colour" title="Search by colour"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Media,Images,Video,Other" value="Images" aria-label="Kind of file"></x-import>
+<div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Added,Changed,Name,Size" value="Best match" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" value="Grid" aria-label="View"></x-import>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; align-items: start">
+
+<!-- The popover -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The button after the image search: its popover</span>
+<x-import component-from-global-scope="AtelierPaper.Popover" title="Search by colour" closable="{{yes}}" width="392" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: grid; grid-template-columns: repeat(8, 40px); gap: 6px"><sc-for list="{{presets}}" as="c" hint-placeholder-count="24"><x-import component-from-global-scope="AtelierPaper.Swatch" color="{{c.hex}}" size="lg" selected="{{c.on}}" aria-label="{{c.hex}}" title="{{c.tip}}"></x-import></sc-for></div>
+<div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Hex code" value="#b3402a" style="flex: 1; display: block"><x-import component-from-global-scope="AtelierPaper.Swatch" color="#b3402a" size="sm"></x-import></x-import><x-import component-from-global-scope="AtelierPaper.Button">Add</x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Recent" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{recent}}" as="c" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.Swatch" color="{{c.hex}}" size="sm" label="{{c.hex}}" title="{{c.tip}}"></x-import></sc-for></div></div>
+<span style="color: var(--mute)">Finds images where the colour covers at least 5%. Near shades count. Two colours: images with both.</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Clear the colours</x-import></div>
+</div>
+</x-import>
+<span style="color: var(--mute)">A plain icon button after the search with an image (board 72), with the palette icon; pressed while a colour is in the line. The popover's 24 swatches are a fixed set, from vivid through dark to light and the greys. A press picks or unpicks a colour, and the line searches at once, as a picked tag does; the popover stays open until Escape or a press outside. Arrow keys move between the swatches, Space picks.</span>
+<span style="color: var(--mute)">The hex code takes 3 or 6 digits, with or without #; the small swatch in the field shows it as typed. Enter or Add puts it in the line. The last 8 colours searched are Recent, kept in the settings, newest first.</span>
+</div>
+
+<!-- The field: chips, typing, errors -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A colour in the line: a chip with its swatch</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="harbour" key-hint="Ctrl K" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" swatch="#2f6fb5" removable="{{yes}}">Colour: #2f6fb5</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded" swatch="#151515" removable="{{yes}}">Colour: #151515</x-import></x-import>
+<span style="color: var(--mute)">A picked colour, or color:#2f6fb5 finished with a space or Enter, becomes a filter chip "Colour: #2f6fb5" with a 12px swatch before the words (Chip's new swatch). -color: makes the excluded chip, struck through: images without that colour. Beside it, words, tags, a sentence, a site or a batch narrow as before. colour: is the same key; the chip always shows the code in lower case with its #.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Typing color: the list offers recent colours</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="color:#b3" key-hint="Ctrl K" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{typing}}" aria-label="Colours for the search"></x-import>
+<span style="color: var(--mute)">Board 37's list under the field: the recent colours whose code starts with what is typed, each with its swatch, then "Pick a colour…", which opens the popover. Enter on a complete code makes the chip without the list.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Not a colour</span>
+<div style="padding-bottom: 36px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" below="float" value="color:teal" error="Not a colour: &quot;teal&quot;. A colour is a hex code, as #1f8f86." style="display: block"></x-import></div>
+<span style="color: var(--mute)">Go names the value in SearchState.UnknownColours and finds nothing, as for a tag no one has (board 37): the error floats under the field, nothing is searched until it is fixed. One sentence per value; with two, the first.</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Nothing has the colour</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="palette" title="No images with these colours in Environments and below" action="Search the whole library" style="display: block">Near shades count already. Try one colour fewer, or one picked from a picture.</x-import>
+<span style="color: var(--mute)">Board 37's empty state with the palette icon; in the whole library the button is gone and the title says "in the library".</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. While the palettes are read</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">The colours of 98,400 of 148,212 images are read so far; the others are not in the results yet.</x-import>
+<span style="color: var(--mute)">Above the results while the palette job of the Queue (board 82) has images left, as board 37's banner for the search index. It goes once every image with a thumbnail has its palette.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Outside the library</span>
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search names" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="palette" icon-only="{{yes}}" disabled="{{yes}}" aria-label="Search by colour" title="Search by colour works in library folders"></x-import></div>
+<span style="color: var(--mute)">Palettes are kept for library files only, so in any other folder the button stays in its place, disabled, its tooltip saying why, and a typed color: is the error "Search by colour works in library folders."</span>
+</div>
+</div>
+</div>
+</div>
+
+<!-- The results -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="8. The results: the browser's grid, each tile with its palette under it" style="display: block">The search stays where every search is: the browser, board 37's scope strip and sort. A colour narrows like a tag. While a colour is in the line, each tile shows its palette as a thin strip under its name, the band of the colour found marked, so it is plain why it matched.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="And below" aria-label="Where to search"></x-import>
+<span style="color: var(--mute)">318 images have both colours in Environments and the folders below it</span>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="margin-left: auto">Search the whole library: 2,904</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 16px 10px"><sc-for list="{{results}}" as="t" hint-placeholder-count="20"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.tone}}" state="{{t.state}}" name="{{t.name}}" label="{{t.strip}}" title="{{t.tip}}" action="{{t.action}}" corner="{{t.corner}}" style="display: block"></x-import></sc-for></div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What can be typed: board 37's table, the colour lines</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{syntax}}"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Best match with a colour</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{order}}"></x-import>
+<span style="color: var(--mute)">The strip under each tile is the same PaletteStrip as the viewer's (board 79), 8px tall. Its bands' tooltips give each colour's code and share. The tile's badge is left free: a colour is no score.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="New in the design system" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Swatch" color="#c62828" size="lg" selected="{{yes}}" aria-label="#c62828"></x-import><x-import component-from-global-scope="AtelierPaper.Swatch" color="#f4f1ea" size="lg" aria-label="#f4f1ea"></x-import><x-import component-from-global-scope="AtelierPaper.Swatch" color="#b3402a" label="#b3402a" share="34%"></x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" swatch="#2f6fb5" removable="{{yes}}">Colour: #2f6fb5</x-import></div>
+<div style="width: 280px"><x-import component-from-global-scope="AtelierPaper.PaletteStrip" colors="{{stripSample}}" aria-label="Palette"></x-import></div>
+<span style="color: var(--mute)">Swatch: one colour, 12 to 40px, with its hex and share when given; picked, a check on it. PaletteStrip: a palette as one bar, each band as wide as its share. Chip gains swatch. The one place a view sets a colour from data.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1580}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props) => (R && A && A[C] ? R.createElement(A[C], props) : null);
+const noop = () => {};
+const picked = ['#c62828', '#2f6fb5'];
+const presetHex = [
+  '#c62828', '#e8711a', '#f2c230', '#5f9e3a', '#1f8f86', '#2f6fb5', '#6a4bb0', '#c2477f',
+  '#7a1f1f', '#8a4b1f', '#8a7a2a', '#2f5a2a', '#1f4f4f', '#1f355f', '#3f2a5f', '#5f2a45',
+  '#f4c7c3', '#f7e1b5', '#e9edc9', '#cfe3d4', '#c9dde8', '#ffffff', '#8c8c8c', '#151515',
+];
+const presets = presetHex.map((hex) => ({ hex, on: picked.includes(hex), press: noop, tip: (picked.includes(hex) ? 'Take ' : 'Search by ') + hex + (picked.includes(hex) ? ' out of the search' : '') }));
+const recent = ['#b3402a', '#e9d8b4', '#2f3b4a', '#7a8f6a', '#d9a441', '#4a6b8a'].map((hex) => ({ hex, press: noop, tip: 'Search by ' + hex }));
+const sw = (hex) => mk('Swatch', { color: hex, size: 'sm', label: hex });
+const typing = [
+  { label: sw('#b3402a') || '#b3402a', hint: 'Recent' },
+  { label: sw('#b34a3c') || '#b34a3c', hint: 'Recent' },
+  '-',
+  { label: 'Pick a colour…', active: true },
+];
+const pal = (a) => a.map(([hex, share]) => ({ hex, share, title: hex + ' · ' + Math.round(share / 10) + '%' }));
+const palettes = [
+  [['#2f6fb5', 380], ['#c62828', 210], ['#e9d8b4', 200], ['#2f3b4a', 140], ['#f4f1ea', 70]],
+  [['#1f355f', 420], ['#c62828', 180], ['#2f6fb5', 160], ['#8c8c8c', 150], ['#151515', 90]],
+  [['#c62828', 450], ['#2f6fb5', 260], ['#f7e1b5', 190], ['#151515', 100]],
+  [['#e9d8b4', 330], ['#2f6fb5', 290], ['#c2477f', 120], ['#c62828', 110], ['#5f9e3a', 80]],
+  [['#2f6fb5', 510], ['#c62828', 240], ['#ffffff', 150], ['#1f4f4f', 100]],
+];
+const marked = ['#c62828', '#2f6fb5'];
+const tones = ['#4f5d72', '#85665c', '#5f7c80', '#7d6a85', '#6b7f93', '#8c7767', '#5d7568', '#9a8d7b'];
+const names = ['harbour_dusk_02.jpg', 'red_lantern_street.png', 'flag_study.jpg', 'market_awning.jpg', 'regatta_sails.jpg', 'tram_depot.png', 'boathouse_red.jpg', 'pier_morning.jpg', 'festival_banners.jpg', 'blue_door_03.jpg'];
+const find = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'find-similar', 'aria-label': 'Find similar', title: 'Find similar (Shift+S)' });
+const heart = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'heart', pressed: false, 'aria-label': 'Favourite', title: 'Add to favourites (S)' });
+const results = Array.from({ length: 20 }, (_, i) => {
+  const p = palettes[i % palettes.length];
+  const top = p.find((c) => marked.includes(c[0]));
+  return {
+    tone: tones[i % tones.length], name: names[i % names.length], state: i === 2 ? 'hover' : 'default',
+    strip: mk('PaletteStrip', { size: 'sm', colors: pal(p), selected: top ? top[0] : '', 'aria-label': 'Palette of ' + names[i % names.length] }),
+    tip: names[i % names.length] + ': #c62828 covers ' + Math.round(p.find((c) => c[0] === '#c62828')[1] / 10) + '%, #2f6fb5 ' + Math.round(p.find((c) => c[0] === '#2f6fb5')[1] / 10) + '%',
+    action: find, corner: heart,
+  };
+});
+const stripSample = pal([['#b3402a', 340], ['#e9d8b4', 270], ['#2f3b4a', 180], ['#7a8f6a', 130], ['#f4f1ea', 80]]);
+const syntax = [
+  { label: 'color:#c03030', value: 'Images where the colour, or a near shade, covers at least 5%; a chip "Colour: #c03030"', mono: true },
+  { label: 'colour:c03030', value: 'The same key; # may be left out', mono: true },
+  { label: 'color:#c33', value: 'Three digits: #cc3333', mono: true },
+  { label: 'color:#c03030,#2f6fb5', value: 'Several colours: images with all of them; two chips', mono: true },
+  { label: '-color:#151515', value: 'Images without the colour; the excluded chip', mono: true },
+  { label: 'color:teal', value: 'Not a colour: the error under the field, nothing searched', mono: true },
+];
+const order = [
+  { label: 'Best match', value: 'With a colour and no words or sentence: the images where the colours cover most first (the smallest share of the colours searched, largest first). With words or a sentence, theirs first, as now.' },
+  { label: 'Added, Changed, Name, Size', value: 'As always: the colour narrows, the sort orders' },
+  { label: 'Picking a colour', value: 'Picks Best match, as a sentence does (board 73); taking the last colour out goes back to the folder\'s sort' },
+];
+const rules = [
+  { n: '1', text: 'A colour is one more term of the search line: color:#rrggbb (colour: the same), parsed in Go with the others (internal/search), so the command line and the MCP server read it too.' },
+  { n: '2', text: 'It shows as a filter chip "Colour: #rrggbb" with the colour\'s swatch; -color: as the excluded chip. Several colours: all of them must be in the image.' },
+  { n: '3', text: 'The swatch picker is a Popover from a plain palette button after the image search: 24 fixed swatches, a hex code, the 8 recent colours. A press picks or unpicks and searches at once.' },
+  { n: '4', text: 'A colour matches when one of the image\'s palette colours is within 0.12 of it in OKLab and covers at least 5% (ADR 0057). The picker says so in plain words: at least 5%, near shades count.' },
+  { n: '5', text: 'A value that is not a hex code is named in SearchState.UnknownColours; the field shows the error under it and nothing is searched, as for an unknown tag.' },
+  { n: '6', text: 'In the results each tile carries its palette as an 8px PaletteStrip under the name, the band nearest the colour searched marked. Without a colour in the line the strip is not shown.' },
+  { n: '7', text: 'Library folders only, like tags: in any other folder the button is disabled with its reason.' },
+  { n: '8', text: 'Images without a palette yet are left out; a banner counts them while the palette job runs (board 82).' },
+  { n: '9', text: 'Every colour in the app is a Swatch or a PaletteStrip; a view never paints its own square.' },
+];
+const goSide = [
+  { n: '1', text: 'Built: color: and colour: in search.Parsed (Colours, NotColours); SearchState.UnknownColours names a bad value; the query joins palette_colours through the cell index.' },
+  { n: '2', text: 'Each listing row gains its palette (hex and share) while a colour is searched, so a tile draws its strip without a call per file; which band matched is the nearest to a colour searched, found in Go.' },
+  { n: '3', text: 'The recent colours are a setting (search.recentColours, at most 8), written when a colour chip is made.' },
+  { n: '4', text: 'Best match with colours only orders by the smallest share of the colours searched; Go returns it with the rows, as the sentence\'s order.' },
+];
+const questions = [
+  { n: 'Q1', text: 'The order with a colour: Best match by how much of the image the colours cover, picked when a colour is picked (recommended), or the folder\'s sort kept, the colour only narrowing?' },
+  { n: 'Q2', text: 'The palette strip under each tile while a colour is searched (recommended: it shows why each matched, 8px, no number), or nothing on the tile, as with a tag?' },
+  { n: 'Q3', text: 'Colour names in the syntax (color:red) as well as hex codes? Recommended: not now. The 24 swatches cover the names, names need translating, and a hex code is exact.' },
+  { n: 'Q4', text: 'The picker\'s 24 swatches: a fixed set as drawn (recommended), or the most common colours of the library, which change as it grows?' },
+];
+return { yes: true, presets, recent, typing, results, stripSample, syntax, order, rules, goSide, questions };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=150 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(col(h('div',{style:{width:320}},h(A.PaletteStrip,{'aria-label':'Palette',colors:[{hex:'#b3402a',share:340,title:'#b3402a · 34%'},{hex:'#e9d8b4',share:270,title:'#e9d8b4 · 27%'},{hex:'#2f3b4a',share:180,title:'#2f3b4a · 18%'},{hex:'#7a8f6a',share:130,title:'#7a8f6a · 13%'},{hex:'#f4f1ea',share:80,title:'#f4f1ea · 8%'}],onPick:function(){},selected:'#2f3b4a'})),h('div',{style:{width:160}},h(A.PaletteStrip,{size:'sm',colors:[{hex:'#4f5d72',share:520},{hex:'#c9d4de',share:300},{hex:'#151515',share:180}]})),h('div',{style:{width:160}},h(A.PaletteStrip,{size:'sm',colors:[]}))));
+})();
+</script>
+</body>
+</html>
