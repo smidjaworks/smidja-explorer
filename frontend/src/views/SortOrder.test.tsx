@@ -48,6 +48,20 @@ describe("the panel behind More", () => {
     expect(s.order.value).toEqual([{ key: "created", ascending: false }]);
     expect(s.ownOrder.value).toBe(false);
   });
+
+  it("is a Popover: Escape or its close button closes it, and the focus goes back to More", async () => {
+    await drawn();
+    const more = screen.getByRole("button", { name: "More" });
+    more.focus();
+    fireEvent.click(more);
+    const popover = await screen.findByRole("dialog", { name: "Sort by" });
+    fireEvent.keyDown(popover, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Sort by" })).toBeNull();
+    expect(document.activeElement).toBe(more);
+    fireEvent.click(more);
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Sort by" })).toBeNull();
+  });
 });
 
 describe("the details view's header", () => {

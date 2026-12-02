@@ -8,7 +8,7 @@ import type { BatchSiteCount, BatchSummary, BatchWhen } from "../api";
 import * as bl from "../batchlist";
 import { formatList, formatNumber, t } from "../i18n";
 import * as src from "../sources";
-import { Chip, EmptyState, Field, type MenuEntry, MenuButton } from "../ui";
+import { Chip, EmptyState, Field, Heading, type MenuEntry, MenuButton } from "../ui";
 
 /** The name of a When choice. */
 const whenName = (when: BatchWhen): string => t(`batches.when.${when}`);
@@ -40,7 +40,7 @@ function useFocusOn(focus: number): RefObject<HTMLDivElement | null> {
 export function BatchesTop(): JSX.Element {
   return (
     <section class="panel batches__top" aria-label={t("batches.title")}>
-      <span class="batches__title">{t("batches.title")}</span>
+      <Heading title={t("batches.title")} />
       <span class="batches__lead">{lead(bl.summary.value)}</span>
       <FindField />
       <SitePicker />

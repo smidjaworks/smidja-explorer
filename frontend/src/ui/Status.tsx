@@ -25,7 +25,7 @@ export interface StatusProps {
   children: ComponentChildren;
 }
 
-export interface StatusPillPartProps {
+export interface PillShapeProps {
   tone: Tone;
   icon: IconName | undefined;
   action: string | undefined;
@@ -36,7 +36,7 @@ export interface StatusPillPartProps {
 }
 
 /** The pill: what the background work is doing, with at most one button. */
-function StatusPillPart({ tone, icon, action, onAction, ground, onOpen, children }: StatusPillPartProps): JSX.Element {
+function PillShape({ tone, icon, action, onAction, ground, onOpen, children }: PillShapeProps): JSX.Element {
   return (
     <div class={cx("ap-pill", `ap-pill--${tone}`, ground === "raised" && "ap-pill--raised")} role="status">
       {icon ? <Icon name={icon} size={12} /> : null}
@@ -70,9 +70,9 @@ export function Status({
 }: StatusProps): JSX.Element {
   if (shape === "pill") {
     return (
-      <StatusPillPart tone={tone} icon={icon} action={action} onAction={onAction} ground={ground} onOpen={onOpen}>
+      <PillShape tone={tone} icon={icon} action={action} onAction={onAction} ground={ground} onOpen={onOpen}>
         {children}
-      </StatusPillPart>
+      </PillShape>
     );
   }
   return (

@@ -80,7 +80,7 @@ function Bar(): JSX.Element {
       <Button icon="chevron-left" onClick={closeTags}>
         {t("tagman.back")}
       </Button>
-      <span class="tagman__title">{t("tagman.title")}</span>
+      <Heading title={t("tagman.title")} />
       <div class="tagman__search">
         <ListFind
           label={t("tagman.search")}

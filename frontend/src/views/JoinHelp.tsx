@@ -7,7 +7,7 @@
 import type { JSX } from "preact";
 import { t } from "../i18n";
 import * as meta from "../metadata";
-import { Disclosure, PropertyList } from "../ui";
+import { Disclosure, Heading, PropertyList } from "../ui";
 
 export interface JoinHelpProps {
   /** The line that says when to use which, in the words of the place. */
@@ -29,7 +29,7 @@ function JoinPart({ title, body, before, after }: JoinPartProps): JSX.Element {
   ];
   return (
     <div class="join-help__part">
-      <span class="join-help__title">{title}</span>
+      <Heading level={3} title={title} />
       <span>{body}</span>
       <PropertyList items={example} />
     </div>

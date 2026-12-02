@@ -14,7 +14,7 @@ import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { lookInReview } from "../looks";
 import { closeReview, reviewShown } from "../tabs";
-import { Chip, EmptyState, SegmentedControl, Status, type SegmentOption } from "../ui";
+import { Chip, EmptyState, Heading, SegmentedControl, Status, type SegmentOption } from "../ui";
 import { Problem } from "./Problem";
 import { ReviewFile } from "./ReviewFile";
 import { ReviewGroup } from "./ReviewGroup";
@@ -80,7 +80,7 @@ function kindOption(kind: ReviewKind): SegmentOption<ReviewKind> {
 function Bar(): JSX.Element {
   return (
     <div class="panel tagman__bar review__bar">
-      <span class="tagman__title">{t("review.title")}</span>
+      <Heading title={t("review.title")} />
       <span class="hint">{t("review.about", { count: review.counts.value.files })}</span>
       <span class="dupes__push">
         <SegmentedControl

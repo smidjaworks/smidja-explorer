@@ -1,7 +1,7 @@
 /* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--control, 32px);padding:0 12px;border:0;border-radius:var(--radius-sm, 6px);background:var(--chip, #e6e6e6);color:var(--text, #151515);font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:var(--accent, #151515);color:var(--on-accent, var(--on, #ffffff));font-weight:600}
@@ -248,12 +248,6 @@
 .ap-disclosure--l3 > .ap-disclosure__body{gap:1px;padding-left:12px}
 .ap-disclosure--l3 > .ap-disclosure__body > .ap-heading--l3:not(:first-child){margin-top:8px}
 
-.ap-group{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:10px 2px 4px;border:0;border-bottom:1px solid var(--line, #c4c4c4);border-radius:0;background:transparent;color:var(--text, #151515);font:inherit;text-align:left;box-sizing:border-box}
-.ap-group__name{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ap-group__note{margin-left:auto;color:var(--mute, #5a5a5a);white-space:nowrap}
-.ap-group--sticky{position:sticky;top:0;z-index:1;background:var(--panel, #ffffff)}
-.ap-group--button{border-radius:var(--radius-sm, 6px) var(--radius-sm, 6px) 0 0;cursor:pointer}
-.ap-group--button:hover{background:var(--raised, #f2f2f2)}
 
 .ap-heading{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ap-heading__line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-width:0}
@@ -384,3 +378,19 @@
 .ap-lrow span.ap-lrow__cell--ok{color:var(--ok, #1f7a45)}
 .ap-lrow span.ap-lrow__cell--warn{color:var(--warn, #8a5a00)}
 .ap-lrow span.ap-lrow__cell--danger{color:var(--danger, #b3261e);font-weight:600}
+
+/* Round 4c: Table, one sortable table over ListRows; a ListRow cell set at the end for numbers, and the sort's arrow. */
+.ap-lrow span.is-end{text-align:right}
+.ap-lrow__dir{display:inline-block;margin-left:4px;vertical-align:-1px}
+.ap-lrow span.is-end .ap-lrow__dir{margin:0 4px 0 0}
+.ap-lrow__dir.is-down{transform:rotate(180deg)}
+.ap-table{display:flex;flex-direction:column;width:100%;min-width:0;box-sizing:border-box}
+.ap-table--scroll{overflow:auto}
+.ap-table--sticky>.ap-lrow.is-header{position:sticky;top:0;z-index:1;background:var(--panel, #ffffff)}
+.ap-table__body{display:flex;flex-direction:column;min-width:0}
+.ap-table__body>.ap-lrow{cursor:default}
+.ap-table__body>.ap-lrow:not(.is-selected):hover,.ap-table__body>.ap-lrow.is-hover:not(.is-selected){background:var(--raised, #f2f2f2)}
+.ap-table__body>.ap-lrow:focus-visible,.ap-table__body>.ap-lrow.is-focus{outline:2px solid var(--accent, #151515);outline-offset:-2px}
+.ap-table__body>.ap-empty{padding:16px}
+.ap-dialog--wide{max-width:none}
+.ap-dialog--wide .ap-dialog__body{color:var(--text, #151515)}

@@ -118,6 +118,7 @@ export const en = defineMessages({
   "sort.way.smallest": "Smallest first",
   "sort.add": "Add a key",
   "sort.remove": "Take this key out",
+  "sort.close": "Close",
   "sort.oneKey": "Back to one key",
   "sort.useDefault": "Use the default order",
 
@@ -1359,6 +1360,7 @@ export const en = defineMessages({
 
   // The keyboard help (board 13). Each row is what a key does, then the key.
   "help.title": "Keyboard",
+  "help.close": "Close",
   "help.how": "Press ? anywhere to open this, Esc to close it.",
   "help.search": "Find a shortcut",
   "help.none": "No shortcut matches.",
@@ -3822,6 +3824,9 @@ export const en = defineMessages({
   "lines.activity.meta": "Since the app started",
   "lines.activity.body": "The last 20 passes that ended, newest first. Earlier ones are in the log folder.",
   "lines.activity.none": "Nothing has finished since the app started.",
+  "lines.activity.ended": "Ended",
+  "lines.activity.work": "Work",
+  "lines.activity.what": "What happened",
   "lines.did.stopped": "Stopped: {why}",
   "lines.did.failed": "Failed",
   "lines.did.stoppedByYou": "Stopped",

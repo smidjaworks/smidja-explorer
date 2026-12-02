@@ -1,6 +1,7 @@
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { Button } from "./Button";
+import { cx, has } from "./cx";
 
 export interface DialogProps {
   /** The question. */
@@ -18,6 +19,8 @@ export interface DialogProps {
   onCancel?: () => void;
   /** Called on Escape. The parent takes the dialog away. Default: onCancel. */
   onClose?: () => void;
+  /** Width in px, for a dialog that holds a reference rather than a question, such as the keyboard help: it may pass 440px, never the window, and its body is in text. */
+  width?: number;
 }
 
 /** Opens the element as a modal while it is on the page: the browser keeps focus inside and gives it back after. */
@@ -44,6 +47,7 @@ export function Dialog({
   onConfirm,
   onCancel,
   onClose = onCancel,
+  width,
 }: DialogProps): JSX.Element {
   const dialog = useModal();
   // The browser's cancel event is Escape. It must not close the dialog by itself.
@@ -51,8 +55,15 @@ export function Dialog({
     event.preventDefault();
     onClose?.();
   };
+  const wide = has(width);
   return (
-    <dialog ref={dialog} class="ap-dialog" aria-label={title} onCancel={escape}>
+    <dialog
+      ref={dialog}
+      class={cx("ap-dialog", wide && "ap-dialog--wide")}
+      style={wide ? { width: `${width}px` } : undefined}
+      aria-label={title}
+      onCancel={escape}
+    >
       <span class="ap-dialog__title">{title}</span>
       {children ? <div class="ap-dialog__body">{children}</div> : null}
       <div class="ap-dialog__actions">

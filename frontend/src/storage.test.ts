@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Model, StorageFolder } from "./api";
 import { formatOf, formats, isLow, largestFormats, pictures, wins, winTotals, OTHER, VIDEO } from "./storage";
+import { sortRows, type Row } from "./storageRows";
 import { measuredStorage, quickStorage } from "./test/fakeStorage";
 
 const folder = (path: string, exts: [string, number][]): StorageFolder => ({
@@ -118,5 +119,25 @@ describe("storage", () => {
       bytes: 2_940_000_000 + 2_780_000_000 + 2_060_000_000 + 220,
       today: 2_060_000_220,
     });
+  });
+
+  it("sorts rows by a column's numbers or words, either way, the row that sums the rest last", () => {
+    const rows: Row[] = [
+      { key: "b", cells: ["beta", { kind: "bytes", bytes: 10 }] },
+      { key: "", cells: ["3 other tables", { kind: "bytes", bytes: 900 }], last: true },
+      {
+        key: "a",
+        cells: [
+          { kind: "mono", text: "Alpha" },
+          { kind: "bytes", bytes: 30 },
+        ],
+      },
+      { key: "c", cells: ["gamma", { kind: "bytes", bytes: 20 }] },
+    ];
+    const keys = (r: readonly Row[]): string[] => r.map((x) => x.key);
+    expect(keys(sortRows(rows, 1, "descending"))).toEqual(["a", "c", "b", ""]);
+    expect(keys(sortRows(rows, 1, "ascending"))).toEqual(["b", "c", "a", ""]);
+    expect(keys(sortRows(rows, 0, "ascending"))).toEqual(["a", "b", "c", ""]);
+    expect(keys(sortRows(rows, 0, "descending"))).toEqual(["c", "b", "a", ""]);
   });
 });

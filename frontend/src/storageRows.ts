@@ -1,6 +1,8 @@
 // The rows of Settings › Storage (board 70): each item Go measured in
 // words, with its note and the action that exists for it today, or that
-// action marked proposed (rule 5). Every list is largest first (rule 4).
+// action marked proposed (rule 5). Every list is largest first (rule 4)
+// and sorts by a press on a header (board 68): `sortRows` orders it by a
+// column's cells.
 
 import type { Storage, StorageFolder, StorageItem, StorageTable } from "./api";
 import { formatList, formatSize, t, textFor } from "./i18n";
@@ -21,6 +23,42 @@ export type Cell =
 export interface Row {
   key: string;
   cells: readonly Cell[];
+  /** A row that sums the rest: last whatever the order. */
+  last?: boolean;
+}
+
+/** What a cell sorts by: its number, else its words; an action sorts as nothing. */
+function sortValue(cell: Cell | undefined): string | number {
+  if (cell === undefined || typeof cell === "string") return cell ?? "";
+  switch (cell.kind) {
+    case "bytes":
+      return cell.bytes;
+    case "count":
+      return cell.count;
+    case "action":
+      return "";
+    default:
+      return cell.text;
+  }
+}
+
+/** Two cells' order, ascending: numbers by value, words as the reader's language sorts them. */
+function compareCells(a: Cell | undefined, b: Cell | undefined): number {
+  const x = sortValue(a);
+  const y = sortValue(b);
+  if (typeof x === "number" && typeof y === "number") return x - y;
+  return String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
+}
+
+/** The rows in the order of column `at`, either way; ties by key, a row that sums the rest last. */
+export function sortRows(rows: readonly Row[], at: number, dir: "ascending" | "descending"): Row[] {
+  const way = dir === "ascending" ? 1 : -1;
+  return [...rows].sort(
+    (a, b) =>
+      Number(a.last ?? false) - Number(b.last ?? false) ||
+      way * compareCells(a.cells[at], b.cells[at]) ||
+      a.key.localeCompare(b.key),
+  );
 }
 
 const mono = (text: string): Cell => ({ kind: "mono", text });
@@ -145,7 +183,7 @@ export function tableRows(tables: readonly StorageTable[], shown = 10): Row[] {
   const rest = tables.slice(shown);
   if (rest.length === 0) return top;
   const restBytes = rest.reduce((n, tb) => n + tb.bytes, 0);
-  return [...top, { key: "", cells: [t("storage.tables.rest", { count: rest.length }), bytes(restBytes)] }];
+  return [...top, { key: "", cells: [t("storage.tables.rest", { count: rest.length }), bytes(restBytes)], last: true }];
 }
 
 /** A format's name: its own, or the words of a group. */
@@ -178,6 +216,7 @@ export function folderRows(folders: readonly StorageFolder[]): Row[] {
 export function formatRows(folders: readonly StorageFolder[]): Row[] {
   return storage.formats(folders).map((f) => ({
     key: f.key,
+    last: f.key === OTHER,
     cells: [
       formatName(f),
       count(f.files),

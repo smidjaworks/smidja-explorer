@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -200,11 +200,6 @@
       h('span', null, p.children),
       has(p.detail) ? h('span', { className: 'ap-status__detail' }, p.detail) : null,
       p.action ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onAction }, p.action) : null);
-  }
-
-  // Kept for the screens that use it: a Status with shape 'pill'.
-  function StatusPill(p) {
-    return h(Status, Object.assign({}, p, { shape: 'pill' }));
   }
 
   // What a file is, on its tile or in its panel: Photo, Art, AI-generated, Screenshot. Filled when a person
@@ -671,16 +666,6 @@
     return h('div', { className: cls, title: p.tooltip }, line, body);
   }
 
-  // Kept for the screens that use it: a Heading at level 3.
-  function SectionLabel(p) {
-    return h(Heading, Object.assign({}, p, { level: 3 }));
-  }
-
-  // Kept for the screens that use it: a Heading at level 4. Its name is the title, its title the tooltip.
-  function GroupHeader(p) {
-    return h(Heading, { level: 4, title: p.name || p.children, count: p.count, note: p.note, sticky: p.sticky, onClick: p.onClick, tooltip: p.title, className: p.className });
-  }
-
   function PropertyValue(p) {
     var ref = React.useRef(null);
     var shown = useState(false);
@@ -779,9 +764,9 @@
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
-    Badge: Badge, Status: Status, StatusPill: StatusPill, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
-    Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList,
-    Heading: Heading, SectionLabel: SectionLabel, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
+    Badge: Badge, Status: Status, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
+    Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, PropertyList: PropertyList,
+    Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
     ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard
   };
 })();

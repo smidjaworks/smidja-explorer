@@ -123,26 +123,11 @@ export function DetailsRow({ item, selected, editing, cut = false, gone = false 
     return <ListRow columns={columns()} selected={selected} muted cells={["", "", "", "", "", ...blanks()]} />;
   }
   const cells = r ? fileCells(r) : typeof item === "number" ? [] : folderCells(item);
-  if (editing) return <RenamingRow cells={cells} />;
+  if (editing) return <ListRow columns={columns()} selected cells={renamingCells(cells)} />;
   return <ListRow columns={columns()} selected={selected} muted={cut || gone} cells={cells} />;
 }
 
-export interface RenamingRowProps {
-  cells: readonly ListCell[];
-}
-
-/** A row with the name field in place of its name, laid out as the table's rows are. */
-function RenamingRow({ cells }: RenamingRowProps): JSX.Element {
-  return (
-    <div class="ap-lrow is-selected details-renaming" style={{ gridTemplateColumns: columns() }} role="row">
-      <span role="cell">
-        <NameField ground="panel" onTab={renameNext} />
-      </span>
-      {cells.slice(1).map((cell, i) => (
-        <span key={i} role="cell" class={cell.mono ? "ap-mono" : undefined}>
-          {cell.text}
-        </span>
-      ))}
-    </div>
-  );
+/** The cells of the row being renamed: the name field in its name cell (board 15), the rest as they are. */
+function renamingCells(cells: readonly ListCell[]): ListCell[] {
+  return [{ text: <NameField ground="panel" onTab={renameNext} /> }, ...cells.slice(1)];
 }

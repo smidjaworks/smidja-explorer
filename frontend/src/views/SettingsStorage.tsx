@@ -2,28 +2,74 @@
 // the free space of each drive, the app's own files in the data folder and
 // the models folder (library.db by table filling in when its slow part is
 // measured), the pictures by library folder and by format, and what can be
-// won back. Each list is drawn with ListRow until the Table component is
-// built; the rows come from storage.ts and storageRows.ts, and the only
-// markup written here is layout.
+// won back. Each list is a Table, largest first, sorted by a press on a
+// header (board 68); the rows come from storage.ts and storageRows.ts, and
+// the only markup written here is layout.
 
 import type { JSX } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import type { Storage } from "../api";
 import { errorText, formatList, formatDateTime, formatNumber, formatSize, t, textFor } from "../i18n";
 import * as models from "../models";
 import * as storage from "../storage";
-import { Banner, Button, Heading, ListRow, Progress, Status } from "../ui";
-import type { ListCell } from "../ui";
-import { dataRows, folderRows, formatRows, modelRows, tableRows, winRows, type Cell, type Row } from "../storageRows";
+import { Banner, Button, Heading, Progress, Status, Table } from "../ui";
+import type { ListCell, TableColumn, TableRow, TableSort } from "../ui";
+import {
+  dataRows,
+  folderRows,
+  formatRows,
+  modelRows,
+  sortRows,
+  tableRows,
+  winRows,
+  type Cell,
+  type Row,
+} from "../storageRows";
 
-/** The columns of the app's own files: what, where, size, note, action. */
-const ITEM_COLUMNS = "minmax(0, 1.4fr) minmax(0, 1.6fr) 96px minmax(0, 1.4fr) 220px";
-/** The columns of the pictures: name, files, size, note. */
-const PICTURE_COLUMNS = "minmax(0, 1.4fr) 96px 96px minmax(0, 1.6fr)";
-/** The columns of library.db by table. */
-const TABLE_COLUMNS = "minmax(0, 1fr) 96px";
-/** The columns of what can be won back: what, size, how, action. */
-const WIN_COLUMNS = "minmax(0, 1.4fr) 96px minmax(0, 1.6fr) 220px";
+type Column = TableColumn<string>;
+
+/** A column; `more` sets its width, alignment and sorting. */
+const col = (key: string, label: string, more: Partial<Column> = {}): Column => ({ key, label, ...more });
+/** A number at the right in the count type, most first on its first press. */
+const number = (key: string, label: string): Column =>
+  col(key, label, { width: "96px", align: "end", mono: true, sortable: true, first: "descending" });
+/** The column of the actions. */
+const act = (): Column => col("act", t("storage.col.action"), { width: "220px" });
+
+/** The app's own files: what, where, size, note, action. */
+const itemColumns = (): readonly Column[] => [
+  col("what", t("storage.col.what"), { sortable: true, width: "minmax(0, 1.4fr)" }),
+  col("where", t("storage.col.where"), { mono: true, width: "minmax(0, 1.6fr)" }),
+  number("size", t("storage.col.size")),
+  col("note", t("storage.col.note"), { width: "minmax(0, 1.4fr)" }),
+  act(),
+];
+/** library.db by table: the table and its size. */
+const tableColumns = (): readonly Column[] => [
+  col("table", t("storage.col.table"), { sortable: true, mono: true }),
+  number("size", t("storage.col.size")),
+];
+/** The library folders: the folder, files, size and its largest formats. */
+const folderColumns = (): readonly Column[] => [
+  col("folder", t("storage.col.folder"), { sortable: true, mono: true, width: "minmax(0, 1.4fr)" }),
+  number("files", t("storage.col.files")),
+  number("size", t("storage.col.size")),
+  col("formats", t("storage.col.formats"), { width: "minmax(0, 1.6fr)" }),
+];
+/** The formats: the format, files, size, and what a group holds. */
+const formatColumns = (): readonly Column[] => [
+  col("format", t("storage.col.format"), { sortable: true, width: "minmax(0, 1.4fr)" }),
+  number("files", t("storage.col.files")),
+  number("size", t("storage.col.size")),
+  col("note", "", { width: "minmax(0, 1.6fr)" }),
+];
+/** What can be won back: what, size, how, action. */
+const winColumns = (): readonly Column[] => [
+  col("what", t("storage.col.what"), { width: "minmax(0, 1.4fr)" }),
+  number("size", t("storage.col.size")),
+  col("how", t("storage.col.how"), { width: "minmax(0, 1.6fr)" }),
+  act(),
+];
 
 /** The page: its heading with "Measure again", then each part once it is measured. */
 export function StorageSection(): JSX.Element {
@@ -176,7 +222,7 @@ function OwnFiles({ info }: StoragePageProps): JSX.Element {
         {body}
       </Heading>
       <Heading level={4} title={t("storage.dataFolder")} count={formatSize(data)} />
-      <Rows label={t("storage.dataFolder")} columns={ITEM_COLUMNS} header={itemHeader()} rows={dataRows(info)} />
+      <SortedTable label={t("storage.dataFolder")} columns={itemColumns()} rows={dataRows(info)} />
       <TableSizes info={info} />
       {info.modelsPath ? (
         <>
@@ -190,26 +236,13 @@ function OwnFiles({ info }: StoragePageProps): JSX.Element {
           {info.models.length === 0 ? (
             <p class="hint">{t("storage.models.none")}</p>
           ) : (
-            <Rows
-              label={t("storage.modelsFolder")}
-              columns={ITEM_COLUMNS}
-              header={itemHeader()}
-              rows={modelRows(info)}
-            />
+            <SortedTable label={t("storage.modelsFolder")} columns={itemColumns()} rows={modelRows(info)} />
           )}
         </>
       ) : null}
     </div>
   );
 }
-
-const itemHeader = (): string[] => [
-  t("storage.col.what"),
-  t("storage.col.where"),
-  t("storage.col.size"),
-  t("storage.col.note"),
-  t("storage.col.action"),
-];
 
 /** library.db by table: the largest ones and the rest in one line, or a line while it is measured. */
 function TableSizes({ info }: StoragePageProps): JSX.Element {
@@ -220,12 +253,7 @@ function TableSizes({ info }: StoragePageProps): JSX.Element {
       {rows.length === 0 ? (
         <p class="hint">{info.measuring ? t("storage.tables.measuring") : t("storage.tables.none")}</p>
       ) : (
-        <Rows
-          label={t("storage.tables")}
-          columns={TABLE_COLUMNS}
-          header={[t("storage.col.table"), t("storage.col.size")]}
-          rows={rows}
-        />
+        <SortedTable label={t("storage.tables")} columns={tableColumns()} rows={rows} />
       )}
     </>
   );
@@ -243,18 +271,8 @@ function Pictures({ info }: StoragePageProps): JSX.Element {
         <p class="hint">{t("storage.pictures.none")}</p>
       ) : (
         <>
-          <Rows
-            label={t("storage.byFolder")}
-            columns={PICTURE_COLUMNS}
-            header={[t("storage.col.folder"), t("storage.col.files"), t("storage.col.size"), t("storage.col.formats")]}
-            rows={folderRows(info.folders)}
-          />
-          <Rows
-            label={t("storage.byFormat")}
-            columns={PICTURE_COLUMNS}
-            header={[t("storage.col.format"), t("storage.col.files"), t("storage.col.size"), ""]}
-            rows={formatRows(info.folders)}
-          />
+          <SortedTable label={t("storage.byFolder")} columns={folderColumns()} rows={folderRows(info.folders)} />
+          <SortedTable label={t("storage.byFormat")} columns={formatColumns()} rows={formatRows(info.folders)} />
         </>
       )}
     </div>
@@ -272,37 +290,41 @@ function WonBack({ info, wins }: FactsProps): JSX.Element {
       {rows.length === 0 ? (
         <p class="hint">{info.measuring ? t("storage.win.measuring") : t("storage.win.none")}</p>
       ) : (
-        <Rows
-          label={t("storage.win")}
-          columns={WIN_COLUMNS}
-          header={[t("storage.col.what"), t("storage.col.size"), t("storage.col.how"), t("storage.col.action")]}
-          rows={rows}
-        />
+        <SortedTable label={t("storage.win")} columns={winColumns()} rows={rows} />
       )}
     </div>
   );
 }
 
-export interface RowsProps {
+/** Every list starts largest first (rule 4). */
+const BY_SIZE: TableSort<string> = { key: "size", dir: "descending" };
+
+export interface SortedTableProps {
   label: string;
-  columns: string;
-  header: readonly string[];
+  columns: readonly Column[];
   rows: readonly Row[];
 }
 
-/** A list of rows under its header row. */
-function Rows({ label, columns, header, rows }: RowsProps): JSX.Element {
+/** A list as a Table, largest first, sorted again by a press on a sortable header. */
+function SortedTable({ label, columns, rows }: SortedTableProps): JSX.Element {
+  const [sort, setSort] = useState<TableSort<string>>(BY_SIZE);
+  const at = columns.findIndex((c) => c.key === sort.key);
   return (
-    <div role="table" aria-label={label} class="storage__table">
-      <ListRow header columns={columns} cells={header} />
-      {rows.map((r) => (
-        <ListRow key={r.key} columns={columns} cells={r.cells.map(cellOf)} />
-      ))}
-    </div>
+    <Table
+      aria-label={label}
+      columns={columns}
+      rows={at < 0 ? rows : sortRows(rows, at, sort.dir)}
+      draw={drawRow}
+      sort={sort}
+      onSort={(key, dir) => setSort({ key, dir })}
+    />
   );
 }
 
-/** A cell of a row as ListRow draws it: a size in the count type with its bytes as the tooltip, an action as its button, a proposed one as a status. */
+/** A row as the Table draws it. */
+const drawRow = (r: Row): TableRow => ({ key: r.key, cells: r.cells.map(cellOf) });
+
+/** A cell of a row as the Table draws it: a size in the count type with its bytes as the tooltip, an action as its button, a proposed one as a status. */
 function cellOf(cell: Cell): string | ListCell {
   if (typeof cell === "string") return cell;
   switch (cell.kind) {

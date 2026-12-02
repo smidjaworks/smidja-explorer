@@ -7,8 +7,11 @@ import { useState } from "preact/hooks";
 import { t } from "../i18n";
 import * as help from "../keyhelp";
 import { isTyping } from "../keymap";
-import { Badge, Field, useModal, useWindowKey } from "../ui";
+import { Badge, Dialog, Field, Heading, useWindowKey } from "../ui";
 import { questionAsked } from "./takesKeys";
+
+/** The help's width: three groups side by side (board 13); the Dialog keeps it inside the window. */
+const HELP_WIDTH = 1040;
 
 export interface KeyGroupProps {
   group: help.Found;
@@ -34,7 +37,7 @@ export function useHelpKey(): void {
 function KeyGroup({ group }: KeyGroupProps): JSX.Element {
   return (
     <div class="keys-help__group">
-      <span class="keys-help__title">{t(`help.group.${group.id}`)}</span>
+      <Heading level={3} title={t(`help.group.${group.id}`)} />
       {group.rows.map((row) => (
         <div key={row} class="keys-help__row">
           <span>{t(`help.${row}`)}</span>
@@ -85,23 +88,19 @@ export function KeysHelp(): JSX.Element | null {
   return help.open.value ? <OpenHelp /> : null;
 }
 
-/** The open help: the head with the search, the groups, the note under them. */
+/** The open help: a wide Dialog with how to open it and the search, the groups, the note under them, and Close. */
 function OpenHelp(): JSX.Element {
-  const dialog = useModal();
   const [search, setSearch] = useState("");
-  const escape = (event: Event): void => {
-    event.preventDefault();
-    help.hide();
-  };
   return (
-    <dialog ref={dialog} class="ap-dialog keys-help" aria-label={t("help.title")} onCancel={escape}>
-      <div class="keys-help__head">
-        <span class="keys-help__heading">{t("help.title")}</span>
-        <span class="keys-help__mute">{t("help.how")}</span>
-        <KeySearch value={search} onChange={setSearch} />
+    <Dialog title={t("help.title")} width={HELP_WIDTH} cancel={t("help.close")} onCancel={help.hide}>
+      <div class="keys-help">
+        <div class="keys-help__head">
+          <span class="keys-help__mute">{t("help.how")}</span>
+          <KeySearch value={search} onChange={setSearch} />
+        </div>
+        <KeyGroups search={search} />
+        <span class="keys-help__mute">{t("help.note")}</span>
       </div>
-      <KeyGroups search={search} />
-      <span class="keys-help__mute">{t("help.note")}</span>
-    </dialog>
+    </Dialog>
   );
 }

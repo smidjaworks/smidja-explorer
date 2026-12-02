@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
+import { Field } from "./Field";
 import { ListRow } from "./ListRow";
 
 describe("ListRow", () => {
@@ -16,6 +17,22 @@ describe("ListRow", () => {
     const row = screen.getByRole("row");
     expect(row.getAttribute("aria-selected")).toBe("true");
     expect(row.className).toContain("is-selected");
+  });
+
+  it("holds a Field in its name cell, the row being renamed, typing into it", () => {
+    const onChange = vi.fn<(text: string) => void>();
+    render(
+      <ListRow
+        selected
+        cells={[{ text: <Field aria-label="New name" value="a" onChange={onChange} /> }, "3.1 MB", "Today"]}
+      />,
+    );
+    const [name, size] = screen.getAllByRole("cell");
+    const field = screen.getByRole("textbox", { name: "New name" });
+    expect(name?.contains(field)).toBe(true);
+    expect(size?.textContent).toBe("3.1 MB");
+    fireEvent.input(field, { target: { value: "b" } });
+    expect(onChange).toHaveBeenLastCalledWith("b");
   });
 
   it("draws the header's cells as column headers, plain text without onClick", () => {
@@ -60,5 +77,24 @@ describe("ListRow", () => {
   it("does not make a button of a cell outside the header", () => {
     render(<ListRow cells={[{ text: "a.png", onClick: () => undefined }]} />);
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("sets a cell at the end of its column, the header's arrow before its words there", () => {
+    render(
+      <>
+        <ListRow header cells={["Name", { text: "Files", align: "end", sort: "descending" }]} />
+        <ListRow cells={["a.png", { text: 12, mono: true, align: "end" }]} />
+      </>,
+    );
+    const files = screen.getAllByRole("columnheader")[1];
+    expect(files?.className).toBe("is-end");
+    expect(files?.firstElementChild?.getAttribute("class")).toBe("ap-icon ap-lrow__dir is-down");
+    expect(screen.getAllByRole("cell")[1]?.className).toBe("ap-mono is-end");
+  });
+
+  it("puts the arrow after the words of a column at the start, up for ascending", () => {
+    render(<ListRow header cells={[{ text: "Name", sort: "ascending", onClick: () => undefined }]} />);
+    const button = screen.getByRole("button", { name: "Name" });
+    expect(button.lastElementChild?.getAttribute("class")).toBe("ap-icon ap-lrow__dir");
   });
 });

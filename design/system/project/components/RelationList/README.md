@@ -1,6 +1,6 @@
 What a tag goes with on the files, worked out from the confirmed tags: a relation's label, then a row per related tag with the files they share.
 
-- The label in the `label` type and `mute`, like a SectionLabel without a fold.
+- The label in the `label` type and `mute`, like a level 3 Heading without a fold.
 - A row is a 28px button: the name, an optional word in `mute`, and the count in mono `mute` at the right; `raised` on hover. It opens the files that have both tags.
 - The most files first; the screen shows five and puts the rest behind the last line, a plain button such as `and 14 more`.
 - Never an other name and never a stored link: the rows say what the files show, and change with them. A stored relation (a character's series) is shown with Chips, not here.

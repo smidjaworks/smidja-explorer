@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The Queue first: the two lists of the Queue tab on the Table -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Table is new in the design system; the Queue moves first, then the settings' and the tags' lists" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Agreed 2026-12-02; the Queue is built on the Table, then the settings' and the tags' lists" style="display: flex">Agreed</x-import></div>
 
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
@@ -29,14 +29,14 @@ body{margin:0}
 </div>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{failSteps}}" value="All steps" style="align-self: flex-start"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Could not be processed" columns="{{failCols}}" rows="{{failRows}}" sort="{{failSort}}" chosen="f2" hovered="f5" sticky="{{yes}}" max-height="296" style="display: flex"></x-import>
-<span style="color: var(--mute)">The files that failed, the most tries first. The header stays on top while the rows scroll in the table's own box; scroll it. A click chooses a row, a double click or Enter shows the file in its folder; Tries sits at the right in count type. Today a raw table (Queue.tsx, FailureTable) with its own cell styles.</span>
+<span style="color: var(--mute)">The files that failed, the most tries first. The header stays on top while the rows scroll in the table's own box; scroll it. A click chooses a row, a double click or Enter shows the file in its folder; Tries sits at the right in count type. Built 2026-12-02 (Queue.tsx, FailureTable); the sort is kept as the list queue.failures.</span>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Recent activity" meta="Since the app started" style="display: block">The last 20 passes that ended, newest first. Earlier ones are in the log folder.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Recent activity" columns="{{actCols}}" rows="{{actRows}}" style="display: flex"></x-import>
-<span style="color: var(--mute)">A plain table: newest first and nothing to choose, so no header sorts and no row takes the focus. It gains the header Ended, Work, What happened; today its rows are ListRows without one (QueueActivity.tsx).</span>
+<span style="color: var(--mute)">A plain table: newest first and nothing to choose, so no header sorts and no row takes the focus. It gains the header Ended, Work, What happened. Built 2026-12-02 (QueueActivity.tsx).</span>
 </div>
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Recent activity" meta="Since the app started" style="display: block">With nothing yet: the header stays, the empty state says why.</x-import>
@@ -112,7 +112,7 @@ body{margin:0}
 </div>
 <div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Decided 2026-12-02" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -228,7 +228,7 @@ const tmSort = { key: 'files', dir: 'descending' };
 const tmShown = tmRows.slice().sort((a, b) => Number(String(b.cells[4]).replace(/,/g, '')) - Number(String(a.cells[4]).replace(/,/g, '')));
 
 const moves = [
-  { label: '1 Queue', value: 'Could not be processed (Queue.tsx FailureTable, a raw table, with .queue__table in style.css) and Recent activity (QueueActivity.tsx)' },
+  { label: '1 Queue', value: 'Built 2026-12-02: Could not be processed (Queue.tsx FailureTable) and Recent activity (QueueActivity.tsx)' },
   { label: '2 Settings', value: 'Library folders (Settings.tsx LibraryFolder), Excluded from the library (Exclusions.tsx ExcludedRow), Which tags show (TagSettings.tsx tagshow rows)' },
   { label: '3 Tags', value: 'The tag manager\'s tags (TagManager.tsx), its possible duplicates (TagManagerPairs.tsx), Review\'s names (ReviewGroups.tsx), History (History.tsx): ListRows in a tagman__table with their own keys' },
   { label: '4 The other lists', value: 'Duplicates (Duplicates.tsx), Missing files (Missing.tsx, IdentityChoice.tsx), Batches (Batches.tsx), the file log (FileLog.tsx), the details view (Details.tsx), the import dialogs (ImportDialogs.tsx, ImportPreview.tsx, FolderImport.tsx), a duplicate group\'s result (DuplicatesGroup.tsx), Look-alikes\' comparison (Lookalikes.tsx), About\'s problems (About.tsx)' },
@@ -253,10 +253,10 @@ const rules = [
   { n: '9', text: 'In the code: ui/Table.tsx with Table.test.tsx (sorting presses, the keys, aria-sort, the empty state), generic over its row type; listview.ts headCells and the views\' own onKey go into it.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'The arrow beside the sorted header, as drawn, or the strong weight alone as today? Recommended: the arrow; the weight alone does not say which way.' },
-  { n: 'Q2', text: 'Recent activity gains a header (Ended, Work, What happened) and no sorting: agreed? Recommended: yes, it is the same table as the rest.' },
-  { n: 'Q3', text: 'Which tags show becomes a table of settings with SegmentedControls in its cells (drawn), or stays a form? Recommended: the table; it is one today in all but name.' },
-  { n: 'Q4', text: 'Build order: the Queue first, then Settings, then the tag lists, each in its own branch. Agreed?' },
+  { n: 'Q1', text: 'Decided 2026-12-02: the arrow beside the sorted header, up for ascending and down for descending, with the strong weight.' },
+  { n: 'Q2', text: 'Decided 2026-12-02: Recent activity gains the header Ended, Work, What happened, and nothing sorts.' },
+  { n: 'Q3', text: 'Decided 2026-12-02: Which tags show becomes a table of settings with its SegmentedControls in the cells, built in the Settings branch.' },
+  { n: 'Q4', text: 'Decided 2026-12-02: the Queue first, then Settings, then the tag lists, each in its own branch.' },
 ];
 return { yes: true, none: [], failSteps, failCols, failRows, failSort, failEmpty, actCols, actRows, actEmpty, tagCols, states, libCols, libRows, libSort, exCols, exRows, exSort, showCols, showRows, tmCols, tmRows: tmShown, tmSort, moves, stays, rules, questions };
 }

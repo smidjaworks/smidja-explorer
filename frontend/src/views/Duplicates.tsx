@@ -79,7 +79,7 @@ function Bar(): JSX.Element {
   const list = dupes.groups.value;
   return (
     <div class="panel tagman__bar dupes__bar">
-      <span class="tagman__title">{t("dupes.title")}</span>
+      <Heading title={t("dupes.title")} />
       {list && list.length > 0 ? <span class="hint">{t("dupes.summary", { count: dupes.total.value })}</span> : null}
       <span class="dupes__push">
         <Button size="sm" disabled={list === null} onClick={() => void dupes.lookAgain()}>

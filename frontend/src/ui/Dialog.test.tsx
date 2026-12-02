@@ -30,6 +30,25 @@ describe("Dialog", () => {
     expect([onClose.mock.calls.length, onCancel.mock.calls.length]).toEqual([1, 1]);
   });
 
+  it("takes a width for a reference: wide, with its one Close button and no primary", () => {
+    const onCancel = vi.fn<() => void>();
+    const view = render(
+      <Dialog title="Keyboard" width={1040} cancel="Close" onCancel={onCancel}>
+        <span>Close the tab</span>
+      </Dialog>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Keyboard" });
+    expect(dialog.classList.contains("ap-dialog--wide")).toBe(true);
+    expect(dialog.style.width).toBe("1040px");
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Close"]);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onCancel).toHaveBeenCalledOnce();
+    view.unmount();
+    render(<Dialog title="Q" cancel="Cancel" />);
+    const narrow = screen.getByRole("dialog", { name: "Q" });
+    expect([narrow.classList.contains("ap-dialog--wide"), narrow.style.width]).toEqual([false, ""]);
+  });
+
   it("greys the primary button while it cannot be pressed", () => {
     const onConfirm = vi.fn<() => void>();
     render(<Dialog title="Import?" confirm="Import" cancel="Back" confirmDisabled onConfirm={onConfirm} />);

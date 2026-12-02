@@ -55,6 +55,26 @@ describe("Settings, storage", () => {
     expect(rowOf("Data folder", "Thumbnails, large size").textContent).toContain("proposed");
   });
 
+  it("draws each list largest first and sorts it by a press on a header", async () => {
+    await opened();
+    const folders = (): string[] =>
+      within(table("Library folders"))
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => within(r).getAllByRole("cell")[0]?.textContent ?? "");
+    const size = within(table("Library folders")).getByRole("columnheader", { name: /Size/ });
+    expect(size.getAttribute("aria-sort")).toBe("descending");
+    expect(folders()).toEqual(["D:\\Refs", "D:\\Inspiration"]);
+    fireEvent.click(within(size).getByRole("button"));
+    expect(size.getAttribute("aria-sort")).toBe("ascending");
+    expect(folders()).toEqual(["D:\\Inspiration", "D:\\Refs"]);
+    const name = within(table("Library folders")).getByRole("columnheader", { name: /Library folder/ });
+    fireEvent.click(within(name).getByRole("button"));
+    expect(name.getAttribute("aria-sort")).toBe("ascending");
+    expect(size.getAttribute("aria-sort")).toBeNull();
+    expect(folders()).toEqual(["D:\\Inspiration", "D:\\Refs"]);
+  });
+
   it("measures again on the button", async () => {
     const { api } = await opened();
     fireEvent.click(screen.getByRole("button", { name: "Measure again" }));

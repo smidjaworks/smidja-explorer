@@ -30,10 +30,10 @@ body{margin:0}
 
 <div style="flex: 1; display: flex; gap: 8px; min-height: 0">
 <div style="flex: 0 0 300px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px">
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="The same file" note="Identical bytes" sticky="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The same file" note="Identical bytes" sticky="{{yes}}"></x-import>
 <sc-for list="{{exact}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
 <div style="height: 10px"></div>
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="The same picture" note="Look alike" sticky="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The same picture" note="Look alike" sticky="{{yes}}"></x-import>
 <sc-for list="{{near}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
 </div>
 
