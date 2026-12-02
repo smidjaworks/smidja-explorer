@@ -62,7 +62,7 @@ func newClassifyRig(t *testing.T) *classifyRig {
 	must(t, err)
 	emb := modeltest.NewFakeEmbedder(c.ModelInfo{ID: classifyModel, Producer: c.ProducerEmbedder, Inputs: []c.ViewKind{c.ViewImage, c.ViewText}, Dim: classtest.Dim})
 	r.held = vectors.NewLoader(r.vecs)
-	r.k = NewClassifier(r.lib, r.vecs, r.held, nil)
+	r.k = NewClassifier(r.lib, r.vecs, r.held)
 	r.k.Model = func() (ClassifierModel, bool) {
 		return ClassifierModel{Embedder: emb, Scale: classify.Scale(classtest.SigLIP)}, true
 	}

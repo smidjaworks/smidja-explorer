@@ -33,6 +33,9 @@ type Rev struct {
 	Rev int64 `json:"rev"`
 }
 
+// SetRev sets the revision of the payload that embeds it.
+func (r *Rev) SetRev(rev Rev) { *r = rev }
+
 type IDsChanged struct {
 	Rev
 	IDs []int64 `json:"ids"`

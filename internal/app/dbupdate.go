@@ -29,9 +29,15 @@ type DatabaseUpdate struct {
 type updating struct {
 	files   []DatabaseUpdate
 	logDir  string
-	mu      sync.Mutex
-	now     api.UpdateProgress
+	now     guarded[api.UpdateProgress]
 	started sync.Once
+}
+
+// newUpdating is the update of files in the data folder dir.
+func newUpdating(files []DatabaseUpdate, dir string) *updating {
+	u := &updating{files: files, logDir: LogDir(dir)}
+	u.now.set(api.UpdateProgress{Total: len(files)})
+	return u
 }
 
 // NewNewerService says that the database at path was written by a newer
@@ -51,7 +57,7 @@ func NewUpdatingService(dir string, files []DatabaseUpdate, restart, quit func()
 	return &StartupService{
 		problem: api.StartupProblem{Kind: api.StartupUpdating, Path: dir},
 		folders: startupFolders{restart: restart, quit: quit},
-		update:  &updating{files: files, logDir: LogDir(dir), now: api.UpdateProgress{Total: len(files)}},
+		update:  newUpdating(files, dir),
 	}
 }
 
@@ -68,9 +74,7 @@ func (s *StartupService) UpdateProgress() api.UpdateProgress {
 	if s.update == nil {
 		return api.UpdateProgress{}
 	}
-	s.update.mu.Lock()
-	defer s.update.mu.Unlock()
-	return s.update.now
+	return s.update.now.get()
 }
 
 // runUpdate updates each file in turn and starts the app again. On a
@@ -86,13 +90,13 @@ func (s *StartupService) runUpdate() {
 func (s *StartupService) updateAll() bool {
 	u := s.update
 	for i, f := range u.files {
-		u.set(func(p *api.UpdateProgress) { p.File, p.Done = filepath.Base(f.Path), i })
+		u.now.update(func(p *api.UpdateProgress) { p.File, p.Done = filepath.Base(f.Path), i })
 		if err := updateOne(f); err != nil {
-			u.set(func(p *api.UpdateProgress) { p.Failed, p.Detail, p.LogFolder = true, err.Error(), u.logDir })
+			u.now.update(func(p *api.UpdateProgress) { p.Failed, p.Detail, p.LogFolder = true, err.Error(), u.logDir })
 			return false
 		}
 	}
-	u.set(func(p *api.UpdateProgress) { p.Done = len(u.files) })
+	u.now.update(func(p *api.UpdateProgress) { p.Done = len(u.files) })
 	log.Printf("database update: done")
 	return true
 }
@@ -127,10 +131,4 @@ func updateOne(f DatabaseUpdate) error {
 	}
 	log.Printf("database update: the copy made before it is back in place; the failed file is %s", aside)
 	return err
-}
-
-func (u *updating) set(change func(*api.UpdateProgress)) {
-	u.mu.Lock()
-	change(&u.now)
-	u.mu.Unlock()
 }

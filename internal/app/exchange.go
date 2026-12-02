@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log"
-	"sync"
 	"time"
 
 	"reflib/internal/api"
@@ -19,14 +18,10 @@ const exchangeEvery = 250 * time.Millisecond
 
 // exchanges is the export or import that runs or ran last.
 type exchanges struct {
-	mu     sync.Mutex
-	now    api.Exchange
-	cancel context.CancelFunc
-	emit   Emit
-	revs   sequence
-	sent   throttle
+	state published[api.Exchange, *api.Exchange] // exchange.progress
+	run   oneRun
 	// unmatched is the file of the lines the last import did not match.
-	unmatched string
+	unmatched guarded[string]
 }
 
 // errExchangeBusy says an export or an import runs.
@@ -38,49 +33,39 @@ func errExchangeBusy() error {
 // unless one runs. run reports what it did through the state it is given.
 func (k *Core) startExchange(asked context.Context, kind, path string, run func(ctx context.Context) error) error {
 	x := &k.exch
-	x.mu.Lock()
-	if x.cancel != nil {
-		x.mu.Unlock()
+	ctx, ok := x.run.begin(context.WithoutCancel(asked)) // the actor of the action that asked
+	if !ok {
 		return errExchangeBusy()
 	}
-	ctx, cancel := context.WithCancel(context.WithoutCancel(asked)) // the actor of the action that asked
-	x.cancel = cancel
-	x.now = api.Exchange{ID: x.now.ID + 1, Kind: kind, Path: path, StartedMs: time.Now().UnixMilli()}
-	started := x.now
-	x.mu.Unlock()
-	k.exchangeLine(started, true)
-	ok := k.life.Go(func(life context.Context) {
-		stop := context.AfterFunc(life, cancel)
-		defer stop()
-		k.endExchange(run(ctx), ctx.Err() != nil)
+	started := x.state.update(func(now *api.Exchange) {
+		*now = api.Exchange{ID: now.ID + 1, Kind: kind, Path: path, StartedMs: time.Now().UnixMilli()}
 	})
-	if !ok {
+	k.exchangeLine(started, true)
+	if !x.run.in(ctx, &k.life, func(ctx context.Context) { k.endExchange(run(ctx), ctx.Err() != nil) }) {
 		k.endExchange(errors.New("the app is stopping"), true)
 	}
-	k.exchanged(true)
+	x.state.send(true)
 	return nil
 }
 
 // endExchange records how a job ended.
 func (k *Core) endExchange(err error, stopped bool) {
 	x := &k.exch
-	x.mu.Lock()
-	x.cancel = nil
-	x.now.Held = ""
-	switch {
-	case stopped:
-		x.now.State = api.ExchangeStopped
-	case err != nil:
-		log.Printf("%s: %v", x.now.Kind, err)
-		x.now.State = api.ExchangeFailed
-		x.now.Failure = apiErrorOf(err)
-	default:
-		x.now.State = api.ExchangeDone
-	}
-	ended := x.now
-	x.mu.Unlock()
+	ended := x.state.update(func(now *api.Exchange) {
+		now.Held = ""
+		switch {
+		case stopped:
+			now.State = api.ExchangeStopped
+		case err != nil:
+			log.Printf("%s: %v", now.Kind, err)
+			now.State, now.Failure = api.ExchangeFailed, apiErrorOf(err)
+		default:
+			now.State = api.ExchangeDone
+		}
+	})
+	x.run.end()
 	k.exchangeEnded(ended)
-	k.exchanged(true)
+	x.state.send(true)
 }
 
 // apiErrorOf is the error the UI words: an *api.APIError as it is, any
@@ -96,48 +81,16 @@ func apiErrorOf(err error) *api.APIError {
 // setExchange changes the state of the job that runs and says so, at most
 // every exchangeEvery unless now.
 func (k *Core) setExchange(now bool, change func(x *api.Exchange)) {
-	k.exch.mu.Lock()
-	change(&k.exch.now)
-	x, running := k.exch.now, k.exch.cancel != nil
-	k.exch.mu.Unlock()
-	k.exchangeLine(x, running)
-	k.exchanged(now)
-}
-
-// exchanged sends exchange.progress.
-func (k *Core) exchanged(now bool) {
-	x := &k.exch
-	if x.emit == nil || !x.sent.due(now) {
-		return
-	}
-	x.revs.send(x.emit, api.EvExchange, func(rev api.Rev) (any, bool) {
-		x.mu.Lock()
-		defer x.mu.Unlock()
-		e := x.now
-		e.Rev = rev
-		return e, true
-	})
+	x := k.exch.state.update(change)
+	k.exchangeLine(x, k.exch.run.running())
+	k.exch.state.send(now)
 }
 
 // exchangeNow is the job that runs or ran last.
-func (k *Core) exchangeNow() api.Exchange {
-	rev := k.exch.revs.last()
-	k.exch.mu.Lock()
-	defer k.exch.mu.Unlock()
-	e := k.exch.now
-	e.Rev = rev
-	return e
-}
+func (k *Core) exchangeNow() api.Exchange { return k.exch.state.snapshot() }
 
 // stopExchange stops the job that runs, between two chunks.
-func (k *Core) stopExchange() {
-	k.exch.mu.Lock()
-	cancel := k.exch.cancel
-	k.exch.mu.Unlock()
-	if cancel != nil {
-		cancel()
-	}
-}
+func (k *Core) stopExchange() { k.exch.run.stop() }
 
 // heldReason is why background work is held, or "" while it runs. An
 // export of a damaged library is not held: it is the owner's way to save
@@ -160,7 +113,7 @@ func (k *Core) exchangeTurn(ctx context.Context) bool {
 		changed := false
 		k.setExchange(false, func(x *api.Exchange) { changed, x.Held = x.Held != reason, reason })
 		if changed {
-			k.exchanged(true)
+			k.exch.state.send(true)
 		}
 		if reason == "" {
 			return ctx.Err() == nil
@@ -173,8 +126,6 @@ func (k *Core) exchangeTurn(ctx context.Context) bool {
 
 // rescuing says the job that runs is an export of a damaged library.
 func (k *Core) rescuing() bool {
-	k.exch.mu.Lock()
-	export := k.exch.now.Kind == api.ExchangeExport
-	k.exch.mu.Unlock()
+	export := k.exch.state.get().Kind == api.ExchangeExport
 	return export && k.Integrity != nil && k.Integrity.Health().Damaged
 }

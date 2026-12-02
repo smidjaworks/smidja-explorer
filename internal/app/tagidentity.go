@@ -2,9 +2,7 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"log"
 	"slices"
 	"strconv"
 
@@ -87,16 +85,11 @@ func aliasCheckInput(ctx context.Context, lib c.Library, tags []c.Tag, aliases [
 
 // keptChecks is the count of each alias's reason when the owner kept it.
 func keptChecks(ctx context.Context, lib c.SettingsStore) (map[string]int, error) {
-	out := map[string]int{}
-	raw, ok, err := lib.Setting(ctx, keyAliasChecks)
-	if err != nil || !ok {
-		return out, err
-	}
-	if err := json.Unmarshal([]byte(raw), &out); err != nil {
-		log.Printf("the kept other names are not read, so each is listed again: %v", err)
+	out, err := readSetting[map[string]int](ctx, lib, keyAliasChecks) // a value that does not read lists each again
+	if out == nil {
 		out = map[string]int{}
 	}
-	return out, nil
+	return out, err
 }
 
 // KeepAlias is "It is the same": the alias is checked, in one step, and
@@ -151,11 +144,7 @@ func (s *TagService) keepCount(ctx context.Context, text string, count int) erro
 		return tagError(err)
 	}
 	kept[text] = count
-	raw, err := json.Marshal(kept)
-	if err != nil {
-		return tagError(err)
-	}
-	return tagError(s.core.Lib.PutSetting(ctx, keyAliasChecks, string(raw)))
+	return tagError(writeSetting(ctx, s.core.Lib, keyAliasChecks, kept))
 }
 
 // split is "This is a different tag" as asked: the old tag, the alias,

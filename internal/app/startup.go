@@ -19,9 +19,8 @@ type StartupService struct {
 	problem api.StartupProblem
 	folders startupFolders
 
-	mu       sync.Mutex
-	progress api.MoveProgress // how far a move is
-	moving   DataFolder       // the folder to move; Path is empty when there is none
+	progress guarded[api.MoveProgress] // how far a move is
+	moving   DataFolder                // the folder to move; Path is empty when there is none
 	begun    sync.Once
 	update   *updating // the databases to bring up to date; nil when there are none
 	check    *checking // the check of library.db before it opens; nil when there is none
@@ -72,7 +71,7 @@ func (s *StartupService) move(folder DataFolder) {
 	from, to := folder.Path, folder.MoveTo
 	log.Printf("data folder: moving from %s to %s", from, to)
 	next := DataFolder{Default: folder.Default, Path: to, KeptCopy: from, Moved: true}
-	if err := CopyDataFolder(context.Background(), from, to, s.setProgress); err != nil {
+	if err := CopyDataFolder(context.Background(), from, to, s.progress.set); err != nil {
 		log.Printf("data folder: not moved: %v", err)
 		next = DataFolder{Default: folder.Default, Path: from, KeptCopy: folder.KeptCopy, MoveFailed: MoveReason(err)}
 	} else {
@@ -87,17 +86,9 @@ func (s *StartupService) move(folder DataFolder) {
 	s.folders.restart()
 }
 
-func (s *StartupService) setProgress(p api.MoveProgress) {
-	s.mu.Lock()
-	s.progress = p
-	s.mu.Unlock()
-}
-
 // MoveProgress says how far moving the data folder is.
 func (s *StartupService) MoveProgress() api.MoveProgress {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.progress
+	return s.progress.get()
 }
 
 // Problem says what stopped the start.

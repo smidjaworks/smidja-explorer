@@ -25,7 +25,7 @@ func photoRig(t *testing.T) (*modelRig, *Classifier, c.TagID) {
 	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
 	r.whens[joyID] = &models.When{TagType: c.TagMedium, TagName: "photo", Min: 0.5}
 	r.install(t, taggerInfo(joyID, 0.8), c.RoleTaggerImagePhoto)
-	cl := NewClassifier(r.lib, r.vecs, nil, r.gov)
+	cl := NewClassifier(r.lib, r.vecs, nil)
 	r.core.UseClassifier(cl)
 	must(t, r.lib.PutConditionScores(ctx, photo, siglipID, map[c.FileID]float32{r.files[0]: 0.9, r.files[1]: 0.2, r.files[2]: 0.2}))
 	r.describe.Kick()

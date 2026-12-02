@@ -105,7 +105,7 @@ func (d *Describe) RulesChanged(ctx context.Context, name c.ModelRole, files []c
 			due, dropped = due+n, dropped+m
 		}
 	}
-	d.wakeLoop()
+	d.jobLoop.Kick()
 	return due, dropped, nil
 }
 

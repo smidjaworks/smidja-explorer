@@ -164,11 +164,17 @@ func MergeModels(reg *models.Registry) []merge.ModelTrust {
 }
 
 // UseModels has the merge count the models in roles, the scheduler run
-// them, and the clean-up keep their vectors, each following a change of
-// roles; then builds the registry once. Call it after UseMerge, with the
+// them, held by the core's governor, and the clean-up keep their vectors,
+// each following a change of roles; then builds the registry once. Call it after UseMerge, with the
 // scheduler made and the census, if any.
 func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 	k.Models, k.Describe, k.Census = roles, d, census
+	if d != nil {
+		d.Emit = k.emit
+	}
+	if d != nil && k.Governor != nil {
+		d.UseGovernor(k.Governor)
+	}
 	if census != nil && census.Counted == nil {
 		census.Counted = func() { k.Counts.SendReview(context.Background()) }
 	}
@@ -210,11 +216,22 @@ func (k *Core) claimSettled(ctx context.Context, files ...c.FileID) {
 	}
 }
 
+// heavyOr is held, or the core's governor holding heavy work: the hold of
+// a job that runs on the card. nil held and no governor hold never.
+func (k *Core) heavyOr(held func() bool) func() bool {
+	var g c.Governor // nil, not a nil *Governor, when there is none
+	if k.Governor != nil {
+		g = k.Governor
+	}
+	return func() bool { return heavyHeld(held, g) != "" }
+}
+
 // UseClassifier has the classifier run on the active embedder with its
-// scale, keep the condition scores of the roles' conditions, and score
+// scale, held by the core's governor as heavy work besides its own hold, keep the condition scores of the roles' conditions, and score
 // the files the scheduler embeds. Call it after UseModels.
 func (k *Core) UseClassifier(cl *Classifier) {
 	k.Classifier = cl
+	cl.Held = k.heavyOr(cl.Held)
 	roles := k.Models
 	cl.Line = k.Jobs.Line(api.JobClassify, "")
 	cl.Model = func() (ClassifierModel, bool) {

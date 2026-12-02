@@ -65,9 +65,8 @@ type Counts struct {
 	hidden      func() bool // whether hidden files are shown: the tag uses the start counts
 	order       []counter   // in the order of §5
 
-	wake    chan struct{}
+	jobLoop
 	stopped chan struct{}
-	life    group
 	once    sync.Once
 	emit    Emit
 	events  sequence
@@ -76,7 +75,7 @@ type Counts struct {
 // NewCounts makes the service over the library and has the library tell it
 // of every write.
 func NewCounts(lib c.Library) *Counts {
-	k := &Counts{lib: lib, clock: wallClock{}, wake: make(chan struct{}, 1), stopped: make(chan struct{})}
+	k := &Counts{lib: lib, clock: wallClock{}, jobLoop: newLoop(), stopped: make(chan struct{})}
 	k.hold(lib)
 	lib.OnChange(k.told)
 	return k
@@ -123,8 +122,8 @@ func (k *Counts) wantAll(hidden bool) {
 
 // run starts the loop, once, and wakes it.
 func (k *Counts) run() {
-	k.once.Do(func() { k.life.Go(k.loop) })
-	k.poke()
+	k.once.Do(func() { k.start(k.loop) })
+	k.Kick()
 }
 
 // Stop cancels a recount running and waits for the loop; nothing is sent
@@ -137,15 +136,7 @@ func (k *Counts) Stop() {
 		close(k.stopped)
 	}
 	k.mu.Unlock()
-	k.life.Stop()
-}
-
-// poke wakes the loop. It never blocks.
-func (k *Counts) poke() {
-	select {
-	case k.wake <- struct{}{}:
-	default:
-	}
+	k.jobLoop.Stop()
 }
 
 // told is the library telling one committed write: the counts read from
@@ -166,7 +157,7 @@ func (k *Counts) told(ch c.Change) {
 		k.first = now
 	}
 	k.last = now
-	k.poke()
+	k.Kick()
 }
 
 // Seq is the sequence of the last write the library told.

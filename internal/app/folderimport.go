@@ -20,15 +20,13 @@ import (
 
 // folderImports is the import from a folder that runs or ran last.
 type folderImports struct {
-	mu     sync.Mutex
-	now    api.FolderImport
-	cancel context.CancelFunc // the look's, while it runs
-	plan   *importPlan        // the plan made last
-	run    *folderRun         // the copy started last: its tags, kept for a retry
-	step   c.StepID           // the step of undo the copy started last made; 0 before
-	emit   Emit
-	revs   sequence
-	sent   throttle
+	state published[api.FolderImport, *api.FolderImport] // folderimport.progress
+	look  oneRun
+
+	mu   sync.Mutex  // of plan, run and step
+	plan *importPlan // the plan made last
+	run  *folderRun  // the copy started last: its tags, kept for a retry
+	step c.StepID    // the step of undo the copy started last made; 0 before
 }
 
 // FolderImportService is api.FolderImportAPI.
@@ -49,22 +47,15 @@ func errImportBusy() error {
 
 // State is the import that runs or ran last.
 func (s *FolderImportService) State() (api.FolderImport, error) {
-	x := &s.core.folderImport
-	x.mu.Lock()
-	defer x.mu.Unlock()
-	return x.now, nil
+	return s.core.folderImport.state.snapshot(), nil
 }
 
 // Stop ends the look, or the copy: what was copied stays.
 func (s *FolderImportService) Stop() error {
 	x := &s.core.folderImport
-	x.mu.Lock()
-	cancel, transfer := x.cancel, x.now.Transfer
-	copying := x.now.Phase == api.FolderImportCopying
-	x.mu.Unlock()
-	if cancel != nil {
-		cancel()
-	}
+	x.look.stop()
+	now := x.state.get()
+	transfer, copying := now.Transfer, now.Phase == api.FolderImportCopying
 	if copying && transfer != 0 {
 		return transferError(s.core.Transfers.Cancel(transfer))
 	}
@@ -126,26 +117,23 @@ var errNotAFolder = errors.New("not a folder")
 // import runs.
 func (k *Core) startLook(look func(ctx context.Context) error, opts api.FolderImportOptions, library string) error {
 	x := &k.folderImport
-	x.mu.Lock()
-	if x.cancel != nil || x.now.Phase == api.FolderImportCopying {
-		x.mu.Unlock()
+	if x.state.get().Phase == api.FolderImportCopying {
 		return errImportBusy()
 	}
-	ctx, cancel := context.WithCancel(c.Acting(context.Background(), c.ByImport, api.JobTransfer))
-	x.cancel = cancel
-	x.plan = nil
-	x.now = api.FolderImport{
-		ID: x.now.ID + 1, Phase: api.FolderImportLooking, From: opts.From, FromName: filepath.Base(opts.From),
-		IntoName: filepath.Base(opts.Into), Library: library,
-	}
-	x.mu.Unlock()
-	x.send(true)
-	ok := k.life.Go(func(life context.Context) {
-		stop := context.AfterFunc(life, cancel)
-		defer stop()
-		x.lookEnded(look(ctx), ctx.Err() != nil)
-	})
+	ctx, ok := x.look.begin(c.Acting(context.Background(), c.ByImport, api.JobTransfer))
 	if !ok {
+		return errImportBusy()
+	}
+	x.mu.Lock()
+	x.plan = nil
+	x.mu.Unlock()
+	x.state.change(true, func(now *api.FolderImport) {
+		*now = api.FolderImport{
+			ID: now.ID + 1, Phase: api.FolderImportLooking, From: opts.From, FromName: filepath.Base(opts.From),
+			IntoName: filepath.Base(opts.Into), Library: library,
+		}
+	})
+	if !x.look.in(ctx, &k.life, func(ctx context.Context) { x.lookEnded(look(ctx), ctx.Err() != nil) }) {
 		x.lookEnded(errors.New("the app is stopping"), true)
 	}
 	return nil
@@ -153,48 +141,27 @@ func (k *Core) startLook(look func(ctx context.Context) error, opts api.FolderIm
 
 // lookEnded records how a look ended; a plan made says so itself.
 func (x *folderImports) lookEnded(err error, stopped bool) {
-	x.mu.Lock()
-	x.cancel = nil
-	switch {
-	case stopped:
-		x.now.Phase = api.FolderImportStopped
-	case err != nil:
-		log.Printf("import from a folder: %v", err)
-		x.now.Phase, x.now.Failure = api.FolderImportFailed, apiErrorOf(err)
-	}
-	x.mu.Unlock()
-	x.send(true)
+	x.state.change(true, func(now *api.FolderImport) {
+		switch {
+		case stopped:
+			now.Phase = api.FolderImportStopped
+		case err != nil:
+			log.Printf("import from a folder: %v", err)
+			now.Phase, now.Failure = api.FolderImportFailed, apiErrorOf(err)
+		}
+	})
+	x.look.end()
 }
 
 // ready keeps the plan made and says so.
 func (x *folderImports) ready(p *importPlan) {
 	x.mu.Lock()
 	x.plan = p
-	plan := p.FolderImportPlan
-	x.now.Phase, x.now.Plan = api.FolderImportReady, &plan
 	x.mu.Unlock()
-	x.send(true)
+	plan := p.FolderImportPlan
+	x.state.change(true, func(now *api.FolderImport) { now.Phase, now.Plan = api.FolderImportReady, &plan })
 }
 
 // set changes the state and says so, at most every exchangeEvery unless
 // now.
-func (x *folderImports) set(now bool, change func(f *api.FolderImport)) {
-	x.mu.Lock()
-	change(&x.now)
-	x.mu.Unlock()
-	x.send(now)
-}
-
-// send sends folderimport.progress.
-func (x *folderImports) send(now bool) {
-	if x.emit == nil || !x.sent.due(now) {
-		return
-	}
-	x.revs.send(x.emit, api.EvFolderImport, func(rev api.Rev) (any, bool) {
-		x.mu.Lock()
-		defer x.mu.Unlock()
-		f := x.now
-		f.Rev = rev
-		return f, true
-	})
-}
+func (x *folderImports) set(now bool, change func(f *api.FolderImport)) { x.state.change(now, change) }

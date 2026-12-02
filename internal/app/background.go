@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
 )
 
 // group runs goroutines under one context until Stop, which cancels it and
@@ -115,6 +117,92 @@ func repeat(ctx context.Context, first, every time.Duration, wake <-chan struct{
 		run(ctx)
 		timer.Reset(every)
 	}
+}
+
+// jobLoop is the loop of a background job: its life, and the wake that
+// kicks tell it by. A kick while the loop works waits for it; more kicks
+// meanwhile are one. A job embeds it; the zero value is not usable, call
+// newLoop. (Not named loop: the jobs' loop methods are.)
+type jobLoop struct {
+	wake chan struct{}
+	life group
+}
+
+func newLoop() jobLoop { return jobLoop{wake: make(chan struct{}, 1)} }
+
+// Kick wakes the loop. It never blocks.
+func (l *jobLoop) Kick() { kick(l.wake) }
+
+// Stop ends the loop and waits for it. It may be called before start and
+// more than once.
+func (l *jobLoop) Stop() { l.life.Stop() }
+
+// start runs the loop on a goroutine of its own, none after Stop.
+func (l *jobLoop) start(run func(ctx context.Context)) { l.life.Go(run) }
+
+// woke is what ended a wait.
+type woke int
+
+const (
+	wokeStop woke = iota // ctx ended
+	wokeKick
+	wokeTime // the time ran out
+)
+
+// await waits for d, a kick or ctx to end; d <= 0 waits for a kick alone.
+func (l *jobLoop) await(ctx context.Context, d time.Duration) woke {
+	var timeout <-chan time.Time
+	if d > 0 {
+		timer := time.NewTimer(d)
+		defer timer.Stop()
+		timeout = timer.C
+	}
+	select {
+	case <-ctx.Done():
+		return wokeStop
+	case <-l.wake:
+		return wokeKick
+	case <-timeout:
+		return wokeTime
+	}
+}
+
+// wait is await reporting false once ctx ended.
+func (l *jobLoop) wait(ctx context.Context, d time.Duration) bool { return l.await(ctx, d) != wokeStop }
+
+// kicked says whether a kick waits, and leaves it waiting.
+func (l *jobLoop) kicked() bool {
+	select {
+	case <-l.wake:
+		l.Kick()
+		return true
+	default:
+		return false
+	}
+}
+
+// kick sends a wake unless one waits already. It never blocks.
+func kick(wake chan<- struct{}) {
+	select {
+	case wake <- struct{}{}:
+	default:
+	}
+}
+
+// heavyHeld says why heavy work is held now, or "": the owner's pause or a
+// light hold (held; nil holds never), then the governor's heavy class (nil
+// holds never).
+func heavyHeld(held func() bool, g c.Governor) string {
+	if held != nil && held() {
+		return api.ReasonUserPause
+	}
+	if g == nil {
+		return ""
+	}
+	if a, why := g.Allow(c.WorkHeavy); a == c.AllowPaused {
+		return why
+	}
+	return ""
 }
 
 // throttle says when something reported often is due again: at most once

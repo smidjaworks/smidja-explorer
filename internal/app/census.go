@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"log"
 	"sync"
 
@@ -67,8 +66,7 @@ type Census struct {
 	// Line is the census' line of the Queue. nil reports to no one.
 	Line *JobLine
 
-	wake chan struct{}
-	life group
+	jobLoop
 
 	mu    sync.Mutex
 	since int  // files tagged since the last census
@@ -76,15 +74,12 @@ type Census struct {
 }
 
 func NewCensus(lib c.Library, roles func() *models.Registry) *Census {
-	return &Census{lib: lib, roles: roles, wake: make(chan struct{}, 1)}
+	return &Census{lib: lib, roles: roles, jobLoop: newLoop()}
 }
 
 // Start runs the census when the taggers changed since the last one, then
 // each time it is due.
-func (s *Census) Start() { s.life.Go(s.loop) }
-
-// Stop ends it between two pages and waits for it.
-func (s *Census) Stop() { s.life.Stop() }
+func (s *Census) Start() { s.start(s.loop) }
 
 // Tagged counts files a tagger wrote evidence for; every censusEvery the
 // census runs again.
@@ -99,7 +94,7 @@ func (s *Census) Tagged(n int) {
 	s.mu.Unlock()
 	s.tagged(since)
 	if due {
-		s.kick()
+		s.Kick()
 	}
 }
 
@@ -115,29 +110,20 @@ func (s *Census) Drained() {
 	}
 	s.mu.Unlock()
 	if due {
-		s.kick()
+		s.Kick()
 	}
 }
 
 // RolesChanged has the census look whether the counted taggers changed.
-func (s *Census) RolesChanged(*models.Registry) { s.kick() }
-
-func (s *Census) kick() {
-	select {
-	case s.wake <- struct{}{}:
-	default:
-	}
-}
+func (s *Census) RolesChanged(*models.Registry) { s.Kick() }
 
 func (s *Census) loop(ctx context.Context) {
 	for {
 		if err := s.maybeRun(ctx); err != nil && ctx.Err() == nil {
 			log.Printf("census: %v", err)
 		}
-		select {
-		case <-ctx.Done():
+		if !s.wait(ctx, 0) {
 			return
-		case <-s.wake:
 		}
 	}
 }
@@ -146,12 +132,10 @@ func (s *Census) loop(ctx context.Context) {
 func (s *Census) maybeRun(ctx context.Context) error {
 	rules := taggerRules(s.roles())
 	version := rules.Version() + "|" + namesVersion
-	raw, ok, err := s.lib.Setting(ctx, settingCensus)
+	same, err := storedVersionIs(ctx, s.lib, settingCensus, version)
 	if err != nil {
 		return err
 	}
-	var stored string
-	same := ok && json.Unmarshal([]byte(raw), &stored) == nil && stored == version
 	s.mu.Lock()
 	due := s.due || !same
 	s.due = false
@@ -165,8 +149,7 @@ func (s *Census) maybeRun(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	value, _ := json.Marshal(version)
-	return s.lib.PutSetting(ctx, settingCensus, string(value))
+	return writeSetting(ctx, s.lib, settingCensus, version)
 }
 
 // taggerRules are the merge's rules with the counted taggers only.
@@ -313,8 +296,7 @@ func (s *Census) putWaiting(ctx context.Context, counts map[string]int, kinds ma
 			n++
 		}
 	}
-	value, _ := json.Marshal(n)
-	if err := s.lib.PutSetting(ctx, settingWaiting, string(value)); err != nil {
+	if err := writeSetting(ctx, s.lib, settingWaiting, n); err != nil {
 		return err
 	}
 	if s.Counted != nil {
