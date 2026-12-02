@@ -8,7 +8,10 @@
 // a divider; its last line may offer something for a name no tag has
 // (`newRow`, board 49), and choosing it gives onAdd the name typed. The
 // viewer's panel, the tag editor, Review, the tag manager and a look-alike
-// group (board 64, with its tags as chips in the field) use it.
+// group (board 64, with its tags as chips in the field) use it. The list
+// floats over what is below, at the field's foot, so nothing under the field
+// moves while one types (round C); a press outside hides it until the text
+// changes.
 
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -18,7 +21,7 @@ import { formatNumber, t } from "../i18n";
 import { latest } from "../latest";
 import * as tagging from "../tagging";
 import { chooseOffer, fromCompletion, type Choice, type NewTag, type Offer } from "../tagfield";
-import { Field, Menu, type IconName, type MenuEntry } from "../ui";
+import { Field, Floating, Menu, type IconName, type MenuEntry, type Point } from "../ui";
 import { kindName, kindWord } from "./kindText";
 
 export interface TagFieldProps {
@@ -119,6 +122,7 @@ export function TagField(props: TagFieldProps): JSX.Element {
   const { on, onAdd, onEmptyBackspace, autoFocus = false, placeholder, label, allowNew = true } = props;
   const { labelShown = false, icon = "plus", children } = props;
   const [text, setText] = useState("");
+  const [hiddenFor, setHiddenFor] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
   useCursor(input, autoFocus);
@@ -160,16 +164,24 @@ export function TagField(props: TagFieldProps): JSX.Element {
       >
         {children}
       </Field>
-      {items.length > 0 ? (
-        <Menu
-          aria-label={label ?? t("tags.add")}
-          items={items}
-          onSelect={(pick) => choose(pick)}
-          onClose={() => input()?.focus()}
-        />
+      {items.length > 0 && hiddenFor !== text ? (
+        <Floating at={footOf(box.current)} onClose={() => setHiddenFor(text)} passThrough>
+          <Menu
+            aria-label={label ?? t("tags.add")}
+            items={items}
+            onSelect={(pick) => choose(pick)}
+            onClose={() => input()?.focus()}
+          />
+        </Floating>
       ) : null}
     </div>
   );
+}
+
+/** The field's foot, where its list floats: under its left edge, as a MenuButton's menu. */
+function footOf(el: HTMLElement | null): Point {
+  const r = el?.getBoundingClientRect();
+  return { x: r?.left ?? 0, y: (r?.bottom ?? 0) + 4 };
 }
 
 /** The field takes the cursor when it appears with autoFocus, and on every T pressed while it is on screen. */

@@ -65,7 +65,7 @@ body{margin:0}
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Round C, finding 7 of the live check with models; not agreed yet" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Round C, finding 7 of the live check with models, agreed 2026-12-02 and built (FoundTiles.tsx)" style="display: flex">Built</x-import></div>
 <div style="display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap">
 <div style="display: flex; align-items: flex-start; gap: 8px">
 <div style="flex: 0 0 120px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#5d7568" state="focus" badge="94%" style="display: block"></x-import></div>
