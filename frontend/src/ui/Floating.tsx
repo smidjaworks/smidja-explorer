@@ -1,6 +1,7 @@
-import type { ComponentChildren, JSX, RefObject } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { placeInside, type Point } from "./place";
+import { usePressOutside } from "./pressOutside";
 
 export interface FloatingProps {
   /** Where it was asked for: the pointer, or under the control that opened it. */
@@ -47,25 +48,6 @@ function Placed({ at, align, children }: PlacedProps): JSX.Element {
 /** A key pressed in what floats is its own: it goes no further, so the window's keys do not act under it. */
 const holdKey = (event: KeyboardEvent): void => event.stopPropagation();
 
-/** With `on`, calls onClose on a press or a right click outside the element and what holds it, and lets the press go on. */
-function usePressOutside(el: RefObject<HTMLElement | null>, on: boolean, onClose: () => void): void {
-  const close = useRef(onClose);
-  close.current = onClose;
-  useLayoutEffect(() => {
-    if (!on) return undefined;
-    const press = (event: MouseEvent): void => {
-      if (event.target instanceof Node && el.current?.parentElement?.contains(event.target)) return;
-      close.current();
-    };
-    window.addEventListener("mousedown", press, true);
-    window.addEventListener("contextmenu", press, true);
-    return () => {
-      window.removeEventListener("mousedown", press, true);
-      window.removeEventListener("contextmenu", press, true);
-    };
-  }, [on]);
-}
-
 /**
  * What floats over everything at a point, such as a right click's Menu or a
  * Popover: moved to be on screen whole; a press, or a right click, outside it
@@ -76,7 +58,7 @@ function usePressOutside(el: RefObject<HTMLElement | null>, on: boolean, onClose
  */
 export function Floating({ at, align = "start", onClose, passThrough = false, children }: FloatingProps): JSX.Element {
   const layer = useRef<HTMLDivElement>(null);
-  usePressOutside(layer, passThrough, onClose);
+  usePressOutside(() => layer.current?.parentElement, passThrough, onClose);
   const outside = (event: MouseEvent): void => {
     if (passThrough || event.target !== event.currentTarget) return;
     event.preventDefault();

@@ -59,6 +59,36 @@ describe("Popover", () => {
     expect(onClose).toHaveBeenCalledTimes(3);
   });
 
+  it("closes on a right click outside, floating or in place, and lets the right click go on", () => {
+    const onClose = vi.fn<() => void>();
+    const { unmount } = render(
+      <Popover aria-label="Facts" at={{ x: 10, y: 10 }} onClose={onClose}>
+        <p>Facts</p>
+      </Popover>,
+    );
+    const overlay = document.querySelector(".overlay");
+    if (!overlay) throw new Error("no overlay");
+    fireEvent.contextMenu(overlay);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+    const menu = vi.fn<(e: MouseEvent) => void>();
+    render(
+      <div>
+        <button type="button" onContextMenu={menu}>
+          Elsewhere
+        </button>
+        <Popover aria-label="Facts" onClose={onClose}>
+          <p>Facts</p>
+        </Popover>
+      </div>,
+    );
+    fireEvent.contextMenu(screen.getByText("Facts"));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Elsewhere" }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(menu).toHaveBeenCalledOnce();
+  });
+
   it("takes the focus when asked and gives it back when it goes", () => {
     render(<button type="button">Open</button>);
     const opener = screen.getByRole("button", { name: "Open" });

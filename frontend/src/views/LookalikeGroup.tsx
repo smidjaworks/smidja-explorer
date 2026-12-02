@@ -11,7 +11,7 @@
 
 import type { JSX } from "preact";
 import type { LookalikeGroup, LookalikeMember } from "../api";
-import { t } from "../i18n";
+import { formatNumber, t } from "../i18n";
 import * as dupes from "../duplicates";
 import { findSimilarOf } from "../findsimilar";
 import * as lk from "../lookalikes";
@@ -144,7 +144,7 @@ function TagsOnSome(): JSX.Element | null {
       {on.map(({ tag, count }) => {
         const known = tagById(tag);
         return known === undefined ? null : (
-          <Chip key={tag} count={count} onClick={() => lk.take(known)}>
+          <Chip key={tag} count={formatNumber(count)} onClick={() => lk.take(known)}>
             {known.name}
           </Chip>
         );
@@ -169,7 +169,7 @@ function FilesHead({ group }: GroupPanelProps): JSX.Element {
         <Heading
           level={4}
           title={t("lookalikes.files.title")}
-          count={group.size}
+          count={formatNumber(group.size)}
           note={copiesNote(lk.members.value ?? [])}
         />
       </span>

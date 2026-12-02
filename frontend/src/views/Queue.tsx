@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { JobFailure } from "../api";
 import * as bg from "../bgrules";
-import { formatList, t, textFor } from "../i18n";
+import { formatList, formatNumber, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
 import * as lines from "../queuelines";
@@ -243,7 +243,7 @@ function Failures(): JSX.Element {
     <section class="panel queue__failures" aria-label={t("queue.failed")}>
       <div class="queue__failures-head">
         <div class="queue__failures-title">
-          <Heading title={t("queue.failed")} count={count} />
+          <Heading title={t("queue.failed")} count={formatNumber(count)} />
         </div>
         {list.length > 0 ? (
           <Button variant="quiet" size="sm" onClick={() => void queue.retryAll()}>
