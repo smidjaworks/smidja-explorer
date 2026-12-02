@@ -3,7 +3,7 @@
 // there asked about once, the preview that waits for every name's answer,
 // the result, and the question before an undo.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../api";
 import * as fi from "../folderimport";
@@ -105,6 +105,8 @@ describe("import from a folder", () => {
     const plan = importPlanOf({ askSame: true, same, names: [ixy, genshin] });
     fake.folderImported(folderImportOf({ rev: 2, phase: "ready", plan }));
     await vi.waitFor(() => expect(screen.getByText("1 of these files is already in D:\\Refs")).toBeDefined());
+    const sameTable = screen.getByRole("table", { name: "Files already in D:\\Refs" });
+    expect(within(sameTable).getAllByRole("columnheader")[2]?.className).toContain("is-end");
     fireEvent.click(button("Import them too"));
     await vi.waitFor(() => expect(screen.getByText("Import 10 files into Artists?")).toBeDefined());
     expect(screen.getByText("ixy, a character tag")).toBeDefined();
@@ -113,6 +115,9 @@ describe("import from a folder", () => {
     fireEvent.click(button("More for Genshin"));
     fireEvent.click(screen.getByRole("menuitem", { name: "Not a tag" }));
     await vi.waitFor(() => expect(screen.getByText("Not a tag, as you chose")).toBeDefined());
+    const names = screen.getByRole("table", { name: "Tags from subfolder names" });
+    const off = within(names).getByText("Not a tag, as you chose").closest('[role="row"]');
+    expect(off?.className).toContain("is-muted");
     fireEvent.click(button("Import 10 files"));
     await vi.waitFor(() =>
       expect(api.startFolderImport).toHaveBeenCalledWith(

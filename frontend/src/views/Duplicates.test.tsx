@@ -118,6 +118,11 @@ describe("the duplicates", () => {
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Move 2 copies" }));
     expect(await screen.findByText("1 of 2 copies was not moved.")).toBeTruthy();
     const results = screen.getByRole("table", { name: "What became of each copy" });
+    expect(
+      within(results)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Copy", "Result"]);
     expect(within(results).getByText("In the recycle bin")).toBeTruthy();
     expect(within(results).getByText("Not moved: it is too large for the recycle bin")).toBeTruthy();
   });

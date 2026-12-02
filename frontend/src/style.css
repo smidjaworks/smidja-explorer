@@ -2445,12 +2445,6 @@ textarea {
   gap: var(--space-3);
 }
 
-.exchange__list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .exchange__list--scroll {
   max-height: 50vh;
   overflow-y: auto;

@@ -2325,6 +2325,9 @@ export const en = defineMessages({
   "about.library.failed": "Jobs failed",
   "about.problems": "Recent problems",
   "about.problems.none": "No problems since the app started.",
+  "about.problems.head.when": "When",
+  "about.problems.head.kind": "Kind",
+  "about.problems.head.what": "What happened",
   "about.licences": "Licences",
   "about.licences.hint":
     "Reference library is under the MIT licence. It is built from the work of others, listed here with their licences; open a row for the text.",
@@ -2892,6 +2895,7 @@ export const en = defineMessages({
   "exchange.roots.inExport": "In the export",
   "exchange.roots.here": "On this computer",
   "exchange.roots.files": "Files",
+  "exchange.roots.table": "Where the folders are",
   "exchange.roots.notChosen": "Not chosen",
   "exchange.roots.leftOut": "Left out",
   "exchange.roots.isNow": "{name} is now",

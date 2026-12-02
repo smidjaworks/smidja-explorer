@@ -276,6 +276,8 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
   - [x] The tag lists: the tag manager's tags, its possible duplicates, Review's groups and names, History; the Table picks rows with Ctrl, opens a row's menu and groups rows under headings (2026-12-02).
   - [x] The tag manager's Other names to check and Ignored names (2026-12-02).
   - [ ] The other lists of board 68.
+    - [x] The plain tables: the import dialogs' lists, a duplicate group's result, Look-alikes' comparison, About's problems (2026-12-02).
+    - [ ] Duplicates, Missing files, Batches, the file log, the details view.
 - [x] The Queue: the merge's line says what it updates (the folder most of a chunk's files are in, "From new tags of" the tagger whose evidence is the newest) and counts the new suggestions of each pass for Recent activity: the folders and the suggested tags before and after are read only when the merge has a line (`internal/app/mergeline.go`; board 61).
 - [x] The Queue: a folder scan's "files found" counts the files the watch adds after the walk, not only those of the walk: a listing counts the files the library did not list on disk before (`index.Progress.Added`, `Refreshed.Added`).
 - [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
