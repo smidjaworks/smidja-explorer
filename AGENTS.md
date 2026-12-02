@@ -138,8 +138,8 @@ export function Badge({ variant = "count", children }: BadgeProps): JSX.Element 
 
 | Design | Artifact | Sources |
 |---|---|---|
-| Design canvas: every screen, boards 1 to 74 on seven pages: Exploration, then six by function (Browse and view, Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
-| Design system "Atelier Paper": tokens, 39 components and 49 icons | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
+| Design canvas: every screen, boards 1 to 77 on seven pages: Exploration, then six by function (Browse and view, Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
+| Design system "Atelier Paper": tokens, 42 components and 49 icons | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
 | Architecture diagrams, ten on one page | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 | `design/diagram-page.html`, `docs/diagrams/` |
 
 ### Documents
