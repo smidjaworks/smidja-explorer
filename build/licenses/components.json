@@ -22,6 +22,16 @@
     ]
   },
   {
+    "name": "Compact ICC Profiles: AdobeCompat-v2",
+    "version": "",
+    "licence": "CC0-1.0",
+    "part": "go",
+    "url": "https://github.com/saucecontrol/Compact-ICC-Profiles",
+    "files": [
+      "internal/standin/profiles/CC0.txt"
+    ]
+  },
+  {
     "name": "Geist and Geist Mono",
     "version": "1.9.2",
     "licence": "OFL-1.1",

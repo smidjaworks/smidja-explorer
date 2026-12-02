@@ -10,6 +10,7 @@ import c "reflib/internal/contracts"
 // backlog starts with Start.
 func (k *Core) StartThumbWork(store c.ThumbStore, host *WorkerHost, files c.Files, emit Emit) *Backlog {
 	k.Thumbs = NewThumbs(store, host, k.Lib, files)
+	k.Thumbs.StandIns = NewStandIns(k.scratchDir(), files)
 	if emit != nil {
 		k.UseEvents(emit)
 	}

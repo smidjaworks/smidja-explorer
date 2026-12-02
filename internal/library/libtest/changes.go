@@ -71,7 +71,7 @@ var writeAreas = map[string]c.Area{
 	"SetOrigin": 0, "SetPending": 0, "SetProbe": 0, "SetRoleRule": 0, "SetSeries": 0, "SetStepState": 0,
 	"SetTagDescription": 0, "SetTagMedia": 0, "SetTurn": 0, "SetVisible": 0, "Take": 0, "UpdatePin": 0, "UpdateView": 0,
 	"VisitDir": 0, "CheckAlias": 0, "PutImportResult": 0, "PutImportTaggings": 0, "DropImportTaggings": 0,
-	"SetPalette": 0,
+	"SetPalette": 0, "RetryFailedByExtension": 0, "DropDescribedByExtension": 0,
 }
 
 // reads are the methods that change nothing stored, and OnChange.

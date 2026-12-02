@@ -31,6 +31,10 @@ var ContentProducers = []string{
 	ProducerMetadata, ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier,
 }
 
+// DescribedProducers are the content producers that are models looking
+// at the image: what DropDescribedByExtension deletes.
+var DescribedProducers = []string{ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier}
+
 // Locality says whether a producer keeps content on this machine.
 type Locality string
 
