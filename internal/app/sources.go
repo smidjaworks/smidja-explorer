@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log"
 	"maps"
@@ -54,8 +53,7 @@ type Sources struct {
 	// Line is the sources' line of the Queue. nil reports to no one.
 	Line *JobLine
 
-	wake chan struct{}
-	life group
+	jobLoop
 
 	mu    sync.Mutex
 	whole bool              // the whole library is to be looked at
@@ -133,7 +131,7 @@ func (s *Sources) labelBatches(ctx context.Context, l laterLabel) (laterLabel, e
 
 func NewSources(lib c.Library, files c.Files) *Sources {
 	s := &Sources{
-		lib: lib, wake: make(chan struct{}, 1), Fault: WriteFault,
+		lib: lib, jobLoop: newLoop(), Fault: WriteFault,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{},
 	}
 	s.reader = sources.Reader{Lib: lib, Files: files, Fatal: s.fatal}
@@ -147,7 +145,7 @@ func (s *Sources) fatal(err error) bool { return s.Fault != nil && s.Fault(err) 
 // Start reads what is not read in the whole library, then waits for more.
 func (s *Sources) Start() {
 	s.Found(nil)
-	s.life.Go(s.loop)
+	s.start(s.loop)
 }
 
 // Found says that the scans found files in these folders, or anywhere in
@@ -174,29 +172,16 @@ func (s *Sources) work() (whole bool, dirs []c.DirID, files []c.FileID) {
 	return whole, dirs, files
 }
 
-// Stop ends the loop between two files and waits for it.
-func (s *Sources) Stop() { s.life.Stop() }
-
-// Kick says that there may be files to read.
-func (s *Sources) Kick() {
-	select {
-	case s.wake <- struct{}{}:
-	default:
-	}
-}
-
 func (s *Sources) loop(ctx context.Context) {
 	for {
-		select {
-		case <-ctx.Done():
+		if !s.wait(ctx, 0) {
 			return
-		case <-s.wake:
 		}
 		err := s.pass(ctx)
 		s.Line.End(err)
 		if err != nil && ctx.Err() == nil {
 			log.Printf("sources: %v", err)
-			if !s.wait(ctx, backlogRetry) {
+			if !sleep(ctx, backlogRetry) {
 				return
 			}
 			s.Found(nil) // look at everything again after a while
@@ -262,7 +247,7 @@ func (s *Sources) read(ctx context.Context, todo []c.FileID) error {
 		log.Printf("sources: read %d, skipped %d, failed %d, of %d", t.Read, t.Skipped, t.Failed, len(todo))
 	}()
 	for start := 0; start < len(todo); start += sourcesChunk {
-		if !s.turn(ctx) {
+		if !turn(ctx, s.Held) {
 			return ctx.Err()
 		}
 		got, err := p.Read(ctx, todo[start:min(start+sourcesChunk, len(todo))])
@@ -281,15 +266,14 @@ func (s *Sources) read(ctx context.Context, todo []c.FileID) error {
 // many were read or it was never grouped with this version, otherwise the
 // time around them. It says whether it grouped the whole library.
 func (s *Sources) group(ctx context.Context, read []c.FileID) (bool, error) {
-	if !s.turn(ctx) {
+	if !turn(ctx, s.Held) {
 		return false, ctx.Err()
 	}
 	if len(read) > sourcesWholeAbove || !s.groupedWith(ctx, sources.Version()) {
 		if err := sources.Group(ctx, s.lib, time.Time{}, time.Time{}); err != nil {
 			return false, err
 		}
-		value, _ := json.Marshal(sources.Version())
-		return true, s.lib.PutSetting(ctx, settingGrouped, string(value))
+		return true, writeSetting(ctx, s.lib, settingGrouped, sources.Version())
 	}
 	if len(read) == 0 {
 		return false, nil
@@ -303,9 +287,8 @@ func (s *Sources) group(ctx context.Context, read []c.FileID) (bool, error) {
 
 // groupedWith says whether the whole library was grouped with version.
 func (s *Sources) groupedWith(ctx context.Context, version string) bool {
-	raw, ok, err := s.lib.Setting(ctx, settingGrouped)
-	var stored string
-	return err == nil && ok && json.Unmarshal([]byte(raw), &stored) == nil && stored == version
+	same, _ := storedVersionIs(ctx, s.lib, settingGrouped, version)
+	return same
 }
 
 // span is the first and the last creation time of the files.
@@ -321,12 +304,6 @@ func (s *Sources) span(ctx context.Context, ids []c.FileID) (from, to time.Time,
 	}
 	return from, to, err
 }
-
-// turn waits while the work is held; false once Stop was called.
-func (s *Sources) turn(ctx context.Context) bool { return turn(ctx, s.Held) }
-
-// wait waits for d or for Stop; false for Stop.
-func (s *Sources) wait(ctx context.Context, d time.Duration) bool { return sleep(ctx, d) }
 
 // Reread has files read again: one moved here outside the app, one whose
 // name carries an MD5 now that the file's own is known.

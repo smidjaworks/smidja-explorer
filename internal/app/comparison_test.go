@@ -79,10 +79,7 @@ func (r *compareRig) finished(t *testing.T) api.ComparisonProgress {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
-		r.cmp.mu.Lock()
-		running := r.cmp.cancel != nil
-		r.cmp.mu.Unlock()
-		if !running {
+		if !r.cmp.job.running() {
 			return r.cmp.State()
 		}
 		time.Sleep(5 * time.Millisecond)
@@ -367,11 +364,11 @@ func TestACancelledComparisonKeepsTheLastReport(t *testing.T) {
 	ran := len(r.taggers[wdID].Batches())
 	r.taggers[wdID].Delay = 50 * time.Millisecond
 	var sent []api.ComparisonProgress
-	r.cmp.Emit = func(name string, data any) {
+	r.cmp.UseEmit(func(name string, data any) {
 		if st, ok := data.(api.ComparisonProgress); ok && name == api.EvComparisonProgress {
 			sent = append(sent, st)
 		}
-	}
+	})
 	must(t, r.cmp.Start(tctx, wdID))
 	if err := r.cmp.Start(tctx, wdID); !hasReason(err, api.ReasonCompareRunning) {
 		t.Errorf("a second start: got %v", err)
@@ -429,11 +426,11 @@ func TestTheComparisonHasALineInTheQueueWhileItRuns(t *testing.T) {
 		t.Error("an idle comparison has a line")
 	}
 	var seen []api.JobStatus // the line as each compare.progress goes out
-	r.cmp.Emit = func(name string, _ any) {
+	r.cmp.UseEmit(func(name string, _ any) {
 		if l, ok := lineOf(); ok && name == api.EvComparisonProgress {
 			seen = append(seen, l)
 		}
-	}
+	})
 	must(t, r.cmp.Start(tctx, wdID))
 	r.finished(t)
 	working := false

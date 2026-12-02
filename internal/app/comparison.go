@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log"
 	"path/filepath"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -47,32 +46,31 @@ type Comparison struct {
 	Held func() bool
 	// Governor holds heavy work; nil never does.
 	Governor c.Governor
-	// Emit sends compare.progress. nil sends nothing.
-	Emit Emit
 	// Line is the comparison's line of the Queue; nil has none.
 	Line *JobLine
 	// Unload unloads a model from the worker: the candidate once the run
 	// ends, unless it holds a role. nil unloads nothing.
 	Unload func(ctx context.Context, model string) error
 
-	life group
-	revs sequence
-	sent throttle
-	busy atomic.Bool
-
-	mu     sync.Mutex
-	now    api.ComparisonProgress
-	cancel context.CancelFunc
+	life  group
+	job   oneRun
+	state published[api.ComparisonProgress, *api.ComparisonProgress] // compare.progress
+	busy  atomic.Bool
 }
 
 // NewComparison compares the taggers of roles over lib's files, at the
 // merge's rules now, keeping its report in the data folder dataDir.
 func NewComparison(lib c.Library, roles *ModelRoles, rules func() merge.Rules, dataDir string, files c.Files) *Comparison {
-	return &Comparison{
+	k := &Comparison{
 		lib: lib, roles: roles, rules: rules, dataDir: dataDir, report: filepath.Join(dataDir, ComparisonFile), extract: imageExtractor{files: files},
-		sent: throttle{every: progressEvery}, now: api.ComparisonProgress{State: api.ComparisonIdle},
 	}
+	k.state.set(api.ComparisonProgress{State: api.ComparisonIdle})
+	k.UseEmit(nil)
+	return k
 }
+
+// UseEmit has compare.progress sent through emit; nil sends nothing.
+func (k *Comparison) UseEmit(emit Emit) { k.state.use(api.EvComparisonProgress, emit, progressEvery) }
 
 // Busy says a tagger is reading a batch of the comparison now.
 func (k *Comparison) Busy() bool { return k.busy.Load() }
@@ -81,24 +79,10 @@ func (k *Comparison) Busy() bool { return k.busy.Load() }
 func (k *Comparison) Stop() { k.life.Stop() }
 
 // State is how far the comparison is.
-func (k *Comparison) State() api.ComparisonProgress {
-	rev := k.revs.last() // before the state, which is then at least as new
-	k.mu.Lock()
-	st := k.now
-	k.mu.Unlock()
-	st.Rev = rev
-	return st
-}
+func (k *Comparison) State() api.ComparisonProgress { return k.state.snapshot() }
 
 // Cancel stops the comparison running, if one does; the last report stays.
-func (k *Comparison) Cancel() {
-	k.mu.Lock()
-	cancel := k.cancel
-	k.mu.Unlock()
-	if cancel != nil {
-		cancel()
-	}
-}
+func (k *Comparison) Cancel() { k.job.stop() }
 
 // pair is the two taggers compared: the active one first.
 type pair [2]c.Tagger
@@ -107,10 +91,7 @@ type pair [2]c.Tagger
 // tagger, the candidate installed and ready, and a kind with enough
 // answers.
 func (k *Comparison) Start(ctx context.Context, candidate string) error {
-	k.mu.Lock()
-	running := k.cancel != nil
-	k.mu.Unlock()
-	if running {
+	if k.job.running() {
 		return errCompareRunning()
 	}
 	taggers, err := k.taggers(ctx, candidate)
@@ -164,28 +145,21 @@ func (k *Comparison) kinds(ctx context.Context) ([]c.TagType, error) {
 
 // begin starts the run, unless one started meanwhile.
 func (k *Comparison) begin(taggers pair, kinds []c.TagType) error {
-	k.mu.Lock()
-	if k.cancel != nil {
-		k.mu.Unlock()
+	ctx, ok := k.job.begin(c.Acting(context.Background(), c.ByCompare, api.JobCompare))
+	if !ok {
 		return errCompareRunning()
 	}
-	ctx, cancel := context.WithCancel(c.Acting(context.Background(), c.ByCompare, api.JobCompare))
-	k.cancel = cancel
-	k.now = api.ComparisonProgress{
+	k.state.set(api.ComparisonProgress{
 		State: api.ComparisonRunning, Active: taggers[0].Info().ID, Candidate: taggers[1].Info().ID,
-	}
-	k.mu.Unlock()
+	})
 	k.Line.Start(0)
-	k.progress(true)
-	started := k.life.Go(func(life context.Context) {
-		stop := context.AfterFunc(life, cancel)
-		defer stop()
+	k.state.send(true)
+	started := k.job.in(ctx, &k.life, func(ctx context.Context) {
 		err := k.run(ctx, taggers, kinds)
 		k.unload(taggers[1].Info().ID)
 		k.finish(err)
 	})
 	if !started {
-		cancel()
 		k.finish(context.Canceled)
 	}
 	return nil
@@ -200,9 +174,7 @@ func (k *Comparison) finish(err error) {
 	}
 	k.change(true, func(now *api.ComparisonProgress) { *now = st })
 	k.Line.End(err)
-	k.mu.Lock()
-	k.cancel = nil
-	k.mu.Unlock()
+	k.job.end()
 }
 
 // unload takes the candidate out of the worker's memory, unless a role
@@ -224,41 +196,12 @@ func (k *Comparison) unload(model string) {
 // change edits the state and sends it, at most every progressEvery unless
 // now is set.
 func (k *Comparison) change(now bool, edit func(st *api.ComparisonProgress)) {
-	k.mu.Lock()
-	edit(&k.now)
-	st := k.now
-	k.mu.Unlock()
-	k.follow(st)
-	k.progress(now)
-}
-
-// progress sends compare.progress.
-func (k *Comparison) progress(now bool) {
-	if k.Emit == nil || !k.sent.due(now) {
-		return
-	}
-	k.revs.send(k.Emit, api.EvComparisonProgress, func(rev api.Rev) (any, bool) {
-		k.mu.Lock()
-		st := k.now
-		k.mu.Unlock()
-		st.Rev = rev
-		return st, true
-	})
+	k.follow(k.state.update(edit))
+	k.state.send(now)
 }
 
 // held says why heavy work is held now, or "".
-func (k *Comparison) held() string {
-	if k.Held != nil && k.Held() {
-		return api.ReasonUserPause
-	}
-	if k.Governor == nil {
-		return ""
-	}
-	if a, why := k.Governor.Allow(c.WorkHeavy); a == c.AllowPaused {
-		return why
-	}
-	return ""
-}
+func (k *Comparison) held() string { return heavyHeld(k.Held, k.Governor) }
 
 // wait waits while the work is held, showing it held; false once ctx ends.
 func (k *Comparison) wait(ctx context.Context) bool {
@@ -268,10 +211,7 @@ func (k *Comparison) wait(ctx context.Context) bool {
 			return false
 		}
 	}
-	k.mu.Lock()
-	wasHeld := k.now.State == api.ComparisonHeld
-	k.mu.Unlock()
-	if wasHeld {
+	if k.state.get().State == api.ComparisonHeld {
 		k.change(true, func(st *api.ComparisonProgress) { st.State, st.Reason = api.ComparisonRunning, "" })
 	}
 	return ctx.Err() == nil

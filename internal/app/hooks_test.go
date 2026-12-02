@@ -62,7 +62,7 @@ func TestEveryJobIsToldWhateverOrderItWasSetUpIn(t *testing.T) {
 					k.UseBacklog(NewBacklog(lib, NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib, platform.NewFake()), func() bool { return true }))
 				},
 				"hasher":  func() { k.UseHasher(h) },
-				"search":  func() { k.UseSearchIndex(x, nil) },
+				"search":  func() { k.UseSearchIndex(x) },
 				"sources": func() { k.UseSources(s) },
 				"merge":   func() { k.UseMerge(m) },
 			}

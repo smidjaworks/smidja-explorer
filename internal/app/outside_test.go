@@ -112,7 +112,7 @@ func (r *outsideRig) useModel(t *testing.T) {
 	r.core.Held = vectors.NewLoader(vecs)
 	r.core.Vectors = vecs
 	r.emb = modeltest.NewFakeEmbedder(c.ModelInfo{ID: outsideModel, Producer: c.ProducerEmbedder, Inputs: []c.ViewKind{c.ViewImage}, Dim: outsideDim})
-	cl := NewClassifier(r.core.Lib, vecs, r.core.Held, nil)
+	cl := NewClassifier(r.core.Lib, vecs, r.core.Held)
 	cl.Model = func() (ClassifierModel, bool) { return ClassifierModel{Embedder: r.emb}, true }
 	r.core.Classifier = cl
 }
