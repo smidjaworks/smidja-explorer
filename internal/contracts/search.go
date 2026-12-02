@@ -66,6 +66,18 @@ func RankMatch(words []SearchWord) string {
 // Ranked says whether the query searches words the index can rank by.
 func (q Query) Ranked() bool { return RankMatch(q.Words) != "" }
 
+// Coloured says whether the query searches a colour a file must have
+// (ADR 0057): without words, "Best match" orders by how much of each image
+// the colours cover (palette.Covered), the most first.
+func (q Query) Coloured() bool {
+	for _, t := range q.Colours {
+		if !t.Negated {
+			return true
+		}
+	}
+	return false
+}
+
 // CleanSearchOrder is CleanOrder for the order of a query: a leading
 // SortMatch or SortPosition is kept, the keys after it cleaned. A folder's stored order
 // never holds SortMatch; CleanOrder drops it.

@@ -20,6 +20,12 @@ describe("Menu", () => {
     expect(onSelect.mock.calls).toEqual([["delete"]]);
   });
 
+  it("draws an item's colour as a swatch before its label", () => {
+    const { container } = render(<Menu items={[{ value: "copy", label: "#b3402a", swatch: "#b3402a" }]} />);
+    expect(item("#b3402a").querySelector(".ap-swatch__colour")).not.toBeNull();
+    expect(container.querySelector(".ap-swatch__label")?.textContent).toBe("#b3402a");
+  });
+
   it("starts on the active item, moves with the arrows and closes on Escape", () => {
     const onClose = vi.fn<() => void>();
     render(<Menu autoFocus items={ITEMS} onClose={onClose} />);

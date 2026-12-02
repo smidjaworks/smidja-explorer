@@ -15,7 +15,9 @@ import { kindText } from "./kind";
 import { changesText } from "./look";
 import { ViewerMetadata } from "./ViewerMetadata";
 import { ViewerSource } from "./ViewerSource";
+import { ViewerColours } from "./ViewerColours";
 import { ViewerSuggestions } from "./ViewerSuggestions";
+
 import { ViewerTags } from "./TagEditor";
 import { ViewerCollections } from "./ViewerCollections";
 import { fromName } from "./ViewerBar";
@@ -193,6 +195,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
       <ViewerTags />
       <ViewerCollections id={id} />
       <ViewerSuggestions id={id} />
+      {row?.kind === "image" ? <ViewerColours id={id} name={row.name} /> : null}
       <NoteField id={id} />
       <div class="viewer__keys">
         <Heading level={3} flush title={t("viewer.keys")} />

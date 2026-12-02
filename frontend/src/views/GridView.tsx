@@ -12,12 +12,13 @@ import * as coll from "../collections";
 import * as medium from "../medium";
 import { formatList, formatNumber, formatPercent, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
+import { rowPalette, stripOf } from "../palettes";
 import { captionLine, matchOf } from "../searching";
 import { location, row, searched } from "../state";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
-import { Button, Chip, FolderTile, GridTile, Marked, type GridSection, Heading } from "../ui";
+import { Button, Chip, FolderTile, GridTile, Marked, PaletteStrip, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
 import { tileType } from "./kind";
 import { turnBadge, Turned } from "./look";
@@ -28,19 +29,54 @@ import { FILES, FOLDERS, type CellProps, type Files, type Item } from "./section
 
 const rowOf = (picture: number): number => picture + 6 + 20 + 12; // picture, the tile's own gap, one line of name, the space under it
 const CAPTION = 20; // the line under the name that says where a search matched (board 37)
+const STRIP = 4 + 8; // the space above, and the palette's strip while a colour is searched (board 78)
 
 const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chips (board 59)
 
-/** A tile's height in the grid: one line more while words are searched, for where each file matched; two lines of chips more while the tiles show tags. */
-const rowFor = (picture: number): number =>
-  rowOf(picture) + (searched.value.search.words ? CAPTION : 0) + (show.tilesHaveChips(show.display()) ? TAG_LINES : 0);
+/** A tile's height in the grid: one line more while words are searched, for where each file matched; the palette's strip while a colour is; two lines of chips more while the tiles show tags. */
+const rowFor = (picture: number): number => {
+  const { words, colours } = searched.value.search;
+  const chips = show.tilesHaveChips(show.display()) ? TAG_LINES : 0;
+  return rowOf(picture) + (words ? CAPTION : 0) + (colours ? STRIP : 0) + chips;
+};
 
-/** Where a file matched the words searched, as its tile's caption; nothing while not known or not searched. */
-function caption(id: number): { label?: JSX.Element } {
+/** Where a file matched the words searched; nothing while not known or not searched. */
+function matchLine(id: number): JSX.Element | null {
   const match = matchOf(id);
-  if (!match) return {};
+  if (!match) return null;
   const line = captionLine(match);
-  return { label: <Marked text={line.text} marks={line.marks} /> };
+  return <Marked text={line.text} marks={line.marks} />;
+}
+
+/** A file's palette under its tile while a colour is searched (board 78), the band of the colour found marked; nothing while not known. */
+function stripLine(id: number, name: string): JSX.Element | null {
+  const p = rowPalette(id);
+  if (!p) return null;
+  return (
+    <span class="tile-strip">
+      <PaletteStrip
+        size="sm"
+        colors={stripOf(p.swatches)}
+        selected={p.matched}
+        aria-label={t("palette.of", { name })}
+      />
+    </span>
+  );
+}
+
+/** The lines under a tile's name: where the words matched, and the palette while a colour is searched. */
+function caption(id: number, name: string): { label?: JSX.Element } {
+  const words = matchLine(id);
+  const strip = stripLine(id, name);
+  if (!words && !strip) return {};
+  return {
+    label: (
+      <>
+        {words}
+        {strip}
+      </>
+    ),
+  };
 }
 const FOLDER_CELL = 200 + 8; // the narrowest a folder tile may be, with the gap beside it
 const FOLDER_ROW = 56 + 8; // a folder tile and the space under it
@@ -286,7 +322,7 @@ function FileTile({ id, selected, editing, cut, gone }: FileTileProps): JSX.Elem
   const height = size.value;
   if (!r) return <GridTile state="loading" height={height} />;
   const { state, reason } = lookOf(r, { selected, cut, gone });
-  const named: { name?: string; label?: JSX.Element } = editing ? {} : { name: r.name, ...caption(id) };
+  const named: { name?: string; label?: JSX.Element } = editing ? {} : { name: r.name, ...caption(id, r.name) };
   const heart = controlsOf(r);
   if (r.thumbFailed && state === "default") {
     return (

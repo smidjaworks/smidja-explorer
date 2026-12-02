@@ -79,6 +79,8 @@ const refusalKeys = {
 function sentence(told: Told): string {
   if (told.kind === "imageSearch") return t(refusalKeys[told.refusal]);
   if (told.kind === "imageSaved") return t("outside.saved", { name: told.name, folder: told.folder });
+  if (told.kind === "colourCopied") return t("toast.colourCopied", { hex: told.hex });
+
   if (isUndo(told)) return undoSentence(told);
   if (told.kind === "similarOff") return offText(told.block);
   if (told.kind === "photoRule") return photoRuleSentence(told);

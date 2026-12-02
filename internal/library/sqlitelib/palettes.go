@@ -2,6 +2,7 @@ package sqlitelib
 
 import (
 	"context"
+	"strings"
 
 	"github.com/uptrace/bun"
 
@@ -134,6 +135,37 @@ func byColours(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 		sel = sel.Where(cond, nearArgs(palette.ColourMatch(t.Lab))...)
 	}
 	return sel
+}
+
+// colourCover is how much of a file's image the colours near one colour
+// cover, as palette.Match.Cover adds it up; its arguments are coverArgs.
+const colourCover = `(SELECT TOTAL(pc.share) FROM palette_colours AS pc WHERE pc.file_id = f.id
+	AND (pc.l - ?) * (pc.l - ?) + (pc.a - ?) * (pc.a - ?) + (pc.b - ?) * (pc.b - ?) <= ?)`
+
+// coverArgs are colourCover's arguments for a colour.
+func coverArgs(m palette.Match) []any {
+	v := m.Lab
+	return []any{v.L, v.L, v.A, v.A, v.B, v.B, m.Near * m.Near}
+}
+
+// byCover sorts by "Best match" with colours and no words (ADR 0057): by
+// palette.Covered, the least cover of the colours searched, the most
+// first; Ascending turns it round. The expression is made of the constant
+// colourCover alone, one per colour, its values bound.
+func byCover(sel *bun.SelectQuery, q c.Query, ascending bool) *bun.SelectQuery {
+	var parts []string
+	var args []any
+	for _, t := range q.Colours {
+		if !t.Negated {
+			parts = append(parts, colourCover)
+			args = append(args, coverArgs(palette.ColourMatch(t.Lab))...)
+		}
+	}
+	expr := parts[0]
+	if len(parts) > 1 {
+		expr = "MIN(" + strings.Join(parts, ", ") + ")"
+	}
+	return sel.OrderExpr(expr+direction(ascending), args...)
 }
 
 func (l *Library) PalettesLike(ctx context.Context, p c.Palette, q c.Query, limit int) ([]c.PaletteHit, error) {

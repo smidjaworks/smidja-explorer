@@ -4,7 +4,10 @@
 // library, the folder it was asked from, or that folder and below it. There
 // is no closeness control: the results are ordered, not cut (board 25, Q4).
 // A file not yet read by the model cannot be found; the tab says how many
-// of the scope are read. The state of each tab is kept here by its ID.
+// of the scope are read. Like this palette (board 80) is the same tab over
+// the palettes: the files whose colours are like one picture's, no likeness
+// on the tiles but each one's strip. The state of each tab is kept here by
+// its ID.
 
 import { batch, signal } from "@preact/signals";
 import { menuState } from "./menus";
@@ -47,7 +50,22 @@ export interface SimilarSearch {
   outside?: api.OutsideImage;
   /** That image once saved to a folder (board 72): the tab is the saved file's Find similar, still searching with the image held. */
   saved?: SavedFile;
+  /** Like this palette (board 80): the tab looks by the palettes, not the image model. */
+  palette?: PaletteLook;
 }
+
+/** What Like this palette found besides the files: the picture's own palette, whether it is read, and each file's closeness and palette. */
+export interface PaletteLook {
+  /** The palette of the picture asked about; null until read. */
+  own: api.FilePalette | null;
+  /** False while the picture's own colours are not read yet. */
+  made: boolean;
+  closeness: readonly api.Closeness[];
+  palettes: readonly api.FilePalette[];
+}
+
+/** A palette look with nothing found yet. */
+const noPalette: PaletteLook = { own: null, made: true, closeness: [], palettes: [] };
 
 /** The file an outside image was saved as: its ID, 0 when the library has no row of it yet, and its name. */
 export interface SavedFile {
@@ -131,6 +149,7 @@ export function look(tab: number): Promise<void> {
   reads.set(tab, read);
   const query: api.SimilarQuery = { files: search.files, scope: search.scope, dir: search.dir };
   const outside = search.outside;
+  if (search.palette) return lookByPalette(tab, read, query);
   return read.read(
     () => (outside ? readThenFind(tab, outside, query) : api.findSimilar(query)),
     (found) => change(tab, (now) => ({ ...now, found: leftOut(found, now.saved) })),
@@ -138,7 +157,60 @@ export function look(tab: number): Promise<void> {
   );
 }
 
-/** What was found without the saved file itself, which is left out as any file asked about is; once read, it is alike to the image held. */
+/** Looks for the files whose palette is like the picture's (board 80); what is found keeps each one's closeness and palette. */
+function lookByPalette(tab: number, read: Latest, query: api.SimilarQuery): Promise<void> {
+  const file = query.files[0] ?? 0;
+  return read.read(
+    () => api.paletteLike(file, query.scope, query.dir),
+    (got) =>
+      change(tab, (now) => ({
+        ...now,
+        found: { files: got.files, similarity: [], inScope: got.files.length, read: got.files.length },
+        palette: { ...(now.palette ?? noPalette), made: got.made, closeness: got.closeness, palettes: got.palettes },
+      })),
+    (err) => failed(tab, err),
+  );
+}
+
+/** Reads the picture's own palette, for the strip under the heading. */
+async function readOwn(tab: number, file: number): Promise<void> {
+  try {
+    const own = await api.palette(file);
+    change(tab, (now) => ({ ...now, palette: { ...(now.palette ?? noPalette), own } }));
+  } catch {
+    // the heading goes without the strip
+  }
+}
+
+/** Opens Like this palette in a new tab (board 80): the picture's palette, then the files like it in the whole library. */
+export function beginPalette(tab: number, asked: Asked): Promise<void> {
+  const next = new Map(searches.value);
+  next.set(tab, {
+    ...asked,
+    scope: "library",
+    found: null,
+    failed: "",
+    selection: sel.none,
+    group: false,
+    palette: noPalette,
+  });
+  searches.value = next;
+  const file = asked.files[0] ?? 0;
+  return Promise.all([readAsked(tab, asked), readOwn(tab, file), look(tab)]).then(() => undefined);
+}
+
+/** The palette job moved on: a Like this palette tab whose picture had no palette yet looks again, and fills in once it has. */
+export function paletteJobMoved(): void {
+  for (const [tab, search] of searches.value) {
+    if (search.palette && !search.palette.made) {
+      void readOwn(tab, search.files[0] ?? 0);
+      void look(tab);
+    }
+  }
+}
+
+/** What was found without the saved file itself,
+ which is left out as any file asked about is; once read, it is alike to the image held. */
 function leftOut(found: api.Similar, saved: SavedFile | undefined): api.Similar {
   const at = saved && saved.file > 0 ? found.files.findIndex((f) => f.id === saved.file) : -1;
   if (at < 0) return found;

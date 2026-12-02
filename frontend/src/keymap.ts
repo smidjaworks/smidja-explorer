@@ -33,7 +33,8 @@ export type Command =
   | "togglePin"
   | "favourite"
   | "saveView"
-  | "similar";
+  | "similar"
+  | "palette";
 
 /** True while the keys go into a text: there Backspace deletes and Ctrl+A selects the text. */
 export function isTyping(target: EventTarget | null): boolean {
@@ -85,6 +86,7 @@ const keys: Readonly<Record<string, Command>> = {
   s: "favourite",
   "ctrl+s": "saveView",
   "shift+s": "similar", // find similar (board 25); S alone is favourites (board 41)
+  "shift+c": "palette", // like this palette (board 80); Ctrl+Shift+C copies the path
 };
 
 /** The keys held with it, or undefined for a combination the map has no keys for. */
@@ -170,7 +172,8 @@ export type ViewerCommand =
   | "tag"
   | "confirmAll"
   | "favourite"
-  | "similar";
+  | "similar"
+  | "palette";
 
 const viewerKeys: Readonly<Record<string, ViewerCommand>> = {
   ArrowLeft: "previous",
@@ -199,6 +202,7 @@ const viewerKeys: Readonly<Record<string, ViewerCommand>> = {
   a: "confirmAll",
   s: "favourite",
   "shift+s": "similar", // find similar (board 25)
+  "shift+c": "palette", // like this palette (board 80)
 };
 
 /**
@@ -322,14 +326,15 @@ const lookalikesKeys: Readonly<Record<string, LookalikesCommand>> = {
 export const lookalikesCommandFor = (press: KeyPress): LookalikesCommand | undefined =>
   withoutWindows(lookup(lookalikesKeys, press), press, ["similar", "why"]);
 
-/** What a key asks of a find similar tab (board 25): open the first file, select all, find again from those selected. */
-export type SimilarCommand = "open" | "selectAll" | "findAgain";
+/** What a key asks of a find similar tab (board 25): open the first file, select all, find again from those selected, like the palette of the first (board 80). */
+export type SimilarCommand = "open" | "selectAll" | "findAgain" | "palette";
 
 const similarKeys: Readonly<Record<string, SimilarCommand>> = {
   Enter: "open",
   "shift+Enter": "open",
   "ctrl+a": "selectAll",
   "shift+s": "findAgain",
+  "shift+c": "palette",
 };
 
 /** The command a key asks of a find similar tab. */

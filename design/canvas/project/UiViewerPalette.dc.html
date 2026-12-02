@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1520px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Proposed 2026-12-02, phase 4e: the palette in the viewer's panel (ADR 0057 point 4) -->
+<!-- Agreed and built 2026-12-02, phase 4e: the palette in the viewer's panel (ADR 0057 point 4) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Phase 4e, 2026-12-02: waits for the owner. PaletteAPI.Palette is built (hex codes and shares); the panel's part follows this board" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Phase 4e, 2026-12-02: agreed with the owner and built: the Colours part after the tags, its menu with Copy, Shift+C, the states as drawn" style="display: flex">Agreed and built</x-import></div>
 
 <!-- The viewer (boards 3, 20, 39) -->
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel)">
@@ -78,7 +78,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A colour's menu: copy the code</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{swatchMenu}}" aria-label="#b3402a"></x-import></div>
-<span style="color: var(--mute)">Right-click, the menu key or Shift+F10 on a swatch. Copy puts "#b3402a" on the clipboard and says so in a toast; Ctrl+C on the focused swatch does the same. Add to the search puts the colour beside what the open browser tab already searches. The code is always shown beside the swatch; the tooltip adds what a press does.</span>
+<span style="color: var(--mute)">Right-click, the menu key or Shift+F10 on a swatch. Copy puts "#b3402a" on the clipboard and says so in a toast; Ctrl+C on the focused swatch does the same. The code is always shown beside the swatch; the tooltip adds what a press does.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Like this palette</span>
@@ -139,7 +139,7 @@ body{margin:0}
 <sc-for list="{{goSide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -160,7 +160,6 @@ const likeOff = mk('Button', { size: 'xs', variant: 'plain', icon: 'palette', di
 const tabs = [{ value: 'env', label: 'Environments' }, { value: 'view', label: 'ember_valley_study.jpg' }, { value: 'search', label: 'Colour: #b3402a' }];
 const swatchMenu = [
   { label: 'Search by this colour', hint: 'Enter' },
-  { label: 'Add to the search' },
   '-',
   { label: 'Copy #b3402a', hint: 'Ctrl+C' },
 ];
@@ -179,7 +178,7 @@ const rules = [
   { n: '1', text: 'A part of the viewer\'s panel, Colours, after the tags and before the note; a level 3 Heading that folds, with Like this palette as a plain button at its end. Images only.' },
   { n: '2', text: 'Up to five colours, largest share first: a PaletteStrip for the whole, and one Swatch per colour with its hex code and share, the share through the formatting module.' },
   { n: '3', text: 'A press on a swatch or a band searches the library by that colour in a new browser tab after the active one, the viewer left as it was. The keyboard: Tab to a swatch, Enter.' },
-  { n: '4', text: 'A swatch\'s menu: Search by this colour, Add to the search, Copy the code. Ctrl+C on a focused swatch copies its code; a toast says so.' },
+  { n: '4', text: 'A swatch\'s menu: Search by this colour, Copy the code. Ctrl+C on a focused swatch copies its code; a toast says so.' },
   { n: '5', text: 'Like this palette opens board 80\'s tab. It is also in every picture\'s menu after Find similar, and Shift+C, in the same words.' },
   { n: '6', text: 'Not read yet: a Status in the Queue\'s words, with Open the Queue when the job is paused or held. None: the dashed empty strip and one sentence. Failed: LoadFailed.' },
   { n: '7', text: 'The palette is the app\'s reading of the thumbnail, not a choice of the owner\'s: nothing to confirm, nothing written back.' },
@@ -187,13 +186,13 @@ const rules = [
 ];
 const goSide = [
   { n: '1', text: 'Built: PaletteAPI.Palette(file) gives Made and the swatches, hex and share in thousandths, largest first; an unknown file is ReasonFileUnknown.' },
-  { n: '2', text: 'The panel asks when the picture changes, as for the metadata; a "palette" event for the file (when the job writes it) asks again, so Not read yet fills in by itself.' },
+  { n: '2', text: 'The panel asks when the picture changes, as for the metadata; while the palette is not made it asks again at each step of the palette job (jobs.progress), so Not read yet fills in by itself.' },
   { n: '3', text: 'The tab\'s search is the browser\'s: Filter.Text "color:#b3402a", scope library; no new call.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Where the part sits: after the tags, before the note (recommended: the tags are the work, the colours a fact), or right under File and Metadata, with the other facts?' },
-  { n: 'Q2', text: 'A press on a colour: a new browser tab searching the whole library (recommended, as Find similar opens a tab), or the tab the viewer came from, its search replaced?' },
-  { n: 'Q3', text: 'Like this palette\'s key: Shift+C (recommended, beside Shift+S for Find similar), or none, the menu and the button only?' },
+  { n: 'Q1', text: 'After the tags, before the note.' },
+  { n: 'Q2', text: 'A press on a colour opens a new browser tab searching the whole library for it.' },
+  { n: 'Q3', text: 'Shift+C is Like this palette, in the browser, the viewer and find similar\'s tab; it clashes with nothing (Ctrl+Shift+C copies the path).' },
 ];
 return { yes: true, palette, swatches, likeButton, likeOff, tabs, swatchMenu, pictureMenu, none, plain, rules, goSide, questions };
 }

@@ -152,6 +152,7 @@ function aboutWords(l: api.JobStatus): string | null {
   if (l.reason === api.JOB_WAIT_MORE_TAGS) return t("lines.about.census");
   if (l.reason === api.JOB_WAIT_QUIET) return t("lines.about.quiet");
   if (kind === "prune") return t("lines.about.prune");
+  if (kind === "palette" && l.state === "working") return t("lines.about.palette");
   if (l.nextMs > 0) return t("lines.about.next", { date: formatShortDateTime(l.nextMs) });
   return null;
 }

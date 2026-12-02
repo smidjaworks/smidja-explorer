@@ -61,6 +61,7 @@ describe("Viewer", () => {
       navigatorOff: false,
       why: false,
       mergeHelp: false,
+      coloursFolded: false,
     });
     const picture = view.container.querySelector(".viewer__picture");
     expect(picture?.getAttribute("src")).toBe("/file/260");

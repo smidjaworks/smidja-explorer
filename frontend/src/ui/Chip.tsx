@@ -1,6 +1,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { cx, has } from "./cx";
 import { Icon } from "./Icon";
+import { Swatch } from "./Swatch";
 
 export interface ChipProps {
   /** Default tag (confirmed by a person). */
@@ -23,6 +24,8 @@ export interface ChipProps {
   onContextMenu?: (event: MouseEvent) => void;
   /** The tag's kind in words, before the name in mute, where tags of several kinds are mixed. Never a colour. */
   kind?: string;
+  /** A colour as `#rrggbb`: a 12px Swatch before the name, for a colour in the search line. */
+  swatch?: string;
   /** A warning mark before the name: something about the tag waits for the owner's answer. */
   warning?: boolean;
   /** What the mark means, in words: its tooltip and accessible name. Pass it with warning. */
@@ -115,6 +118,7 @@ export function Chip({
   removeLabel,
   onContextMenu,
   kind,
+  swatch,
   warning = false,
   warningLabel,
   title,
@@ -127,6 +131,7 @@ export function Chip({
     <>
       {has(kind) ? <span class="ap-chip__kind">{kind}</span> : null}
       {warning ? <ChipMark label={warningLabel} /> : null}
+      {has(swatch) ? <Swatch color={swatch} size="xs" /> : null}
       {children}
       {has(count) ? <span class="ap-chip__conf">{count}</span> : null}
       {has(confidence) ? <span class="ap-chip__conf">{confidence}</span> : null}

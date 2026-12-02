@@ -43,7 +43,11 @@ func (l *Library) QueryDated(_ context.Context, q c.Query) ([]c.DatedFile, error
 	var scores map[c.FileID]float64
 	switch order[0].Key {
 	case c.SortMatch:
-		scores = l.rankScores(q.Words)
+		if q.Ranked() {
+			scores = l.rankScores(q.Words)
+		} else {
+			scores = l.coverScores(hits, q.Colours)
+		}
 	case c.SortPosition:
 		scores = l.positions(q.Collection)
 	}

@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1080px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Proposed 2026-12-02, phase 4e: the palette job's card on the Queue (board 61; ADR 0057, api.JobPalette "palette") -->
+<!-- Agreed and built 2026-12-02, phase 4e: the palette job's card on the Queue (board 61; ADR 0057, api.JobPalette "palette") -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Phase 4e, 2026-12-02: waits for the owner. The job is built (kind palette, pausable, held like the other light work); its card follows board 61's JobCard" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Phase 4e, 2026-12-02: agreed with the owner and built: the card Colour palettes in New and changed files, after the thumbnails, in board 61's words" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
@@ -75,7 +75,7 @@ body{margin:0}
 <sc-for list="{{goSide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -131,8 +131,8 @@ const goSide = [
   { n: '3', text: 'The activity line counts the files written per pass, as the search index\'s.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'The card\'s name: "Colour palettes" (recommended: what it makes, as "Thumbnails") or "Colours of the images"?' },
-  { n: 'Q2', text: 'Its group: New and changed files, after the thumbnails (recommended: it runs per new file), or Upkeep?' },
+  { n: 'Q1', text: 'The card is named Colour palettes.' },
+  { n: 'Q2', text: 'In New and changed files, right after the thumbnails.' },
 ];
 return { yes: true, files, states, actCols, actRows, rules, goSide, questions };
 }

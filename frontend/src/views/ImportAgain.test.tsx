@@ -81,7 +81,12 @@ describe("History", () => {
     const menu = await screen.findByRole("menu");
     expect(menu.closest("dialog")).not.toBeNull(); // drawn inside the dialog, which lies over everything
     const lines = within(menu).getAllByRole("menuitem");
-    expect(lines.map((m) => m.textContent)).toEqual(["OpenEnter", "Find similarShift S", "Show in Explorer"]);
+    expect(lines.map((m) => m.textContent)).toEqual([
+      "OpenEnter",
+      "Find similarShift S",
+      "Like this paletteShift C",
+      "Show in Explorer",
+    ]);
     fireEvent.click(lines[1] ?? menu);
     await vi.waitFor(() => expect(screen.queryByText("60 files imported into Artists")).toBeNull());
     const tabs = await import("../tabs");

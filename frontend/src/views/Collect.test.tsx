@@ -141,12 +141,13 @@ describe("collections from the menu, the sidebar and the tab (boards 40 and 41)"
     fireEvent.contextMenu(tile);
     const menu = await screen.findByRole("menu");
     const lines = within(menu).getAllByRole("menuitem");
-    expect(lines.slice(0, 3).map((m) => m.textContent)).toEqual([
+    expect(lines.slice(0, 4).map((m) => m.textContent)).toEqual([
       "OpenEnter",
       "Find similarShift S",
+      "Like this paletteShift C",
       "Show in Explorer",
     ]);
-    expect(lines[3]?.textContent).toContain("Nothing to undo");
+    expect(lines[4]?.textContent).toContain("Nothing to undo");
     fireEvent.click(within(menu).getByRole("menuitem", { name: /Add to a collection/ }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "New collection…" }));
     const dialog = await screen.findByRole("dialog", { name: "New collection" });

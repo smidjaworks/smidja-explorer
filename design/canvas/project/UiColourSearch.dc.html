@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1580px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Proposed 2026-12-02, phase 4e: the swatch picker and colour terms in the search line (ADR 0057 points 1 and 2) -->
+<!-- Agreed and built 2026-12-02, phase 4e: the swatch picker and colour terms in the search line (ADR 0057 points 1 and 2) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Phase 4e, 2026-12-02: waits for the owner. The back end is built (ADR 0057: internal/palette, color: in internal/search, SearchState.UnknownColours); the UI follows this board" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Phase 4e, 2026-12-02: agreed with the owner and built: the picker after the search with an image, colour chips, recent colours, the strip under each tile, the empty state and the banner" style="display: flex">Agreed and built</x-import></div>
 
 <!-- The browser's toolbar with two colours searched -->
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
@@ -140,7 +140,7 @@ body{margin:0}
 <sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -187,7 +187,7 @@ const results = Array.from({ length: 20 }, (_, i) => {
   return {
     tone: tones[i % tones.length], name: names[i % names.length], state: i === 2 ? 'hover' : 'default',
     strip: mk('PaletteStrip', { size: 'sm', colors: pal(p), selected: top ? top[0] : '', 'aria-label': 'Palette of ' + names[i % names.length] }),
-    tip: names[i % names.length] + ': #c62828 covers ' + Math.round(p.find((c) => c[0] === '#c62828')[1] / 10) + '%, #2f6fb5 ' + Math.round(p.find((c) => c[0] === '#2f6fb5')[1] / 10) + '%',
+    tip: names[i % names.length],
     action: find, corner: heart,
   };
 });
@@ -218,15 +218,15 @@ const rules = [
 ];
 const goSide = [
   { n: '1', text: 'Built: color: and colour: in search.Parsed (Colours, NotColours); SearchState.UnknownColours names a bad value; the query joins palette_colours through the cell index.' },
-  { n: '2', text: 'Each listing row gains its palette (hex and share) while a colour is searched, so a tile draws its strip without a call per file; which band matched is the nearest to a colour searched, found in Go.' },
-  { n: '3', text: 'The recent colours are a setting (search.recentColours, at most 8), written when a colour chip is made.' },
-  { n: '4', text: 'Best match with colours only orders by the smallest share of the colours searched; Go returns it with the rows, as the sentence\'s order.' },
+  { n: '2', text: 'PaletteAPI.Palettes(files, text) gives the palettes of the rows on screen while a colour is searched, asked once per row as the matches of words are (LibraryService.Matches); which band matched, Matched, is the nearest to the first colour searched, found in Go.' },
+  { n: '3', text: 'The recent colours are a setting (recentColours, at most 8), written by SettingsAPI.SaveRecentColour when a colour chip is made; it returns the list.' },
+  { n: '4', text: 'Best match with colours only orders by the smallest share of the colours searched (SortMatch, in both stores); SearchState.Colours offers it. The banner\'s count is PaletteAPI.Coverage.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'The order with a colour: Best match by how much of the image the colours cover, picked when a colour is picked (recommended), or the folder\'s sort kept, the colour only narrowing?' },
-  { n: 'Q2', text: 'The palette strip under each tile while a colour is searched (recommended: it shows why each matched, 8px, no number), or nothing on the tile, as with a tag?' },
-  { n: 'Q3', text: 'Colour names in the syntax (color:red) as well as hex codes? Recommended: not now. The 24 swatches cover the names, names need translating, and a hex code is exact.' },
-  { n: 'Q4', text: 'The picker\'s 24 swatches: a fixed set as drawn (recommended), or the most common colours of the library, which change as it grows?' },
+  { n: 'Q1', text: 'Best match by how much of the image the colours cover, picked when a colour is picked; the other sorts still offered.' },
+  { n: 'Q2', text: 'The palette strip under each tile while a colour is searched: yes.' },
+  { n: 'Q3', text: 'Colour names (color:red): not now; hex codes only.' },
+  { n: 'Q4', text: 'A fixed set of 24 swatches, as drawn.' },
 ];
 return { yes: true, presets, recent, typing, results, stripSample, syntax, order, rules, goSide, questions };
 }

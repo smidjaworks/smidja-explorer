@@ -27,6 +27,9 @@ export type TagShow = TagShowDTO;
 export const saveSidebarTags = (tags: readonly number[]): Promise<void> => SettingsService.SaveSidebarTags([...tags]);
 /** Stores the one size of the tiles, the height of a tile's picture (board 66); it comes back in the settings' `tileSize`. */
 export const saveTileSize = (px: number): Promise<void> => SettingsService.SaveTileSize(px);
+/** Puts a colour searched by first among the recent ones (board 78) and returns them, newest first; they come back in the settings' `recentColours`. */
+export const saveRecentColour = async (hex: string): Promise<string[]> =>
+  (await SettingsService.SaveRecentColour(hex)) ?? [];
 /** How one list is shown: its sort and filters, by the list's name (board 50); it comes back in the settings' `lists`. */
 export const saveList = (name: string, view: ListView): Promise<void> => SettingsService.SaveList(name, view);
 export type { ListView };
