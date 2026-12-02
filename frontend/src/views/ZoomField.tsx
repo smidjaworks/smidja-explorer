@@ -113,7 +113,7 @@ export function ZoomField(): JSX.Element {
         {...(wrong ? { error: t("viewer.zoom.range") } : {})}
       />
       {open ? (
-        <Floating at={foot} onClose={leave} passThrough>
+        <Floating at={foot.at} onClose={leave} passThrough>
           <Menu
             aria-label={t("viewer.zoom.field")}
             items={choices()}

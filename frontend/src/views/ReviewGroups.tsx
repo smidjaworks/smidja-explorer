@@ -228,6 +228,7 @@ function NameTable({ groups, chosen }: GroupTableProps): JSX.Element {
         }}
         chosen={chosen}
         onChoose={showGroup}
+        onPick={(picked) => review.pickRun(picked.map((g) => g.key))}
         onOpen={(g) => showGroup(g)}
         empty={noGroup()}
         onEmptyAction={clearToBlame}

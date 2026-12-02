@@ -18,7 +18,7 @@ export function FileLogSettings(): JSX.Element {
   const level = fl.level();
   return (
     <>
-      <Heading level={3} title={t("settings.fileLog")} />
+      <Heading level={3} flush title={t("settings.fileLog")} />
       <p class="hint">{t("settings.fileLog.text")}</p>
       <div class="settings__row settings__row--plain">
         <span class="settings__label">

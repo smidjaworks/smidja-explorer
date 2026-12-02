@@ -76,6 +76,18 @@ describe("merging several tags (board 74)", () => {
     expect(await screen.findByRole("textbox", { name: "Name" })).toHaveProperty("value", "rim light");
   });
 
+  it("picks a run with Shift and a click, and every tag with Ctrl+A (board 76)", async () => {
+    await opened();
+    fireEvent.click(row("rim lite"));
+    fireEvent.click(row("glow"), { shiftKey: true });
+    await screen.findByText("3 tags picked");
+    expect(row("rim light").getAttribute("aria-selected")).toBe("false");
+    expect(row("backlight").getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(row("glow"), { key: "a", ctrlKey: true });
+    await screen.findByText("4 tags picked");
+    expect(row("rim light").getAttribute("aria-selected")).toBe("true");
+  });
+
   it("keeps another name picked, or one typed, and offers to pick the tag that has it", async () => {
     const { api } = await opened();
     pick("rim light", "rim lite");

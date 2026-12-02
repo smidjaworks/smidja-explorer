@@ -1,23 +1,21 @@
 // The pins at the top of the sidebar (design board 34): a row per folder or
 // file the owner pinned, in their order, under a heading that folds: a
-// section drawn as a level 3 Disclosure (board 65), since the whole of it,
-// heading too, takes a drop. A drag
-// onto the section pins what is dragged where the drop line is, and a pin
-// dragged within it moves; files from Explorer reach Go by the window's
-// drop, which reads data-drop-pin. Its keys work while a pin has the focus.
+// level 3 Disclosure with `drop` (board 65), since the whole of it, heading
+// too, takes a drop, and opens under the drag. A drag onto the section pins
+// what is dragged where the drop line (ap-drop-line) is, and a pin dragged
+// within it moves; files from Explorer reach Go by the window's drop, which
+// reads data-drop-pin. Its keys work while a pin has the focus.
 
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Pin } from "../api";
 import * as drag from "../dragging";
-import * as folds from "../folds";
 import { t, textFor } from "../i18n";
 import * as pm from "../pinmenu";
 import * as pins from "../pins";
 import * as s from "../state";
-import { Field, sideOfMiddle, pointOf, SidebarRow, type SidebarRowProps } from "../ui";
-import { cx } from "../ui/cx";
-import { SidebarHeading } from "./SidebarHeading";
+import { Field, sideOfMiddle, pointOf, SidebarRow, type DropProps, type SidebarRowProps } from "../ui";
+import { SidebarSection } from "./SidebarHeading";
 
 export interface PinRowsProps {
   list: readonly Pin[];
@@ -70,29 +68,26 @@ function onDrop(event: DragEvent, count: number): void {
   void pins.dropOn(line, items);
 }
 
+/** What the section takes: a pin moved, the app's items, Explorer's files where the drop line is; over while the line shows. */
+function sectionDrop(count: number): DropProps {
+  const line = pins.dropLine.value;
+  return {
+    over: line !== null,
+    files: { "data-file-drop-target": "", "data-drop-pin": String(line ?? count) },
+    onDragOver: (e) => onOver(e, count),
+    onDragLeave: onLeave,
+    onDrop: (e) => onDrop(e, count),
+  };
+}
+
 /** The pinned folders and files; the hint until the first pin; nothing once every pin was taken off. */
 export function Pins(): JSX.Element | null {
   const list = pins.list.value;
   if (list.length === 0 && pins.used.value) return null;
-  const line = pins.dropLine.value;
-  const open = !folds.isFolded("pins") || line !== null;
   return (
-    <section
-      class={cx("ap-disclosure ap-disclosure--l3 pins", open && "is-open")}
-      aria-label={t("pins.title")}
-      data-file-drop-target=""
-      data-drop-pin={String(line ?? list.length)}
-      onDragOver={(e) => onOver(e, list.length)}
-      onDragLeave={onLeave}
-      onDrop={(e) => onDrop(e, list.length)}
-    >
-      <SidebarHeading heading="pins" title={t("pins.title")} />
-      {open ? (
-        <div class="ap-disclosure__body">
-          <PinRows list={list} />
-        </div>
-      ) : null}
-    </section>
+    <SidebarSection heading="pins" title={t("pins.title")} drop={sectionDrop(list.length)}>
+      <PinRows list={list} />
+    </SidebarSection>
   );
 }
 
@@ -105,7 +100,7 @@ function PinRows({ list }: PinRowsProps): JSX.Element {
       {list.map((pin, i) => (
         <PinLine key={pin.id} pin={pin} index={i} />
       ))}
-      {line === list.length ? <div class="pins__drop" /> : null}
+      {line === list.length ? <div class="ap-drop-line" /> : null}
     </div>
   );
 }
@@ -152,7 +147,7 @@ function PinLine({ pin, index }: PinLineProps): JSX.Element {
   if (pins.renaming.value === pin.id) return <PinNameField pin={pin} />;
   return (
     <>
-      {pins.dropLine.value === index ? <div class="pins__drop" /> : null}
+      {pins.dropLine.value === index ? <div class="ap-drop-line" /> : null}
       <div
         class="pins__line"
         data-pin-index={index}

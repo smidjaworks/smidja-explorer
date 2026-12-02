@@ -13,7 +13,6 @@ import * as api from "./api";
 import { formatPercent } from "./i18n";
 import { latest, type Latest } from "./latest";
 import * as sel from "./selection";
-import * as s from "./state";
 
 /** Why an outside image could not be searched with (board 72): it could not be read, or its tab outlived it. */
 export const REASON_CANNOT_READ = "cannot_read";
@@ -36,6 +35,8 @@ export interface SimilarSearch {
   found: api.Similar | null;
   /** Why nothing could be looked for, a reason code; empty when nothing failed. */
   failed: string;
+  /** A look that failed for any other reason, shown with Try again; null or missing when none did. */
+  failure?: api.ApiError | null;
   /** The files selected among those found. */
   selection: sel.Selection;
   /** A look-alike group opened as a view (board 11): its files as they are, no likeness, no scope. */
@@ -115,17 +116,17 @@ function failed(tab: number, err: unknown): void {
   const shown = SHOWN_REASONS.includes(reason);
   change(tab, (now) => ({
     ...now,
-    found: shown ? null : { files: [], similarity: [], inScope: 0, read: 0 },
-    failed: reason,
+    found: null,
+    failed: shown ? reason : "",
+    failure: shown ? null : api.toApiError(err),
   }));
-  if (!shown) s.complain(err);
 }
 
 /** Looks again for the files like a tab's, in its scope; only the newest answer is taken. */
 export function look(tab: number): Promise<void> {
   const search = searchOf(tab);
   if (!search || search.group) return Promise.resolve();
-  change(tab, (now) => ({ ...now, found: null, failed: "", selection: sel.none }));
+  change(tab, (now) => ({ ...now, found: null, failed: "", failure: null, selection: sel.none }));
   const read = reads.get(tab) ?? latest();
   reads.set(tab, read);
   const query: api.SimilarQuery = { files: search.files, scope: search.scope, dir: search.dir };

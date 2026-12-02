@@ -316,6 +316,21 @@ describe("dragging onto a folder", () => {
     expect(drag.hint.value).toBeNull();
   });
 
+  it("veils the open folder while files are held over it, saying what the drop does (board 23)", async () => {
+    await started();
+    const drag = await import("../dragging");
+    const main = screen.getByRole("main");
+    expect(main.getAttribute("data-file-drop-target")).toBe("");
+    expect(main.getAttribute("data-drop-dir")).toBe("4");
+    drag.hint.value = { x: 0, y: 0, op: "copy", count: 3, dest: "Pictures", outside: true, whole: true };
+    expect(await screen.findByText("Copy 3 items to Pictures")).toBeTruthy();
+    expect(main.classList.contains("is-over")).toBe(true);
+    expect(main.querySelector(".ap-drop__veil")).not.toBeNull();
+    drag.hint.value = null;
+    await vi.waitFor(() => expect(main.querySelector(".ap-drop__veil")).toBeNull());
+    expect(main.classList.contains("is-over")).toBe(false);
+  });
+
   it("marks a place that takes Explorer's files, by folder or by path", async () => {
     const drag = await import("../dragging");
     expect(drag.dropTarget({ id: 7 })).toEqual({ "data-file-drop-target": "", "data-drop-dir": "7" });

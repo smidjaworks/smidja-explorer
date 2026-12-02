@@ -290,20 +290,20 @@ Round 3C, the UI's seams:
 Round 4, the design system and CSS; each item on its boards or in the design system first:
 
 - [x] Lists under a field one way: the search field and the zoom on `Floating passThrough`, as TagField is, at the foot `views/fieldFoot.ts` measures (under a floating error or hint), not absolute CSS and offsets.
-- [ ] Heading l3 without padding, restyled 16 times: a `flush` prop in the design system.
-- [ ] The focus ring, drawn 7 ways unlike the system's: one ring token or utility in the design system.
-- [ ] Missing tokens: 12 z-index values (Floating and the drop overlay both 10), the menu shadow copied by hand, 27 off-scale spacings, three rail widths.
+- [x] Heading l3 without padding, restyled 16 times: a `flush` prop in the design system.
+- [x] The focus ring, drawn 7 ways unlike the system's: one ring token or utility in the design system.
+- [x] Missing tokens: 12 z-index values (Floating and the drop overlay both 10), the menu shadow copied by hand, 27 off-scale spacings, three rail widths.
 - [x] The tag manager's layout class (`tagman__body`), reused by four other screens and copied: a neutral `.tool__*` block (bar, body, side, main, row) in style.css.
-- [ ] VirtualGrid's "fill" override (three copies; done: one `grid-fill` class the views set, `grid-fill--ring` for its focus ring) and the drop-target outline (five): a drop-target state in the design system.
-- [ ] Loading, empty and error states alike in every tab ("no image model" three ways; warn against danger): `TabState` and `LoadFailed` in the design system.
-- [ ] The Queue's worker panel draws its own `<dl>` and title: `PropertyList` and `Heading` instead.
-- [ ] `useControlled<T>` for the four copies of "controlled or own state"; dead props removed (SegmentedControl's `defaultValue` and string options, Toast's `action` and `closable`).
-- [ ] Arrow movement written once (four copies); Page Up and Page Down in `Table`, as the windowed tables have.
-- [ ] One `usePressOutside` (Popover closes on a right click too); Escape and the held keys written once (three copies).
-- [ ] MenuButton built on Button and Picker; Picker's label cut with an ellipsis (its CSS copied twice).
-- [ ] One `UiAction` shape for actions: `onMenu` is the chevron in one place and a right click in another, and actions come in four shapes.
-- [ ] Pins on a Disclosure with a `DropTarget`, not a Disclosure built by hand for the drop handlers.
-- [ ] Picking rows of a Table with the keyboard, as Windows Explorer does: Ctrl+arrow moves the focus without choosing, Ctrl+Space picks or unpicks the focused row; the design system's Table first, then the port (the owner, 2026-12-02).
+- [x] VirtualGrid's "fill" override (three copies): one `grid-fill` class the views set, `grid-fill--ring` for its focus ring; the drop-target outline (five): `DropTarget` and `useDrop` on every target, the open folder's veil, the pins' `ap-drop-line`.
+- [x] Loading, empty and error states alike in every tab ("no image model" three ways; warn against danger): `TabState` and `LoadFailed` in the design system.
+- [x] The Queue's worker panel draws its own `<dl>` and title: `PropertyList` and `Heading` instead.
+- [x] `useControlled<T>` for the four copies of "controlled or own state"; dead props removed (SegmentedControl's `defaultValue` and string options, Toast's `action` and `closable`).
+- [x] Arrow movement written once (four copies); Page Up and Page Down in `Table`, as the windowed tables have.
+- [x] One `usePressOutside` (Popover closes on a right click too); Escape and the held keys written once (three copies).
+- [x] MenuButton built on Button and Picker; Picker's label cut with an ellipsis (its CSS copied twice).
+- [x] One `UiAction` shape for actions: `onMenu` is the chevron in one place and a right click in another, and actions come in four shapes.
+- [x] Pins on a Disclosure with a `DropTarget`, not a Disclosure built by hand for the drop handlers.
+- [x] Picking rows of a Table with the keyboard, as Windows Explorer does: Ctrl+arrow moves the focus without choosing, Ctrl+Space picks or unpicks the focused row; the design system's Table first, then the port (the owner, 2026-12-02).
 - [x] After "Save it to a folder…", the outside image's tab switches to the saved file (board 72): Go lists the folder written to so the file has its row at once; the tab keeps searching with the image held until it closes, the saved file left out.
 
 Round 5, texts:

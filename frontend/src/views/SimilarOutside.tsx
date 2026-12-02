@@ -14,7 +14,7 @@ import * as outside from "../outside";
 import { pictureProps } from "../picture";
 import * as similar from "../similar";
 import { openModels } from "../tabs";
-import { Banner, Button, GridTile, Heading, Status } from "../ui";
+import { Banner, Button, GridTile, Heading, Status, TabState } from "../ui";
 import { outsideBody, outsideOffText, similarBody, similarTitle } from "./similarText";
 
 export interface OutsideHeadProps {
@@ -122,9 +122,5 @@ export function OutsideState({ search, img }: OutsideStateProps): JSX.Element | 
   if (search.failed === similar.REASON_CANNOT_READ) return <Banner tone="danger">{t("outside.cannotRead")}</Banner>;
   if (search.failed === similar.REASON_OUTSIDE_GONE) return <Banner tone="warn">{t("outside.gone")}</Banner>;
   if (img.read || search.failed !== "") return null;
-  return (
-    <div class="similar__state">
-      <Status>{t("outside.reading")}</Status>
-    </div>
-  );
+  return <TabState title={t("outside.reading")} />;
 }

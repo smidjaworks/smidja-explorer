@@ -167,7 +167,7 @@ export function TagField(props: TagFieldProps): JSX.Element {
         {children}
       </Field>
       {items.length > 0 && hiddenFor !== text ? (
-        <Floating at={foot} onClose={() => setHiddenFor(text)} passThrough>
+        <Floating at={foot.at} width={foot.width} onClose={() => setHiddenFor(text)} passThrough>
           <Menu
             aria-label={label ?? t("tags.add")}
             items={items}

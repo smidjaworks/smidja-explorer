@@ -37,7 +37,7 @@ export function useHelpKey(): void {
 function KeyGroup({ group }: KeyGroupProps): JSX.Element {
   return (
     <div class="keys-help__group">
-      <Heading level={3} title={t(`help.group.${group.id}`)} />
+      <Heading level={3} flush title={t(`help.group.${group.id}`)} />
       {group.rows.map((row) => (
         <div key={row} class="keys-help__row">
           <span>{t(`help.${row}`)}</span>
