@@ -61,7 +61,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
 </div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Colours" default-open="{{no}}" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Note" value="" placeholder="A note of your own" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" value="" placeholder="A note of your own" style="display: block"></x-import></x-import>
 <span style="font-size: 12px; color: var(--mute)">The new part is outlined here only. Opened from a search, the words that matched are marked, as in board 37's details view.</span>
 </div>
 </div>

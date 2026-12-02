@@ -528,7 +528,7 @@ Existing boards to change and new ones (45 on), each from design-system componen
 9. **The tag manager** (board 38): per tag, how it is scored (not scored, from its description, from N examples) and "Find images for this tag".
 10. **About › Licences** (board 17): the section "Downloaded models and runtime".
 11. **The comparison of taggers**: when allowed, its progress and its report per kind.
-12. **The photo tagger's rule**: in a folder's menu, "Photo tagger: as found, always, never"; in the viewer's panel, which taggers ran on the file and why one did not.
+12. **The photo tagger's rule**: in a folder's menu, "Photo tagger: as found, always, never"; in the viewer's panel, "Taggers on this file": which taggers ran on the file and why one did not, a fold closed at first and kept as the owner last left it (`PanelDTO.Taggers`); "The photo tagger is not installed" shows outside the fold.
 
 ### 15. Taggers and embedders: one Go interface each, described by their catalogue entry
 
