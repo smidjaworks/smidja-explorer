@@ -17,7 +17,7 @@ async function fresh(count: number) {
   fake.fileWork.entries = Array.from({ length: count }, (_, i) =>
     fileLogEntryOf({
       seq: 2 * (count - i),
-      t: NOW - (i + 1) * 60_000,
+      startMs: NOW - (i + 1) * 60_000,
       result: i % 5 === 0 ? "failed" : "ok",
       step: i % 10 === 0 ? 7 : 0,
       by: i % 2 === 0 ? "job.import" : "ui.rename",

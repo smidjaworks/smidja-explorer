@@ -29,6 +29,11 @@ const (
 
 // Every event payload embeds Rev. It goes up by one per emitted event of that
 // name; a gap tells the UI it missed one and should refetch its current view.
+// Three carry none, since a missed one leaves nothing to refetch:
+// filelog.reading (how far a read the UI awaits has gone; the next says it
+// again), jobs.activity (a pass that ended, added to the list JobAPI.Activity
+// reads whole when the Queue opens) and similar.outside (a drop, answered
+// once; one missed is a drop to make again).
 type Rev struct {
 	Rev int64 `json:"rev"`
 }
@@ -60,8 +65,7 @@ type WorkerState struct {
 	Restarts int    `json:"restarts"` // since the app started
 	// Stop is why the last worker went away: "hung", "exited",
 	// "start_failed", "protocol", "not_found"; empty while none has.
-	Stop    string `json:"stop"`
-	Message string `json:"message"` // the error's text, for the log
+	Stop string `json:"stop"`
 	// Lowered says the worker runs below normal priority (ADR 0021).
 	Lowered bool `json:"lowered"`
 	// Runtime is the model runtime: "off" (none asked for, or the card was

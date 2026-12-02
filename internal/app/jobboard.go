@@ -295,6 +295,7 @@ func (b *JobBoard) overlay(lines []api.JobStatus, bg api.BackgroundState) {
 		key := jobKey(st.Kind, st.Model)
 		st.LastMs = b.last[key]
 		st.Paused = bg.Light == "paused" || slices.Contains(bg.PausedKinds, st.Kind)
+		st.Pausable = slices.Contains(pausableKinds, st.Kind)
 		if busy && waitsForEmbedder[st.Kind] && st.State != api.JobWorking {
 			st.State, st.Reason = api.JobWaiting, api.JobWaitsFor+api.JobDescribe
 		}

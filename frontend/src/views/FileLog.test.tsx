@@ -22,28 +22,28 @@ const yesterday = new Date(new Date(today).setDate(new Date(today).getDate() - 1
 const ENTRIES: FileLogEntry[] = [
   fileLogEntryOf({
     seq: 50,
-    t: at(50),
+    startMs: at(50),
     op: "trash",
     from: "",
     to: "",
     paths: ["D:\\Refs\\a.jpg", "D:\\Refs\\b.jpg", "D:\\Refs\\c.jpg"],
     by: "ui.delete",
     job: "",
-    ms: 41,
+    tookMs: 41,
   }),
-  fileLogEntryOf({ seq: 40, t: at(40), result: "unfinished", running: true, ms: -1 }),
-  fileLogEntryOf({ seq: 30, t: at(30), result: "failed", err: "in_use", step: 9, size: 88_290_918 }),
+  fileLogEntryOf({ seq: 40, startMs: at(40), result: "unfinished", running: true, tookMs: -1 }),
+  fileLogEntryOf({ seq: 30, startMs: at(30), result: "failed", err: "in_use", step: 9, size: 88_290_918 }),
   fileLogEntryOf({
     seq: 20,
-    t: at(20),
+    startMs: at(20),
     op: "rename",
     from: "D:\\Refs\\coat ref.jpg",
     to: "D:\\Refs\\coat_folds.jpg",
     by: "ui.rename",
     job: "",
-    ms: 3,
+    tookMs: 3,
   }),
-  fileLogEntryOf({ seq: 10, t: at(10), result: "stopped", err: "cancelled", step: 9, ms: 4100 }),
+  fileLogEntryOf({ seq: 10, startMs: at(10), result: "stopped", err: "cancelled", step: 9, tookMs: 4100 }),
 ];
 
 /** The app started with the log's entries, the tab and History drawn, the tab open. */

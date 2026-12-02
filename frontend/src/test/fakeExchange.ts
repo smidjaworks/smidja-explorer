@@ -35,7 +35,7 @@ const freshData = (): ExchangeData => ({
     collection: "",
     builtin: "",
   },
-  last: { path: "", ms: 0 },
+  last: { path: "", atMs: 0 },
   headers: new Map(),
   newer: new Set(),
   unmatched: [],

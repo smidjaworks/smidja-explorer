@@ -158,7 +158,7 @@ export function fieldValue(f: api.MetadataField): string {
       return locationText(f);
     case "taken":
     case "edited":
-      return f.ms > 0 ? formatDateTime(f.ms) : f.text;
+      return f.atMs > 0 ? formatDateTime(f.atMs) : f.text;
     default:
       return f.text;
   }

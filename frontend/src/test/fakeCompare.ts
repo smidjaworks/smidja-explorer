@@ -13,9 +13,9 @@ export interface CompareData {
   refuse: string;
 }
 
-/** No report: at is 0. */
+/** No report: atMs is 0. */
 export const noReport = (): TaggerComparison => ({
-  at: 0,
+  atMs: 0,
   active: { id: "", name: "" },
   candidate: { id: "", name: "" },
   files: 0,

@@ -58,7 +58,7 @@ func (k *Core) endExchange(err error, stopped bool) {
 			now.State = api.ExchangeStopped
 		case err != nil:
 			log.Printf("%s: %v", now.Kind, err)
-			now.State, now.Failure = api.ExchangeFailed, apiErrorOf(err)
+			now.State, now.Failure = api.ExchangeFailed, api.AsAPIError(err)
 		default:
 			now.State = api.ExchangeDone
 		}
@@ -66,16 +66,6 @@ func (k *Core) endExchange(err error, stopped bool) {
 	x.run.end()
 	k.exchangeEnded(ended)
 	x.state.send(true)
-}
-
-// apiErrorOf is the error the UI words: an *api.APIError as it is, any
-// other as internal.
-func apiErrorOf(err error) *api.APIError {
-	var e *api.APIError
-	if errors.As(err, &e) {
-		return e
-	}
-	return &api.APIError{Code: api.APIInternal, Message: "internal error; see the log"}
 }
 
 // setExchange changes the state of the job that runs and says so, at most

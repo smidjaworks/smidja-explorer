@@ -116,10 +116,10 @@ func memberIDs(members []api.LookalikeMember) []c.FileID {
 func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
 	core := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
 	svc := NewLookalikeService(core)
-	if _, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{1}}); reason(err) != api.ReasonNoEmbedder {
+	if _, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{1}}); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("find similar without vectors: %v", err)
 	}
-	if _, err := svc.LookalikeGroups(0, 10, ""); reason(err) != api.ReasonNoEmbedder {
+	if _, err := svc.LookalikeGroups(tctx, 0, 10, ""); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("groups without vectors: %v", err)
 	}
 	ready, err := svc.SimilarReady([]int64{1})
@@ -154,7 +154,7 @@ func TestFindSimilarFindsTheMatesFirstInItsScope(t *testing.T) {
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.core)
 	asked := l.clusters[1][0]
-	res, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(asked)}, Limit: 5})
+	res, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{int64(asked)}, Limit: 5})
 	must(t, err)
 	got := rowIDs(res.Files)
 	if len(got) != 5 || slices.Contains(got, asked) {
@@ -166,14 +166,14 @@ func TestFindSimilarFindsTheMatesFirstInItsScope(t *testing.T) {
 	if !slices.IsSortedFunc(res.Similarity, func(a, b float64) int { return int(b*1e6 - a*1e6) }) || res.Similarity[0] < 0.8 {
 		t.Errorf("similarities %v; want best first, the mates close", res.Similarity)
 	}
-	inSub, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(asked)}, Scope: api.ScopeFolder, Dir: int64(l.sub)})
+	inSub, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{int64(asked)}, Scope: api.ScopeFolder, Dir: int64(l.sub)})
 	must(t, err)
 	if got := slices.Sorted(slices.Values(rowIDs(inSub.Files))); !slices.Equal(got, l.clusters[0]) {
 		t.Errorf("in sub: %v; want its four files", got)
 	}
-	inRoot, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(asked)}, Scope: api.ScopeFolder, Dir: int64(l.root)})
+	inRoot, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{int64(asked)}, Scope: api.ScopeFolder, Dir: int64(l.root)})
 	must(t, err)
-	below, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(asked)}, Scope: api.ScopeBelow, Dir: int64(l.root)})
+	below, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{int64(asked)}, Scope: api.ScopeBelow, Dir: int64(l.root)})
 	must(t, err)
 	if len(inRoot.Files) != 27 || len(below.Files) != 31 {
 		t.Errorf("%d in the folder and %d below it; want 27 and 31", len(inRoot.Files), len(below.Files))
@@ -189,7 +189,7 @@ func TestFindSimilarCountsTheFilesNotRead(t *testing.T) {
 	svc := NewLookalikeService(l.core)
 	gone := idsIn(t, l.core, l.root)[27]
 	must(t, l.core.Vectors.DeleteFileVectors(tctx, []c.FileID{gone}))
-	res, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(l.clusters[1][0])}, Scope: api.ScopeBelow, Dir: int64(l.root)})
+	res, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{int64(l.clusters[1][0])}, Scope: api.ScopeBelow, Dir: int64(l.root)})
 	must(t, err)
 	if res.InScope != 31 || res.Read != 30 || len(res.Files) != 30 {
 		t.Errorf("%d read of %d, %d found; want 30 of 31, 30 found", res.Read, res.InScope, len(res.Files))
@@ -202,14 +202,14 @@ func TestAFileEmbeddedAfterTheLoadIsFound(t *testing.T) {
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.core)
 	asked := []int64{int64(l.clusters[1][0])}
-	first, err := svc.FindSimilar(api.SimilarQuery{Files: asked, Limit: 3})
+	first, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: asked, Limit: 3})
 	must(t, err)
 	loner := idsIn(t, l.core, l.root)[20]
 	if slices.Contains(rowIDs(first.Files), loner) {
 		t.Fatalf("the loner %d is among the first found", loner)
 	}
 	l.put(t, loner, l.centres[1]) // embedded again: now the cluster's centre
-	again, err := svc.FindSimilar(api.SimilarQuery{Files: asked, Limit: 3})
+	again, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: asked, Limit: 3})
 	must(t, err)
 	if !slices.Contains(rowIDs(again.Files), loner) {
 		t.Errorf("found %v after the new vector; want %d among them", rowIDs(again.Files), loner)
@@ -220,19 +220,19 @@ func TestImagesLikeTheseUseTheMeanOfTheSelection(t *testing.T) {
 	l := newLookalikeLib(t)
 	svc := NewLookalikeService(l.core)
 	two := []int64{int64(l.clusters[2][0]), int64(l.clusters[2][1])}
-	res, err := svc.FindSimilar(api.SimilarQuery{Files: two, Limit: 2})
+	res, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: two, Limit: 2})
 	must(t, err)
 	if got := slices.Sorted(slices.Values(rowIDs(res.Files))); !slices.Equal(got, l.clusters[2][2:]) {
 		t.Errorf("like these: %v; want the other two of the cluster %v", got, l.clusters[2][2:])
 	}
-	if _, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{9999}}); reason(err) != api.ReasonNotEmbedded {
+	if _, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{9999}}); reason(err) != api.ReasonNotEmbedded {
 		t.Errorf("a file without a vector: %v", err)
 	}
 }
 
 func groupsOf(t *testing.T, svc *LookalikeService) api.LookalikePage {
 	t.Helper()
-	page, err := svc.LookalikeGroups(0, 100, api.LookalikesLargest)
+	page, err := svc.LookalikeGroups(tctx, 0, 100, api.LookalikesLargest)
 	must(t, err)
 	return page
 }
@@ -258,7 +258,7 @@ func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
 			t.Errorf("group %d: %d files %v, not a cluster", g.ID, g.Size, memberIDs(files))
 		}
 	}
-	alike, err := svc.LookalikeGroups(0, 100, api.LookalikesAlike)
+	alike, err := svc.LookalikeGroups(tctx, 0, 100, api.LookalikesAlike)
 	must(t, err)
 	if !slices.IsSortedFunc(alike.Groups, func(a, b api.LookalikeGroup) int { return cmp.Compare(b.Alike, a.Alike) }) ||
 		alike.Groups[2].Alike < float64(lookalike.DefaultTau) || alike.Groups[0].Alike > 1 {

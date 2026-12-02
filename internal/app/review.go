@@ -49,19 +49,19 @@ func (s *ReviewService) Counts() (api.ReviewCount, error) {
 // something else is counted by in the review screen (ADR 0051 §4).
 func (s *ReviewService) Seq() int64 { return s.core.Counts.Answered() }
 
-func (s *ReviewService) Groups(kind string, q api.ReviewQuery, offset, limit int) (api.ReviewGroupPage, error) {
+func (s *ReviewService) Groups(ctx context.Context, kind string, q api.ReviewQuery, offset, limit int) (api.ReviewGroupPage, error) {
 	k := c.ReviewKind(kind)
 	if !slices.Contains(reviewKinds, k) {
 		return api.ReviewGroupPage{}, errReviewKind(kind)
 	}
-	groups, total, err := s.reviewGroups(context.Background(), k, q, max(offset, 0), pageLimit(limit, reviewPage, reviewPageMax))
+	groups, total, err := s.reviewGroups(ctx, k, q, max(offset, 0), pageLimit(limit, reviewPage, reviewPageMax))
 	if err != nil {
 		return api.ReviewGroupPage{}, storeError(err, errTagUnknown())
 	}
 	series := s.core.seriesProposer()
 	out := mapSlice(groups, func(g c.ReviewGroup) api.ReviewGroupDTO { return groupDTO(g, series) })
 	if k == c.ReviewUnresolved {
-		if err := s.nameOrigins(context.Background(), groups, out); err != nil {
+		if err := s.nameOrigins(ctx, groups, out); err != nil {
 			return api.ReviewGroupPage{}, err
 		}
 	}

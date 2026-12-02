@@ -14,7 +14,7 @@ func TestReviewGroupsFollowTheQuery(t *testing.T) {
 	r.run(t)
 	names := func(q api.ReviewQuery) []string {
 		t.Helper()
-		page, err := r.review.Groups("suggested", q, 0, 100)
+		page, err := r.review.Groups(tctx, "suggested", q, 0, 100)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -42,7 +42,7 @@ func TestReviewGroupsFollowTheQuery(t *testing.T) {
 	if got := names(api.ReviewQuery{Find: "RIM"}); !slices.Equal(got, []string{"rim light"}) {
 		t.Errorf("found: %v", got)
 	}
-	page, err := r.review.Groups("unresolved", api.ReviewQuery{Find: "neko"}, 0, 100)
+	page, err := r.review.Groups(tctx, "unresolved", api.ReviewQuery{Find: "neko"}, 0, 100)
 	if err != nil || page.Total != 1 || page.Groups[0].Key != "neko mimi" {
 		t.Errorf("a new name found: %+v, %v", page, err)
 	}

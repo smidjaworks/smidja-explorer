@@ -314,7 +314,7 @@ func (v *exportVocab) viewLine(view c.SavedView) exchange.View {
 func (v *exportVocab) batchLine(b c.Batch) exchange.Batch {
 	line := exchange.Batch{
 		Type: exchange.TypeBatch, ID: int(b.ID), Site: b.Site, Label: b.Label,
-		StartedAt: unixMs(b.StartedAt), EndedAt: unixMs(b.EndedAt),
+		StartedAt: ms(b.StartedAt), EndedAt: ms(b.EndedAt),
 	}
 	if dir := v.batchDirs[b.ID]; dir != "" {
 		line.Root, line.Path = v.roots.placeDir(dir)

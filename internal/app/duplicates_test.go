@@ -101,7 +101,7 @@ func TestDuplicateGroupsArePagedWithTheCopyToKeep(t *testing.T) {
 	d := newDupLib(t)
 	must(t, d.lib.SetNote(int64(d.id["refused.png"]), "the one with notes"))
 
-	first, err := d.lib.DuplicateGroups(api.DuplicateQuery{}, 0, 1)
+	first, err := d.lib.DuplicateGroups(tctx, api.DuplicateQuery{}, 0, 1)
 	must(t, err)
 	if first.Total != 2 || len(first.Groups) != 1 {
 		t.Fatalf("the first page: %+v", first)
@@ -111,7 +111,7 @@ func TestDuplicateGroupsArePagedWithTheCopyToKeep(t *testing.T) {
 	if !exact.Exact || !reflect.DeepEqual(groupIDs(exact), want) || exact.Keep != int64(d.id["refused.png"]) {
 		t.Errorf("the exact group: %v, keep %d", groupIDs(exact), exact.Keep)
 	}
-	second, err := d.lib.DuplicateGroups(api.DuplicateQuery{}, 1, 0)
+	second, err := d.lib.DuplicateGroups(tctx, api.DuplicateQuery{}, 1, 0)
 	must(t, err)
 	near := second.Groups[0]
 	if len(second.Groups) != 1 || near.Exact || !reflect.DeepEqual(groupIDs(near), sorted(d.ids("near-a.jpg", "near-b.jpg"))) {
@@ -121,7 +121,7 @@ func TestDuplicateGroupsArePagedWithTheCopyToKeep(t *testing.T) {
 	if near.Keep != int64(d.id["near-b.jpg"]) {
 		t.Errorf("keep %d, want near-b.jpg", near.Keep)
 	}
-	if past, err := d.lib.DuplicateGroups(api.DuplicateQuery{}, 5, 10); err != nil || len(past.Groups) != 0 || past.Total != 2 {
+	if past, err := d.lib.DuplicateGroups(tctx, api.DuplicateQuery{}, 5, 10); err != nil || len(past.Groups) != 0 || past.Total != 2 {
 		t.Errorf("past the end: %+v, %v", past, err)
 	}
 }
@@ -136,7 +136,7 @@ func TestKeepAllAndNotADuplicateAreRemembered(t *testing.T) {
 	d := newDupLib(t)
 	must(t, d.lib.KeepAllDuplicates(d.ids("keep.png", "copy.png", "refused.png", "changed.png")))
 	must(t, d.lib.NotADuplicate(int64(d.id["near-b.jpg"])))
-	if page, err := d.lib.DuplicateGroups(api.DuplicateQuery{}, 0, 0); err != nil || page.Total != 0 {
+	if page, err := d.lib.DuplicateGroups(tctx, api.DuplicateQuery{}, 0, 0); err != nil || page.Total != 0 {
 		t.Errorf("after both answers: %+v, %v", page, err)
 	}
 	if err := d.lib.KeepAllDuplicates(d.ids("keep.png", "keep.png")); reason(err) != api.ReasonTooFewFiles {

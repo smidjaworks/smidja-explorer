@@ -9,7 +9,7 @@ export function field(given: Partial<MetadataField>): MetadataField {
     origin: "exif",
     name: "",
     text: "",
-    ms: 0,
+    atMs: 0,
     exposure: { seconds: 0, fNumber: 0, iso: 0, focalMm: 0 },
     lat: 0,
     lon: 0,
@@ -27,7 +27,7 @@ export const photo: FileMetadata = {
       code: "camera",
       fields: [
         field({ code: "camera", name: "Model", text: "Canon EOS R6" }),
-        field({ code: "taken", name: "DateTimeOriginal", text: "2024:09:03 14:22:05", ms: TAKEN_MS }),
+        field({ code: "taken", name: "DateTimeOriginal", text: "2024:09:03 14:22:05", atMs: TAKEN_MS }),
         field({
           code: "exposure",
           name: "ExposureTime",

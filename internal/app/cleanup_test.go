@@ -229,7 +229,7 @@ func TestRemovingMissingFilesDropsTheirThumbnails(t *testing.T) {
 func TestTheCleanupIntervalIsASettingCheckedInGo(t *testing.T) {
 	core, _, _ := newCore(t)
 	svc := NewSettingsService(core)
-	got, err := svc.Get()
+	got, err := svc.get()
 	if err != nil || got.ThumbCleanup != api.CleanupWeek {
 		t.Fatalf("default: %q, %v; want week", got.ThumbCleanup, err)
 	}
@@ -237,21 +237,21 @@ func TestTheCleanupIntervalIsASettingCheckedInGo(t *testing.T) {
 	if err := svc.Set(got); reason(err) != api.ReasonCleanupSetting {
 		t.Fatalf("an interval not offered: %v", err)
 	}
-	if now, _ := svc.Get(); now.Theme != "system" {
+	if now, _ := svc.get(); now.Theme != "system" {
 		t.Errorf("a refused call stored the theme %q", now.Theme)
 	}
 	got.ThumbCleanup = api.CleanupMonth
 	if err := svc.Set(got); err != nil {
 		t.Fatal(err)
 	}
-	if now, _ := svc.Get(); now.ThumbCleanup != api.CleanupMonth {
+	if now, _ := svc.get(); now.ThumbCleanup != api.CleanupMonth {
 		t.Errorf("stored %q; want month", now.ThumbCleanup)
 	}
 	got.ThumbCleanup = "" // keeps it
 	if err := svc.Set(got); err != nil {
 		t.Fatal(err)
 	}
-	if now, _ := svc.Get(); now.ThumbCleanup != api.CleanupMonth {
+	if now, _ := svc.get(); now.ThumbCleanup != api.CleanupMonth {
 		t.Errorf("an empty interval changed it to %q", now.ThumbCleanup)
 	}
 }

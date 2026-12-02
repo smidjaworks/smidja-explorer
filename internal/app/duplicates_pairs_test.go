@@ -24,7 +24,7 @@ var chainHashes = map[string]uint64{
 // groupWith is the group of the first page that holds the file.
 func groupWith(t *testing.T, d *dupLib, name string) api.DuplicateGroup {
 	t.Helper()
-	page, err := d.lib.DuplicateGroups(api.DuplicateQuery{}, 0, 100)
+	page, err := d.lib.DuplicateGroups(tctx, api.DuplicateQuery{}, 0, 100)
 	must(t, err)
 	for _, g := range page.Groups {
 		for _, f := range g.Files {
@@ -53,7 +53,7 @@ func copyOf(t *testing.T, g api.DuplicateGroup, id c.FileID) api.DuplicateCopy {
 // own files only, and a card for each, in the same order.
 func TestEachGroupOfAPageHasItsOwnCards(t *testing.T) {
 	d := newDupLibWith(t, chainFiles, chainHashes)
-	page, err := d.lib.DuplicateGroups(api.DuplicateQuery{}, 0, 100)
+	page, err := d.lib.DuplicateGroups(tctx, api.DuplicateQuery{}, 0, 100)
 	must(t, err)
 	if len(page.Groups) < 2 {
 		t.Fatalf("%d groups; the page needs several", len(page.Groups))

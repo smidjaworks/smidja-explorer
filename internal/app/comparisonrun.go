@@ -223,7 +223,7 @@ func (k *Comparison) score(sample []c.FileID, answers map[c.FileID][]tagcompare.
 
 // save writes the report over the last one.
 func (k *Comparison) save(rep api.TaggerComparison) error {
-	rep.At = time.Now().UnixMilli()
+	rep.AtMs = time.Now().UnixMilli()
 	data, err := json.MarshalIndent(rep, "", "  ")
 	if err != nil {
 		return err
@@ -231,7 +231,8 @@ func (k *Comparison) save(rep api.TaggerComparison) error {
 	return writeReplace(k.dataDir, k.report, data)
 }
 
-// Report is the last report saved; At is 0 when there is none.
+// Report is the last report saved; AtMs is 0 when there is none. A report
+// saved before the field was named atMs has it as at.
 func (k *Comparison) Report() (api.TaggerComparison, error) {
 	none := api.TaggerComparison{Kinds: []api.ComparisonRow{}, Groups: []api.ComparisonGroup{}}
 	data, err := os.ReadFile(k.report)
@@ -241,11 +242,17 @@ func (k *Comparison) Report() (api.TaggerComparison, error) {
 	if err != nil {
 		return none, err
 	}
-	var rep api.TaggerComparison
+	var rep struct {
+		api.TaggerComparison
+		At int64 `json:"at"`
+	}
 	if err := json.Unmarshal(data, &rep); err != nil {
 		return none, err
 	}
-	return rep, nil
+	if rep.AtMs == 0 {
+		rep.AtMs = rep.At
+	}
+	return rep.TaggerComparison, nil
 }
 
 // comparisonOf is the report as the UI reads it.

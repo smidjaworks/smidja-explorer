@@ -120,6 +120,7 @@ export const lineOf = (l: SentLine): JobStatus => ({
   nextMs: 0,
   sinceMs: 0,
   paused: false,
+  pausable: PAUSABLE_KINDS.includes(l.kind),
   refill: false,
   ...l,
 });
@@ -473,7 +474,6 @@ const worker: WorkerState = {
   state: "ready",
   restarts: 0,
   stop: "",
-  message: "",
   lowered: true,
   runtime: "",
   models: [],
@@ -1314,7 +1314,7 @@ function fakeEvents() {
   let workerRev = 1;
   const workerState = (state: string): void => {
     workerRev++;
-    workers.send({ rev: workerRev, state, restarts: 0, stop: "", message: "", lowered: true, runtime: "", models: [] });
+    workers.send({ rev: workerRev, state, restarts: 0, stop: "", lowered: true, runtime: "", models: [] });
   };
   /** Sends background.state as the Go side does after a pause or a resume. */
   const pauseAll = async (on: boolean): Promise<void> => {
@@ -1469,7 +1469,6 @@ function fakeEvents() {
       state: "ready",
       restarts: 0,
       stop: "",
-      message: "",
       lowered: true,
       runtime: "cuda",
       models,
@@ -1530,6 +1529,7 @@ function fakeFiles(
       caption: "",
       batch: 0,
     })),
+    setVisible: vi.fn((_ids: readonly number[]): Promise<void> => Promise.resolve()),
     setNote: vi.fn(async (id: number, note: string): Promise<void> => {
       await act();
       notes.set(id, note);
@@ -1918,11 +1918,6 @@ export function fakeApi() {
     REASON_NOT_EMBEDDED: "not_embedded",
     REASON_LOOKALIKE_GROUP: "lookalike_group",
     NAME_PROBLEMS: ["name_empty", "name_chars", "name_end", "name_reserved", "name_long", "name_taken"],
-    REASON_GPU_BUSY: "gpu_busy",
-    REASON_SCHEDULE: "schedule",
-    REASON_MANUAL: "manual",
-    REASON_GPU_CHECK: "gpu_check",
-    REASON_GPU_MEMORY: "gpu_memory",
     REASON_PROGRAM: "program:",
     OVERRIDE_RUN_NOW: "run_now",
     OVERRIDE_PAUSE: "pause",
@@ -1951,16 +1946,8 @@ export function fakeApi() {
       "compare",
     ],
     LINE_STATES: ["working", "waiting", "held", "paused", "idle"],
-    WAITS_FOR: "waits:",
-    WAIT_MORE_TAGS: "more_tags",
-    WAIT_QUIET: "quiet",
-    WAIT_SCHEDULE: "schedule",
-    WAIT_WATCHING: "watching",
-    CHECK_PASSED: "passed",
     ACTIVITY_KEPT: 20,
     ALL_KINDS: "all",
-    PAUSABLE_KINDS,
-    REASON_KIND_NOT_PAUSABLE: "kind_not_pausable",
     REASON_LIMIT_OUT_OF_RANGE: "limit_out_of_range",
     FILE_LOG_LEVELS: ["off", "counted", "every"],
     FILE_LOG_CHANGE: "change",

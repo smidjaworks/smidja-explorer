@@ -199,11 +199,6 @@ var _ api.SettingsAPI = (*SettingsService)(nil)
 
 func NewSettingsService(core *Core) *SettingsService { return &SettingsService{core: core} }
 
-func (s *SettingsService) Get() (api.SettingsDTO, error) {
-	got, err := s.core.settings(context.Background())
-	return got, storeError(err, errNotBuilt())
-}
-
 // Set stores the settings that are built so far: the thumbnail size and
 // quality, how often the thumbnails are cleaned up, the switch for
 // deleting, the default order, the theme, the switch for hidden files, the

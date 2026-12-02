@@ -66,7 +66,7 @@ describe("results", () => {
       "Unfinished: the app stopped during it",
     );
     expect(tookText({ ...e, result: "unfinished" })).toBe("");
-    expect(tookText({ ...e, ms: -1 })).toBe("");
+    expect(tookText({ ...e, tookMs: -1 })).toBe("");
   });
 });
 

@@ -208,7 +208,7 @@ func TestTheReportScoresEachTaggerPerKind(t *testing.T) {
 	}
 	rep, err := r.cmp.Report()
 	must(t, err)
-	if rep.At == 0 || rep.Files != 200 || rep.Skipped != 0 || rep.Active.ID != pixaiID || rep.Candidate.ID != wdID {
+	if rep.AtMs == 0 || rep.Files != 200 || rep.Skipped != 0 || rep.Active.ID != pixaiID || rep.Candidate.ID != wdID {
 		t.Fatalf("report %+v", rep)
 	}
 	yes, no := true, false
@@ -386,7 +386,7 @@ func TestACancelledComparisonKeepsTheLastReport(t *testing.T) {
 	}
 	again, err := r.cmp.Report()
 	must(t, err)
-	if again.At != first.At {
+	if again.AtMs != first.AtMs {
 		t.Error("the cancelled comparison replaced the report")
 	}
 	if len(sent) < 2 || sent[0].State != api.ComparisonRunning || sent[len(sent)-1].State != api.ComparisonIdle {

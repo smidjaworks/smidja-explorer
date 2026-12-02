@@ -98,13 +98,13 @@ export function toneOf(e: FileLogEntry): { tone?: "warn" | "danger" } {
 
 /** How long it took; nothing when not known or unfinished. */
 export const tookText = (e: FileLogEntry): string =>
-  e.ms >= 0 && e.result !== "unfinished" && e.op !== "reads" ? formatDuration(e.ms) : "";
+  e.tookMs >= 0 && e.result !== "unfinished" && e.op !== "reads" ? formatDuration(e.tookMs) : "";
 
 /** The cells of an entry's row: time, what, file, by, result, took. */
 export function cellsOf(e: FileLogEntry): ListCell[] {
   const result = resultWords(e);
   return [
-    { text: formatClock(e.t), mono: true },
+    { text: formatClock(e.startMs), mono: true },
     { text: whatText(e) },
     { text: fileText(e) },
     { text: byText(e.by) },

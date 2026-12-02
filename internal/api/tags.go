@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // Tags and review
 
 type TagDTO struct {
@@ -322,7 +324,7 @@ type TagAPI interface {
 	// FindImages ranks the library's images for a tag, at most limit (0
 	// is 200, 1000 at most), from its rule when it has one, else its
 	// description. It writes nothing.
-	FindImages(tag int64, limit int) (TagMatches, error)
+	FindImages(ctx context.Context, tag int64, limit int) (TagMatches, error)
 	// AnsweredFiles says, by tag type ("general", "character", ...), how
 	// many files carry a tag of it the owner confirmed or rejected: what
 	// the comparison of taggers needs (board 47, ADR 0047 §3).

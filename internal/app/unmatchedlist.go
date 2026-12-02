@@ -57,7 +57,7 @@ func writeUnmatched(to io.Writer, files []api.UnmatchedFile) error {
 // as the export says it.
 func listUnwritten(path string, err error) error {
 	if errors.Is(err, c.ErrNameTaken) {
-		return fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{"name": filepath.Base(path)})
+		return errNameTaken(filepath.Base(path))
 	}
 	return withDetail(api.APIFileSystem, api.ReasonExportUnwritten, "Could not write the list", err)
 }

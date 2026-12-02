@@ -92,13 +92,10 @@ export const folds = (group: readonly api.JobStatus[]): boolean =>
 /** The state of a card: one of JobCard's six. */
 export type CardState = "working" | "waiting" | "held" | "paused" | "failed" | "idle";
 
-/** Whether a kind has a pause of its own (ADR 0021): the rest are refused with kind_not_pausable. */
-export const pausable = (kind: string): boolean => api.PAUSABLE_KINDS.includes(kind);
-
 /** Whether the owner paused the line's kind: one by one, all work, or for an hour. */
 export function pausedByYou(l: api.JobStatus): boolean {
   const bg = jobs.background.value;
-  if (!bg || !pausable(l.kind)) return false;
+  if (!bg || !l.pausable) return false;
   return (
     jobs.pausedKinds().includes(l.kind) || bg.reason === api.REASON_USER_PAUSE || bg.override === api.OVERRIDE_PAUSE
   );

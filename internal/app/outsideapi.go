@@ -76,12 +76,12 @@ func (s *OutsideService) ReadOutside(id int64) (api.OutsideImage, error) {
 }
 
 // FindSimilarOutside is the files most like the image held.
-func (s *OutsideService) FindSimilarOutside(q api.OutsideQuery) (api.SimilarResult, error) {
+func (s *OutsideService) FindSimilarOutside(ctx context.Context, q api.OutsideQuery) (api.SimilarResult, error) {
 	o, err := s.held()
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
-	return o.find(context.Background(), q)
+	return o.find(ctx, q)
 }
 
 // SaveOutside writes the image held into a folder the owner picks.

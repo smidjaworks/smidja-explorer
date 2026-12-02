@@ -49,8 +49,7 @@ func errLookalikeGroup() error {
 
 // FindSimilar scans every vector of the model in use for the files most
 // like the query's, in its scope.
-func (s *LookalikeService) FindSimilar(q api.SimilarQuery) (api.SimilarResult, error) {
-	ctx := context.Background()
+func (s *LookalikeService) FindSimilar(ctx context.Context, q api.SimilarQuery) (api.SimilarResult, error) {
 	model, err := s.core.embedderOrFail(ctx)
 	if err != nil {
 		return api.SimilarResult{}, err
@@ -60,11 +59,17 @@ func (s *LookalikeService) FindSimilar(q api.SimilarQuery) (api.SimilarResult, e
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
-	keep, inScope, err := s.core.similarScope(ctx, q, asked)
+	return s.core.similarIn(ctx, model, query, q, asked)
+}
+
+// similarIn is the files most like the query vector in the query's
+// scope, leaving out the files asked about, with their rows.
+func (k *Core) similarIn(ctx context.Context, model string, query []float32, q api.SimilarQuery, asked []c.FileID) (api.SimilarResult, error) {
+	keep, inScope, err := k.similarScope(ctx, q, asked)
 	if err != nil {
 		return api.SimilarResult{}, storeError(err, errFolderUnknown())
 	}
-	held, err := s.core.Held.Get(ctx, model)
+	held, err := k.Held.Get(ctx, model)
 	if err != nil {
 		return api.SimilarResult{}, storeError(err, errNotBuilt())
 	}
@@ -72,7 +77,7 @@ func (s *LookalikeService) FindSimilar(q api.SimilarQuery) (api.SimilarResult, e
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
-	out, err := s.similarRows(hits)
+	out, err := k.similarRows(hits)
 	out.InScope, out.Read = inScope, readIn(held, keep)
 	return out, err
 }
@@ -192,12 +197,12 @@ func (k *Core) similarScope(ctx context.Context, q api.SimilarQuery, asked []c.F
 }
 
 // similarRows are the hits' rows, with their similarity beside them.
-func (s *LookalikeService) similarRows(hits []vectors.Hit) (api.SimilarResult, error) {
+func (k *Core) similarRows(hits []vectors.Hit) (api.SimilarResult, error) {
 	sims := make(map[int64]float64, len(hits))
 	for _, h := range hits {
 		sims[int64(h.File)] = float64(h.Similarity)
 	}
-	rows, err := NewLibraryService(s.core).Rows(mapSlice(hits, func(h vectors.Hit) int64 { return int64(h.File) }))
+	rows, err := NewLibraryService(k).Rows(mapSlice(hits, func(h vectors.Hit) int64 { return int64(h.File) }))
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
@@ -209,8 +214,7 @@ func (s *LookalikeService) similarRows(hits []vectors.Hit) (api.SimilarResult, e
 }
 
 // LookalikeGroups lists a page of the groups, largest or most alike first.
-func (s *LookalikeService) LookalikeGroups(offset, limit int, order string) (api.LookalikePage, error) {
-	ctx := context.Background()
+func (s *LookalikeService) LookalikeGroups(ctx context.Context, offset, limit int, order string) (api.LookalikePage, error) {
 	model, err := s.core.embedderOrFail(ctx)
 	if err != nil {
 		return api.LookalikePage{}, err
