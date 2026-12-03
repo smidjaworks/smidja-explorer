@@ -180,8 +180,8 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	}
 	path, _ := s.core.Lib.Path(ctx, f.ID)
 	d := api.FileDetail{
-		Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.SourceDTO{},
-		StandIn: api.StandInDTO{
+		Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.Source{},
+		StandIn: api.StandIn{
 			Source: f.StandIn.Source, Width: f.StandIn.Width, Height: f.StandIn.Height, Adapter: adapterName(f.Name),
 		},
 	}
@@ -194,7 +194,7 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	}
 	d.Tags = tags
 	for _, tag := range tags {
-		d.Row.Tags = append(d.Row.Tags, tag.TagID)
+		d.Row.Tags = append(d.Row.Tags, tag.Tag)
 	}
 	if d.Description, err = s.core.description(ctx, f.ID); err != nil {
 		return api.FileDetail{}, storeError(err, errFileUnknown())
@@ -220,7 +220,7 @@ func (s *LibraryService) tagsOn(ctx context.Context, file c.FileID) ([]api.TagOn
 			continue
 		}
 		out = append(out, api.TagOnFile{
-			TagID: int64(t.ID), Name: t.Name, Type: string(t.Type), State: string(a.State),
+			Tag: int64(t.ID), Name: t.Name, Type: string(t.Type), State: string(a.State),
 			Score: float64(a.Confidence), Producers: a.Producers,
 		})
 	}

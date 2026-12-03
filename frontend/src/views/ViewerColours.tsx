@@ -155,8 +155,8 @@ export function ViewerColours({ id, name }: ViewerColoursProps): JSX.Element {
   return (
     <Disclosure
       title={t("palette.title")}
-      open={meta.partOpen("colours")}
-      onToggle={(open) => meta.setPartOpen("colours", open)}
+      open={meta.isOpen("colours")}
+      onToggle={(open) => meta.setOpen("colours", open)}
       summary={summary(id)}
     >
       <ColoursBody id={id} name={name} />

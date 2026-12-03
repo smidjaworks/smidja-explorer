@@ -16,7 +16,7 @@ import (
 // taken without the network on Accept.
 
 // dtoOf is an entry as the screen reads it now.
-func dtoOf(t *testing.T, m *Manager, id string) api.ModelDTO {
+func dtoOf(t *testing.T, m *Manager, id string) api.Model {
 	t.Helper()
 	st, err := m.State(context.Background())
 	if err != nil {
@@ -28,7 +28,7 @@ func dtoOf(t *testing.T, m *Manager, id string) api.ModelDTO {
 		}
 	}
 	t.Fatalf("%s is not on the screen", id)
-	return api.ModelDTO{}
+	return api.Model{}
 }
 
 func TestTheScreenSaysWhatEachEntryIsAndWhereItsFilesGo(t *testing.T) {

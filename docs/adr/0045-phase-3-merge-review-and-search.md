@@ -133,7 +133,7 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 - **A conflict** gets "It is …" for each candidate and Neither, no Later. **New names** get Create the tag and Not a tag in place; Another name for… opens the review tab on that name. **Ignored** is listed, folded, with nothing to answer.
 - **"Review this file"** opens the review tab, or goes to it, on the group of the file's first item in the screen's order, with the file under the cursor. The browser's context menu does not have it.
 - **Keys**: A confirms all suggested on the file; on a focused suggested chip, Enter confirms and Backspace rejects. Delete never rejects (it deletes the file in the viewer), there is no key to reject all, and none for "Review this file".
-- **Go**: `ReviewAPI.ConfirmFile(file, tags)`, one call and one transaction for a file's suggestions (the review screen's "Confirm N suggested" uses it too), and `FileReviewDTO.Due`, true while the file waits for the merge.
+- **Go**: `ReviewAPI.ConfirmFile(file, tags)`, one call and one transaction for a file's suggestions (the review screen's "Confirm N suggested" uses it too), and `FileReview.Due`, true while the file waits for the merge.
 
 ### 8. Search
 

@@ -24,7 +24,7 @@ import (
 
 // Managed lists every tag, counted over every file, hidden ones too, with
 // how many library files have it only suggested.
-func (s *TagService) Managed() ([]api.TagDTO, error) {
+func (s *TagService) Managed() ([]api.Tag, error) {
 	checks, err := s.checks(context.Background())
 	if err != nil {
 		return nil, err
@@ -49,7 +49,7 @@ func (s *TagService) Managed() ([]api.TagDTO, error) {
 
 // Duplicates lists the possible duplicates (ADR 0045 §9), without the pairs
 // answered "Not the same".
-func (s *TagService) Duplicates() ([]api.TagPairDTO, error) {
+func (s *TagService) Duplicates() ([]api.TagPair, error) {
 	ctx := context.Background()
 	tags, err := s.core.Lib.Tags(ctx, "")
 	if err != nil {
@@ -63,8 +63,8 @@ func (s *TagService) Duplicates() ([]api.TagPairDTO, error) {
 	if err != nil {
 		return nil, tagError(err)
 	}
-	return conv.Map(tagalike.Pairs(tags, aliases, notSame), func(p tagalike.Pair) api.TagPairDTO {
-			return api.TagPairDTO{A: int64(p.A), B: int64(p.B), Reason: p.Reason, Across: p.Across}
+	return conv.Map(tagalike.Pairs(tags, aliases, notSame), func(p tagalike.Pair) api.TagPair {
+			return api.TagPair{A: int64(p.A), B: int64(p.B), Reason: p.Reason, Across: p.Across}
 		}),
 
 		nil

@@ -6,6 +6,12 @@
 // Rules for everything in this package:
 //   - DTOs use only int64, int, float64, bool, string, slices and nested DTOs.
 //     Times are Unix milliseconds. IDs are int64. No store type crosses.
+//   - Names: a DTO is named for what it is, without a DTO suffix (the
+//     package says it: api.Tag, api.Batch). A DTO's own ID is ID; a field
+//     that holds another's ID is named for the thing (Dir, Tag, File), and
+//     one that holds a path ends in Path (DirPath). Paged calls take the
+//     context first, then the query, then offset and limit. The searches
+//     by likeness share their scope as an embedded ScopeQuery.
 //   - A method is a few lines over the core. No logic lives in a service.
 //   - Errors returned to the UI are *APIError. The app's MarshalError hook
 //     sends it as JSON, which the UI finds in the rejected error's cause.

@@ -9,14 +9,14 @@ package api
 // The menus and the history read UndoAPI.History again.
 const EvUndoChanged = "undo.changed" // Rev
 
-// The states of a step (StepDTO.State).
+// The states of a step (Step.State).
 const (
 	StepDone    = "done"
 	StepUndone  = "undone"
 	StepBlocked = "blocked" // an undo found the rows changed since
 )
 
-// Why a step cannot be undone or was not (StepDTO.Reason, UndoResult.Reason).
+// Why a step cannot be undone or was not (Step.Reason, UndoResult.Reason).
 const (
 	UndoChanged    = "changed"      // a row it wrote changed since, outside the log
 	UndoReplaced   = "replaced"     // a copy or move replaced a file, which is in the bin
@@ -35,10 +35,10 @@ const (
 	UndoFileFailed   = "failed"       // the system refused
 )
 
-// StepDTO is one step as the history lists it. Action is a code
+// Step is one step as the history lists it. Action is a code
 // (tags.add, review.confirm, tag.merge, file.move, ...) and Args the names
 // and counts its label needs; Files how many files it touched.
-type StepDTO struct {
+type Step struct {
 	ID        int64             `json:"id"`
 	Action    string            `json:"action"`
 	Args      map[string]string `json:"args"`
@@ -57,9 +57,9 @@ type StepDTO struct {
 // the one Ctrl+Y does again (ID 0: "Nothing to undo", "Nothing to redo").
 type UndoHistory struct {
 	Rev
-	Steps []StepDTO `json:"steps"`
-	Undo  StepDTO   `json:"undo"`
-	Redo  StepDTO   `json:"redo"`
+	Steps []Step `json:"steps"`
+	Undo  Step   `json:"undo"`
+	Redo  Step   `json:"redo"`
 }
 
 // UndoLeft is a file a file step left as it was, and why ("Show them").
@@ -75,7 +75,7 @@ type UndoLeft struct {
 // the copy or move that takes files back, when one does: its progress comes
 // as transfer.progress.
 type UndoResult struct {
-	Step     StepDTO    `json:"step"`
+	Step     Step       `json:"step"`
 	State    string     `json:"state"`
 	Reason   string     `json:"reason"`
 	Done     int        `json:"done"`

@@ -84,7 +84,7 @@ func TestCreateTagsNeverTakesAnExistingTag(t *testing.T) {
 	r := newIdentityRig(t, 1)
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	before := r.count(t)
-	_, err := r.review.CreateTags([]api.NewTagDTO{
+	_, err := r.review.CreateTags([]api.NewTag{
 		{Key: "abc", Name: "abc", Kind: "artist"},
 		{Key: "xyz", Name: " shenhe ", Kind: "character", KeepKey: true},
 	})
@@ -95,11 +95,11 @@ func TestCreateTagsNeverTakesAnExistingTag(t *testing.T) {
 	if got := r.aliasesOf(t, shenhe); len(got) != 0 || r.count(t) != before {
 		t.Errorf("Shenhe's aliases %v, %d tags; nothing is made", got, r.count(t)-before)
 	}
-	_, err = r.review.CreateTags([]api.NewTagDTO{{Key: "a", Name: "Ganyu", Kind: "character"}, {Key: "b", Name: "ganyu", Kind: "character"}})
+	_, err = r.review.CreateTags([]api.NewTag{{Key: "a", Name: "Ganyu", Kind: "character"}, {Key: "b", Name: "ganyu", Kind: "character"}})
 	if refusal(err) != api.ReasonTagNameTaken || r.count(t) != before {
 		t.Errorf("one name twice: %v", err)
 	}
-	if _, err := r.review.CreateTags([]api.NewTagDTO{{Key: "xyz", Name: "Shenhe", Kind: "artist"}}); err != nil {
+	if _, err := r.review.CreateTags([]api.NewTag{{Key: "xyz", Name: "Shenhe", Kind: "artist"}}); err != nil {
 		t.Errorf("the name in another kind: %v", err)
 	}
 }
@@ -110,7 +110,7 @@ func TestCreateTagsKeepsTheKeyWhenTickedAndTheSeries(t *testing.T) {
 	r := newIdentityRig(t, 1)
 	fate, fgo := r.tag(t, c.TagSeries, "Fate/stay night"), r.tag(t, c.TagSeries, "Fate/Grand Order")
 	general := r.tag(t, c.TagGeneral, "sword")
-	made, err := r.review.CreateTags([]api.NewTagDTO{
+	made, err := r.review.CreateTags([]api.NewTag{
 		{Key: "saber (fate)", Name: "Saber", Kind: "character", KeepKey: true, Series: []int64{int64(fgo), int64(fate)}},
 		{Key: "rin_(fate)", Name: "Rin", Kind: "character"},
 	})
@@ -129,11 +129,11 @@ func TestCreateTagsKeepsTheKeyWhenTickedAndTheSeries(t *testing.T) {
 	if len(series[c.TagID(made[0].ID)]) != 2 {
 		t.Errorf("stored series %v", series)
 	}
-	_, err = r.review.CreateTags([]api.NewTagDTO{{Key: "x", Name: "Archer", Kind: "character", Series: []int64{int64(general)}}})
+	_, err = r.review.CreateTags([]api.NewTag{{Key: "x", Name: "Archer", Kind: "character", Series: []int64{int64(general)}}})
 	if refusal(err) != api.ReasonTagNotSeries {
 		t.Errorf("a series that is none: %v", err)
 	}
-	_, err = r.review.CreateTags([]api.NewTagDTO{{Key: "y", Name: "y", Kind: "general", Series: []int64{int64(fate)}}})
+	_, err = r.review.CreateTags([]api.NewTag{{Key: "y", Name: "y", Kind: "general", Series: []int64{int64(fate)}}})
 	if refusal(err) != api.ReasonTagNotCharacter {
 		t.Errorf("a series of a general tag: %v", err)
 	}
@@ -174,7 +174,7 @@ func TestAStatedNameStaysInItsKind(t *testing.T) {
 	if got := r.aliasesOf(t, shenhe); !slices.Equal(got, []string{"申鶴"}) {
 		t.Errorf("Shenhe's other names %v", got)
 	}
-	made, err := r.review.CreateTags([]api.NewTagDTO{{Key: "abc", Name: "Ganyu", Kind: "character", KeepKey: true}})
+	made, err := r.review.CreateTags([]api.NewTag{{Key: "abc", Name: "Ganyu", Kind: "character", KeepKey: true}})
 	must(t, err)
 	if got := r.aliasesOf(t, c.TagID(made[0].ID)); len(got) != 0 {
 		t.Errorf("a stated artist kept as a character's other name: %v", got)
@@ -188,7 +188,7 @@ func TestAStatedNameStaysInItsKind(t *testing.T) {
 
 // A new name's group says the translated name it came with.
 func TestANewNameCarriesItsPair(t *testing.T) {
-	var g api.ReviewGroupDTO
+	var g api.ReviewGroup
 	fillOrigin(&g, merge.Candidate{
 		KindSource: c.KindGuessed, KindReason: c.RuleTagger,
 		Pieces: []merge.Piece{{Producer: c.ProducerSidecar, Format: "json", Text: "申鶴"}},
@@ -300,7 +300,7 @@ func TestSplitAliasIsOneUndoStep(t *testing.T) {
 
 	checks, err := r.tags.AliasesToCheck()
 	must(t, err)
-	want := []api.AliasCheckDTO{{Text: "xyz", Tag: int64(shenhe), Reason: api.AliasCheckLegacy, Kind: "artist", Count: 34}}
+	want := []api.AliasCheck{{Text: "xyz", Tag: int64(shenhe), Reason: api.AliasCheckLegacy, Kind: "artist", Count: 34}}
 	if !reflect.DeepEqual(checks, want) {
 		t.Errorf("to check %+v, want %+v", checks, want)
 	}
@@ -443,15 +443,15 @@ func TestRelatedListsWhoDrewACharacter(t *testing.T) {
 
 	got, err := r.tags.Related(int64(shenhe))
 	must(t, err)
-	byCode := map[string]api.RelationDTO{}
+	byCode := map[string]api.Relation{}
 	for _, rel := range got {
 		byCode[rel.Relation] = rel
 	}
 	drawn := byCode["drawn_by"].Tags
-	if len(drawn) != 5 || drawn[0] != (api.RelatedDTO{Tag: int64(artists[0]), Files: 2}) || drawn[1].Files != 1 {
+	if len(drawn) != 5 || drawn[0] != (api.Related{Tag: int64(artists[0]), Files: 2}) || drawn[1].Files != 1 {
 		t.Errorf("drawn by %+v", drawn)
 	}
-	if s := byCode["series"].Tags; len(s) != 1 || s[0] != (api.RelatedDTO{Tag: int64(genshin), Files: 6}) {
+	if s := byCode["series"].Tags; len(s) != 1 || s[0] != (api.Related{Tag: int64(genshin), Files: 6}) {
 		t.Errorf("series %+v", s)
 	}
 	if w := byCode["appears_with"].Tags; len(w) != 1 || w[0].Tag != int64(ganyu) {
@@ -485,7 +485,7 @@ func TestDuplicatesAcrossKinds(t *testing.T) {
 	must(t, r.lib.PutAlias(tctx, 0, c.Alias{Text: "xyz", Tag: shenhe}))
 	got, err := r.tags.Duplicates()
 	must(t, err)
-	want := []api.TagPairDTO{{A: int64(shenhe), B: int64(gen), Reason: "kind", Across: true}}
+	want := []api.TagPair{{A: int64(shenhe), B: int64(gen), Reason: "kind", Across: true}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("pairs %+v, want %+v (xyz %d is to check, not a duplicate)", got, want, xyz)
 	}

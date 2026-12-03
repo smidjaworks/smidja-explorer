@@ -40,10 +40,10 @@ func foundBySize(f File, dir string) string {
 
 // handFiles are an entry's downloads as the screen lists them, each with
 // what is in its place when look is set.
-func handFiles(e CatalogueEntry, dir string, look bool) []api.ModelFileDTO {
-	out := make([]api.ModelFileDTO, 0, len(e.Files))
+func handFiles(e CatalogueEntry, dir string, look bool) []api.ModelFile {
+	out := make([]api.ModelFile, 0, len(e.Files))
 	for _, f := range e.Files {
-		d := api.ModelFileDTO{Name: f.Name, Size: f.Size, URL: f.URL, SHA256: f.SHA256}
+		d := api.ModelFile{Name: f.Name, Size: f.Size, URL: f.URL, SHA256: f.SHA256}
 		if look {
 			d.Found = foundBySize(f, dir)
 		}
@@ -54,7 +54,7 @@ func handFiles(e CatalogueEntry, dir string, look bool) []api.ModelFileDTO {
 
 // inPlace sums up the files found: none, some or all in place, and the
 // first file in the way.
-func inPlace(files []api.ModelFileDTO) (state, inTheWay string) {
+func inPlace(files []api.ModelFile) (state, inTheWay string) {
 	placed := 0
 	for _, f := range files {
 		switch f.Found {
@@ -83,7 +83,7 @@ func allInPlace(e CatalogueEntry, dir string) bool {
 
 // withFiles adds to a DTO where its files go and, for an entry not
 // installed, which are there.
-func withFiles(d *api.ModelDTO, e CatalogueEntry, root string) {
+func withFiles(d *api.Model, e CatalogueEntry, root string) {
 	dir := handDir(root, e)
 	look := d.State == ""
 	d.Folder, d.Files = dir, handFiles(e, dir, look)

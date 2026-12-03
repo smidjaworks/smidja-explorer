@@ -40,7 +40,7 @@ func (s ThumbSettings) valid() bool {
 
 // thumbSettingsIn is what the UI asks for. A value of zero keeps the one
 // in use; any other value the settings do not offer is refused.
-func thumbSettingsIn(next api.SettingsDTO, now ThumbSettings) (ThumbSettings, error) {
+func thumbSettingsIn(next api.Settings, now ThumbSettings) (ThumbSettings, error) {
 	asked := ThumbSettings{Size: next.ThumbSize, Quality: next.ThumbQuality}
 	if asked.Size == 0 {
 		asked.Size = now.Size
@@ -78,7 +78,7 @@ func (k *Core) LoadThumbSettings(ctx context.Context) error {
 }
 
 // thumbSettingsOut adds the thumbnail settings to what the UI gets.
-func (k *Core) thumbSettingsOut(s *api.SettingsDTO) {
+func (k *Core) thumbSettingsOut(s *api.Settings) {
 	now := DefaultThumbSettings
 	if k.Thumbs != nil {
 		now = k.Thumbs.Settings()
@@ -88,7 +88,7 @@ func (k *Core) thumbSettingsOut(s *api.SettingsDTO) {
 
 // putThumbSettings stores the size and quality. When either changed, every
 // thumbnail of the library folders is made again in the background.
-func (k *Core) putThumbSettings(ctx context.Context, next api.SettingsDTO) error {
+func (k *Core) putThumbSettings(ctx context.Context, next api.Settings) error {
 	if k.Thumbs == nil {
 		return nil
 	}

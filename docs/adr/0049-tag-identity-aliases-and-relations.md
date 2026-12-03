@@ -209,7 +209,7 @@ The **New name** panel:
 - **Possible duplicates**: a pair of two kinds offers "Not the same" first and "Change the kind and merge" (one undo step), never a plain merge; a pair "a name is another tag's other name" across kinds is not a duplicate but goes to Other names to check; a person and an artist of the same name are not listed.
 - **Merge into another tag**: the target field lists only tags of the same kind. When no tag of the kind has the very text typed, its last row is "Rename to “raiden shogun” and keep “raiden” as an other name" (board 49): merging into a tag that does not exist is a rename that keeps the old name as an other name (origin merge), so nothing moves and the kind stays; one undo step. The field reads no kind prefix.
 - **New tag** (board 49): a quiet button with a plus beside the find field, and Ctrl+N while the Tags tab is open, open a dialog of a name and a kind. The name takes the prefix of §6, read by Go, and the kind picker follows it; picking another kind rewrites the prefix. Without a prefix the kind is the one chosen at the left, General under All tags. Refused as everywhere: a name a tag of the kind has, and a text that is another tag's other name, in any kind (one text, one tag, §3); the button then opens that tag, and nothing is made. The same name in another kind is allowed and said under the field. The new tag is chosen in the list of its kind, the cursor in "Add a name"; it is on no file, so it is listed under "On no file". One undo step.
-- **Merge or other name?** (board 49): under the actions of the tag's panel and of Review's New name panel, one line says when to use which, and a Disclosure explains both with an example: a merge joins two tags that are the same thing and moves the files; an other name is another way to write a tag and moves none. It is closed at first and stays as the owner last left it, in both places (`PanelDTO.MergeHelp`).
+- **Merge or other name?** (board 49): under the actions of the tag's panel and of Review's New name panel, one line says when to use which, and a Disclosure explains both with an example: a merge joins two tags that are the same thing and moves the files; an other name is another way to write a tag and moves none. It is closed at first and stays as the owner last left it, in both places (`Panel.MergeHelp`).
 - **Viewer** (boards 24, 26): the file's tags grouped by kind, in the kind order, each group under its label; the tag field takes a kind prefix (§6).
 - **Viewer suggestions** (board 39): grouped the same way; several artists are suggested side by side; "Another name for…" there opens Review's panel as now, with its new rules.
 - **Import summary** (board 43): one more count, "other names skipped", with the list of them and why.
@@ -223,10 +223,10 @@ Every board is drawn and agreed with the owner before UI code ([design rules](..
 
 | Call | Change |
 |---|---|
-| `ReviewAPI.CreateTags([]NewTagDTO)` | `NewTagDTO.KeepKey bool`, `NewTagDTO.Series []TagID`; a taken name is refused with `tag_name_taken`; never takes an existing tag |
+| `ReviewAPI.CreateTags([]NewTag)` | `NewTag.KeepKey bool`, `NewTag.Series []TagID`; a taken name is refused with `tag_name_taken`; never takes an existing tag |
 | `ReviewAPI.MapName(key, tag)` | Refuses `alias_kind_mismatch` (values: key, stated kind, tag, its kind) |
-| `ReviewAPI.MapToNewTag(key, kind, name) (TagDTO, error)` | "Another name for…" a new tag (board 49): makes the tag and maps the name, one step (`review.aliasNew`); a taken name is refused with `tag_name_taken` |
-| `TagAPI.Create(kind, text) (TagDTO, error)` | "New tag" (board 49): reads the prefix of §6, else the kind given; refuses `tag_name_taken` and `tag_name_is_alias` (values: alias, tag, name, kind); one step (`tag.new`) |
+| `ReviewAPI.MapToNewTag(key, kind, name) (Tag, error)` | "Another name for…" a new tag (board 49): makes the tag and maps the name, one step (`review.aliasNew`); a taken name is refused with `tag_name_taken` |
+| `TagAPI.Create(kind, text) (Tag, error)` | "New tag" (board 49): reads the prefix of §6, else the kind given; refuses `tag_name_taken` and `tag_name_is_alias` (values: alias, tag, name, kind); one step (`tag.new`) |
 | `TagAPI.RenameKeeping(tag, name)` | "Merge into" a name no tag has (board 49): the rename and the old name kept as an other name, one step (`tag.renameKeep`); checked before anything changes |
 | `ReviewAPI.Groups` / `ReviewGroup` | `kindSource`, `kindReason`, `from` (where the name came from: the first piece of evidence behind it on the group's first file), `pair` (the translated name it came with), `series` (proposed); the group kind `recheck`, whose `name` is the other name split off; `ReviewCount.recheck` |
 | `ReviewAPI.Recheck(files, tag, keep bool)` | Answers Check again: keep leaves the tag confirmed, otherwise it is taken off; the items go either way |
@@ -234,15 +234,15 @@ Every board is drawn and agreed with the owner before UI code ([design rules](..
 | `TagAPI.Merge(from, into)` | Refuses `tag_merge_kind`; two characters keep the series of both |
 | `TagAPI.ChangeKindAndMerge(from, into)` | "Change the kind and merge" of Possible duplicates, one step |
 | `TagAPI.SetSeries(tag, []TagID)` | Replaces `SetSeries(tag, TagID)`; a character only |
-| `TagAPI.SplitAlias(tag, alias, kind, name) (TagDTO, error)` | "This is a different tag"; `alias_unknown` when the tag no longer has the alias |
-| `TagAPI.AliasesToCheck() ([]AliasCheckDTO, error)` | Text, tag, reason code, count, the kind to preset, the tag of another kind so named |
+| `TagAPI.SplitAlias(tag, alias, kind, name) (Tag, error)` | "This is a different tag"; `alias_unknown` when the tag no longer has the alias |
+| `TagAPI.AliasesToCheck() ([]AliasCheck, error)` | Text, tag, reason code, count, the kind to preset, the tag of another kind so named |
 | `TagAPI.KeepAlias(tag, alias)` | "It is the same"; the reason's count at that moment is kept in the setting `tags.aliasChecks`, against which "doubles" is measured |
-| `TagAPI.Related(tag) ([]RelationDTO, error)` | One row per relation of §4 (`series`, `characters`, `drawn_by`, `cosplayed_by`, `appears_with`, `draws`, `cosplays`, `photographed_by`), each with its kind: tag ID and files, the most first, at most 50, and how many more |
+| `TagAPI.Related(tag) ([]Relation, error)` | One row per relation of §4 (`series`, `characters`, `drawn_by`, `cosplayed_by`, `appears_with`, `draws`, `cosplays`, `photographed_by`), each with its kind: tag ID and files, the most first, at most 50, and how many more |
 | `TagAPI.Complete(text)` / `TagAPI.AddNew(files, text)` | Read the kind prefix of §6; `Complete` answers the kind it names (or none) with the tags found |
-| `TagDTO.Aliases` | Stays the texts, which the UI's matching reads; `OtherNames []AliasDTO{text, origin, site, suspect}` beside it, `suspect` filled in `Managed` |
-| `TagDTO.Parent` | Becomes `Series []TagID`; a series' `Characters` count |
-| `TagPairDTO` | `Across` when the two are of two kinds |
-| `ImportResult` | `AliasesSkipped` and the list `[]SkippedAliasDTO{text, tag, kind, reason}`; the reasons `alias_is_tag` and `alias_taken` |
+| `Tag.Aliases` | Stays the texts, which the UI's matching reads; `OtherNames []Alias{text, origin, site, suspect}` beside it, `suspect` filled in `Managed` |
+| `Tag.Parent` | Becomes `Series []TagID`; a series' `Characters` count |
+| `TagPair` | `Across` when the two are of two kinds |
+| `ImportResult` | `AliasesSkipped` and the list `[]SkippedAlias{text, tag, kind, reason}`; the reasons `alias_is_tag` and `alias_taken` |
 
 **Contracts**: `TagPerson` and `TagMeta` beside the six kinds; `Tag.Parent` becomes `Tag.Series []TagID`.
 

@@ -37,7 +37,7 @@ func TestFiveHundredFilesTaggedInOneSelection(t *testing.T) {
 	selection := slices.Sorted(slices.Values(res.IDs))
 	tags := NewTagService(r.core)
 
-	var tag api.TagDTO
+	var tag api.Tag
 	timed(t, "tagging 500 files", func() { tag, err = tags.AddNew(selection, "pose study") })
 	if err != nil || tag.Count != 500 {
 		t.Fatalf("the new tag: %+v, %v", tag, err)

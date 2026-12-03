@@ -6,9 +6,9 @@ import type {
   DescribeProgress as DescribeProgressDTO,
   FileRow,
   GPUReading,
-  ModelOnFile as ModelOnFileDTO,
+  ModelOnFile,
   ModelProgress,
-  RoleRuleDTO,
+  RoleRule as RoleRuleDTO,
   RoleRuleChange,
   TagMatches as TagMatchesDTO,
   TagScoring,
@@ -100,7 +100,7 @@ export const roleRules = (): Promise<RoleRule[]> =>
 export const setRoleRule = (dirs: readonly number[], role: string, mode: RoleMode): Promise<RoleRuleChange> =>
   RoleService.SetRoleRule([...dirs], role, mode);
 /** What a model of a role did with a file. */
-export type ModelOnFile = ModelOnFileDTO;
+export type { ModelOnFile };
 /** Each role's model and what it did with the file: "Taggers on this file". */
 export const fileModels = (file: number): Promise<ModelOnFile[]> => RoleService.FileModels(file).then((m) => m ?? []);
 

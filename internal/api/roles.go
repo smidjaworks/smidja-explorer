@@ -8,16 +8,16 @@ package api
 // medium is photo.
 const RolePhotoTagger = "tagger:image:photo"
 
-// The modes of a folder's rule (RoleRuleDTO.Mode); "" removes the rule,
+// The modes of a folder's rule (RoleRule.Mode); "" removes the rule,
 // so the nearest folder above counts again ("As found").
 const (
 	RoleRuleAlways = "always"
 	RoleRuleNever  = "never"
 )
 
-// RoleRuleDTO is a library folder's rule for a role, inherited by the
+// RoleRule is a library folder's rule for a role, inherited by the
 // folders below it until one has its own.
-type RoleRuleDTO struct {
+type RoleRule struct {
 	Dir  int64  `json:"dir"`
 	Path string `json:"path"`
 	Role string `json:"role"`
@@ -78,7 +78,7 @@ type ModelOnFile struct {
 // file.
 type RoleAPI interface {
 	// RoleRules lists every folder's rule, by path, then role.
-	RoleRules() ([]RoleRuleDTO, error)
+	RoleRules() ([]RoleRule, error)
 	// SetRoleRule sets the rule of library folders for a role, one step of
 	// undo; mode "" removes it. A folder outside the library is refused.
 	// The files that now match are due, those that no longer do lose the

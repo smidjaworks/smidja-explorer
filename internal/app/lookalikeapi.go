@@ -23,10 +23,11 @@ var _ api.LookalikeAPI = (*LookalikeService)(nil)
 
 func NewLookalikeService(core *Core) *LookalikeService { return &LookalikeService{core: core} }
 
-// How many files find similar returns.
+// How many files a search for files like some returns (api.ScopeQuery):
+// find similar and like this palette.
 const (
-	similarLimit = 200
-	similarMax   = 1000
+	scopeLimit = 200
+	scopeMax   = 1000
 )
 
 // The size of a page of look-alike groups.
@@ -73,7 +74,7 @@ func (k *Core) similarIn(ctx context.Context, model string, query []float32, q a
 	if err != nil {
 		return api.SimilarResult{}, storeError(err, errNotBuilt())
 	}
-	hits, err := held.Similar(ctx, query, pageLimit(q.Limit, similarLimit, similarMax), keep)
+	hits, err := held.Similar(ctx, query, scopedLimit(q.ScopeQuery), keep)
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
@@ -177,7 +178,7 @@ func (k *Core) similarQuery(ctx context.Context, model string, asked []c.FileID)
 // unless hidden files are shown, and not the files asked about; and how
 // many they are.
 func (k *Core) similarScope(ctx context.Context, q api.SimilarQuery, asked []c.FileID) (func(c.FileID) bool, int, error) {
-	in, err := k.Lib.QueryIDs(ctx, k.scopeQuery(q.Scope, q.Dir))
+	in, err := k.Lib.QueryIDs(ctx, k.scopeQuery(q.ScopeQuery))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -192,9 +193,10 @@ func (k *Core) similarScope(ctx context.Context, q api.SimilarQuery, asked []c.F
 }
 
 // scopeQuery is the files of a search by likeness's scope: the library,
-// the folder dir, or it and below it, as search's scope; hidden files
+// the folder q.Dir, or it and below it, as search's scope; hidden files
 // only while they are shown.
-func (k *Core) scopeQuery(scope string, dir int64) c.Query {
+func (k *Core) scopeQuery(q api.ScopeQuery) c.Query {
+	scope, dir := q.Scope, q.Dir
 	query := c.Query{ShowHidden: k.showsHidden(), WholeLibrary: true}
 	if dir != 0 && (scope == api.ScopeFolder || scope == api.ScopeBelow) {
 		query.WholeLibrary, query.Dirs = false, []c.DirID{c.DirID(dir)}
@@ -202,6 +204,10 @@ func (k *Core) scopeQuery(scope string, dir int64) c.Query {
 	}
 	return query
 }
+
+// scopedLimit is how many files a search by likeness returns: 0 or less is
+// scopeLimit, scopeMax at most.
+func scopedLimit(q api.ScopeQuery) int { return pageLimit(q.Limit, scopeLimit, scopeMax) }
 
 // similarRows are the hits' rows, with their similarity beside them.
 func (k *Core) similarRows(ctx context.Context, hits []vectors.Hit) (api.SimilarResult, error) {
@@ -217,7 +223,7 @@ func (k *Core) similarRows(ctx context.Context, hits []vectors.Hit) (api.Similar
 }
 
 // LookalikeGroups lists a page of the groups, largest or most alike first.
-func (s *LookalikeService) LookalikeGroups(ctx context.Context, offset, limit int, order string) (api.LookalikePage, error) {
+func (s *LookalikeService) LookalikeGroups(ctx context.Context, order string, offset, limit int) (api.LookalikePage, error) {
 	model, err := s.core.embedderOrFail(ctx)
 	if err != nil {
 		return api.LookalikePage{}, err

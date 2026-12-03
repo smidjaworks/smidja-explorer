@@ -113,13 +113,13 @@ type FileRow struct {
 	// viewer, 0 to 3; the viewer and the grid draw it turned (ADR 0042).
 	Turn int `json:"turn"`
 	// StandIn is where the picture of a file the worker does not decode
-	// came from, a StandInDTO.Source code ("embedded-jpeg"); empty for a
+	// came from, a StandIn.Source code ("embedded-jpeg"); empty for a
 	// file the worker read itself. The tile shows the format on its badge
 	// (board 81, ADR 0056).
 	StandIn string `json:"standIn"`
 }
 
-type SourceDTO struct {
+type Source struct {
 	Site     string `json:"site"`
 	Artist   string `json:"artist"`
 	PostURL  string `json:"postUrl"`
@@ -129,7 +129,7 @@ type SourceDTO struct {
 
 // TagOnFile is one tag on one file, with why it is there.
 type TagOnFile struct {
-	TagID     int64    `json:"tagId"`
+	Tag       int64    `json:"tag"`
 	Name      string   `json:"name"`
 	Type      string   `json:"type"`
 	State     string   `json:"state"` // "suggested", "confirmed", "rejected"
@@ -144,22 +144,22 @@ type FileDetail struct {
 	Note      string      `json:"note"`
 	MD5       string      `json:"md5"`
 	OriginURL string      `json:"originUrl"`
-	Sources   []SourceDTO `json:"sources"`
+	Sources   []Source    `json:"sources"`
 	Tags      []TagOnFile `json:"tags"`
 	Batch     int64       `json:"batch"`
 	// Description is the description model's description of the file and
 	// how far it is (board 83).
-	Description DescriptionDTO `json:"description"`
+	Description Description `json:"description"`
 	// StandIn says the viewer shows a stand-in for a format the worker does
 	// not decode, and what it is (ADR 0056); its Source is empty otherwise.
-	StandIn StandInDTO `json:"standIn"`
+	StandIn StandIn `json:"standIn"`
 }
 
-// StandInDTO is the picture shown in place of a file the worker does not
+// StandIn is the picture shown in place of a file the worker does not
 // decode (ADR 0056): where in the file it came from, a code
 // ("embedded-jpeg"), and its own size as shown, to compare with the
 // original's in Row.Width and Row.Height.
-type StandInDTO struct {
+type StandIn struct {
 	Source string `json:"source"`
 	Width  int    `json:"width"`
 	Height int    `json:"height"`
@@ -177,11 +177,11 @@ const (
 	MetadataFound    = "found"
 )
 
-// MetadataDTO is the embedded metadata of a file, read-only, in the parts
+// Metadata is the embedded metadata of a file, read-only, in the parts
 // of the viewer's panel. Parts are in the order shown and only those with a
 // field: "camera" (EXIF), "text" (PNG text chunks), "rights" (description
 // and rights: XMP, then IPTC and EXIF where XMP has none).
-type MetadataDTO struct {
+type Metadata struct {
 	State    string          `json:"state"` // a Metadata constant
 	Parts    []MetadataPart  `json:"parts"`
 	Keywords []string        `json:"keywords"` // IPTC keywords and XMP subjects, each once; not tags
@@ -225,11 +225,11 @@ type MetadataExposure struct {
 
 // MissingFile is one row of the list of missing files.
 type MissingFile struct {
-	ID     int64  `json:"id"`
-	Name   string `json:"name"`
-	Dir    string `json:"dir"` // the folder it was in
-	Size   int64  `json:"size"`
-	SeenMs int64  `json:"seenMs"` // when a listing last found it; 0 when not known
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	DirPath string `json:"dirPath"` // the folder it was in
+	Size    int64  `json:"size"`
+	SeenMs  int64  `json:"seenMs"` // when a listing last found it; 0 when not known
 	// MissingMs is when it was marked missing; SeenMs when that is not known
 	// (missing since before it was kept), 0 when neither is.
 	MissingMs int64 `json:"missingMs"`
@@ -263,7 +263,7 @@ type LibraryAPI interface {
 	Detail(id int64) (FileDetail, error)
 	// FileMetadata is the metadata embedded in the file, as the worker read
 	// it when it made the thumbnail (design board 31). Read-only.
-	FileMetadata(id int64) (MetadataDTO, error)
+	FileMetadata(id int64) (Metadata, error)
 	// SetVisible tells the job queue which files the grid draws, in order:
 	// their jobs are handed out first (ADR 0026). The UI debounces it.
 	SetVisible(ids []int64) error

@@ -15,14 +15,14 @@ type SiteCount struct {
 	Files int    `json:"files"` // files on disk read with this site
 }
 
-// BatchDTO is one batch: files saved close together, from one site, into
+// Batch is one batch: files saved close together, from one site, into
 // one folder.
-type BatchDTO struct {
+type Batch struct {
 	ID       int64  `json:"id"`
 	Site     string `json:"site"`     // the site's ID; empty when none is known
 	SiteName string `json:"siteName"` // the site's own name; empty when none is known
-	DirID    int64  `json:"dirId"`
-	Dir      string `json:"dir"` // the folder's path; empty when it is no longer known
+	Dir      int64  `json:"dir"`
+	DirPath  string `json:"dirPath"` // the folder's path; empty when it is no longer known
 	// Place is the folder inside its library folder: the library folder's
 	// name and the path below it (Refs\Armor). The whole path when it is in
 	// none; empty when the folder is no longer known.
@@ -42,8 +42,8 @@ const BatchPictures = 4
 
 // BatchPage is part of the batches, newest first, with how many there are.
 type BatchPage struct {
-	Batches []BatchDTO `json:"batches"`
-	Total   int        `json:"total"`
+	Batches []Batch `json:"batches"`
+	Total   int     `json:"total"`
 }
 
 // BatchListQuery picks and sorts the batches of the Batches tab (design
@@ -106,17 +106,17 @@ type BatchSummary struct {
 type FileSource struct {
 	// Read is false until the background reading reached the file; the
 	// rest is then empty.
-	Read        bool        `json:"read"`
-	Site        string      `json:"site"`     // the site's ID; empty when not known
-	SiteName    string      `json:"siteName"` // the site's own name
-	Confidence  float64     `json:"confidence"`
-	Sources     []SourceDTO `json:"sources"`
-	HostURL     string      `json:"hostUrl"`     // what Windows recorded at download
-	ReferrerURL string      `json:"referrerUrl"` // the page it was saved from, when recorded
+	Read        bool     `json:"read"`
+	Site        string   `json:"site"`     // the site's ID; empty when not known
+	SiteName    string   `json:"siteName"` // the site's own name
+	Confidence  float64  `json:"confidence"`
+	Sources     []Source `json:"sources"`
+	HostURL     string   `json:"hostUrl"`     // what Windows recorded at download
+	ReferrerURL string   `json:"referrerUrl"` // the page it was saved from, when recorded
 	// Found is what named the site, Found constants in this order: the
 	// "Found from" of the panel. Empty when no site is known.
-	Found []string  `json:"found"`
-	Batch *BatchDTO `json:"batch"` // nil when in none
+	Found []string `json:"found"`
+	Batch *Batch   `json:"batch"` // nil when in none
 }
 
 // What named a file's site (FileSource.Found): the producers of the
@@ -157,10 +157,10 @@ type SourceAPI interface {
 	BatchSummary(q BatchListQuery) (BatchSummary, error)
 	// BatchList returns the batches a query picks, in its order, from
 	// offset, at most limit (500 at most).
-	BatchList(q BatchListQuery, offset, limit int) ([]BatchDTO, error)
+	BatchList(q BatchListQuery, offset, limit int) ([]Batch, error)
 	// Batch is one batch by its ID, for a batch shown that the list does
 	// not hold; ReasonBatchUnknown when a grouping replaced it.
-	Batch(id int64) (BatchDTO, error)
+	Batch(id int64) (Batch, error)
 	// SetBatchLabel labels a batch; an empty label takes the label off. A
 	// labelled batch is never split or merged by a later grouping.
 	SetBatchLabel(id int64, label string) error

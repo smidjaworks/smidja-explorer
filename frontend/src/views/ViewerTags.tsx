@@ -30,9 +30,9 @@ export interface FileTagProps {
 function FileTag({ tag }: FileTagProps): JSX.Element {
   return (
     <Chip
-      onRemove={() => void v.untag(tag.tagId)}
+      onRemove={() => void v.untag(tag.tag)}
       removeLabel={t("tags.takeOff", { name: tag.name })}
-      onContextMenu={onTagContextMenu(tag.tagId)}
+      onContextMenu={onTagContextMenu(tag.tag)}
     >
       {tag.name}
     </Chip>
@@ -62,15 +62,11 @@ function FileTags(): JSX.Element {
           items={tags}
           typeOf={(x) => x.type}
           nameOf={(x) => x.name}
-          keyOf={(x) => x.tagId}
+          keyOf={(x) => x.tag}
           render={(x) => <FileTag tag={x} />}
         />
       ) : null}
-      <TagField
-        on={new Set(tags.map((x) => x.tagId))}
-        onAdd={(tag) => void v.tag(tag)}
-        onEmptyBackspace={v.untagLast}
-      />
+      <TagField on={new Set(tags.map((x) => x.tag))} onAdd={(tag) => void v.tag(tag)} onEmptyBackspace={v.untagLast} />
       <SuggestionsLine />
     </div>
   );
@@ -81,8 +77,8 @@ export function ViewerTags({ id }: ViewerTagsProps): JSX.Element {
   return (
     <Disclosure
       title={t("tags.title")}
-      open={meta.partOpen("tags")}
-      onToggle={(open) => meta.setPartOpen("tags", open)}
+      open={meta.isOpen("tags")}
+      onToggle={(open) => meta.setOpen("tags", open)}
       summary={tagsSummary(id)}
       end={<ReviewThisFile id={id} />}
     >

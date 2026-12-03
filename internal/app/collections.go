@@ -22,7 +22,7 @@ var _ api.CollectionAPI = (*CollectionService)(nil)
 
 func NewCollectionService(core *Core) *CollectionService { return &CollectionService{core: core} }
 
-func (s *CollectionService) Collections() ([]api.CollectionDTO, error) {
+func (s *CollectionService) Collections() ([]api.Collection, error) {
 	all, err := s.core.Lib.Collections(context.Background())
 	if err != nil {
 		return nil, collectionError(err)
@@ -30,10 +30,10 @@ func (s *CollectionService) Collections() ([]api.CollectionDTO, error) {
 	return listOut(all, collectionOut), nil
 }
 
-func (s *CollectionService) Create(name string, files []int64) (api.CollectionDTO, error) {
+func (s *CollectionService) Create(name string, files []int64) (api.Collection, error) {
 	name = tagName(name)
 	if name == "" {
-		return api.CollectionDTO{}, errCollectionNameless()
+		return api.Collection{}, errCollectionNameless()
 	}
 	ctx := context.Background()
 	made, err := asStep(ctx, s.core, stepOf("collection.create", len(files), "name", name), func(step c.StepID) (c.Collection, error) {
@@ -180,8 +180,8 @@ func (k *Core) favourites(ctx context.Context) (c.Collection, error) {
 }
 
 // collectionOut is a collection as the sidebar draws it.
-func collectionOut(col c.Collection) api.CollectionDTO {
-	return api.CollectionDTO{ID: int64(col.ID), Name: col.Name, Builtin: col.Builtin, Files: col.Files, Missing: col.Missing}
+func collectionOut(col c.Collection) api.Collection {
+	return api.Collection{ID: int64(col.ID), Name: col.Name, Builtin: col.Builtin, Files: col.Files, Missing: col.Missing}
 }
 
 // listOut maps a list for the UI; never nil.

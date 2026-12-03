@@ -104,7 +104,7 @@ describe("tags.changed", () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(v.fileTags.value?.tags).toEqual([]);
     fake.tagsChanged([260]);
-    await vi.waitFor(() => expect(v.fileTags.value?.tags.map((t) => t.tagId)).toEqual([red.id]));
+    await vi.waitFor(() => expect(v.fileTags.value?.tags.map((t) => t.tag)).toEqual([red.id]));
   });
 
   it("lists a folder filtered by a tag again, as files may have left it", async () => {

@@ -11,6 +11,18 @@ const (
 	ScopeLibrary = "library" // every library folder
 )
 
+// ScopeQuery is where a search for files like some looks, and how many it
+// returns: the part SimilarQuery, OutsideQuery and PaletteQuery share. Its
+// fields sit beside the query's own in JSON.
+type ScopeQuery struct {
+	// Scope is where to look, a Scope constant; empty is ScopeLibrary.
+	// ScopeFolder and ScopeBelow need Dir, the open folder.
+	Scope string `json:"scope"`
+	Dir   int64  `json:"dir"`
+	// Limit is how many files at most: 0 is 200, 1000 at most.
+	Limit int `json:"limit"`
+}
+
 // SortMatch is the order key "Best match": offered while words, a
 // sentence or a colour are searched (SearchState.Words, Sentence.Asked,
 // Colours), and only as the first key. With a sentence it is the

@@ -241,9 +241,9 @@ type TransferClash struct {
 // TransferFailure is a file that was not copied or moved, and why: one of
 // the Transfer codes.
 type TransferFailure struct {
-	Name string `json:"name"`
-	Dir  string `json:"dir"`
-	Code string `json:"code"`
+	Name    string `json:"name"`
+	DirPath string `json:"dirPath"`
+	Code    string `json:"code"`
 }
 
 // Why a file was not copied or moved (TransferFailure.Code).

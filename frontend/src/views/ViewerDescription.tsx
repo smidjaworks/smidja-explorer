@@ -179,8 +179,8 @@ export function ViewerDescription({ id }: ViewerDescriptionProps): JSX.Element |
   return (
     <Disclosure
       title={t("viewer.description")}
-      open={meta.partOpen("description")}
-      onToggle={(open) => meta.setPartOpen("description", open)}
+      open={meta.isOpen("description")}
+      onToggle={(open) => meta.setOpen("description", open)}
       summary={summaryOf(d, describing.inUse())}
       end={<DescriptionMenu id={id} description={d} />}
     >

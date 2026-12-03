@@ -16,7 +16,7 @@ func TestFileMetadataSaysWhatIsKnown(t *testing.T) {
 	o := openRoot(t, core, root)
 	png, text := c.FileID(o.rows[0].ID), o.rows[2].ID
 
-	state := func(id int64) api.MetadataDTO {
+	state := func(id int64) api.Metadata {
 		t.Helper()
 		m, err := o.lib.FileMetadata(id)
 		if err != nil {
@@ -73,17 +73,45 @@ func TestThePanelIsRemembered(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
-	if err != nil || got.Panel != (api.PanelDTO{File: true}) {
+	first := api.Panel{File: true, Source: true, Tags: true, Colours: true, Description: true, Navigator: true}
+	if err != nil || got.Panel != first {
 		t.Fatalf("the default: %+v, %v", got.Panel, err)
 	}
-	if err := s.SavePanel(api.PanelDTO{File: false, View: true, Metadata: true, TagsFolded: true, Collections: true, NavigatorOff: true, Why: true, Taggers: true, Note: true}); err != nil {
+	kept := api.Panel{
+		View: true, Metadata: true, Source: true, Collections: true, Colours: true, Description: true,
+		Why: true, Taggers: true, Note: true,
+	}
+	if err := s.SavePanel(kept); err != nil {
 		t.Fatal(err)
 	}
-	got.Panel = api.PanelDTO{}
+	got.Panel = api.Panel{}
 	if err := s.Set(got); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ = s.get(); got.Panel != (api.PanelDTO{File: false, View: true, Metadata: true, TagsFolded: true, Collections: true, NavigatorOff: true, Why: true, Taggers: true, Note: true}) {
+	if got, _ = s.get(); got.Panel != kept {
 		t.Errorf("saved, and left alone by Set: %+v", got.Panel)
+	}
+}
+
+// The setting keeps its stored keys: a part open at first as folded, the
+// navigator as hidden; a value stored before a part was kept reads as open.
+func TestThePanelKeepsItsStoredKeys(t *testing.T) {
+	core, _, _ := newCore(t)
+	s := NewSettingsService(core)
+	if err := s.SavePanel(api.Panel{File: true, View: true, Source: true, Colours: true, Description: true}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _, _ := core.Lib.Setting(tctx, keyPanel)
+	want := `{"file":true,"view":true,"metadata":false,"sourceFolded":false,"tagsFolded":true,"collections":false,` +
+		`"coloursFolded":false,"descriptionFolded":false,"navigatorOff":true,"why":false,"mergeHelp":false,"taggers":false,"note":false}`
+	if raw != want {
+		t.Errorf("stored %s, want %s", raw, want)
+	}
+	if err := core.Lib.PutSetting(tctx, keyPanel, `{"file":true,"tagsFolded":true}`); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.get()
+	if err != nil || got.Panel != (api.Panel{File: true, Source: true, Colours: true, Description: true, Navigator: true}) {
+		t.Errorf("an older value: %+v, %v", got.Panel, err)
 	}
 }

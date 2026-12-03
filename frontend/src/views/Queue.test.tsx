@@ -107,8 +107,8 @@ describe("the queue", () => {
 
 describe("the files that could not be processed", () => {
   const rows = [
-    { file: 401, name: "pose.jpg", dir: pathOf(8), dirId: 8, kind: "thumbnail", code: "decode_failed", attempts: 0 },
-    { file: 301, name: "scan.tif", dir: pathOf(7), dirId: 7, kind: "thumbnail", code: "timeout", attempts: 3 },
+    { file: 401, name: "pose.jpg", dirPath: pathOf(8), dir: 8, kind: "thumbnail", code: "decode_failed", attempts: 0 },
+    { file: 301, name: "scan.tif", dirPath: pathOf(7), dir: 7, kind: "thumbnail", code: "timeout", attempts: 3 },
   ];
 
   it("lists each with its reason in words, and puts them all back with Retry all", async () => {
@@ -126,7 +126,7 @@ describe("the files that could not be processed", () => {
   it("says a file without an embedded preview in its own words, not as an unsupported format (board 81)", async () => {
     const { fake } = await drawn();
     fake.fail([
-      { file: 402, name: "bare.nef", dir: pathOf(8), dirId: 8, kind: "thumbnail", code: "no_preview", attempts: 0 },
+      { file: 402, name: "bare.nef", dirPath: pathOf(8), dir: 8, kind: "thumbnail", code: "no_preview", attempts: 0 },
     ]);
     await openFromPill(fake);
     expect(await screen.findByText("bare.nef")).toBeTruthy();
@@ -207,8 +207,8 @@ describe("every line of background work (board 6)", () => {
     { kind: "prune", lastMs: 1 },
   ];
   const rows = [
-    { file: 401, name: "pose.jpg", dir: pathOf(8), dirId: 8, kind: "thumbnail", code: "decode_failed", attempts: 0 },
-    { file: 302, name: "sheet.png", dir: pathOf(7), dirId: 7, kind: "sources", code: "timeout", attempts: 1 },
+    { file: 401, name: "pose.jpg", dirPath: pathOf(8), dir: 8, kind: "thumbnail", code: "decode_failed", attempts: 0 },
+    { file: 302, name: "sheet.png", dirPath: pathOf(7), dir: 7, kind: "sources", code: "timeout", attempts: 1 },
   ];
 
   it("folds Upkeep to one line while it is up to date, and unfolds it while a line of it runs", async () => {

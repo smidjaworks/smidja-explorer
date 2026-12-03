@@ -35,13 +35,13 @@ type tagVocab struct {
 func (k *Core) tagVocab() *tagVocab { return &tagVocab{core: k} }
 
 // Tags lists every tag with its use and aliases, most used first, then by name.
-func (s *TagService) Tags() ([]api.TagDTO, error) {
+func (s *TagService) Tags() ([]api.Tag, error) {
 	return s.list(s.core.showsHidden(), nil)
 }
 
 // list is every tag with its aliases and its use over the files shown, or
 // over every file with hidden; suspect marks the other names to check.
-func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.TagDTO, error) {
+func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.Tag, error) {
 	ctx := context.Background()
 	tags, err := s.core.Lib.Tags(ctx, "")
 	if err != nil {
@@ -56,7 +56,7 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.TagDTO, e
 		return nil, storeError(err, errTagUnknown())
 	}
 	byTag, characters := aliasesByTag(aliases), charactersOf(tags)
-	out := conv.Map(tags, func(t c.Tag) api.TagDTO {
+	out := conv.Map(tags, func(t c.Tag) api.Tag {
 		d := tagDTO(t, uses[t.ID])
 		d.Characters = characters[t.ID]
 		for _, a := range byTag[t.ID] {
@@ -66,7 +66,7 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.TagDTO, e
 		return d
 	})
 
-	slices.SortStableFunc(out, func(a, b api.TagDTO) int { return cmp.Compare(b.Count, a.Count) })
+	slices.SortStableFunc(out, func(a, b api.Tag) int { return cmp.Compare(b.Count, a.Count) })
 	return out, nil
 }
 
@@ -91,8 +91,8 @@ func charactersOf(tags []c.Tag) map[c.TagID]int {
 }
 
 // aliasDTO is an other name as the UI gets it.
-func aliasDTO(a c.Alias, suspect bool) api.AliasDTO {
-	return api.AliasDTO{Text: a.Text, Origin: string(a.Origin), Site: a.Site, Suspect: suspect}
+func aliasDTO(a c.Alias, suspect bool) api.Alias {
+	return api.Alias{Text: a.Text, Origin: string(a.Origin), Site: a.Site, Suspect: suspect}
 }
 
 // AnsweredFiles counts, by tag type, the files with a tag of it the owner
@@ -109,12 +109,12 @@ func (s *TagService) AnsweredFiles() (map[string]int, error) {
 	return out, nil
 }
 
-func tagDTO(t c.Tag, count int) api.TagDTO {
+func tagDTO(t c.Tag, count int) api.Tag {
 	series := conv.Plain(t.Series)
 	slices.Sort(series)
-	return api.TagDTO{
+	return api.Tag{
 		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Series: series,
-		Count: count, Aliases: []string{}, OtherNames: []api.AliasDTO{}, Description: t.Description,
+		Count: count, Aliases: []string{}, OtherNames: []api.Alias{}, Description: t.Description,
 		Media: string(t.Media.Or()),
 	}
 }
@@ -308,15 +308,15 @@ func (s *TagService) add(step c.StepID, files []int64, tag c.TagID) error {
 // AddNew puts the tag that was typed on the files (ADR 0049 §6): a kind
 // prefix names its kind; the tag Complete matches, else a new one of the
 // kind, General without a prefix.
-func (s *TagService) AddNew(files []int64, text string) (api.TagDTO, error) {
+func (s *TagService) AddNew(files []int64, text string) (api.Tag, error) {
 	kind, name := search.SplitKind(text)
 	if name = tagName(name); name == "" {
-		return api.TagDTO{}, errTagNameEmpty()
+		return api.Tag{}, errTagNameEmpty()
 	}
 	ctx := context.Background()
 	l, err := s.lookup(ctx)
 	if err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	id, err := asStep(ctx, s.core, stepOf("tags.add", len(files), "tag", name), func(step c.StepID) (c.TagID, error) {
 		id, choose := l.match(kind, name)
@@ -331,7 +331,7 @@ func (s *TagService) AddNew(files []int64, text string) (api.TagDTO, error) {
 		return id, s.add(step, files, id)
 	})
 	if err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	return s.tag(id)
 }
@@ -340,26 +340,26 @@ func (s *TagService) AddNew(files []int64, text string) (api.TagDTO, error) {
 func tagName(name string) string { return strings.Join(strings.Fields(name), " ") }
 
 // tag is one tag with its use, as the list of tags has it.
-func (s *TagService) tag(id c.TagID) (api.TagDTO, error) {
+func (s *TagService) tag(id c.TagID) (api.Tag, error) {
 	tags, err := s.Tags()
 	if err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	for _, t := range tags {
 		if t.ID == int64(id) {
 			return s.counted(t)
 		}
 	}
-	return api.TagDTO{}, errTagUnknown()
+	return api.Tag{}, errTagUnknown()
 }
 
 // counted is a tag just written with its uses counted now: the uses the
 // count service holds follow the write a moment later (ADR 0051).
-func (s *TagService) counted(t api.TagDTO) (api.TagDTO, error) {
+func (s *TagService) counted(t api.Tag) (api.Tag, error) {
 	id := c.TagID(t.ID)
 	uses, err := s.core.Lib.CountTagsIn(context.Background(), c.Query{ShowHidden: s.core.showsHidden(), AllTags: []c.TagID{id}})
 	if err != nil {
-		return api.TagDTO{}, storeError(err, errTagUnknown())
+		return api.Tag{}, storeError(err, errTagUnknown())
 	}
 	t.Count = uses[id]
 	return t, nil

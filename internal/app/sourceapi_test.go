@@ -42,7 +42,7 @@ func TestSourceServiceBatchByID(t *testing.T) {
 	svc := NewSourceService(k)
 	b, err := svc.Batch(int64(id))
 	must(t, err)
-	if b.ID != int64(id) || b.Files != 1 || b.Dir != armor || b.Place != filepath.Join("Refs", "Armor") || b.SiteName != "Pixiv" {
+	if b.ID != int64(id) || b.Files != 1 || b.DirPath != armor || b.Place != filepath.Join("Refs", "Armor") || b.SiteName != "Pixiv" {
 		t.Errorf("batch %+v", b)
 	}
 	page, err := svc.Batches(0, 10)

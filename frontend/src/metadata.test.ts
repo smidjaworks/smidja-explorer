@@ -51,31 +51,31 @@ describe("reading", () => {
       file: true,
       view: false,
       metadata: false,
-      sourceFolded: false,
-      tagsFolded: false,
+      source: true,
+      tags: true,
       collections: false,
-      coloursFolded: false,
-      descriptionFolded: false,
-      navigatorOff: false,
+      colours: true,
+      description: true,
+      navigator: true,
       why: false,
       mergeHelp: false,
       taggers: false,
       note: false,
     };
     expect(m.panel.value).toEqual(first);
-    expect(m.partOpen("source") && m.partOpen("tags") && m.partOpen("colours")).toBe(true);
-    const kept = { ...first, file: false, metadata: true, navigatorOff: true, tagsFolded: true };
+    expect(m.isOpen("source") && m.isOpen("tags") && m.isOpen("colours")).toBe(true);
+    const kept = { ...first, file: false, metadata: true, navigator: false, tags: false };
     m.takePanel(kept);
     m.takePanel(undefined); // a store from before the setting
     expect(m.panel.value).toEqual(kept);
-    expect(m.partOpen("tags")).toBe(false);
+    expect(m.isOpen("tags")).toBe(false);
     m.setOpen("view", true);
     expect(api.savePanel).toHaveBeenLastCalledWith({ ...kept, view: true });
-    m.setPartOpen("tags", true);
-    m.setPartOpen("source", false);
-    expect(api.savePanel).toHaveBeenLastCalledWith({ ...kept, view: true, tagsFolded: false, sourceFolded: true });
-    m.setNavigatorOff(false);
-    expect(m.panel.value.navigatorOff).toBe(false);
+    m.setOpen("tags", true);
+    m.setOpen("source", false);
+    expect(api.savePanel).toHaveBeenLastCalledWith({ ...kept, view: true, tags: true, source: false });
+    m.setNavigator(true);
+    expect(m.panel.value.navigator).toBe(true);
   });
 });
 

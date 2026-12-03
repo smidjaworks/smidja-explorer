@@ -335,7 +335,7 @@ const fileItems = [
 const goCalls = [
   { label: 'Ready', value: 'FileReview (items and evidence of one file), Confirm, Reject, Pick, MapName, CreateTags, NotATag; the events tags.changed and review.count' },
   { label: 'Confirm all', value: 'New: ReviewAPI.ConfirmFile(file, tags), one call and one transaction for every suggestion on one file, as ADR 0045 asks of bulk. The review pane\'s "Confirm 3 suggested" makes one call per tag today and would use it too' },
-  { label: 'Not read yet', value: 'New: FileReviewDTO.Due, true while the file waits for the merge (merge_due), so the panel can say "not read yet" rather than "nothing waits"' },
+  { label: 'Not read yet', value: 'New: FileReview.Due, true while the file waits for the merge (merge_due), so the panel can say "not read yet" rather than "nothing waits"' },
   { label: 'Not needed', value: 'Whether a file is in the library: the UI has it from the folder (inLibrary). Opening the review tab on a file: the UI, from FileReview\'s first item and GroupFiles' },
 ];
 const rules = [

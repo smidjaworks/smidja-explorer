@@ -120,7 +120,7 @@ func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
 	if _, err := svc.FindSimilar(tctx, api.SimilarQuery{Files: []int64{1}}); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("find similar without vectors: %v", err)
 	}
-	if _, err := svc.LookalikeGroups(tctx, 0, 10, ""); reason(err) != api.ReasonNoEmbedder {
+	if _, err := svc.LookalikeGroups(tctx, "", 0, 10); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("groups without vectors: %v", err)
 	}
 	ready, err := svc.SimilarReady([]int64{1})
@@ -233,7 +233,7 @@ func TestImagesLikeTheseUseTheMeanOfTheSelection(t *testing.T) {
 
 func groupsOf(t *testing.T, svc *LookalikeService) api.LookalikePage {
 	t.Helper()
-	page, err := svc.LookalikeGroups(tctx, 0, 100, api.LookalikesLargest)
+	page, err := svc.LookalikeGroups(tctx, api.LookalikesLargest, 0, 100)
 	must(t, err)
 	return page
 }
@@ -259,7 +259,7 @@ func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
 			t.Errorf("group %d: %d files %v, not a cluster", g.ID, g.Size, memberIDs(files))
 		}
 	}
-	alike, err := svc.LookalikeGroups(tctx, 0, 100, api.LookalikesAlike)
+	alike, err := svc.LookalikeGroups(tctx, api.LookalikesAlike, 0, 100)
 	must(t, err)
 	if !slices.IsSortedFunc(alike.Groups, func(a, b api.LookalikeGroup) int { return cmp.Compare(b.Alike, a.Alike) }) ||
 		alike.Groups[2].Alike < float64(lookalike.DefaultTau) || alike.Groups[0].Alike > 1 {

@@ -269,11 +269,11 @@ func (k *Core) failureRows(ctx context.Context, jobs []c.Job) ([]api.JobFailure,
 // failure is one row of the list; a folder whose path cannot be read shows none.
 func (k *Core) failure(ctx context.Context, j c.Job, f c.File) api.JobFailure {
 	row := api.JobFailure{
-		File: int64(f.ID), Name: f.Name, DirID: int64(f.Dir), Kind: failureKind(j),
+		File: int64(f.ID), Name: f.Name, Dir: int64(f.Dir), Kind: failureKind(j),
 		Code: j.LastError, Attempts: j.Attempts,
 	}
 	if path, err := k.Lib.Path(ctx, f.ID); err == nil {
-		row.Dir = filepath.Dir(path)
+		row.DirPath = filepath.Dir(path)
 	}
 	return row
 }

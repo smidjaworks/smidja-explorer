@@ -3,7 +3,7 @@
 
 import type {
   BackgroundLimits,
-  BackgroundLimitsDTO,
+  BackgroundLimitsState,
   BackgroundState,
   DataFolderInfo,
   JobFailure,
@@ -47,9 +47,9 @@ export const resumeNow = (kind: string, overrideHolds: boolean): Promise<void> =
 export const REASON_LIMIT_OUT_OF_RANGE = "limit_out_of_range";
 
 /** The governor's numbers (Settings › Background work › Limits, board 61), and the limits as stored with their defaults and bounds. */
-export type { BackgroundLimits, BackgroundLimitsDTO as LimitsState };
+export type { BackgroundLimits, BackgroundLimitsState as LimitsState };
 /** The limits as stored, with their defaults and bounds. */
-export const backgroundLimits = (): Promise<BackgroundLimitsDTO> => SettingsService.BackgroundLimits();
+export const backgroundLimits = (): Promise<BackgroundLimitsState> => SettingsService.BackgroundLimits();
 /** Stores the limits; one out of its bounds refuses all with limit_out_of_range, its values naming the limit, min and max. */
 export const setBackgroundLimits = (l: BackgroundLimits): Promise<void> => SettingsService.SetBackgroundLimits(l);
 /** Goes back to the defaults and returns them. */

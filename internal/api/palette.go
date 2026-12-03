@@ -30,12 +30,7 @@ type FilePalette struct {
 // PaletteQuery asks for the files whose palette is like a file's.
 type PaletteQuery struct {
 	File int64 `json:"file"`
-	// Scope is where to look, a Scope constant; empty is ScopeLibrary.
-	// ScopeFolder and ScopeBelow need Dir, the open folder.
-	Scope string `json:"scope"`
-	Dir   int64  `json:"dir"`
-	// Limit is how many files at most: 0 is 200, 1000 at most.
-	Limit int `json:"limit"`
+	ScopeQuery
 }
 
 // How alike a file found is to the palette asked about (board 80), by its

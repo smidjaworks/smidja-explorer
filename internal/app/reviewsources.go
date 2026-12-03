@@ -10,8 +10,8 @@ import (
 
 // Sources are the models "Found from" lists by name (board 60): a line
 // per tagger the merge counts, and the image model's two rules.
-func (s *ReviewService) Sources() api.ReviewSourcesDTO {
-	out := api.ReviewSourcesDTO{Taggers: []string{}}
+func (s *ReviewService) Sources() api.ReviewSources {
+	out := api.ReviewSources{Taggers: []string{}}
 	if s.core.Models == nil {
 		return out
 	}
@@ -33,16 +33,16 @@ func (s *ReviewService) Sources() api.ReviewSourcesDTO {
 // NameRead is what the description model in use read a new name as: the
 // tag it read it as on the most of the name's files, the lowest ID on a
 // tie, and on how many (board 92, Q4).
-func (s *ReviewService) NameRead(key string) (api.NameReadDTO, error) {
+func (s *ReviewService) NameRead(key string) (api.NameRead, error) {
 	ctx := context.Background()
 	if s.core.Models == nil {
-		return api.NameReadDTO{}, nil
+		return api.NameRead{}, nil
 	}
 	role, ok := s.core.Models.Registry().Captioner()
 	if !ok || role.Resolver == nil {
-		return api.NameReadDTO{}, nil
+		return api.NameRead{}, nil
 	}
-	out := api.NameReadDTO{Model: role.Info().ID}
+	out := api.NameRead{Model: role.Info().ID}
 	entries, err := s.core.Lib.ReviewGroupFiles(ctx, c.ReviewUnresolved, key)
 	if err != nil {
 		return out, storeError(err, errTagUnknown())

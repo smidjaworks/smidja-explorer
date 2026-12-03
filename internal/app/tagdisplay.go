@@ -24,12 +24,12 @@ const (
 // defaultTagShow is how a kind's tags show until the owner changes it:
 // among the most used in the sidebar, none on the tiles, the suggested ones
 // too in the viewer.
-var defaultTagShow = api.TagShowDTO{Sidebar: api.SidebarAll, Tiles: api.TagsNone, Viewer: api.TagsSuggested}
+var defaultTagShow = api.TagShow{Sidebar: api.SidebarAll, Tiles: api.TagsNone, Viewer: api.TagsSuggested}
 
 // tagDisplayDefaults is the setting until the owner changes it: every
 // kind as defaultTagShow, but meta, which is not among the most used.
-func tagDisplayDefaults() map[string]api.TagShowDTO {
-	out := make(map[string]api.TagShowDTO, len(c.TagKinds))
+func tagDisplayDefaults() map[string]api.TagShow {
+	out := make(map[string]api.TagShow, len(c.TagKinds))
 	for _, k := range c.TagKinds {
 		out[string(k)] = defaultTagShow
 	}
@@ -47,7 +47,7 @@ var (
 )
 
 // offeredShow says whether a kind's entry is one the settings offer.
-func offeredShow(s api.TagShowDTO) bool {
+func offeredShow(s api.TagShow) bool {
 	return slices.Contains(sidebarShow, s.Sidebar) && slices.Contains(tilesShow, s.Tiles) &&
 		slices.Contains(viewerShow, s.Viewer)
 }
@@ -63,8 +63,8 @@ type storedShow struct {
 
 // show is the entry with the sidebar's choice read as it is now; a value
 // that is neither a switch nor a text is empty, which no setting offers.
-func (s storedShow) show() api.TagShowDTO {
-	return api.TagShowDTO{Sidebar: storedSidebar(s.Sidebar), Tiles: s.Tiles, Viewer: s.Viewer}
+func (s storedShow) show() api.TagShow {
+	return api.TagShow{Sidebar: storedSidebar(s.Sidebar), Tiles: s.Tiles, Viewer: s.Viewer}
 }
 
 // storedSidebar reads the sidebar's choice, stored as a switch or a text.
@@ -86,7 +86,7 @@ func storedSidebar(raw json.RawMessage) string {
 // tagDisplayIn checks the setting the UI sends: every key a kind, every
 // value offered; a kind left out takes its default. nil leaves the stored
 // setting as it is.
-func tagDisplayIn(in map[string]api.TagShowDTO) (map[string]api.TagShowDTO, error) {
+func tagDisplayIn(in map[string]api.TagShow) (map[string]api.TagShow, error) {
 	if in == nil {
 		return nil, nil
 	}
@@ -105,7 +105,7 @@ func tagDisplayIn(in map[string]api.TagShowDTO) (map[string]api.TagShowDTO, erro
 
 // storedTagDisplay is the stored setting over the defaults; an entry of a
 // kind no longer known, or with a value no longer offered, is left out.
-func storedTagDisplay(ctx context.Context, store c.SettingsStore) (map[string]api.TagShowDTO, error) {
+func storedTagDisplay(ctx context.Context, store c.SettingsStore) (map[string]api.TagShow, error) {
 	stored, err := readSetting[map[string]storedShow](ctx, store, keyTagDisplay)
 	out := tagDisplayDefaults()
 	for kind, entry := range stored {
@@ -118,7 +118,7 @@ func storedTagDisplay(ctx context.Context, store c.SettingsStore) (map[string]ap
 }
 
 // putTagDisplay stores the setting the UI sends, if it sent one.
-func (k *Core) putTagDisplay(ctx context.Context, display map[string]api.TagShowDTO) error {
+func (k *Core) putTagDisplay(ctx context.Context, display map[string]api.TagShow) error {
 	if display == nil {
 		return nil
 	}
@@ -141,7 +141,7 @@ func fillOf(fill string) string {
 // tagDisplayOut adds which tags show where to the settings: the setting
 // per kind, the chosen tags and those left out still known, and what
 // follows the chosen ones.
-func (k *Core) tagDisplayOut(ctx context.Context, s *api.SettingsDTO) error {
+func (k *Core) tagDisplayOut(ctx context.Context, s *api.Settings) error {
 	var err error
 	if s.TagDisplay, err = storedTagDisplay(ctx, k.Lib); err != nil {
 		return err

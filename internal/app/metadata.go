@@ -14,11 +14,11 @@ import (
 
 // FileMetadata reads the embedded metadata the probe stored as evidence
 // (design board 31).
-func (s *LibraryService) FileMetadata(id int64) (api.MetadataDTO, error) {
+func (s *LibraryService) FileMetadata(id int64) (api.Metadata, error) {
 	ctx := context.Background()
 	f, err := s.core.file(ctx, c.FileID(id))
 	if err != nil {
-		return api.MetadataDTO{}, err
+		return api.Metadata{}, err
 	}
 	switch {
 	case f.Kind != c.KindImage:
@@ -28,7 +28,7 @@ func (s *LibraryService) FileMetadata(id int64) (api.MetadataDTO, error) {
 	}
 	raw, err := s.storedMetadata(ctx, f.ID)
 	if err != nil {
-		return api.MetadataDTO{}, err
+		return api.Metadata{}, err
 	}
 	m := metadata.Read(raw, time.Local)
 	if m.Empty() {
@@ -55,12 +55,12 @@ func (s *LibraryService) storedMetadata(ctx context.Context, file c.FileID) (map
 	return out, nil
 }
 
-func noMetadata(state string) api.MetadataDTO {
-	return api.MetadataDTO{State: state, Parts: []api.MetadataPart{}, Keywords: []string{}, Other: []api.MetadataField{}}
+func noMetadata(state string) api.Metadata {
+	return api.Metadata{State: state, Parts: []api.MetadataPart{}, Keywords: []string{}, Other: []api.MetadataField{}}
 }
 
-func metadataDTO(m metadata.Metadata) api.MetadataDTO {
-	return api.MetadataDTO{
+func metadataDTO(m metadata.Metadata) api.Metadata {
+	return api.Metadata{
 		State: api.MetadataFound,
 		Parts: conv.Map(m.Parts, func(p metadata.Part) api.MetadataPart {
 			return api.MetadataPart{Code: p.Code, Fields: conv.Map(p.Fields, metadataField)}

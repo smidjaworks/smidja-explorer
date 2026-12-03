@@ -30,7 +30,7 @@ func (m *Manager) State(ctx context.Context) (api.ModelsState, error) {
 		return api.ModelsState{}, err
 	}
 	cat := m.Catalogue()
-	out := api.ModelsState{Folder: folder, Features: m.Features(), CatalogueVersion: cat.Version, Updates: m.Updates(ctx), Models: []api.ModelDTO{}}
+	out := api.ModelsState{Folder: folder, Features: m.Features(), CatalogueVersion: cat.Version, Updates: m.Updates(ctx), Models: []api.Model{}}
 	root := m.rootPath(ctx)
 	for _, s := range m.shown(ctx, cat, rows) {
 		d := modelDTO(s.entry, s.row, s.installed, roles)
@@ -72,10 +72,10 @@ func (m *Manager) shown(ctx context.Context, cat Catalogue, rows []c.InstalledMo
 
 // modelDTO is an entry as the screen shows it, with its row when there is
 // one.
-func modelDTO(e CatalogueEntry, row c.InstalledModel, installed bool, roles []c.RoleSlot) api.ModelDTO {
-	d := api.ModelDTO{
+func modelDTO(e CatalogueEntry, row c.InstalledModel, installed bool, roles []c.RoleSlot) api.Model {
+	d := api.Model{
 		ID: e.ID, Kind: e.Kind, Name: e.Name, ShortName: e.Short(), Roles: []string{}, Default: e.Default, Supported: e.Supported(), Served: e.served(),
-		SizeBytes: e.Size(), VRAMMB: e.VRAMMB, Licences: []api.LicenceDTO{}, LicenceKey: e.LicenceKey(),
+		SizeBytes: e.Size(), VRAMMB: e.VRAMMB, Licences: []api.Licence{}, LicenceKey: e.LicenceKey(),
 		Active: []string{}, Pending: []string{}, Verified: e.Verified, Unverified: e.Unverified, Total: e.Size(),
 		About: e.About, Homepage: e.Homepage, Manual: e.Manual,
 	}
@@ -83,7 +83,7 @@ func modelDTO(e CatalogueEntry, row c.InstalledModel, installed bool, roles []c.
 		d.Roles = append(d.Roles, string(r))
 	}
 	for _, l := range e.Licences {
-		d.Licences = append(d.Licences, api.LicenceDTO{
+		d.Licences = append(d.Licences, api.Licence{
 			Part: l.Part, SPDX: l.SPDX, Summary: l.Summary, CardURL: l.CardURL, Source: l.Source, LicenceURL: l.LicenceURL,
 			Note: licenceNote(l.SPDX),
 		})

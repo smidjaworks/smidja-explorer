@@ -1,7 +1,7 @@
 package api
 
 // The file log (ADR 0050, board 56): where it is, how large, and whether
-// it can be written. Its read level is a setting (SettingsDTO.FileLog).
+// it can be written. Its read level is a setting (Settings.FileLog).
 
 // EvFileLog says the file log stopped being writable, or can be written
 // again: FileLogState.

@@ -7,10 +7,10 @@ import type {
   CatalogueUpdates,
   DownloadedLicence,
   Features as FeaturesDTO,
-  LicenceDTO,
+  Licence as LicenceDTO,
   LicenceText,
-  ModelDTO,
-  ModelFileDTO,
+  Model as ModelDTO,
+  ModelFile,
   ModelProgress,
   ModelsFolder,
   ModelsChanged,
@@ -25,7 +25,7 @@ export type {
   DownloadedLicence,
   LicenceDTO,
   LicenceText,
-  ModelFileDTO,
+  ModelFile,
   ModelProgress,
   ModelsChanged,
   ModelsFolder,
@@ -39,7 +39,7 @@ export interface Model extends Omit<ModelDTO, "roles" | "licences" | "active" | 
   roles: string[];
   licences: LicenceDTO[];
   /** Its downloads, for getting them by hand; each with what is in its place, by size, while it is not installed. */
-  files: ModelFileDTO[];
+  files: ModelFile[];
   /** The roles it holds, and those it is switched to once it has read every file. */
   active: string[];
   pending: string[];
