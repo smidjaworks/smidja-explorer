@@ -31,6 +31,7 @@ A tag, or a filter built from one.
 | `onMenu` | `() => void` | Adds a menu button (a small chevron) after the name; the screen opens its Menu under it. On a pressable chip the menu is also Shift+F10 or the menu key on the press. |
 | `menuLabel` | `string` | Names the menu button, such as `More for 申鶴`. Default `More`. |
 | `menuOpen` | `boolean` | The menu is open: `aria-expanded` on the button. |
+| `truncate` | `boolean` | Cut the name with an ellipsis to the width the chip is given, as on a tile's tags; give the full name as `title`. |
 | `children` | `ReactNode` | The tag name. |
 
 Mount it as `AtelierPaper.Chip`.

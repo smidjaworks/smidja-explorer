@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -133,7 +133,7 @@
     var on = !mixed && !!st[0];
     return h('button', {
       type: 'button', role: 'checkbox', 'aria-checked': mixed ? 'mixed' : on, 'aria-label': p['aria-label'], disabled: p.disabled,
-      className: cx('ap-check', p.className), onClick: function () { st[1](!on); }
+      className: cx('ap-check', p.onPicture && 'ap-check--picture', p.className), onClick: function () { st[1](!on); }
     }, h('span', { className: 'ap-check__box' }, mixed ? h('span', { className: 'ap-check__dash' }) : on ? h(Icon, { name: 'check', size: 12 }) : null), p.label || p.children ? h('span', null, p.label || p.children) : null);
   }
 
@@ -176,7 +176,7 @@
       has(p.kind) ? h('span', { className: 'ap-chip__kind' }, p.kind) : null,
       p.warning ? h('span', { className: 'ap-chip__warn', title: p.warningLabel }, h(Icon, { name: 'alert', size: 12, label: p.warningLabel })) : null,
       has(p.swatch) ? h(Swatch, { key: 'swatch', color: p.swatch, size: 'xs' }) : null,
-      p.children,
+      p.truncate ? h('span', { key: 'name', className: 'ap-chip__name' }, p.children) : p.children,
       has(p.count) ? h('span', { className: 'ap-chip__conf' }, p.count) : null,
       has(p.confidence) ? h('span', { className: 'ap-chip__conf' }, p.confidence + '%') : null];
     // With a press, the chip is one stop for Tab: Backspace on the press does what the cross does; Delete does not.
@@ -188,7 +188,7 @@
       if ((e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && p.onMenu) { e.preventDefault(); p.onMenu(); }
     }
     var kids = pressable ? [h.apply(null, ['button', { type: 'button', className: 'ap-chip__press', 'aria-label': p.pressLabel, onClick: p.onClick, onKeyDown: onKeyDown }].concat(body)), menu, x] : body.concat([menu, x]);
-    return h.apply(null, ['span', { className: cx('ap-chip', 'ap-chip--' + variant, p.muted && 'is-muted', pressable && 'is-pressable', p.warning && 'has-warning', p.className), title: p.title, onContextMenu: p.onContextMenu }].concat(kids));
+    return h.apply(null, ['span', { className: cx('ap-chip', 'ap-chip--' + variant, p.truncate && 'ap-chip--truncate', p.muted && 'is-muted', pressable && 'is-pressable', p.warning && 'has-warning', p.className), title: p.title, onContextMenu: p.onContextMenu }].concat(kids));
   }
 
   function Badge(p) {
@@ -314,7 +314,9 @@
     }
     // The tab list owns the tabs alone (aria-owns): the close and plus buttons sit in the strip, outside the list,
     // which may hold only tabs.
-    return h('div', { className: cx('ap-tabs', p.className) },
+    // fit 'shrink': past the strip's width the tabs narrow and cut their labels, the full label as the tooltip.
+    var shrink = p.fit === 'shrink';
+    return h('div', { className: cx('ap-tabs', shrink && 'ap-tabs--shrink', p.className) },
       h('div', { className: 'ap-tabs__list', role: 'tablist', 'aria-label': p['aria-label'], 'aria-owns': items.map(function (_, i) { return idOf(i); }).join(' ') }),
       items.map(function (t, i) {
         var on = t.value === st[0];
@@ -326,7 +328,7 @@
           onMouseDown: function (e) { if (e.button === 1) e.preventDefault(); },
           onAuxClick: function (e) { if (e.button === 1) { e.preventDefault(); close(); } }
         },
-          h('button', { id: idOf(i), type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', onClick: function () { st[1](t.value); } }, t.label),
+          h('button', { id: idOf(i), type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', title: shrink && typeof t.label === 'string' ? t.label : undefined, onClick: function () { st[1](t.value); } }, t.label),
           h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': closeName(t.label), title: closeName(t.label), onClick: close }, h(Icon, { name: 'close', size: 10 })));
       }),
       h('button', { type: 'button', className: 'ap-tabs__new', 'aria-label': p.newLabel || 'New tab', onClick: p.onNew }, h(Icon, { name: 'plus' })));
@@ -515,7 +517,9 @@
     var style = {};
     if (has(p.height)) style.height = parseFloat(p.height); else style.aspectRatio = p.ratio || '3 / 4';
     if (p.tone && !flat) style.background = p.tone;
-    return h('div', { className: cx('ap-tile', 'ap-tile--' + state, kind && 'ap-tile--kind', p.className), title: p.title, onDoubleClick: p.onDblClick },
+    // The owner's turn (ADR 0042): the thumbnail drawn turned; a quarter turn fits the picture to the box.
+    var turn = [90, 180, 270].indexOf(Number(p.turn)) >= 0 ? Number(p.turn) : 0;
+    return h('div', { className: cx('ap-tile', 'ap-tile--' + state, kind && 'ap-tile--kind', turn && 'ap-tile--turn', turn % 180 && 'ap-tile--side', p.className), style: turn ? { '--tile-turn': turn + 'deg' } : undefined, title: p.title, onDoubleClick: p.onDblClick },
       h('div', { className: 'ap-tile__img', style: style },
         p.src && !flat ? h('img', { src: p.src, alt: p.alt || '', onError: p.onPictureError }) : null,
         flat ? null : p.children,
@@ -538,7 +542,7 @@
 
   function FolderTile(p) {
     var own = p.onClick ? { type: 'button', onClick: p.onClick } : {};
-    return h(p.onClick ? 'button' : 'div', Object.assign({ className: cx('ap-folder', p.selected && 'is-selected', p.className), title: p.title }, own),
+    return h(p.onClick ? 'button' : 'div', Object.assign({ className: cx('ap-folder', p.selected && 'is-selected', p.cut && 'is-cut', p.className), title: p.title }, own),
       h('svg', { width: 22, height: 18, viewBox: '0 0 22 18', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M1 3h7l2 2h11v12H1z' })),
       h('span', { className: 'ap-folder__text' }, h('span', { className: 'ap-folder__name' }, p.name || p.children), has(p.count) ? h('span', { className: 'ap-mono ap-folder__count' }, p.count) : null));
   }
@@ -556,14 +560,21 @@
   function rowOf(p, cols, attrs) {
     var cells = list(p.cells);
     return h('div', Object.assign({
-      className: cx('ap-lrow', p.header && 'is-header', p.selected && 'is-selected', p.muted && 'is-muted', !p.header && p.tone && 'ap-lrow--' + p.tone, p.className),
+      className: cx('ap-lrow', p.header && 'is-header', p.selected && 'is-selected', p.muted && 'is-muted', !p.header && p.tone && 'ap-lrow--' + p.tone, !p.header && p.wrap && 'ap-lrow--wrap', p.className),
       style: { gridTemplateColumns: p.columns || 'minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)' }, role: 'row'
     }, attrs), cells.map(function (c, i) {
       var o = typeof c === 'string' || typeof c === 'number' ? { text: c } : (c || { text: '' });
       var col = (cols && cols[i]) || {};
       var end = (o.align || col.align) === 'end';
       if (p.header) return headCell(o, i, end);
-      return h('span', { key: i, role: 'cell', className: cx((o.mono || col.mono) && 'ap-mono', o.tone && 'ap-lrow__cell--' + o.tone, end && 'is-end') }, o.text);
+      // A cell's words as a press of their own (a count that opens Review): its clicks and keys stay in it.
+      var text = o.onClick ? h('button', {
+        type: 'button', className: 'ap-lrow__press', 'aria-label': o.pressLabel, title: o.pressLabel,
+        onClick: function (e) { e.stopPropagation(); o.onClick(); },
+        onDoubleClick: function (e) { e.stopPropagation(); },
+        onKeyDown: function (e) { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }
+      }, o.text) : o.text;
+      return h('span', { key: i, role: 'cell', className: cx((o.mono || col.mono) && 'ap-mono', o.tone && 'ap-lrow__cell--' + o.tone, end && 'is-end') }, text);
     }));
   }
 
@@ -615,6 +626,8 @@
     var held = fo[0] !== null ? keys.indexOf(fo[0]) : -1;
     var cur = held >= 0 ? held : at;
     var grid = p.chosen !== undefined || p.defaultChosen !== undefined || !!p.onChoose || !!p.onOpen;
+    var grouped = rows.some(function (r) { return r && r.group; });
+    var win = useTableWindow(p, box, rows.length, grouped);
     var head = cols.map(function (c) {
       var o = { text: c.label, align: c.align, sort: sort && sort.key === c.key ? sort.dir : undefined, focused: p.focusedColumn === c.key };
       if (c.sortable) o.onClick = function () { if (p.onSort) p.onSort(c.key, nextSort(c, sort)); };
@@ -627,31 +640,33 @@
     function focusRow(to) {
       var el = body.current && body.current.querySelector('[data-row="' + to + '"]');
       if (el) el.focus();
+      else win.reveal(to);
     }
     function onKeyDown(e) {
       if (e.altKey || e.metaKey) return;
       if (cur >= 0 && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); if (p.onContextMenu) p.onContextMenu(keys[cur], e); return; }
       if (e.key === ' ' && cur >= 0) { e.preventDefault(); pick(keys[cur], e.ctrlKey); return; }
       if (e.key === 'Enter' && cur >= 0 && !e.ctrlKey) { e.preventDefault(); if (p.onOpen) p.onOpen(keys[cur]); return; }
-      var to = keys.length ? tableStep(e.key, cur, keys.length, tablePage(box.current)) : -1;
+      var to = keys.length ? tableStep(e.key, cur, keys.length, win.on ? win.page : tablePage(box.current)) : -1;
       if (to < 0) return;
       e.preventDefault();
       if (e.ctrlKey) fo[1](keys[to]); else { fo[1](null); st[1](keys[to]); }
+      win.keep(to);
       focusRow(to);
     }
-    var drawn = rows.map(function (r, i) {
-      var key = keys[i], chosen = i === at;
-      return rowOf({ cells: r.cells, columns: tracks, selected: chosen || r.selected, muted: r.muted, tone: r.tone,
+    var drawn = rows.slice(win.first, win.last).map(function (r, j) {
+      var i = win.first + j, key = keys[i], chosen = i === at;
+      return rowOf({ cells: r.cells, columns: tracks, selected: chosen || r.selected, muted: r.muted, tone: r.tone, wrap: p.wrap && !win.on,
         className: cx(p.hovered !== undefined && p.hovered === key && 'is-hover', p.focused !== undefined && p.focused === key && 'is-focus') }, cols, {
         key: String(key), 'data-row': i, tabIndex: (cur < 0 ? i === 0 : i === cur) ? 0 : -1,
         'aria-selected': grid ? !!(chosen || r.selected) : undefined,
+        'aria-rowindex': win.on ? i + 2 : undefined,
         onClick: function (e) { pick(key, !!(e && e.ctrlKey)); },
         onDoubleClick: function () { if (p.onOpen) p.onOpen(key); },
         onContextMenu: p.onContextMenu ? function (e) { p.onContextMenu(key, e); } : undefined
       });
     });
     // Rows with a group: a level 4 Heading with its count or note before each run of one group.
-    var grouped = rows.some(function (r) { return r && r.group; });
     var runs = [];
     if (grouped) rows.forEach(function (r, i) {
       var g = r.group || null, last = runs[runs.length - 1];
@@ -664,11 +679,57 @@
     }) : drawn;
     var empty = !rows.length && p.empty ? h(EmptyState, { plain: true, title: p.empty.title, action: p.empty.action, onAction: p.onEmptyAction }, p.empty.body) : null;
     return h('div', {
-      ref: box, className: cx('ap-table', p.sticky && 'ap-table--sticky', has(p.maxHeight) && 'ap-table--scroll', p.className),
-      role: grid ? 'grid' : 'table', 'aria-label': p['aria-label'], style: has(p.maxHeight) ? { maxHeight: parseFloat(p.maxHeight) } : undefined
+      ref: box, className: cx('ap-table', p.sticky && 'ap-table--sticky', has(p.maxHeight) && 'ap-table--scroll', win.on && 'ap-table--virtual', p.className),
+      role: grid ? 'grid' : 'table', 'aria-label': p['aria-label'], 'aria-rowcount': win.on ? rows.length + 1 : undefined,
+      style: has(p.maxHeight) ? { maxHeight: parseFloat(p.maxHeight) } : undefined, onScroll: win.on ? win.onScroll : undefined
     },
-      rowOf({ header: true, cells: head, columns: tracks }, cols, null),
-      h('div', { ref: body, className: 'ap-table__body', role: grouped ? undefined : 'rowgroup', onKeyDown: onKeyDown }, rows.length ? shown : empty));
+      rowOf({ header: true, cells: head, columns: tracks }, cols, win.on ? { 'aria-rowindex': 1 } : null),
+      h('div', { ref: body, className: cx('ap-table__body', win.on && 'ap-table__body--virtual'), role: grouped ? undefined : 'rowgroup', onKeyDown: onKeyDown, style: win.on && rows.length ? win.room : undefined }, rows.length ? shown : empty));
+  }
+
+  // The window of a virtual table: which rows show in its box, the room the others keep, the rows one Page Up moves,
+  // and the scroll that brings a row moved to by the keys into view. A table that is not virtual draws every row.
+  function useTableWindow(p, box, n, grouped) {
+    var on = !!p.virtual && !grouped;
+    var rowH = parseFloat(p.rowHeight) || 32;
+    var top = useState(0);
+    var seen = useState(has(p.maxHeight) ? parseFloat(p.maxHeight) : 320);
+    var want = React.useRef(-1);
+    React.useEffect(function () {
+      var el = box.current;
+      if (!on || !el) return undefined;
+      function measure() { if (el.clientHeight) seen[1](el.clientHeight); }
+      measure();
+      if (typeof ResizeObserver === 'undefined') return undefined;
+      var ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return function () { ro.disconnect(); };
+    }, [on]);
+    React.useEffect(function () {
+      if (want.current < 0 || !box.current) return;
+      var el = box.current.querySelector('[data-row="' + want.current + '"]');
+      want.current = -1;
+      if (el) el.focus();
+    });
+    if (!on) return { on: false, first: 0, last: n, keep: function () {}, reveal: function () {} };
+    var shownRows = Math.ceil(seen[0] / rowH);
+    var first = Math.max(0, Math.floor(top[0] / rowH) - 4);
+    var last = Math.min(n, first + shownRows + 8);
+    return {
+      on: true, first: first, last: last, page: Math.max(1, shownRows - 2),
+      room: { height: n * rowH, paddingTop: first * rowH },
+      onScroll: function (e) { top[1](e.currentTarget.scrollTop); },
+      // The row at index i in view under the sticky header: the box scrolls as little as it can.
+      keep: function (i) {
+        var el = box.current;
+        if (!el) return;
+        var y = i * rowH, bottom = el.scrollTop + el.clientHeight - rowH;
+        if (y < el.scrollTop) el.scrollTop = y;
+        else if (y + rowH > bottom) el.scrollTop = y + 2 * rowH - el.clientHeight;
+        top[1](el.scrollTop);
+      },
+      reveal: function (i) { want.current = i; }
+    };
   }
 
   // The ranges of text to mark: each cut to the text, empty ones dropped, in order, overlapping or touching ones joined.
@@ -793,7 +854,7 @@
       has(p.meta) ? h('span', { className: 'ap-heading__meta' }, p.meta) : null,
       has(p.count) ? h('span', { className: level === 4 ? 'ap-badge ap-badge--count' : 'ap-heading__count' }, p.count) : null,
       end);
-    var cls = cx('ap-heading', 'ap-heading--l' + level, p.flush && level === 3 && 'ap-heading--flush', fold && 'ap-heading--fold', fold && !open && 'is-closed', p.sticky && 'ap-heading--sticky', press && 'ap-heading--button', p.className);
+    var cls = cx('ap-heading', 'ap-heading--l' + level, p.flush && level === 3 && 'ap-heading--flush', fold && 'ap-heading--fold', fold && !open && 'is-closed', p.sticky && 'ap-heading--sticky', press && 'ap-heading--button', p.oneLine && 'ap-heading--oneline', p.className);
     var body = has(p.children) ? h('p', { className: 'ap-heading__body' }, p.children) : null;
     if (press) return h('button', { type: 'button', className: cls, title: p.tooltip, onClick: p.onClick }, line, body);
     return h('div', { className: cls, title: p.tooltip }, line, body);
@@ -933,6 +994,115 @@
       p.open && has(p.children) ? h('pre', { className: 'ap-licence__text', tabIndex: 0 }, p.children) : null);
   }
 
+  // A failure of a form or a dialog as a whole, above its buttons: the alert mark in danger and the words, read at once.
+  // One field's failure is its Field's error; a panel's is a Banner or LoadFailed.
+  function InlineError(p) {
+    if (!has(p.children)) return null;
+    return h('p', { className: cx('ap-inline-error', p.className), role: 'alert' },
+      h(Icon, { name: 'alert', size: 16 }),
+      h('span', { className: 'ap-inline-error__text' }, p.children),
+      p.action ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onAction }, p.action) : null);
+  }
+
+  // The keys a screen answers to: each hint its key Badges, then what it does in mute.
+  function KeyHints(p) {
+    var items = Array.isArray(p.items) ? p.items : [];
+    return h('ul', { className: cx('ap-keys', p.layout === 'column' && 'ap-keys--column', p.className), 'aria-label': p['aria-label'] },
+      items.map(function (it, i) {
+        var keys = Array.isArray(it.keys) ? it.keys : list(it.keys);
+        return h('li', { key: i, className: 'ap-keys__item' },
+          h('span', { className: 'ap-keys__keys' }, keys.map(function (k, j) { return h(Badge, { key: j, variant: 'key' }, k); })),
+          h('span', null, it.text));
+      }));
+  }
+
+  // A list the owner puts in order: drag a row (the drop line shows where it goes) or Ctrl+Shift+Up and Down on it; the
+  // focus goes with the row. The screen stores the order through onMove(key, to).
+  function ReorderList(p) {
+    var items = Array.isArray(p.items) ? p.items : [];
+    var drag = useState(null);
+    var line = useState(null);
+    var box = React.useRef(null);
+    var follow = React.useRef(null);
+    var hint = React.useId();
+    var at = p.dropAt !== undefined ? Number(p.dropAt) : line[0];
+    React.useEffect(function () {
+      if (follow.current === null || !box.current) return;
+      var i = items.findIndex(function (it) { return it.key === follow.current; });
+      follow.current = null;
+      var el = box.current.querySelectorAll('.ap-reorder__press')[i];
+      if (el) el.focus();
+    });
+    function move(i, to) {
+      if (to < 0 || to >= items.length || to === i || !p.onMove) return;
+      p.onMove(items[i].key, to);
+    }
+    function onKeyDown(e, i) {
+      if (!e.ctrlKey || !e.shiftKey || e.altKey) return;
+      var to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1;
+      if (to < 0 || to >= items.length) return;
+      e.preventDefault();
+      follow.current = items[i].key;
+      move(i, to);
+    }
+    function onDragOver(e, i) {
+      if (drag[0] === null) return;
+      e.preventDefault();
+      var r = e.currentTarget.getBoundingClientRect();
+      line[1](e.clientY > r.top + r.height / 2 ? i + 1 : i);
+    }
+    function end() { drag[1](null); line[1](null); }
+    function onDrop(e) {
+      e.preventDefault();
+      var from = drag[0], to = line[0];
+      end();
+      if (from !== null && to !== null) move(from, to > from ? to - 1 : to);
+    }
+    function remove(it) {
+      return h(Button, { size: 'xs', variant: 'plain', icon: 'close', iconOnly: true, 'aria-label': (p.removeLabel || 'Remove {name}').replace('{name}', it.label), title: (p.removeLabel || 'Remove {name}').replace('{name}', it.label), onClick: function () { p.onRemove(it.key); } });
+    }
+    var rows = [];
+    items.forEach(function (it, i) {
+      if (at === i) rows.push(h('li', { key: '|line', className: 'ap-drop-line', 'aria-hidden': true }));
+      rows.push(h('li', {
+        key: it.key, className: cx('ap-reorder__row', (drag[0] === i || (p.dragging !== undefined && p.dragging === it.key)) && 'is-dragged'), draggable: true,
+        onDragStart: function (e) { drag[1](i); if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(it.label)); } },
+        onDragOver: function (e) { onDragOver(e, i); }, onDrop: onDrop, onDragEnd: end
+      },
+        h('button', { type: 'button', className: 'ap-reorder__press', title: it.title, 'aria-describedby': has(p.moveHint) ? hint : undefined,
+          onKeyDown: function (e) { onKeyDown(e, i); }, onClick: p.onPress ? function () { p.onPress(it.key); } : undefined },
+          has(it.icon) ? h(Icon, { name: it.icon }) : null,
+          h('span', { className: 'ap-reorder__label' }, it.label),
+          has(it.count) ? h('span', { className: 'ap-mono ap-reorder__count' }, it.count) : null),
+        p.onRemove ? remove(it) : null));
+    });
+    if (items.length && at === items.length) rows.push(h('li', { key: '|line', className: 'ap-drop-line', 'aria-hidden': true }));
+    return h('div', { ref: box, className: cx('ap-reorder', p.className) },
+      items.length ? h('ul', { className: 'ap-reorder__list', 'aria-label': p['aria-label'] }, rows) : has(p.empty) ? h('span', { className: 'ap-reorder__empty' }, p.empty) : null,
+      items.length && has(p.moveHint) ? h('span', { id: hint, className: 'ap-reorder__hint' }, p.moveHint) : null);
+  }
+
+  // A raised box inside a panel holding one thing: its title (a level 3 Heading, flush), what it holds, its actions.
+  function Card(p) {
+    var head = has(p.title) ? h(Heading, { level: 3, flush: true, title: p.title, note: p.note, end: p.end }) : null;
+    var kids = [head].concat(React.Children.toArray(p.children));
+    if (p.actions) kids.push(h('div', { key: 'actions', className: 'ap-card__actions' }, p.actions));
+    return h.apply(null, ['section', { className: cx('ap-card', p.className), 'aria-label': has(p.title) ? undefined : p['aria-label'] }].concat(kids));
+  }
+
+  // Facts side by side, each in a raised box: a label over its value, a note under it.
+  function Facts(p) {
+    var items = Array.isArray(p.items) ? p.items : [];
+    var cols = Number(p.columns) || 0;
+    return h('dl', { className: cx('ap-facts', p.className), style: cols ? { gridTemplateColumns: 'repeat(' + cols + ', minmax(0, 1fr))' } : undefined },
+      items.map(function (it, i) {
+        return h('div', { key: i, className: 'ap-fact' },
+          h('dt', null, it.label),
+          h('dd', { className: cx(it.mono && 'ap-mono', it.tone && 'ap-fact__value--' + it.tone) }, it.value),
+          has(it.note) ? h('dd', { className: 'ap-fact__note' }, it.note) : null);
+      }));
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -940,6 +1110,7 @@
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, PropertyList: PropertyList,
     Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
     ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard,
-    DropTarget: DropTarget, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette
+    DropTarget: DropTarget, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
+    InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts
   };
 })();

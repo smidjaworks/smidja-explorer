@@ -21,6 +21,7 @@ The strip of open folders and tools at the top of the window.
 | `closeLabel` | `string \| ((label: string) => string)` | Names a tab's close button by the tab: a function of its label (`Close Refs`), or one text with `{name}` in it. Default `Close {name}`. |
 | `onNew` | `() => void` | The plus button at the end. |
 | `newLabel` | `string` | Names the plus button. Default `New tab`. |
+| `fit` | `'wrap' \| 'shrink'` | Past the width of the strip: `wrap` (default) puts the tabs on a second line; `shrink` narrows them to `tab-min` (each at most `tab-max`), cuts their labels with an ellipsis and the full label as the tooltip, then scrolls the strip; the plus button never shrinks. The window's strip is `shrink` (ADR 0022). |
 | `aria-label` | `string` | What the tabs are. |
 
 Mount it as `AtelierPaper.Tabs`.

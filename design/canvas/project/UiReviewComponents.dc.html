@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Six patterns the views drew by hand, now in the system</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1720px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Review round 4, 2026-12-03: UC-10, UC-31 to UC-36 and UC-37's cards and facts. The views drew these by hand; each is now one component. -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Review round 4, 2026-12-03: in the design system (version with 50 components); the views move to them after the owner's answers below, one branch per component" style="display: flex">Proposed</x-import></div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<!-- 1 Table virtual -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="1. Table, virtual" meta="A long list: 6,000 batches, the file log, missing files" style="display: block">The same Table, its keys, roles and sorting; only the rows that show are drawn, the others keep their room. The header stays on top.</x-import>
+<div style="display: flex; flex-direction: column; height: 260px">
+<x-import component-from-global-scope="AtelierPaper.Table" virtual="{{yes}}" max-height="{{tableHeight}}" columns="{{batchCols}}" rows="{{batchRows}}" sort="{{batchSort}}" chosen="{{batchChosen}}" aria-label="All batches" style="display: block"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Replaces" style="display: block"></x-import>
+<sc-for list="{{repTable}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<!-- 2 InlineError -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="2. InlineError" meta="A form's or a dialog's own failure" style="display: block">Above the buttons, the alert mark in danger, the words in text, read at once. One field's failure stays its Field's error; a panel's a Banner.</x-import>
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 8px; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Import from a folder" confirm="Import" style="display: block">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span>D:\refs\poses, 412 pictures in 9 folders.</span>
+<x-import component-from-global-scope="AtelierPaper.InlineError" style="display: block">The folder could not be read: access is denied. Nothing was imported.</x-import>
+</div>
+</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.InlineError" action="Try again" style="display: block">The licence could not be saved. Nothing was downloaded.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Replaces" style="display: block"></x-import>
+<sc-for list="{{repError}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<!-- 3 KeyHints -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="3. KeyHints" meta="The keys a screen answers to" style="display: block">Each hint its key Badges and what it does, in mute. A row wraps, 16px between hints; a column stacks them 4px apart.</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Row, under Review's group and under All batches</span>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keysRow}}" aria-label="Keys" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Column, at the foot of the viewer's panel</span>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{keysColumn}}" aria-label="Keys" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Replaces" style="display: block"></x-import>
+<sc-for list="{{repKeys}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<!-- 4 ReorderList -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="4. ReorderList" meta="A list the owner puts in order" style="display: block">Drag a row, the drop line shows where it goes; or Ctrl+Shift+Up and Down on it, the focus going with it. A cross when a row can go.</x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">At rest (Settings › Tags)</span>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" items="{{order}}" remove-label="Stop showing {name} first" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" on-remove="{{noop}}" aria-label="Shown first" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Dragging cosplay above zeronis</span>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" items="{{order}}" drop-at="{{dropAt}}" dragging="{{dragging}}" remove-label="Stop showing {name} first" on-remove="{{noop}}" aria-label="Shown first" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing chosen</span>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" items="{{none}}" empty="None chosen yet. Choose tags from a tag's menu." aria-label="Shown first" style="display: block"></x-import>
+</div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Replaces" style="display: block"></x-import>
+<sc-for list="{{repOrder}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<!-- 5 Card -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="5. Card" meta="A raised box holding one thing" style="display: block">raised, radius-md, 12px padding, 8px between what it holds; a level 3 title, flush; actions at the foot.</x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<x-import component-from-global-scope="AtelierPaper.Card" title="Copy 1 of 3" note="Suggested to keep" actions="{{dupeActions}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.GridTile" tone="var(--thumb-cool)" ratio="4 / 3" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{dupeFacts}}" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" title="Graphics card" style="display: block">
+<span>NVIDIA GeForce RTX 4070, 12 GB</span>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="Use it for background work" style="display: block"></x-import>
+</x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" title="The library check" actions="{{aboutActions}}" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" style="display: flex">Every database opens and matches its schema</x-import>
+<span style="color: var(--mute)">Last run today at 09:12, 4 s.</span>
+</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Replaces" style="display: block"></x-import>
+<sc-for list="{{repCard}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<!-- 6 Facts -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="6. Facts" meta="Facts side by side" style="display: block">Each in a raised box, its label over its value, a note under it; four columns, or as many as fit at column-xs (160px).</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Queue's summary, four columns</span>
+<x-import component-from-global-scope="AtelierPaper.Facts" columns="4" items="{{queueFacts}}" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A look-alike group, as many as fit</span>
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{groupFacts}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Replaces" style="display: block"></x-import>
+<sc-for list="{{repFacts}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="9"><div style="display: flex; flex-direction: column; gap: 2px"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span><span style="color: var(--mute)">Recommended: {{q.rec}}</span></div></sc-for>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1720}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
+const noop = () => {};
+const sites = ['pixiv', 'danbooru', 'x.com', 'artstation', 'gelbooru'];
+const batchCols = [
+  { key: 'when', label: 'When', sortable: true },
+  { key: 'site', label: 'Site', sortable: true },
+  { key: 'files', label: 'Files', width: '72px', align: 'end', mono: true, sortable: true, first: 'descending' },
+];
+const batchRows = Array.from({ length: 6000 }, (_, i) => ({
+  key: i,
+  cells: [new Date(Date.UTC(2026, 11, 3) - i * 3600e3 * 7).toISOString().slice(0, 16).replace('T', ' '), sites[i % sites.length], String(3 + ((i * 37) % 180))],
+}));
+const batchSort = { key: 'when', dir: 'descending' };
+const keysRow = [
+  { keys: ['Y'], text: 'Accept' },
+  { keys: ['N'], text: 'Reject' },
+  { keys: ['Space'], text: 'Pick or unpick' },
+  { keys: ['Up', 'Down'], text: 'Another group' },
+  { keys: ['Enter'], text: 'Open the picture' },
+];
+const keysColumn = [
+  { keys: ['Left', 'Right'], text: 'Previous or next file' },
+  { keys: ['Space'], text: 'Full screen' },
+  { keys: ['T'], text: 'Tag this file' },
+  { keys: ['Esc'], text: 'Back to the folder' },
+];
+const order = [
+  { key: 'yae', icon: 'mask', label: 'Yae Miko', count: '1,947' },
+  { key: 'zer', icon: 'pencil', label: 'zeronis', count: '83' },
+  { key: 'csr', icon: 'pencil', label: 'cutesexyrobutts', count: '79' },
+  { key: 'cos', icon: 'target', label: 'cosplay', count: '460' },
+];
+const dupeActions = [
+  mk('Button', { key: 'k', size: 'sm' }, 'Keep only this'),
+  mk('Button', { key: 's', size: 'sm', variant: 'plain' }, 'Show in folder'),
+];
+const aboutActions = [mk('Button', { key: 'r', size: 'sm' }, 'Check again')];
+const dupeFacts = [
+  { label: 'Size', value: '2.4 MB' },
+  { label: 'Folder', value: 'D:\\refs\\poses' },
+];
+const queueFacts = [
+  { label: 'Waiting', value: '12,480', mono: true },
+  { label: 'Done today', value: '3,212', mono: true },
+  { label: 'Could not be processed', value: '6', mono: true, tone: 'danger' },
+  { label: 'Worker', value: 'Ready', tone: 'ok', note: 'CUDA, 12 GB' },
+];
+const groupFacts = [
+  { label: 'Files', value: '14', mono: true },
+  { label: 'Looks alike at', value: '0.91 and more' },
+  { label: 'Named after', value: 'dusk_knight_04.jpg' },
+];
+const repTable = [
+  { n: 'Batches', text: 'views/Batches.tsx: VirtualGrid, TableHead, ListRow and tableCells by hand (board 52).' },
+  { n: 'File log', text: 'views/FileLog.tsx, a role="none" div to choose a row (boards 56 and 62).' },
+  { n: 'Missing', text: 'views/Missing.tsx and views/IdentityChoice.tsx (boards 18 and 36).' },
+  { n: 'Details', text: 'The details view, ListView (boards 22 and 21).' },
+  { n: 'Fixes', text: 'aria-selected inside role="table" (a choosable table is a grid), each view\'s own header placement and click. Table\'s README no longer says "drawn a window at a time by the screen". UC-31, UC-18.' },
+];
+const repError = [
+  { n: 'Import from a folder', text: 'folder-import__error in views/FolderImport.tsx (board 54).' },
+  { n: 'The import', text: 'exchange__error in views/ImportDialogs.tsx, no role (board 43).' },
+  { n: 'Models', text: 'models__danger in views/ModelDialogs.tsx, no role (boards 9, 46, 87).' },
+  { n: 'Start-up', text: 'startup__note in warn for a failure, views/Startup.tsx and StartupCheck.tsx (boards 16, 44). UC-10, UC-36.' },
+];
+const repKeys = [
+  { n: 'Review', text: 'KeyHint in views/ReviewGroup.tsx, review__keys set twice with two gaps (board 4).' },
+  { n: 'All batches', text: 'Badge and text inline in views/Batches.tsx, batches__keys (board 52).' },
+  { n: 'Viewer', text: 'Badge and text inline in views/ViewerInfo.tsx, viewer__keys (boards 20, 57).' },
+  { n: 'Key help', text: 'keys-help__row\'s Badge override goes too: a key Badge never wraps (board 13). UC-33.' },
+];
+const repOrder = [
+  { n: 'Pins', text: 'views/Pins.tsx: drag, drop line and Ctrl+Shift+Up and Down by hand (board 34).' },
+  { n: 'Choose tags', text: 'views/ChooseTags.tsx: drag only, no drop line, no keys; "drag to order" in lower case (board 89).' },
+  { n: 'Settings › Tags', text: 'views/TagSettings.tsx: the same list as chips, no order, another heading (board 59). UC-6, UC-14, UC-16, UC-34.' },
+];
+const repCard = [
+  { n: 'Duplicates', text: 'dupes__card, a copy (boards 12, 51).' },
+  { n: 'Background work', text: 'bg-card, the graphics card\'s part (board 7).' },
+  { n: 'About', text: 'about__card with 16px padding and its heading padded by hand (board 17). UC-35, UC-37.' },
+];
+const repFacts = [
+  { n: 'Queue', text: 'queue__fact in views/QueueFacts.tsx, flush heading (boards 61, 82, 85).' },
+  { n: 'Look-alikes', text: 'lookalikes__fact in views/LookalikeGroup.tsx, padded heading, a 180px grid (boards 11, 64).' },
+  { n: 'Same CSS', text: 'The two rules were the same box twice. UC-32, UC-37.' },
+];
+const rules = [
+  { n: '1', text: 'One pattern, one component: a view uses these and never draws a header and rows, a failure line, a key strip, an ordered list, a raised box or a fact by hand.' },
+  { n: '2', text: 'Every value is a token: spacing, the row and control heights, opacity-cut, column-xs. No component sets its own width: the screen places it.' },
+  { n: '3', text: 'The words are the screen\'s, from the catalogue: no component writes text (removeLabel, moveHint, empty, the key names).' },
+  { n: '4', text: 'Key names come from one family, key.name.* (UC-28), so Enter, Space and Up are written once for KeyHints and the key help.' },
+  { n: '5', text: 'A failure is danger, never warn: InlineError for a form or a dialog, Field error for a field, Banner or LoadFailed for a panel or a tab.' },
+  { n: '6', text: 'The port follows the system: each component goes into frontend/src/ui with its test (keys, the drop, the window of rows) in the same branch as the views that move to it.' },
+];
+const decide = [
+  { n: '1', text: 'Long lists: Table with virtual, or a VirtualTable of its own.', rec: 'Table virtual: one Table for every list with columns, the same keys, roles and sorting; drawn here.' },
+  { n: '2', text: 'A dialog\'s own failure: an InlineError above its buttons, or a danger Banner inside it.', rec: 'InlineError: a Banner is a panel\'s message with its own button, and a dialog already has its buttons.' },
+  { n: '3', text: 'Start-up\'s "still away" (not a failure, today in the same warn line).', rec: 'A Status in warn with its words; only failures become an InlineError.' },
+  { n: '4', text: 'The keys that move a row in an ordered list.', rec: 'Ctrl+Shift+Up and Down, as the pins have them and board 89 says.' },
+  { n: '5', text: 'Settings › Tags\' tags shown first: the same ReorderList as Choose tags, with one heading.', rec: 'Yes, "Shown first" in both, with order and the cross (UC-14).' },
+  { n: '6', text: 'One padding for every Card.', rec: '12px (space-3); About\'s 16px goes.' },
+  { n: '7', text: 'Facts\' label: the label style, flush (the Queue\'s), in every place.', rec: 'Yes; Look-alikes loses its padded heading.' },
+  { n: '8', text: 'The viewer\'s keys: a column at the panel\'s foot, or a wrapping row as elsewhere.', rec: 'A column in the viewer\'s panel, a row everywhere else.' },
+  { n: '9', text: 'A virtual table\'s rows all one row tall (32px); wrapping rows only in a table that is not virtual.', rec: 'Yes: the look-alikes\' comparison is short and stays a plain Table with wrap.' },
+];
+return { yes: true, noop, tableHeight: 260, batchCols, batchRows, batchSort, batchChosen: 2, keysRow, keysColumn, order, dropAt: 1, dragging: 'cos', none: [], dupeActions, aboutActions, dupeFacts, queueFacts, groupFacts, repTable, repError, repKeys, repOrder, repCard, repFacts, rules, decide };
+}
+}
+</script>
+</body>
+</html>
