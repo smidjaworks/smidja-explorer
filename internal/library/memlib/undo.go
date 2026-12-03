@@ -172,7 +172,7 @@ func (l *Library) Steps(_ context.Context, limit int) ([]c.Step, error) {
 	defer l.mu.Unlock()
 	out := []c.Step{}
 	for _, s := range slices.Backward(l.steps) {
-		if len(out) == max(limit, 1) {
+		if limit >= 0 && len(out) == limit {
 			break
 		}
 		if !s.open {

@@ -5,6 +5,8 @@ import (
 	"context"
 	"slices"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -178,7 +180,7 @@ func (s *Store) Groups(ctx context.Context, model string, offset, limit int) ([]
 	err := s.DB.NewSelect().Model((*groupRow)(nil)).
 		Column("group_id").ColumnExpr("COUNT(*) AS size").ColumnExpr("MAX(alike) AS alike").ColumnExpr("MAX(tau) AS tau").
 		Where("model_id = ?", model).Group("group_id").
-		OrderExpr("size DESC, group_id").Offset(int64(offset)).Limit(int64(limit)).
+		OrderExpr("size DESC, group_id").Offset(int64(max(offset, 0))).Apply(sqlitedb.Limit(limit)).
 		Scan(ctx, &sizes)
 	if err != nil {
 		return nil, err

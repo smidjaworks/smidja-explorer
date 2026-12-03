@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"reflib/internal/conv"
+
 	"reflib/internal/api"
 
 	c "reflib/internal/contracts"
@@ -59,7 +61,7 @@ func (k *Core) failedJobs(ctx context.Context, kind string, limit int) ([]c.Job,
 	if model, ok := describeOf(kind); ok {
 		all, err := k.Lib.FailedJobs(ctx, c.JobDescribe, -1)
 		mine := slices.DeleteFunc(all, func(j c.Job) bool { return j.Model != model })
-		return firstOf(mine, limit), err
+		return conv.First(mine, limit), err
 	}
 	var out []c.Job
 	for _, kd := range kindsOf(kind) {
@@ -70,15 +72,7 @@ func (k *Core) failedJobs(ctx context.Context, kind string, limit int) ([]c.Job,
 		out = append(out, jobs...)
 	}
 	slices.SortFunc(out, func(a, b c.Job) int { return cmp.Compare(b.ID, a.ID) })
-	return firstOf(out, limit), nil
-}
-
-// firstOf is the first limit of the jobs; all of them for a negative limit.
-func firstOf(jobs []c.Job, limit int) []c.Job {
-	if limit >= 0 && len(jobs) > limit {
-		return jobs[:limit]
-	}
-	return jobs
+	return conv.First(out, limit), nil
 }
 
 // retryFailed puts the failed jobs the kind names back in the queue, from

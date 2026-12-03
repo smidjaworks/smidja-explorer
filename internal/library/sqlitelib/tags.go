@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -161,10 +163,7 @@ func (l *Library) ReviewItems(ctx context.Context, kind c.ReviewKind, limit int)
 	if kind != "" {
 		q = q.Where("kind = ?", string(kind))
 	}
-	if limit > 0 {
-		q = q.Limit(int64(limit))
-	}
-	if err := q.Scan(ctx); err != nil {
+	if err := q.Apply(sqlitedb.Limit(limit)).Scan(ctx); err != nil {
 		return nil, err
 	}
 	return conv.Map(rows, reviewRow.item), nil

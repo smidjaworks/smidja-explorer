@@ -334,7 +334,7 @@ func recheckItem(file c.FileID, sp split) c.ReviewItem {
 // dropStaleRechecks removes the Check again items whose other name is its
 // tag's again: the split was undone.
 func (k *Core) dropStaleRechecks(ctx context.Context) error {
-	items, err := k.Lib.ReviewItems(ctx, c.ReviewRecheck, 0)
+	items, err := k.Lib.ReviewItems(ctx, c.ReviewRecheck, -1)
 	if err != nil || len(items) == 0 {
 		return err
 	}

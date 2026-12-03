@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strconv"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -116,10 +118,7 @@ func (l *Library) ClassifierDue(_ context.Context, limit int) ([]c.ClassifierTic
 		}
 	}
 	slices.SortFunc(out, func(a, b c.ClassifierTicket) int { return cmp.Compare(a.Mark, b.Mark) })
-	if len(out) > limit {
-		out = out[:max(limit, 0)]
-	}
-	return out, nil
+	return conv.First(out, limit), nil
 }
 
 func (l *Library) ClearClassifierDue(_ context.Context, t c.ClassifierTicket) error {
@@ -208,10 +207,7 @@ func (l *Library) EvidenceAfter(_ context.Context, producer string, after c.File
 		}
 	}
 	out := []c.Evidence{}
-	for i, f := range slices.Sorted(maps.Keys(byFile)) {
-		if i == limit {
-			break
-		}
+	for _, f := range conv.First(slices.Sorted(maps.Keys(byFile)), limit) {
 		rows := byFile[f]
 		slices.SortFunc(rows, func(a, b c.Evidence) int { return cmp.Compare(a.ID, b.ID) })
 		out = append(out, rows...)

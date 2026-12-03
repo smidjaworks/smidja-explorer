@@ -256,7 +256,9 @@ type Platform interface {
 	// the app has a window. With a link, it offers OK and Cancel, and OK
 	// opens the link in the browser.
 	Tell(title, text, link string)
-	// BindLifetime makes a child process die with this one.
+	// BindLifetime makes a child process die with this one, however this
+	// one ends: on Windows a job object that kills its processes when the
+	// app's handle to it closes. Elsewhere it does nothing yet.
 	BindLifetime(pid int) error
 	// ProcessMemory says how much memory a process holds: this app or its
 	// worker, for the measured targets (cmd/measure).

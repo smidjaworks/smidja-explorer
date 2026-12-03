@@ -415,3 +415,30 @@ func mustBuiltIn(t *testing.T) Catalogue {
 	}
 	return cat
 }
+
+// A server that sends its headers and then trickles nothing more ends
+// the check at the time limit, and the next check is not held behind it
+// (review MW-6).
+func TestATricklingCatalogueEndsAtTheTimeLimit(t *testing.T) {
+	srv := &catalogueServer{}
+	srv.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"format": 2,`))
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	}))
+	t.Cleanup(srv.Close)
+	m, _ := updatingManager(t, srv, "")
+	m.catalogueFor = 200 * time.Millisecond
+	start := time.Now()
+	if out := check(t, m); out.Status != api.CatalogueFailed || out.Reason != api.ReasonCatalogueNetwork {
+		t.Fatalf("a trickling server: %+v", out)
+	}
+	if took := time.Since(start); took > 10*time.Second {
+		t.Fatalf("the check took %s", took)
+	}
+	if !m.checkMu.TryLock() {
+		t.Fatal("the check is still held")
+	}
+	m.checkMu.Unlock()
+}

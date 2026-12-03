@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"context"
-	"math"
 	"slices"
 	"strings"
 
@@ -76,7 +75,7 @@ func (s *ReviewService) reviewGroups(ctx context.Context, k c.ReviewKind, q api.
 	if !sortsHere(q) {
 		return s.core.Lib.ReviewGroups(ctx, k, f, offset, limit)
 	}
-	all, _, err := s.core.Lib.ReviewGroups(ctx, k, f, 0, math.MaxInt32)
+	all, _, err := s.core.Lib.ReviewGroups(ctx, k, f, 0, -1)
 	if err != nil {
 		return nil, 0, err
 	}
