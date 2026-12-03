@@ -72,7 +72,7 @@ export async function load(): Promise<void> {
   try {
     failures.value = await api.failuresOf(failKind.value, LIST_LIMIT);
   } catch (err: unknown) {
-    s.report(err);
+    s.complain(err);
   }
 }
 
@@ -81,7 +81,7 @@ export async function retryAll(): Promise<void> {
   try {
     await api.retryFailedOf(failKind.value);
   } catch (err: unknown) {
-    s.report(err);
+    s.complain(err);
   }
   await load();
 }
@@ -97,7 +97,7 @@ export async function showLog(): Promise<void> {
   try {
     await api.showLog();
   } catch (err: unknown) {
-    s.report(err);
+    s.complain(err);
   }
 }
 

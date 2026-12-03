@@ -80,6 +80,10 @@ func testFilesOfPagesThroughAModel(t *testing.T, s c.VectorStore) {
 	wantFilesOf(t, s, modelA, 5, 2, 7, 9)
 	wantFilesOf(t, s, modelA, 9, 2)
 	wantFilesOf(t, s, modelB, 0, 10, 3)
+	// The rule of every limit (contracts.Library): none for 0, all for a
+	// negative limit.
+	wantFilesOf(t, s, modelA, 0, 0)
+	wantFilesOf(t, s, modelA, 0, -1, 2, 5, 7, 9)
 }
 
 // A new model's vectors are written beside the old one's, which stay whole

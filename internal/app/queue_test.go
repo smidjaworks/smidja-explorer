@@ -1,7 +1,10 @@
 package app
 
 import (
+	"errors"
+	"io"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"reflib/internal/api"
@@ -62,5 +65,18 @@ func TestTheWorkerStateCountsTheOwnersRestarts(t *testing.T) {
 	h.Restart()
 	if st := h.State(); st.Restarts != 2 || st.Lowered {
 		t.Errorf("after two restarts by the owner: %+v", st)
+	}
+}
+
+// Each worker started is bound to the app, so it dies with it; a failure
+// to bind is only logged.
+func TestEachWorkerStartedIsBoundToTheApp(t *testing.T) {
+	h := NewWorkerHost(nil, io.Discard)
+	var bound []int
+	h.Bind = func(pid int) error { bound = append(bound, pid); return errors.New("refused") }
+	h.started(41)
+	h.started(42)
+	if !slices.Equal(bound, []int{41, 42}) {
+		t.Errorf("bound %v", bound)
 	}
 }

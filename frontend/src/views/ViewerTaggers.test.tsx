@@ -96,4 +96,17 @@ describe("a tagger's new name", () => {
     render(<TaggerName entry={newName("general", [])} />);
     expect(screen.getByText(/: a general tag\.$/)).toBeTruthy();
   });
+
+  it("says a person and a meta tag as such, not as a general tag", async () => {
+    await freshApi();
+    const { TaggerName } = await import("./ViewerTaggers");
+    render(
+      <>
+        <TaggerName entry={newName("person", [])} />
+        <TaggerName entry={newName("meta", [])} />
+      </>,
+    );
+    expect(screen.getByText(/: a person\.$/)).toBeTruthy();
+    expect(screen.getByText(/: a meta tag\.$/)).toBeTruthy();
+  });
 });

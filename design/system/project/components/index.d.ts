@@ -77,7 +77,7 @@ export interface CheckboxProps {
   checked?: boolean | 'mixed';
   defaultChecked?: boolean | 'mixed';
   label?: string;
-  /** In place of a label, such as a kind's icon and name (board 89). */
+  /** In place of label, such as a kind's icon and name in Choose tags (board 89). */
   children?: ReactNode;
   /** Names the box when it has no label. */
   'aria-label'?: string;
@@ -188,8 +188,8 @@ export interface TabsProps {
   onChange?: (value: string) => void;
   /** The close button of a tab, and a middle click on it. */
   onClose?: (value: string) => void;
-  /** Names the close button. Default Close tab. */
-  closeLabel?: string;
+  /** Names a tab's close button by the tab: a function of its label (Close Refs), or one text with {name} in it. Default Close {name}. */
+  closeLabel?: string | ((label: string) => string);
   /** The plus button at the end. */
   onNew?: () => void;
   /** Names the plus button. Default New tab. */
@@ -205,8 +205,10 @@ export interface SidebarRowProps {
   icon?: IconName;
   /** Shown right in count type, as text the screen formatted (2,104). */
   count?: string;
-  /** The place the user is in. */
+  /** The place the user is in: aria-current="page". */
   current?: boolean;
+  /** Makes the row a toggle, such as a tag or a medium that filters the view: aria-pressed, drawn as current while true. Leave out for a place. */
+  pressed?: boolean;
   /** Depth in the folder tree: 0, 1, 2. Each level indents 16px. */
   level?: number;
   /** Show the count as something that needs attention. */
@@ -226,8 +228,8 @@ export interface SidebarRowProps {
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
 
 export interface MenuProps {
-  /** '-' is a divider. Put destructive items last. An item with items opens a submenu of them; open draws its submenu open, for a still board. swatch, a colour as #rrggbb, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text. */
-  items?: (string | {label, value?, hint?, danger?, disabled?, active?, swatch?, items?, open?} | '-')[];
+  /** '-' is a divider. Put destructive items last. active highlights the command Enter would run (Open). checked makes the item one choice among values, menuitemradio with aria-checked, the current one (true) highlighted; with toggle it is an on/off setting, menuitemcheckbox. An item with items opens a submenu of them; open draws its submenu open, for a still board. swatch, a colour as #rrggbb, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text. */
+  items?: (string | {label, value?, hint?, danger?, disabled?, active?, checked?, toggle?, swatch?, items?, open?} | '-')[];
   /** Gets the value of the item, or its label when it has none. */
   onSelect?: (value: string) => void;
   /** Called on Escape. */

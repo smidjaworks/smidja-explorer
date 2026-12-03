@@ -63,7 +63,7 @@ describe("Viewer", () => {
     expect(picture?.getAttribute("src")).toBe("/file/260");
   });
 
-  it("draws every part of the panel as one fold, open at first only File, Source, Tags and Colours (board 88)", async () => {
+  it("draws every part of the panel as one fold, open at first only File, Description, Source, Tags and Colours (boards 83, 88)", async () => {
     await opened();
     const parts = await vi.waitFor(() => {
       const found = [...document.querySelectorAll(".viewer__info > .ap-disclosure")];
@@ -71,7 +71,7 @@ describe("Viewer", () => {
       return found;
     });
     const open = parts.filter((p) => p.classList.contains("is-open")).map((p) => p.getAttribute("aria-label"));
-    expect(open).toEqual(["File", "Tags", "Colours"]); // Source only in a library folder
+    expect(open).toEqual(["File", "Tags", "Colours"]); // Description and Source only in a library folder
     expect(document.querySelector(".viewer__info .ap-heading--l4")).toBeNull();
     expect(screen.queryByText("Keys")).toBeNull();
   });

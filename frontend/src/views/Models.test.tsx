@@ -59,7 +59,7 @@ describe("the Models tab", () => {
     expect(panel.getByText("4 of 5 installed")).toBeTruthy();
     for (const role of ["Image similarity", "Tagging", "Photo tagger"]) expect(panel.getByText(role)).toBeTruthy();
     expect(panel.getAllByText("Active")).toHaveLength(2);
-    expect(panel.getByText("Not installed")).toBeTruthy();
+    expect(panel.getAllByText("Not installed")).toHaveLength(2); // a model's row, and llama-server in the Model server block
     expect(panel.getByText(/paused by you/)).toBeTruthy();
     expect(panel.getByRole("button", { name: "Make it active" })).toBeTruthy();
     expect(panel.getByText("Checking for new models is off in this version of the app")).toBeTruthy();
@@ -145,7 +145,25 @@ describe("the Models tab by purpose (board 87)", () => {
     expect(tagging.getByText("PixAI tagger v0.9 is active")).toBeTruthy();
     expect(tagging.getByText("Art tagger")).toBeTruthy();
     expect(tagging.getByText("Recommended")).toBeTruthy();
-    expect(panel.queryByText("Describing pictures")).toBeNull();
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    expect(describing.getByText("Off")).toBeTruthy();
+    expect(describing.getByText(/^No description model is offered yet/)).toBeTruthy();
+    expect(describing.queryByRole("button", { name: /Download/ })).toBeNull();
+  });
+
+  it("offers a model the server runs as not offered yet, in its own role in Finding pictures", async () => {
+    const text = modelOf({
+      id: "qwen",
+      name: "Qwen3 Embedding 0.6B",
+      roles: ["embedder:text"],
+      supported: false,
+      served: true,
+    });
+    const { panel } = await drawn([packOf({ state: "ready" }), siglip, text]);
+    const finding = within(panel.getByRole("region", { name: "Finding pictures" }));
+    expect(finding.getByText("Text model")).toBeTruthy();
+    expect(finding.getByText("Not offered yet")).toBeTruthy();
+    expect(finding.queryByText("Needs a newer version of the app")).toBeNull();
   });
 
   it("shows what each model is, the app's own text first and the catalogue's for one it does not know", async () => {
@@ -256,5 +274,64 @@ describe("About › Licences", () => {
     fireEvent.click(await part.findByText("PixAI tagger v0.9"));
     expect(await part.findByText("Accepted Nov 30, 2026")).toBeTruthy();
     expect(await part.findByText("Apache License")).toBeTruthy();
+  });
+});
+
+describe("the Model server block (board 84)", () => {
+  it("says llama-server is not installed while the app runs it and no model is on it, with no download", async () => {
+    const { panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    expect(describing.getByText("Model server")).toBeTruthy();
+    expect(describing.getByRole("button", { name: "Run by the app" }).getAttribute("aria-pressed")).toBe("true");
+    expect(describing.getByText("Not installed")).toBeTruthy();
+    expect(describing.getByText("llama-server comes with the first description model")).toBeTruthy();
+  });
+
+  it("refuses an address not on this computer where it is typed, and checks one that is", async () => {
+    const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    fake.descriptions.check = { listed: ["qwen2.5-vl", "gemma"], reason: "" };
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    fireEvent.click(describing.getByRole("button", { name: "Your own server" }));
+    const field = describing.getByRole("textbox", { name: "Address" });
+    fireEvent.input(field, { target: { value: "192.168.1.20:8080" } });
+    fireEvent.click(describing.getByRole("button", { name: "Check" }));
+    expect(
+      await describing.findByText("The model server must be on this computer: 192.168.1.20:8080 is not"),
+    ).toBeTruthy();
+    expect(api.checkServer).not.toHaveBeenCalled();
+    fireEvent.input(field, { target: { value: "127.0.0.1:8080" } });
+    fireEvent.click(describing.getByRole("button", { name: "Check" }));
+    expect(await describing.findByText("Answers")).toBeTruthy();
+    expect(describing.getByText(/^qwen2\.5-vl\W+(and )?gemma$/)).toBeTruthy();
+    expect(api.setServer).toHaveBeenLastCalledWith("127.0.0.1:8080");
+  });
+
+  it("goes back to the app's server on Run by the app", async () => {
+    const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    fake.descriptions.server = { kind: "own", address: "127.0.0.1:8080", listed: [], reason: "no_answer", models: [] };
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    expect(await describing.findByText("Does not answer at 127.0.0.1:8080")).toBeTruthy();
+    fireEvent.click(describing.getByRole("button", { name: "Run by the app" }));
+    await vi.waitFor(() => expect(api.setServer).toHaveBeenCalledWith(""));
+    expect(await describing.findByText("Not installed")).toBeTruthy();
+  });
+
+  it("offers Start again on a model whose server ended by itself twice", async () => {
+    const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    fake.descriptions.server = {
+      kind: "app",
+      address: "",
+      listed: [],
+      reason: "",
+      models: [
+        { model: "minicpm", role: "captioner:image", state: "failed", address: "", reason: "ended_twice", restarts: 2 },
+      ],
+    };
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    expect(await describing.findByText("Stopped: it ended by itself twice")).toBeTruthy();
+    expect(describing.getByText("2 times since the app started")).toBeTruthy();
+    fireEvent.click(describing.getByRole("button", { name: "Start again" }));
+    await vi.waitFor(() => expect(api.startServerAgain).toHaveBeenCalled());
+    expect(await describing.findByText("Stopped")).toBeTruthy();
   });
 });

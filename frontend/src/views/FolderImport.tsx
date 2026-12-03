@@ -220,9 +220,9 @@ export interface KindPickerProps {
 /** A level's kind: a kind of tag, or Not a tag. */
 function KindPicker({ kind, onPick }: KindPickerProps): JSX.Element {
   const items: MenuEntry<string>[] = [
-    ...KINDS.map((k) => ({ value: k, label: t(`tags.kind.${k}`), active: k === kind })),
+    ...KINDS.map((k) => ({ value: k, label: t(`tags.kind.${k}`), checked: k === kind })),
     "-",
-    { value: "", label: t("folderImport.notATag"), active: kind === "" },
+    { value: "", label: t("folderImport.notATag"), checked: kind === "" },
   ];
   return <MenuButton label={t("folderImport.kind")} value={kindLabel(kind)} items={items} onSelect={onPick} />;
 }

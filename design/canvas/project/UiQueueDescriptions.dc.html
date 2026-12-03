@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1080px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Proposed 2026-12-02, phase 5: the descriptions' cards on the Queue (board 61; ADR 0059 §2) -->
+<!-- Agreed with the owner and built 2026-12-03 (board 61's cards), phase 5: the descriptions' cards on the Queue (board 61; ADR 0059 §2) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Phase 5, 2026-12-02: waits for the owner. The job (newest first, pausable, on demand, new files as they arrive) and its cards follow this board and board 61" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built: the two cards (modelwork.ts ROLES, workText.ts, linesText.ts, jobCards.ts, queuelines.ts) and the Model server's facts beside the Worker's (QueueServer.tsx)" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
@@ -73,9 +73,13 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
 <sc-for list="{{goSide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; ">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner 2026-12-03" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="As built 2026-12-03" style="display: block"></x-import>
+<sc-for list="{{built}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
 </div>
@@ -141,10 +145,16 @@ const goSide = [
   { n: '3', text: 'ServerStatus for the facts, the same as Models\' (board 84).' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Two cards, the descriptions and their vectors for search (recommended: they wait on each other and can fail apart), or one card "Descriptions" counting both?' },
-  { n: 'Q2', text: 'The cards\' names: "Descriptions" and "Descriptions for search by meaning" (recommended), or "Describing images" and "Reading the descriptions"?' },
+  { n: 'Q1', text: 'Two cards that fail apart: the descriptions, and their vectors for search.' },
+  { n: 'Q2', text: 'Named "Descriptions" and "Descriptions for search by meaning".' },
 ];
-return { yes: true, models, states, serverFacts, failCols, failRows, actCols, actRows, rules, goSide, questions };
+const built = [
+  { n: '1', text: 'The cards come after Tags and Photo tags in the Models group, under the models\' one pause; their states are board 61\'s.' },
+  { n: '2', text: 'Waiting for the model server to start, Waiting for the model server, and Stopped: the model server ended by itself twice with Start again; without llama-server, Stopped with Open Models.' },
+  { n: '3', text: 'Describe now: "Describing the 12 pictures you picked, 3 done; then the backlog". Otherwise "Newest first; new files as they arrive"; no seconds per image and no count due: Go does not send them.' },
+  { n: '4', text: 'The Model server\'s facts beside the Worker\'s only while a model is on it or your own server is set: run by, address, restarts, last stop.' },
+];
+return { yes: true, models, states, serverFacts, failCols, failRows, actCols, actRows, rules, goSide, questions, built };
 }
 }
 </script>

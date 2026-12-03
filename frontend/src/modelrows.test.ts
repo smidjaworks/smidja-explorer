@@ -12,6 +12,7 @@ import {
   percentOf,
   primaryOf,
   removable,
+  rolesShown,
   sectionLook,
   SECTIONS,
   sectionsOf,
@@ -126,13 +127,25 @@ describe("files got by hand (board 87)", () => {
 });
 
 describe("the sections by purpose (board 87)", () => {
-  const finding: Section = { id: "finding", roles: ["embedder:image"] };
+  const finding: Section = { id: "finding", roles: ["embedder:image", "embedder:text"] };
   const tagging: Section = { id: "tagging", roles: ["tagger:image", "tagger:image:photo"] };
+  const describing: Section = { id: "describing", roles: ["captioner:image"] };
   const embedder = (m: Partial<Parameters<typeof modelOf>[0]>) => modelOf({ id: "e", roles: ["embedder:image"], ...m });
 
-  it("come in the owner's order, and only those with models to offer", () => {
-    expect(SECTIONS).toEqual([finding, tagging]);
-    expect(sectionsOf([modelOf({ id: "t" }), packOf()]).map((s) => s.id)).toEqual(["tagging"]);
+  it("come in the owner's order, those with models to offer and Describing pictures always (board 87)", () => {
+    expect(SECTIONS).toEqual([finding, tagging, describing]);
+    expect(sectionsOf([modelOf({ id: "t" }), packOf()]).map((s) => s.id)).toEqual(["tagging", "describing"]);
+  });
+
+  it("list the roles with models, and the description model's always, which says none is offered", () => {
+    const image = modelOf({ id: "e", roles: ["embedder:image"] });
+    expect(rolesShown([image], finding)).toEqual(["embedder:image"]);
+    expect(rolesShown([image], describing)).toEqual(["captioner:image"]);
+  });
+
+  it("read a model the server runs as not offered yet, any other unsupported one as needing a newer app", () => {
+    expect(lookOf(modelOf({ id: "q", supported: false, served: true }), null)).toBe("notOffered");
+    expect(lookOf(modelOf({ id: "o", supported: false }), null)).toBe("unsupported");
   });
 
   it("are on while a model of theirs is active, saying what downloads meanwhile", () => {

@@ -261,7 +261,7 @@ export interface SplitFormProps {
 function SplitForm({ open }: SplitFormProps): JSX.Element {
   const [name, setName] = useState(open.alias);
   const [kind, setKind] = useState<TagKind>(open.kind);
-  const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), active: k === kind }));
+  const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), checked: k === kind }));
   return (
     <Dialog
       title={t("tagman.split.title", { alias: open.alias })}

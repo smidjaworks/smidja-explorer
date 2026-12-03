@@ -11,6 +11,7 @@ import { batch, effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import * as coll from "./collections";
 import * as del from "./deleting";
+import * as describing from "./describing";
 import { viewerCommandFor, type KeyPress, type ViewerCommand } from "./keymap";
 import * as models from "./filemodels";
 import * as source from "./filesource";
@@ -160,6 +161,7 @@ function readDetail(id: number): void {
     fileTags.value = { file: id, tags: d.tags ?? [] };
     filePath.value = { file: id, path: d.path };
     standIn.value = { file: id, shown: d.standIn };
+    describing.take(id, d.description);
     if (note.value?.file !== id) note.value = { file: id, text: d.note };
   };
   const fail = (err: unknown): void => {
@@ -168,6 +170,11 @@ function readDetail(id: number): void {
   void details.read(() => api.detail(id), take, fail);
   if (list.value.mode === "full") void coll.readMembership(id);
 }
+
+// A description of the file shown was written: its detail is read again (board 83).
+describing.onWritten((id) => {
+  if (file() === id) readDetail(id);
+});
 
 // An answer to a suggestion in the panel changes the file's tags: they are read again.
 sugg.whenAnswered((id) => {
@@ -200,6 +207,7 @@ function show(index: number): void {
     noteFolded.value = null;
     fileTags.value = null;
     standIn.value = null;
+    describing.forget();
     natural.value = null;
   });
   needRows(idsIn(stripAround(index, ids().length)));
@@ -457,7 +465,7 @@ function back(): void {
 export function setFullScreen(on: boolean): void {
   if (fullScreen.value === on) return;
   fullScreen.value = on;
-  (on ? api.fullScreen() : api.leaveFullScreen()).catch(s.report);
+  (on ? api.fullScreen() : api.leaveFullScreen()).catch(s.complain);
 }
 
 // ---- the look: turn and flips ----

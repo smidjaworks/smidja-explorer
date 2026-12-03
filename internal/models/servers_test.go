@@ -491,3 +491,65 @@ func TestATasksAnswerThatDoesNotReadFailsItsFile(t *testing.T) {
 		hs.Close()
 	}
 }
+
+// A server not healthy in its time to get ready is ended, not left to
+// hold the card, and the next Start launches a new one (review MW-4).
+func TestALlamaServerNeverReadyIsEnded(t *testing.T) {
+	s, _ := llama(t, modeltest.LlamaLoads)
+	s.cfg.Ready = 300 * time.Millisecond
+	if err := s.Start(ctxFor(t)); !errors.Is(err, ErrServerStopped) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("a server never ready: %v", err)
+	}
+	if s.PID() != 0 || s.BaseURL() != "" || s.Failed() != nil {
+		t.Errorf("left running: pid %d at %q, %v", s.PID(), s.BaseURL(), s.Failed())
+	}
+	if s.Ended() != 0 {
+		t.Errorf("counted as gone by itself: %d", s.Ended())
+	}
+}
+
+// The server is bound to the app once it starts, so it dies with it.
+func TestTheLlamaServerIsBoundToTheApp(t *testing.T) {
+	s, _ := llama(t, modeltest.LlamaServe)
+	var bound []int
+	s.cfg.Bind = func(pid int) error { bound = append(bound, pid); return nil }
+	if err := s.Start(ctxFor(t)); err != nil {
+		t.Fatal(err)
+	}
+	if len(bound) != 1 || bound[0] != s.PID() {
+		t.Errorf("bound %v, the server is %d", bound, s.PID())
+	}
+}
+
+// An entry's roles are checked: a model with none, or with one the app
+// does not know, and a runtime with other roles are refused, so Download
+// never reads a role that is not there (review MW-1).
+func TestAnEntrysRolesAreValidated(t *testing.T) {
+	cat, err := BuiltIn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var model, runtime CatalogueEntry
+	for _, e := range cat.Entries {
+		switch {
+		case e.Kind == KindRuntime:
+			runtime = e
+		case model.ID == "":
+			model = e
+		}
+	}
+	if model.Valid() != nil || runtime.Valid() != nil {
+		t.Fatalf("the built-in entries: %v, %v", model.Valid(), runtime.Valid())
+	}
+	for name, roles := range map[string][]c.ModelRole{"none": nil, "unknown": {"painter:image"}, "runtime": {c.RoleRuntime}} {
+		e := model
+		e.Roles = roles
+		if e.Valid() == nil {
+			t.Errorf("a model with roles %s: valid", name)
+		}
+	}
+	runtime.Roles = []c.ModelRole{c.RoleTaggerImage}
+	if runtime.Valid() == nil {
+		t.Error("a runtime with a tagger's role: valid")
+	}
+}

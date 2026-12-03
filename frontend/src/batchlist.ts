@@ -109,7 +109,7 @@ export async function load(): Promise<void> {
     cursor.value = chosenAfter(chosen, first);
     void readPictures(first);
   } catch (err) {
-    if (mine === generation) s.report(err);
+    if (mine === generation) s.complain(err);
   }
 }
 
@@ -123,7 +123,7 @@ async function readPage(page: number): Promise<void> {
     rows.value = placed(rows.value, page * PAGE, list);
     void readPictures(list);
   } catch (err) {
-    if (mine === generation) s.report(err);
+    if (mine === generation) s.complain(err);
   }
 }
 

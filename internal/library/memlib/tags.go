@@ -6,6 +6,8 @@ import (
 	"sort"
 	"time"
 
+	"reflib/internal/conv"
+
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -169,9 +171,7 @@ func (l *Library) ReviewItems(_ context.Context, kind c.ReviewKind, limit int) (
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	if limit > 0 && len(out) > limit {
-		out = out[:limit]
-	}
+	out = conv.First(out, limit)
 	return out, nil
 }
 

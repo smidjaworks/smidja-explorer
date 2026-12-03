@@ -4,9 +4,9 @@ import { signal } from "@preact/signals";
 import type { Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 
-/** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin. */
+/** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin, images put first in the description model's line (board 83). */
 export interface Counted {
-  kind: "copied" | "deleted" | "skipped" | "removed" | "back" | "duplicates";
+  kind: "copied" | "deleted" | "skipped" | "removed" | "back" | "duplicates" | "describing";
   count: number;
 }
 
@@ -214,8 +214,14 @@ export interface AddressesCopied {
   count: number;
 }
 
+/** A picture's description put on the clipboard (board 83). */
+export interface DescriptionCopied {
+  kind: "descriptionCopied";
+}
+
 export type Notice =
   | ColourCopied
+  | DescriptionCopied
   | AddressesCopied
   | ImageRefused
   | ImageSaved

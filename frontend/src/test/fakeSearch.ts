@@ -3,12 +3,22 @@
 // search.index sent as the Go side does.
 
 import { vi } from "vitest";
-import type { ListBy, Listing, RowMatch, SearchIndex, SearchState, SortBy } from "../api";
+import type { FitSource, ListBy, Listing, RowMatch, SearchIndex, SearchState, SortBy, SourceFit } from "../api";
 
-/** What the tests set: the matches Matches answers, by file; and a sentence's model, whether it is in use, cuts the sentence, and how well each file fits (board 73). */
+/** A sentence as the tests set it: whether a model reads it, cuts it, how well each file fits (board 73); the sources it is searched by, how many images the text model read, and each file's estimate by source (board 86), the pictures' alone when not given. */
+export interface SentenceData {
+  ready: boolean;
+  tooLong: boolean;
+  fit: Map<number, number>;
+  sources?: FitSource[];
+  described?: number;
+  by?: Map<number, SourceFit[]>;
+}
+
+/** What the tests set: the matches Matches answers, by file; and a sentence. */
 export interface SearchData {
   matches: Map<number, RowMatch>;
-  sentence: { ready: boolean; tooLong: boolean; fit: Map<number, number> };
+  sentence: SentenceData;
 }
 
 const KEYED = /^-?[a-z]+:/i;
@@ -35,9 +45,19 @@ export const sortKeys = (order: readonly ListBy[]): SortBy[] =>
 /** What Go says of a sentence: asked or not, a model to read it or not, and the images it read. */
 function sentenceStateOf(text: string, data: SearchData): SearchState["sentence"] {
   const asked = sentenceIn(text) !== undefined;
-  const { ready, tooLong, fit } = data.sentence;
+  const { ready, tooLong, fit, sources = ["image"], described = 0 } = data.sentence;
   const reason = asked && !ready ? "no_embedder" : "";
-  return { ready, asked, reason, tooLong: asked && tooLong, images: asked ? fit.size : 0, read: asked ? fit.size : 0 };
+  const images = asked ? fit.size : 0;
+  return {
+    ready,
+    asked,
+    reason,
+    tooLong: asked && tooLong,
+    images,
+    read: images,
+    sources: asked && ready ? sources : [],
+    described,
+  };
 }
 
 /** What Go says a listing searched for: a search at all, words, the scope, the tags of `tag:` that `known` lacks, and a sentence. */
@@ -86,11 +106,12 @@ export function sentenceFound(
   ids: readonly number[],
   listing: Listing,
   data: SearchData,
-): { ids: number[]; fit: number[] } {
-  const fit = data.sentence.fit;
+): { ids: number[]; fit: number[]; fitBy: SourceFit[][] } {
+  const { fit, by } = data.sentence;
   const found = ids.filter((id) => fit.has(id));
   if (listing.order[0]?.key === "match") found.sort((a, b) => (fit.get(b) ?? 0) - (fit.get(a) ?? 0));
-  return { ids: found, fit: found.map((id) => fit.get(id) ?? 0) };
+  const fitBy = found.map((id): SourceFit[] => by?.get(id) ?? [{ source: "image", estimate: fit.get(id) ?? 0 }]);
+  return { ids: found, fit: found.map((id) => fit.get(id) ?? 0), fitBy };
 }
 
 export function fakeSearch() {

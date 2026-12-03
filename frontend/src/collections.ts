@@ -214,8 +214,9 @@ export async function reorder(id: number, files: readonly number[], to: number):
   await change(() => api.reorderCollection(id, files, to));
 }
 
-/** Gives a collection another name; an empty name keeps the old. */
+/** Gives the collection being renamed another name; an empty name keeps the old. Nothing once its field was closed. */
 export async function rename(id: number, name: string): Promise<void> {
+  if (renaming.value !== id) return;
   renaming.value = 0;
   const was = byId(id);
   if (!was || name.trim() === "" || name.trim() === was.name) return;

@@ -11,7 +11,7 @@ Where a suggestion came from, beside it: the source in words, the model or the f
 | Prop | Type | Notes |
 |---|---|---|
 | `source` | `'filename' \| 'metadata' \| 'sidecar' \| 'origin' \| 'tagger' \| 'description' \| 'examples' \| 'image' \| 'caption' \| 'hand' \| 'other'` | Where it came from; sets the icon. `image` and `caption` are the two sources of a search by meaning: the picture itself and its description. |
-| `label` | `string` | The source in words: `File name`, `Metadata`, `Sidecar .txt`, `Download record`, `Tagger`, `Image model (SigLIP)`. |
+| `label` | `string` | The source in words: `File name`, `Metadata`, `Sidecar .txt`, `Download record`, `Tagger`, `Image model (SigLIP)`. Left out on a tile of a search by meaning: the icon and the score stand alone, and `title` says the words (board 86). |
 | `detail` | `string` | What more it says, in `mute`: the model's name, `description`, `your examples`, the site. |
 | `score` | `string` | Its own score, such as `92%`. |
 | `title` | `string` | Tooltip: the whole evidence in a line. |

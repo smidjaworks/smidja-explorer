@@ -69,7 +69,7 @@ export function progress(p: api.LookProgress): void {
 
 /** Stops the look; nothing was copied. */
 export function stop(): void {
-  void api.stopCopyUpPlan().catch(s.report);
+  void api.stopCopyUpPlan().catch(s.complain);
 }
 
 /** Closes the look's dialog; the plan shows when it is made. */

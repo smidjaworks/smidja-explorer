@@ -61,7 +61,7 @@ describe("the tab", () => {
     const { tabs, api } = await started();
     ask(tabs);
     fireEvent.click(await screen.findByRole("button", { name: /The whole library/ }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Pictures and every folder below it" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Pictures and every folder below it" }));
     await vi.waitFor(() => expect(api.findSimilar).toHaveBeenLastCalledWith({ files: [101], scope: "below", dir: 4 }));
     await screen.findByRole("button", { name: /Pictures and every folder below it/ });
   });

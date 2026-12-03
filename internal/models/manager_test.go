@@ -197,6 +197,22 @@ func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
 	}
 }
 
+func TestAModelTheServerRunsSaysSoBesideNotSupported(t *testing.T) {
+	cat, err := BuiltIn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range cat.Entries {
+		d := modelDTO(e, c.InstalledModel{}, false, nil)
+		if want := e.RunsIn == RunsInLlama; d.Served != want {
+			t.Errorf("%s: served %v, want %v", e.ID, d.Served, want)
+		}
+		if d.Served && d.Supported {
+			t.Errorf("%s is offered before llama-server's download comes", e.ID)
+		}
+	}
+}
+
 func TestTheEmbeddedLicenceAndImagesAreTheOnesNamed(t *testing.T) {
 	sums, err := knownImageSums()
 	if err != nil || len(sums) != 5 {

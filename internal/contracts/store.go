@@ -609,6 +609,11 @@ type SettingsStore interface {
 
 // Library is everything in library.db. It is the only component that opens
 // that file. Each write tells the areas it changed (ChangeStore, ADR 0051).
+//
+// A limit, of this store's methods and of every other store's (thumbs.db,
+// vectors.db), is one rule: at most that many, none for 0, all of them for
+// a negative limit (-1, conv.First). A Limit field of a query struct is
+// not such an argument; its own doc says what 0 means there.
 type Library interface {
 	ChangeStore
 	FileStore

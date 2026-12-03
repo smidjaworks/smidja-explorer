@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"context"
-	"math"
 	"slices"
 
 	"reflib/internal/api"
@@ -227,7 +226,7 @@ func (s *LookalikeService) LookalikeGroups(ctx context.Context, offset, limit in
 	if err != nil {
 		return api.LookalikePage{}, err
 	}
-	all, err := s.core.Vectors.Groups(ctx, model, 0, math.MaxInt32)
+	all, err := s.core.Vectors.Groups(ctx, model, 0, -1)
 	if err != nil {
 		return api.LookalikePage{}, storeError(err, errNotBuilt())
 	}

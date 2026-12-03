@@ -53,6 +53,9 @@ type ModelServers struct {
 	// Prepare is given each server's command before it starts: the
 	// platform's HideConsole. nil leaves it as it is.
 	Prepare func(*exec.Cmd)
+	// Bind is told each server's process ID once it started: the
+	// platform's BindLifetime, so it dies with the app. nil binds none.
+	Bind func(pid int) error
 	// CanLoad is the governor's word on the card's memory before a server
 	// loads its model; nil lets it load.
 	CanLoad func(needMB int) (bool, string)
@@ -66,6 +69,7 @@ type ModelServers struct {
 	own   *models.OwnServer     // the owner's server, while an address is set
 	app   map[string]*appServer // the app's servers, by model ID
 	clock func() time.Time
+	stops group // the servers stopped on their own goroutine; StopAll waits for them
 }
 
 // NewModelServers keeps the owner's address in lib.
@@ -164,7 +168,7 @@ func (s *ModelServers) serverOf(m models.ServerModel) c.ModelServer {
 	}
 	a := s.newAppServer(m)
 	if old, ok := s.app[m.Entry.ID]; ok {
-		go stopServer(old) // its folder moved: the old one goes
+		s.stopLater(old) // its folder moved: the old one goes
 	}
 	s.app[m.Entry.ID] = a
 	return a
@@ -182,7 +186,7 @@ func (s *ModelServers) newAppServer(m models.ServerModel) *appServer {
 	}
 	return &appServer{
 		model: m.Entry.ID, dir: m.Dir, vramMB: m.Entry.VRAMMB, exe: exe, canLoad: s.CanLoad, clock: s.clock,
-		srv: models.NewLlamaServer(models.LlamaConfig{Exe: exe, Entry: m.Entry, Dir: m.Dir, Logs: logs, Prepare: s.Prepare}),
+		srv: models.NewLlamaServer(models.LlamaConfig{Exe: exe, Entry: m.Entry, Dir: m.Dir, Logs: logs, Prepare: s.Prepare, Bind: s.Bind}),
 	}
 }
 
@@ -200,7 +204,15 @@ func (s *ModelServers) Keep(reg *models.Registry) {
 	}
 	s.mu.Unlock()
 	for _, a := range gone {
-		go stopServer(a)
+		s.stopLater(a)
+	}
+}
+
+// stopLater stops a on a goroutine StopAll waits for; after StopAll, on
+// the caller's.
+func (s *ModelServers) stopLater(a *appServer) {
+	if !s.stops.Go(func(context.Context) { stopServer(a) }) {
+		stopServer(a)
 	}
 }
 
@@ -215,11 +227,13 @@ func (s *ModelServers) Stop(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
-// StopAll is Stop with its error logged.
+// StopAll is Stop with its error logged, at the app's end: it also waits
+// for the servers being stopped on their own goroutines.
 func (s *ModelServers) StopAll(ctx context.Context) {
 	if err := s.Stop(ctx); err != nil {
 		log.Printf("the model servers: %v", err)
 	}
+	s.stops.Stop()
 }
 
 // StopIdle stops the app's servers not asked to start for serverIdle:

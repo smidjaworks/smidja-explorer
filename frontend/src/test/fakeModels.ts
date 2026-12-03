@@ -87,6 +87,7 @@ export const modelOf = (m: Partial<Model> & Pick<Model, "id">): Model => ({
   roles: ["tagger:image"],
   default: false,
   supported: true,
+  served: false,
   sizeBytes: 1300 * MB,
   vramMb: 4096,
   licences: [

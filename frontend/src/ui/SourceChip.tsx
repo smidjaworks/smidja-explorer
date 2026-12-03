@@ -4,9 +4,19 @@ import { Icon, type IconName } from "./Icon";
 
 /** Where a suggestion came from. */
 export type Source =
-  "filename" | "metadata" | "sidecar" | "origin" | "tagger" | "description" | "examples" | "hand" | "other";
+  | "filename"
+  | "metadata"
+  | "sidecar"
+  | "origin"
+  | "tagger"
+  | "description"
+  | "examples"
+  | "image"
+  | "caption"
+  | "hand"
+  | "other";
 
-/** The icon of each source: a page for a file name or a sidecar, a box for metadata, a download for an origin, a sparkle for a tagger, an eye for the image model. */
+/** The icon of each source: a page for a file name or a sidecar, a box for metadata, a download for an origin, a sparkle for a tagger, an eye for the image model; in a search by meaning a picture for the picture's own source and a book for the descriptions' (board 86). */
 const ICONS = {
   filename: "file",
   sidecar: "file",
@@ -15,6 +25,8 @@ const ICONS = {
   tagger: "sparkle",
   description: "eye",
   examples: "eye",
+  image: "image",
+  caption: "book",
   hand: "user",
   other: "search",
 } as const satisfies Record<Source, IconName>;
@@ -22,8 +34,8 @@ const ICONS = {
 export interface SourceChipProps {
   /** Where it came from; sets the icon. */
   source: Source;
-  /** The source in words: File name, Metadata, Sidecar .txt, Download record, Tagger, Image model (SigLIP). */
-  label: string;
+  /** The source in words: File name, Metadata, Sidecar .txt, Download record, Tagger, Image model (SigLIP). Left out on a tile, where the icon and the score stand alone and the title says the words (board 86). */
+  label?: string;
   /** What more it says, in mute: the model's name, description, your examples, the site. */
   detail?: string;
   /** Its own score, already formatted, such as 92%. */
@@ -40,7 +52,7 @@ export function SourceChip({ source, label, detail, score, title, onClick }: Sou
   const parts = (
     <>
       <Icon name={ICONS[source]} size={12} />
-      <span class="ap-source__label">{label}</span>
+      {has(label) ? <span class="ap-source__label">{label}</span> : null}
       {has(detail) ? <span class="ap-source__detail">{detail}</span> : null}
       {has(score) ? <span class="ap-source__score">{score}</span> : null}
     </>

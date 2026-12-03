@@ -69,6 +69,13 @@ type SentenceState struct {
 	// how many of them the model has read, the only ones that can be found.
 	Images int `json:"images"`
 	Read   int `json:"read"`
+	// Sources are the sources a sentence is searched by, FitImage then
+	// FitCaption, those in use; empty when none is (board 86).
+	Sources []string `json:"sources"`
+	// Described is how many of Images the text model has read the
+	// descriptions of: the ones the descriptions' source can find. Read
+	// is the image similarity model's count, or Described's without it.
+	Described int `json:"described"`
 }
 
 // RowMatch is where one row matched the words searched.

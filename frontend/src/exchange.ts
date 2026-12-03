@@ -94,9 +94,9 @@ export const firstChoices = (header: api.ExportHeader): RootChoice[] =>
 
 /** Reads the job Go has and the last export, listens for the job's changes, and offers the import the start-up window chose. */
 export function listen(): () => void {
-  void api.exchange().then(seed, s.report);
+  void api.exchange().then(seed, s.complain);
   void loadLast();
-  void api.pendingImport().then((path) => (path ? readImport(path) : undefined), s.report);
+  void api.pendingImport().then((path) => (path ? readImport(path) : undefined), s.complain);
   return api.onExchange(take);
 }
 
@@ -105,7 +105,7 @@ export async function loadLast(): Promise<void> {
   try {
     last.value = await api.lastExport();
   } catch (err) {
-    s.report(err);
+    s.complain(err);
   }
 }
 
@@ -161,7 +161,7 @@ export async function beginExport(collection = 0): Promise<void> {
     const plan = await api.exportPlan(collection);
     dialog.value = { kind: "export", plan, collection, folder: plan.folder, name: plan.name, error: null };
   } catch (err) {
-    s.report(err);
+    s.complain(err);
   }
 }
 
@@ -173,7 +173,7 @@ function editExport(change: Partial<ExportDialog>): void {
 
 /** Asks for the folder the export goes into with the dialog of the system. */
 export async function chooseFolder(title: string): Promise<void> {
-  const folder = await api.pickFolder(title).catch((err: unknown) => (s.report(err), ""));
+  const folder = await api.pickFolder(title).catch((err: unknown) => (s.complain(err), ""));
   if (folder) editExport({ folder, error: null });
 }
 
@@ -195,7 +195,7 @@ export async function confirmExport(): Promise<void> {
 
 /** Asks for an export with the dialog of the system and reads it. */
 export async function beginImport(title: string, filter: string): Promise<void> {
-  const path = await api.pickExport(title, filter).catch((err: unknown) => (s.report(err), ""));
+  const path = await api.pickExport(title, filter).catch((err: unknown) => (s.complain(err), ""));
   if (path) await readImport(path);
 }
 
@@ -217,7 +217,7 @@ export async function readImport(path: string): Promise<void> {
       };
       return;
     }
-    s.report(err);
+    s.complain(err);
   }
 }
 
@@ -230,7 +230,7 @@ function editRoot(id: number, change: Partial<RootChoice>): void {
 
 /** Asks where a folder of the export is now. */
 export async function chooseRoot(id: number, title: string): Promise<void> {
-  const path = await api.pickFolder(title).catch((err: unknown) => (s.report(err), ""));
+  const path = await api.pickFolder(title).catch((err: unknown) => (s.complain(err), ""));
   if (path) editRoot(id, { path, leftOut: false });
 }
 
@@ -258,7 +258,7 @@ export const hide = (): void => void (shown.value = false);
 /** Opens the job's dialog again. */
 export const show = (): void => void (shown.value = true);
 /** Stops the job between two chunks. */
-export const stop = (): void => void api.stopExchange().catch(s.report);
+export const stop = (): void => void api.stopExchange().catch(s.complain);
 
 /** Lists the files the last import did not match. */
 export async function showNotFound(): Promise<void> {
@@ -267,7 +267,7 @@ export async function showNotFound(): Promise<void> {
     shown.value = false;
     dialog.value = { kind: "notFound", files };
   } catch (err) {
-    s.report(err);
+    s.complain(err);
   }
 }
 
@@ -278,14 +278,14 @@ export async function lookAgain(): Promise<void> {
     dialog.value = null;
     shown.value = true;
   } catch (err) {
-    s.report(err);
+    s.complain(err);
   }
 }
 
 /** Writes the list of the files not found where the owner picks. */
-export const saveList = (title: string, name: string): void => void api.saveUnmatched(title, name).catch(s.report);
+export const saveList = (title: string, name: string): void => void api.saveUnmatched(title, name).catch(s.complain);
 /** Shows the last export in Explorer. */
-export const reveal = (): void => void api.revealExport().catch(s.report);
+export const reveal = (): void => void api.revealExport().catch(s.complain);
 
 /** Undoes the import the toast is about, when it is still the last step. */
 export async function undoImport(step: number): Promise<void> {
@@ -293,6 +293,6 @@ export async function undoImport(step: number): Promise<void> {
   try {
     if (await undo.undoStep(step)) say({ kind: "importUndone" });
   } catch (err) {
-    s.report(err);
+    s.complain(err);
   }
 }

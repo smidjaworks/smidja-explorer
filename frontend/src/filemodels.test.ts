@@ -37,6 +37,21 @@ describe("the models on a file", () => {
     expect(fm.shown.value).toBeNull();
   });
 
+  it("drops an answer that comes after the viewer closed", async () => {
+    const { api, fake } = await freshApi();
+    fake.models.onFile.set(201, [model("tagger:image", "read", { tags: 31 })]);
+    const fm = await import("./filemodels");
+    let answer: (m: ModelOnFile[]) => void = () => undefined;
+    api.fileModels.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const reading = fm.read(201);
+    fm.forget();
+    answer([model("tagger:image", "read")]);
+    await reading;
+    expect(fm.shown.value).toBeNull();
+    fm.tagsChanged([], true);
+    expect(api.fileModels).toHaveBeenCalledTimes(1);
+  });
+
   it("tells whether the photo tagger would read a photo it has no model for", async () => {
     await freshApi();
     const fm = await import("./filemodels");

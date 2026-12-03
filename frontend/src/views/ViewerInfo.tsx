@@ -1,8 +1,9 @@
-// The panel beside the stage (boards 5, 31, 36 and 88): every part a
+// The panel beside the stage (boards 5, 31, 36, 83 and 88): every part a
 // Disclosure with its summary while folded and at most one small control at
-// its end, in order: File, View (images), Metadata, Source, Tags,
-// Collections, Colours (images), Note; the keys hint at its foot. File,
-// Source, Tags and Colours are open at first; the owner's folds are kept.
+// its end, in order: File, View (images), Metadata, Description (images),
+// Source, Tags, Collections, Colours (images), Note; the keys hint at its
+// foot. File, Description, Source, Tags and Colours are open at first; the
+// owner's folds are kept.
 
 import type { JSX } from "preact";
 import { copyFile } from "../actions";
@@ -16,6 +17,7 @@ import * as v from "../viewer";
 import { changes } from "../transform";
 import { kindText } from "./kind";
 import { changesText } from "./look";
+import { ViewerDescription } from "./ViewerDescription";
 import { ViewerMetadata } from "./ViewerMetadata";
 import { ViewerSource } from "./ViewerSource";
 import { ViewerColours } from "./ViewerColours";
@@ -245,6 +247,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
       <FilePart id={id} row={row} actions />
       {row?.kind === "image" ? <ViewPart /> : null}
       {row ? <ViewerMetadata id={id} kind={row.kind} /> : null}
+      {row?.kind === "image" ? <ViewerDescription id={id} /> : null}
       <ViewerSource id={id} />
       <ViewerTags id={id} />
       <ViewerCollections id={id} />

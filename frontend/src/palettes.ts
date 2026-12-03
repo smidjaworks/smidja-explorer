@@ -47,7 +47,7 @@ export function needPalettes(ids: readonly number[]): void {
     })
     .catch((err: unknown) => {
       for (const id of missing) asked.delete(id);
-      s.report(err);
+      s.complain(err);
     });
 }
 

@@ -41,7 +41,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** Reads the transfers Go has and listens for their changes. */
 export function listen(): () => void {
-  void api.transfers().then(merge, s.report);
+  void api.transfers().then(merge, s.complain);
   return api.onTransfer(take);
 }
 
@@ -146,7 +146,7 @@ export async function start(op: "copy" | "move", items: Items, dest: number): Pr
     const id = await (op === "copy" ? api.copyTo : api.moveTo)(items.files, items.dirs, dest);
     if (items.from !== undefined) origins.set(id, items.from);
   } catch (err) {
-    s.report(err);
+    s.complain(err);
   }
 }
 
@@ -166,7 +166,7 @@ export function hide(): void {
 
 export function cancel(): void {
   const tr = current.value;
-  if (tr) void api.cancelTransfer(tr.id).catch(s.report);
+  if (tr) void api.cancelTransfer(tr.id).catch(s.complain);
 }
 
 /** The clash last answered, as "transfer:seq": a second click on the question sends nothing. */
@@ -179,14 +179,14 @@ export function answer(choice: api.ClashChoice, forAll: boolean): void {
   const key = `${tr.id}:${tr.clash.seq}`;
   if (key === answered) return;
   answered = key;
-  void api.answerClash(tr.id, tr.clash.seq, choice, forAll).catch(s.report);
+  void api.answerClash(tr.id, tr.clash.seq, choice, forAll).catch(s.complain);
 }
 
 /** Starts the failed files again and closes the banner. */
 export function tryAgain(): void {
   const id = failedOf.value;
   closeBanner();
-  if (id !== null) void api.retryTransfer(id).catch(s.report);
+  if (id !== null) void api.retryTransfer(id).catch(s.complain);
 }
 
 export function closeBanner(): void {
@@ -205,7 +205,7 @@ export function failureText(tr: api.Transfer): string {
 /** Puts the list of failures on the clipboard. */
 export function copyList(): void {
   const tr = failed.value;
-  if (tr) void api.copyText(failureText(tr)).catch(s.report);
+  if (tr) void api.copyText(failureText(tr)).catch(s.complain);
 }
 
 const CODES = [

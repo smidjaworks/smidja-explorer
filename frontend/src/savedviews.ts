@@ -299,8 +299,9 @@ const inputOf = (view: api.SavedView, name: string, query = view.query): api.Vie
   dir: query.scope === "library" ? 0 : view.dir,
 });
 
-/** Gives a view another name; an empty one keeps the old. */
+/** Gives the view being renamed another name; an empty one keeps the old. Nothing once its field was closed. */
 export async function rename(id: number, name: string): Promise<void> {
+  if (renaming.value !== id) return;
   renaming.value = 0;
   const view = list.value.find((v) => v.id === id);
   if (!view || name.trim() === "" || name.trim() === view.name) return;

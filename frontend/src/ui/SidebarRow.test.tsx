@@ -20,4 +20,22 @@ describe("SidebarRow", () => {
     fireEvent.click(row);
     expect(onClick).toHaveBeenCalledOnce();
   });
+
+  it("is a toggle with pressed: aria-pressed, never the current page, drawn as current while on", () => {
+    const off = render(<SidebarRow label="dusk" icon="tag" pressed={false} />);
+    const row = screen.getByRole("button", { name: "dusk" });
+    expect(row.getAttribute("aria-pressed")).toBe("false");
+    expect(row.className).not.toContain("is-current");
+    off.unmount();
+    render(<SidebarRow label="dusk" icon="tag" pressed />);
+    const on = screen.getByRole("button", { name: "dusk" });
+    expect(on.getAttribute("aria-pressed")).toBe("true");
+    expect(on.hasAttribute("aria-current")).toBe(false);
+    expect(on.className).toContain("is-current");
+  });
+
+  it("is no toggle without pressed", () => {
+    render(<SidebarRow label="Pictures" icon="folder" />);
+    expect(screen.getByRole("button", { name: "Pictures" }).hasAttribute("aria-pressed")).toBe(false);
+  });
 });

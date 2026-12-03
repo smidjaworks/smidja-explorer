@@ -15,8 +15,15 @@ export interface MenuItem<V extends string | number> {
   /** For an item that destroys something. Put it last. */
   danger?: boolean;
   disabled?: boolean;
-  /** The current choice, when the menu chooses among values. */
+  /** Drawn highlighted, and where the focus starts: the command Enter would run, such as Open. */
   active?: boolean;
+  /**
+   * Makes the item one choice among the menu's values: a `menuitemradio` with `aria-checked`, true on the
+   * current one, which is drawn and focused as `active`. Leave out for a command.
+   */
+  checked?: boolean;
+  /** With `checked`: an on/off setting of its own (`menuitemcheckbox`) rather than one of several choices. */
+  toggle?: boolean;
   /** A colour as `#rrggbb`, drawn as a small Swatch before the label: a colour offered for the search (board 78). */
   swatch?: string;
 }
@@ -77,7 +84,10 @@ export interface Opened {
 }
 
 /** The menu's own items, not those of a submenu inside it. */
-const ITEM = ':scope > [role="menuitem"]:not(:disabled), :scope > [role="none"] > [role="menuitem"]:not(:disabled)';
+const ITEM = [
+  ':scope > [role^="menuitem"]:not(:disabled)',
+  ':scope > [role="none"] > [role="menuitem"]:not(:disabled)',
+].join(", ");
 
 /** The keys that open a submenu and move the focus into it. */
 const OPENERS: ReadonlySet<string> = new Set(["ArrowRight", "Enter", " "]);
@@ -87,9 +97,19 @@ const UP_DOWN = wrapping("vertical");
 
 const usable = <V extends string | number>(entry: MenuEntry<V>): boolean => entry !== "-" && !entry.disabled;
 
-/** Where focus starts: the active item, or else the first one that can be chosen. */
+/** Whether an entry is drawn highlighted: the default command, or the current choice. */
+const highlighted = <V extends string | number>(entry: MenuItem<V> | MenuSubmenu<V>): boolean =>
+  entry.active === true || ("checked" in entry && entry.checked === true);
+
+/** The role of an item: a command, one choice among several, or an on/off setting. */
+function roleOf<V extends string | number>(item: MenuItem<V>): "menuitem" | "menuitemradio" | "menuitemcheckbox" {
+  if (item.checked === undefined) return "menuitem";
+  return item.toggle ? "menuitemcheckbox" : "menuitemradio";
+}
+
+/** Where focus starts: the active item or the current choice, or else the first one that can be chosen. */
 function startAt<V extends string | number>(items: readonly MenuEntry<V>[]): number {
-  const active = items.findIndex((entry) => entry !== "-" && entry.active === true && usable(entry));
+  const active = items.findIndex((entry) => entry !== "-" && highlighted(entry) && usable(entry));
   return active >= 0 ? active : items.findIndex(usable);
 }
 
@@ -114,8 +134,9 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect, onHover
   return (
     <button
       type="button"
-      role="menuitem"
-      class={cx(item.active && "is-active", item.danger && "is-danger") || undefined}
+      role={roleOf(item)}
+      aria-checked={item.checked}
+      class={cx(highlighted(item) && "is-active", item.danger && "is-danger") || undefined}
       disabled={item.disabled}
       tabIndex={reachable ? 0 : -1}
       onClick={onSelect}

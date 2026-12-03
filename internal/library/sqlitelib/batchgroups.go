@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -229,12 +231,9 @@ func (l *Library) BatchPage(ctx context.Context, offset, limit int) ([]c.Batch, 
 	if err != nil {
 		return nil, 0, err
 	}
-	if limit < 0 {
-		limit = -1
-	}
 	var rows []batchRow
 	err = l.libraryBatches().OrderExpr("b.started_at DESC, b.id DESC").
-		Offset(int64(max(offset, 0))).Limit(int64(limit)).Scan(ctx, &rows)
+		Offset(int64(max(offset, 0))).Apply(sqlitedb.Limit(limit)).Scan(ctx, &rows)
 	if err != nil {
 		return nil, 0, err
 	}

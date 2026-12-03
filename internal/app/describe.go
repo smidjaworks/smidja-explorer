@@ -251,11 +251,11 @@ func (d *Describe) turn(ctx context.Context, running []models.Role) (int, error)
 	ctx = c.Acting(ctx, c.ByDescribe, api.JobDescribe) // a turn is a pass of the job
 	for i, b := range batches {
 		if turn.Err() != nil || !d.mayRun() {
-			d.release(batches[i:])
+			d.release(ctx, batches[i:])
 			return len(jobs), nil
 		}
 		if err := d.batch(ctx, b); err != nil {
-			d.release(batches[i+1:])
+			d.release(ctx, batches[i+1:])
 			return len(jobs), err
 		}
 	}
@@ -310,8 +310,8 @@ func batchSize(role models.Role) int {
 	return describeBatch
 }
 
-// release puts back the jobs of batches not started.
-func (d *Describe) release(batches []modelBatch) {
+// release puts back the jobs of batches not started, also once ctx ended.
+func (d *Describe) release(ctx context.Context, batches []modelBatch) {
 	var ids []c.JobID
 	for _, b := range batches {
 		for _, j := range b.jobs {
@@ -321,7 +321,7 @@ func (d *Describe) release(batches []modelBatch) {
 	if len(ids) == 0 {
 		return
 	}
-	if err := d.lib.Release(context.Background(), ids); err != nil {
+	if err := d.lib.Release(outcome(ctx), ids); err != nil {
 		log.Printf("describe: %v", err)
 	}
 }

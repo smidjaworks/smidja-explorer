@@ -124,7 +124,7 @@ function KindPicker({ tag }: TagPanelProps): JSX.Element {
   const items = tm.KINDS.map((kind): MenuEntry<TagKind> => ({
     value: kind,
     label: kindName(kind),
-    active: kind === tag.type,
+    checked: kind === tag.type,
   }));
   return (
     <Choice label={t("tagman.kind")} value={kindName(tag.type)} items={items} onSelect={(k) => void tm.setKind(k)} />
