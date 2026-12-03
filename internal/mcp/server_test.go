@@ -86,7 +86,9 @@ func (f *fakeLib) AddTags(ctx context.Context, a TagWriteArgs) (WriteAnswer, err
 	return WriteAnswer{Files: len(a.Files), Tags: a.Tags, Changed: len(a.Files)}, nil
 }
 
-func (f *fakeLib) RemoveTags(context.Context, TagWriteArgs) (WriteAnswer, error) { return WriteAnswer{}, nil }
+func (f *fakeLib) RemoveTags(context.Context, TagWriteArgs) (WriteAnswer, error) {
+	return WriteAnswer{}, nil
+}
 
 func (f *fakeLib) AnswerSuggestions(context.Context, AnswerArgs) (WriteAnswer, error) {
 	return WriteAnswer{}, nil

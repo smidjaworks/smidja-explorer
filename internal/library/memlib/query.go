@@ -2,8 +2,8 @@ package memlib
 
 import (
 	"cmp"
-	"slices"
 	"context"
+	"slices"
 	"sort"
 	"strings"
 
@@ -135,8 +135,7 @@ func (m *matcher) place(f *c.File) bool {
 	switch {
 	case f.Missing != m.q.Missing && m.q.Collection == 0, !f.DeletedAt.IsZero(), f.Hidden && !m.q.ShowHidden:
 	case m.q.Collection != 0 && !m.l.inCollectionNow(m.q.Collection, f.ID):
-	case m.q.Collection == 0 && m.dirs != nil && !m.dirs[f.Dir]:
-	case m.l.under(f.Dir, m.q.NotUnder):
+	case !m.inFolders(f.Dir):
 	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
 	case m.only != nil && !m.only[f.ID]:
 	case m.q.Unprobed && f.Probed:
@@ -144,6 +143,15 @@ func (m *matcher) place(f *c.File) bool {
 		return true
 	}
 	return false
+}
+
+// inFolders: in the folders asked for (outside a collection), and not
+// below one left out.
+func (m *matcher) inFolders(dir c.DirID) bool {
+	if m.q.Collection == 0 && m.dirs != nil && !m.dirs[dir] {
+		return false
+	}
+	return !m.l.under(dir, m.q.NotUnder)
 }
 
 func (m *matcher) tags(f c.FileID) bool {

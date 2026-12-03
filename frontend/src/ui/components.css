@@ -506,3 +506,8 @@
 .ap-fact__value--danger{color:var(--danger, #b3261e);font-weight:600}
 .ap-fact__note{color:var(--mute, #5a5a5a)}
 .ap-table--virtual .ap-table__group>.ap-heading--sticky{top:var(--row, 32px)}
+.ap-snippet{display:flex;flex-direction:column;gap:var(--space-1, 4px);min-width:0}
+.ap-snippet__label{font-size:12px;line-height:16px;font-weight:600;color:var(--mute, #5a5a5a)}
+.ap-snippet__well{display:flex;align-items:flex-start;gap:var(--space-2, 8px);padding:var(--space-2, 8px) var(--space-2, 8px) var(--space-2, 8px) var(--space-3, 12px);border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2)}
+.ap-snippet__text{flex:1;min-width:0;max-height:var(--column-sm, 240px);margin:0;padding:var(--space-half, 2px) 0;overflow:auto;font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text, #151515)}
+.ap-snippet__copy{flex:none}

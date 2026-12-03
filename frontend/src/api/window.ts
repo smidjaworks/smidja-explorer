@@ -15,10 +15,11 @@ export const closeWindow = (): Promise<void> => Window.Close();
 export const fullScreen = (): Promise<void> => Window.Fullscreen();
 export const leaveFullScreen = (): Promise<void> => Window.UnFullscreen();
 
-/** What Go asks of the UI (api.AskClose, AskQuit, ShowQueue). */
+/** What Go asks of the UI (api.AskClose, AskQuit, ShowQueue, ShowAssistants). */
 export const ASK_CLOSE = "ask_close";
 export const ASK_QUIT = "ask_quit";
 export const SHOW_QUEUE = "show_queue";
+export const SHOW_ASSISTANTS = "show_assistants";
 /** What closing the window does (Settings.closeAction). */
 export const CLOSE_TO_TRAY = "tray";
 export const CLOSE_QUITS = "quit";

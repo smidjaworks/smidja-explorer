@@ -30,8 +30,8 @@ const (
 // neverSend is the never-send rules as stored: folders by path (a folder
 // and everything below it), tags by ID (with every other name they have).
 type neverSend struct {
-	Folders []string   `json:"folders"`
-	Tags    []c.TagID  `json:"tags"`
+	Folders []string  `json:"folders"`
+	Tags    []c.TagID `json:"tags"`
 }
 
 // assistantAccess is the stored access, Off until the owner chooses.

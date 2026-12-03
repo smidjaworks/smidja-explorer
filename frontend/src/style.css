@@ -1099,6 +1099,47 @@ textarea {
   font: var(--type-count);
 }
 
+/* A part of a section (boards 105, 106): its heading, then what it holds;
+   ruled: a line above it, after the section's first part. */
+.settings__part {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.settings__part--ruled {
+  padding-top: var(--space-4);
+  border-top: var(--stroke) solid var(--line);
+}
+
+/* Settings › Assistants: each tool's box with its own name in mono beside it. */
+.assistants__tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.assistants__tool {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.assistants__tool > .ap-check {
+  flex: 1 1 auto;
+}
+
+.assistants__name {
+  color: var(--mute);
+  font: var(--type-count);
+}
+
+/* Settings › Privacy: the field that adds a tag never to send. */
+.privacy__field {
+  max-width: var(--column-md);
+}
+
 /* ---- the question before a delete ---- */
 
 .delete__names {

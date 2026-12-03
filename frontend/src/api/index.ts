@@ -3,6 +3,7 @@
 // bindings or from @wailsio/runtime.
 
 export * from "./app";
+export * from "./assistants";
 export * from "./background";
 export * from "./collections";
 export * from "./compare";

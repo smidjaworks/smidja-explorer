@@ -120,7 +120,7 @@ func (l *pipeListener) connect(h windows.Handle) error {
 	if err != nil {
 		return err
 	}
-	defer windows.CloseHandle(ev)
+	defer func() { _ = windows.CloseHandle(ev) }()
 	ov := windows.Overlapped{HEvent: ev}
 	switch err := windows.ConnectNamedPipe(h, &ov); {
 	case err == nil, errors.Is(err, windows.ERROR_PIPE_CONNECTED):

@@ -88,7 +88,7 @@ func (sh *shell) newTray() {
 	t := &sh.tray
 	t.menu = application.NewMenu()
 	t.items = trayItems{
-		open:   t.menu.Add("").OnClick(func(*application.Context) { go sh.showWindow() }),
+		open:       t.menu.Add("").OnClick(func(*application.Context) { go sh.showWindow() }),
 		line:       t.menu.Add("").SetEnabled(false),
 		assistants: t.menu.Add("").OnClick(func(*application.Context) { go sh.core.ShowAssistants() }),
 		failed:     t.menu.Add("").OnClick(func(*application.Context) { go sh.core.ShowQueue() }),

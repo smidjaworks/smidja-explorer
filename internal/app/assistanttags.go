@@ -156,7 +156,9 @@ func (a *Assistant) related(ctx context.Context, s *assistantScope, v vocabView,
 			out = append(out, mcp.Related{Name: t.Name, Kind: string(t.Type), Both: n})
 		}
 	}
-	slices.SortFunc(out, func(x, y mcp.Related) int { return cmp.Or(cmp.Compare(y.Both, x.Both), strings.Compare(x.Name, y.Name)) })
+	slices.SortFunc(out, func(x, y mcp.Related) int {
+		return cmp.Or(cmp.Compare(y.Both, x.Both), strings.Compare(x.Name, y.Name))
+	})
 	return out[:min(len(out), relatedShown)], nil
 }
 

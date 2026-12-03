@@ -96,7 +96,7 @@ func add[In, Out any](s *session, t Tool, call func(context.Context, In) (Out, e
 	def := &sdk.Tool{Name: t.Name, Description: t.About, Annotations: annotations(t)}
 	sdk.AddTool(s.server, def, func(ctx context.Context, req *sdk.CallToolRequest, in In) (*sdk.CallToolResult, Out, error) {
 		var out Out
-		err := s.guard(ctx, req, t, in, func(ctx context.Context) (any, error) {
+		err := s.guard(ctx, t, in, func(ctx context.Context) (any, error) {
 			var err error
 			out, err = call(ctx, in)
 			return out, err
@@ -111,7 +111,7 @@ func (s *session) addThumbnail() {
 	def := &sdk.Tool{Name: t.Name, Description: t.About, Annotations: annotations(t)}
 	sdk.AddTool(s.server, def, func(ctx context.Context, req *sdk.CallToolRequest, in ThumbnailArgs) (*sdk.CallToolResult, any, error) {
 		var pic Picture
-		err := s.guard(ctx, req, t, in, func(ctx context.Context) (any, error) {
+		err := s.guard(ctx, t, in, func(ctx context.Context) (any, error) {
 			var err error
 			pic, err = s.lib.Thumbnail(ctx, in)
 			return pic, err

@@ -51,8 +51,8 @@ const EvAppRequest = "app.request" // AppRequest
 
 // What the shell asks of the UI (AppRequest.Kind).
 const (
-	AskClose  = "ask_close"  // the first close: keep running in the tray, or quit
-	AskQuit   = "ask_quit"   // quit while a copy or move runs?
+	AskClose       = "ask_close"       // the first close: keep running in the tray, or quit
+	AskQuit        = "ask_quit"        // quit while a copy or move runs?
 	ShowQueue      = "show_queue"      // open the queue: "Show what failed" in the tray's menu
 	ShowAssistants = "show_assistants" // open Settings › Assistants: the tray's assistants line
 )

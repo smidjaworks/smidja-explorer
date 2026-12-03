@@ -1,0 +1,144 @@
+// Settings › Privacy, board 106: the folders and tags never sent to an
+// assistant, how many files they keep back, and what was sent lately. Go
+// builds the rules into every call and checks each answer again; the only
+// markup written here is layout.
+
+import type { JSX } from "preact";
+import { useEffect, useState } from "preact/hooks";
+import type { NeverSend, NeverSendFolder, SentSummary } from "../api";
+import * as as from "../assistants";
+import { formatList, formatNumber, t } from "../i18n";
+import { Button, Chip, Heading, PropertyList, Table } from "../ui";
+import type { TableColumn, TableRow } from "../ui";
+import { RefusedBanner } from "./RefusedBanner";
+import { TagField } from "./TagField";
+
+/** The section: read when it opens. */
+export function PrivacySection(): JSX.Element {
+  useEffect(() => void as.loadPrivacy(), []);
+  const rules = as.rules.value;
+  const sent = as.sent.value;
+  return (
+    <section class="settings__section settings__section--wide">
+      <Heading level={1} title={t("settings.section.privacy")}>
+        {t("privacy.lead")}
+      </Heading>
+      <RefusedBanner title={t("assistants.refusedChange")} error={as.refused.value} onDismiss={as.dismiss} />
+      {rules !== null ? <Never rules={rules} /> : null}
+      {sent !== null ? <Sent sent={sent} /> : null}
+    </section>
+  );
+}
+
+export interface NeverProps {
+  rules: NeverSend;
+}
+
+/** The never-send folders and tags, and how many files they keep back. */
+function Never({ rules }: NeverProps): JSX.Element {
+  return (
+    <div class="settings__part settings__part--ruled">
+      <Heading level={2} title={t("privacy.never")}>
+        {t("privacy.never.lead")}
+      </Heading>
+      <Folders folders={rules.folders} />
+      <Heading level={3} flush title={t("privacy.tags")} count={formatNumber(rules.tags.length)} />
+      <div class="settings__chips">
+        {rules.tags.map((tag) => (
+          <Chip
+            key={tag.tag}
+            kind={tag.kind}
+            count={formatNumber(tag.files)}
+            onRemove={() => void as.removeTag(tag.tag)}
+            removeLabel={t("privacy.tags.remove", { name: tag.name })}
+          >
+            {tag.name}
+          </Chip>
+        ))}
+      </div>
+      <div class="privacy__field">
+        <TagField
+          on={new Set(rules.tags.map((x) => x.tag))}
+          onAdd={(tag) => typeof tag !== "string" && void as.addTag(tag.id)}
+          allowNew={false}
+          icon="tag"
+          placeholder={t("privacy.tags.add")}
+          label={t("privacy.tags.add")}
+        />
+      </div>
+      <span class="hint">{t("privacy.files", { count: rules.files })}</span>
+    </div>
+  );
+}
+
+type FolderColumn = "folder" | "files";
+
+const folderColumns = (): readonly TableColumn<FolderColumn>[] => [
+  { key: "folder", label: t("privacy.folders.col.folder"), mono: true },
+  { key: "files", label: t("privacy.folders.col.files"), width: "10ch", align: "end", mono: true },
+];
+
+const folderRow = (f: NeverSendFolder): TableRow => ({ key: f.path, cells: [f.shown, formatNumber(f.files)] });
+
+export interface FoldersProps {
+  folders: readonly NeverSendFolder[];
+}
+
+/** The folders never sent, one chosen to take off the list. */
+function Folders({ folders }: FoldersProps): JSX.Element {
+  const [chosen, choose] = useState<string>("");
+  const remove = (): void => {
+    if (chosen !== "") void as.removeFolder(chosen).then(() => choose(""));
+  };
+  return (
+    <>
+      <Heading
+        level={3}
+        flush
+        title={t("privacy.folders")}
+        count={formatNumber(folders.length)}
+        action={t("privacy.folders.add")}
+        onAction={() => void as.addFolder(t("privacy.folders.pick"))}
+      />
+      <Table
+        aria-label={t("privacy.folders.table")}
+        columns={folderColumns()}
+        rows={folders}
+        draw={folderRow}
+        {...(chosen !== "" ? { chosen } : {})}
+        onChoose={(f) => choose(f.path)}
+        empty={{ title: t("privacy.folders.none") }}
+      />
+      <div>
+        <Button size="sm" disabled={chosen === ""} onClick={remove}>
+          {t("privacy.folders.remove")}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+export interface SentProps {
+  sent: SentSummary;
+}
+
+/** What was sent to each program in the last days, and where it is kept. */
+function Sent({ sent }: SentProps): JSX.Element {
+  const hosts = sent.hosts.map((h) => t("privacy.sent.host", { count: h.files, host: h.host }));
+  return (
+    <div class="settings__part settings__part--ruled">
+      <Heading level={2} title={t("privacy.sent")}>
+        {t("privacy.sent.lead", { days: sent.days })}
+      </Heading>
+      <PropertyList
+        items={[
+          {
+            label: t("privacy.sent.last", { days: sent.days }),
+            value: hosts.length > 0 ? formatList(hosts) : t("privacy.sent.none"),
+          },
+          { label: t("privacy.sent.kept"), value: t("privacy.sent.kept.value") },
+        ]}
+      />
+    </div>
+  );
+}

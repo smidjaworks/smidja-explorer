@@ -9,6 +9,7 @@
 import type { JSX } from "preact";
 import type { LibraryDir } from "../api";
 import { formatNumber, t } from "../i18n";
+import * as assistants from "../assistants";
 import * as ex from "../exclusions";
 import * as lib from "../library";
 import { sortRows, type Columns } from "../listview";
@@ -18,6 +19,8 @@ import { themes } from "../theme";
 import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch, Heading, Table, useTableSort } from "../ui";
 import type { TableColumn, TableRow } from "../ui";
 import { AboutPage } from "./About";
+import { AssistantsSection } from "./Assistants";
+import { PrivacySection } from "./Privacy";
 import { FileLogSettings } from "./FileLogSettings";
 import { DataSection } from "./DataFolder";
 import { ModelsSection } from "./ModelsSettings";
@@ -39,7 +42,7 @@ export function Settings(): JSX.Element | null {
 
 /** The open screen. It takes the keyboard while it is open and gives it back after. */
 function OpenSettings(): JSX.Element {
-  const root = useTakesKeys(onKey, () => void Promise.all([lib.load(), ex.load()]));
+  const root = useTakesKeys(onKey, () => void Promise.all([lib.load(), ex.load(), assistants.load()]));
   return (
     <div class="settings" ref={root} tabIndex={-1}>
       <div class="panel settings__bar">
@@ -55,6 +58,9 @@ function OpenSettings(): JSX.Element {
               key={id}
               label={t(`settings.section.${id}`)}
               current={set.section.value === id}
+              {...(id === "assistants" && assistants.isOn(assistants.state.value)
+                ? { note: t("settings.section.on") }
+                : {})}
               onClick={() => (set.section.value = id)}
             />
           ))}
@@ -89,6 +95,10 @@ function SectionContent(): JSX.Element {
       return <BackgroundSection />;
     case "appearance":
       return <Appearance />;
+    case "privacy":
+      return <PrivacySection />;
+    case "assistants":
+      return <AssistantsSection />;
     case "keyboard":
       return <KeyboardSection />;
     case "about":

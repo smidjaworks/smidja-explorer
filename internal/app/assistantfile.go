@@ -43,7 +43,7 @@ func (a *Assistant) fill(ctx context.Context, s *assistantScope, id c.FileID, pa
 	case mcp.PartDescription:
 		out.Description, err = a.descriptionOf(ctx, id)
 	case mcp.PartPalette:
-		out.Palette, err = a.paletteOf(ctx, id)
+		out.Palette, err = a.paletteOf(id)
 	case mcp.PartMetadata:
 		out.Metadata, err = a.metadataOf(id)
 	case mcp.PartSources:
@@ -104,7 +104,7 @@ func (a *Assistant) descriptionOf(ctx context.Context, id c.FileID) (*mcp.Descri
 }
 
 // paletteOf is a file's palette, the largest share first.
-func (a *Assistant) paletteOf(ctx context.Context, id c.FileID) ([]mcp.Swatch, error) {
+func (a *Assistant) paletteOf(id c.FileID) ([]mcp.Swatch, error) {
 	p, err := (&PaletteService{core: a.k}).Palette(int64(id))
 	if err != nil {
 		return nil, err

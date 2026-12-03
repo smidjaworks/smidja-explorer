@@ -176,13 +176,13 @@ func (a *Assistant) found(ctx context.Context, q c.Query, f api.Filter, state *a
 // assistantOrder is the order a search's sort names.
 func assistantOrder(sort string) []api.SortBy {
 	switch sort {
-	case "modified":
+	case string(c.SortModified):
 		return []api.SortBy{{Key: string(c.SortModified)}}
-	case "name":
+	case string(c.SortName):
 		return []api.SortBy{{Key: string(c.SortName), Ascending: true}}
-	case "size":
+	case string(c.SortSize):
 		return []api.SortBy{{Key: string(c.SortSize)}}
-	case "match":
+	case api.SortMatch:
 		return []api.SortBy{{Key: api.SortMatch}}
 	}
 	return []api.SortBy{{Key: string(c.SortCreated)}}

@@ -20,6 +20,8 @@ export const sections = [
   "models",
   "background",
   "appearance",
+  "privacy",
+  "assistants",
   "keyboard",
   "about",
 ] as const;

@@ -21,15 +21,18 @@ export function valuesOf(step: Step): Record<string, string | number> {
   return out;
 }
 
-/** The key of a step's label: its action, for favourites its own words, and two tags added at once both named (board 64). */
+/** Two tags at once, both named (board 64): the action that names them. */
+const TWO: Readonly<Record<string, string>> = { "tags.addMany": "tags.addTwo", "tags.offMany": "tags.offTwo" };
+
+/** The key of a step's label: its action, for favourites its own words, two tags at once both named (board 64), and an assistant's step naming the program (board 106). */
 export function labelKey(step: Step): string {
   if (step.args["builtin"] === "favourites") return `undo.step.${step.action}.favourites`;
-  if (step.action === "tags.addMany" && step.args["tags"] === "2" && step.args["second"])
-    return "undo.step.tags.addTwo";
-  return `undo.step.${step.action}`;
+  const two = TWO[step.action];
+  const action = two !== undefined && step.args["tags"] === "2" && step.args["second"] ? two : step.action;
+  return step.args["by"] === "mcp" ? `undo.step.mcp.${action}` : `undo.step.${action}`;
 }
 
-/** What a step did, as one sentence: "Added "rim light" to 500 files". */
+/** What a step did, as one sentence: "Added "rim light" to 500 files", "Claude Desktop added "cat" to 12 files". */
 export function stepText(step: Step): string {
   return textFor(labelKey(step), valuesOf(step)) ?? t("undo.step.other", { count: step.files });
 }

@@ -52,7 +52,7 @@ func displayName(title, name string) string {
 // guard runs one call: access and the tool's switch first, checked in Go
 // at every call; then the tool; then every file the answer names into
 // the sent list, before it leaves; and the call into the log.
-func (ss *session) guard(ctx context.Context, req *sdk.CallToolRequest, t Tool, args any, run func(context.Context) (any, error)) error {
+func (ss *session) guard(ctx context.Context, t Tool, args any, run func(context.Context) (any, error)) error {
 	start := ss.srv.Now()
 	client := ss.name()
 	ctx = WithClient(ctx, client)

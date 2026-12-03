@@ -56,8 +56,8 @@ type shell struct {
 	idle   *time.Timer
 	// quitting is set once the app ends: no window is shown or kept open.
 	quitting atomic.Bool
-	cleanup  sync.Once // the clean-up of the thumbnails starts once
-	tray     trayIcon  // the icon by the clock and its menu (ADR 0040)
+	cleanup  sync.Once  // the clean-up of the thumbnails starts once
+	tray     trayIcon   // the icon by the clock and its menu (ADR 0040)
 	mcp      assistants // the MCP server and its local channel (ADR 0028)
 
 	host    *app.WorkerHost
