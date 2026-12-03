@@ -1,0 +1,1693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start here</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The index of the canvas, 2026-12-03: every page, its flows in order, each board's number and title. Kept in step with canvas.json -->
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Start here" style="display: block">The canvas by flow. Each page below lays its flows out in order, left to right then down, one flow to a row of boards under its heading. A board keeps its number for good; a board a later one replaced is on Earlier versions. A link to a board is #artboard- and its file name without .dc.html.</x-import>
+</div>
+
+<!-- One card per page, in the canvas's order -->
+<div style="column-count: 4; column-gap: 8px">
+<sc-for list="{{pages}}" as="p" hint-placeholder-count="13">
+<div style="break-inside: avoid; margin-bottom: 8px">
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{p.title}}" lead="{{p.lead}}" note="{{p.note}}" style="display: flex">
+<sc-for list="{{p.flows}}" as="f" hint-placeholder-count="3"><div style="display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{f.name}}" style="display: block"></x-import>
+<sc-for list="{{f.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+</div></sc-for>
+</x-import>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2100}}'>
+class Component extends DCLogic {
+renderVals() {
+const cols = '40px minmax(0, 1fr)';
+const pages = [
+ {
+  "title": "Browse",
+  "lead": "Folders and the browser, the sidebar and tabs, views and collections, file operations, drag and drop, undo, keys.",
+  "note": "19",
+  "flows": [
+   {
+    "name": "Folders in the browser",
+    "rows": [
+     {
+      "key": "UiBrowser",
+      "cells": [
+       {
+        "text": "1",
+        "mono": true,
+        "align": "end"
+       },
+       "Browser: library folder"
+      ]
+     },
+     {
+      "key": "UiFolder",
+      "cells": [
+       {
+        "text": "2",
+        "mono": true,
+        "align": "end"
+       },
+       "Browser: any folder"
+      ]
+     },
+     {
+      "key": "UiDateGroups",
+      "cells": [
+       {
+        "text": "30",
+        "mono": true,
+        "align": "end"
+       },
+       "Date groups in the browser"
+      ]
+     },
+     {
+      "key": "UiListViews",
+      "cells": [
+       {
+        "text": "22",
+        "mono": true,
+        "align": "end"
+       },
+       "List and details views (1b)"
+      ]
+     },
+     {
+      "key": "UiTileSize",
+      "cells": [
+       {
+        "text": "66",
+        "mono": true,
+        "align": "end"
+       },
+       "Tile size: one size for every grid"
+      ]
+     },
+     {
+      "key": "UiMedium",
+      "cells": [
+       {
+        "text": "58",
+        "mono": true,
+        "align": "end"
+       },
+       "Medium filter and badge"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sidebar and tabs",
+    "rows": [
+     {
+      "key": "UiPins",
+      "cells": [
+       {
+        "text": "34",
+        "mono": true,
+        "align": "end"
+       },
+       "Sidebar with pinned items"
+      ]
+     },
+     {
+      "key": "UiSidebarSections",
+      "cells": [
+       {
+        "text": "65",
+        "mono": true,
+        "align": "end"
+       },
+       "Sidebar: sections that read as sections"
+      ]
+     },
+     {
+      "key": "UiSidebarOrder",
+      "cells": [
+       {
+        "text": "103",
+        "mono": true,
+        "align": "end"
+       },
+       "Sidebar: the sections in the owner's order"
+      ]
+     },
+     {
+      "key": "UiTabsClose",
+      "cells": [
+       {
+        "text": "67",
+        "mono": true,
+        "align": "end"
+       },
+       "Tabs: close on hover, focus and middle click"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Saved views and collections",
+    "rows": [
+     {
+      "key": "UiViews",
+      "cells": [
+       {
+        "text": "40",
+        "mono": true,
+        "align": "end"
+       },
+       "Saved views, favourites and collections"
+      ]
+     },
+     {
+      "key": "UiCollect",
+      "cells": [
+       {
+        "text": "41",
+        "mono": true,
+        "align": "end"
+       },
+       "Adding to favourites and collections"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "File operations",
+    "rows": [
+     {
+      "key": "UiFileOps",
+      "cells": [
+       {
+        "text": "23",
+        "mono": true,
+        "align": "end"
+       },
+       "File operations (1b)"
+      ]
+     },
+     {
+      "key": "UiRename",
+      "cells": [
+       {
+        "text": "15",
+        "mono": true,
+        "align": "end"
+       },
+       "Rename"
+      ]
+     },
+     {
+      "key": "UiExplode",
+      "cells": [
+       {
+        "text": "55",
+        "mono": true,
+        "align": "end"
+       },
+       "Copy files from subfolders"
+      ]
+     },
+     {
+      "key": "UiDragAndDrop",
+      "cells": [
+       {
+        "text": "104",
+        "mono": true,
+        "align": "end"
+       },
+       "Drag and drop: what is built, what is new, what is not done"
+      ]
+     },
+     {
+      "key": "UiUndo",
+      "cells": [
+       {
+        "text": "42",
+        "mono": true,
+        "align": "end"
+       },
+       "Undo and redo"
+      ]
+     },
+     {
+      "key": "UiMissing",
+      "cells": [
+       {
+        "text": "18",
+        "mono": true,
+        "align": "end"
+       },
+       "Missing files"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Keyboard",
+    "rows": [
+     {
+      "key": "UiKeys",
+      "cells": [
+       {
+        "text": "13",
+        "mono": true,
+        "align": "end"
+       },
+       "Keyboard help"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Viewer",
+  "lead": "The viewer, and its panel part by part.",
+  "note": "10",
+  "flows": [
+   {
+    "name": "The viewer",
+    "rows": [
+     {
+      "key": "UiViewer",
+      "cells": [
+       {
+        "text": "3",
+        "mono": true,
+        "align": "end"
+       },
+       "Viewer"
+      ]
+     },
+     {
+      "key": "UiViewerTransforms",
+      "cells": [
+       {
+        "text": "35",
+        "mono": true,
+        "align": "end"
+       },
+       "Viewer: rotate, zoom, full size"
+      ]
+     },
+     {
+      "key": "UiViewerLook",
+      "cells": [
+       {
+        "text": "57",
+        "mono": true,
+        "align": "end"
+       },
+       "Viewer: look-only mode"
+      ]
+     },
+     {
+      "key": "UiStandIn",
+      "cells": [
+       {
+        "text": "81",
+        "mono": true,
+        "align": "end"
+       },
+       "Viewer: an embedded preview"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Its panel",
+    "rows": [
+     {
+      "key": "UiMetadata",
+      "cells": [
+       {
+        "text": "31",
+        "mono": true,
+        "align": "end"
+       },
+       "Metadata in the viewer's panel"
+      ]
+     },
+     {
+      "key": "UiViewerPanelParts",
+      "cells": [
+       {
+        "text": "88",
+        "mono": true,
+        "align": "end"
+       },
+       "Viewer: one pattern for every part of the panel"
+      ]
+     },
+     {
+      "key": "UiViewerPanelSettings",
+      "cells": [
+       {
+        "text": "102",
+        "mono": true,
+        "align": "end"
+       },
+       "Viewer: the panel's parts in Settings, Source and Colours folded at first"
+      ]
+     },
+     {
+      "key": "UiViewerSuggestions",
+      "cells": [
+       {
+        "text": "39",
+        "mono": true,
+        "align": "end"
+       },
+       "Viewer: suggestions in the panel"
+      ]
+     },
+     {
+      "key": "UiViewerDescription",
+      "cells": [
+       {
+        "text": "83",
+        "mono": true,
+        "align": "end"
+       },
+       "Viewer: the description"
+      ]
+     },
+     {
+      "key": "UiViewerPalette",
+      "cells": [
+       {
+        "text": "79",
+        "mono": true,
+        "align": "end"
+       },
+       "Viewer: the palette"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Search",
+  "lead": "Words, find similar, an outside image, a sentence and meaning, colour, the descriptions.",
+  "note": "9",
+  "flows": [
+   {
+    "name": "Search by words",
+    "rows": [
+     {
+      "key": "UiSearch",
+      "cells": [
+       {
+        "text": "37",
+        "mono": true,
+        "align": "end"
+       },
+       "Search"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Find similar",
+    "rows": [
+     {
+      "key": "UiSimilarPrivacy",
+      "cells": [
+       {
+        "text": "25",
+        "mono": true,
+        "align": "end"
+       },
+       "Find similar and privacy"
+      ]
+     },
+     {
+      "key": "UiSimilarEverywhere",
+      "cells": [
+       {
+        "text": "71",
+        "mono": true,
+        "align": "end"
+       },
+       "Find similar from every picture"
+      ]
+     },
+     {
+      "key": "UiSimilarOutside",
+      "cells": [
+       {
+        "text": "72",
+        "mono": true,
+        "align": "end"
+       },
+       "Search with an outside image"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "A sentence and meaning",
+    "rows": [
+     {
+      "key": "UiSearchSentence",
+      "cells": [
+       {
+        "text": "73",
+        "mono": true,
+        "align": "end"
+       },
+       "Search by a sentence"
+      ]
+     },
+     {
+      "key": "UiSearchMeaning",
+      "cells": [
+       {
+        "text": "86",
+        "mono": true,
+        "align": "end"
+       },
+       "Search by meaning: by the picture and by the description"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Colour and palette",
+    "rows": [
+     {
+      "key": "UiColourSearch",
+      "cells": [
+       {
+        "text": "78",
+        "mono": true,
+        "align": "end"
+       },
+       "Search by colour: the swatch picker"
+      ]
+     },
+     {
+      "key": "UiPaletteResults",
+      "cells": [
+       {
+        "text": "80",
+        "mono": true,
+        "align": "end"
+       },
+       "Like this palette: the results"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Descriptions",
+    "rows": [
+     {
+      "key": "UiDescriptions",
+      "cells": [
+       {
+        "text": "96",
+        "mono": true,
+        "align": "end"
+       },
+       "Descriptions: every described picture, read and searched"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Tags and review",
+  "lead": "Review, the tags of a view, tags by hand, the tag manager, the taggers.",
+  "note": "16",
+  "flows": [
+   {
+    "name": "Review",
+    "rows": [
+     {
+      "key": "UiReview",
+      "cells": [
+       {
+        "text": "4",
+        "mono": true,
+        "align": "end"
+       },
+       "Review"
+      ]
+     },
+     {
+      "key": "UiSuggestionSources",
+      "cells": [
+       {
+        "text": "60",
+        "mono": true,
+        "align": "end"
+       },
+       "Where a suggestion came from"
+      ]
+     },
+     {
+      "key": "UiSuggestCheck",
+      "cells": [
+       {
+        "text": "91",
+        "mono": true,
+        "align": "end"
+       },
+       "Suggest tags: the description model's check"
+      ]
+     },
+     {
+      "key": "UiFoundFromDescription",
+      "cells": [
+       {
+        "text": "92",
+        "mono": true,
+        "align": "end"
+       },
+       "Found from: the description model's answers"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tags in the view",
+    "rows": [
+     {
+      "key": "UiTagsInView",
+      "cells": [
+       {
+        "text": "53",
+        "mono": true,
+        "align": "end"
+       },
+       "Tags in this view: suggested too"
+      ]
+     },
+     {
+      "key": "UiTagsInViewFlat",
+      "cells": [
+       {
+        "text": "89",
+        "mono": true,
+        "align": "end"
+       },
+       "Tags in this view: one flat list, the tags you choose"
+      ]
+     },
+     {
+      "key": "UiTagDisplay",
+      "cells": [
+       {
+        "text": "59",
+        "mono": true,
+        "align": "end"
+       },
+       "Which tags show"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tags by hand",
+    "rows": [
+     {
+      "key": "UiTagsSort",
+      "cells": [
+       {
+        "text": "26",
+        "mono": true,
+        "align": "end"
+       },
+       "Tags by hand, sorting by several keys"
+      ]
+     },
+     {
+      "key": "UiTagMatch",
+      "cells": [
+       {
+        "text": "27",
+        "mono": true,
+        "align": "end"
+       },
+       "Tags with a description, suggested on demand"
+      ]
+     },
+     {
+      "key": "UiOrganise",
+      "cells": [
+       {
+        "text": "24",
+        "mono": true,
+        "align": "end"
+       },
+       "Tag editor, saved views, undo, backup"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tag manager",
+    "rows": [
+     {
+      "key": "UiTagManager3",
+      "cells": [
+       {
+        "text": "38",
+        "mono": true,
+        "align": "end"
+       },
+       "Tag manager, phase 3"
+      ]
+     },
+     {
+      "key": "UiTagNew",
+      "cells": [
+       {
+        "text": "49",
+        "mono": true,
+        "align": "end"
+       },
+       "Tag manager: new tags and the two ways to join names"
+      ]
+     },
+     {
+      "key": "UiTagMergeMany",
+      "cells": [
+       {
+        "text": "74",
+        "mono": true,
+        "align": "end"
+       },
+       "Merging several tags into one"
+      ]
+     },
+     {
+      "key": "UiListSort",
+      "cells": [
+       {
+        "text": "50",
+        "mono": true,
+        "align": "end"
+       },
+       "Sorting and finding in every list"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Taggers",
+    "rows": [
+     {
+      "key": "UiTaggerCompare",
+      "cells": [
+       {
+        "text": "47",
+        "mono": true,
+        "align": "end"
+       },
+       "Comparing the taggers"
+      ]
+     },
+     {
+      "key": "UiPhotoTagger",
+      "cells": [
+       {
+        "text": "48",
+        "mono": true,
+        "align": "end"
+       },
+       "The photo tagger's rule"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Library and sources",
+  "lead": "Where files came from, import and export.",
+  "note": "6",
+  "flows": [
+   {
+    "name": "Sources",
+    "rows": [
+     {
+      "key": "UiSources",
+      "cells": [
+       {
+        "text": "36",
+        "mono": true,
+        "align": "end"
+       },
+       "Sources: sites, batches, a file that came back"
+      ]
+     },
+     {
+      "key": "UiBatches",
+      "cells": [
+       {
+        "text": "52",
+        "mono": true,
+        "align": "end"
+       },
+       "All batches"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Import a folder",
+    "rows": [
+     {
+      "key": "UiImportFolder",
+      "cells": [
+       {
+        "text": "54",
+        "mono": true,
+        "align": "end"
+       },
+       "Import from a folder"
+      ]
+     },
+     {
+      "key": "UiImportWaysIn",
+      "cells": [
+       {
+        "text": "90",
+        "mono": true,
+        "align": "end"
+       },
+       "Import a folder with tags: where to find it"
+      ]
+     },
+     {
+      "key": "UiImportResultAgain",
+      "cells": [
+       {
+        "text": "63",
+        "mono": true,
+        "align": "end"
+       },
+       "An import's result, again"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Export and import",
+    "rows": [
+     {
+      "key": "UiExport",
+      "cells": [
+       {
+        "text": "43",
+        "mono": true,
+        "align": "end"
+       },
+       "Export and import"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Duplicates and look-alikes",
+  "lead": "Exact and near copies, and pictures that look alike.",
+  "note": "4",
+  "flows": [
+   {
+    "name": "Duplicates",
+    "rows": [
+     {
+      "key": "UiDuplicates",
+      "cells": [
+       {
+        "text": "12",
+        "mono": true,
+        "align": "end"
+       },
+       "Duplicates"
+      ]
+     },
+     {
+      "key": "UiDuplicateCopies",
+      "cells": [
+       {
+        "text": "51",
+        "mono": true,
+        "align": "end"
+       },
+       "Duplicates: one copy at a time"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Look-alikes",
+    "rows": [
+     {
+      "key": "UiClusters",
+      "cells": [
+       {
+        "text": "11",
+        "mono": true,
+        "align": "end"
+       },
+       "Look-alike groups"
+      ]
+     },
+     {
+      "key": "UiLookalikeWhy",
+      "cells": [
+       {
+        "text": "64",
+        "mono": true,
+        "align": "end"
+       },
+       "Why these look alike"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Queue and work",
+  "lead": "All background work, what is in hand now, and work asked for.",
+  "note": "7",
+  "flows": [
+   {
+    "name": "The Queue",
+    "rows": [
+     {
+      "key": "UiQueueCards",
+      "cells": [
+       {
+        "text": "61",
+        "mono": true,
+        "align": "end"
+       },
+       "Queue: one card per kind of work"
+      ]
+     },
+     {
+      "key": "UiQueueSteady",
+      "cells": [
+       {
+        "text": "94",
+        "mono": true,
+        "align": "end"
+       },
+       "Queue: every kind of work always listed, nothing flickers"
+      ]
+     },
+     {
+      "key": "UiWorkerNow",
+      "cells": [
+       {
+        "text": "95",
+        "mono": true,
+        "align": "end"
+       },
+       "Queue: the files in hand now, and the files processed"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Kinds of work",
+    "rows": [
+     {
+      "key": "UiQueuePalette",
+      "cells": [
+       {
+        "text": "82",
+        "mono": true,
+        "align": "end"
+       },
+       "Queue: colour palettes"
+      ]
+     },
+     {
+      "key": "UiQueueDescriptions",
+      "cells": [
+       {
+        "text": "85",
+        "mono": true,
+        "align": "end"
+       },
+       "Queue: descriptions"
+      ]
+     },
+     {
+      "key": "UiQueueChecks",
+      "cells": [
+       {
+        "text": "93",
+        "mono": true,
+        "align": "end"
+       },
+       "Queue and Settings: tag checks and new names on the description model"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Asked work",
+    "rows": [
+     {
+      "key": "UiDescribeOnDemand",
+      "cells": [
+       {
+        "text": "97",
+        "mono": true,
+        "align": "end"
+       },
+       "Describe on demand: pictures, a folder, a tag; the whole library when switched on"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Models",
+  "lead": "The models by purpose, the model server, the models folder and the GPU pack.",
+  "note": "5",
+  "flows": [
+   {
+    "name": "Models by purpose",
+    "rows": [
+     {
+      "key": "UiModelsByPurpose",
+      "cells": [
+       {
+        "text": "87",
+        "mono": true,
+        "align": "end"
+       },
+       "Models: by purpose"
+      ]
+     },
+     {
+      "key": "UiModelsSections",
+      "cells": [
+       {
+        "text": "99",
+        "mono": true,
+        "align": "end"
+       },
+       "Models: each purpose a card, its state at a glance"
+      ]
+     },
+     {
+      "key": "UiModelsServer",
+      "cells": [
+       {
+        "text": "84",
+        "mono": true,
+        "align": "end"
+       },
+       "Models: the description and text models, and the model server"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Where they live",
+    "rows": [
+     {
+      "key": "UiModelsFolder",
+      "cells": [
+       {
+        "text": "45",
+        "mono": true,
+        "align": "end"
+       },
+       "Settings: the models folder"
+      ]
+     },
+     {
+      "key": "UiGpuPack",
+      "cells": [
+       {
+        "text": "46",
+        "mono": true,
+        "align": "end"
+       },
+       "The GPU pack and its licences"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Settings",
+  "lead": "Every lasting choice, and the assistants.",
+  "note": "5",
+  "flows": [
+   {
+    "name": "Settings",
+    "rows": [
+     {
+      "key": "UiSettings",
+      "cells": [
+       {
+        "text": "7",
+        "mono": true,
+        "align": "end"
+       },
+       "Settings"
+      ]
+     },
+     {
+      "key": "UiSettingsOnePattern",
+      "cells": [
+       {
+        "text": "98",
+        "mono": true,
+        "align": "end"
+       },
+       "Settings: one place, one pattern"
+      ]
+     },
+     {
+      "key": "UiSettingsFolders",
+      "cells": [
+       {
+        "text": "19",
+        "mono": true,
+        "align": "end"
+       },
+       "Settings: folders and exclusions"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Assistants (MCP)",
+    "rows": [
+     {
+      "key": "UiMcp",
+      "cells": [
+       {
+        "text": "105",
+        "mono": true,
+        "align": "end"
+       },
+       "Settings: assistants (MCP)"
+      ]
+     },
+     {
+      "key": "UiMcpPrivacy",
+      "cells": [
+       {
+        "text": "106",
+        "mono": true,
+        "align": "end"
+       },
+       "Assistants: never send, the sent list, history"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "App",
+  "lead": "Start-up, the tray, states and banners, the file log, about and storage.",
+  "note": "10",
+  "flows": [
+   {
+    "name": "Starting",
+    "rows": [
+     {
+      "key": "UiFirstRun",
+      "cells": [
+       {
+        "text": "14",
+        "mono": true,
+        "align": "end"
+       },
+       "First run"
+      ]
+     },
+     {
+      "key": "UiStartup",
+      "cells": [
+       {
+        "text": "16",
+        "mono": true,
+        "align": "end"
+       },
+       "Start-up dialogs"
+      ]
+     },
+     {
+      "key": "UiIntegrity",
+      "cells": [
+       {
+        "text": "44",
+        "mono": true,
+        "align": "end"
+       },
+       "Start-up: the library check"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "States, banners and the tray",
+    "rows": [
+     {
+      "key": "UiStates",
+      "cells": [
+       {
+        "text": "8",
+        "mono": true,
+        "align": "end"
+       },
+       "States"
+      ]
+     },
+     {
+      "key": "UiBanners1a",
+      "cells": [
+       {
+        "text": "28",
+        "mono": true,
+        "align": "end"
+       },
+       "Banners across the app (1a)"
+      ]
+     },
+     {
+      "key": "UiTray",
+      "cells": [
+       {
+        "text": "33",
+        "mono": true,
+        "align": "end"
+       },
+       "System tray and closing"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "The file log",
+    "rows": [
+     {
+      "key": "UiFileLog",
+      "cells": [
+       {
+        "text": "56",
+        "mono": true,
+        "align": "end"
+       },
+       "Settings: the file log"
+      ]
+     },
+     {
+      "key": "UiFileLogTab",
+      "cells": [
+       {
+        "text": "62",
+        "mono": true,
+        "align": "end"
+       },
+       "File log tab"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "About and storage",
+    "rows": [
+     {
+      "key": "UiAbout",
+      "cells": [
+       {
+        "text": "17",
+        "mono": true,
+        "align": "end"
+       },
+       "About and diagnostics"
+      ]
+     },
+     {
+      "key": "UiStorage",
+      "cells": [
+       {
+        "text": "70",
+        "mono": true,
+        "align": "end"
+       },
+       "Storage: what the library takes on disk"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Components",
+  "lead": "The design system's components and the review rounds that changed them.",
+  "note": "9",
+  "flows": [
+   {
+    "name": "Components",
+    "rows": [
+     {
+      "key": "UiComponents",
+      "cells": [
+       {
+        "text": "",
+        "mono": true,
+        "align": "end"
+       },
+       "Components"
+      ]
+     },
+     {
+      "key": "UiComponentsRoundA",
+      "cells": [
+       {
+        "text": "",
+        "mono": true,
+        "align": "end"
+       },
+       "Components: one pattern, one component (round A)"
+      ]
+     },
+     {
+      "key": "UiTable",
+      "cells": [
+       {
+        "text": "68",
+        "mono": true,
+        "align": "end"
+       },
+       "Table: one sortable table for every list with columns"
+      ]
+     },
+     {
+      "key": "UiTableKeys",
+      "cells": [
+       {
+        "text": "76",
+        "mono": true,
+        "align": "end"
+       },
+       "Table: picking rows with the keyboard, as Windows Explorer does"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Review rounds",
+    "rows": [
+     {
+      "key": "UiSweep",
+      "cells": [
+       {
+        "text": "69",
+        "mono": true,
+        "align": "end"
+       },
+       "Sweep findings: each on its system component"
+      ]
+     },
+     {
+      "key": "UiTabStates",
+      "cells": [
+       {
+        "text": "75",
+        "mono": true,
+        "align": "end"
+       },
+       "A tool tab's states: loading, empty, needs, could not load"
+      ]
+     },
+     {
+      "key": "UiRound4System",
+      "cells": [
+       {
+        "text": "77",
+        "mono": true,
+        "align": "end"
+       },
+       "Round 4: one heading, one ring, one drop, one set of layers"
+      ]
+     },
+     {
+      "key": "UiReviewComponents",
+      "cells": [
+       {
+        "text": "100",
+        "mono": true,
+        "align": "end"
+       },
+       "Six patterns the views drew by hand, now in the system"
+      ]
+     },
+     {
+      "key": "UiReviewStylesheet",
+      "cells": [
+       {
+        "text": "101",
+        "mono": true,
+        "align": "end"
+       },
+       "The stylesheet: overrides to variants, raw values to tokens, one duration"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Earlier versions",
+  "lead": "Boards a later board replaced; kept for their history, not to build from.",
+  "note": "7",
+  "flows": [
+   {
+    "name": "Queue, now boards 61, 94, 95",
+    "rows": [
+     {
+      "key": "UiQueue",
+      "cells": [
+       {
+        "text": "6",
+        "mono": true,
+        "align": "end"
+       },
+       "Queue: all background work"
+      ]
+     },
+     {
+      "key": "UiQueue1a",
+      "cells": [
+       {
+        "text": "29",
+        "mono": true,
+        "align": "end"
+       },
+       "Queue (1a)"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Models, now boards 87, 99",
+    "rows": [
+     {
+      "key": "UiModels",
+      "cells": [
+       {
+        "text": "9",
+        "mono": true,
+        "align": "end"
+       },
+       "Models"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Viewer's panel, now boards 31, 88, 102",
+    "rows": [
+     {
+      "key": "UiViewerInfo",
+      "cells": [
+       {
+        "text": "20",
+        "mono": true,
+        "align": "end"
+       },
+       "Viewer: file panel (1a)"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Phase 1a details, now boards 42, 61, 94",
+    "rows": [
+     {
+      "key": "UiDetails1a",
+      "cells": [
+       {
+        "text": "21",
+        "mono": true,
+        "align": "end"
+       },
+       "Phase 1a details"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tag manager, now board 38",
+    "rows": [
+     {
+      "key": "UiTags",
+      "cells": [
+       {
+        "text": "5",
+        "mono": true,
+        "align": "end"
+       },
+       "Tags"
+      ]
+     },
+     {
+      "key": "UiTagManager1",
+      "cells": [
+       {
+        "text": "32",
+        "mono": true,
+        "align": "end"
+       },
+       "Tag manager, first version"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "Exploration",
+  "lead": "The first directions and palettes; Capture, dropped.",
+  "note": "14",
+  "flows": [
+   {
+    "name": "Five directions",
+    "rows": [
+     {
+      "key": "Main",
+      "cells": [
+       {
+        "text": "1",
+        "mono": true,
+        "align": "end"
+       },
+       "Darkroom"
+      ]
+     },
+     {
+      "key": "Native",
+      "cells": [
+       {
+        "text": "2",
+        "mono": true,
+        "align": "end"
+       },
+       "Native explorer"
+      ]
+     },
+     {
+      "key": "ContactSheet",
+      "cells": [
+       {
+        "text": "3",
+        "mono": true,
+        "align": "end"
+       },
+       "Contact sheet"
+      ]
+     },
+     {
+      "key": "Command",
+      "cells": [
+       {
+        "text": "4",
+        "mono": true,
+        "align": "end"
+       },
+       "Command line"
+      ]
+     },
+     {
+      "key": "Studio",
+      "cells": [
+       {
+        "text": "5",
+        "mono": true,
+        "align": "end"
+       },
+       "Studio grey"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Atelier",
+    "rows": [
+     {
+      "key": "Atelier",
+      "cells": [
+       {
+        "text": "6",
+        "mono": true,
+        "align": "end"
+       },
+       "Atelier: browser"
+      ]
+     },
+     {
+      "key": "AtelierViewer",
+      "cells": [
+       {
+        "text": "6",
+        "mono": true,
+        "align": "end"
+       },
+       "Atelier: viewer"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Atelier in six palettes",
+    "rows": [
+     {
+      "key": "PalGraphite",
+      "cells": [
+       {
+        "text": "",
+        "mono": true,
+        "align": "end"
+       },
+       "Graphite"
+      ]
+     },
+     {
+      "key": "PalEmber",
+      "cells": [
+       {
+        "text": "",
+        "mono": true,
+        "align": "end"
+       },
+       "Ember"
+      ]
+     },
+     {
+      "key": "PalMoss",
+      "cells": [
+       {
+        "text": "",
+        "mono": true,
+        "align": "end"
+       },
+       "Moss"
+      ]
+     },
+     {
+      "key": "PalPlum",
+      "cells": [
+       {
+        "text": "",
+        "mono": true,
+        "align": "end"
+       },
+       "Plum"
+      ]
+     },
+     {
+      "key": "PalPaper",
+      "cells": [
+       {
+        "text": "",
+        "mono": true,
+        "align": "end"
+       },
+       "Paper"
+      ]
+     },
+     {
+      "key": "PalSky",
+      "cells": [
+       {
+        "text": "",
+        "mono": true,
+        "align": "end"
+       },
+       "Sky"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Dropped",
+    "rows": [
+     {
+      "key": "UiCapture",
+      "cells": [
+       {
+        "text": "10",
+        "mono": true,
+        "align": "end"
+       },
+       "Capture (dropped)"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+];
+return { yes: true, cols, pages };
+}
+}
+</script>
+</body>
+</html>
