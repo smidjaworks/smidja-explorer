@@ -446,6 +446,9 @@ func (l *Lookalikes) update(ctx context.Context, model string, p *lookalike.Poin
 		return nil, err
 	}
 	for _, f := range p.Files() {
+		if err := ctx.Err(); err != nil {
+			return nil, err // the app's end: nothing stored, done again next time
+		}
 		if !st.Has(f) {
 			st.Add(p, f)
 		}

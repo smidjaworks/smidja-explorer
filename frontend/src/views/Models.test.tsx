@@ -420,6 +420,7 @@ describe("the Model server block (board 84)", () => {
       address: "127.0.0.1:8080",
       reason: "no_answer",
     };
+    fake.serverChanged(); // the block is read at start-up, then followed (board 110)
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
     expect(await describing.findByText("Does not answer at 127.0.0.1:8080")).toBeTruthy();
     fireEvent.click(describing.getByRole("button", { name: "Run by the app" }));
@@ -430,6 +431,7 @@ describe("the Model server block (board 84)", () => {
   it("offers Start again on a model whose server ended by itself twice", async () => {
     const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
     fake.descriptions.server = { ...fake.descriptions.server, models: [servedModel({})] };
+    fake.serverChanged();
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
     expect(await describing.findByText("Stopped: it ended by itself twice")).toBeTruthy();
     expect(describing.getByText("2 times since the app started")).toBeTruthy();
@@ -475,6 +477,7 @@ describe("the Model server block (board 84)", () => {
   it("keeps the owner's API key without showing it again", async () => {
     const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
     fake.descriptions.server = { ...fake.descriptions.server, kind: "own", address: "127.0.0.1:8080" };
+    fake.serverChanged();
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
     const key = await describing.findByLabelText("API key");
     expect(key.getAttribute("type")).toBe("password");

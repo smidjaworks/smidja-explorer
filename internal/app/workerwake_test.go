@@ -129,3 +129,31 @@ func TestTheHostTellsEachChangeOfTheWorker(t *testing.T) {
 		t.Error("a host with no worker started says one takes requests")
 	}
 }
+
+// The app's end halts the backlog while the worker is deep in a thumbnail:
+// the thumbnail ends with the backlog's context, not the thumbnails' own,
+// so the stop does not wait out the thumbnail's deadline, and the job goes
+// back as it was (the quit that took long while a batch ran).
+func TestAHaltedBacklogDoesNotWaitForTheThumbnailInHand(t *testing.T) {
+	w := newWakeTest(t, time.Minute)
+	for _, name := range []string{"a.png", "b.tif", "sub/c.jpg"} { // only the busy file is left to draw
+		if err := os.Remove(filepath.Join(w.bt.root, filepath.FromSlash(name))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(w.bt.root, workertest.Busy+".png"), []byte("never answered"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	w.bt.addLibrary(t)
+	eventuallyLong(t, "the thumbnail with the worker", func() bool { return w.bt.counts(t).Running == 1 })
+	time.Sleep(100 * time.Millisecond) // the request reaches the fake
+	began := time.Now()
+	w.b.Halt()
+	w.b.Stop()
+	if took := time.Since(began); took > 2*time.Second {
+		t.Errorf("the backlog took %s to stop with a thumbnail in hand", took)
+	}
+	if n := w.bt.counts(t); n.Running != 0 || n.Pending != 1 || n.Failed != 0 {
+		t.Errorf("the job after the halt: %+v", n)
+	}
+}

@@ -75,6 +75,9 @@ func (k *Comparison) Busy() bool { return k.busy.Load() }
 // Stop ends a comparison running and waits for it.
 func (k *Comparison) Stop() { k.life.Stop() }
 
+// Halt ends a comparison running without waiting for it; Stop waits.
+func (k *Comparison) Halt() { k.life.Halt() }
+
 // State is how far the comparison is.
 func (k *Comparison) State() api.ComparisonProgress { return k.state.snapshot() }
 

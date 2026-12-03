@@ -17,7 +17,7 @@ describe("translate", () => {
 
 describe("textIn", () => {
   it("finds a key built from a code", () => {
-    expect(textIn(en, "en", "worker.state.ready")).toBe("Worker ready");
+    expect(textIn(en, "en", "queue.worker.state.ready")).toBe("Ready");
   });
 
   it("is undefined for a code the catalogue does not know", () => {

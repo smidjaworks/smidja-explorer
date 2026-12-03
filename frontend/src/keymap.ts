@@ -105,11 +105,12 @@ export type TabCommand =
   | "tab.previous"
   | "tab.settings"
   | "tab.descriptions"
+  | "tab.queue"
   | "app.quit"
   | "edit.undo"
   | "edit.redo";
 
-/** The keys of the tabs, those that open the settings' and the Descriptions tab (board 96), Quit (board 33), and undo and redo (board 42). They work on every tab, the settings' too. */
+/** The keys of the tabs, those that open the settings', the Descriptions (board 96) and the Queue's tab (board 110), Quit (board 33), and undo and redo (board 42). They work on every tab, the settings' too. */
 const tabKeys: Readonly<Record<string, TabCommand>> = {
   "ctrl+t": "tab.new",
   "ctrl+w": "tab.close",
@@ -117,11 +118,25 @@ const tabKeys: Readonly<Record<string, TabCommand>> = {
   "ctrl+shift+Tab": "tab.previous",
   "ctrl+,": "tab.settings",
   "ctrl+shift+d": "tab.descriptions", // Ctrl+D pins (board 34)
+  "ctrl+j": "tab.queue", // as a browser's downloads (board 110)
   "ctrl+q": "app.quit",
   "ctrl+z": "edit.undo",
   "ctrl+y": "edit.redo",
   "ctrl+shift+z": "edit.redo",
 };
+
+/** A key of the Queue's sections (board 110): the section before or after, or between the list of sections and the page. */
+export type QueueCommand = "section.previous" | "section.next" | "section.focus";
+
+/** Ctrl+Up and Ctrl+Down move between the Queue's sections, as between date groups; F6 between its list and its page. */
+const queueKeys: Readonly<Record<string, QueueCommand>> = {
+  "ctrl+ArrowUp": "section.previous",
+  "ctrl+ArrowDown": "section.next",
+  F6: "section.focus",
+};
+
+/** The Queue's command a key press asks for, or undefined. */
+export const queueCommandFor = (press: KeyPress): QueueCommand | undefined => lookup(queueKeys, press);
 
 /** The tab commands a text field keeps for itself: there Ctrl+Z and Ctrl+Y are the field's own undo. */
 const fieldOwns: ReadonlySet<TabCommand> = new Set<TabCommand>(["edit.undo", "edit.redo"]);
@@ -299,15 +314,46 @@ export const tagManagerCommandFor = (press: KeyPress): "newTag" | undefined =>
 
 const tagManagerKeys: Readonly<Record<string, "newTag">> = { "ctrl+n": "newTag" };
 
-/** What a key asks of the duplicates (board 51): a copy of the group shown, another group, or find similar (board 71). */
+/**
+ * What a key asks of the duplicates (boards 51 and 107): the keys move
+ * through the copies of the group shown as in the browse grid (alone they
+ * pick the copy, with Shift they stretch the run, with Ctrl they move the
+ * keys only), Ctrl+A and Ctrl+Space pick, K, Delete and N answer the copies
+ * picked, Enter opens, Shift+S finds similar (board 71).
+ */
 export type DupesCommand =
-  "previousCopy" | "nextCopy" | "previousGroup" | "nextGroup" | "keep" | "bin" | "notDuplicate" | "open" | "similar";
+  | "previousCopy"
+  | "nextCopy"
+  | "copyAbove"
+  | "copyBelow"
+  | "pickAll"
+  | "togglePick"
+  | "keep"
+  | "bin"
+  | "notDuplicate"
+  | "open"
+  | "similar";
+
+/** The four arrows, alone, with Shift and with Ctrl. */
+function dupesMoves(): Record<string, DupesCommand> {
+  const arrows: Readonly<Record<string, DupesCommand>> = {
+    ArrowLeft: "previousCopy",
+    ArrowRight: "nextCopy",
+    ArrowUp: "copyAbove",
+    ArrowDown: "copyBelow",
+  };
+  const out: Record<string, DupesCommand> = {};
+  for (const [key, command] of Object.entries(arrows)) {
+    for (const name of [key, `shift+${key}`, `ctrl+${key}`]) out[name] = command;
+  }
+  return out;
+}
 
 const dupesKeys: Readonly<Record<string, DupesCommand>> = {
-  ArrowLeft: "previousCopy",
-  ArrowRight: "nextCopy",
-  ArrowUp: "previousGroup",
-  ArrowDown: "nextGroup",
+  ...dupesMoves(),
+  "ctrl+a": "pickAll",
+  " ": "togglePick",
+  "ctrl+ ": "togglePick",
   k: "keep",
   Delete: "bin",
   n: "notDuplicate",

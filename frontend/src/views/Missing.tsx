@@ -57,6 +57,7 @@ function MissingTable({ files }: MissingTableProps): JSX.Element {
       draw={(f) => drawFile(f, chosen)}
       onChoose={(f, extend) => (extend ? missing.flip(f.id) : missing.only(f.id))}
       onPick={(picked) => missing.pick(picked.map((f) => f.id))}
+      onClear={missing.unchoose}
     />
   );
 }

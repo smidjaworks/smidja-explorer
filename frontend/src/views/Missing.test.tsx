@@ -34,13 +34,13 @@ async function started() {
   missing.listen();
   const { Sidebar } = await import("./Sidebar");
   const { Folder } = await import("./Folder");
-  const { StatusLine } = await import("./StatusLine");
+  const { WindowStatus } = await import("./WindowStatus");
   const { Notice } = await import("./Notice");
   render(
     <>
       <Sidebar />
       <Folder />
-      <StatusLine />
+      <WindowStatus />
       <Notice />
     </>,
   );

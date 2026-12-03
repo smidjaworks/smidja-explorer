@@ -11,7 +11,7 @@ import (
 var punctuation = []string{
 	"!", "a!", "!a", "fox!", "-!", `"!"`, "!*", "?", "'", "a'b", `"`, "(", ")", "*", "a*", "-", ":", "a:b",
 	"^", "$1", "?1", ":a", "@a", `\`, ";", "{", "}", "!=", `"fox"!`, "NEAR(fox", "#!", "%", "_", "a.b",
-	"a/b", "a+b", "fox, wolf!", "fox AND", "OR", "NOT fox", "caption:fox", "fox -wolf!",
+	"a/b", "a+b", "fox, wolf!", "fox AND", "OR", "NOT fox", "caption:fox", "fox -wolf!", "fox\x00", "a\x00b", "\x00",
 }
 
 func testPunctuationIsSearchedAsText(t *testing.T, l Store) {

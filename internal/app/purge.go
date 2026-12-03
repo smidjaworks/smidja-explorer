@@ -58,6 +58,9 @@ func (p *Purger) Start() { p.runs.Start(purgeFirst, purgeEvery, nil, p.run) }
 // Stop ends the schedule and waits for a pass under way.
 func (p *Purger) Stop() { p.runs.Stop() }
 
+// Halt ends a pass running without waiting for it; Stop waits.
+func (p *Purger) Halt() { p.runs.Halt() }
+
 // run purges once and says what went.
 func (p *Purger) run(ctx context.Context) {
 	line := p.core.Jobs.Line(api.JobPrune, "")

@@ -107,6 +107,7 @@ const (
 	ReasonTooFewFiles   = "too_few_files"   // an answer needs two different files
 	ReasonNotInGroup    = "not_in_group"    // the copy is in no group now
 	ReasonExactCopy     = "exact_copy"      // a copy of the same file is a duplicate by definition
+	ReasonEveryCopy     = "every_copy"      // the answer would leave no copy of the group for the tags
 )
 
 // DuplicatesAPI is the duplicates screen. Removing a copy is a delete
@@ -137,6 +138,21 @@ type DuplicatesAPI interface {
 	// does not bring it back. Not for a group of the same file
 	// (ReasonExactCopy). One step of undo.
 	NotADuplicate(id int64) error
+	// KeepCopies is KeepCopy on several copies of one group (board 107):
+	// every copy must be in the group of the first as it is found now
+	// (ReasonNotInGroup). One step of undo for them all.
+	KeepCopies(ids []int64) error
+	// NotDuplicates is NotADuplicate on several copies of one group (board
+	// 107); not for a group of the same file (ReasonExactCopy), nor for
+	// every copy of the group (ReasonEveryCopy). One step of undo.
+	NotDuplicates(ids []int64) error
+	// KeepOnlyCopies keeps the copies picked of one group beside each other
+	// and moves every other copy that is an open pair of mark to the
+	// recycle bin, as RemoveDuplicates with mark kept; copies the owner
+	// kept before stay. mark is one of keep. The answers, the moves and
+	// the folds are one step of undo. Fails as a whole while deleting is
+	// off.
+	KeepOnlyCopies(mark int64, keep []int64) (RemoveDuplicatesResult, error)
 	// RemoveDuplicates keeps one file and moves each of the others to the
 	// recycle bin, one at a time; the tags, note and sources of each one
 	// that went move to the file kept. Each must be in the kept file's

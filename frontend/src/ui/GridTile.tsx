@@ -163,6 +163,16 @@ function TileStandIn({ state, reason, kind, icon, onIconError }: TileStandInProp
   );
 }
 
+/** Marks a picture loaded: it fades in over motion-quick (board 110). */
+function markLoaded(e: Event): void {
+  if (e.currentTarget instanceof HTMLImageElement) e.currentTarget.setAttribute("data-loaded", "");
+}
+
+/** A picture already decoded, as when a tile is drawn again, shows at once, before it is painted. */
+function shownAtOnce(img: HTMLImageElement | null): void {
+  if (img?.complete && img.naturalWidth > 0) img.setAttribute("data-loaded", "");
+}
+
 /** The image box of a tile: the picture, or what stands in for it. */
 function Picture({
   src,
@@ -190,7 +200,16 @@ function Picture({
   return (
     <div class="ap-tile__img" style={boxStyle(height, ratio, flat ? undefined : tone)}>
       {src && !flat ? (
-        <img src={src} alt={alt} loading="lazy" decoding="async" draggable={false} onError={onPictureError} />
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          ref={shownAtOnce}
+          onLoad={markLoaded}
+          onError={onPictureError}
+        />
       ) : null}
       {flat ? null : children}
       <TileStandIn state={state} reason={reason} kind={kind} icon={icon} onIconError={onIconError} />

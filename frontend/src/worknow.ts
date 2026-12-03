@@ -7,6 +7,9 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { lastPart, type QueueFile } from "./queuefiles";
+import * as lines from "./queuelines";
+import * as picks from "./queuepicks";
 import * as s from "./state";
 import * as tabs from "./tabs";
 import * as v from "./viewer";
@@ -14,6 +17,31 @@ import type { TableSort } from "./ui";
 
 /** The lanes as Go last sent them; empty until read. */
 export const lanes = signal<readonly api.Lane[]>([]);
+/** Whether the lanes were read: until then Now draws a card per lane the lines already name (board 110). */
+export const lanesRead = signal(false);
+
+/** A lane with nothing in hand, for a line the lanes are not read for yet. */
+const restingLane = (key: string, l: api.JobStatus | null): api.Lane => ({
+  key,
+  role: l?.role ?? "",
+  model: l?.model ?? "",
+  where: "worker",
+  doing: "",
+  batch: 0,
+  asked: { code: "", path: "", count: 0, model: "" },
+  files: [],
+  last: { file: 0, name: "", dir: 0, dirPath: "", sentMs: 0, endMs: 0 },
+  lost: [],
+  perSecond: 0,
+});
+
+/** The lanes to draw: as Go sent them, or before the first answer one per process the lines name, each its card's fixed height, so nothing under them moves when they come. */
+export function lanesShown(): readonly api.Lane[] {
+  if (lanesRead.value) return lanes.value;
+  const models = lines.lines.value.filter((l) => l.kind === "describe" && !lines.notInUse(l));
+  return [restingLane(api.LANE_THUMBNAIL, null), ...models.map((l) => restingLane(l.model, l))];
+}
+
 /** The rows of Processed files as last read; null until read. */
 export const page = signal<api.WorkPage | null>(null);
 /** The time now, once a second while the Queue is shown: the seconds a file has been in hand. */
@@ -72,32 +100,41 @@ export async function reload(): Promise<void> {
 /** Chooses the work shown. */
 export function choose(c: WorkChoice): void {
   choice.value = c;
+  picks.reset("done");
   void reload();
 }
 
 /** Narrows the rows to what failed, or not. */
 export function onlyFailed(on: boolean): void {
   failedOnly.value = on;
+  picks.reset("done");
   void reload();
 }
 
 /** Sorts by a column. */
 export function sortBy(key: api.WorkSort, dir: "ascending" | "descending"): void {
   sort.value = { key, dir };
+  picks.reset("done");
   void reload();
+}
+
+/** Takes the lanes Go sent. */
+function took(now: readonly api.Lane[]): void {
+  lanes.value = now;
+  lanesRead.value = true;
 }
 
 /** Follows the lanes while the Queue is shown: work.now, the rows again when files ended, the clock each second. Returns the function that stops it. */
 export function watch(): () => void {
   const off = api.onWorkNow((now) => {
-    lanes.value = now.lanes;
+    took(now.lanes);
     if (now.ended > 0) void reload();
   });
   const ticks = setInterval(() => (clock.value = Date.now()), 1000);
   void api.watchWork(true).catch(() => undefined);
   void api
     .workNow()
-    .then((now) => (lanes.value = now.lanes))
+    .then((now) => took(now.lanes))
     .catch(() => undefined);
   void reload();
   return () => {
@@ -107,14 +144,8 @@ export function watch(): () => void {
   };
 }
 
-/** The last part of a folder's path, for the tab's name until the folder is open. */
-function lastPart(path: string): string {
-  const parts = path.split(/[\\/]/).filter((p) => p !== "");
-  return parts[parts.length - 1] ?? path;
-}
-
 /** Opens a file in the viewer, in a new tab on its folder (board 95, rule 6); look only when the folder does not show it. */
-export async function openFile(f: api.LaneFile | api.WorkDone): Promise<void> {
+export async function openFile(f: QueueFile): Promise<void> {
   if (f.dirPath === "") return;
   await tabs.openFolder(f.dirPath, lastPart(f.dirPath));
   v.openInItsFolder(f.file);
@@ -128,6 +159,7 @@ export async function tryAgain(row: api.WorkDone): Promise<void> {
 /** Back to nothing read: for tests. */
 export function reset(): void {
   lanes.value = [];
+  lanesRead.value = false;
   page.value = null;
   choice.value = "all";
   failedOnly.value = false;

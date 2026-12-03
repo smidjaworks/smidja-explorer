@@ -11,6 +11,7 @@ import { failure } from "./apiError";
 import { addDays, midnight } from "./days";
 import { latest } from "./latest";
 import * as s from "./state";
+import { WAIT_SLOW_MS } from "./ui/wait";
 
 /** What was done: every change, one kind of change, the reads, or everything. */
 export type What =
@@ -81,8 +82,8 @@ export interface Days {
 
 /** How many entries a page reads (ADR 0050 §11). */
 export const PAGE = 200;
-/** The bar of a read shows only after this long (board 62). */
-export const SLOW_MS = 500;
+/** The bar of a read shows only after this long (board 62): the wait-slow token, as every read (board 110). */
+export const SLOW_MS = WAIT_SLOW_MS;
 
 // ---- days ----
 

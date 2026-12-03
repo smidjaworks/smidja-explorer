@@ -115,7 +115,6 @@ export function FoundTiles({
             caption={captions?.[i]}
             folder={folder}
             selected={sel.has(selection, i)}
-            cursor={selection.cursor === i}
             onClick={(held) => onClick(i, held)}
             onOpen={() => onOpen(r)}
             onMenu={(at) => onMenu(i, at)}
@@ -136,13 +135,12 @@ export interface FoundTileProps {
   /** The scope's folder of its Find similar. */
   folder: SimilarFolder | undefined;
   selected: boolean;
-  cursor: boolean;
   onClick: (held: Held) => void;
   onOpen: () => void;
   onMenu: (at: Point) => void;
 }
 
-/** One file: its picture, its badge, selected or under the cursor. A double click opens it. */
+/** One file: its picture, its badge, selected or not; the grid rings the one under the cursor. A double click opens it. */
 function FoundTile({
   row,
   height,
@@ -150,7 +148,6 @@ function FoundTile({
   caption,
   folder,
   selected,
-  cursor,
   onClick,
   onOpen,
   onMenu,
@@ -168,7 +165,7 @@ function FoundTile({
       onContextMenu={onContextMenu}
     >
       <GridTile
-        state={selected ? "selected" : cursor ? "focus" : "default"}
+        state={selected ? "selected" : "default"}
         height={height}
         title={caption?.title ?? row.name}
         alt={row.name}

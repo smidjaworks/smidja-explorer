@@ -288,3 +288,39 @@ describe("the look-only viewer over the copies (board 57)", () => {
     expect(screen.getByText("3 copies of the same picture")).toBeTruthy();
   });
 });
+
+describe("several copies picked (board 107)", () => {
+  it("draws the ring on the picked, not on the marked copy, and from two picked the bar answers them", async () => {
+    const { api } = await started([chain()]);
+    await open();
+    expect(card("aemeath.jpg").querySelector(".ap-tile--selected")).toBeNull();
+    fireEvent.click(card("8841_p0.jpg"));
+    expect(screen.queryByRole("toolbar", { name: "The copies picked" })).toBeNull();
+    fireEvent.click(card("image (14).webp"), { ctrlKey: true });
+    const bar = await screen.findByRole("toolbar", { name: "The copies picked" });
+    expect(within(bar).getByText("2 of 3 copies picked")).toBeTruthy();
+    expect(card("8841_p0.jpg").querySelector(".ap-tile--selected")).not.toBeNull();
+    fireEvent.click(within(bar).getByRole("button", { name: "These 2 to the bin" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getAllByRole("button")[0]?.textContent).toBe("Cancel");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move 2 copies" }));
+    await vi.waitFor(() => expect(api.removeDuplicates).toHaveBeenCalledWith(11, [12, 13]));
+  });
+
+  it("greys These to the bin while the marked copy is picked, with its reason; Escape unpicks before it goes back", async () => {
+    const { tabs } = await started([chain()]);
+    await open();
+    fireEvent.click(card("aemeath.jpg"));
+    fireEvent.click(card("8841_p0.jpg"), { shiftKey: true });
+    const bin = await screen.findByRole("button", { name: "These 2 to the bin" });
+    expect(bin.hasAttribute("disabled")).toBe(true);
+    expect(bin.getAttribute("title")).toMatch(/mark another copy first/);
+    const root = document.querySelector<HTMLElement>(".dupes");
+    if (!root) throw new Error("no screen");
+    fireEvent.keyDown(root, { key: "Escape" });
+    expect(screen.queryByRole("toolbar", { name: "The copies picked" })).toBeNull();
+    expect(tabs.duplicatesShown()).toBe(true);
+    fireEvent.keyDown(root, { key: "Escape" });
+    expect(tabs.duplicatesShown()).toBe(false);
+  });
+});

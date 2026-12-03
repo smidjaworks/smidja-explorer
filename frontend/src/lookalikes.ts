@@ -254,10 +254,9 @@ export function choose(id: number): Promise<void> {
   return readFiles(id);
 }
 
-/** The tab is shown: the groups are read from their start. */
+/** The tab is shown: the groups are read from their start; the list shown stays until the new one replaces it (board 110). */
 export function open(): Promise<void> {
   shown = true;
-  groups.value = null;
   return load();
 }
 

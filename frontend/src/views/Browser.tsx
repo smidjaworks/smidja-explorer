@@ -19,7 +19,6 @@ import { Problem } from "./Problem";
 import { ViewMenu } from "./SavedViews";
 import { ScopeStrip } from "./SearchStrip";
 import { Sidebar } from "./Sidebar";
-import { StatusLine } from "./StatusLine";
 import { Toolbar } from "./Toolbar";
 import { TreeMenu } from "./TreeMenu";
 import { questionOpen } from "./takesKeys";
@@ -53,7 +52,7 @@ function onKey(event: KeyboardEvent): void {
   run(command);
 }
 
-/** The browser: the toolbar, the tree beside the open folder, the status line. Out of reach while a screen is over it. */
+/** The browser: the toolbar, the tree beside the open folder; its counts are on the window's status bar. Out of reach while a screen is over it. */
 export function Browser(): JSX.Element {
   useWindowKey(onKey); // the keys that work anywhere in the window
   return (
@@ -65,7 +64,6 @@ export function Browser(): JSX.Element {
         <Sidebar />
         <Folder />
       </div>
-      <StatusLine />
       <ContextMenu />
       <TreeMenu />
       <PinMenu />

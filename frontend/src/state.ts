@@ -22,6 +22,7 @@ import * as scope from "./scope";
 import * as sel from "./selection";
 import * as tree from "./treeState";
 import * as walking from "./walking";
+import { WAIT_SLOW_MS } from "./ui/wait";
 
 export type ViewMode = "grid" | "list" | "details";
 
@@ -118,8 +119,8 @@ export const selection = signal<sel.Selection>(sel.none);
 /** Where the list on screen starts, in px from its top: 0, or where it was left when coming back. */
 export const startTop = signal(0);
 
-/** A read slower than this shows the loading state; a faster one would only flicker. */
-export const SLOW_MS = 150;
+/** A read slower than this shows the loading state; a faster one would only flicker: the wait-slow token (board 110). */
+export const SLOW_MS = WAIT_SLOW_MS;
 /** The list follows the typed name this long after the last key. */
 export const FILTER_MS = 200;
 

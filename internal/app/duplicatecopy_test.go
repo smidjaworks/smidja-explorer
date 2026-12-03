@@ -133,3 +133,70 @@ func TestDuplicateGroupsFollowTheQuery(t *testing.T) {
 		t.Errorf("the same file first, then by name: %v", byName)
 	}
 }
+
+// Keep these on several copies keeps each of them in one step: one undo
+// opens them all again (board 107, D7).
+func TestKeepSeveralCopiesIsOneStep(t *testing.T) {
+	d := newDupLib(t)
+	must(t, d.lib.KeepCopies(d.ids("copy.png", "refused.png")))
+	for _, name := range []string{"copy.png", "refused.png"} {
+		if cp, ok := copyIn(t, d, name); !ok || !cp.Kept {
+			t.Errorf("%s kept: %+v, %v", name, cp, ok)
+		}
+	}
+	mustTurn(t, NewUndoService(d.core).Undo, api.StepUndone)
+	for _, name := range []string{"copy.png", "refused.png"} {
+		if cp, _ := copyIn(t, d, name); cp.Kept {
+			t.Errorf("%s still kept after one undo", name)
+		}
+	}
+	if err := d.lib.KeepCopies(d.ids("copy.png", "near-a.jpg")); reason(err) != api.ReasonNotInGroup {
+		t.Errorf("copies of two groups: %v", err)
+	}
+}
+
+// Not duplicates on several copies takes them out in one step; refused
+// for the same file and for every copy of a group.
+func TestNotDuplicatesOnSeveralCopies(t *testing.T) {
+	d := newDupLibWith(t, chainFiles, chainHashes)
+	if err := d.lib.NotDuplicates(d.ids("chain-a.jpg", "chain-b.jpg", "chain-c.jpg")); reason(err) != api.ReasonEveryCopy {
+		t.Errorf("every copy: %v", err)
+	}
+	if err := d.lib.NotDuplicates(d.ids("copy.png", "refused.png")); reason(err) != api.ReasonExactCopy {
+		t.Errorf("the same file: %v", err)
+	}
+	must(t, d.lib.NotDuplicates(d.ids("chain-a.jpg", "chain-c.jpg")))
+	if _, ok := copyIn(t, d, "chain-b.jpg"); ok {
+		t.Error("the group is still offered")
+	}
+	mustTurn(t, NewUndoService(d.core).Undo, api.StepUndone)
+	if b, _ := copyIn(t, d, "chain-b.jpg"); len(b.Pairs) != 2 {
+		t.Errorf("after one undo: %+v", b)
+	}
+}
+
+// Keep only these keeps the picked, moves the open pairs of the mark that
+// were not picked, leaves a copy kept before, and is one step of undo.
+func TestKeepOnlyThesePicked(t *testing.T) {
+	d := newDupLib(t)
+	d.plat.BinDir = t.TempDir()
+	if _, err := d.lib.KeepOnlyCopies(int64(d.id["keep.png"]), d.ids("keep.png", "copy.png")); reason(err) != api.ReasonDeleteOff {
+		t.Fatalf("deleting off: %v", err)
+	}
+	allowDelete(t, d.core, true)
+	must(t, d.lib.KeepCopy(int64(d.id["refused.png"])))
+	res, err := d.lib.KeepOnlyCopies(int64(d.id["copy.png"]), d.ids("keep.png", "copy.png"))
+	if err != nil || len(res.Files) != 1 || res.Files[0].ID != int64(d.id["changed.png"]) || !res.Files[0].Recycled {
+		t.Fatalf("moved: %+v, %v", res, err)
+	}
+	if !free(filepath.Join(d.root, "changed.png")) || free(filepath.Join(d.root, "refused.png")) {
+		t.Error("only the copy not picked nor kept goes")
+	}
+	mustTurn(t, NewUndoService(d.core).Undo, api.StepUndone)
+	if free(filepath.Join(d.root, "changed.png")) {
+		t.Error("the copy is not back after one undo")
+	}
+	if cp, _ := copyIn(t, d, "copy.png"); cp.Kept || !slices.Contains(cp.Pairs, int64(d.id["keep.png"])) {
+		t.Errorf("the picked are open again: %+v", cp)
+	}
+}

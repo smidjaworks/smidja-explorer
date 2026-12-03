@@ -7,7 +7,7 @@
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
-import * as sel from "./selection";
+import { run } from "./reviewTicks";
 import { toggled } from "./sets";
 import * as s from "./state";
 
@@ -71,17 +71,20 @@ export function toggle(file: number): void {
 
 /**
  * A click on the file at place `at` in the list: picks it or takes it out of the pick, as Ctrl+click
- * does; with Shift, also picks every file from the one clicked last to it, as the other lists of files
- * stretch a selection (selection.ts).
+ * does; with Shift, every file from the one clicked last to it takes that file's state, picked or not,
+ * the rest kept, as Review's ticks run (board 109, D7). A run does not move where the next starts.
  */
 export function click(at: number, held: { readonly shiftKey: boolean }): void {
   const files = found.value?.files ?? [];
   const file = files[at];
   if (file === undefined) return;
   if (held.shiftKey && anchor >= 0 && anchor < files.length) {
-    const range = sel.span(anchor, at);
-    const ids = files.filter((_, i) => sel.has(range, i)).map((f) => f.id);
-    picked.value = new Set([...picked.value, ...ids]);
+    picked.value = run(
+      picked.value,
+      files.map((f) => f.id),
+      anchor,
+      at,
+    );
     return;
   }
   anchor = at;
@@ -89,6 +92,13 @@ export function click(at: number, held: { readonly shiftKey: boolean }): void {
 }
 
 /** Picks every file found, or none. */
+/** Escape: nothing picked; false when nothing was. */
+export function unpick(): boolean {
+  if (picked.value.size === 0) return false;
+  picked.value = new Set();
+  return true;
+}
+
 export function pickAll(on: boolean): void {
   picked.value = on ? new Set((found.value?.files ?? []).map((f) => f.id)) : new Set();
 }

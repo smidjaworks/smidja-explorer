@@ -30,7 +30,7 @@ import { DescriptionsEmpty, DescriptionsTop } from "./DescriptionsTop";
 import { DescriptionSide, PickedBar, AgainOverYours } from "./DescriptionSide";
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolTab } from "./ToolTab";
-import { toolKeys } from "./takesKeys";
+import { toolKeys, unpickOrClose } from "./takesKeys";
 
 type Column = "pic" | "name" | "desc" | "folder" | "model" | "made" | "score";
 
@@ -66,7 +66,7 @@ const commands: Readonly<Record<BatchesCommand, () => void>> = {
 
 /** A key of the tab: the same keys as the Batches tab's (board 52). */
 const onKey = toolKeys({
-  close: closeDescriptions,
+  close: unpickOrClose(dv.unpick, closeDescriptions),
   inField: (event) => batchesCommandFor(event) === "find",
   act: (event) => {
     const command = batchesCommandFor(event);

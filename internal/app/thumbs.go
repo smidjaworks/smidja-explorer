@@ -237,7 +237,9 @@ func (t *Thumbs) Close() {
 
 // await makes key, or joins the call that makes it, and waits for it. A call
 // started here runs on after ctx ends when detach is set: the image is
-// wanted again at the next scroll. Close ends it either way.
+// wanted again at the next scroll. Without detach (the backlog's) it ends
+// with ctx, so the app's end halting the backlog ends the thumbnail it
+// waits on. Close ends it either way.
 func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, detach bool) ([]byte, error) {
 	call, mine := t.join(key)
 	if mine {
@@ -245,6 +247,12 @@ func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, de
 		start := t.runs.Do // on the caller's goroutine, which waits for it anyway
 		if detach {
 			start = t.runs.Go
+		} else {
+			run = func(life context.Context) {
+				both, stop := endsWith(life, ctx)
+				defer stop()
+				t.run(sameActor(both, ctx), key, call, path, probe)
+			}
 		}
 		if !start(run) {
 			t.finish(ctx, key, call, path, nil, errThumbsClosed)

@@ -122,10 +122,6 @@ const (
 	libraryAgain  = time.Hour
 )
 
-// libraryWalk is a model no evidence carries: every settled library image
-// of the kinds is due for it, so the walk reads every one.
-const libraryWalk = "\x00library"
-
 // loadLibrary reads the switch.
 func (d *Describe) loadLibrary(ctx context.Context) error {
 	on, err := readSetting[bool](ctx, d.lib, settingLibrary)
@@ -148,10 +144,11 @@ func (d *Describe) SetLibrary(ctx context.Context, on bool) error {
 }
 
 // libraryChunk is the next describeRead library images after the cursor,
-// and the cursor after them: 0 once the walk reached the end.
+// and the cursor after them: 0 once the walk reached the end. The scan
+// names no producer, so every settled library image is in it.
 func (d *Describe) libraryChunk(ctx context.Context, after c.FileID) ([]c.FileID, c.FileID, error) {
 	files, err := d.lib.DescribeDue(ctx, c.DescribeScan{
-		Producer: c.ProducerMatcher, Model: libraryWalk, Kinds: []c.MediaKind{c.KindImage}, Exts: d.exts,
+		Kinds: []c.MediaKind{c.KindImage}, Exts: d.exts,
 		After: after, Limit: describeRead,
 	})
 	if err != nil || len(files) < describeRead {

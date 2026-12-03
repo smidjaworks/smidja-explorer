@@ -248,6 +248,13 @@ export function pickPlaces(places: readonly number[]): void {
   picked.value = new Set(places.flatMap((p) => rows.value.get(p)?.file ?? []));
 }
 
+/** Escape: nothing picked, the chosen row staying; false when nothing was. */
+export function unpick(): boolean {
+  if (picked.value.size === 0) return false;
+  picked.value = new Set();
+  return true;
+}
+
 /** The files picked: those picked with Ctrl or Shift, else the chosen one. */
 export function pickedFiles(): number[] {
   if (picked.value.size > 0) return [...picked.value];

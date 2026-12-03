@@ -1,9 +1,14 @@
 package app
 
 import (
+	"path/filepath"
+	"slices"
 	"testing"
 
 	"reflib/internal/conv"
+	"reflib/internal/library/sqlitelib"
+	"reflib/internal/platform"
+	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
 )
@@ -66,5 +71,31 @@ func TestSwitchingOffDropsTheWholeLibrarysJobs(t *testing.T) {
 	must(t, r.describe.SetDescribeAll(tctx, false))
 	if n := r.captionJobsLeft(t); n != 0 {
 		t.Errorf("%d of the whole library's jobs left with the switch off", n)
+	}
+}
+
+// The walk over the whole library, which Suggest tags' estimate
+// (PlanLibrary) and the matcher's filler read, runs on SQLite. It once
+// named a model with a NUL in it, which bun cannot put in SQL: the query
+// failed with `unrecognized token: "!"` and the estimate with an internal
+// error.
+func TestTheLibraryWalkRunsOnSQLite(t *testing.T) {
+	lib, err := sqlitelib.Open(tctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
+	must(t, err)
+	t.Cleanup(func() { _ = lib.Close() })
+	_, files := settledImages(t, lib, 3)
+	d := NewDescribe(lib, vectors.NewMemory(), nil, platform.NewFake())
+	var walked []c.FileID
+	for after := c.FileID(0); ; {
+		chunk, next, err := d.libraryChunk(tctx, after)
+		must(t, err)
+		walked = append(walked, chunk...)
+		if next == 0 {
+			break
+		}
+		after = next
+	}
+	if !slices.Equal(walked, files) {
+		t.Errorf("walked %d files; want all %d", len(walked), len(files))
 	}
 }
