@@ -283,7 +283,7 @@ Each line names the decisions that describe what was built; git keeps the work l
 
 ### Next
 
-In this order: the owner's list of 2026-12-03, then phases 7 and 8. Every item of the list is design-first: its boards are agreed with the owner before code.
+In this order: the owner's list of 2026-12-03, then the owner's ideas and the leftovers below (for 2026-12-04), then phases 7 and 8. Every item of the list is design-first: its boards are agreed with the owner before code.
 
 #### The owner's list of 2026-12-03
 
@@ -328,6 +328,29 @@ The Queue and the loadings (the owner's ideas; board 110, agreed 2026-12-03, bra
 - [ ] Only what needs you, a filter on the Queue (D12): after trying the list of sections alone.
 
 The MCP server's scope is in phase 7 below.
+
+#### The owner's ideas and what is left, for 2026-12-04
+
+From the owner's `ideas.md` (2026-12-03), what no phase or board covers yet; each is design-first, a board agreed before code:
+
+- [ ] Search by a picture's size: `width:`, `height:`, `ratio:` and orientation in the search line and as a filter; the probe already stores the dimensions.
+- [ ] The browse grid nearer the comparison screen's look (Duplicates' cards side by side): what "nearer" means to be drawn and agreed first.
+- [ ] Sequences: pictures that are steps of one drawing (work in progress to the finished piece), found by name pattern, time gap and likeness, stepped through in the viewer; a board and an ADR.
+- [ ] Metadata files beside the pictures that other tools read (a JSON sidecar of tags, description, source), written through the gateway, only when asked; the format and its versioning shared with the export ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) and phase 7's JSON shape.
+- [ ] The import dialog wider and less cramped (board 54 again, with 63 and 90).
+- [ ] The definitions of the NVIDIA and llama.cpp libraries with their pinned versions in a repository of their own, fetched by `cmd/fetchdeps`.
+- [ ] Later: find similar by the descriptions' vectors as well as the images', with the choice of either or both joined (as search by meaning joins them, [0059](adr/0059-model-contracts-and-search-by-meaning.md) §4).
+
+Left from 2026-12-03:
+
+- [ ] Board 111 (tag context; tags suggested from tag descriptions), agreed 2026-12-03 with every recommendation: being built on `design/tag-context`; merge, then the owner's check on test folders with the real text model.
+- [ ] The eight ways screens still select differently ([0060](adr/0060-selecting-several-items.md) §4): a board with a recommendation for each.
+- [ ] Board 110, D12: "Only what needs you" in the Queue, once the owner has used the list of sections.
+- [ ] The classifier's fitting and scoring ignore a quit (`internal/classify`); `disk.List` ignores cancellation.
+- [ ] `wails3 task lint` runs golangci-lint with the 32-bit Go first on `PATH` (one govet issue in `filedrop_windows_test.go`); set `GOARCH`/the 64-bit Go as the build tasks do.
+- [ ] The numbered badges in `docs/diagrams/background.svg` and the published diagrams for the new shutdown order (llama-server stops with the worker).
+- [ ] Windows Defender blocks `internal/palette`'s test program as a false positive: find what in the binary trips it, or report it to Microsoft.
+- [ ] `npm install` is refused (403 on `typescript7`) on this machine: worktrees copy `frontend/node_modules`; ask the owner whether the policy can allow it.
 
 ### On request
 
