@@ -20,13 +20,14 @@ import (
 	"reflib/internal/index"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform"
+	"reflib/internal/standin"
 	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
 
-// rawFile is a tiny TIFF-based raw file: IFD0 names a 40x30 JPEG preview
-// and the orientation.
+// rawFile is a tiny TIFF-based raw file: IFD0 names a 40x30 JPEG preview,
+// the orientation and the camera's make.
 func rawFile(t *testing.T, orient uint16) []byte {
 	t.Helper()
 	var pic bytes.Buffer
@@ -35,22 +36,26 @@ func rawFile(t *testing.T, orient uint16) []byte {
 	}
 	le := binary.LittleEndian
 	b := []byte{'I', 'I', 42, 0, 0, 0, 0, 0}
+	const maker = "NIKON CORPORATION\x00"
+	makerAt := uint32(len(b))
+	b = append(b, maker...)
 	jpegAt := uint32(len(b))
 	b = append(b, pic.Bytes()...)
 	if len(b)%2 == 1 {
 		b = append(b, 0)
 	}
 	le.PutUint32(b[4:], uint32(len(b)))
-	b = le.AppendUint16(b, 3)
-	entry := func(tag, typ uint16, v uint32) {
+	b = le.AppendUint16(b, 4)
+	entry := func(tag, typ uint16, n, v uint32) {
 		b = le.AppendUint16(b, tag)
 		b = le.AppendUint16(b, typ)
-		b = le.AppendUint32(b, 1)
+		b = le.AppendUint32(b, n)
 		b = le.AppendUint32(b, v)
 	}
-	entry(0x0112, 3, uint32(orient))
-	entry(0x0201, 4, jpegAt)
-	entry(0x0202, 4, uint32(pic.Len()))
+	entry(0x010F, 2, uint32(len(maker)), makerAt)
+	entry(0x0112, 3, 1, uint32(orient))
+	entry(0x0201, 4, 1, jpegAt)
+	entry(0x0202, 4, 1, uint32(pic.Len()))
 	return le.AppendUint32(b, 0)
 }
 
@@ -89,7 +94,7 @@ func standInCore(t *testing.T) (*Core, *fakeMaker, []api.FileRow, []byte) {
 func TestARawsThumbnailIsMadeFromItsStandIn(t *testing.T) {
 	core, maker, rows, raw := standInCore(t)
 	shot := rows[2]
-	if !strings.HasSuffix(shot.ThumbV, "-raw1") || !shot.Previewed {
+	if !strings.HasSuffix(shot.ThumbV, "-raw2") || !shot.Previewed {
 		t.Fatalf("the raw's row: %+v, want a thumbnail with the adapter's version, shown by a preview", shot)
 	}
 	if got := fetch(core.Routes(nil), thumbURL(shot, shot.ThumbV)); got.Code != 200 {
@@ -114,8 +119,10 @@ func TestARawsThumbnailIsMadeFromItsStandIn(t *testing.T) {
 	if f.ProbeInfo != want {
 		t.Errorf("probe %+v, want %+v: the original's MD5, the adapter's size, turned, and name", f.ProbeInfo, want)
 	}
-	if ev, _ := core.Lib.EvidenceFor(tctx, f.ID); len(ev) != 0 {
-		t.Errorf("the stand-in's own metadata was kept: %+v", ev)
+	meta, err := NewLibraryService(core).FileMetadata(shot.ID)
+	must(t, err)
+	if len(meta.Parts) != 1 || len(meta.Parts[0].Fields) != 1 || meta.Parts[0].Fields[0].Text != "NIKON CORPORATION" {
+		t.Errorf("the raw's own EXIF in the panel, not the stand-in's: %+v", meta)
 	}
 	d, err := NewLibraryService(core).Detail(shot.ID)
 	must(t, err)
@@ -255,13 +262,29 @@ func TestTheSweepReadsAnAdaptersFilesAgainOnce(t *testing.T) {
 	if jobs, _ := lib.Jobs(tctx); jobs[0].State != c.JobPending {
 		t.Errorf("its failed thumbnail stayed failed: %+v", jobs[0])
 	}
-	if v, ok, _ := lib.Setting(tctx, settingSwept+"nef"); !ok || v != "1" {
-		t.Errorf("the sweep was not recorded: %q", v)
+	version := strconv.Itoa(standin.Raw{}.Version())
+	if v, ok, _ := lib.Setting(tctx, settingSwept+"nef"); !ok || v != version {
+		t.Errorf("the sweep was not recorded: %q, want %s", v, version)
 	}
 
 	must(t, lib.PutEvidence(tctx, []c.Evidence{tagged}))
+	must(t, lib.SetProbe(tctx, raw, c.ProbeInfo{Width: 160, Height: 120, MD5: "m", Format: "raw"}))
 	must(t, core.SweepStandIns(tctx))
 	if ev, _ := lib.EvidenceFor(tctx, raw); len(ev) != 1 {
 		t.Errorf("a second start dropped the evidence again: %+v", ev)
+	}
+	if f, _ := core.file(tctx, raw); !f.Probed {
+		t.Error("a second start read the raw again")
+	}
+
+	// A newer adapter (the raw's version 2 reads its EXIF) reads the files
+	// again, keeping what the models said.
+	must(t, lib.PutSetting(tctx, settingSwept+"nef", "1"))
+	must(t, core.SweepStandIns(tctx))
+	if f, _ := core.file(tctx, raw); f.Probed {
+		t.Error("a newer adapter did not read the raw again")
+	}
+	if ev, _ := lib.EvidenceFor(tctx, raw); len(ev) != 1 {
+		t.Errorf("a newer adapter dropped the evidence: %+v", ev)
 	}
 }

@@ -2,7 +2,9 @@ package standin
 
 import (
 	"bytes"
+	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // The fuzzers run their seeds, the generated files, in every go test; a
@@ -13,7 +15,7 @@ import (
 
 // seeds are the generated raw-like files.
 func seeds(f *testing.F) [][]byte {
-	return [][]byte{cr2Like(f, 1), cr2Like(f, 6), dngLike(f), nefLike(f), rafLike(f), cr3Like(f), losslessJPEG, {}}
+	return [][]byte{cr2Like(f, 1), cr2Like(f, 6), dngLike(f), nefLike(f), rafLike(f), cr3Like(f), exifRawLike(f), losslessJPEG, {}}
 }
 
 func FuzzRaw(f *testing.F) {
@@ -31,7 +33,22 @@ func FuzzRaw(f *testing.F) {
 		if p.Width <= 0 || p.Height <= 0 || p.PreviewWidth <= 0 || p.PreviewHeight <= 0 {
 			t.Fatalf("sizes: %+v", p.About)
 		}
+		checkMeta(t, p.Metadata)
 	})
+}
+
+// checkMeta fails metadata that is not EXIF fields of valid, bounded,
+// non-empty text.
+func checkMeta(t *testing.T, meta map[string]string) {
+	t.Helper()
+	if len(meta) > len(ifd0Fields)+len(exifFields)+len(gpsFields) {
+		t.Fatalf("%d fields", len(meta))
+	}
+	for k, v := range meta {
+		if !strings.HasPrefix(k, ExifPrefix) || v == "" || len(v) > maxText || !utf8.ValidString(v) {
+			t.Fatalf("field %q: %q", k, v)
+		}
+	}
 }
 
 // checkDrawn fails a stand-in that is not a PNG or JPEG of the size About

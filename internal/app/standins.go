@@ -38,6 +38,9 @@ type StandIn struct {
 	Format string // the adapter's name: the probe's Format
 	Size   int64  // the original's size when the stand-in was made
 	standin.About
+	// Metadata is the original's own, read by the adapter, which the probe
+	// keeps in place of the stand-in's (a raw's EXIF).
+	Metadata map[string]string
 }
 
 // StandIns makes and keeps the stand-ins. The zero value is not usable;
@@ -181,7 +184,7 @@ func (s *StandIns) make(ctx context.Context, key string, e *standInEntry, a stan
 		e.err = standInError(err)
 		delete(s.made, key)
 	} else {
-		e.in = StandIn{Path: path, Format: a.Name(), Size: size, About: pic.About}
+		e.in = StandIn{Path: path, Format: a.Name(), Size: size, About: pic.About, Metadata: pic.Metadata}
 		e.size = int64(len(pic.Data))
 		s.bytes += e.size
 	}

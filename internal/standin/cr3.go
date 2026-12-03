@@ -7,7 +7,7 @@ import (
 
 // Canon's CR3 is an ISO base media file (phase4e-spike.md §5): in moov,
 // Canon's uuid box holds CMT1 (IFD0, with the orientation), CMT2 (the EXIF
-// IFD) and THMB (160 pixels); a top-level uuid box holds PRVW (about 1600
+// IFD), CMT4 (the GPS IFD) and THMB (160 pixels); a top-level uuid box holds PRVW (about 1600
 // pixels); the first track's one sample is the full-size JPEG.
 
 var (
@@ -107,29 +107,33 @@ func readCR3(s *source, facts *tiffFacts) {
 	}
 }
 
-// canonBoxes reads Canon's boxes: the TIFFs of CMT1 and CMT2, and THMB.
+// canonBoxes reads Canon's boxes: the TIFFs of CMT1, CMT2 and CMT4, and
+// THMB.
 func canonBoxes(s *source, canon box, facts *tiffFacts) {
 	for _, b := range boxes(s, canon.start, canon.end) {
 		switch b.typ {
 		case "CMT1":
 			readTIFF(s, b.start, facts)
 		case "CMT2":
-			cmt2(s, b.start, facts)
+			cmtIFD(s, b.start, facts, ifdExif)
+		case "CMT4":
+			cmtIFD(s, b.start, facts, ifdGPS)
 		case "THMB":
 			jpegIn(s, b, facts)
 		}
 	}
 }
 
-// cmt2 reads CMT2, a TIFF whose IFD0 is the EXIF IFD.
-func cmt2(s *source, base int64, facts *tiffFacts) {
+// cmtIFD reads CMT2 or CMT4, a TIFF whose IFD0 is the EXIF IFD or the GPS
+// IFD, as kind says.
+func cmtIFD(s *source, base int64, facts *tiffFacts, kind ifdKind) {
 	w, first, ok := openTIFF(s, base)
 	if !ok {
 		return
 	}
 	read := 0
 	w.seen, w.read, w.facts = map[int64]bool{}, &read, facts
-	w.ifd(first, 0, ifdExif)
+	w.ifd(first, 0, kind)
 }
 
 // jpegLead is how far into a box its JPEG may start: PRVW and THMB put a

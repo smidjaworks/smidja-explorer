@@ -10,12 +10,14 @@ import (
 // Raw reads a camera raw file's largest embedded JPEG (phase4e-spike.md
 // §5): through the TIFF walker for the formats built on TIFF, CR3's boxes,
 // RAF's header. The raw's orientation goes into the stand-in as EXIF, and
-// the Adobe RGB profile when the file says its previews are in Adobe RGB.
+// the Adobe RGB profile when the file says its previews are in Adobe RGB;
+// the raw's own EXIF (exif.go) is the picture's Metadata.
 type Raw struct{}
 
 func (Raw) Name() string { return "raw" }
 
-func (Raw) Version() int { return 1 }
+// Version 2 reads the raw's own EXIF.
+func (Raw) Version() int { return 2 }
 
 func (Raw) Extensions() []string {
 	return []string{
@@ -79,7 +81,7 @@ func picture(s *source, best preview, facts *tiffFacts) (Picture, error) {
 		about.Width, about.Height = h, w
 		about.PreviewWidth, about.PreviewHeight = best.h, best.w
 	}
-	return Picture{Data: data, About: about}, nil
+	return Picture{Data: data, About: about, Metadata: mergeMeta(facts.meta, own.meta)}, nil
 }
 
 // readRAF takes the JPEG RAF's header names at bytes 84 and 88, and the

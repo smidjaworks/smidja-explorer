@@ -7,9 +7,10 @@ import (
 
 // The TIFF walker of the raw formats built on TIFF (CR2, NEF, ARW, DNG,
 // ORF, RW2, PEF and the others): IFD chains, SubIFDs, the EXIF and interop
-// IFDs and Nikon's maker note with its preview IFD, gathering every JPEG
-// they point to and what the file says of its size, orientation and
-// colour.
+// IFDs, the GPS IFD and Nikon's maker note with its preview IFD,
+// gathering every JPEG they point to, what the file says of its size,
+// orientation and colour, and its own EXIF for the viewer's panel
+// (exif.go).
 
 // tiffFacts is what a walk found.
 type tiffFacts struct {
@@ -22,6 +23,10 @@ type tiffFacts struct {
 	// mainW and mainH are the largest full-size image IFD's.
 	mainW, mainH int
 	previews     []preview
+	// meta is the file's own EXIF in the probe's form (exif.go); ifd0
+	// says the first IFD of the file's chain was read for it.
+	meta map[string]string
+	ifd0 bool
 }
 
 // maxSide is the longest side a file may name; a larger one is a broken
@@ -62,6 +67,7 @@ const (
 	ifdInterop
 	ifdMaker   // Nikon's maker note
 	ifdPreview // the maker note's preview IFD
+	ifdGPS
 )
 
 // TIFF tags the walk reads.
@@ -77,6 +83,7 @@ const (
 	tagJPEGOffset        = 0x0201
 	tagJPEGLength        = 0x0202
 	tagExifIFD           = 0x8769
+	tagGPSIFD            = 0x8825
 	tagMakerNote         = 0x927C
 	tagColorSpace        = 0xA001
 	tagPixelX            = 0xA002
@@ -196,14 +203,17 @@ func typeSize(typ uint16) int64 {
 		return 2
 	case 4, 9, 13: // LONG, SLONG, IFD
 		return 4
+	case 5, 10: // RATIONAL, SRATIONAL: read as text (exif.go), never as numbers
+		return 8
 	}
 	return 0
 }
 
-// data is an entry's bytes: in the entry, or where its offset says.
+// data is an entry's bytes: in the entry, or where its offset says. Text
+// may be up to maxText bytes, other values up to maxValues.
 func (w *tiffWalk) data(e entry) []byte {
 	size := typeSize(e.typ) * int64(e.count)
-	if size == 0 || e.count > maxValues {
+	if size == 0 || (e.typ != 2 && e.count > maxValues) || e.count > maxText {
 		return nil
 	}
 	if size <= 4 {
@@ -259,12 +269,20 @@ func (w *tiffWalk) collect(es map[uint16]entry, depth int, kind ifdKind) {
 	switch kind {
 	case ifdExif:
 		w.exif(es)
+		w.fields(es, exifFields)
+	case ifdGPS:
+		w.fields(es, gpsFields)
+		return
 	case ifdInterop:
 		if e, ok := es[tagInteropIndex]; ok && w.text(e) == "R03" {
 			w.facts.adobe = true
 		}
 		return
 	default:
+		if kind == ifdMain && !w.facts.ifd0 {
+			w.facts.ifd0 = true
+			w.fields(es, ifd0Fields)
+		}
 		w.image(es, kind)
 	}
 	w.follow(es, depth, kind)
@@ -338,6 +356,9 @@ func (w *tiffWalk) follow(es map[uint16]entry, depth int, kind ifdKind) {
 	}
 	if off, ok := w.value(es, tagExifIFD); ok {
 		w.ifd(off, depth+1, ifdExif)
+	}
+	if off, ok := w.value(es, tagGPSIFD); ok && kind == ifdMain {
+		w.ifd(off, depth+1, ifdGPS)
 	}
 	if off, ok := w.value(es, tagInteropIFD); ok && kind == ifdExif {
 		w.ifd(off, depth+1, ifdInterop)
