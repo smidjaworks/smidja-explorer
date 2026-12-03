@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"math"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -191,7 +192,10 @@ type ServerEmbedder struct {
 	client *http.Client
 }
 
-var _ c.Embedder = (*ServerEmbedder)(nil)
+var (
+	_ c.Embedder      = (*ServerEmbedder)(nil)
+	_ c.QueryPrefixer = (*ServerEmbedder)(nil)
+)
 
 // NewServerEmbedder is the embedder of an entry on srv. tok counts a
 // text's tokens when the app has the model's tokenizer; nil asks the
@@ -262,13 +266,25 @@ func normalised(v []float64) ([]float32, error) {
 	return out, nil
 }
 
+// serverRoot is the scheme and host of an API's address, where
+// llama-server answers /tokenize: "http://127.0.0.1:8080" of
+// "http://127.0.0.1:8080/v1"; "" for none.
+func serverRoot(base string) string {
+	u, err := url.Parse(base)
+	if err != nil || u.Host == "" {
+		return ""
+	}
+	return u.Scheme + "://" + u.Host
+}
+
 // tokenizeLimit is how long TextFits waits for the server to count.
 const tokenizeLimit = 5 * time.Second
 
 // TextFits reports whether the model reads the whole of a text: by the
-// tokenizer when the app has it, else by the server's /tokenize while it
-// runs. When neither can tell, it says true: the hint is only not shown.
-func (e *ServerEmbedder) TextFits(text string) bool {
+// tokenizer when the app has it, else by the server's /tokenize, at its
+// root, while it runs. When neither can tell, it says true: the hint is
+// only not shown.
+func (e *ServerEmbedder) TextFits(ctx context.Context, text string) bool {
 	limit := e.entry.TextLength
 	switch {
 	case e.tok != nil:
@@ -277,11 +293,11 @@ func (e *ServerEmbedder) TextFits(text string) bool {
 		return true
 	}
 	at := endpointOf(e.srv)
-	at.base = strings.TrimSuffix(at.base, "/v1")
+	at.base = serverRoot(at.base)
 	if at.base == "" {
 		return true
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), tokenizeLimit)
+	ctx, cancel := context.WithTimeout(ctx, tokenizeLimit)
 	defer cancel()
 	var reply struct {
 		Tokens []json.RawMessage `json:"tokens"`

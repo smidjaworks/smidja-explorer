@@ -116,6 +116,12 @@ type Embedder interface {
 	Embed(ctx context.Context, in []Input) ([]EmbedResult, error)
 	// TextFits reports whether the model reads the whole of a text: false
 	// when its token limit cuts it (ADR 0059 §3). An embedder that reads no
-	// text says true.
-	TextFits(text string) bool
+	// text says true; so does one that cannot tell by ctx's end.
+	TextFits(ctx context.Context, text string) bool
+}
+
+// QueryPrefixer is an embedder of text that puts an instruction before a
+// sentence searched, never before a passage it stores (ADR 0059 §4).
+type QueryPrefixer interface {
+	QueryPrefix() string
 }

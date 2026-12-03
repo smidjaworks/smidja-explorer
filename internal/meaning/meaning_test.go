@@ -250,13 +250,13 @@ func TestReadsTextNeedsImagesTextAndACalibration(t *testing.T) {
 
 func TestFitsAsksTheEmbedder(t *testing.T) {
 	plain := ImageSpace{Embedder: modeltest.NewFakeEmbedder(imageInfo())}
-	if !plain.Fits("a very long sentence indeed") {
+	if !plain.Fits(context.Background(), "a very long sentence indeed") {
 		t.Error("an embedder without a limit cuts")
 	}
 	emb := modeltest.NewFakeEmbedder(imageInfo())
 	emb.TextLimit = 5
 	cut := ImageSpace{Embedder: emb}
-	if cut.Fits("a knight") || !cut.Fits("dusk") {
+	if cut.Fits(context.Background(), "a knight") || !cut.Fits(context.Background(), "dusk") {
 		t.Error("the embedder's limit is not asked")
 	}
 }

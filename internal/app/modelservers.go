@@ -373,8 +373,7 @@ func (s *ModelServers) stopLater(a *appServer) {
 }
 
 // Stop ends every server the app runs: the governor's hold of heavy work
-// (through models.HoldServer). The owner's is left alone. It is a
-// contracts.ModelServer only for HoldServer.
+// (through models.HoldServer). The owner's is left alone.
 func (s *ModelServers) Stop(ctx context.Context) error {
 	return s.stopEvery(ctx, api.ServerStopHeld)
 }
@@ -468,14 +467,7 @@ func (s *ModelServers) PIDs() []int {
 	return pids
 }
 
-// Start, Health, BaseURL and APIKey make the set a contracts.ModelServer
-// for HoldServer, which only stops it.
-func (s *ModelServers) Start(context.Context) error  { return nil }
-func (s *ModelServers) Health(context.Context) error { return nil }
-func (s *ModelServers) BaseURL() string              { return "" }
-func (s *ModelServers) APIKey() string               { return "" }
-
-var _ c.ModelServer = (*ModelServers)(nil)
+var _ models.Stopper = (*ModelServers)(nil)
 
 // UseGovernor has the governor stop the app's servers when heavy work
 // becomes held, which frees the card (ADR 0008, 0059 §2).

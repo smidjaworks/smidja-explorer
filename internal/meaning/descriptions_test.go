@@ -102,7 +102,7 @@ func TestTheDescriptionsSourcePutsTheQueryPrefixFirst(t *testing.T) {
 		t.Errorf("found %+v; the prefix was not put first", got)
 	}
 	emb.TextLimit = 5
-	if src.Fits("a") {
+	if src.Fits(context.Background(), "a") {
 		t.Error("the prefix is not counted")
 	}
 }

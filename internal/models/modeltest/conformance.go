@@ -103,7 +103,7 @@ func RunEmbedder(t *testing.T, newEmbedder func() c.Embedder) {
 		}
 	})
 	t.Run("AShortTextFits", func(t *testing.T) {
-		if !newEmbedder().TextFits("a cat") {
+		if !newEmbedder().TextFits(context.Background(), "a cat") {
 			t.Error("a text of two words is cut")
 		}
 	})

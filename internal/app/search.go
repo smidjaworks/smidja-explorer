@@ -36,7 +36,7 @@ func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state 
 	if err := k.applySearch(ctx, &q, p, &state); err != nil {
 		return q, state, false, err
 	}
-	k.applySentence(p.Like, &state.Sentence)
+	k.applySentence(ctx, p.Like, &state.Sentence)
 	state.Active, state.Words, state.Colours = true, q.Ranked(), q.Coloured()
 	state.Scope = withScope(&q, f.Scope)
 	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds) + len(state.UnknownColours)

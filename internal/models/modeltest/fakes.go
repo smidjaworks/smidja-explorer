@@ -169,7 +169,7 @@ func NewFakeEmbedder(info c.ModelInfo) *FakeEmbedder {
 }
 
 // TextFits says whether the text is within TextLimit.
-func (f *FakeEmbedder) TextFits(text string) bool {
+func (f *FakeEmbedder) TextFits(_ context.Context, text string) bool {
 	return f.TextLimit == 0 || len(text) <= f.TextLimit
 }
 

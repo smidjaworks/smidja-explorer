@@ -204,7 +204,7 @@ func (s *Supervisor) LoadRuntime(ctx context.Context, p c.LoadRuntimeParams) (c.
 	if err := s.checkPack(p); err != nil {
 		return c.LoadRuntimeResult{}, err
 	}
-	return onModels(s, ctx, "", func(cl *Client) (c.LoadRuntimeResult, error) {
+	return onModels(ctx, s, "", func(cl *Client) (c.LoadRuntimeResult, error) {
 		r, err := cl.LoadRuntime(ctx, p)
 		if err == nil {
 			s.mu.Lock()
@@ -231,7 +231,7 @@ func (s *Supervisor) LoadModel(ctx context.Context, p c.LoadModelParams) error {
 	if err != nil || same {
 		return err
 	}
-	_, err = onModels(s, ctx, p.Model, func(cl *Client) (struct{}, error) {
+	_, err = onModels(ctx, s, p.Model, func(cl *Client) (struct{}, error) {
 		return struct{}{}, s.load(ctx, cl, p, loaded)
 	})
 	return err
@@ -334,23 +334,23 @@ func (s *Supervisor) UnloadModel(ctx context.Context, model string) error {
 // Embed asks the worker for one input's embedding, once the replay of a
 // new worker is done.
 func (s *Supervisor) Embed(ctx context.Context, p c.EmbedParams) (c.EmbedReply, error) {
-	return onModels(s, ctx, p.Model, func(cl *Client) (c.EmbedReply, error) { return cl.Embed(ctx, p) })
+	return onModels(ctx, s, p.Model, func(cl *Client) (c.EmbedReply, error) { return cl.Embed(ctx, p) })
 }
 
 // Tag asks the worker for one input's tags, once the replay of a new
 // worker is done.
 func (s *Supervisor) Tag(ctx context.Context, p c.TagParams) (c.TagReply, error) {
-	return onModels(s, ctx, p.Model, func(cl *Client) (c.TagReply, error) { return cl.Tag(ctx, p) })
+	return onModels(ctx, s, p.Model, func(cl *Client) (c.TagReply, error) { return cl.Tag(ctx, p) })
 }
 
 // onModels is onLane for model work on model.
-func onModels[R any](s *Supervisor, ctx context.Context, model string, call func(*Client) (R, error)) (R, error) {
-	return onLane(s, ctx, lane{forModels: true, model: model}, call)
+func onModels[R any](ctx context.Context, s *Supervisor, model string, call func(*Client) (R, error)) (R, error) {
+	return onLane(ctx, s, lane{forModels: true, model: model}, call)
 }
 
 // onLane runs call on the worker once it takes work of the lane, holding
 // it from resting meanwhile.
-func onLane[R any](s *Supervisor, ctx context.Context, l lane, call func(*Client) (R, error)) (R, error) {
+func onLane[R any](ctx context.Context, s *Supervisor, l lane, call func(*Client) (R, error)) (R, error) {
 	cl, err := s.hold(ctx, l)
 	if err != nil {
 		var zero R

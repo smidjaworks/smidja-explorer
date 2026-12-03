@@ -174,7 +174,7 @@ func NewRegistry(models []c.InstalledModel, roles []c.RoleSlot, read Reader, run
 			entries[m.ID] = in
 		}
 	}
-	slices.SortFunc(roles, func(a, b c.RoleSlot) int { return cmp.Compare(a.Role, b.Role) })
+	roles = slices.SortedFunc(slices.Values(roles), func(a, b c.RoleSlot) int { return cmp.Compare(a.Role, b.Role) })
 	for _, slot := range roles {
 		r.held[slot.Active], r.held[slot.Pending] = true, true
 	}
