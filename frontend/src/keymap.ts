@@ -99,15 +99,24 @@ function held({ ctrlKey, altKey, shiftKey }: KeyPress): Held | undefined {
 }
 
 export type TabCommand =
-  "tab.new" | "tab.close" | "tab.next" | "tab.previous" | "tab.settings" | "app.quit" | "edit.undo" | "edit.redo";
+  | "tab.new"
+  | "tab.close"
+  | "tab.next"
+  | "tab.previous"
+  | "tab.settings"
+  | "tab.descriptions"
+  | "app.quit"
+  | "edit.undo"
+  | "edit.redo";
 
-/** The keys of the tabs, the one that opens the settings' tab, Quit (board 33), and undo and redo (board 42). They work on every tab, the settings' too. */
+/** The keys of the tabs, those that open the settings' and the Descriptions tab (board 96), Quit (board 33), and undo and redo (board 42). They work on every tab, the settings' too. */
 const tabKeys: Readonly<Record<string, TabCommand>> = {
   "ctrl+t": "tab.new",
   "ctrl+w": "tab.close",
   "ctrl+Tab": "tab.next",
   "ctrl+shift+Tab": "tab.previous",
   "ctrl+,": "tab.settings",
+  "ctrl+shift+d": "tab.descriptions", // Ctrl+D pins (board 34)
   "ctrl+q": "app.quit",
   "ctrl+z": "edit.undo",
   "ctrl+y": "edit.redo",
