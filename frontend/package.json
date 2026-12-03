@@ -34,8 +34,5 @@
     "typescript7": "npm:typescript@7.0.2",
     "vite": "^8.2.4",
     "vitest": "5.1.0"
-  },
-  "overrides": {
-    "minimatch": "9.0.9"
   }
 }
