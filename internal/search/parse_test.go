@@ -28,6 +28,8 @@ func TestParse(t *testing.T) {
 		{`-"rough sketch"`, Parsed{Words: []c.SearchWord{{Text: "rough sketch", Negated: true}}}},
 		{"- sketch", Parsed{Words: []c.SearchWord{word("sketch")}}},
 		{"!!! ...", Parsed{}},
+		{"fox\x00wolf \x00", Parsed{Words: []c.SearchWord{word("fox"), word("wolf")}}},
+		{"tag:a\x00b", Parsed{Tags: []TagTerm{{Name: "a"}}, Words: []c.SearchWord{word("b")}}},
 		{"ＡＲＭＯＲ", Parsed{Words: []c.SearchWord{word("armor")}}},
 		{"tag:rim_light", Parsed{Tags: []TagTerm{{Name: "rim_light"}}}},
 		{`tag:"rim light"`, Parsed{Tags: []TagTerm{{Name: "rim light"}}}},

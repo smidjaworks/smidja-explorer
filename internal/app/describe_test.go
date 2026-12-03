@@ -76,6 +76,9 @@ type modelRig struct {
 	embedder *modeltest.FakeEmbedder
 	onEmbed  func() // called after each batch the embedder answers
 	embedErr error  // when set, each batch of the embedder fails with it
+	// inEmbed, when set, is called as each batch reaches the embedder, with
+	// the batch's context; its error fails the batch, as a model call does.
+	inEmbed func(ctx context.Context) error
 	// The models on a server: the fake captioner, the fake server.
 	captioner *modeltest.FakeCaptioner
 	server    *fakeModelServer
@@ -110,27 +113,33 @@ func newModelRig(t *testing.T, n int) *modelRig {
 // claimed.
 func (r *modelRig) library(t *testing.T, n int) {
 	t.Helper()
+	r.dir, r.files = settledImages(t, r.lib, n)
+}
+
+// settledImages makes n image files on disk in a library folder of lib,
+// each read and claimed: the folder and the files, oldest first.
+func settledImages(t *testing.T, lib c.Library, n int) (c.DirID, []c.FileID) {
+	t.Helper()
 	ctx := tctx
 	root := t.TempDir()
-	d, err := r.lib.EnsureDir(ctx, root)
+	d, err := lib.EnsureDir(ctx, root)
 	must(t, err)
-	must(t, r.lib.SetLibrary(ctx, d.ID, true))
-	r.dir = d.ID
+	must(t, lib.SetLibrary(ctx, d.ID, true))
 	entries := make([]c.ScanEntry, n)
 	for i := range n {
 		name := fmt.Sprintf("img%03d.png", i)
 		must(t, os.WriteFile(filepath.Join(root, name), []byte(name), 0o644))
 		entries[i] = c.ScanEntry{Name: name, Kind: c.KindImage, Size: int64(i + 1), CreatedAt: time.Unix(int64(i), 0), ModifiedAt: time.Unix(int64(i), 0)}
 	}
-	must(t, r.lib.UpsertScan(ctx, root, entries))
-	ids, err := r.lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, Order: []c.SortBy{{Key: c.SortCreated, Ascending: true}}})
+	must(t, lib.UpsertScan(ctx, root, entries))
+	ids, err := lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, Order: []c.SortBy{{Key: c.SortCreated, Ascending: true}}})
 	must(t, err)
 	for i, id := range ids {
-		must(t, r.lib.SetProbe(ctx, id, c.ProbeInfo{Width: 4, Height: 4, MD5: fmt.Sprintf("md5-%d", i)}))
-		_, err := r.lib.ClaimNew(ctx, id)
+		must(t, lib.SetProbe(ctx, id, c.ProbeInfo{Width: 4, Height: 4, MD5: fmt.Sprintf("md5-%d", i)}))
+		_, err := lib.ClaimNew(ctx, id)
 		must(t, err)
 	}
-	r.files = ids
+	return d.ID, ids
 }
 
 func (r *modelRig) read(m c.InstalledModel) (models.Installed, error) {
@@ -154,7 +163,12 @@ func (r *modelRig) tagger(e models.Entry) c.Tagger {
 
 func (r *modelRig) embed(e models.Entry) c.Embedder {
 	r.embedder = modeltest.NewFakeEmbedder(e.Info)
-	return hookedEmbedder{r.embedder, func() error {
+	return hookedEmbedder{r.embedder, func(ctx context.Context) error {
+		if r.inEmbed != nil {
+			return r.inEmbed(ctx)
+		}
+		return nil
+	}, func() error {
 		if r.onEmbed != nil {
 			r.onEmbed()
 		}
@@ -162,13 +176,18 @@ func (r *modelRig) embed(e models.Entry) c.Embedder {
 	}}
 }
 
-// hookedEmbedder calls after once each batch is answered.
+// hookedEmbedder calls before as each batch comes and after once it is
+// answered.
 type hookedEmbedder struct {
 	*modeltest.FakeEmbedder
-	after func() error
+	before func(ctx context.Context) error
+	after  func() error
 }
 
 func (h hookedEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResult, error) {
+	if err := h.before(ctx); err != nil {
+		return nil, err
+	}
 	out, err := h.FakeEmbedder.Embed(ctx, in)
 	if failed := h.after(); failed != nil {
 		return nil, failed
@@ -631,5 +650,40 @@ func TestTheAppsEndDuringABatchLeavesNoJobRunning(t *testing.T) {
 	has, err := r.vecs.HasVectors(tctx, siglipID, r.files)
 	if err != nil || len(has) != 4 {
 		t.Errorf("the batch's vectors: %v, %v", has, err)
+	}
+}
+
+// The app's end halts the scheduler while a batch waits on the model: the
+// call ends with the halt, the loop ends at once, and the batch's jobs go
+// back as they were, none running, none costing an attempt.
+func TestAHaltEndsTheBatchOnTheModelAtOnce(t *testing.T) {
+	r := newModelRig(t, 4)
+	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
+	asked := make(chan struct{})
+	var once sync.Once
+	r.inEmbed = func(ctx context.Context) error {
+		once.Do(func() { close(asked) })
+		<-ctx.Done() // a model call that would take long
+		return ctx.Err()
+	}
+	r.describe.Start()
+	t.Cleanup(r.describe.Stop)
+	select {
+	case <-asked:
+	case <-time.After(10 * time.Second):
+		t.Fatal("no batch reached the model")
+	}
+	began := time.Now()
+	r.describe.Halt()
+	r.describe.Stop()
+	if took := time.Since(began); took > time.Second {
+		t.Errorf("the scheduler took %s to stop with a batch on the model", took)
+	}
+	jobs, err := r.lib.Jobs(tctx)
+	must(t, err)
+	for _, j := range jobs {
+		if j.Model == siglipID && (j.State != c.JobPending || j.Attempts != 0) {
+			t.Errorf("a job of the batch the halt cut: %+v", j)
+		}
 	}
 }

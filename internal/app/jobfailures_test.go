@@ -89,3 +89,46 @@ func TestFailuresAreListedByKindByModelAndAll(t *testing.T) {
 		t.Errorf("after Retry all: %v", got)
 	}
 }
+
+func TestRetryFilesPutsBackOnlyThePickedFailuresFirst(t *testing.T) {
+	bt := newBacklogTest(t)
+	bt.addLibrary(t)
+	files := bt.files(t)
+	a, b := files["a.png"], files["c.jpg"]
+	settled(t, bt, a)
+	settled(t, bt, b)
+	failEvery(t, bt, []c.Job{
+		{File: a.ID, Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: "pixai"},
+		{File: b.ID, Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: "pixai"},
+	}) // and the 3 thumbnails queued by the walk
+	jobs := NewJobService(bt.core)
+	err := jobs.RetryFiles([]api.RetryFile{
+		{File: int64(a.ID), Kind: "describe:pixai"},
+		{File: int64(b.ID), Kind: "thumbnail"},
+		{File: int64(b.ID), Kind: "describe:other"}, // no such failure: left alone
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := jobs.Failures("all", 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left := conv.Map(got, func(f api.JobFailure) string { return f.Kind + ":" + f.Name })
+	slices.Sort(left)
+	if len(left) != 3 || slices.Contains(left, "describe:pixai:a.png") || slices.Contains(left, "thumbnail:c.jpg") {
+		t.Errorf("left failed: %v", left)
+	}
+	pending, err := bt.lib.Take(tctx, []c.JobKind{c.JobThumbnail, c.JobDescribe}, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, j := range pending {
+		if j.Attempts != 0 || j.Priority < c.PrioritySelection {
+			t.Errorf("put back %v with %d tries at priority %d", j.Kind, j.Attempts, j.Priority)
+		}
+	}
+	if len(pending) != 2 {
+		t.Errorf("put back %d jobs, want 2", len(pending))
+	}
+}

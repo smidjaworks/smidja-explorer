@@ -237,7 +237,7 @@ All are built and drawn (board 8 unless named).
 | Library folder unreachable (drive unplugged)                   | Tree and grid                 | "Not connected" or "Not found" in the tree; the folder opens from what is stored under a banner with Look again, its files as gone tiles without words and its folders dimmed; no scan runs |
 | Missing files                                                  | Hidden by default             | The sidebar's "Missing files" opens the list (board 18) with Look again and Remove from the library ([0024](adr/0024-deleted-and-missing-files.md))                                         |
 | Folder is not in the library                                   | Grid                          | A banner with "Add to library" (board 2) on a folder that may be one; no close button                                                                                                       |
-| Worker starting, restarting, or stopped after repeated crashes | Status bar                    | The state in the status line; a worker that gave up shows "Worker not running" in the pill and a banner with Restart (board 28)                                                             |
+| Worker starting, restarting, or stopped after repeated crashes | Status bar                    | The Worker segment of the status bar under every tab (board 110); a worker that gave up shows "Worker not running" in the pill and a banner with Restart (board 28)                         |
 | Background work paused                                         | Status bar                    | "Paused by you" with Resume, or why the governor holds the work, with no button (boards 10 and 21)                                                                                          |
 | Disk full or database write failed                             | Banner                        | The queue paused; a banner with Try again and the pill saying the same (board 28)                                                                                                           |
 | Database newer than the app                                    | Start-up dialog               | Not opened or changed; names the file and the app's version; offers another data folder or Quit                                                                                             |
@@ -289,9 +289,9 @@ In this order: the owner's list of 2026-12-03, then phases 7 and 8. Every item o
 
 Bugs (branch `fix/stop-and-select`):
 
-- [ ] Quitting while a batch runs takes too long.
-- [ ] Shift-selecting draws the outline of the container.
-- [ ] Selecting several items: what each screen does, listed and made alike.
+- [x] Quitting while a batch runs takes too long: every background part is halted at once, the backlog's thumbnail in hand ends with it, the worker and `llama-server` stop together ([wails.md](wails.md#shutdown-order), [failure paths](failure-paths.md)).
+- [x] Shift-selecting draws the outline of the container: a grid never rings its own box; while it has the focus the item under the cursor is ringed inside its cell (`ring-inset`), the same in the file grid, find similar, the palette and look-alike results; Review's cursor tile keeps its focus state.
+- [x] Selecting several items: what each screen does, listed and made alike ([0060](adr/0060-selecting-several-items.md), branch `feat/multi-select`).
 
 Work and descriptions (boards 94 to 97, agreed 2026-12-03, branch `design/work-and-descriptions`):
 
@@ -314,11 +314,18 @@ The design canvas:
 
 - [x] Easier to navigate, by flow: pages by flow, a Start here board, replaced boards on Earlier versions (branch `design/canvas-flows`).
 
-Selecting several items, more boards (the owner, 2026-12-03; not Batches nor the file log; boards 107 to 109, to be agreed, branch `design/multi-select`):
+Selecting several items (the owner, 2026-12-03; not Batches nor the file log; boards 107 to 109, agreed 2026-12-03 with every recommendation, branch `feat/multi-select`; [0060](adr/0060-selecting-several-items.md)):
 
-- [ ] Duplicates: ticking several copies at once to keep or move to the recycle bin (board 107).
-- [ ] The Queue's files that could not be processed: ticking several, to retry or show them (board 108).
-- [ ] Review's files: Shift+click ticks the range, as in the browser (board 109).
+- [x] Duplicates: picking several copies at once (board 107): copies picked as in the browse grid, the ring meaning picked (the marked copy loses it, board 51); from two picked the selection bar's Keep these, Keep only these, These to the bin and Not duplicates, each one step of undo with one toast, the moves asked first and only to the recycle bin (`KeepCopies`, `NotDuplicates`, `KeepOnlyCopies`; [0043](adr/0043-sources-batches-and-file-identity.md)).
+- [x] The Queue's files that could not be processed, and Processed files: picking several, to try again, show or open them (board 108): the Table's picking, the selection bar from two rows, the row and picked menus, Enter opens the file, "Try all again" (`JobService.RetryFiles`, `WorkService.Retry`).
+- [x] Review's files: Shift+click and Shift with the keys give a run the anchor's tick, the rest keeping theirs; Ctrl+click and Ctrl+A tick; Esc unticks nothing (board 109); Images for a tag follows the same run rule (D7).
+
+The Queue and the loadings (the owner's ideas; board 110, agreed 2026-12-03, branch `design/status-bar`):
+
+- [x] A status bar under every tab in place of the browser's status line (`WindowStatus.tsx`, `statusSegments.ts`; the design system's StatusBar): the folder's counts at the left on Browse, then light work, the models with their hold, the worker (the models it gave up on: `WorkerState.Disabled`), the model server (followed through `server.changed` from start-up), the files that failed, work started elsewhere; a press opens the Queue at its section, nothing else.
+- [x] The Queue by section: the list of its sections at its left as Settings has, jumping and following the scroll (`QueueSections.tsx`, `queuenav.ts`); Upkeep and Started elsewhere fold while they have nothing to say; Ctrl+J opens the Queue, Ctrl+Up and Ctrl+Down step through its sections, F6 between the list and the page (board 13).
+- [x] Loadings without jumps (L1 to L8): one wait, the `wait-slow` token (150 ms, `useWaited`) for the folder, the file log and a tool tab; Table `loading` draws the rows' places for a first read (Could not be processed, Recent activity, Processed files); Now draws a card per known lane before work.now; Duplicates and Look-alikes keep their list while it is read again; thumbnails fade in over `motion-quick` (120 ms, none with reduced motion).
+- [ ] Only what needs you, a filter on the Queue (D12): after trying the list of sections alone.
 
 The MCP server's scope is in phase 7 below.
 

@@ -80,3 +80,19 @@ func TestEachWorkerStartedIsBoundToTheApp(t *testing.T) {
 		t.Errorf("bound %v", bound)
 	}
 }
+
+// The models the worker gave up on reach the UI with its state (board 110),
+// as a list that is never nil.
+func TestTheWorkerStateNamesTheModelsGivenUp(t *testing.T) {
+	h := NewWorkerHost(nil, io.Discard)
+	st := h.toState(worker.State{State: worker.StateReady, Disabled: []string{"pixai-tagger"}}, api.Rev{Rev: 3})
+	if !slices.Equal(st.Disabled, []string{"pixai-tagger"}) || st.Rev.Rev != 3 {
+		t.Errorf("given up on one: %+v", st)
+	}
+	if st := h.toState(worker.State{State: worker.StateReady}, api.Rev{}); st.Disabled == nil {
+		t.Error("none given up on: Disabled is nil, want empty")
+	}
+	if st := h.State(); st.Disabled == nil {
+		t.Error("before the worker: Disabled is nil, want empty")
+	}
+}

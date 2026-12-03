@@ -420,15 +420,9 @@ textarea {
   margin: 0 0 var(--space-2);
 }
 
-/* One entry. The ring shows where the keyboard is while the list has the focus; it is drawn inside
-   the entry, where the edge of the list cannot cut it off. */
+/* One entry. Where the keyboard is, the grid draws (VirtualGrid's ring), inside the entry's cell. */
 .entry {
   border-radius: var(--radius-sm);
-}
-
-.files:focus-within .entry.is-cursor {
-  outline: var(--ring-inset);
-  outline-offset: calc(-1 * var(--stroke-strong));
 }
 
 /* The drop line while files of a collection are dragged in "Your order" (board 40): the accent at the
@@ -578,22 +572,6 @@ textarea {
   padding: var(--space-3);
   border-radius: var(--radius-lg);
   background: var(--raised);
-}
-
-/* ---- status line ---- */
-
-.status-line {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: 0 var(--space-2);
-  color: var(--mute);
-}
-
-.status-line__start,
-.status-line__end {
-  display: flex;
-  gap: var(--space-3);
 }
 
 /* ---- the screens over the browser, under the toast: the viewer, the settings ---- */
@@ -1176,8 +1154,41 @@ textarea {
 
 /* ---- the queue (design boards 6, 29 and 61; placed with the viewer, above) ---- */
 
+/* The sections at the left (board 110), as Settings' list, then the one page that scrolls. */
 .queue {
+  flex-direction: row;
+  overflow: hidden;
+}
+
+.queue__sections {
+  display: flex;
+  flex: 0 0 var(--rail);
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  padding: var(--space-2);
+  overflow-y: auto;
+}
+
+.queue__sections-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.queue__page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
   overflow: auto;
+  outline: none;
+}
+
+.queue__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 /* The summary strip (board 61): the heading with its buttons, then four facts. */

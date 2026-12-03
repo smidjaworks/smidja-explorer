@@ -18,6 +18,7 @@ Until now the Queue showed the thumbnail backlog alone: `jobs.progress` carried 
 - **The last finish** of each line (`lastMs`) is kept in `library.db`'s settings (`jobs.last`), so "Last finished" survives a restart; the activity does not.
 - **Failures** take a kind: `""` the thumbnails, `"all"` every kind, `"describe:<model>"` one model's; a describe failure says its kind that way. Retry takes the same kinds.
 - The start-up window's work (the check before opening, database updates, moving the data folder) runs before the board exists and is not on it.
+- **Under every tab** (board 110), the status bar says the lines in parts, from the same events the Queue reads (`jobs.progress`, `background.state`, `worker.state` with the models the worker gave up on, `server.changed`): light work, the models with their hold, the worker, the model server, the files that failed, work started elsewhere. A part only opens the Queue at its section; Pause, Resume and Run now stay on the pill and in the Queue. The Queue's one page has a list of its sections at its left; Upkeep and Started elsewhere fold while they have nothing to say.
 
 ## Consequences
 

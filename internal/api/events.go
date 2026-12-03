@@ -72,4 +72,7 @@ type WorkerState struct {
 	// freed), "loaded" or "failed"; Models are the models loaded, by ID.
 	Runtime string   `json:"runtime"`
 	Models  []string `json:"models"`
+	// Disabled are the models that stopped the worker three times, by ID,
+	// held out until the owner tries them again; never nil (board 110).
+	Disabled []string `json:"disabled"`
 }

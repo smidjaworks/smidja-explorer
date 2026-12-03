@@ -406,25 +406,43 @@ describe("VirtualGrid with the keyboard", () => {
     expect(document.activeElement).toBe(list);
   });
 
-  it("draws the focus ring itself when it is its screen's focus target", () => {
-    const { container, rerender } = render(<VirtualGrid {...props(4)} onMove={() => undefined} />);
+  it("marks the cell under the cursor for the ring, and only with ring", () => {
+    const { container, rerender } = render(<VirtualGrid {...props(4)} cursor={2} onMove={() => undefined} />);
     expect(container.querySelector(".ap-vgrid")?.className).toBe("ap-vgrid");
-    rerender(<VirtualGrid {...props(4)} onMove={() => undefined} ring />);
-    expect(container.querySelector(".ap-vgrid")?.className).toBe("ap-vgrid ap-ring");
+    rerender(<VirtualGrid {...props(4)} cursor={2} onMove={() => undefined} ring />);
+    expect(container.querySelector(".ap-vgrid")?.className).toBe("ap-vgrid ap-vgrid--ring");
+    const marked = [...container.querySelectorAll(".ap-vgrid__cell.is-cursor")].map((c) => c.textContent);
+    expect(marked).toEqual(["item 2"]);
   });
 
-  it("frames no box after a press on an item, Shift held, until a key moves again", () => {
-    const { container } = render(
-      <VirtualGrid {...props(100)} onMove={vi.fn<OnMove>()} renderItem={(n) => <button>item {n}</button>} ring />,
+  it("never frames its box: not on a Shift+click nor on Shift and an arrow key", () => {
+    const { container, rerender } = render(
+      <VirtualGrid
+        {...props(100)}
+        cursor={3}
+        onMove={vi.fn<OnMove>()}
+        renderItem={(n) => <button>item {n}</button>}
+        ring
+      />,
     );
-    const cls = (): string | undefined => container.querySelector(".ap-vgrid")?.className;
+    const grid = (): HTMLElement | null => container.querySelector<HTMLElement>(".ap-vgrid");
+    const framed = (): boolean => (grid()?.className.split(" ") ?? []).some((c) => c.startsWith("ap-ring"));
     press("Shift", { shiftKey: true });
-    fireEvent.mouseDown(screen.getByText("item 3"), { shiftKey: true });
-    expect(cls()).toBe("ap-vgrid");
-    press("Shift", { shiftKey: true });
-    press("Control", { ctrlKey: true });
-    expect(cls()).toBe("ap-vgrid");
+    const kept = fireEvent.mouseDown(screen.getByText("item 3"), { shiftKey: true });
+    expect(kept).toBe(false);
+    expect(document.activeElement).toBe(grid());
+    expect(framed()).toBe(false);
     press("ArrowRight", { shiftKey: true });
-    expect(cls()).toBe("ap-vgrid ap-ring");
+    rerender(
+      <VirtualGrid
+        {...props(100)}
+        cursor={4}
+        onMove={vi.fn<OnMove>()}
+        renderItem={(n) => <button>item {n}</button>}
+        ring
+      />,
+    );
+    expect(framed()).toBe(false);
+    expect(container.querySelector(".ap-vgrid__cell.is-cursor")?.textContent).toBe("item 4");
   });
 });

@@ -112,6 +112,40 @@ describe("the ticks", () => {
     expect(review.tickedFiles()).toEqual([1, 2, 3, 5]);
   });
 
+  it("ticks a run from the file ticked last with Shift and a click, giving it that file's state and keeping the rest (board 109)", async () => {
+    const { review } = await started();
+    await review.setKind("unsure"); // 8 and 9, nothing ticked
+    await review.setKind("suggested"); // 1 to 5, all ticked
+    review.toggleTick(2); // unticked: the anchor
+    await review.tickRun(3);
+    expect(review.tickedFiles()).toEqual([1, 5]);
+    expect(review.cursorFile()).toBe(4);
+    await review.tickRun(0); // a run does not move the anchor: 1 to 2 take 2's state
+    expect(review.tickedFiles()).toEqual([5]);
+    review.tickCursor(); // Space on 1: ticked, and the next run starts there
+    await review.tickRun(4);
+    expect(review.tickedFiles()).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("ticks every file the cursor passes with Shift and the keys, in the anchor's state; going back takes nothing back", async () => {
+    const { review } = await started();
+    await review.open();
+    review.tickAll(false);
+    review.toggleTick(1); // ticked: the anchor, the cursor still on 1
+    await review.tickPassing(2);
+    expect(review.tickedFiles()).toEqual([1, 2, 3]);
+    await review.tickPassing(1);
+    expect(review.tickedFiles()).toEqual([1, 2, 3]);
+    expect(review.cursorFile()).toBe(2);
+  });
+
+  it("starts a run at the file under the cursor before any tick was set", async () => {
+    const { review } = await started();
+    await review.setKind("unsure");
+    await review.tickRun(1); // 8 is not ticked: the run unticks, nothing changes
+    expect(review.tickedFiles()).toEqual([]);
+  });
+
   it("keeps the owner's ticks and the cursor's file when the group is read again, and leaves a new file unticked", async () => {
     const { review, fake } = await started();
     await review.open();

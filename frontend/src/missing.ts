@@ -142,6 +142,13 @@ export function clear(): void {
   chosen.value = new Set();
 }
 
+/** Escape in the rows: nothing chosen; false when nothing was. */
+export function unchoose(): boolean {
+  if (chosen.value.size === 0) return false;
+  clear();
+  return true;
+}
+
 /** Walks the library folders again: a file found at its path is no longer missing. */
 export async function lookAgain(): Promise<void> {
   looking.value = true;

@@ -25,6 +25,7 @@ var modelTests = map[string]func(*testing.T, Store){
 	"DescribeDueOnlyWhatTheWorkerDecodes": testDescribeDueOnlyWhatTheWorkerDecodes,
 	"DescribeDueNeedsADescription":        testDescribeDueNeedsADescription,
 	"DescribeDueWithNewNames":             testDescribeDueWithNewNames,
+	"DescribeDueWithNoProducerWalksAll":   testDescribeDueWithNoProducerWalksAll,
 	"JobsForAFile":                        testJobsForAFile,
 	"BacklogOrderKeepsAFilesJobsTogether": testBacklogOrderKeepsAFilesJobsTogether,
 	"EvidenceAfterStreamsByFile":          testEvidenceAfterStreamsByFile,
@@ -352,6 +353,19 @@ func testDescribeDueOnlyWhatTheWorkerDecodes(t *testing.T, l Store) {
 	same(t, "the decoded ones", dueFor(t, l, scan), []c.FileID{files[0], files[3]})
 	scan.Exts = nil
 	same(t, "no extensions", dueFor(t, l, scan), nil)
+}
+
+// A scan with no producer is the walk over the whole library: every
+// settled file is in it, whatever evidence it has. The walk once named a
+// model with a NUL in it, which bun cannot put in SQL ("unrecognized
+// token: "!"").
+func testDescribeDueWithNoProducerWalksAll(t *testing.T, l Store) {
+	files := settledFiles(t, l, 3)
+	must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai)}))
+	scan := c.DescribeScan{Kinds: []c.MediaKind{c.KindImage}, Exts: []string{"png"}, Limit: 2}
+	same(t, "the first chunk", dueFor(t, l, scan), files[:2])
+	scan.After = files[1]
+	same(t, "the rest", dueFor(t, l, scan), files[2:])
 }
 
 // The text embedder reads descriptions: only a file with a captioner's

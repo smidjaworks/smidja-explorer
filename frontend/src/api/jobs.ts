@@ -2,11 +2,11 @@
 // Only the files of this folder talk to Go (ADR 0019).
 
 import { JobsActivity as JobsActivityEvent } from "../../bindings/events";
-import type { Activity, JobFailure, JobNow } from "../../bindings/reflib/internal/api/models";
+import type { Activity, JobFailure, JobNow, RetryFile } from "../../bindings/reflib/internal/api/models";
 import * as JobService from "../../bindings/reflib/internal/app/jobservice";
 import { on } from "./internal";
 
-export type { Activity, JobNow };
+export type { Activity, JobNow, RetryFile };
 
 /** The kinds of background work, one line each (api.JobScan, ...). */
 export type LineKind =
@@ -80,6 +80,8 @@ export const failuresOf = (kind: string, limit: number): Promise<JobFailure[]> =
   JobService.Failures(kind, limit).then((f) => f ?? []);
 /** Puts every failed job of the kind back in the queue. */
 export const retryFailedOf = (kind: string): Promise<void> => JobService.RetryFailed(kind);
+/** Puts the failed jobs of the files picked first in their lines, their tries from none (board 108). */
+export const retryFiles = (files: readonly RetryFile[]): Promise<void> => JobService.RetryFiles([...files]);
 /** The passes that ended in this run, newest first. */
 export const activity = (limit: number = ACTIVITY_KEPT): Promise<Activity[]> =>
   JobService.Activity(limit).then((a) => a ?? []);

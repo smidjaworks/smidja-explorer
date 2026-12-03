@@ -111,14 +111,14 @@ describe("the files that could not be processed", () => {
     { file: 301, name: "scan.tif", dirPath: pathOf(7), dir: 7, kind: "thumbnail", code: "timeout", attempts: 3 },
   ];
 
-  it("lists each with its reason in words, and puts them all back with Retry all", async () => {
+  it("lists each with its reason in words, and puts them all back with Try all again", async () => {
     const { api, fake } = await drawn();
     fake.fail(rows);
     await openFromPill(fake);
     expect(await screen.findByText("pose.jpg")).toBeTruthy();
     expect(screen.getByText("The file is damaged")).toBeTruthy();
     expect(screen.getByText("It took too long over this file")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Retry all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try all again" }));
     expect(api.retryFailedOf).toHaveBeenCalledWith("all");
     expect(await screen.findByText("Every file was processed.")).toBeTruthy();
   });
@@ -141,7 +141,7 @@ describe("the files that could not be processed", () => {
     await screen.findByText("pose.jpg");
     const heading = screen.getByRole("heading", { level: 2, name: "Could not be processed" });
     expect(heading.parentElement?.querySelector(".ap-heading__count")?.textContent).toBe("2");
-    expect(screen.getByRole("button", { name: "Retry all" }).className).toContain("ap-btn--quiet");
+    expect(screen.getByRole("button", { name: "Try all again" }).className).toContain("ap-btn--quiet");
     expect(screen.getByRole("button", { name: "Open the log folder" }).className).toContain("ap-btn--plain");
   });
 
@@ -152,7 +152,7 @@ describe("the files that could not be processed", () => {
     expect(api.showLog).toHaveBeenCalled();
   });
 
-  it("shows a file in its folder on a double-click, in a new tab", async () => {
+  it("opens a file in the viewer on a double-click, in a new tab on its folder (board 108, D5)", async () => {
     const { fake, s, tabs } = await drawn();
     fake.fail(rows);
     await openFromPill(fake);
@@ -161,9 +161,71 @@ describe("the files that could not be processed", () => {
     fireEvent.dblClick(row);
     await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(8));
     expect(tabs.activeTab()?.kind).toBe("folder");
-    expect(s.selection.value.cursor).toBe(s.ids.value.indexOf(401));
-    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect((await import("../viewer")).file()).toBe(401);
   });
+
+  it("shows a file in its folder from its row's menu, with Try again there too (D6)", async () => {
+    const { api, fake, s, tabs } = await drawn();
+    fake.fail(rows);
+    await openFromPill(fake);
+    const row = (await screen.findByText("pose.jpg")).closest<HTMLElement>("[role=row]");
+    if (!row) throw new Error("no row");
+    fireEvent.contextMenu(row);
+    expect(screen.getByRole("menuitem", { name: "Try again" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Show in its folder" }));
+    await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(8));
+    expect(tabs.activeTab()?.kind).toBe("folder");
+    expect(s.selection.value.cursor).toBe(s.ids.value.indexOf(401));
+    expect(api.retryFiles).not.toHaveBeenCalled();
+  });
+
+  it("picks several with Ctrl and a click, tries them again from the bar, and picks none with Escape (board 108)", async () => {
+    const { api, fake } = await drawn();
+    fake.fail(rows);
+    await openFromPill(fake);
+    const grid = await screen.findByRole("grid", { name: "Could not be processed" });
+    const rowOf = async (name: string): Promise<HTMLElement> => {
+      const row = (await within(grid).findByText(name)).closest<HTMLElement>("[role=row]");
+      if (!row) throw new Error("no row");
+      return row;
+    };
+    fireEvent.click(await rowOf("pose.jpg"));
+    expect(screen.queryByRole("toolbar", { name: "The failed files picked" })).toBeNull();
+    fireEvent.click(await rowOf("scan.tif"), { ctrlKey: true });
+    const bar = screen.getByRole("toolbar", { name: "The failed files picked" });
+    expect(within(bar).getByText("2 of 2 picked")).toBeTruthy();
+    fireEvent.keyDown(await rowOf("scan.tif"), { key: "Escape" });
+    expect(screen.queryByRole("toolbar", { name: "The failed files picked" })).toBeNull();
+    fireEvent.click(await rowOf("pose.jpg"), { ctrlKey: true });
+    fireEvent.click(await rowOf("scan.tif"), { ctrlKey: true });
+    fireEvent.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Try these 2 again" }));
+    await vi.waitFor(() => expect(api.retryFiles).toHaveBeenCalledTimes(1));
+    expect(api.retryFiles.mock.calls[0]?.[0]).toEqual(
+      expect.arrayContaining([
+        { file: 401, kind: "thumbnail" },
+        { file: 301, kind: "thumbnail" },
+      ]),
+    );
+    expect(await screen.findByText("Every file was processed.")).toBeTruthy();
+  });
+
+  it("acts on every picked row from the menu of a picked row (board 108)", async () => {
+    const { fake } = await drawn();
+    fake.fail(rows);
+    await openFromPill(fake);
+    const grid = await screen.findByRole("grid", { name: "Could not be processed" });
+    const pose = (await within(grid).findByText("pose.jpg")).closest<HTMLElement>("[role=row]");
+    const scan = within(grid).getByText("scan.tif").closest<HTMLElement>("[role=row]");
+    if (!pose || !scan) throw new Error("no row");
+    fireEvent.click(pose);
+    fireEvent.click(scan, { shiftKey: true });
+    fireEvent.contextMenu(scan);
+    expect(screen.getByRole("menuitem", { name: /^Open 2/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Show in the browser" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /^Copy paths/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Try these 2 again" })).toBeTruthy();
+  });
+
   it("lists them in a grid, the most tries first, and sorts by a press on a header both ways", async () => {
     const { api, fake } = await drawn();
     fake.fail(rows);
@@ -211,13 +273,18 @@ describe("every line of background work (board 6)", () => {
     { file: 302, name: "sheet.png", dirPath: pathOf(7), dir: 7, kind: "sources", code: "timeout", attempts: 1 },
   ];
 
-  it("shows Upkeep's cards whatever their state, and Started elsewhere with nothing running (board 94)", async () => {
+  it("folds Upkeep while it is up to date and opens it on a press or by itself, and says Started elsewhere has nothing running (boards 94, 110)", async () => {
     const { fake } = await drawn();
     await openFromPill(fake);
     fake.lines(2, [{ kind: "thumbnail", state: "working", done: 1, total: 2 }, ...upkeep]);
-    expect(await screen.findByText("Search index")).toBeTruthy();
-    expect(screen.getByText("Light work, on its own schedule")).toBeTruthy();
+    expect(await screen.findByText("Light work, on its own schedule")).toBeTruthy();
     expect(screen.getByText("Nothing running now")).toBeTruthy();
+    expect(screen.queryByText("Search index")).toBeNull();
+    const kinds = within(screen.getByRole("region", { name: "Background work" }));
+    fireEvent.click(kinds.getByRole("button", { name: /^Upkeep/ }));
+    expect(await screen.findByText("Search index")).toBeTruthy();
+    fireEvent.click(kinds.getByRole("button", { name: /^Upkeep/ }));
+    await vi.waitFor(() => expect(screen.queryByText("Search index")).toBeNull());
     fake.lines(3, [
       { kind: "thumbnail", state: "working", done: 1, total: 2 },
       ...upkeep.slice(1),
@@ -246,7 +313,7 @@ describe("every line of background work (board 6)", () => {
     expect(
       within(choice).getByRole("button", { name: "Download sources and sidecar files 1" }).getAttribute("aria-pressed"),
     ).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Retry all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try all again" }));
     expect(api.retryFailedOf).toHaveBeenCalledWith("sources");
   });
 

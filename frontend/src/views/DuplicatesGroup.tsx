@@ -1,8 +1,10 @@
-// The group chosen on the duplicates screen (design board 12): a card per
-// copy with the mark of the one kept and why, what the kept copy gets from
-// the others, Keep all and the move to the recycle bin, asked first. While
-// deleting is off a banner says so and opens the settings at Files. After a
-// move that was not all well, the result of each copy.
+// The group chosen on the duplicates screen (design boards 12, 51 and 107):
+// a card per copy with the mark of the one kept and why, what the kept copy
+// gets from the others, Keep all and the move to the recycle bin, asked
+// first. Copies are picked as in the browse grid, the ring on a tile
+// meaning picked; from two picked the SelectionBar answers them together.
+// While deleting is off a banner says so and opens the settings at Files.
+// After a move that was not all well, the result of each copy.
 
 import type { JSX } from "preact";
 import type { DuplicateCopy, DuplicateGroup } from "../api";
@@ -24,9 +26,12 @@ import {
   Dialog,
   GridTile,
   Heading,
+  KeyHints,
   PropertyList,
+  SelectionBar,
   Status,
   Table,
+  type MenuEntry,
   type PropertyItem,
   type TableColumn,
 } from "../ui";
@@ -58,6 +63,8 @@ export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
           <CopyCard key={c.id} group={group} copy={c} kept={kept} />
         ))}
       </div>
+      <CopyKeys />
+      <PickedBar group={group} />
       <Gets group={group} />
       <Actions group={group} />
     </section>
@@ -89,27 +96,23 @@ export interface CopyCardProps {
   kept: number;
 }
 
-/** One copy: its picture and name, its state, its facts, and what can be done with it alone; a copy binned stays a gone tile until the group is left (board 51), the card itself not dimmed. */
+/** One copy: its picture and name, its state, its facts, and what can be done with it alone; a click picks it (board 107), the ring on its tile meaning picked; a copy binned stays a gone tile until the group is left (board 51), the card itself not dimmed. */
 function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
   const gone = dupes.isBinned(copy.id);
   const under = !gone && copy.id === dupes.cursorCopy(group);
   const cls = `dupes__copy ap-ring-inset${under ? " is-focus" : ""}`;
   const height = tiles.size.value;
   const picture = pictureProps(copy.row, tiles.wantsLargeAt(height));
-  const tile = gone ? "gone" : copy.id === kept ? "selected" : "default";
-  const onMenu = (e: MouseEvent): void => {
-    e.preventDefault();
-    if (gone) return;
-    dupes.cursor.value = copy.id;
-    showMenu({ at: pointOf(e), rows: [copy.row], open: () => lookInDuplicates(copy.id) });
-  };
+  const tile = gone ? "gone" : dupes.isPicked(group, copy.id) ? "selected" : "default";
   return (
     <div
       class={cls}
       tabIndex={under ? 0 : -1}
       aria-label={copy.row.name}
+      aria-selected={!gone && dupes.isPicked(group, copy.id)}
       onFocus={() => (gone ? undefined : (dupes.cursor.value = copy.id))}
-      onContextMenu={onMenu}
+      onClick={(e) => (gone || onButton(e) ? undefined : dupes.clickCopy(copy.id, e))}
+      onContextMenu={(e) => copyMenu(e, group, copy)}
     >
       <Card {...(gone ? {} : { actions: <CopyActions group={group} copy={copy} kept={kept} /> })}>
         <GridTile
@@ -125,6 +128,149 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
         <PropertyList items={facts(copy)} />
       </Card>
     </div>
+  );
+}
+
+/** Whether a click landed on a button of the card: the button acts, the pick stays. */
+const onButton = (e: MouseEvent): boolean => e.target instanceof Element && e.target.closest("button") !== null;
+
+/** A right click on a copy: on one not picked it picks that one alone first; the menu acts on every copy picked, with the answers after the picture's lines (board 107). */
+function copyMenu(e: MouseEvent, group: DuplicateGroup, copy: DuplicateCopy): void {
+  e.preventDefault();
+  if (dupes.isBinned(copy.id)) return;
+  if (!dupes.isPicked(group, copy.id)) dupes.clickCopy(copy.id, { ctrlKey: false, shiftKey: false });
+  const picked = dupes.pickedCopies(group);
+  showMenu({
+    at: pointOf(e),
+    rows: picked.map((c) => c.row),
+    open: () => lookInDuplicates(copy.id),
+    ...(picked.length > 1 ? { own: pickedMenu(group, picked.length), onOwn: runPicked } : {}),
+  });
+}
+
+type PickedCommand = "keep" | "only" | "bin" | "notDuplicates";
+
+/** The answers in the menu of the copies picked, each greyed as the bar's. */
+function pickedMenu(group: DuplicateGroup, count: number): MenuEntry<string>[] {
+  const why = dupes.pickedAnswers(group);
+  const entries: MenuEntry<string>[] = [
+    { value: "keep", label: t("dupes.pick.keep", { count }), hint: t("key.name.k"), disabled: why.keep !== "" },
+    { value: "only", label: t("dupes.pick.only", { count }), disabled: why.only !== "" },
+    { value: "bin", label: t("dupes.pick.bin", { count }), hint: t("key.delete"), disabled: why.bin !== "" },
+  ];
+  if (why.notDuplicates !== null) {
+    entries.push({
+      value: "notDuplicates",
+      label: t("dupes.pick.notDuplicates"),
+      hint: t("key.name.n"),
+      disabled: why.notDuplicates !== "",
+    });
+  }
+  return entries;
+}
+
+/** What each answer on the copies picked runs. */
+const pickedRuns: Readonly<Record<PickedCommand, () => void>> = {
+  keep: () => void dupes.keepPicked(),
+  only: dupes.keepOnlyPicked,
+  bin: dupes.binPicked,
+  notDuplicates: () => void dupes.notDuplicatesPicked(),
+};
+
+/** Runs a line of the menu of the copies picked. */
+function runPicked(value: string): void {
+  if (value === "keep" || value === "only" || value === "bin" || value === "notDuplicates") pickedRuns[value]();
+}
+
+/** Why a button of the bar is greyed, as its tooltip. */
+function whyText(why: dupes.PickedWhy): string {
+  switch (why) {
+    case "kept":
+      return t("dupes.pick.why.kept");
+    case "off":
+      return t("dupes.copy.binOff");
+    case "marked":
+      return t("dupes.copy.markOther");
+    case "every":
+      return t("dupes.pick.why.every");
+    case "noneGo":
+      return t("dupes.pick.why.noneGo");
+    default:
+      return "";
+  }
+}
+
+/** The keys of the copies (board 107): move, pick, and answer the picked. */
+function CopyKeys(): JSX.Element {
+  const ctrl = t("key.name.ctrl");
+  const items = [
+    { keys: [t("key.name.arrows")], text: t("dupes.keys.choose") },
+    { keys: [t("key.name.shift"), t("key.name.arrows")], text: t("dupes.keys.run") },
+    { keys: [ctrl, t("key.name.a")], text: t("dupes.keys.all") },
+    { keys: [t("key.name.esc")], text: t("dupes.keys.none") },
+    { keys: [t("key.name.k")], text: t("dupes.keys.keep") },
+    { keys: [t("key.delete")], text: t("dupes.keys.bin") },
+    { keys: [t("key.name.n")], text: t("dupes.keys.notDuplicates") },
+    { keys: [ctrl, t("key.name.z")], text: t("dupes.keys.undo") },
+  ];
+  return <KeyHints items={items} aria-label={t("dupes.keys.label")} />;
+}
+
+export interface PickedBarProps {
+  group: DuplicateGroup;
+}
+
+/** From two copies picked: how many of the group and their size, and the answers on them; a button that cannot act stays, greyed, saying why (board 107). */
+function PickedBar({ group }: PickedBarProps): JSX.Element | null {
+  const picked = dupes.pickedCopies(group);
+  const count = picked.length;
+  if (count < 2) return null;
+  const why = dupes.pickedAnswers(group, picked);
+  const size = picked.reduce((sum, c) => sum + c.row.size, 0);
+  return (
+    <SelectionBar
+      summary={t("dupes.pick.summary", { count, total: group.copies.length })}
+      detail={formatSize(size)}
+      aria-label={t("dupes.pick.label")}
+    >
+      <BarButton why={why.keep} onClick={() => void dupes.keepPicked()} label={t("dupes.pick.keep", { count })} />
+      <BarButton why={why.only} onClick={dupes.keepOnlyPicked} label={t("dupes.pick.only", { count })} />
+      <BarButton why={why.bin} icon="trash" onClick={dupes.binPicked} label={t("dupes.pick.bin", { count })} />
+      {why.notDuplicates === null ? null : (
+        <BarButton
+          why={why.notDuplicates}
+          onClick={() => void dupes.notDuplicatesPicked()}
+          label={t("dupes.pick.notDuplicates")}
+        />
+      )}
+      <Button size="sm" variant="primary" onClick={() => void dupes.clearPicks()}>
+        {t("selection.clear")}
+      </Button>
+    </SelectionBar>
+  );
+}
+
+export interface BarButtonProps {
+  /** Why it cannot act; "" when it can. */
+  why: dupes.PickedWhy;
+  label: string;
+  /** The bin's icon on the move. */
+  icon?: "trash";
+  onClick: () => void;
+}
+
+/** A button of the bar: greyed with its reason as its tooltip when it cannot act. */
+function BarButton({ why, label, icon, onClick }: BarButtonProps): JSX.Element {
+  return (
+    <Button
+      size="sm"
+      {...(icon ? { icon } : {})}
+      disabled={why !== ""}
+      {...(why ? { title: whyText(why) } : {})}
+      onClick={onClick}
+    >
+      {label}
+    </Button>
   );
 }
 
@@ -332,6 +478,62 @@ export function RemoveDialog(): JSX.Element | null {
       <p class="delete__names">{named(going)}</p>
       <p>{t("dupes.ask.body", { count, name: dupes.keptCopy(group)?.row.name ?? "" })}</p>
     </Dialog>
+  );
+}
+
+/** The question before the copies picked go, with These to the bin or Keep only these; Cancel comes first. Nothing while it is not asked. */
+export function PickedDialog(): JSX.Element | null {
+  const group = dupes.current();
+  const which = dupes.askingPicked.value;
+  if (!group || which === "") return null;
+  const picked = dupes.pickedCopies(group);
+  const going = which === "bin" ? picked : dupes.onlyGoes(group, picked);
+  const count = going.length;
+  return (
+    <Dialog
+      title={which === "bin" ? t("dupes.ask.title", { count }) : t("dupes.only.title", { count: picked.length })}
+      cancel={t("dupes.ask.cancel")}
+      confirm={t("dupes.ask.confirm", { count })}
+      onCancel={dupes.cancelPicked}
+      onConfirm={() => void dupes.confirmPicked()}
+    >
+      <p class="delete__names">{named(going)}</p>
+      {which === "bin" ? <BinBody group={group} count={count} /> : <OnlyBody group={group} picked={picked} />}
+    </Dialog>
+  );
+}
+
+export interface BinBodyProps {
+  group: DuplicateGroup;
+  count: number;
+}
+
+/** These to the bin: where their tags go, and that the files come back without them. */
+function BinBody({ group, count }: BinBodyProps): JSX.Element {
+  return <p>{t("dupes.pick.binBody", { count, name: dupes.keptCopy(group)?.row.name ?? "" })}</p>;
+}
+
+export interface OnlyBodyProps {
+  group: DuplicateGroup;
+  picked: readonly DuplicateCopy[];
+}
+
+/** Keep only these: where the tags go, the copy the mark moves to when the one marked is not picked, and the copies kept before, which stay (D5). */
+function OnlyBody({ group, picked }: OnlyBodyProps): JSX.Element {
+  const mark = group.copies.find((c) => c.id === dupes.onlyMark(group, picked));
+  const before = dupes.keptCopy(group);
+  const count = dupes.onlyGoes(group, picked).length;
+  const name = mark?.row.name ?? "";
+  const stay = group.copies.filter((c) => c.kept && !picked.includes(c));
+  return (
+    <>
+      <p>
+        {mark && before && mark.id !== before.id
+          ? t("dupes.only.bodyInstead", { count, name, old: before.row.name })
+          : t("dupes.only.body", { count, name })}
+      </p>
+      {stay.length > 0 ? <p>{t("dupes.only.stays", { count: stay.length, names: named(stay) })}</p> : null}
+    </>
   );
 }
 

@@ -1,4 +1,5 @@
-// The model server's facts in the Queue (board 85), beside the Worker's
+// The model server's facts in the Queue (board 85), beside the Worker's,
+// followed through server.changed while shown (board 110),
 // and in the same form: a flush heading with its state, then who runs it,
 // where, and how often it was started again. Shown only while a model
 // runs on a server, or the owner's server is set.
@@ -36,7 +37,7 @@ function factsOf(st: api.ServerStatus): PropertyItem[] {
 
 /** The Model server's facts, while it has any. */
 export function QueueServer(): JSX.Element | null {
-  useEffect(() => void server.load(), []);
+  useEffect(() => server.follow(), []); // each server.changed, not one read (board 110)
   const st = server.status.value;
   if (!st || (st.kind === "app" && st.models.length === 0)) return null;
   const look = stateOf(st);

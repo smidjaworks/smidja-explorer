@@ -8,6 +8,7 @@ import {
   lookalikesCommandFor,
   lookup,
   pinNumberFor,
+  queueCommandFor,
   reviewCommandFor,
   similarCommandFor,
   tabCommandAt,
@@ -124,6 +125,12 @@ describe("commandFor", () => {
 describe("tabCommandFor", () => {
   it("opens the settings with Ctrl and comma", () => {
     expect(tabCommandFor(press(",", ctrl))).toBe("tab.settings");
+  });
+
+  it("opens the Queue with Ctrl and J, which no other key of the map uses (board 110)", () => {
+    expect(tabCommandFor(press("j", ctrl))).toBe("tab.queue");
+    expect(tabCommandFor(press("J", ctrl))).toBe("tab.queue");
+    expect(commandFor(press("j", ctrl))).toBeUndefined();
   });
 
   it("opens, closes and moves between tabs with Ctrl", () => {
@@ -336,8 +343,12 @@ describe("the keys of the tool tabs", () => {
   it("the duplicates: a key alone, or Shift+S; nothing with another key held or the Windows key", () => {
     expect(dupesCommandFor(press("ArrowLeft"))).toBe("previousCopy");
     expect(dupesCommandFor(press("ArrowRight"))).toBe("nextCopy");
-    expect(dupesCommandFor(press("ArrowUp"))).toBe("previousGroup");
-    expect(dupesCommandFor(press("ArrowDown"))).toBe("nextGroup");
+    expect(dupesCommandFor(press("ArrowUp"))).toBe("copyAbove");
+    expect(dupesCommandFor(press("ArrowDown", shift))).toBe("copyBelow");
+    expect(dupesCommandFor(press("ArrowLeft", ctrl))).toBe("previousCopy");
+    expect(dupesCommandFor(press("a", ctrl))).toBe("pickAll");
+    expect(dupesCommandFor(press(" ", ctrl))).toBe("togglePick");
+    expect(dupesCommandFor(press(" "))).toBe("togglePick");
     expect(dupesCommandFor(press("K"))).toBe("keep");
     expect(dupesCommandFor(press("Delete"))).toBe("bin");
     expect(dupesCommandFor(press("n"))).toBe("notDuplicate");
@@ -376,5 +387,14 @@ describe("the keys of the tool tabs", () => {
     expect(similarCommandFor(press("a", { ctrlKey: true, altKey: true }))).toBeUndefined();
     expect(similarCommandFor(press("S", { shiftKey: true, ...win }))).toBe("findAgain");
     expect(similarCommandFor(press("s"))).toBeUndefined();
+  });
+});
+
+describe("queueCommandFor", () => {
+  it("moves between the Queue's sections with Ctrl and Up or Down, and between its list and page with F6", () => {
+    expect(queueCommandFor(press("ArrowUp", ctrl))).toBe("section.previous");
+    expect(queueCommandFor(press("ArrowDown", ctrl))).toBe("section.next");
+    expect(queueCommandFor(press("F6"))).toBe("section.focus");
+    expect(queueCommandFor(press("ArrowDown"))).toBeUndefined();
   });
 });

@@ -5,7 +5,7 @@ import type { JSX } from "preact";
 import type { Activity } from "../api";
 import { formatTime, t } from "../i18n";
 import * as lines from "../queuelines";
-import { Heading, Table, type TableColumn, type TableRow } from "../ui";
+import { Heading, Table, useWaited, type TableColumn, type TableRow } from "../ui";
 import { passName, passText, passTone } from "./linesText";
 
 /** When it ended, the line's name and what it did (board 68): a plain table, newest first, nothing sorts. */
@@ -28,11 +28,16 @@ function passRow({ pass: a, at }: Ended): TableRow {
   return { key: `${a.endMs}-${a.kind}-${a.model}-${at}`, cells: [formatTime(a.endMs), passName(a), what] };
 }
 
-/** The passes that ended since the app started. */
+/** The rows' places while the first read comes, past the wait (board 110). */
+const PLACES = 3;
+
+/** The passes that ended since the app started; before the first read, past the wait, their places. */
 export function QueueActivity(): JSX.Element {
   const ended = lines.passes.value;
+  const reading = !lines.passesRead.value;
+  const waited = useWaited(reading);
   return (
-    <section class="panel queue__activity" aria-label={t("lines.activity.title")}>
+    <section class="panel queue__activity" aria-label={t("lines.activity.title")} data-section="activity">
       <Heading title={t("lines.activity.title")} meta={t("lines.activity.meta")}>
         {t("lines.activity.body")}
       </Heading>
@@ -42,6 +47,7 @@ export function QueueActivity(): JSX.Element {
         rows={ended.map((pass, at): Ended => ({ pass, at }))}
         draw={passRow}
         empty={{ title: t("lines.activity.none") }}
+        {...(reading ? { loading: waited ? PLACES : 0 } : {})}
       />
     </section>
   );

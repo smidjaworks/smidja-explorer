@@ -14,6 +14,8 @@ import { ROLES } from "./modelwork";
 export const lines = signal<readonly api.JobStatus[]>([]);
 /** The passes that ended in this run, newest first. */
 export const passes = signal<readonly api.Activity[]>([]);
+/** Whether the passes were read whole once: until then Recent activity holds its rows' places (board 110). */
+export const passesRead = signal(false);
 
 /** The groups of lines, in the order the work flows. */
 export type GroupId = "files" | "models" | "found" | "upkeep" | "elsewhere";
@@ -65,7 +67,10 @@ export const joined = (all: readonly api.Activity[], a: api.Activity): api.Activ
 export async function load(): Promise<void> {
   const [now, ended] = await Promise.all([api.jobStatus(), api.activity()]).catch(() => [null, null]);
   if (now && rev === 0) lines.value = now;
-  if (ended) passes.value = ended;
+  if (ended) {
+    passes.value = ended;
+    passesRead.value = true;
+  }
 }
 
 /** The kinds of the models' lines: each model's, then the description model's tag checks and new names (board 93). */
@@ -218,4 +223,5 @@ export function reset(): void {
   rev = 0;
   lines.value = [];
   passes.value = [];
+  passesRead.value = false;
 }

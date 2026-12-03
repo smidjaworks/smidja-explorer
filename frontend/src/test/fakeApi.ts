@@ -45,6 +45,7 @@ import type {
   Lane,
   WorkDone,
   JobFailure,
+  RetryFile,
   JobStatus,
   LibraryDir,
   Listing,
@@ -516,6 +517,7 @@ const worker: WorkerState = {
   lowered: true,
   runtime: "",
   models: [],
+  disabled: [],
 };
 
 /** An action on a file or folder, shared by the parts: it fails once after `refuse`. */
@@ -1392,7 +1394,16 @@ function fakeEvents() {
   let workerRev = 1;
   const workerState = (state: string): void => {
     workerRev++;
-    workers.send({ rev: workerRev, state, restarts: 0, stop: "", lowered: true, runtime: "", models: [] });
+    workers.send({
+      rev: workerRev,
+      state,
+      restarts: 0,
+      stop: "",
+      lowered: true,
+      runtime: "",
+      models: [],
+      disabled: [],
+    });
   };
   /** Sends background.state as the Go side does after a pause or a resume. */
   const pauseAll = async (on: boolean): Promise<void> => {
@@ -1468,6 +1479,10 @@ function fakeEvents() {
     ),
     retryFailedOf: vi.fn(async (kind: string) => {
       failed = failed.filter((f) => !(kind === "all" || f.kind === (kind === "" ? "thumbnail" : kind)));
+    }),
+    /** The failures picked leave the list (board 108). */
+    retryFiles: vi.fn(async (files: readonly RetryFile[]) => {
+      failed = failed.filter((f) => !files.some((r) => r.file === f.file && r.kind === f.kind));
     }),
     activity: vi.fn(async (): Promise<Activity[]> => [...ended]),
     onJobsActivity: vi.fn(passes.on),
@@ -1554,6 +1569,7 @@ function fakeEvents() {
       lowered: true,
       runtime: "cuda",
       models,
+      disabled: [],
     });
   };
   return {

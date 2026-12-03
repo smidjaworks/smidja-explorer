@@ -39,6 +39,14 @@ export const escapeCloses =
     close();
   };
 
+/**
+ * Escape on a tab that picks several items (ADR 0060): the first unpicks,
+ * `unpick` saying whether anything was picked; the next goes back.
+ */
+export const unpickOrClose = (unpick: () => boolean, close: () => void) => (): void => {
+  if (!unpick()) close();
+};
+
 /** How a tool tab takes its keys (toolKeys). */
 export interface ToolKeys {
   /** Escape: goes back, or first undoes what the tab holds (a selection). */

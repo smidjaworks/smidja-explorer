@@ -9,6 +9,7 @@ import { Fragment, type JSX } from "preact";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
 import * as lines from "../queuelines";
+import * as nav from "../queuenav";
 import { Heading, JobCard } from "../ui";
 import { cardOf } from "./jobCards";
 import { QueueAsks } from "./QueueAsks";
@@ -44,17 +45,29 @@ export interface CardGroupProps {
   group: lines.Group;
 }
 
-/** A group: its level 4 heading with its note, then its cards; Started elsewhere with nothing running says what would show there. */
+/** The fold of a group with nothing to say (board 110): the owner opens it; one with something to say is always open. */
+function foldOf(group: lines.Group): { open?: boolean; onToggle?: (open: boolean) => void; toggleLabel?: string } {
+  if (!nav.quiet(group)) return {};
+  return {
+    open: nav.isOpen(group),
+    onToggle: (open) => nav.fold(group.id, open),
+    toggleLabel: t("queue.fold", { name: t(`lines.group.${group.id}`) }),
+  };
+}
+
+/** A group: its level 4 heading with its note, then its cards; Started elsewhere with nothing running says what would show there. Upkeep and Started elsewhere fold while quiet. */
 function CardGroup({ group }: CardGroupProps): JSX.Element {
+  const open = nav.isOpen(group);
   return (
-    <div class="queue__group">
+    <div class="queue__group" data-section={group.id}>
       <Heading
         level={4}
         title={t(`lines.group.${group.id}`)}
         note={noteOf(group)}
         {...(group.id === "models" ? modelsAction() : {})}
+        {...foldOf(group)}
       />
-      {group.lines.length > 0 ? (
+      {!open ? null : group.lines.length > 0 ? (
         <div class="queue__cards">
           {group.lines.map((l) => (
             <JobCard key={lines.cardKey(l)} {...cardOf(l)} />

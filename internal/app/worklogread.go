@@ -206,9 +206,21 @@ func (s *WorkService) Watch(on bool) error {
 
 // TryAgain puts the file's work back in its model's line.
 func (s *WorkService) TryAgain(file int64, kind, model string) error {
-	if err := s.core.workAgain(context.Background(), file, kind, model); err != nil {
-		log.Printf("work: try %d again: %v", file, err)
-		return storeError(err, errNotBuilt())
+	return s.Retry([]api.WorkAgain{{File: file, Kind: kind, Model: model}})
+}
+
+// Retry puts the work of every file picked back in its line (board 108);
+// the first that cannot be is said, after the others went.
+func (s *WorkService) Retry(files []api.WorkAgain) error {
+	var first error
+	for _, f := range files {
+		if err := s.core.workAgain(context.Background(), f.File, f.Kind, f.Model); err != nil {
+			log.Printf("work: try %d again: %v", f.File, err)
+			first = cmp.Or(first, err)
+		}
+	}
+	if first != nil {
+		return storeError(first, errNotBuilt())
 	}
 	return nil
 }

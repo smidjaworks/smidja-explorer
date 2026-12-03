@@ -290,7 +290,7 @@ func (l *Library) DescribeDue(_ context.Context, s c.DescribeScan) ([]c.FileID, 
 	defer l.mu.Unlock()
 	described, needed := map[c.FileID]bool{}, map[c.FileID]bool{}
 	for _, e := range l.evidence {
-		if e.Producer == s.Producer && e.Model == s.Model {
+		if s.Producer != "" && e.Producer == s.Producer && e.Model == s.Model {
 			described[e.File] = true
 		}
 		if e.Producer == s.Needs {

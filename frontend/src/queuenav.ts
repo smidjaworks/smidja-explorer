@@ -1,0 +1,114 @@
+// The Queue's sections (board 110): the list at its left jumps to each and
+// follows the scroll; a segment of the status bar opens the Queue at one;
+// Ctrl+Up and Ctrl+Down step through them. Upkeep and Started elsewhere fold
+// while they have nothing to say and open by themselves when they do.
+
+import { signal } from "@preact/signals";
+import * as api from "./api";
+import * as lines from "./queuelines";
+
+/** A section of the Queue's one page, in its order. */
+export type Section =
+  | "summary"
+  | "now"
+  | "files"
+  | "models"
+  | "found"
+  | "upkeep"
+  | "elsewhere"
+  | "failed"
+  | "activity"
+  | "processed"
+  | "worker";
+
+/** The sections before and after the kinds of work, which are always there. */
+const HEAD: readonly Section[] = ["summary", "now"];
+const TAIL: readonly Section[] = ["failed", "activity", "processed", "worker"];
+
+/** The section the page shows at its top: its row in the list is current. */
+export const current = signal<Section>("summary");
+
+/** The section asked for: the page scrolls to it and clears this. */
+export const wanted = signal<Section | null>(null);
+
+/** The groups the owner opened while they had nothing to say; reset when the app starts. */
+export const opened = signal<ReadonlySet<lines.GroupId>>(new Set());
+
+/** The sections on the page now: a group's only while it is shown. */
+export function sections(): Section[] {
+  return [...HEAD, ...lines.groups().map((g) => g.id), ...TAIL];
+}
+
+/** Shows a section: the page scrolls to its top. */
+export function goTo(section: Section): void {
+  current.value = section;
+  wanted.value = section;
+}
+
+/** The section before or after the current one, held at both ends. */
+export function stepped(by: 1 | -1, among: readonly Section[] = sections()): Section {
+  const at = among.indexOf(current.value);
+  const next = Math.min(among.length - 1, Math.max(0, at + by));
+  return among[next] ?? current.value;
+}
+
+/** Steps to the section before or after. */
+export const step = (by: 1 | -1): void => goTo(stepped(by));
+
+/** Where a section's top is, in the page's pixels from its top. */
+export interface SectionTop {
+  section: Section;
+  top: number;
+}
+
+/** How far under the page's top a section's heading may be and still count as shown. */
+const NEAR = 24;
+
+/** The section at the page's top: the last whose top is at or above it; the first when none is. */
+export function atTop(tops: readonly SectionTop[]): Section | null {
+  let found: Section | null = tops[0]?.section ?? null;
+  for (const t of tops) if (t.top <= NEAR) found = t.section;
+  return found;
+}
+
+/** Whether a group has nothing to say: every kind of upkeep up to date, nothing started elsewhere. */
+export function quiet(group: lines.Group): boolean {
+  if (group.id === "elsewhere") return group.lines.length === 0;
+  if (group.id !== "upkeep") return false;
+  return group.lines.every((l) => lines.cardState(l) === "idle" && l.failed === 0);
+}
+
+/** Whether a group is drawn open: always while it has something to say, else when the owner opened it. */
+export const isOpen = (group: lines.Group): boolean => !quiet(group) || opened.value.has(group.id);
+
+/** Opens or folds a quiet group. */
+export function fold(id: lines.GroupId, open: boolean): void {
+  const next = new Set(opened.value);
+  if (open) next.add(id);
+  else next.delete(id);
+  opened.value = next;
+}
+
+/** What a group's row in the list says beside it: failed files as an alert count, else held, paused or working. */
+export interface GroupMark {
+  failed: number;
+  state: "held" | "paused" | "working" | "failed" | null;
+}
+
+/** The mark of a group's row, from its cards' states. */
+export function markOf(group: lines.Group, workerState: string | undefined): GroupMark {
+  const failed = group.lines.reduce((n, l) => n + l.failed, 0);
+  const states = group.lines.map((l) => lines.cardState(l, workerState));
+  const first = (["failed", "held", "paused", "working"] as const).find((s) => states.includes(s)) ?? null;
+  return { failed, state: first };
+}
+
+/** The files in hand now, over every lane: the Now row's count. */
+export const inHand = (lanes: readonly api.Lane[]): number => lanes.reduce((n, l) => n + l.files.length, 0);
+
+/** Back to the top and nothing opened: for tests. */
+export function reset(): void {
+  current.value = "summary";
+  wanted.value = null;
+  opened.value = new Set();
+}

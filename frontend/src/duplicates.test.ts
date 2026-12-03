@@ -134,6 +134,97 @@ describe("the answers", () => {
   });
 });
 
+/** Four near copies, each a pair of every other; 21 is marked to keep, 23 was kept before. */
+const four = (): DuplicateGroup =>
+  dupGroup(false, [
+    dupCopy(dupRow(21, "a.jpg", 4000)),
+    dupCopy(dupRow(22, "b.jpg", 3000)),
+    dupCopy(dupRow(23, "c.jpg", 2000), { kept: true }),
+    dupCopy(dupRow(24, "d.jpg", 1000)),
+  ]);
+
+describe("several copies picked (board 107)", () => {
+  it("picks as the browse grid: a click alone, Ctrl joins, Shift runs from the last click, the keys, Ctrl+A, Escape", async () => {
+    const { dupes } = await started([four()]);
+    await dupes.load();
+    const g = (): DuplicateGroup => dupes.current() ?? four();
+    const ids = (): number[] => dupes.pickedCopies(g()).map((c) => c.id);
+    dupes.clickCopy(22, { ctrlKey: false, shiftKey: false });
+    dupes.clickCopy(24, { ctrlKey: false, shiftKey: true });
+    expect(ids()).toEqual([22, 23, 24]);
+    dupes.clickCopy(23, { ctrlKey: true, shiftKey: false });
+    expect(ids()).toEqual([22, 24]);
+    dupes.stepCopy(-1, "keys");
+    expect(dupes.cursor.value).toBe(22);
+    expect(ids()).toEqual([22, 24]);
+    dupes.stepCopy(-1, "pick");
+    expect(ids()).toEqual([21]);
+    dupes.stepCopy(2, "stretch");
+    expect(ids()).toEqual([21, 22, 23]);
+    dupes.pickAll();
+    expect(ids()).toEqual([21, 22, 23, 24]);
+    expect(dupes.clearPicks()).toBe(true);
+    expect(dupes.clearPicks()).toBe(false);
+    expect(dupes.cursor.value).toBe(23);
+  });
+
+  it("greys each answer with its reason: the marked copy picked, every copy, deleting off, nothing else to go", async () => {
+    const { dupes } = await started([four()]);
+    await dupes.load();
+    const g = dupes.current() ?? four();
+    const by = (...want: number[]) => g.copies.filter((c) => want.includes(c.id));
+    expect(dupes.pickedAnswers(g, by(22, 24))).toEqual({ keep: "", only: "", bin: "", notDuplicates: "" });
+    expect(dupes.pickedAnswers(g, by(21, 22))).toMatchObject({ bin: "marked", notDuplicates: "marked" });
+    expect(dupes.pickedAnswers(g, by(21, 22, 23, 24))).toMatchObject({ keep: "", only: "every", bin: "every" });
+    expect(dupes.pickedAnswers(g, by(21, 23)).keep).toBe("kept");
+    expect(dupes.pickedAnswers(g, by(21, 22, 24)).only).toBe("noneGo");
+    expect(dupes.onlyMark(g, by(22, 24))).toBe(22);
+    expect(dupes.onlyGoes(g, by(22, 24)).map((c) => c.id)).toEqual([21]);
+  });
+
+  it("keeps the picked in one call, and nothing stays picked after", async () => {
+    const { api, dupes } = await started([four()]);
+    await dupes.load();
+    dupes.clickCopy(22, { ctrlKey: false, shiftKey: false });
+    dupes.clickCopy(24, { ctrlKey: true, shiftKey: false });
+    expect(await dupes.keepPicked()).toBe(true);
+    expect(api.keepCopies).toHaveBeenCalledWith([22, 24]);
+    expect(dupes.pickedCopies(dupes.current() ?? four())).toEqual([]);
+  });
+
+  it("asks before the picked go to the bin, then moves them beside the marked copy", async () => {
+    const { api, dupes } = await started([four()]);
+    await dupes.load();
+    dupes.clickCopy(22, { ctrlKey: false, shiftKey: false });
+    dupes.clickCopy(24, { ctrlKey: true, shiftKey: false });
+    dupes.binPicked();
+    expect(dupes.askingPicked.value).toBe("bin");
+    await dupes.confirmPicked();
+    expect(api.removeDuplicates).toHaveBeenCalledWith(21, [22, 24]);
+    expect(dupes.current()?.copies.map((c) => c.id)).toEqual([21, 23]);
+  });
+
+  it("keeps only the picked: the mark goes to the first picked, the copy kept before stays", async () => {
+    const { api, dupes } = await started([four()]);
+    await dupes.load();
+    dupes.clickCopy(22, { ctrlKey: false, shiftKey: false });
+    dupes.clickCopy(24, { ctrlKey: true, shiftKey: false });
+    dupes.keepOnlyPicked();
+    expect(dupes.askingPicked.value).toBe("only");
+    await dupes.confirmPicked();
+    expect(api.keepOnlyCopies).toHaveBeenCalledWith(22, [22, 24]);
+    expect(dupes.current()?.copies.map((c) => c.id)).toEqual([22, 23, 24]);
+  });
+
+  it("is dropped when another group is chosen", async () => {
+    const { dupes } = await started([four(), exact(1)]);
+    await dupes.load();
+    dupes.pickAll();
+    dupes.choose(1);
+    expect(dupes.picks.value.ranges).toEqual([]);
+  });
+});
+
 describe("one copy to the bin", () => {
   it("is asked first, then the copy stays greyed until the group is left", async () => {
     const four = dupGroup(

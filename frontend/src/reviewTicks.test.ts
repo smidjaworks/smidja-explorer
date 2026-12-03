@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allState, carried, every, initial, startsTicked, tickedOf, withArrived } from "./reviewTicks";
+import { allState, carried, every, given, initial, run, startsTicked, tickedOf, withArrived } from "./reviewTicks";
 
 describe("the ticks of a group", () => {
   it("ticks a suggestion's files at first, and none of an unsure item's or anything else's", () => {
@@ -54,5 +54,26 @@ describe("the box All N", () => {
 
   it("is not ticked for a group with no files", () => {
     expect(allState(new Set<number>(), [])).toBe(false);
+  });
+});
+
+describe("a run of ticks (board 109)", () => {
+  const items = [1, 2, 3, 4, 5, 6, 7, 8];
+
+  it("gives the run the anchor's state, either way along, and leaves the rest as they were", () => {
+    expect([...run(new Set([3, 8]), items, 2, 6)].sort()).toEqual([3, 4, 5, 6, 7, 8]);
+    expect([...run(new Set([1, 3, 4, 5, 6, 7, 8]), items, 1, 4)].sort()).toEqual([1, 6, 7, 8]);
+    expect([...run(new Set([5]), items, 4, 1)].sort()).toEqual([2, 3, 4, 5]);
+  });
+
+  it("changes nothing without an anchor or a place in the list", () => {
+    const ticks = new Set([2]);
+    expect(run(ticks, items, -1, 3)).toBe(ticks);
+    expect(run(ticks, items, 1, 12)).toBe(ticks);
+  });
+
+  it("ticks or unticks a stretch, clipped to the list", () => {
+    expect([...given(new Set<number>(), items, 6, 20, true)]).toEqual([7, 8]);
+    expect([...given(new Set(items), items, 2, 0, false)]).toEqual([4, 5, 6, 7, 8]);
   });
 });

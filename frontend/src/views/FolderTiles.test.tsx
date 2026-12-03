@@ -41,11 +41,11 @@ describe("the expanded view", () => {
       controlsOf(a).libraryFolder(4);
     });
     const { Toolbar } = await import("./Toolbar");
-    const { StatusLine } = await import("./StatusLine");
+    const { WindowStatus } = await import("./WindowStatus");
     render(
       <>
         <Toolbar />
-        <StatusLine />
+        <WindowStatus />
       </>,
     );
     fireEvent.click(await screen.findByRole("button", { name: "With subfolders" }));

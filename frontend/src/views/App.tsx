@@ -40,6 +40,7 @@ import { Settings } from "./Settings";
 import { DamagedBanner } from "./StopBanner";
 import { ClashDialog, TransferDialog } from "./Transfers";
 import { Viewer } from "./Viewer";
+import { WindowStatus } from "./WindowStatus";
 import { WindowStrip } from "./WindowStrip";
 
 /** The strip, and under it the browser with the viewer, the settings, the queue, the tag manager, the duplicates or the review over it; the question before a delete over all. */
@@ -65,6 +66,7 @@ export function App(): JSX.Element {
         <Similar />
         <Viewer />
       </div>
+      <WindowStatus />
       <ToastHost>
         <Notice />
       </ToastHost>

@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=200 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12}},h(A.StatusBar,{'aria-label':'Status bar',start:[h('span',{key:1},'3 folders, 412 files'),h('span',{key:2},'2 selected')],end:'0.9.4',hovered:'models',items:[{key:'light',tone:'ok',label:'Thumbnails',detail:'1,204 of 3,310',onOpen:function(){}},{key:'models',tone:'warn',icon:'pause',label:'Models held',detail:'a full-screen program',onOpen:function(){}},{key:'worker',tone:'ok',label:'Worker',detail:'2 models loaded',onOpen:function(){}},{key:'server',tone:'idle',label:'Model server',detail:'stopped',onOpen:function(){}},{key:'failed',tone:'danger',icon:'alert',label:'37 failed',onOpen:function(){}}]}),h(A.StatusBar,{'aria-label':'Status bar',end:'0.9.4',focused:'worker',items:[{key:'light',tone:'idle',label:'Up to date',detail:'last at 21:52',onOpen:function(){}},{key:'worker',tone:'danger',icon:'alert',label:'Worker',detail:'stopped after 3 crashes',onOpen:function(){}}]})));
+})();
+</script>
+</body>
+</html>
