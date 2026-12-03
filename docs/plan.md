@@ -419,6 +419,13 @@ Agreed with the owner; no work planned.
 
 Later, not designed: video (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
 
+XMP, later (the owner, 2026-12-03), with the metadata files and sequences of the 2026-12-04 list:
+
+- An export to XMP sidecars (`picture.xmp` beside each picture), the format Lightroom, Bridge, darktable, digiKam and exiftool read: tags as `dc:subject` and, with their kinds, `lr:hierarchicalSubject` (`Character|Name`); the description as `dc:description`; the source as `dc:source`; a sequence as `dc:relation`; the app's own fields in its own namespace. Only when asked, per folder or selection, through the gateway and the file log.
+- An `.xmp` that is already there (another tool's) is merged, never replaced: the app adds and updates only its own properties and keeps the rest; when the file changed since the app last wrote it, it asks.
+- Later still: reading other tools' `.xmp` sidecars as evidence of a producer of their own (their keywords as suggestions), and keeping both in step when either changes.
+
+
 Linux, later (the owner, 2026-12-03; [0011](adr/0011-windows-first-portable.md)); the estimate is on the branch `docs/linux-port-plan`, kept for it:
 
 - The Linux build: the worker, libvips and ONNX Runtime with CUDA for Linux, through `cmd/fetchdeps` and `deps.lock.json`; whether Wails v3 on WebKitGTK is good enough, checked first.
