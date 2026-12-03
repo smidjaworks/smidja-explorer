@@ -331,7 +331,7 @@ Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left fo
 - [x] The viewer's panel: every part a Disclosure, groups inside a part a flush level 3 Heading; the photo tagger's card out of the panel (board 88; ADR 0047 §12). Agreed 2026-12-03 and built: Taggers on this file a group of Tags, Batch a group of Source, File, Source, Tags and Colours open at first and every fold kept (`PanelDTO`), View folded to its summary with Reset inside.
 - [x] One look for a palette, the design system's `Palette`; Like this palette after Find similar in the viewer's bar (boards 79, 80, 78; ADR 0057). Agreed 2026-12-03 and built: the codes in one wrapping line under the strip.
 - [x] The missing photo tagger said once, in a Taggers group of the tag manager (boards 48, 38); Review does not say it. Agreed 2026-12-03 and built.
-- [ ] Tags in this view as one flat list with kind icons, the owner's tags first, then the 10 most used, one count; Medium only in its section (board 89; ADR 0054 §5).
+- [x] Tags in this view as one flat list with kind icons, the owner's tags first, then the 10 most used, one count; Medium only in its section, its counts taking a Not sure medium as Tags in this view does (boards 89, 53, 58, 59, 65; ADR 0054).
 - [x] Import a folder with tags: one name and six ways in, agreed and built; the dialog and its Settings row renamed (boards 90, 54, 13; ADR 0052 §3).
 
 ### On request

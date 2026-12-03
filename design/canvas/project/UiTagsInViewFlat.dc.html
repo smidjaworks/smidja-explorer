@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The owner's feedback of 2026-12-03, item 3: "the tag section should be simplified, and we should be able to pick tags which we want to see there" -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: one flat list, each tag with its kind's icon, the tags the owner picks first; Medium only in its own section. Replaces the kinds' headings of boards 53, 59 and 65. Waits for the owner" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built (SidebarTags.tsx, ChooseTags.tsx, TagSettings.tsx, TagMenu.tsx, SidebarHeading.tsx, tagdisplay.ts, kinds.ts, ui/Checkbox.tsx; internal/app/tagdisplay.go; the Medium counts in internal/library/sqlitelib/media.go and memlib/media.go). Replaces the kinds' headings of boards 53, 59 and 65" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: grid; grid-template-columns: 260px 260px 260px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start">
 
@@ -94,7 +94,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Medium: said once, in its own section</span>
 <div style="display: flex; gap: 16px; align-items: flex-start">
 <div style="flex: 0 0 240px; display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Medium" default-open="{{yes}}" style="display: block"><sc-for list="{{media}}" as="r" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" style="display: block"></x-import></sc-for></x-import></div>
-<span style="flex: 1; color: var(--mute)">Today the media show twice: as the Medium section (board 58), a filter that counts a file by its confirmed medium or, without one, its suggested one; and as the kind Medium inside Tags in this view, with other counts. Proposed: the Medium section is the one place; Tags in this view never lists the medium kind, and Choose tags does not offer it. Its counts follow the same rule as the tags': the files a press shows. (In the owner's screenshot the section said Art 0 and illustration 0 while Tags in this view counted 2,767 suggested illustrations: the section's counts should be checked against rule 4 of board 58.)</span>
+<span style="flex: 1; color: var(--mute)">The Medium section is the one place for the media; Tags in this view never lists the medium kind, and Choose tags and Settings › Tags do not offer it. Its counts follow the same rule as the tags': the files a press shows. In the owner's screenshot the section said Art 0 and illustration 0 while Tags in this view counted 2,767 suggested illustrations: those were Not sure suggestions (below the suggestion threshold), which Tags in this view counts as suggested (board 53, Q4) and the medium filter did not. Built: a file with no medium confirmed is in a group by its suggested or Not sure medium (board 58, rule 4), the counts and the filter alike.</span>
 </div>
 </div>
 </div>
@@ -103,14 +103,14 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
-<sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
 <sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -156,12 +156,13 @@ const sectionItems = [
 ];
 const sectionMenu = mk('MenuButton', { icon: 'chevron-down', iconOnly: true, variant: 'plain', size: 'xs', align: 'end', 'aria-label': 'More for tags in this view', items: sectionItems });
 const tagItems = [
-  { label: 'Show only files with it', hint: 'Click' },
+  { label: 'Show files with this tag', active: true },
+  '-',
+  { label: 'Edit description' },
+  { label: 'Manage this tag' },
   { label: 'Show first in the sidebar', active: true },
   { label: 'Leave out of the most used' },
-  '-',
-  { label: 'Open in the tag manager' },
-  { label: 'Rename', hint: 'F2' },
+  { label: 'Applies to', items: [{ label: 'Any', active: true }, { label: 'Images' }, { label: 'Videos' }] },
 ];
 const popWidth = 360;
 const popFooter = mk('Button', { size: 'sm', variant: 'plain' }, 'More in Settings › Tags');
@@ -189,20 +190,21 @@ const rules = [
   { n: '6', text: 'A press filters on the tag, a second press takes it off, as today. The right click opens the tag\'s menu.' },
   { n: '7', text: 'Manage tags and Choose tags move into the section\'s menu; the two rows at its foot go.' },
   { n: '8', text: 'Medium is never in the list: the Medium section is its place.' },
+  { n: '9', text: '"Leave out of the most used" in a tag\'s menu keeps that tag out of the most used; Settings › Tags lists the tags left out, each taken back by its cross.' },
 ];
 const goSide = [
   { n: '1', text: 'sidebarTags (ADR 0054 §2) stays: it holds the chosen tags in order. A chosen tag shows whatever its kind\'s setting.' },
-  { n: '2', text: 'tagDisplay[kind].sidebar (all, pinned, off) becomes whether the kind is among the most used: all reads as on, pinned and off as off. A new setting sidebarTagsFill, "top" or "none", default top.' },
+  { n: '2', text: 'tagDisplay[kind].sidebar is whether the kind is among the most used: all or off; a stored pinned (or the old switch\'s false) reads as off; meta is off by default. A new setting sidebarTagsFill, "top" or "none", default top, stored by Set; sidebarTagsOut, the tags left out of the most used, saved by SaveSidebarTagsOut as SaveSidebarTags saves the chosen ones (ADR 0054).' },
   { n: '3', text: 'TagsInView already gives each tag its kind, its confirmed and its suggested count; the UI adds them and keeps the top 10. No new call.' },
-  { n: '4', text: 'The medium kind is left out of TagsInView by the UI; the Medium section reads its own counts.' },
+  { n: '4', text: 'The medium kind is left out of TagsInView by the UI; the Medium section reads its own counts, a Not sure medium counted as Tags in this view counts it (CountMediaIn and the medium filter, both stores, a shared test).' },
 ];
 const decide = [
-  { n: 'D1', text: 'How many most used fill the list: 10 (drawn, recommended), or a number in Settings?' },
-  { n: 'D2', text: 'One count (drawn, recommended) or the two of today? Recommended: one, what a press shows; the split in the tooltip.' },
-  { n: 'D3', text: 'Choose tags and Manage tags in the section\'s menu only (drawn, recommended: flatter), or keep the two rows at the foot?' },
-  { n: 'D4', text: 'Medium only in the Medium section (drawn, recommended), or drop the Medium section and keep medium in the list?' },
-  { n: 'D5', text: 'An 8px gap between your tags and the most used (drawn, recommended), or no mark at all?' },
-  { n: 'D6', text: 'Meta off among the most used at first (drawn, recommended), every other kind on?' },
+  { n: 'D1', text: '10 most used fill the list (built: tagdisplay.MOST_USED).' },
+  { n: 'D2', text: 'One count, what a press shows; the split in the tooltip.' },
+  { n: 'D3', text: 'Choose tags and Manage tags in the section\'s menu only; no rows at the foot.' },
+  { n: 'D4', text: 'Medium only in the Medium section; not in this list, nor in Choose tags.' },
+  { n: 'D5', text: 'An 8px gap between your tags and the most used, no heading.' },
+  { n: 'D6', text: 'Meta off among the most used at first, every other kind on.' },
 ];
 return { yes: true, no: false, top, chosen, chosenPlain, rest, sectionItems, sectionMenu, tagItems, popWidth, popFooter, kindChecks, counts, media, rules, goSide, decide };
 }

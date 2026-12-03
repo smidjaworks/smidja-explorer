@@ -77,6 +77,8 @@ export interface CheckboxProps {
   checked?: boolean | 'mixed';
   defaultChecked?: boolean | 'mixed';
   label?: string;
+  /** In place of a label, such as a kind's icon and name (board 89). */
+  children?: ReactNode;
   /** Names the box when it has no label. */
   'aria-label'?: string;
   disabled?: boolean;

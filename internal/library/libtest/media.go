@@ -9,9 +9,56 @@ import (
 )
 
 // The medium filter (board 58): a file is in a medium by its medium tag
-// confirmed, or by its suggested one while it has none confirmed.
+// confirmed, or by its suggested or Not sure one while it has none
+// confirmed, as "Tags in this view" counts a tag (board 53).
 var mediaTests = map[string]func(*testing.T, Store){
 	"FilteringAndCountingMedia": testFilteringAndCountingMedia,
+	"NotSureMediaCountAsTagsDo": testNotSureMediaCountAsTagsDo,
+}
+
+// unsureOf is a Not sure item of a medium tag.
+func unsureOf(tag c.TagID) c.ReviewItem {
+	return c.ReviewItem{
+		Kind: c.ReviewUnsure, Type: c.TagMedium, Key: c.ReviewKey([]c.TagID{tag}), Score: 0.5,
+		Candidates: []c.TagAssignment{suggestion(tag, 0.5)},
+	}
+}
+
+// A medium only Not sure counts in its group and is found by the filter,
+// as "Tags in this view" counts it; not on a file with a medium confirmed,
+// nor once the owner rejected it.
+func testNotSureMediaCountAsTagsDo(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	var ids []c.TagID
+	for _, n := range []string{"m photo", "m illustration"} {
+		id, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagMedium, Name: n})
+		must(t, err)
+		ids = append(ids, id)
+	}
+	photo, illus := ids[0], ids[1]
+	must(t, l.SetState(ctx, 0, []c.FileID{b}, photo, c.TagConfirmed))
+	_, err := l.SaveMerges(ctx, []c.MergeOutput{
+		{File: a, Result: c.MergeResult{Assignments: []c.TagAssignment{}, Review: []c.ReviewItem{unsureOf(illus)}}},
+		{File: b, Result: c.MergeResult{Assignments: []c.TagAssignment{}, Review: []c.ReviewItem{unsureOf(illus)}}},
+		{File: cc, Result: c.MergeResult{Assignments: []c.TagAssignment{}, Review: []c.ReviewItem{unsureOf(illus)}}},
+	})
+	must(t, err)
+	must(t, l.SetState(ctx, 0, []c.FileID{cc}, illus, c.TagRejected))
+	sorted := func(q c.Query) []c.FileID { ids := query(t, l, q); slices.Sort(ids); return ids }
+	same(t, "illustration, Not sure", sorted(c.Query{Media: []c.TagID{illus}}), []c.FileID{a})
+	same(t, "without illustration", sorted(c.Query{NoMedia: []c.TagID{illus}}), []c.FileID{b, cc})
+	got, err := l.CountMediaIn(ctx, c.Query{}, [][]c.TagID{{photo}, {illus}, {photo, illus}})
+	must(t, err)
+	if want := []int{1, 1, 2}; !reflect.DeepEqual(got, want) {
+		t.Errorf("counts with Not sure media: got %v, want %v", got, want)
+	}
+	uses, err := l.CountTagUsesIn(ctx, c.Query{Only: []c.FileID{a, cc}})
+	must(t, err)
+	media, err := l.CountMediaIn(ctx, c.Query{Only: []c.FileID{a, cc}}, [][]c.TagID{{illus}})
+	must(t, err)
+	if in := uses[illus]; in.Confirmed+in.Suggested != media[0] {
+		t.Errorf("tags in view count %+v of illustration, the medium %d", in, media[0])
+	}
 }
 
 // mediaFixture: a has sketch confirmed and photo suggested (a sketch); b

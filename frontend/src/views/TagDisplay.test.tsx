@@ -1,5 +1,6 @@
-// Which tags show where, as drawn (board 59), over a fake API: Settings ›
-// Tags, the sidebar's pinned tags, hidden kinds and kind menu, "Applies to"
+// Which tags show where, as drawn (boards 59 and 89), over a fake API:
+// Settings › Tags, the sidebar's flat list with the tags chosen first, its
+// menu and Choose tags, "Applies to"
 // in the tag manager and the tag's menu, the question before a tag for
 // videos goes on an image, and the tags under the tiles. Pictures (folder 4)
 // is open.
@@ -29,7 +30,7 @@ async function drawn() {
   app.tagging.start();
   render(<App />);
   const side = within(await screen.findByRole("region", { name: "Tags in this view" }));
-  await side.findByRole("button", { name: "dusk" });
+  await side.findByRole("button", { name: /^dusk/ });
   return { ...app, side };
 }
 
@@ -39,77 +40,99 @@ describe("Settings › Tags", () => {
     await openSettingsAt("Tags");
     const table = within(await screen.findByRole("table", { name: "Which tags show, kind by kind" }));
     expect(table.getAllByRole("row").length).toBe(9);
-    const sidebar = within(table.getByRole("group", { name: "Artist in the sidebar" }));
-    expect(sidebar.getAllByRole("button").map((b) => b.textContent)).toEqual(["All", "Pinned only", "Off"]);
-    fireEvent.click(sidebar.getByRole("button", { name: "Pinned only" }));
-    await vi.waitFor(() => expect(show.display().artist.sidebar).toBe("pinned"));
+    expect(table.queryByRole("checkbox", { name: "Medium among the most used in the sidebar" })).toBeNull();
+    const meta = table.getByRole("checkbox", { name: "Meta among the most used in the sidebar" });
+    expect((meta as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(table.getByRole("checkbox", { name: "Artist among the most used in the sidebar" }));
+    await vi.waitFor(() => expect(show.display().artist.sidebar).toBe("off"));
     const tiles = within(table.getByRole("group", { name: "Character on the tiles" }));
     fireEvent.click(tiles.getByRole("button", { name: "Confirmed" }));
     await vi.waitFor(() => expect(show.display().character.tiles).toBe("confirmed"));
-    expect(vi.mocked(api.saveSettings).mock.lastCall?.[0].tagDisplay?.["artist"]?.sidebar).toBe("pinned");
+    expect(vi.mocked(api.saveSettings).mock.lastCall?.[0].tagDisplay?.["artist"]?.sidebar).toBe("off");
     fireEvent.click(screen.getByRole("button", { name: "Back to the defaults" }));
     await vi.waitFor(() => expect(show.isDefault(show.display())).toBe(true));
   });
 
-  it("pins a tag found by name, and unpins it by its cross", async () => {
+  it("adds a tag found by name to those shown first, and takes it off by its cross", async () => {
     const { show } = await tagged();
     await openSettingsAt("Tags");
-    fireEvent.click(await screen.findByRole("button", { name: "Pin a tag" }));
-    const pop = within(await screen.findByRole("dialog", { name: "Pin a tag" }));
-    fireEvent.input(pop.getByRole("textbox", { name: "Find a tag to pin" }), { target: { value: "du" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Add a tag" }));
+    const pop = within(await screen.findByRole("dialog", { name: "Add a tag" }));
+    fireEvent.input(pop.getByRole("textbox", { name: "Find a tag to add" }), { target: { value: "du" } });
     fireEvent.click(await pop.findByRole("checkbox", { name: "dusk" }));
     await vi.waitFor(() => expect(show.pinned()).toEqual([1]));
-    fireEvent.click(await screen.findByRole("button", { name: "Unpin dusk" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop showing dusk first" }));
     await vi.waitFor(() => expect(show.pinned()).toEqual([]));
+  });
+
+  it("lists the tags left out of the most used, each taken back by its cross", async () => {
+    const { show } = await tagged();
+    await show.toggleLeftOut(1);
+    await openSettingsAt("Tags");
+    fireEvent.click(await screen.findByRole("button", { name: "Take dusk back among the most used" }));
+    await vi.waitFor(() => expect(show.leftOut()).toEqual([]));
   });
 });
 
 describe("the sidebar's tags in view", () => {
-  it("lists a pinned tag first, names a kind set to Off on the folded line, and shows it for now", async () => {
+  it("lists a chosen tag first, each with its kind's icon, and leaves a kind out of the most used", async () => {
     const { show, side } = await drawn();
-    await show.togglePin(1);
+    await show.togglePin(2);
+    await vi.waitFor(() =>
+      expect(side.getAllByRole("button", { name: /^(xyz|dusk)/ })[0]?.textContent).toMatch(/^xyz/),
+    );
+    expect(side.queryByRole("heading", { name: /Artist|General/ })).toBeNull();
+    await show.togglePin(2);
     await show.setKind("artist", { sidebar: "off" });
-    await vi.waitFor(() => expect(side.getByRole("img", { name: "Pinned" })).toBeTruthy());
-    expect(side.queryByRole("button", { name: "xyz" })).toBeNull();
-    const line = side.getByRole("button", { name: "Hidden here: Artist" });
-    fireEvent.click(line);
-    expect(await side.findByRole("button", { name: "xyz" })).toBeTruthy();
+    await vi.waitFor(() => expect(side.queryByRole("button", { name: /^xyz/ })).toBeNull());
+    fireEvent.click(side.getByRole("button", { name: "Show all 2" }));
+    expect(await side.findByRole("button", { name: /^xyz/ })).toBeTruthy();
   });
 
-  it("opens Settings › Tags at a kind's row from its menu", async () => {
+  it("shows only the chosen tags from the section's menu, and opens Settings › Tags from it", async () => {
     const { side, show } = await drawn();
     const set = await import("../settings");
-    fireEvent.click(side.getByRole("button", { name: "More for General" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "General in Settings › Tags" }));
+    fireEvent.click(screen.getByRole("button", { name: "More for tags in this view" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Only my tags" }));
+    await vi.waitFor(() => expect(show.fill()).toBe("none"));
+    expect(await side.findByText("None of your tags is in this view")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "More for tags in this view" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Tags in Settings" }));
     await vi.waitFor(() => expect(set.open.value).toBe(true));
     expect(set.section.value).toBe("tags");
-    expect(show.focusKind.value === "general" || show.focusKind.value === null).toBe(true);
   });
 
-  it("keeps the heading of a kind set to Pinned only, with its pinned tags alone under it", async () => {
-    const { show, side } = await drawn();
-    await show.setKind("general", { sidebar: "pinned" });
-    await vi.waitFor(() => expect(side.queryByRole("button", { name: "dusk" })).toBeNull());
-    expect(side.getByRole("heading", { level: 3, name: /General/ })).toBeTruthy();
-    await show.togglePin(1);
-    await vi.waitFor(() => expect(side.getByRole("button", { name: "Pinned dusk" })).toBeTruthy());
-    expect(side.getAllByRole("img", { name: "Pinned" }).length).toBe(1);
-  });
-
-  it("chooses tags in a popover: each kind's choice is the one of Settings", async () => {
-    const { side, show } = await drawn();
-    fireEvent.click(side.getByRole("button", { name: "Choose tags" }));
+  it("chooses tags in a popover: the kinds among the most used are those of Settings, the medium not offered", async () => {
+    const { show } = await drawn();
+    fireEvent.click(screen.getByRole("button", { name: "More for tags in this view" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Choose tags…" }));
     const pop = within(await screen.findByRole("dialog", { name: "Choose tags" }));
-    const meta = within(pop.getByRole("group", { name: "Meta in the sidebar" }));
-    fireEvent.click(meta.getByRole("button", { name: "Off" }));
-    await vi.waitFor(() => expect(show.display().meta.sidebar).toBe("off"));
+    expect(pop.queryByRole("checkbox", { name: "Medium among the most used in the sidebar" })).toBeNull();
+    fireEvent.click(pop.getByRole("checkbox", { name: "Meta among the most used in the sidebar" }));
+    await vi.waitFor(() => expect(show.display().meta.sidebar).toBe("all"));
+    fireEvent.input(pop.getByRole("textbox", { name: "Find a tag to add" }), { target: { value: "du" } });
+    fireEvent.click(await pop.findByRole("checkbox", { name: "dusk" }));
+    await vi.waitFor(() => expect(show.pinned()).toEqual([1]));
+    expect(await pop.findByText("Shown first, in this order")).toBeTruthy();
+    fireEvent.click(pop.getByRole("button", { name: "Nothing else" }));
+    await vi.waitFor(() => expect(show.fill()).toBe("none"));
+  });
+
+  it("chooses a tag and leaves one out from the tag's menu", async () => {
+    const { show, side } = await drawn();
+    fireEvent.contextMenu(side.getByRole("button", { name: /^dusk/ }), { clientX: 20, clientY: 300 });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Show first in the sidebar" }));
+    await vi.waitFor(() => expect(show.pinned()).toEqual([1]));
+    fireEvent.contextMenu(side.getByRole("button", { name: /^xyz/ }), { clientX: 20, clientY: 300 });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Leave out of the most used" }));
+    await vi.waitFor(() => expect(show.leftOut()).toEqual([2]));
   });
 });
 
 describe("Applies to", () => {
   it("is set from a tag's menu, one call", async () => {
     const { api, tagging, side } = await drawn();
-    fireEvent.contextMenu(side.getByRole("button", { name: "dusk" }), { clientX: 20, clientY: 300 });
+    fireEvent.contextMenu(side.getByRole("button", { name: /^dusk/ }), { clientX: 20, clientY: 300 });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Applies to" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Videos" }));
     await vi.waitFor(() => expect(api.setTagMedia).toHaveBeenCalledWith(1, "video"));

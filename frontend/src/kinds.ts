@@ -1,10 +1,12 @@
 // The kinds of tags (ADR 0049 §1) and their order, which is the order
 // everywhere kinds are listed: the viewer's tags and suggestions, Review's
 // groups, the tag manager's kinds, the kind picker. No kind has a colour: a
-// list across kinds is grouped under each kind's label (byKind), or says the
-// kind in words on each chip.
+// list across kinds is grouped under each kind's label (byKind), says the
+// kind in words on each chip, or shows each kind's icon (KIND_ICONS, the
+// sidebar's "Tags in this view").
 
 import type { TagKind } from "./api";
+import type { IconName } from "./ui";
 
 /** The kinds, in the kind order. */
 export const KINDS: readonly TagKind[] = [
@@ -17,6 +19,18 @@ export const KINDS: readonly TagKind[] = [
   "general",
   "meta",
 ];
+
+/** Each kind's icon (board 89): where a flat list mixes kinds, the icon says a tag's kind; a medium its own section's image. */
+export const KIND_ICONS: Readonly<Record<TagKind, IconName>> = {
+  character: "mask",
+  series: "book",
+  person: "user",
+  artist: "pencil",
+  medium: "image",
+  subject: "target",
+  general: "tag",
+  meta: "info",
+};
 
 /** Whether a tag's type is one of the kinds. */
 export const isKind = (type: string): type is TagKind => KINDS.some((k) => k === type);

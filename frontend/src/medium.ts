@@ -2,9 +2,10 @@
 // section counts the files of the open folder in each group (Photo, Art,
 // AI-generated, Screenshot) and in each art tag; a click puts the group in
 // the search field as a chip (medium:art), Ctrl and a click adds a second
-// one. A file is in a group by its medium confirmed, or suggested while it
-// has none confirmed; its tile shows that medium as a badge, as Settings ›
-// Tags sets the medium kind's tiles.
+// one. A file is in a group by its medium confirmed or, while it has none
+// confirmed, suggested or Not sure, as "Tags in this view" counts a tag
+// (board 58, rule 4); its tile shows a confirmed or suggested medium as a
+// badge, as Settings › Tags sets the medium kind's tiles.
 
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";

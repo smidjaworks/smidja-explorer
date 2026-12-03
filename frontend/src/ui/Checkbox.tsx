@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { Icon } from "./Icon";
 
 export interface CheckboxProps {
@@ -6,6 +6,8 @@ export interface CheckboxProps {
   checked: boolean | "mixed";
   /** Sits to the right; part of the click target. */
   label?: string;
+  /** In place of a label, such as an icon and a name; part of the click target too. */
+  children?: ComponentChildren;
   /** Names the box when it has no label. */
   "aria-label"?: string;
   disabled?: boolean;
@@ -24,7 +26,14 @@ function BoxMark({ checked }: BoxMarkProps): JSX.Element | null {
 }
 
 /** A native checkbox under the design system's box; the rules that join the two are in extra.css. */
-export function Checkbox({ checked, label, "aria-label": ariaLabel, disabled, onChange }: CheckboxProps): JSX.Element {
+export function Checkbox({
+  checked,
+  label,
+  children,
+  "aria-label": ariaLabel,
+  disabled,
+  onChange,
+}: CheckboxProps): JSX.Element {
   const mixed = checked === "mixed";
   // The input goes back to the prop at once, so it shows the new state only when the parent sets it.
   const change = (input: HTMLInputElement): void => {
@@ -47,7 +56,7 @@ export function Checkbox({ checked, label, "aria-label": ariaLabel, disabled, on
       <span class="ap-check__box" aria-hidden="true">
         <BoxMark checked={checked} />
       </span>
-      {label ? <span>{label}</span> : null}
+      {label || children ? <span>{label || children}</span> : null}
     </label>
   );
 }
