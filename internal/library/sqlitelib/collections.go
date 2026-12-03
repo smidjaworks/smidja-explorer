@@ -6,6 +6,7 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/sqlitedb"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -187,7 +188,7 @@ func (l *Library) AddToCollection(ctx context.Context, step c.StepID, id c.Colle
 			rows[i] = collectionFileRow{CollectionID: int64(id), FileID: f, AddedAt: now, Position: last + 1 + i}
 		}
 		added = len(rows)
-		for part := range slices.Chunk(rows, 1000) {
+		for part := range slices.Chunk(rows, sqlitedb.Chunk) {
 			if _, err := tx.NewInsert().Model(&part).Exec(ctx); err != nil {
 				return err
 			}
@@ -272,7 +273,7 @@ func (l *Library) CollectionFiles(ctx context.Context, id c.CollectionID) ([]c.F
 	err := l.db.NewSelect().Model((*collectionFileRow)(nil)).Column("cf.file_id").
 		Join("JOIN files AS f ON f.id = cf.file_id").Where("cf.collection_id = ?", int64(id)).
 		Where("f.deleted_at = 0").Order("cf.position", "cf.file_id").Scan(ctx, &ids)
-	return conv.Map(ids, func(id int64) c.FileID { return c.FileID(id) }), err
+	return conv.Typed[c.FileID](ids), err
 }
 
 func (l *Library) CollectionsOf(ctx context.Context, file c.FileID) ([]c.CollectionID, error) {
@@ -280,5 +281,5 @@ func (l *Library) CollectionsOf(ctx context.Context, file c.FileID) ([]c.Collect
 	err := l.db.NewSelect().Model((*collectionFileRow)(nil)).Column("cf.collection_id").
 		Join("JOIN collections AS cl ON cl.id = cf.collection_id").Where("cf.file_id = ?", int64(file)).
 		Order("cl.position", "cl.id").Scan(ctx, &ids)
-	return conv.Map(ids, func(id int64) c.CollectionID { return c.CollectionID(id) }), err
+	return conv.Typed[c.CollectionID](ids), err
 }

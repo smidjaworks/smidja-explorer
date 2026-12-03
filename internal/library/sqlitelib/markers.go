@@ -39,5 +39,5 @@ func (l *Library) MarkedFiles(ctx context.Context, model string, after c.FileID,
 	var ids []int64
 	err := l.markers(model).Distinct().Column("file_id").Where("file_id > ?", int64(after)).
 		Order("file_id").Apply(sqlitedb.Limit(limit)).Scan(ctx, &ids)
-	return conv.Map(ids, func(id int64) c.FileID { return c.FileID(id) }), err
+	return conv.Typed[c.FileID](ids), err
 }

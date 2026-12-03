@@ -16,12 +16,23 @@ import (
 
 // TagService is api.TagAPI: tags added and taken off by hand (ADR 0034).
 type TagService struct {
-	core *Core
+	tagVocab
 }
 
 var _ api.TagAPI = (*TagService)(nil)
 
-func NewTagService(core *Core) *TagService { return &TagService{core: core} }
+func NewTagService(core *Core) *TagService { return &TagService{tagVocab{core: core}} }
+
+// tagVocab is the work on the vocabulary the tag service shares with the
+// rest of the core: the lookup of typed names, new tags and other names,
+// and what a change of the vocabulary sets off. It is no service, so none
+// of it is callable from the UI.
+type tagVocab struct {
+	core *Core
+}
+
+// tagVocab is the core's work on the vocabulary.
+func (k *Core) tagVocab() *tagVocab { return &tagVocab{core: k} }
 
 // Tags lists every tag with its use and aliases, most used first, then by name.
 func (s *TagService) Tags() ([]api.TagDTO, error) {
@@ -44,16 +55,7 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.TagDTO, e
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
-	byTag := map[c.TagID][]c.Alias{}
-	for _, a := range aliases {
-		byTag[a.Tag] = append(byTag[a.Tag], a)
-	}
-	characters := map[c.TagID]int{}
-	for _, t := range tags {
-		for _, series := range t.Series {
-			characters[series]++
-		}
-	}
+	byTag, characters := aliasesByTag(aliases), charactersOf(tags)
 	out := conv.Map(tags, func(t c.Tag) api.TagDTO {
 		d := tagDTO(t, uses[t.ID])
 		d.Characters = characters[t.ID]
@@ -66,6 +68,26 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.TagDTO, e
 
 	slices.SortStableFunc(out, func(a, b api.TagDTO) int { return cmp.Compare(b.Count, a.Count) })
 	return out, nil
+}
+
+// aliasesByTag are the other names of each tag.
+func aliasesByTag(aliases []c.Alias) map[c.TagID][]c.Alias {
+	byTag := map[c.TagID][]c.Alias{}
+	for _, a := range aliases {
+		byTag[a.Tag] = append(byTag[a.Tag], a)
+	}
+	return byTag
+}
+
+// charactersOf counts, for each series, the characters in it.
+func charactersOf(tags []c.Tag) map[c.TagID]int {
+	characters := map[c.TagID]int{}
+	for _, t := range tags {
+		for _, series := range t.Series {
+			characters[series]++
+		}
+	}
+	return characters
 }
 
 // aliasDTO is an other name as the UI gets it.

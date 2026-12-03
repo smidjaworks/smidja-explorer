@@ -77,7 +77,7 @@ func (k *Core) similarIn(ctx context.Context, model string, query []float32, q a
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
-	out, err := k.similarRows(hits)
+	out, err := k.similarRows(ctx, hits)
 	out.InScope, out.Read = inScope, readIn(held, keep)
 	return out, err
 }
@@ -204,20 +204,16 @@ func (k *Core) scopeQuery(scope string, dir int64) c.Query {
 }
 
 // similarRows are the hits' rows, with their similarity beside them.
-func (k *Core) similarRows(hits []vectors.Hit) (api.SimilarResult, error) {
-	sims := make(map[int64]float64, len(hits))
+func (k *Core) similarRows(ctx context.Context, hits []vectors.Hit) (api.SimilarResult, error) {
+	sims := make(map[c.FileID]float64, len(hits))
 	for _, h := range hits {
-		sims[int64(h.File)] = float64(h.Similarity)
+		sims[h.File] = float64(h.Similarity)
 	}
-	rows, err := NewLibraryService(k).Rows(conv.Map(hits, func(h vectors.Hit) int64 { return int64(h.File) }))
+	rows, similarity, err := rowsWith(ctx, k, conv.Map(hits, func(h vectors.Hit) c.FileID { return h.File }), sims)
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
-	out := api.SimilarResult{Files: rows, Similarity: make([]float64, len(rows))}
-	for i, r := range rows {
-		out.Similarity[i] = sims[r.ID]
-	}
-	return out, nil
+	return api.SimilarResult{Files: rows, Similarity: similarity}, nil
 }
 
 // LookalikeGroups lists a page of the groups, largest or most alike first.
@@ -259,7 +255,7 @@ const groupOthers = 2
 // medoid's row and those of a few others of its files.
 func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.LookalikeGroup) ([]api.LookalikeGroup, error) {
 	others := make(map[c.FileID][]int64, len(page))
-	want := []int64{}
+	want := []c.FileID{}
 	for _, g := range page {
 		full, ok, err := s.core.Vectors.GroupOf(ctx, model, g.Medoid)
 		if err != nil {
@@ -270,9 +266,9 @@ func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.
 				others[g.Medoid] = append(others[g.Medoid], int64(f))
 			}
 		}
-		want = append(append(want, int64(g.Medoid)), others[g.Medoid]...)
+		want = append(append(want, g.Medoid), conv.Typed[c.FileID](others[g.Medoid])...)
 	}
-	rows, err := NewLibraryService(s.core).Rows(want)
+	rows, err := s.core.rows(ctx, want)
 	if err != nil {
 		return nil, err
 	}

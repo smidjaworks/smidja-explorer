@@ -2329,6 +2329,8 @@ export const en = defineMessages({
   "queue.reason.cut": "The answer was cut at the token limit",
   "queue.reason.unreadable": "The answer could not be read",
   "queue.reason.refused": "The model server refused the image",
+  "queue.reason.model_not_running":
+    "The model for this work was not running; it is tried again once the model is in use",
 
   // "Check for new models", by the status and reason Go sends (api.CatalogueCheck)
   "models.catalogue.off": "Checking for new models is off in this version of the app",

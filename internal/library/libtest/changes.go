@@ -46,7 +46,7 @@ var writeAreas = map[string]c.Area{
 	// tags, suggestions, review
 	"SetState": aT | aS, "TakeOff": aT | aS, "SettleTags": aT | aS | aR, "MergeTags": aT | aS | aR,
 	"DeleteTag": aT | aS | aR, "DeleteEmptyTags": aT,
-	"ReplaceSuggestions": aS, "SaveMerges": aS | aR, "ResolveReview": aR, "PutRecheck": aR,
+	"SaveMerges": aS | aR, "ResolveReview": aR, "PutRecheck": aR,
 	"ResolveRecheck": aR,
 	// sites and batches
 	"SaveSourceRead": aI, "LinkSource": aI, "ResetSourceReads": aI, "SaveBatches": aB, "CreateBatch": aB, "LabelBatch": aB,
@@ -56,7 +56,7 @@ var writeAreas = map[string]c.Area{
 	"PutClassifierRule": aU, "DeleteClassifierRule": aU,
 	// no count changes
 	"AcceptLicence": 0, "AddIdentityChoice": 0, "AddPaths": 0, "AddPin": 0, "AddToCollection": 0,
-	"AnswerCopy": 0, "AnswerDuplicates": 0, "ClearClassifierDue": 0, "Complete": 0, "CountCrash": 0,
+	"AnswerCopy": 0, "AnswerDuplicates": 0, "ClearClassifierDue": 0, "Complete": 0,
 	"CreateCollection": 0, "DeleteAlias": 0, "DeleteCollection": 0,
 	"DeleteEvidence": 0, "DeleteEvidenceOf": 0, "DeleteModel": 0, "DeleteView": 0, "DismissLookalikes": 0,
 	"DropSteps": 0, "Ensure": 0, "EnsureDir": 0, "EnsureDirs": 0, "Fail": 0,
@@ -68,7 +68,7 @@ var writeAreas = map[string]c.Area{
 	"RequeueAfterCrash": 0, "ResetRunning": 0, "ResetSearch": 0, "ResolveIdentityChoice": 0, "Retry": 0,
 	"RetryFailed": 0, "RewriteEvidence": 0, "SaveSearch": 0, "SaveView": 0, "SetActive": 0, "SetDirOrder": 0, "SetDirShows": 0,
 	"SetDownload": 0, "SetIgnored": 0, "SetMD5": 0, "SetModelState": 0, "QueueModel": 0, "SetNotDuplicate": 0, "SetNote": 0,
-	"SetOrigin": 0, "SetPending": 0, "SetProbe": 0, "SetRoleRule": 0, "SetSeries": 0, "SetStepState": 0,
+	"SetPending": 0, "SetProbe": 0, "SetRoleRule": 0, "SetSeries": 0, "SetStepState": 0,
 	"SetTagDescription": 0, "SetTagMedia": 0, "SetTurn": 0, "SetVisible": 0, "Take": 0, "UpdatePin": 0, "UpdateView": 0,
 	"VisitDir": 0, "CheckAlias": 0, "PutImportResult": 0, "PutImportTaggings": 0, "DropImportTaggings": 0,
 	"SetPalette": 0, "RetryFailedByExtension": 0, "DropDescribedByExtension": 0,
@@ -86,7 +86,7 @@ var reads = []string{
 	"CountMarkers", "CountMediaIn", "CountMergeDue", "CountModelJobs", "CountTagUsesIn", "CountTags", "CountTagsIn", "CountUnhashed",
 	"DescribeDue", "Dir", "DirByPath", "DuplicateAnswers", "DuplicateHashes", "EvidenceAfter", "EvidenceFor", "EvidenceOf",
 	"ExcludedDirs", "ExistingFiles", "ExportFiles", "ExtSpace", "ExportIDs", "FailedJobs", "FailedOf", "JobsFor", "FileCounts",
-	"FileNames", "Files", "FilesAnswered", "FilesAt", "FilesByContent", "FilesMatching", "FilesToEnrich",
+	"FileNames", "Files", "FilesAnswered", "FilesAt", "FilesByContent", "FilesMatching",
 	"FilesWithEvidence", "HasChildren", "ImportResult", "ImportTaggings", "HashCounts", "IdentityChoices", "IgnoredNames", "IsMergeDue",
 	"LibraryDirs", "LookalikeDismissed", "MarkedFiles", "MarkerModels", "MergeInputs", "Model",
 	"Models", "NameKinds", "NotDuplicates", "OriginOf", "Path", "Pins", "QueryDated", "QueryIDs", "Related",
@@ -343,11 +343,6 @@ var tagWrites = []markedWrite{
 		s.start()
 		return l.SettleTags(ctx, 0, one(id), []c.TagDecision{{Tag: s.tags[2], State: c.TagConfirmed}})
 	}},
-	{"ReplaceSuggestions", func(t *testing.T, l Store, s *marksSeed) error {
-		id := s.file(t, l)
-		s.start()
-		return l.ReplaceSuggestions(ctx, id, c.MergeResult{Assignments: []c.TagAssignment{suggestion(s.tags[3], 0.9)}})
-	}},
 	{"SaveMerges", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)
 		s.start()
@@ -530,11 +525,6 @@ var unmarkedWrites = []markedWrite{
 		id := s.file(t, l)
 		s.start()
 		return l.MarkMergeDue(ctx, one(id), false)
-	}},
-	{"SetOrigin", func(t *testing.T, l Store, s *marksSeed) error {
-		id := s.file(t, l)
-		s.start()
-		return l.SetOrigin(ctx, id, c.Origin{HostURL: "https://pixiv.net"})
 	}},
 	{"AnswerDuplicates", func(t *testing.T, l Store, s *marksSeed) error {
 		a, b := s.file(t, l), s.file(t, l)

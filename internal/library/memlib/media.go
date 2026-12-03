@@ -70,8 +70,7 @@ func (m *matcher) media(f c.FileID) bool {
 // CountMediaIn counts, for each set of medium tags, the files a query
 // matches whose medium is one of them.
 func (l *Library) CountMediaIn(ctx context.Context, q c.Query, sets [][]c.TagID) ([]int, error) {
-	q.Order = nil
-	ids, err := l.QueryIDs(ctx, q)
+	ids, err := l.matchingIDs(ctx, q)
 	if err != nil {
 		return nil, err
 	}

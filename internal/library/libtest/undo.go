@@ -200,7 +200,7 @@ func undoSetUp(t *testing.T, l Store) undoFixture {
 		must(t, err)
 		f.sagas = append(f.sagas, id)
 	}
-	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: f.y, Confidence: 0.8, Producers: []string{"tagger"}}}}))
+	must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: f.y, Confidence: 0.8, Producers: []string{"tagger"}}}}))
 	must(t, l.SetState(ctx, 0, []c.FileID{b}, f.y, c.TagConfirmed))
 	must(t, l.SetState(ctx, 0, []c.FileID{cc}, f.w, c.TagConfirmed))
 	f.batch, err = l.CreateBatch(ctx, c.Batch{Site: "pixiv"}, []c.FileID{a, b})
@@ -398,7 +398,7 @@ func testUndoPassesOverTheMergesRows(t *testing.T, l Store) {
 	a := f.files[0]
 	s := newStep(t, l, "tag.merge")
 	must(t, l.MergeTags(ctx, s, f.y, f.x)) // a's suggestion of y becomes one of x
-	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: f.x, Confidence: 0.5, Producers: []string{"tagger"}}}}))
+	must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: f.x, Confidence: 0.5, Producers: []string{"tagger"}}}}))
 	res, err := l.UndoStep(ctx, s)
 	must(t, err)
 	if res.State != c.StepUndone {

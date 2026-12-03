@@ -6,8 +6,6 @@ import (
 	"errors"
 	"slices"
 
-	"reflib/internal/sqlitedb"
-
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -15,15 +13,6 @@ import (
 )
 
 // ---- origins ----
-
-func (l *Library) SetOrigin(ctx context.Context, file c.FileID, o c.Origin) error {
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if err := mustExist(ctx, tx, "files", int64(file)); err != nil {
-			return err
-		}
-		return putOrigin(ctx, tx, file, o)
-	})
-}
 
 // putOrigin writes a file's recorded origin over the one stored.
 func putOrigin(ctx context.Context, tx bun.Tx, file c.FileID, o c.Origin) error {
@@ -111,20 +100,6 @@ func (l *Library) SourceAuthors(ctx context.Context) ([]string, error) {
 	err := l.db.NewSelect().TableExpr("(?) AS n", authors.Union(handles)).ColumnExpr("n.name").
 		OrderExpr("n.name").Scan(ctx, &out)
 	return out, err
-}
-
-// FilesToEnrich lists files with a recorded download page and no source yet,
-// lowest ID first.
-func (l *Library) FilesToEnrich(ctx context.Context, limit int) ([]c.FileID, error) {
-	q := l.db.NewSelect().Model((*originRow)(nil)).Column("o.file_id").
-		Where("referrer_url <> ''").
-		Where("NOT EXISTS (SELECT 1 FROM file_sources AS fs WHERE fs.file_id = o.file_id)").
-		Order("file_id").Apply(sqlitedb.Limit(limit))
-	ids := []int64{}
-	if err := q.Scan(ctx, &ids); err != nil {
-		return nil, err
-	}
-	return conv.Typed[c.FileID](ids), nil
 }
 
 // ---- batches ----
@@ -351,17 +326,6 @@ func (l *Library) RecordSent(ctx context.Context, r c.SentRecord) error {
 
 func (l *Library) SentFor(ctx context.Context, file c.FileID) ([]c.SentRecord, error) {
 	return rowsOfFile(ctx, l.db, file, "id", sentRow.record)
-}
-
-// storedFiles is those of the files that are stored, as raw IDs.
-func storedFiles(ctx context.Context, tx bun.Tx, files []c.FileID) ([]int64, error) {
-	var known []int64
-	if len(files) == 0 {
-		return known, nil
-	}
-	err := tx.NewSelect().Model((*fileRow)(nil)).Column("id").
-		Where("id IN (?)", bun.List(conv.Plain(files))).Scan(ctx, &known)
-	return known, err
 }
 
 // samePost keeps the stored post with the row's addresses. The term

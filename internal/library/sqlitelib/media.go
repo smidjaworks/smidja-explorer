@@ -83,7 +83,6 @@ type fileMedium struct {
 // CountMediaIn counts, for each set of medium tags, the files a query
 // matches whose medium is one of them.
 func (l *Library) CountMediaIn(ctx context.Context, q c.Query, sets [][]c.TagID) ([]int, error) {
-	q.Order = nil
 	out := make([]int, len(sets))
 	var all []c.TagID
 	for _, set := range sets {

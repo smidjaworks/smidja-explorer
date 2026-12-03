@@ -218,7 +218,7 @@ func (k *Core) queueChecks(ctx context.Context, role models.Role, files []c.File
 	if err := k.Describe.ensureTask(ctx, role, c.JobMatch, files, c.PrioritySelection, arg); err != nil {
 		return err
 	}
-	k.Describe.suggestProgress()
+	k.Describe.suggestProgress(ctx)
 	return nil
 }
 

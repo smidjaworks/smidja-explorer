@@ -160,7 +160,7 @@ type FileOpsAPI interface {
 	// files as one in the folder or as one earlier in the pass (by size and
 	// MD5), and the names taken. Nothing is written. copyup.progress says
 	// how far the reading is; StopCopyUpPlan ends it (ReasonLookStopped).
-	CopyUpPlan(folder int64) (CopyUpPlan, error)
+	CopyUpPlan(ctx context.Context, folder int64) (CopyUpPlan, error)
 	// StopCopyUpPlan stops the look that runs, if one does.
 	StopCopyUpPlan() error
 	// CopyUp copies the files of a plan into its folder through the

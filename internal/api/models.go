@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // Models: the model manager and downloader (ADR 0014, 0047 §4, §11, §16).
 // The screens come with work package 11; this is the call surface they
 // use.
@@ -329,7 +331,7 @@ type EndpointAPI interface {
 	SetServer(address string) (ServerStatus, error)
 	// CheckServer asks the owner's server its list of models (Listed,
 	// Reason); for the app's it reads the state of each.
-	CheckServer() (ServerStatus, error)
+	CheckServer(ctx context.Context) (ServerStatus, error)
 	// StartServerAgain lets a server that ended twice start again, and the
 	// descriptions go on ("Start again").
 	StartServerAgain() error

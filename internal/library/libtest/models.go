@@ -82,33 +82,12 @@ func testModelsKeepStateProgressAndLicence(t *testing.T, l Store) {
 		t.Errorf("queued: %+v", got)
 	}
 
-	checkCrashes(t, l)
 	all, err := l.Models(ctx)
 	must(t, err)
 	if len(all) != 2 || all[0].ID != pixai || all[1].ID != "runtime-1.32" {
 		t.Errorf("models %+v", all)
 	}
 	checkUnknownModel(t, l)
-}
-
-// checkCrashes counts crashes up to disabled; "Try again" starts again.
-func checkCrashes(t *testing.T, l Store) {
-	t.Helper()
-	for want := 1; want <= 3; want++ {
-		n, err := l.CountCrash(ctx, pixai)
-		must(t, err)
-		if n != want {
-			t.Errorf("crash %d counted as %d", want, n)
-		}
-	}
-	must(t, l.SetModelState(ctx, pixai, c.ModelDisabled, ""))
-	if m := modelOf(t, l, pixai); m.Crashes != 3 {
-		t.Errorf("disabled keeps its crashes: %d", m.Crashes)
-	}
-	must(t, l.SetModelState(ctx, pixai, c.ModelReady, ""))
-	if m := modelOf(t, l, pixai); m.Crashes != 0 || m.State != c.ModelReady {
-		t.Errorf("tried again: %+v", m)
-	}
 }
 
 func checkUnknownModel(t *testing.T, l Store) {
@@ -118,7 +97,6 @@ func checkUnknownModel(t *testing.T, l Store) {
 		"state":   l.SetModelState(ctx, "nope", c.ModelReady, ""),
 		"bytes":   l.SetDownload(ctx, "nope", 1, 2),
 		"licence": l.AcceptLicence(ctx, "nope", "x", t0),
-		"crash":   func() error { _, err := l.CountCrash(ctx, "nope"); return err }(),
 		"delete":  l.DeleteModel(ctx, "nope"),
 		"role":    l.SetActive(ctx, c.RoleTaggerImage, "nope"),
 	} {

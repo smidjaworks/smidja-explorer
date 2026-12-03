@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
 
@@ -87,6 +88,49 @@ func (p *published[T, P]) snapshot() T {
 	v := p.get()
 	P(&v).SetRev(rev)
 	return v
+}
+
+// runState is a job that runs once at a time with a state the UI follows
+// by one event: an export or import, the folder import's look, the
+// comparison of the taggers.
+type runState[T any, P interface {
+	*T
+	SetRev(rev api.Rev)
+}] struct {
+	published[T, P]
+	run oneRun
+}
+
+// runStart is how a run of a runState begins and ends.
+type runStart[T any] struct {
+	reset func(v *T) // makes the state of the new run
+	begun func(v T)  // is told the state as reset, before it is sent; nil tells no one
+	work  func(ctx context.Context) error
+	// ended records how the run ended, stopped when its context ended
+	// first, and ends the run (run.end).
+	ended func(err error, stopped bool)
+}
+
+// errAppStopping ends a run the app no longer starts.
+var errAppStopping = fmt.Errorf("the app is stopping: %w", context.Canceled)
+
+// start begins a run from base unless one runs, and then says false: it
+// resets the state, sends it, and does the work on a goroutine of life.
+// A run life no longer starts ends at once, stopped.
+func (r *runState[T, P]) start(base context.Context, life *group, s runStart[T]) bool {
+	ctx, ok := r.run.begin(base)
+	if !ok {
+		return false
+	}
+	v := r.update(s.reset)
+	if s.begun != nil {
+		s.begun(v)
+	}
+	r.send(true)
+	if !r.run.in(ctx, life, func(ctx context.Context) { s.ended(s.work(ctx), ctx.Err() != nil) }) {
+		s.ended(errAppStopping, true)
+	}
+	return true
 }
 
 // oneRun is a job that runs once at a time: the cancel of the run under

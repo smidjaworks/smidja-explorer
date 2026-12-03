@@ -39,7 +39,7 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 	if err != nil {
 		return api.BootInfo{}, storeError(err, errNotBuilt())
 	}
-	jobs, err := s.core.jobStatus(ctx)
+	jobs, err := s.core.JobStatus(ctx)
 	if err != nil {
 		return api.BootInfo{}, err
 	}

@@ -59,7 +59,7 @@ func seedLimits(t *testing.T, l Store) {
 		must(t, l.Fail(ctx, jobFor(t, l, f).ID, "broken"))
 		rows = append(rows, rawRow(f, c.ProducerTagger))
 		item := c.ReviewItem{Kind: c.ReviewUnresolved, Type: c.TagArtist, Key: fmt.Sprintf("name%d", i), Score: 0.8}
-		must(t, l.ReplaceSuggestions(ctx, f, c.MergeResult{Review: []c.ReviewItem{item}}))
+		must(t, saveMerge(l, f, c.MergeResult{Review: []c.ReviewItem{item}}))
 		_, err := l.CreateBatch(ctx, c.Batch{Site: "pixiv", StartedAt: t0}, []c.FileID{f})
 		must(t, err)
 		step := newStep(t, l, "file.note")

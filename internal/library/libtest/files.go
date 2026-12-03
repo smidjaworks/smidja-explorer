@@ -66,6 +66,18 @@ func testFileNamesAreTheFolderOnDisk(t *testing.T, l Store) {
 	}
 }
 
+// saveMerge stores one merge result for a file, as the merge job does.
+func saveMerge(l Store, file c.FileID, r c.MergeResult) error {
+	_, err := l.SaveMerges(ctx, []c.MergeOutput{{File: file, Result: r}})
+	return err
+}
+
+// setOrigin stores the origin Windows recorded for a file, as reading its
+// sources does.
+func setOrigin(l Store, file c.FileID, o c.Origin) error {
+	return l.SaveSourceRead(ctx, c.SourceRead{File: file, Origin: o, HasOrigin: true})
+}
+
 func must(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {
@@ -210,7 +222,7 @@ func testQuery(t *testing.T, l Store) {
 	tag, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "tree"})
 	must(t, err)
 	must(t, l.SetState(ctx, 0, []c.FileID{a}, tag, c.TagConfirmed))
-	must(t, l.ReplaceSuggestions(ctx, b, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tag, Confidence: 0.5}}}))
+	must(t, saveMerge(l, b, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tag, Confidence: 0.5}}}))
 	same(t, "confirmed only by default", query(t, l, c.Query{AllTags: []c.TagID{tag}}), []c.FileID{a})
 	same(t, "with suggestions", query(t, l, c.Query{AnyTags: []c.TagID{tag}, TagStates: []c.TagState{c.TagConfirmed, c.TagSuggested}}), []c.FileID{b, a})
 	same(t, "without the tag", query(t, l, c.Query{NoTags: []c.TagID{tag}, Order: oldestFirst}), []c.FileID{b, cc})
@@ -274,9 +286,9 @@ func testSuggestionsNeverTouchTheOwnersDecisions(t *testing.T, l Store) {
 	}
 	must(t, l.SetState(ctx, 0, []c.FileID{a}, yes, c.TagConfirmed))
 	must(t, l.SetState(ctx, 0, []c.FileID{a}, no, c.TagRejected))
-	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: old}}}))
+	must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: old}}}))
 
-	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{
+	must(t, saveMerge(l, a, c.MergeResult{
 		Assignments: []c.TagAssignment{{Tag: yes}, {Tag: no}, {Tag: fresh}},
 		Review:      []c.ReviewItem{{Kind: c.ReviewUnresolved}},
 	}))
@@ -339,10 +351,6 @@ func testPruneKeepsWhatCannotBeMadeAgain(t *testing.T, l Store) {
 func testSources(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
 	markLibrary(t, l, "/lib") // sites and batches cover the library folders only
-	must(t, l.SetOrigin(ctx, a, c.Origin{ReferrerURL: "https://example.test/post/1"}))
-	must(t, l.SetOrigin(ctx, b, c.Origin{HostURL: "https://example.test/b.png"}))
-	todo, _ := l.FilesToEnrich(ctx, 10)
-	same(t, "to enrich", todo, []c.FileID{a})
 
 	sid, err := l.PutSource(ctx, c.Source{Site: "example.test", PostURL: "https://example.test/post/1"})
 	must(t, err)
@@ -355,8 +363,6 @@ func testSources(t *testing.T, l Store) {
 	if len(src) != 1 || src[0].Author != "x" {
 		t.Errorf("sources: %+v", src)
 	}
-	todo, _ = l.FilesToEnrich(ctx, 10)
-	same(t, "to enrich after linking", todo, nil)
 	same(t, "by site", query(t, l, c.Query{Site: "EXAMPLE.test"}), []c.FileID{a})
 
 	bid, _ := l.CreateBatch(ctx, c.Batch{Site: "example.test"}, []c.FileID{a, b, 999})
@@ -676,5 +682,32 @@ func testPruneSparesLibraryAndOpenFolders(t *testing.T, l Store) {
 	}
 	if hasDir(t, l, "old") {
 		t.Errorf("/old is still stored")
+	}
+}
+
+func testSentLog(t *testing.T, l Store) {
+	a, b, _ := fill(t, l)
+	must(t, l.RecordSent(ctx, c.SentRecord{File: a, Producer: "tagger", Host: "api.example.test", What: "image", At: t0}))
+	must(t, l.RecordSent(ctx, c.SentRecord{File: b, Producer: "tagger", Host: "api.example.test", What: "md5", At: t0}))
+	must(t, l.RecordSent(ctx, c.SentRecord{File: a, Producer: "sources", Host: "pixiv.net", What: "post url", At: t0.Add(time.Hour)}))
+	if err := l.RecordSent(ctx, c.SentRecord{File: 999, Producer: "tagger", Host: "x", What: "image"}); err == nil {
+		t.Errorf("a record of an unknown file was stored")
+	}
+	got, err := l.SentFor(ctx, a)
+	must(t, err)
+	if len(got) != 2 || got[0].What != "image" || got[1].Host != "pixiv.net" || !got[1].At.Equal(t0.Add(time.Hour)) || got[0].File != a {
+		t.Errorf("sent for a: %+v", got)
+	}
+	if none, _ := l.SentFor(ctx, 999); len(none) != 0 {
+		t.Errorf("sent for an unknown file: %+v", none)
+	}
+	must(t, l.MarkMissing(ctx, []c.FileID{a}))
+	_, err = l.RemoveMissing(ctx, []c.FileID{a})
+	must(t, err)
+	if gone, _ := l.SentFor(ctx, a); len(gone) != 0 {
+		t.Errorf("the log outlived its file: %+v", gone)
+	}
+	if kept, _ := l.SentFor(ctx, b); len(kept) != 1 {
+		t.Errorf("sent for b: %+v", kept)
 	}
 }

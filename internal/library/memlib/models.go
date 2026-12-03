@@ -179,15 +179,6 @@ func (l *Library) AcceptLicence(_ context.Context, id, sha256 string, at time.Ti
 	return editValue(l, l.models, id, func(m *c.InstalledModel) { m.LicenceSHA256, m.LicenceAccepted = sha256, at })
 }
 
-func (l *Library) CountCrash(_ context.Context, id string) (int, error) {
-	var n int
-	err := editValue(l, l.models, id, func(m *c.InstalledModel) {
-		m.Crashes++
-		n = m.Crashes
-	})
-	return n, err
-}
-
 func (l *Library) DeleteModel(_ context.Context, id string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -324,7 +315,7 @@ func (l *Library) DescribeDue(_ context.Context, s c.DescribeScan) ([]c.FileID, 
 // l.mu is held.
 func (l *Library) scanned(s c.DescribeScan, id c.FileID) bool {
 	f := l.files[id]
-	return id > s.After && l.mergedNow(id) && slices.Contains(s.Kinds, f.Kind) && slices.Contains(s.Exts, c.FileExt(f.Name)) && l.settled(id)
+	return id > s.After && l.counted(id) && slices.Contains(s.Kinds, f.Kind) && slices.Contains(s.Exts, c.FileExt(f.Name)) && l.settled(id)
 }
 
 // withNewNames are the files with a new name waiting. l.mu is held.

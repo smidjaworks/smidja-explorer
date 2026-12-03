@@ -85,7 +85,7 @@ func keep(t *testing.T, l Store, id c.FileID, tags []c.TagID) userData {
 	t.Helper()
 	must(t, l.SetNote(ctx, 0, id, "hands study"))
 	must(t, l.SetTurn(ctx, id, 1))
-	must(t, l.SetOrigin(ctx, id, c.Origin{HostURL: "https://i.pximg.net/1.png"}))
+	must(t, setOrigin(l, id, c.Origin{HostURL: "https://i.pximg.net/1.png"}))
 	src, err := l.PutSource(ctx, c.Source{Site: "pixiv", PostURL: "https://pixiv.net/1"})
 	must(t, err)
 	must(t, l.LinkSource(ctx, id, src))
