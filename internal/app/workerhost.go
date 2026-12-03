@@ -38,7 +38,7 @@ type WorkerHost struct {
 	IdleAfter time.Duration
 	// CheckPack, when set before Start, verifies the runtime pack's files
 	// before each load_runtime of every worker started (ADR 0047 §16).
-	CheckPack func(contracts.LoadRuntimeParams) error
+	CheckPack func(context.Context, contracts.LoadRuntimeParams) error
 	// Pack, when set before Start, names the runtime pack installed now:
 	// the first model loaded loads it (ADR 0047 §16).
 	Pack func() (contracts.LoadRuntimeParams, bool)

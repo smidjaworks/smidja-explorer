@@ -114,4 +114,6 @@ func embedNow(ctx context.Context, e c.Embedder, sentence string) ([]float32, er
 
 // Fits says the model reads the whole sentence; false when its token limit
 // cuts it.
-func (s ImageSpace) Fits(sentence string) bool { return s.Embedder.TextFits(sentence) }
+func (s ImageSpace) Fits(ctx context.Context, sentence string) bool {
+	return s.Embedder.TextFits(ctx, sentence)
+}

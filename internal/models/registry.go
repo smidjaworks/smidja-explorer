@@ -155,6 +155,15 @@ func Build(ctx context.Context, store RoleReader, read Reader, run Runners) (*Re
 // filled only by a model that is ready.
 func NewRegistry(models []c.InstalledModel, roles []c.RoleSlot, read Reader, run Runners) *Registry {
 	r := &Registry{infos: map[string]c.ModelInfo{}, scales: map[string]Scale{}, held: map[string]bool{}}
+	entries := r.readEntries(models, read)
+	r.fillRoles(roles, entries, run)
+	r.rank()
+	return r
+}
+
+// readEntries reads the installed models' entries into the infos and the
+// scales, and returns those of the ready models.
+func (r *Registry) readEntries(models []c.InstalledModel, read Reader) map[string]Installed {
 	entries := map[string]Installed{}
 	for _, m := range models {
 		if c.IsRuntime(m.Role) {
@@ -174,7 +183,13 @@ func NewRegistry(models []c.InstalledModel, roles []c.RoleSlot, read Reader, run
 			entries[m.ID] = in
 		}
 	}
-	slices.SortFunc(roles, func(a, b c.RoleSlot) int { return cmp.Compare(a.Role, b.Role) })
+	return entries
+}
+
+// fillRoles notes every model in a role, then fills the roles in role
+// order, the active models before the pending ones.
+func (r *Registry) fillRoles(roles []c.RoleSlot, entries map[string]Installed, run Runners) {
+	roles = slices.SortedFunc(slices.Values(roles), func(a, b c.RoleSlot) int { return cmp.Compare(a.Role, b.Role) })
 	for _, slot := range roles {
 		r.held[slot.Active], r.held[slot.Pending] = true, true
 	}
@@ -186,8 +201,6 @@ func NewRegistry(models []c.InstalledModel, roles []c.RoleSlot, read Reader, run
 			}
 		}
 	}
-	r.rank()
-	return r
 }
 
 // fill is a role with its active or pending model, when one is ready and

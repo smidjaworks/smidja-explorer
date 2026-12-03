@@ -22,24 +22,43 @@ type Process struct {
 // log; prepare, when not nil, is given the command before it starts: the
 // platform's HideConsole.
 func StartProcess(name, exe string, args []string, logs io.Writer, prepare func(*exec.Cmd)) (*Process, error) {
+	cmd, out, err := startLogged(name, exe, args, logs, prepare, func(cmd *exec.Cmd, out *stderrLog) error {
+		cmd.Stdout, cmd.Stderr = out, out
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	p := &Process{cmd: cmd, out: out, done: make(chan struct{})}
+	go p.wait()
+	return p, nil
+}
+
+// startLogged starts exe with args, the one way the app starts a program
+// of its own: prepare, when not nil, is given the command first (the
+// platform's HideConsole); wire sets its pipes, out among them, the log
+// its lines go to named name, whose first lines wait for the process ID.
+func startLogged(name, exe string, args []string, logs io.Writer, prepare func(*exec.Cmd),
+	wire func(cmd *exec.Cmd, out *stderrLog) error,
+) (*exec.Cmd, *stderrLog, error) {
 	cmd := exec.Command(exe, args...)
 	if prepare != nil {
 		prepare(cmd)
 	}
 	out := newNamedLog(logs, name)
-	cmd.Stdout, cmd.Stderr = out, out
-	out.mu.Lock() // its first lines wait for the process ID
+	if err := wire(cmd, out); err != nil {
+		return nil, nil, err
+	}
+	out.mu.Lock()
 	err := cmd.Start()
 	if err == nil {
 		out.pid = cmd.Process.Pid
 	}
 	out.mu.Unlock()
 	if err != nil {
-		return nil, fmt.Errorf("%s: cannot start %s: %w", name, exe, err)
+		return nil, nil, fmt.Errorf("%s: cannot start %s: %w", name, exe, err)
 	}
-	p := &Process{cmd: cmd, out: out, done: make(chan struct{})}
-	go p.wait()
-	return p, nil
+	return cmd, out, nil
 }
 
 func (p *Process) wait() {

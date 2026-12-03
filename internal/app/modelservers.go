@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"reflib/internal/api"
@@ -57,6 +58,12 @@ type ModelServers struct {
 	// CanLoad is the governor's word on the card's memory before a server
 	// loads its model; nil lets it load.
 	CanLoad func(needMB int) (bool, string)
+	// FreeCard frees the card of the app's own worker, once its batch in
+	// flight has ended: the models it keeps loaded while it waits for
+	// work leave room for a server's model that CanLoad found too little
+	// room for. The next look at the card, a moment later, lets the
+	// server start. nil frees nothing.
+	FreeCard func()
 	// Imager makes the image a captioner is sent: the worker's thumbnail.
 	Imager models.Imager
 	// Changed is told the owner's server changed: the registry is built
@@ -66,12 +73,17 @@ type ModelServers struct {
 	// ends or is stopped: the server.changed event. nil tells no one.
 	OnChange func()
 
-	mu    sync.Mutex
-	own   *models.OwnServer     // the owner's server, while an address is set
-	key   string                // the owner's server's API key
-	app   map[string]*appServer // the app's servers, by model ID
-	clock func() time.Time
-	stops group // the servers stopped on their own goroutine; StopAll waits for them
+	mu  sync.Mutex
+	own *models.OwnServer     // the owner's server, while an address is set
+	key string                // the owner's server's API key
+	app map[string]*appServer // the app's servers, by model ID
+	// checks are the app's servers made for an install check alone, until
+	// the check stops them: their processes are the app's too (PIDs).
+	checks []*models.LlamaServer
+	clock  func() time.Time
+	stops  group // the servers stopped on their own goroutine; StopAll waits for them
+	// freeing says FreeCard runs, so a server that waits asks it once.
+	freeing atomic.Bool
 }
 
 // NewModelServers keeps the owner's address in lib.
@@ -228,7 +240,7 @@ func (s *ModelServers) serverOf(m models.ServerModel) c.ModelServer {
 // newAppServer is the app's server of a model, not started. s.mu is held.
 func (s *ModelServers) newAppServer(m models.ServerModel) *appServer {
 	return &appServer{
-		model: m.Entry.ID, dir: m.Dir, vramMB: m.Entry.VRAMMB, program: s.Program, canLoad: s.CanLoad, clock: s.clock,
+		model: m.Entry.ID, dir: m.Dir, vramMB: m.Entry.VRAMMB, program: s.Program, canLoad: s.canLoad, clock: s.clock,
 		cfg: s.llamaConfig(m.Entry, m.Dir),
 	}
 }
@@ -262,14 +274,68 @@ func (s *ModelServers) ForCheck(e models.CatalogueEntry, dir string) (c.ModelSer
 	if !models.ProgramThere(exe) {
 		return nil, models.DetailWaitingServer
 	}
-	if s.CanLoad != nil {
-		if ok, why := s.CanLoad(e.VRAMMB); !ok {
-			return nil, "waiting:" + why
-		}
+	if ok, why := s.canLoad(e.VRAMMB); !ok {
+		return nil, models.DetailWaiting + why
 	}
 	cfg := s.llamaConfig(e, dir)
 	cfg.Exe, cfg.Libs = exe, libs
-	return models.NewLlamaServer(cfg), ""
+	return s.forCheck(models.NewLlamaServer(cfg)), ""
+}
+
+// checkServer is a server of the app's made for one install check: its
+// process is among the app's (PIDs) from its start until the check stops
+// it, so the governor never takes its use of the card for another
+// program's (gpu_busy).
+type checkServer struct {
+	*models.LlamaServer
+	forget func()
+}
+
+// Stop ends the server and forgets it.
+func (k checkServer) Stop(ctx context.Context) error {
+	defer k.forget()
+	return k.LlamaServer.Stop(ctx)
+}
+
+// forCheck keeps srv among the check servers until it is stopped.
+func (s *ModelServers) forCheck(srv *models.LlamaServer) checkServer {
+	s.mu.Lock()
+	s.checks = append(s.checks, srv)
+	s.mu.Unlock()
+	return checkServer{LlamaServer: srv, forget: func() {
+		s.mu.Lock()
+		s.checks = slices.DeleteFunc(s.checks, func(k *models.LlamaServer) bool { return k == srv })
+		s.mu.Unlock()
+	}}
+}
+
+// canLoad is CanLoad, the governor's word on the card's memory for a
+// model of the app's servers; while it is no, the app's own worker is
+// asked to free the card (FreeCard), so the models it keeps loaded do not
+// hold the server back for good.
+func (s *ModelServers) canLoad(needMB int) (bool, string) {
+	if s.CanLoad == nil {
+		return true, ""
+	}
+	ok, why := s.CanLoad(needMB)
+	if !ok {
+		s.freeCard()
+	}
+	return ok, why
+}
+
+// freeCard runs FreeCard on a goroutine StopAll waits for, unless it
+// runs already.
+func (s *ModelServers) freeCard() {
+	if s.FreeCard == nil || !s.freeing.CompareAndSwap(false, true) {
+		return
+	}
+	if !s.stops.Go(func(context.Context) {
+		defer s.freeing.Store(false)
+		s.FreeCard()
+	}) {
+		s.freeing.Store(false)
+	}
 }
 
 // program is llama-server's program and libraries now; "" for none.
@@ -307,8 +373,7 @@ func (s *ModelServers) stopLater(a *appServer) {
 }
 
 // Stop ends every server the app runs: the governor's hold of heavy work
-// (through models.HoldServer). The owner's is left alone. It is a
-// contracts.ModelServer only for HoldServer.
+// (through models.HoldServer). The owner's is left alone.
 func (s *ModelServers) Stop(ctx context.Context) error {
 	return s.stopEvery(ctx, api.ServerStopHeld)
 }
@@ -380,9 +445,10 @@ func (s *ModelServers) appServers() []*appServer {
 	return out
 }
 
-// PIDs are the processes of the app's servers that run now: the
-// governor leaves them out of the card's other users at once, before its
-// look at the app's children finds them (ADR 0047 §12).
+// PIDs are the processes of the app's servers that run now, those of the
+// install checks among them: the governor leaves them out of the card's
+// other users at once, before its look at the app's children finds them
+// (ADR 0047 §12).
 func (s *ModelServers) PIDs() []int {
 	var pids []int
 	for _, a := range s.appServers() {
@@ -390,17 +456,18 @@ func (s *ModelServers) PIDs() []int {
 			pids = append(pids, pid)
 		}
 	}
+	s.mu.Lock()
+	checks := slices.Clone(s.checks)
+	s.mu.Unlock()
+	for _, k := range checks {
+		if pid := k.PID(); pid != 0 {
+			pids = append(pids, pid)
+		}
+	}
 	return pids
 }
 
-// Start, Health, BaseURL and APIKey make the set a contracts.ModelServer
-// for HoldServer, which only stops it.
-func (s *ModelServers) Start(context.Context) error  { return nil }
-func (s *ModelServers) Health(context.Context) error { return nil }
-func (s *ModelServers) BaseURL() string              { return "" }
-func (s *ModelServers) APIKey() string               { return "" }
-
-var _ c.ModelServer = (*ModelServers)(nil)
+var _ models.Stopper = (*ModelServers)(nil)
 
 // UseGovernor has the governor stop the app's servers when heavy work
 // becomes held, which frees the card (ADR 0008, 0059 §2).

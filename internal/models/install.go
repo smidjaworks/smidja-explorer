@@ -24,15 +24,6 @@ import (
 // manifestName is the entry as installed, kept beside the model's files.
 const manifestName = "manifest.json"
 
-// The details of a stopped or failed download, as the model's
-// state_detail.
-const (
-	DetailDiskFull = "disk_full"
-	DetailNetwork  = "network"
-	DetailInTheWay = "file_in_the_way" // a file of other bytes has the name
-	DetailFolder   = "folder"          // the models folder cannot be used
-)
-
 // Download accepts an entry's licences, by the key the owner was shown
 // with them, stores the acceptance with the model's row, and queues the
 // download. Nothing is fetched without it.
@@ -58,8 +49,7 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 	if err != nil {
 		return err
 	}
-	row := c.InstalledModel{ID: id, Role: e.Roles[0], Manifest: manifest, State: c.ModelQueued, BytesTotal: e.Size()}
-	if err := m.store.PutModel(ctx, row); err != nil {
+	if err := m.store.PutModel(ctx, newRow(e, manifest)); err != nil {
 		return err
 	}
 	if err := m.store.AcceptLicence(ctx, id, licenceKey, m.clock()); err != nil {
@@ -67,6 +57,12 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 	}
 	m.enqueue(ctx, id)
 	return nil
+}
+
+// newRow is the row of an entry whose download is queued: its first role,
+// its manifest, its size.
+func newRow(e CatalogueEntry, manifest []byte) c.InstalledModel {
+	return c.InstalledModel{ID: e.ID, Role: e.Roles[0], Manifest: manifest, State: c.ModelQueued, BytesTotal: e.Size()}
 }
 
 // canDownload refuses an entry this app cannot run, one that runs or is
@@ -136,7 +132,7 @@ func (m *Manager) Resume(ctx context.Context, id string) error {
 func (m *Manager) install(ctx context.Context, id string) error {
 	_, e, err := m.installed(ctx, id)
 	if err != nil {
-		m.setState(ctx, id, c.ModelFailed, "manifest")
+		m.setState(ctx, id, c.ModelFailed, DetailManifest)
 		return err
 	}
 	root, err := m.root(ctx)
@@ -184,7 +180,7 @@ func (m *Manager) prepare(e CatalogueEntry, dir string) error {
 func (m *Manager) finish(ctx context.Context, id string, e CatalogueEntry, dir string) error {
 	if e.Kind == KindRuntime {
 		if err := recordPack(e, dir); err != nil {
-			m.setState(ctx, id, c.ModelFailed, "record")
+			m.setState(ctx, id, c.ModelFailed, DetailRecord)
 			return err
 		}
 		m.setState(ctx, id, c.ModelReady, "")
@@ -192,7 +188,7 @@ func (m *Manager) finish(ctx context.Context, id string, e CatalogueEntry, dir s
 		return nil
 	}
 	if err := m.storeLabels(ctx, id, e, dir); err != nil {
-		m.setState(ctx, id, c.ModelFailed, "labels")
+		m.setState(ctx, id, c.ModelFailed, DetailLabels)
 		return err
 	}
 	m.setState(ctx, id, c.ModelChecking, "")
@@ -211,7 +207,7 @@ func (m *Manager) stopWith(ctx context.Context, id string, e CatalogueEntry, dir
 	case errors.As(err, &bad) && bad.inTheWay != "":
 		m.setState(ctx, id, c.ModelFailed, DetailInTheWay+":"+inEntry(dir, bad.inTheWay))
 	case errors.As(err, &bad):
-		m.setState(ctx, id, c.ModelFailed, "sha256:"+bad.name)
+		m.setState(ctx, id, c.ModelFailed, DetailHash+bad.name)
 	case isDiskFull(err) || m.roomFor(e, dir) != nil:
 		m.setState(ctx, id, c.ModelPaused, DetailDiskFull)
 	case isFileError(err):
@@ -324,7 +320,7 @@ func remaining(e CatalogueEntry, dir string) int64 {
 }
 
 func partSize(path string) int64 {
-	info, err := os.Stat(path + ".part")
+	info, err := os.Stat(path + partSuffix)
 	if err != nil {
 		return 0
 	}

@@ -127,12 +127,10 @@ func canonBoxes(s *source, canon box, facts *tiffFacts) {
 // cmtIFD reads CMT2 or CMT4, a TIFF whose IFD0 is the EXIF IFD or the GPS
 // IFD, as kind says.
 func cmtIFD(s *source, base int64, facts *tiffFacts, kind ifdKind) {
-	w, first, ok := openTIFF(s, base)
+	w, first, ok := newWalk(s, base, facts)
 	if !ok {
 		return
 	}
-	read := 0
-	w.seen, w.read, w.facts = map[int64]bool{}, &read, facts
 	w.ifd(first, 0, kind)
 }
 
@@ -165,15 +163,35 @@ func firstSample(s *source, trak box, facts *tiffFacts) {
 	if !ok {
 		return
 	}
-	sz := s.small(stsz.start, 12)
-	if sz == nil {
+	n, ok := firstSize(s, stsz)
+	if !ok {
 		return
 	}
-	n := int64(binary.BigEndian.Uint32(sz[4:]))
 	off, ok := chunkOffset(s, in)
 	if ok && len(facts.previews) < maxPreviews {
 		facts.previews = append(facts.previews, preview{off: off, n: n})
 	}
+}
+
+// firstSize is the first sample's size from stsz: its one size for every
+// sample, or, when that is 0, the first entry of the table of sizes that
+// follows (ISO BMFF).
+func firstSize(s *source, stsz box) (int64, bool) {
+	sz := s.small(stsz.start, 12)
+	if sz == nil {
+		return 0, false
+	}
+	if n := binary.BigEndian.Uint32(sz[4:]); n != 0 {
+		return int64(n), true
+	}
+	if binary.BigEndian.Uint32(sz[8:]) == 0 {
+		return 0, false
+	}
+	first := s.small(stsz.start+12, 4)
+	if first == nil {
+		return 0, false
+	}
+	return int64(binary.BigEndian.Uint32(first)), true
 }
 
 // chunkOffset is the first chunk's offset, from co64 or stco.

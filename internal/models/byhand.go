@@ -16,10 +16,6 @@ import (
 // the owner accepts, by the download, which takes a whole file as it is
 // and fetches nothing for it.
 
-// DetailInPlace is a download's detail while it takes files that were all
-// in place: nothing is fetched, each is hashed.
-const DetailInPlace = "in_place"
-
 // handDir is the folder an entry's files go in by hand: a model's own, or
 // the pack's folder for its archives.
 func handDir(root string, e CatalogueEntry) string {

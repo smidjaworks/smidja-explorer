@@ -56,7 +56,7 @@ func (k *Core) descriptionsSource() (meaning.Descriptions, bool) {
 		Embedder: role.Embedder, Scale: scaleOf(reg, role.Info().ID),
 		Vectors: k.TextHeld.Get, Remember: &k.sentences,
 	}
-	if p, ok := role.Embedder.(interface{ QueryPrefix() string }); ok {
+	if p, ok := role.Embedder.(c.QueryPrefixer); ok {
 		src.Prefix = p.QueryPrefix()
 	}
 	return src, true
@@ -66,7 +66,7 @@ func (k *Core) descriptionsSource() (meaning.Descriptions, bool) {
 // sentence, with the model and the vectors its counts are of.
 type sentenceSource struct {
 	meaning.Source
-	fits    func(sentence string) bool
+	fits    func(ctx context.Context, sentence string) bool
 	model   string
 	vectors func(ctx context.Context, model string) (*vectors.Loaded, error)
 }
@@ -94,7 +94,7 @@ func sentenceOf(f api.Filter) string {
 
 // applySentence says in the state what a sentence asks for and whether it
 // can be searched: no model reads it, or it is longer than the model reads.
-func (k *Core) applySentence(sentence string, st *api.SentenceState) {
+func (k *Core) applySentence(ctx context.Context, sentence string, st *api.SentenceState) {
 	if sentence == "" {
 		return
 	}
@@ -105,7 +105,7 @@ func (k *Core) applySentence(sentence string, st *api.SentenceState) {
 		return
 	}
 	for _, src := range srcs {
-		st.TooLong = st.TooLong || !src.fits(sentence)
+		st.TooLong = st.TooLong || !src.fits(ctx, sentence)
 		st.Sources = append(st.Sources, src.Name())
 	}
 }

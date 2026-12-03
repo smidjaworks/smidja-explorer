@@ -66,13 +66,7 @@ func ownError(err error) bool {
 func runBatch[R any](ctx context.Context, w Worker, load c.LoadModelParams, in []c.Input,
 	one func(context.Context, c.Input) (R, error),
 ) ([]R, []error, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, nil, err
-	}
-	if len(in) == 0 {
-		return nil, nil, nil
-	}
-	if err := w.LoadModel(ctx, load); err != nil {
+	if ok, err := readyBatch(ctx, in, func(ctx context.Context) error { return w.LoadModel(ctx, load) }); !ok {
 		return nil, nil, err
 	}
 	out, errs := make([]R, len(in)), make([]error, len(in))
@@ -90,6 +84,22 @@ func runBatch[R any](ctx context.Context, w Worker, load c.LoadModelParams, in [
 		}
 	}
 	return out, errs, nil
+}
+
+// readyBatch is the start of every runner's batch: nothing once ctx has
+// ended or for no input, else the model made ready (loaded in the worker,
+// or its server started). ok says there is a batch to run; err why not.
+func readyBatch[I any](ctx context.Context, in []I, ready func(context.Context) error) (ok bool, err error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	if len(in) == 0 {
+		return false, nil
+	}
+	if err := ready(ctx); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // rerunStopped sends again, one at a time, the inputs whose worker went

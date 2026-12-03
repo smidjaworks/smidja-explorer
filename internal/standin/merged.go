@@ -195,10 +195,7 @@ func (m *merged) openPlanes() error {
 // rows start, then reads it again alongside them.
 func (m *merged) openRLE(start int64) error {
 	f := m.f
-	width := int64(2)
-	if f.psb {
-		width = 4
-	}
+	width := f.rowCountWidth()
 	rows := int64(f.height)
 	table := int64(f.channels) * rows * width
 	if table > f.s.size-start {
@@ -266,11 +263,7 @@ func (m *merged) next(p plane) error {
 		_, err := io.ReadFull(p.data, m.row)
 		return err
 	}
-	width := int64(2)
-	if m.f.psb {
-		width = 4
-	}
-	n, err := m.count(p.counts, width)
+	n, err := m.count(p.counts, m.f.rowCountWidth())
 	if err != nil {
 		return err
 	}

@@ -82,6 +82,7 @@ type Manager struct {
 	emitEvery    time.Duration          // and sent
 	stallAfter   time.Duration          // a download's wait for its next bytes; zero for stallAfter
 	catalogueFor time.Duration          // the longest a fetch of the catalogue takes; zero for catalogueTime
+	checkRetry   time.Duration          // how long a check that waits waits; zero for checkRetry
 	mu           sync.Mutex
 	jobs         map[string]*job // downloads and checks running, by model ID
 	fetching     string          // the download from the queue that runs; "" for none
@@ -110,7 +111,7 @@ func NewManager(store Store, plat c.Platform, files c.Files, programDir string) 
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Manager{
-		store: store, plat: plat, files: files, cat: cat, builtIn: cat, http: newClient(plat), ProgramDir: programDir,
+		store: store, plat: plat, files: files, cat: cat, builtIn: cat, http: externalClient(plat), ProgramDir: programDir,
 		clock: time.Now, sameDrive: sameVolume, saveEvery: 2 * time.Second, emitEvery: 500 * time.Millisecond,
 		jobs: map[string]*job{}, baseCtx: ctx, cancelBase: cancel,
 	}, nil

@@ -96,6 +96,10 @@ func TestCR3TakesTheFullSizeTrack(t *testing.T) {
 	if p.About != want {
 		t.Errorf("got %+v, want %+v", p.About, want)
 	}
+	// stsz may list its sizes in a table, its one size 0 (review MW-10).
+	if tabled := mustExtract(t, cr3Of(t, true)); tabled.About != want {
+		t.Errorf("sizes in a table: got %+v, want %+v", tabled.About, want)
+	}
 	if got := ownFacts(p.Data).orientation; got != 6 {
 		t.Errorf("CMT1's orientation in the stand-in: %d, want 6", got)
 	}

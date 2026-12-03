@@ -227,7 +227,7 @@ func (m *Manager) LlamaProgram(ctx context.Context) (exe string, libs []string) 
 	bad, err := verifyPackFiles(e, dir)
 	m.packMu.Unlock()
 	if err != nil {
-		m.setState(ctx, row.ID, c.ModelFailed, detailPackFile+bad)
+		m.setState(ctx, row.ID, c.ModelFailed, DetailPackFile+bad)
 		return "", nil
 	}
 	return filepath.Join(dir, llamaFile), []string{gpu.Dir}

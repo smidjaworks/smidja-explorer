@@ -57,7 +57,7 @@ var _ c.LeftoverResolver = (*ServerResolver)(nil)
 
 // NewServerResolver is the resolver of a captioner's entry on srv.
 func NewServerResolver(e ServerEntry, srv c.ModelServer) *ServerResolver {
-	return &ServerResolver{entry: e, srv: srv, client: serverClient()}
+	return &ServerResolver{entry: e, srv: srv, client: loopbackClient(requestLimit)}
 }
 
 // Info is the description model's, as the resolver.
@@ -131,7 +131,7 @@ var _ c.Matcher = (*ServerMatcher)(nil)
 // NewServerMatcher is the matcher of a captioner's entry on srv, its
 // images made by img.
 func NewServerMatcher(e ServerEntry, srv c.ModelServer, img Imager) *ServerMatcher {
-	return &ServerMatcher{entry: e, srv: srv, img: img, client: serverClient()}
+	return &ServerMatcher{entry: e, srv: srv, img: img, client: loopbackClient(requestLimit)}
 }
 
 // Info is the description model's, as the matcher.

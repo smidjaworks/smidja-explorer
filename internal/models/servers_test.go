@@ -169,7 +169,7 @@ func TestATextTheServerRefusesFailsAlone(t *testing.T) {
 func TestTheServerEmbedderCountsTokensOnTheServer(t *testing.T) {
 	_, own := fakeServer(t)
 	e := NewServerEmbedder(serverTestEntry(t, "test-text-embedder-v1").ServerRunner(""), own, nil)
-	if !e.TextFits("one two three") || e.TextFits("one two three four five six seven eight nine") {
+	if !e.TextFits(ctxFor(t), "one two three") || e.TextFits(ctxFor(t), "one two three four five six seven eight nine") {
 		t.Error("the entry's eight tokens not heeded")
 	}
 }
@@ -601,5 +601,17 @@ func TestAnEntrysRolesAreValidated(t *testing.T) {
 	runtime.Roles = []c.ModelRole{c.RoleTaggerImage}
 	if runtime.Valid() == nil {
 		t.Error("a runtime with a tagger's role: valid")
+	}
+}
+
+// llama-server counts tokens at its root, whatever path the API's address
+// has (review MW-16).
+func TestTokensAreCountedAtTheServersRoot(t *testing.T) {
+	for base, want := range map[string]string{
+		"http://127.0.0.1:8080/v1": "http://127.0.0.1:8080", "http://localhost:9000/api/openai": "http://localhost:9000", "": "",
+	} {
+		if got := serverRoot(base); got != want {
+			t.Errorf("%q: %q, want %q", base, got, want)
+		}
 	}
 }

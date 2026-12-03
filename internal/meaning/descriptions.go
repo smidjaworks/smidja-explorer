@@ -51,4 +51,6 @@ func (s Descriptions) estimate(cosine float64) float64 {
 
 // Fits says the text model reads the whole sentence; false when its token
 // limit cuts it.
-func (s Descriptions) Fits(sentence string) bool { return s.Embedder.TextFits(s.Prefix + sentence) }
+func (s Descriptions) Fits(ctx context.Context, sentence string) bool {
+	return s.Embedder.TextFits(ctx, s.Prefix+sentence)
+}

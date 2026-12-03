@@ -22,9 +22,6 @@ import (
 // image takes seconds; past this the server is taken as hung.
 const requestLimit = 3 * time.Minute
 
-// serverClient is the HTTP client of the server runners.
-func serverClient() *http.Client { return &http.Client{Timeout: requestLimit} }
-
 // endpoint is where a server's requests go: its API's address, and the
 // key they carry.
 type endpoint struct{ base, key string }
@@ -63,7 +60,7 @@ func postJSON(ctx context.Context, hc *http.Client, url, key string, req, reply 
 		return err
 	}
 	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer))
 	if err != nil {
 		return err
 	}
@@ -91,7 +88,7 @@ func getOK(ctx context.Context, hc *http.Client, url, key string) error {
 		return err
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxProbe))
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s: %d", url, resp.StatusCode)
 	}
@@ -101,6 +98,12 @@ func getOK(ctx context.Context, hc *http.Client, url, key string) error {
 // answerError is an input's error for an answer that cannot be read.
 func answerError(format string, args ...any) error {
 	return &c.WorkerError{Code: c.ErrUnreadable, Message: fmt.Sprintf(format, args...)}
+}
+
+// vectorError is an input's error for a vector of got numbers where the
+// entry says want: an answer that does not read, whichever runner had it.
+func vectorError(got, want int) error {
+	return answerError("an embedding of %d numbers, the entry says %d", got, want)
 }
 
 // short is the start of a body, for an error.
@@ -119,13 +122,7 @@ func short(b []byte) string {
 func runServer[I, V any](ctx context.Context, srv c.ModelServer, in []I,
 	one func(ctx context.Context, at endpoint, in I) (V, error),
 ) ([]V, []error, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, nil, err
-	}
-	if len(in) == 0 {
-		return nil, nil, nil
-	}
-	if err := srv.Start(ctx); err != nil {
+	if ok, err := readyBatch(ctx, in, srv.Start); !ok {
 		return nil, nil, err
 	}
 	at := endpointOf(srv)

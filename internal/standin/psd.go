@@ -157,6 +157,15 @@ func (f *psdFile) section(off int64, wide bool) (start, next int64, ok bool) {
 	return start, start + int64(n), true
 }
 
+// rowCountWidth is the width of one row's byte count in a table of RLE
+// rows: 2 bytes in a PSD, 4 in a PSB.
+func (f *psdFile) rowCountWidth() int64 {
+	if f.psb {
+		return 4
+	}
+	return 2
+}
+
 // layerCount reads the layer count at the start of the layer and mask
 // section, if it has one.
 func (f *psdFile) layerCount(start, end int64) {

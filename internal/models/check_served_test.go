@@ -67,7 +67,7 @@ func TestTheManagerChecksAServedModelOnItsServer(t *testing.T) {
 	if err := m.check(ctx, e.ID); err == nil {
 		t.Error("a server that does not answer passed")
 	}
-	if row, _ := m.store.Model(ctx, e.ID); row.State != c.ModelFailed || row.StateDetail != detailServer {
+	if row, _ := m.store.Model(ctx, e.ID); row.State != c.ModelFailed || row.StateDetail != DetailLoadServer {
 		t.Errorf("a server that does not answer: %s %s", row.State, row.StateDetail)
 	}
 }

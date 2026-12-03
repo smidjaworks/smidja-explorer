@@ -22,9 +22,15 @@ var _ Holder = c.Governor(nil)
 // stopLimit is how long a held server's Stop may take.
 const stopLimit = 30 * time.Second
 
+// Stopper is what HoldServer stops: a model server, or the app's set of
+// them.
+type Stopper interface {
+	Stop(ctx context.Context) error
+}
+
 // HoldServer stops srv whenever heavy work becomes held. onErr, when not
 // nil, is told a Stop that failed.
-func HoldServer(g Holder, srv c.ModelServer, onErr func(error)) {
+func HoldServer(g Holder, srv Stopper, onErr func(error)) {
 	g.OnChange(func(class c.WorkClass, a c.Allowance, _ string) {
 		if class != c.WorkHeavy || a != c.AllowPaused {
 			return
