@@ -77,6 +77,17 @@ describe("Checkbox", () => {
     expect(screen.getByRole("checkbox", { name: "Tick all" })).toBe(box());
   });
 
+  it("draws children in place of a label, a click on them ticking the box", () => {
+    const changed = vi.fn<(checked: boolean) => void>();
+    render(
+      <Checkbox checked={false} aria-label="Character" onChange={changed}>
+        <span>Character</span>
+      </Checkbox>,
+    );
+    fireEvent.click(screen.getByText("Character"));
+    expect(changed).toHaveBeenCalledWith(true);
+  });
+
   it("does nothing when disabled", () => {
     const changed = vi.fn<(checked: boolean) => void>();
     render(<Checkbox checked="mixed" label="All 38" disabled onChange={changed} />);

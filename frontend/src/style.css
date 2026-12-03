@@ -372,69 +372,19 @@ textarea {
   padding-left: var(--space-1);
 }
 
-/* Tags in this view (board 53): two counts under a small header, the suggested one lighter; a row is one press. */
-/* One grid for the whole table: every row is a subgrid of it, so the two
-   counts are as wide as their widest number or icon and the name has the rest. */
+/* Tags in this view (board 89): one flat list of sidebar rows, the chosen tags first; an 8px gap, no heading, before the most used. */
 .sidebar__tags {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
-.sidebar__tags > *,
-.sidebar__tagrow > .ap-lrow {
-  grid-column: 1 / -1;
+.sidebar__tagsgap {
+  height: var(--space-2);
 }
 
-/* A tag kind is a level 3 heading inside the section, as a Disclosure's body spaces one (board 65): 8px above it. */
-.sidebar__tags > .ap-heading--l3 {
-  margin-top: var(--space-2);
-}
-
-.sidebar__tags .ap-lrow {
-  column-gap: var(--space-2);
-}
-
-.sidebar__tags .ap-lrow > :not(:first-child) {
-  text-align: right;
-}
-
-.sidebar__counthead {
-  display: inline-flex;
-  vertical-align: middle;
-}
-
-.sidebar__tagrow {
-  display: grid;
-  grid-template-columns: subgrid;
-  cursor: default;
-}
-
-.sidebar__tagrow .ap-lrow:hover {
-  background: var(--raised);
-}
-
-.sidebar__tagpress {
-  appearance: none;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: inherit;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: default;
-}
-
-.sidebar__tags .ap-lrow .sidebar__conf {
-  color: var(--text);
-}
-
-.sidebar__tags .ap-lrow .sidebar__sugg {
-  color: var(--mute);
+.sidebar__tagsnone {
+  padding: 0 var(--space-2);
 }
 
 /* The pins (board 34): the hint until the first pin, and the line where a drop would go. */
@@ -3280,7 +3230,7 @@ textarea {
   border-top: 1px solid var(--line);
 }
 
-/* "Choose tags" and "Pin a tag" (board 59): the find, the pinned tags, each kind beside its choice for the sidebar. */
+/* "Choose tags" and "Add a tag" (board 89): the find, the chosen tags in their order, what follows them, the kinds in two columns. */
 .choosetags {
   display: flex;
   flex-direction: column;
@@ -3293,17 +3243,44 @@ textarea {
   gap: var(--space-1);
 }
 
-.choosetags__kinds {
+.choosetags__chosen {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: grab;
+}
+
+.choosetags__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choosetags__drag {
+  font: var(--type-count);
+  color: var(--mute);
+}
+
+.choosetags__kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-3);
+}
+
+.choosetags__kindname {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-1);
 }
 
-.choosetags__kind {
+/* Settings › Tags: what follows the tags shown first, its label beside its choice. */
+.tagshow__fill {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 /* "Applies to" in the tag manager's panel (board 59): the label beside its choice. */
@@ -3336,11 +3313,4 @@ textarea {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* The pin icon before a pinned tag's name in "Tags in this view". */
-.sidebar__tagpress > .ap-icon {
-  display: inline-block;
-  margin-right: var(--space-1);
-  vertical-align: -1px;
 }

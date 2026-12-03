@@ -24,7 +24,8 @@ import (
 //	                    cosplayer:, model:, artist:, subject:, general:,
 //	                    meta:
 //	medium:art          a group of media, or a medium tag (medium.go): by
-//	                    the medium confirmed, or suggested while none is
+//	                    the medium confirmed, or suggested or Not sure
+//	                    while none is
 //	site:pixiv, site:-  a site; - is "not known"
 //	batch:"armor refs"  a batch by its label
 //	kind:video          a kind of file, as the kind picker

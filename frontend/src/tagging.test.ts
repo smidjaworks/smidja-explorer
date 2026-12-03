@@ -78,16 +78,6 @@ describe("the tags in view", () => {
     await older;
     expect(fresh.inView.value).toEqual([{ tag: 4, kind: "general", count: 2, suggested: 1 }]);
   });
-
-  it("groups the tags by kind in the order they came, the kind order", async () => {
-    const { inViewGroups } = await import("./tagging");
-    const use = (tag: number, kind: string): TagInView => ({ tag, kind, count: 1, suggested: 0 });
-    expect(inViewGroups([use(1, "character"), use(2, "character"), use(3, "general")])).toEqual([
-      { kind: "character", tags: [use(1, "character"), use(2, "character")] },
-      { kind: "general", tags: [use(3, "general")] },
-    ]);
-    expect(inViewGroups([])).toEqual([]);
-  });
 });
 
 describe("a tag for images or videos put on by hand", () => {

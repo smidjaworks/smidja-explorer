@@ -68,11 +68,16 @@ type SettingsDTO struct {
 	// the owner sorts or filters one.
 	Lists map[string]ListViewDTO `json:"lists"`
 	// Which tags show where (ADR 0054). TagDisplay has every kind, by
-	// kind: as before until the owner changes it. SidebarTags are the tags
-	// pinned to the top of "Tags in this view", in order; none until the
-	// owner pins one.
-	TagDisplay  map[string]TagShowDTO `json:"tagDisplay"`
-	SidebarTags []int64               `json:"sidebarTags"`
+	// kind: as before until the owner changes it, meta not among the most
+	// used. SidebarTags are the tags the owner chose to come first in "Tags
+	// in this view", in order; none until the owner chooses one.
+	// SidebarTagsFill is what follows them: FillTop (the default) or
+	// FillNone. SidebarTagsOut are the tags left out of the most used;
+	// none until the owner leaves one out (board 89).
+	TagDisplay      map[string]TagShowDTO `json:"tagDisplay"`
+	SidebarTags     []int64               `json:"sidebarTags"`
+	SidebarTagsFill string                `json:"sidebarTagsFill"`
+	SidebarTagsOut  []int64               `json:"sidebarTagsOut"`
 	// TileSize is the one size of the tiles of every grid of pictures, the
 	// height of a tile's picture in CSS pixels (board 66): 120, 168, 240,
 	// 320, 480 or 640; 168 until the owner changes it.
@@ -86,23 +91,30 @@ type SettingsDTO struct {
 // RecentColoursKept is how many colours searched by the settings keep.
 const RecentColoursKept = 8
 
-// TagShowDTO is where the tags of one kind show (ADR 0054): in the sidebar
-// all of them, only the pinned ones or none, on the tiles none, the
-// confirmed ones or the suggested ones too, in the viewer the confirmed
+// TagShowDTO is where the tags of one kind show (ADR 0054): among the
+// most used of the sidebar's "Tags in this view" or not, on the tiles none,
+// the confirmed ones or the suggested ones too, in the viewer the confirmed
 // ones or the suggested ones too.
 type TagShowDTO struct {
-	Sidebar string `json:"sidebar"` // SidebarAll, SidebarPinned or SidebarOff
+	Sidebar string `json:"sidebar"` // SidebarAll or SidebarOff
 	Tiles   string `json:"tiles"`   // TagsNone, TagsConfirmed or TagsSuggested
 	Viewer  string `json:"viewer"`  // TagsConfirmed or TagsSuggested
 }
 
-// What "Tags in this view" lists of a kind (TagShowDTO.Sidebar): its heading
-// with every tag, its heading with only its pinned tags, or nothing of it,
-// its pinned tags left out too.
+// Whether a kind's tags are among the most used of "Tags in this view"
+// (TagShowDTO.Sidebar). A tag the owner chose comes first whatever its
+// kind's choice. SidebarPinned, the old "pinned only", is only read: as off.
 const (
 	SidebarAll    = "all"
-	SidebarPinned = "pinned"
 	SidebarOff    = "off"
+	SidebarPinned = "pinned"
+)
+
+// What follows the chosen tags in "Tags in this view"
+// (SettingsDTO.SidebarTagsFill): the most used here, or nothing.
+const (
+	FillTop  = "top"
+	FillNone = "none"
 )
 
 // Which tags of a kind show in a place (TagShowDTO).
@@ -200,8 +212,8 @@ type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
 	// Set stores the settings; Tabs, Panel, Folded, Lists, SidebarTags,
-	// TileSize and RecentColours are left as they are, and so is TagDisplay
-	// when nil.
+	// SidebarTagsOut, TileSize and RecentColours are left as they are, and
+	// so is TagDisplay when nil.
 	Set(s SettingsDTO) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
 	// SettingsDTO.Tabs.
@@ -215,9 +227,12 @@ type SettingsAPI interface {
 	// SaveList stores how one list is shown, which comes back in
 	// SettingsDTO.Lists under its name.
 	SaveList(name string, view ListViewDTO) error
-	// SaveSidebarTags stores the tags pinned to the top of "Tags in this
+	// SaveSidebarTags stores the tags chosen to come first in "Tags in this
 	// view", in order, which come back in SettingsDTO.SidebarTags.
 	SaveSidebarTags(tags []int64) error
+	// SaveSidebarTagsOut stores the tags left out of the most used of
+	// "Tags in this view", which come back in SettingsDTO.SidebarTagsOut.
+	SaveSidebarTagsOut(tags []int64) error
 	// SaveTileSize stores the one size of the tiles, which comes back in
 	// SettingsDTO.TileSize; a size the grids do not offer is refused.
 	SaveTileSize(px int) error

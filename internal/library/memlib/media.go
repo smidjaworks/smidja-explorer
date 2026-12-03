@@ -7,7 +7,8 @@ import (
 )
 
 // The medium filter (board 58): a file's medium is its medium tag
-// confirmed, or suggested while it has none confirmed.
+// confirmed or, while it has none confirmed, suggested or Not sure, as
+// "Tags in this view" counts a tag (board 53).
 
 // mediaOf is the file's media as the filter reads them. The lock is held.
 func (l *Library) mediaOf(f c.FileID) []c.TagID {
@@ -27,7 +28,23 @@ func (l *Library) mediaOf(f c.FileID) []c.TagID {
 	if len(confirmed) > 0 {
 		return confirmed
 	}
-	return suggested
+	return append(suggested, l.unsureMedia(f)...)
+}
+
+// unsureMedia are the medium tags of the file's Not sure items, but for a
+// tag the file has a row of. The lock is held.
+func (l *Library) unsureMedia(f c.FileID) []c.TagID {
+	var out []c.TagID
+	for _, r := range l.reviews {
+		tag, ok := unsureTag(r)
+		if !ok || r.File != f || l.tags[tag].Type != c.TagMedium {
+			continue
+		}
+		if _, has := l.assigned[f][tag]; !has {
+			out = append(out, tag)
+		}
+	}
+	return out
 }
 
 // hasMedium says the file's medium is one of the tags. The lock is held.

@@ -209,8 +209,8 @@ func NewSettingsService(core *Core) *SettingsService { return &SettingsService{c
 // switches that pause the background work and the heavy work's mode, hours
 // and programs, the level of reads in the file log, the switch for the
 // date groups,
-// what closing the window does and where the tags of each kind show (ADR
-// 0054). Starting with Windows has a call of its own.
+// what closing the window does, where the tags of each kind show (ADR
+// 0054) and what follows the chosen tags in "Tags in this view" (board 89). Starting with Windows has a call of its own.
 // The folder lists have calls of their own. A thumbnail size, quality or
 // clean-up interval the settings do not offer refuses the whole call before
 // anything is stored.
@@ -255,6 +255,9 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 		return err
 	}
 	if err := s.core.putTagDisplay(ctx, display); err != nil {
+		return err
+	}
+	if err := s.core.put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)); err != nil {
 		return err
 	}
 	return s.core.put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder)))

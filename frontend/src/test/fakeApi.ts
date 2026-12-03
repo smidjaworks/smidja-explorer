@@ -992,7 +992,8 @@ function fakeSettings({ act }: Refusals) {
   let autostart = false; // off until the owner turns it on, as in the app
   let atBoot: string[] = [];
   let gpuRules: Partial<Pick<Settings, BackgroundRuleKey>> = {}; // phase 4's rules, once a test has stored them
-  let tagShown: Pick<Settings, "tagDisplay" | "sidebarTags"> | null = null; // which tags show where, once a test has stored it
+  let tagShown: Partial<Pick<Settings, "tagDisplay" | "sidebarTags" | "sidebarTagsOut" | "sidebarTagsFill">> | null =
+    null; // which tags show where, once a test has stored it
   let tileSize = 0; // the size of the tiles, once a test has stored one
   let recentColours: string[] = []; // the colours searched by, newest first (board 78)
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
@@ -1012,6 +1013,8 @@ function fakeSettings({ act }: Refusals) {
         | "startWithWindows"
         | "tagDisplay"
         | "sidebarTags"
+        | "sidebarTagsOut"
+        | "sidebarTagsFill"
         | "tileSize"
         | "recentColours"
         | BackgroundRuleKey
@@ -1053,6 +1056,7 @@ function fakeSettings({ act }: Refusals) {
               | "dateGroups"
               | "closeAction"
               | "tagDisplay"
+              | "sidebarTagsFill"
               | BackgroundRuleKey
             >
           >,
@@ -1067,12 +1071,17 @@ function fakeSettings({ act }: Refusals) {
         if (next.showHidden !== undefined) showHidden = next.showHidden;
         if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
         if (next.closeAction) closeAction = next.closeAction;
-        if (next.tagDisplay) tagShown = { sidebarTags: [], ...tagShown, tagDisplay: next.tagDisplay };
+        if (next.tagDisplay) tagShown = { ...tagShown, tagDisplay: next.tagDisplay };
+        if (next.sidebarTagsFill) tagShown = { ...tagShown, sidebarTagsFill: next.sidebarTagsFill };
       },
     ),
     saveSidebarTags: vi.fn(async (tags: readonly number[]): Promise<void> => {
       await act();
-      tagShown = { tagDisplay: null, ...tagShown, sidebarTags: [...new Set(tags)] };
+      tagShown = { ...tagShown, sidebarTags: [...new Set(tags)] };
+    }),
+    saveSidebarTagsOut: vi.fn(async (tags: readonly number[]): Promise<void> => {
+      await act();
+      tagShown = { ...tagShown, sidebarTagsOut: [...new Set(tags)] };
     }),
     saveTileSize: vi.fn(async (px: number): Promise<void> => {
       await act();

@@ -12,6 +12,7 @@ A choice that applies when a button is pressed, or one of several selected items
 | `checked` | `boolean \| 'mixed'` | `mixed` when it stands for several items and only some are ticked. Leave out to let it keep its own state. |
 | `defaultChecked` | `boolean \| 'mixed'` |  |
 | `label` | `string` |  |
+| `children` | `ReactNode` | In place of `label`, such as a kind's icon and name in Choose tags (board 89). |
 | `aria-label` | `string` | Names the box when it has no label. |
 | `disabled` | `boolean` |  |
 | `onChange` | `(checked: boolean) => void` | Called with the state a click asks for: a mixed box asks for `true`. |

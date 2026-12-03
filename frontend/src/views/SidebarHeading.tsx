@@ -17,11 +17,15 @@ export interface SidebarSectionProps {
   title: string;
   /** Makes the whole section a drop target. */
   drop?: DropProps;
+  /** At the heading's right, formatted, such as how many tags are here. */
+  count?: string | undefined;
+  /** At the heading's far right, such as the section's menu. */
+  end?: ComponentChildren;
   children: ComponentChildren;
 }
 
 /** One section of the sidebar: its folding heading and, while open, its rows. */
-export function SidebarSection({ heading, title, drop, children }: SidebarSectionProps): JSX.Element {
+export function SidebarSection({ heading, title, drop, count, end, children }: SidebarSectionProps): JSX.Element {
   const folded = folds.isFolded(heading);
   return (
     <Disclosure
@@ -30,6 +34,8 @@ export function SidebarSection({ heading, title, drop, children }: SidebarSectio
       open={!folded}
       onToggle={() => void folds.toggle(heading)}
       toggleLabel={toggleLabel(heading, folded)}
+      {...(count === undefined ? {} : { count })}
+      {...(end === undefined ? {} : { end })}
       {...(drop ? { drop } : {})}
     >
       {children}

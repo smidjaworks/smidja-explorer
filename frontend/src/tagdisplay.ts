@@ -1,11 +1,13 @@
-// Which tags show where (ADR 0054, board 59): per kind, what the sidebar's
-// "Tags in this view" lists (all its tags, only its pinned ones, or none of
-// it), drawn on the tiles (none, the
-// confirmed ones, the suggested ones too) and in the viewer's panel (the
-// confirmed ones, the suggested ones too); and the tags pinned to the top of
-// "Tags in this view". Go stores and checks them; this module reads them
-// from the settings, changes them, and works out what each place shows.
-// Every change takes effect at once and is saved; none is a step of undo.
+// Which tags show where (ADR 0054, boards 59 and 89): per kind, whether
+// the sidebar's "Tags in this view" takes its tags among the most used,
+// what the tiles draw of it (none, the confirmed ones, the suggested ones
+// too) and what the viewer's panel shows (the confirmed ones, the
+// suggested ones too); the tags the owner chose to come first in "Tags in
+// this view", what follows them (the most used, or nothing) and the tags
+// left out of the most used. Go stores and checks them; this module reads
+// them from the settings, changes them, and works out what each place
+// shows. Every change takes effect at once and is saved; none is a step of
+// undo.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -13,15 +15,15 @@ import { KINDS, kindOf } from "./kinds";
 import { updateSettings } from "./settings";
 import * as s from "./state";
 
-/** What "Tags in this view" lists of a kind: its heading with every tag, its heading with only its pinned tags, or nothing of it. */
-export type SidebarShow = "all" | "pinned" | "off";
+/** Whether a kind's tags are among the most used of "Tags in this view": "all" yes, "off" no. */
+export type SidebarShow = "all" | "off";
 /** What the tiles draw of a kind's tags. */
 export type TileShow = "none" | "confirmed" | "suggested";
 /** What the viewer's panel shows of a kind's tags. */
 export type ViewerShow = "confirmed" | "suggested";
 
 /** The choices of the sidebar, the tiles and the viewer, in the order Settings offers them. */
-export const SIDEBAR_SHOWS: readonly SidebarShow[] = ["all", "pinned", "off"];
+export const SIDEBAR_SHOWS: readonly SidebarShow[] = ["all", "off"];
 export const TILE_SHOWS: readonly TileShow[] = ["none", "confirmed", "suggested"];
 export const VIEWER_SHOWS: readonly ViewerShow[] = ["confirmed", "suggested"];
 
@@ -35,26 +37,35 @@ export interface KindShow {
 /** Every kind's choices, by kind. */
 export type Display = Readonly<Record<api.TagKind, KindShow>>;
 
-/** As before the setting: all listed in the sidebar, none on the tiles, the suggested ones too in the viewer. */
+/** Among the most used in the sidebar, none on the tiles, the suggested ones too in the viewer. */
 export const DEFAULT_SHOW: KindShow = { sidebar: "all", tiles: "none", viewer: "suggested" };
+
+/** A kind's choices until the owner changes them: the default, but meta is not among the most used (board 89, D6). */
+export const defaultOf = (kind: api.TagKind): KindShow =>
+  kind === "meta" ? { ...DEFAULT_SHOW, sidebar: "off" } : DEFAULT_SHOW;
 
 /** A stored value as one of the choices; anything else is the default. */
 const choice = <V extends string>(choices: readonly V[], value: string | undefined, fallback: V): V =>
   choices.find((c) => c === value) ?? fallback;
 
-/** One kind's stored entry, or the default for a kind never stored. */
-function showOf(stored: api.TagShow | undefined): KindShow {
-  if (!stored) return DEFAULT_SHOW;
+/** The sidebar's stored choice: the old "pinned only" reads as off, as Go reads it. */
+const sidebarOf = (value: string | undefined, fallback: SidebarShow): SidebarShow =>
+  value === "pinned" ? "off" : choice(SIDEBAR_SHOWS, value, fallback);
+
+/** One kind's stored entry, or its default for a kind never stored. */
+function showOf(kind: api.TagKind, stored: api.TagShow | undefined): KindShow {
+  const fallback = defaultOf(kind);
+  if (!stored) return fallback;
   return {
-    sidebar: choice(SIDEBAR_SHOWS, stored.sidebar, DEFAULT_SHOW.sidebar),
-    tiles: choice(TILE_SHOWS, stored.tiles, DEFAULT_SHOW.tiles),
-    viewer: choice(VIEWER_SHOWS, stored.viewer, DEFAULT_SHOW.viewer),
+    sidebar: sidebarOf(stored.sidebar, fallback.sidebar),
+    tiles: choice(TILE_SHOWS, stored.tiles, fallback.tiles),
+    viewer: choice(VIEWER_SHOWS, stored.viewer, fallback.viewer),
   };
 }
 
 /** The setting as stored, every kind filled in. */
 export function displayOf(stored: Readonly<Record<string, api.TagShow | undefined>> | null | undefined): Display {
-  const of = (kind: api.TagKind): KindShow => showOf(stored?.[kind]);
+  const of = (kind: api.TagKind): KindShow => showOf(kind, stored?.[kind]);
   return {
     character: of("character"),
     series: of("series"),
@@ -70,12 +81,12 @@ export function displayOf(stored: Readonly<Record<string, api.TagShow | undefine
 /** The setting in force; the defaults until the settings are read. */
 export const display = (): Display => displayOf(s.info.value?.settings?.tagDisplay);
 
-/** Whether every kind is as it was before the setting. */
+/** Whether every kind is as it is until the owner changes it. */
 export const isDefault = (d: Display): boolean =>
-  KINDS.every(
-    (k) =>
-      d[k].sidebar === DEFAULT_SHOW.sidebar && d[k].tiles === DEFAULT_SHOW.tiles && d[k].viewer === DEFAULT_SHOW.viewer,
-  );
+  KINDS.every((k) => {
+    const first = defaultOf(k);
+    return d[k].sidebar === first.sidebar && d[k].tiles === first.tiles && d[k].viewer === first.viewer;
+  });
 
 /** Stores one kind's change with every other kind as it is. */
 export async function setKind(kind: api.TagKind, change: Partial<KindShow>): Promise<void> {
@@ -83,17 +94,24 @@ export async function setKind(kind: api.TagKind, change: Partial<KindShow>): Pro
   await updateSettings({ tagDisplay: { ...now, [kind]: { ...now[kind], ...change } } });
 }
 
-/** "Back to the defaults": every kind as before the setting. */
+/** "Back to the defaults": every kind as until the owner changed it. */
 export async function resetDefaults(): Promise<void> {
   await updateSettings({ tagDisplay: displayOf(null) });
 }
 
-// ---- pinned tags ----
+/** Whether a kind's tags are among the most used of "Tags in this view"; the medium never is, having its own section. */
+export const amongMostUsed = (d: Display, kind: api.TagKind): boolean => kind !== "medium" && d[kind].sidebar === "all";
 
-/** The tags pinned to the top of "Tags in this view", in the owner's order. */
+/** Takes a kind among the most used, or leaves it out. */
+export const setAmongMostUsed = (kind: api.TagKind, on: boolean): Promise<void> =>
+  setKind(kind, { sidebar: on ? "all" : "off" });
+
+// ---- the tags chosen to come first ----
+
+/** The tags the owner chose to come first in "Tags in this view", in the owner's order. */
 export const pinned = (): readonly number[] => s.info.value?.settings?.sidebarTags ?? [];
 
-/** Stores the pinned tags with their own call; they show once Go has them. */
+/** Stores the chosen tags with their own call; they show once Go has them. */
 export async function setPinned(next: readonly number[]): Promise<void> {
   if (!(await s.attempt(() => api.saveSidebarTags(next)))) return;
   const now = s.info.value;
@@ -102,80 +120,107 @@ export async function setPinned(next: readonly number[]): Promise<void> {
 
 export const isPinned = (tag: number): boolean => pinned().includes(tag);
 
-/** Pins a tag last, or unpins it. */
+/** Chooses a tag last, or takes it off the chosen. */
 export function togglePin(tag: number): Promise<void> {
   const now = pinned();
   return setPinned(now.includes(tag) ? now.filter((t) => t !== tag) : [...now, tag]);
 }
 
+/** Moves a chosen tag to the place of another, as a drag in Choose tags does. */
+export function movePinned(tag: number, to: number): Promise<void> {
+  const now = pinned().filter((t) => t !== tag);
+  const at = now.indexOf(to);
+  if (at < 0 || tag === to) return Promise.resolve();
+  const from = pinned().indexOf(tag);
+  const place = from > pinned().indexOf(to) ? at : at + 1;
+  return setPinned([...now.slice(0, place), tag, ...now.slice(place)]);
+}
+
+// ---- what follows them, and the tags left out ----
+
+/** What follows the chosen tags: the most used here, or nothing. */
+export type Fill = "top" | "none";
+
+/** What follows the chosen tags; the most used until the owner changes it. */
+export const fill = (): Fill => (s.info.value?.settings?.sidebarTagsFill === "none" ? "none" : "top");
+
+/** Stores what follows the chosen tags. */
+export async function setFill(next: Fill): Promise<void> {
+  await updateSettings({ sidebarTagsFill: next });
+}
+
+/** The tags left out of the most used. */
+export const leftOut = (): readonly number[] => s.info.value?.settings?.sidebarTagsOut ?? [];
+
+export const isLeftOut = (tag: number): boolean => leftOut().includes(tag);
+
+/** Leaves a tag out of the most used, or takes it back among them, with its own call. */
+export async function toggleLeftOut(tag: number): Promise<void> {
+  const now = leftOut();
+  const next = now.includes(tag) ? now.filter((t) => t !== tag) : [...now, tag];
+  if (!(await s.attempt(() => api.saveSidebarTagsOut(next)))) return;
+  const info = s.info.value;
+  if (info) s.info.value = { ...info, settings: { ...info.settings, sidebarTagsOut: next } };
+}
+
 // ---- the sidebar: "Tags in this view" ----
 
-/** The tags of one kind under its heading; `pinnedOnly` when the kind lists only its pinned tags, which then carry the pin. */
-export interface KindTags {
-  kind: api.TagKind;
-  tags: api.TagInView[];
-  pinnedOnly: boolean;
+/** How many rows the chosen tags and the most used fill (board 89, D1). */
+export const MOST_USED = 10;
+
+/** The files here a press on a tag shows: those with it confirmed or suggested. */
+export const filesOf = (u: api.TagInView): number => u.count + u.suggested;
+
+/** What "Tags in this view" lists: the chosen tags here, then the rest; how many tags are here; whether more are. */
+export interface InViewLayout {
+  chosen: api.TagInView[];
+  rest: api.TagInView[];
+  /** Every tag here but the media. */
+  total: number;
+  /** Some tag here is not listed: Show all lists it. */
+  more: boolean;
 }
 
-/** What "Tags in this view" lists: the pinned tags of the kinds listed whole, then the kinds that show, and the kinds hidden here. */
-export interface InViewLayout {
-  pinned: api.TagInView[];
-  groups: KindTags[];
-  /** The kinds a file here has that the setting leaves out, in the kind order. */
-  hidden: api.TagKind[];
+/** The choices "Tags in this view" follows. */
+export interface InViewChoices {
+  display: Display;
+  chosen: readonly number[];
+  fill: Fill;
+  leftOut: readonly number[];
+  /** Show all: every tag here, most used first. */
+  all: boolean;
 }
+
+/** The choices in force, all or not. */
+export const choices = (all: boolean): InViewChoices => ({
+  display: display(),
+  chosen: pinned(),
+  fill: fill(),
+  leftOut: leftOut(),
+  all,
+});
 
 /**
- * Lays out the tags in view (ADR 0054). The pinned tags of the kinds set to
- * All come first, in the owner's order; then each kind in the kind order:
- * one set to All with its other tags, one set to Pinned only with its
- * pinned tags alone, in the owner's order. A kind set to Off is named in
- * `hidden`, its pinned tags too, and its tags are listed whole only when
- * `showHidden` (the folded line opened for now).
+ * Lays out the tags in view (board 89): one flat list, the media left to
+ * their own section. The chosen tags here come first, in the owner's
+ * order; then, unless only they are asked for, the most used here up to
+ * MOST_USED rows in all, from the kinds among the most used and not left
+ * out. Show all lists every other tag here, most used first.
  */
-export function inViewLayout(
-  list: readonly api.TagInView[],
-  d: Display,
-  pins: readonly number[],
-  showHidden: boolean,
-): InViewLayout {
-  const byTag = new Map(list.map((u) => [u.tag, u]));
-  const pinsHere = pins.flatMap((id) => byTag.get(id) ?? []);
-  const of =
-    (kind: api.TagKind) =>
-    (u: api.TagInView): boolean =>
-      kindOf(u.kind) === kind;
-  const out: InViewLayout = {
-    pinned: pinsHere.filter((u) => d[kindOf(u.kind)].sidebar === "all"),
-    groups: [],
-    hidden: [],
-  };
-  for (const kind of KINDS) {
-    const mine = list.filter(of(kind));
-    if (mine.length === 0) continue;
-    const group = groupOf(kind, d[kind].sidebar, mine, pinsHere.filter(of(kind)), showHidden);
-    if (d[kind].sidebar === "off") out.hidden.push(kind);
-    if (group) out.groups.push(group);
-  }
-  return out;
+export function inViewLayout(list: readonly api.TagInView[], c: InViewChoices): InViewLayout {
+  const here = list.filter((u) => kindOf(u.kind) !== "medium");
+  const byTag = new Map(here.map((u) => [u.tag, u]));
+  const chosen = c.chosen.flatMap((id) => byTag.get(id) ?? []);
+  const others = here.filter((u) => !c.chosen.includes(u.tag)).sort((a, b) => filesOf(b) - filesOf(a));
+  const rest = c.all ? others : mostUsed(others, c, MOST_USED - chosen.length);
+  return { chosen, rest, total: here.length, more: chosen.length + rest.length < here.length };
 }
 
-/** The group of one kind with tags here: All lists those not pinned (none when all are), Pinned only its pinned ones, Off all of them while shown for now. */
-function groupOf(
-  kind: api.TagKind,
-  choice: SidebarShow,
-  mine: readonly api.TagInView[],
-  pinnedMine: readonly api.TagInView[],
-  showHidden: boolean,
-): KindTags | null {
-  if (choice === "pinned") return { kind, tags: [...pinnedMine], pinnedOnly: true };
-  if (choice === "off") return showHidden ? { kind, tags: [...mine], pinnedOnly: false } : null;
-  const rest = mine.filter((u) => !pinnedMine.includes(u));
-  return rest.length === 0 ? null : { kind, tags: rest, pinnedOnly: false };
+/** The most used of the other tags, of the kinds among the most used and not left out, at most `room`. */
+function mostUsed(others: readonly api.TagInView[], c: InViewChoices, room: number): api.TagInView[] {
+  if (c.fill === "none" || room <= 0) return [];
+  return others.filter((u) => amongMostUsed(c.display, kindOf(u.kind)) && !c.leftOut.includes(u.tag)).slice(0, room);
 }
-
-/** The hidden kinds' tags are listed for now: the folded "Hidden here" line opened. Forgotten when the app starts again. */
-export const hiddenShown = signal(false);
 
 // ---- the tiles ----
 
