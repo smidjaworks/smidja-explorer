@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/instance"
 )
 
 // Library is all the tools reach: the app's own data about the files of
@@ -64,7 +65,7 @@ func (a Access) Allows(t Tool) (bool, string) {
 // The codes of a refused or failed call: the client's assistant words
 // them, and Settings shows them in the latest calls.
 const (
-	CodeOff         = "mcp_off"
+	CodeOff         = instance.CodeOff
 	CodeReadOnly    = "read_only"
 	CodeToolOff     = "tool_off"
 	CodeNotFound    = "not_found"

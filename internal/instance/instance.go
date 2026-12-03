@@ -17,6 +17,17 @@ import (
 // (ADR 0028 question 12).
 const Name = "reflib"
 
+// TrayArg starts the app with no window, as if just closed: as Windows
+// starts it at sign-in, and rl when no copy runs (ADR 0040, 0028).
+const TrayArg = "--tray"
+
+// Program is the app's program file, and RL the command-line program's,
+// side by side in the app's folder.
+const (
+	Program = Name + ".exe"
+	RL      = "rl.exe"
+)
+
 // ID names the lock that keeps one copy of the app per data folder.
 func ID(dataDir string) string {
 	sum := sha256.Sum256([]byte(strings.ToLower(filepath.Clean(dataDir))))

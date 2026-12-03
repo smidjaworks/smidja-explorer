@@ -23,6 +23,10 @@ type Hello struct {
 	Client string `json:"client,omitempty"`
 }
 
+// CodeOff is the answer's code while assistants are off in Settings: rl
+// says so and exits with code 3.
+const CodeOff = "mcp_off"
+
 // Answer is the app's first line: OK, or the code of why not.
 type Answer struct {
 	OK   bool   `json:"ok"`

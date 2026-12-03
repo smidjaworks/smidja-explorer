@@ -39,7 +39,7 @@ func (sh *shell) useAssistants(plat contracts.Platform, core *app.Core) {
 	a.server.Changed = core.AssistantsChanged
 	a.server.Refused = core.AssistantRefused
 	core.Assistants.Calls, core.Assistants.Sessions = calls, a.server
-	core.Assistants.Program, core.Assistants.Found = besideApp("rl.exe")
+	core.Assistants.Program, core.Assistants.Found = besideApp(instance.RL)
 	a.pipe = listenLocal(plat, sh.dataDir)
 }
 

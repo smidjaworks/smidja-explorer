@@ -42,6 +42,7 @@ There is no CI; the checks run on the owner's machine.
 |---|---|---|
 | App | Go | `reflib.exe` |
 | UI | TypeScript | `frontend/dist`, embedded in `reflib.exe` |
+| Command line | Go, a console program, no database code (`cmd/rl`, [ADR 0028](adr/0028-command-line-and-mcp-server.md)) | `rl.exe` |
 | Worker | Zig and C | `rlworker.exe` |
 
 ### Libraries compiled in or used by the tests
@@ -56,6 +57,7 @@ There is no CI; the checks run on the owner's machine.
 | `golang.org/x/text`: the plural form and the digits of the count in the tray's state line ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)); NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](adr/0045-phase-3-merge-review-and-search.md)) | App | Go module proxy | BSD-3-Clause |
 | `golang.org/x/image` v0.45.0: its `webp` decoder reads the stored thumbnails for the colour palettes ([ADR 0057](adr/0057-colour-palette-and-search-by-colour.md)) | App | Go module proxy | BSD-3-Clause |
 | `github.com/eliben/go-sentencepiece` v0.7.0, with `google.golang.org/protobuf`: SigLIP 2's tokenizer in `internal/tokenize` ([ADR 0047](adr/0047-phase-4-fast-models.md) §2) | App | Go module proxy | Apache-2.0; BSD-3-Clause |
+| `github.com/modelcontextprotocol/go-sdk` v1.9.0, the official MCP SDK, tools only over standard input and output (`internal/mcp`, [ADR 0028](adr/0028-command-line-and-mcp-server.md)); with `github.com/google/jsonschema-go`, `github.com/segmentio/encoding` and `segmentio/asm`, `github.com/yosida95/uritemplate/v3`, `golang.org/x/oauth2`, `x/sync`, `x/time` | App | Go module proxy | Apache-2.0 (older parts MIT); MIT; MIT; BSD-3-Clause; BSD-3-Clause |
 | `AdobeCompat-v2.icc` of [Compact ICC Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles), a profile compatible with Adobe RGB (1998), 374 bytes, embedded by `internal/standin` for the stand-ins of Adobe RGB raw previews ([ADR 0056](adr/0056-stand-in-images-for-more-formats.md)) | App | The file in `internal/standin/profiles/`, with its licence | CC0-1.0 |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8, `@preact/preset-vite` | UI | npm | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | UI tests only | npm | MIT |
@@ -149,6 +151,7 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
      generate bindings    Go services                      -> frontend/bindings
      npm install, vite build                               -> frontend/dist
      go build (cgo off)   embeds frontend/dist             -> bin/reflib.exe
+     go build ./cmd/rl    a console program                -> bin/rl.exe
 4. stage        no step of its own: step 2 installs into bin/
 5. cmd/portable bin/, LICENSE, notices, licence texts      -> bin/portable/reflib/ and its zip
 ```
@@ -208,6 +211,7 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
 ```
 <program folder>/           the portable folder; the installer's folder later
   reflib.exe                 app, UI embedded
+  rl.exe                     the command line; `rl mcp` connects an assistant (ADR 0028)
   rlworker.exe               worker
   libvips-42.dll             libvips with its decoders
   licenses/                  one text per component, from internal/notices
@@ -224,7 +228,8 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
   vectors.db                 the images' embeddings and look-alike groups; set aside and made again when damaged
   textvectors.db             phase 5: the descriptions' embeddings by the text model, same schema; made again from
                              the descriptions in library.db; not backed up
-  logs/                      reflib.log, reflib.old.log, crash.log; files.jsonl, the file log of every change to the owner's files, and its older files (ADR 0050)
+  logs/                      reflib.log, reflib.old.log, crash.log; files.jsonl, the file log of every change to the owner's files, and its older files (ADR 0050);
+                             mcp.jsonl, every call of an assistant, 10 MB a file, ten kept (ADR 0028)
   window.json                where the window was
 
 <models folder>/             models beside the app unless changed in Settings; can be large
@@ -258,7 +263,7 @@ The list users see is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), and `
 | Build and test tools (Vite, TypeScript, Prettier, Vitest, jsonschema and the like) | MIT, Apache-2.0, BSD | None: not shipped |
 | Models | Per model | Shown in the catalogue before download |
 
-Indirect Go modules: go-humanize, inflection, go-isatty, go-strftime (MIT); msgpack, tagparser (BSD-2-Clause); xsync (Apache-2.0); bigfft, go-hex, modernc.org/libc, mathutil, memory (BSD-3-Clause). This is a planning summary, not legal advice.
+Indirect Go modules: go-humanize, inflection, go-isatty, go-strftime (MIT); msgpack, tagparser (BSD-2-Clause); xsync (Apache-2.0); bigfft, go-hex, modernc.org/libc, mathutil, memory (BSD-3-Clause); the MCP SDK's jsonschema-go, segmentio/encoding, segmentio/asm (MIT), uritemplate, x/oauth2, x/sync, x/time (BSD-3-Clause). This is a planning summary, not legal advice.
 
 ## Linux, phase 8
 
