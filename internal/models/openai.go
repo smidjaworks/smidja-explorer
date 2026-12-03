@@ -122,13 +122,7 @@ func short(b []byte) string {
 func runServer[I, V any](ctx context.Context, srv c.ModelServer, in []I,
 	one func(ctx context.Context, at endpoint, in I) (V, error),
 ) ([]V, []error, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, nil, err
-	}
-	if len(in) == 0 {
-		return nil, nil, nil
-	}
-	if err := srv.Start(ctx); err != nil {
+	if ok, err := readyBatch(ctx, in, srv.Start); !ok {
 		return nil, nil, err
 	}
 	at := endpointOf(srv)
