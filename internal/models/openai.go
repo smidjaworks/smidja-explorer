@@ -22,9 +22,6 @@ import (
 // image takes seconds; past this the server is taken as hung.
 const requestLimit = 3 * time.Minute
 
-// serverClient is the HTTP client of the server runners.
-func serverClient() *http.Client { return &http.Client{Timeout: requestLimit} }
-
 // endpoint is where a server's requests go: its API's address, and the
 // key they carry.
 type endpoint struct{ base, key string }
@@ -63,7 +60,7 @@ func postJSON(ctx context.Context, hc *http.Client, url, key string, req, reply 
 		return err
 	}
 	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer))
 	if err != nil {
 		return err
 	}
@@ -91,7 +88,7 @@ func getOK(ctx context.Context, hc *http.Client, url, key string) error {
 		return err
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxProbe))
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s: %d", url, resp.StatusCode)
 	}

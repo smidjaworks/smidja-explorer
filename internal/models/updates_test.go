@@ -129,7 +129,7 @@ func (s toServer) RoundTrip(r *http.Request) (*http.Response, error) {
 func updatingManager(t *testing.T, srv *catalogueServer, dataDir string) (*Manager, *time.Time) {
 	t.Helper()
 	m, plat, _ := newTestManager(t)
-	m.http = &http.Client{Transport: toServer{base: newClient(plat).Transport, srv: srv}}
+	m.http = &http.Client{Transport: toServer{base: externalClient(plat).Transport, srv: srv}}
 	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
 	m.clock = func() time.Time { return now }
 	if err := m.SetCatalogueAddress(context.Background(), testAddress); err != nil {
@@ -152,7 +152,7 @@ func TestUpdatesAreOffWithNoAddress(t *testing.T) {
 	proxy := newCatalogueServer(t, nil)
 	m, plat, _ := newTestManager(t)
 	plat.ProxyAddr = proxy.URL
-	m.http = newClient(plat)
+	m.http = externalClient(plat)
 	if CatalogueURL != "" {
 		t.Fatalf("the app's address is %q; it stays empty until the repository is published", CatalogueURL)
 	}
@@ -398,7 +398,7 @@ func TestTheFetchGoesThroughTheProxy(t *testing.T) {
 	t.Cleanup(proxy.Close)
 	m, plat, _ := newTestManager(t)
 	plat.ProxyAddr = proxy.URL
-	m.http = newClient(plat)
+	m.http = externalClient(plat)
 	if err := m.SetCatalogueAddress(context.Background(), "https://catalogue.example/catalogue.json"); err != nil {
 		t.Fatal(err)
 	}

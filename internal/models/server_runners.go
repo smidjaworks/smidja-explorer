@@ -46,7 +46,7 @@ var _ c.Captioner = (*ServerCaptioner)(nil)
 // NewServerCaptioner is the captioner of an entry on srv, its images made
 // by img.
 func NewServerCaptioner(e ServerEntry, srv c.ModelServer, img Imager) *ServerCaptioner {
-	return &ServerCaptioner{entry: e, srv: srv, img: img, client: serverClient()}
+	return &ServerCaptioner{entry: e, srv: srv, img: img, client: loopbackClient(requestLimit)}
 }
 
 func (k *ServerCaptioner) Info() c.ModelInfo { return k.entry.Info }
@@ -201,7 +201,7 @@ var (
 // text's tokens when the app has the model's tokenizer; nil asks the
 // server.
 func NewServerEmbedder(e ServerEntry, srv c.ModelServer, tok *tokenize.Tokenizer) *ServerEmbedder {
-	return &ServerEmbedder{entry: e, srv: srv, tok: tok, client: serverClient()}
+	return &ServerEmbedder{entry: e, srv: srv, tok: tok, client: loopbackClient(requestLimit)}
 }
 
 func (e *ServerEmbedder) Info() c.ModelInfo { return e.entry.Info }

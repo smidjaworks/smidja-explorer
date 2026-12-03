@@ -111,7 +111,7 @@ func NewManager(store Store, plat c.Platform, files c.Files, programDir string) 
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Manager{
-		store: store, plat: plat, files: files, cat: cat, builtIn: cat, http: newClient(plat), ProgramDir: programDir,
+		store: store, plat: plat, files: files, cat: cat, builtIn: cat, http: externalClient(plat), ProgramDir: programDir,
 		clock: time.Now, sameDrive: sameVolume, saveEvery: 2 * time.Second, emitEvery: 500 * time.Millisecond,
 		jobs: map[string]*job{}, baseCtx: ctx, cancelBase: cancel,
 	}, nil

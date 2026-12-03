@@ -10,14 +10,11 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
-
-	c "reflib/internal/contracts"
 )
 
 // The downloader (ADR 0047 §4): each file through its part, resumed with
@@ -53,14 +50,6 @@ var errStalled = errors.New("the download stalled")
 // stallAfter is how long a download waits for its next bytes, or for the
 // server's answer, before it stops, to be resumed from its part.
 const stallAfter = time.Minute
-
-// newClient is an HTTP client through the system's proxy.
-func newClient(plat c.Platform) *http.Client {
-	tr := http.DefaultTransport.(*http.Transport).Clone()
-	tr.Proxy = func(r *http.Request) (*url.URL, error) { return plat.Proxy(r.URL) }
-	tr.ResponseHeaderTimeout = stallAfter
-	return &http.Client{Transport: tr}
-}
 
 // fetcher downloads files; progress is told the bytes of the file so far.
 // A body that sends nothing for stall (stallAfter when zero) stops it.

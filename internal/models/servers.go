@@ -97,7 +97,7 @@ func NewLlamaServer(cfg LlamaConfig) *LlamaServer {
 	if cfg.Logs == nil {
 		cfg.Logs = io.Discard
 	}
-	return &LlamaServer{cfg: cfg, client: &http.Client{Timeout: 10 * time.Second}, poll: 100 * time.Millisecond}
+	return &LlamaServer{cfg: cfg, client: loopbackClient(healthLimit), poll: 100 * time.Millisecond}
 }
 
 // Start starts the server unless it runs, and waits until it is healthy.
@@ -401,7 +401,7 @@ func NewOwnServer(base, key string) (*OwnServer, error) {
 	if !Loopback(u.Hostname()) {
 		return nil, fmt.Errorf("%w: %s", ErrRemoteServer, u.Hostname())
 	}
-	return &OwnServer{base: strings.TrimSuffix(base, "/"), key: key, client: &http.Client{Timeout: 10 * time.Second}}, nil
+	return &OwnServer{base: strings.TrimSuffix(base, "/"), key: key, client: loopbackClient(healthLimit)}, nil
 }
 
 // Start checks that the server answers.
