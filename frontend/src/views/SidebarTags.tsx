@@ -136,13 +136,9 @@ function InViewList({ layout, all, onAll }: InViewListProps): JSX.Element {
   );
 }
 
-/** The section's count: every tag here, or how many of them show while only the chosen ones are asked for. */
-function countOf(layout: show.InViewLayout, all: boolean): string | undefined {
-  if (layout.total === 0) return undefined;
-  const shown = layout.chosen.length + layout.rest.length;
-  if (all || show.fill() === "top") return formatNumber(layout.total);
-  return t("sidebar.tags.countOf", { shown: formatNumber(shown), total: formatNumber(layout.total) });
-}
+/** The section's count: every tag here, whatever the list shows of them; none while there is none. */
+const countOf = (layout: show.InViewLayout): string | undefined =>
+  layout.total === 0 ? undefined : formatNumber(layout.total);
 
 export interface InViewSectionProps {
   list: readonly TagInView[];
@@ -162,7 +158,7 @@ function InViewSection({ list }: InViewSectionProps): JSX.Element {
   );
   return (
     <>
-      <SidebarSection heading="tags" title={title} count={countOf(layout, all)} end={end}>
+      <SidebarSection heading="tags" title={title} count={countOf(layout)} end={end}>
         <InViewList layout={layout} all={all} onAll={setAll} />
       </SidebarSection>
       {chosen ? <ChooseTagsPopover at={chosen} onClose={() => setChosen(null)} /> : null}

@@ -1209,7 +1209,6 @@ export const en = defineMessages({
   "sidebar.tags.tipCut": "{name}\n{tip}",
   "sidebar.tags.all": "Show all {count}",
   "sidebar.tags.fewer": "Show fewer",
-  "sidebar.tags.countOf": "{shown} of {total}",
   "sidebar.tags.noneOfMine": "None of your tags is in this view",
   "sidebar.tags.menu": "More for tags in this view",
   "sidebar.tags.choose": "Choose tags…",
