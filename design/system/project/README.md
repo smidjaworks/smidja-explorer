@@ -45,14 +45,14 @@ Sentence case everywhere.
 
 ## Components
 
-Forty-four coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Forty-five coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, Progress, Icon |
 | Feedback | SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -69,10 +69,10 @@ Rules that hold across all of them:
 - What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
 - A drop is one look, DropTarget: the dashed outline in `text`.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget, one Swatch for a colour and one PaletteStrip for a palette. A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip). A view never draws its own copy.
 
 ## Icons
 
 Use the `Icon` component: stroke icons, 16px, 1.5px stroke, in the text colour. No emoji and no filled icon sets; the one filled icon is `heart-filled`, the heart of a pressed toggle.
 
-Fifty icons: the interface's own (among them `alert`, the warning mark beside words, `file`, the page a SourceChip shows for a file name or a sidecar, and `pause` and `play`, the two faces of a JobCard's pause toggle), the 24 a pin in the sidebar can take (offered by `IconPicker`), the viewer's tools (turn, flip, zoom, full screen), and the filled heart of the favourites toggle. The icon of a pin is the one place an icon takes another colour than the text: `thumb-cool` or `thumb-warm`, chosen by the owner, never a state colour.
+Fifty-three icons: the interface's own (among them `alert`, the warning mark beside words, `file`, the page a SourceChip shows for a file name or a sidecar, and `pause` and `play`, the two faces of a JobCard's pause toggle), the 24 a pin in the sidebar can take (offered by `IconPicker`), the viewer's tools (turn, flip, zoom, full screen), the filled heart of the favourites toggle, and one icon per kind of tag (character `mask`, series `book`, person `user`, artist `pencil`, subject `target`, general `tag`, meta `info`; a medium its group's icon), shown beside a tag's name wherever kinds are mixed. The icon of a pin is the one place an icon takes another colour than the text: `thumb-cool` or `thumb-warm`, chosen by the owner, never a state colour.

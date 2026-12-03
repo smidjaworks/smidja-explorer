@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Agreed and built 2026-12-02, phase 4e: the files with a palette like a file's (ADR 0057 point 3) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Phase 4e, 2026-12-02: agreed with the owner and built, on find similar's tab (boards 25, 71): the strip under the heading and the tiles, the closeness in the tooltip, the states" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: one look for a palette. Proposed: the picture's palette under the heading is the Palette component at md, the strip and the codes, the same as the viewer's Colours (board 79); each tile's strip is Palette at sm. Built 2026-12-02 with the strip alone under the heading" style="display: flex">Proposed</x-import></div>
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="pal" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
@@ -31,7 +31,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#e9d8b4" state="selected" style="flex: 0 0 108px"></x-import>
 <div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Palette like ember_valley_study.jpg" count="200 files" style="display: block">Most alike first, by their colours. The file itself is left out.</x-import>
-<div style="max-width: 360px"><x-import component-from-global-scope="AtelierPaper.PaletteStrip" colors="{{source}}" aria-label="Palette of ember_valley_study.jpg"></x-import></div>
+<div style="max-width: 420px"><x-import component-from-global-scope="AtelierPaper.Palette" colors="{{source}}" aria-label="Palette of ember_valley_study.jpg" style="display: block"></x-import></div>
 </div>
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="In" value="The whole library" aria-label="Where to look"></x-import></div>
@@ -104,7 +104,7 @@ const R = window.React;
 const A = window.AtelierPaper;
 const mk = (C, props) => (R && A && A[C] ? R.createElement(A[C], props) : null);
 const pct = (s) => Math.round(s / 10) + '%';
-const pal = (a) => a.map(([hex, share]) => ({ hex, share, title: hex + ' · ' + pct(share) }));
+const pal = (a) => a.map(([hex, share]) => ({ hex, share, shareText: pct(share), title: hex + ' · ' + pct(share) }));
 const tabs = [{ value: 'env', label: 'Environments' }, { value: 'view', label: 'ember_valley_study.jpg' }, { value: 'pal', label: 'Palette like ember_valley_study.jpg' }];
 const source = pal([['#e9d8b4', 340], ['#2f3b4a', 230], ['#7a8f6a', 200], ['#f4f1ea', 140], ['#b3402a', 90]]);
 const shift = [
@@ -124,15 +124,15 @@ const results = Array.from({ length: 24 }, (_, i) => {
   const name = names[i % names.length];
   return {
     tone: tones[i % tones.length], name, state: i === 5 ? 'hover' : 'default',
-    strip: mk('PaletteStrip', { size: 'sm', colors: pal(shift[i % shift.length]), 'aria-label': 'Palette of ' + name }),
+    strip: mk('Palette', { size: 'sm', colors: pal(shift[i % shift.length]), 'aria-label': 'Palette of ' + name }),
     tip: name + ': ' + words[Math.min(5, Math.floor(i / 4))] + ' in colour',
     action: find, corner: heart,
   };
 });
 const distances = [
-  { tone: '#c9b892', name: 'dune_sunset_04.jpg', strip: mk('PaletteStrip', { size: 'sm', colors: pal(shift[0]) }), tip: 'Very close in colour (distance 32)' },
-  { tone: '#9a8d7b', name: 'harvest_field.jpg', strip: mk('PaletteStrip', { size: 'sm', colors: pal(shift[3]) }), tip: 'Close in colour (distance 88)' },
-  { tone: '#b59a7a', name: 'farmhouse_eve.png', strip: mk('PaletteStrip', { size: 'sm', colors: pal(shift[5]) }), tip: 'Somewhat alike in colour (distance 141)' },
+  { tone: '#c9b892', name: 'dune_sunset_04.jpg', strip: mk('Palette', { size: 'sm', colors: pal(shift[0]) }), tip: 'Very close in colour (distance 32)' },
+  { tone: '#9a8d7b', name: 'harvest_field.jpg', strip: mk('Palette', { size: 'sm', colors: pal(shift[3]) }), tip: 'Close in colour (distance 88)' },
+  { tone: '#b59a7a', name: 'farmhouse_eve.png', strip: mk('Palette', { size: 'sm', colors: pal(shift[5]) }), tip: 'Somewhat alike in colour (distance 141)' },
 ];
 const scopes = [
   { label: 'The whole library', active: true },
@@ -149,9 +149,9 @@ const fileMenu = [
   { label: 'Add to a collection…' },
 ];
 const rules = [
-  { n: '1', text: 'Like this palette opens a tool tab after the active one, titled "Palette like {name}", from the viewer\'s Colours part, a picture\'s menu or Shift+C; the screen it came from stays as it was.' },
-  { n: '2', text: 'The tab is Find similar\'s (board 25): the picture small, a level 1 Heading with the count and one line, the scope picker "In", the grid of the best 200; plus the picture\'s own palette as a 24px strip under the heading.' },
-  { n: '3', text: 'Each tile shows its palette as an 8px strip under its name; no badge. The distance is not shown as a number; the tooltip says it in words, Very close under 50, Close under 120, Somewhat alike beyond.' },
+  { n: '1', text: 'Like this palette opens a tool tab after the active one, titled "Palette like {name}", from the button after Find similar in the viewer\'s bar (board 79), a picture\'s menu or Shift+C; the screen it came from stays as it was.' },
+  { n: '2', text: 'The tab is Find similar\'s (board 25): the picture small, a level 1 Heading with the count and one line, the scope picker "In", the grid of the best 200; plus the picture\'s own palette under the heading, drawn by Palette at md as in the viewer (board 79): the strip and the codes; a press on a colour searches by it, as there.' },
+  { n: '3', text: 'Each tile shows its palette as Palette at sm, the 8px strip, under its name; no badge. The distance is not shown as a number; the tooltip says it in words, Very close under 50, Close under 120, Somewhat alike beyond.' },
   { n: '4', text: 'Only files with the picture\'s first colour, covering at least half its share, are compared (ADR 0057); the empty state says so in one line.' },
   { n: '5', text: 'States through TabState and LoadFailed (board 75): loading after 300 ms, empty with Look in the whole library, the picture\'s own colours not read yet with Open the Queue.' },
   { n: '6', text: 'While the palette job has images left, the warn Banner counts the images read, as Find similar\'s does for the image model.' },
