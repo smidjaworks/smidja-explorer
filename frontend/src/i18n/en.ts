@@ -192,6 +192,7 @@ export const en = defineMessages({
   "sidebar.library.add": "Add a library folder…",
   "sidebar.library.settings": "Library folders in Settings",
   "sidebar.thisPc": "This PC",
+  "sidebar.descriptions": "Descriptions",
   "sidebar.work": "To sort out",
   "sidebar.tagsInView": "Tags in this view",
   // A heading of the sidebar folds (board 34); the button says what it does
@@ -1406,6 +1407,7 @@ export const en = defineMessages({
   "key.views": "Ctrl 1, Ctrl 2, Ctrl 3",
   "key.size": "Ctrl +, Ctrl -",
   "key.settings": "Ctrl ,",
+  "key.descriptions": "Ctrl Shift D",
   "key.quit": "Ctrl Q",
   "key.dragMove": "Drag",
   "key.dragCopy": "Ctrl Drag",
@@ -1625,6 +1627,7 @@ export const en = defineMessages({
   "help.views": "Grid, list, details",
   "help.size": "Bigger, smaller thumbnails",
   "help.settings": "Settings",
+  "help.descriptions": "Descriptions",
   "help.quit": "Quit the app",
   "help.dragMove": "Move to a folder",
   "help.dragCopy": "Copy to a folder",

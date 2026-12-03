@@ -3,8 +3,9 @@
 // between them. The pins (board 34), the collections and saved views (board
 // 40), "To sort out": what waits for review (board 4), the duplicates (board
 // 12), the look-alikes (board 11) and the missing files (board 18); the
-// folder tree under a heading per group of roots with the sites and batches
-// of the library below its library folders (board 36), the Medium section
+// folder tree under a heading per group of roots, the library folders'
+// ending with Descriptions (board 96), with the sites and batches of the
+// library below them (board 36), the Medium section
 // (board 58), and the tags of the open folder with the way to the tag
 // manager. Every heading folds, and the folds are kept; the sections come
 // in the owner's order, without those hidden, and each heading has a menu
@@ -17,7 +18,9 @@ import { formatNumber, t } from "../i18n";
 import * as missing from "../missing";
 import * as review from "../review";
 import * as s from "../state";
-import { duplicatesShown, openDuplicates, openReview, reviewShown } from "../tabs";
+import * as describing from "../describing";
+import * as dv from "../descriptionsview";
+import { descriptionsShown, duplicatesShown, openDescriptions, openDuplicates, openReview, reviewShown } from "../tabs";
 import { lookalikesShown, openLookalikes } from "../tabs";
 import * as lookalikes from "../lookalikes";
 import { SidebarRow, Status } from "../ui";
@@ -40,12 +43,37 @@ export interface TreeGroupProps {
   roots: readonly DirNode[];
   /** One control at the heading's end: Library folders' menu (board 90). */
   end?: ComponentChildren;
+  /** Rows under the tree: Library folders' Descriptions. */
+  children?: ComponentChildren;
 }
 
-/** The library folders, once there are any. */
+/** The library folders, once there are any, ending with Descriptions. */
 function LibraryGroup(): JSX.Element | null {
   const roots = s.places.value?.library ?? [];
-  return <TreeGroup heading="library" title={t("sidebar.library")} roots={roots} end={<LibraryMenu />} />;
+  return (
+    <TreeGroup heading="library" title={t("sidebar.library")} roots={roots} end={<LibraryMenu />}>
+      <DescriptionsRow />
+    </TreeGroup>
+  );
+}
+
+/**
+ * Descriptions (board 96, D2): opens its tab and is current while it is
+ * shown; the count is the pictures described. Shown once one is described
+ * or a description model is in use.
+ */
+function DescriptionsRow(): JSX.Element | null {
+  const described = dv.counts.value?.described ?? 0;
+  if (described <= 0 && !describing.inUse()) return null;
+  return (
+    <SidebarRow
+      icon="book"
+      label={t("sidebar.descriptions")}
+      {...(described > 0 ? { count: formatNumber(described) } : {})}
+      current={descriptionsShown()}
+      onClick={() => openDescriptions()}
+    />
+  );
 }
 
 /** The standard folders and the drives. */
@@ -174,12 +202,13 @@ function MissingRow({ count }: WorkRowProps): JSX.Element {
   );
 }
 
-/** One titled tree, folded or not; nothing when it has no roots. */
-function TreeGroup({ heading, title, roots, end }: TreeGroupProps): JSX.Element | null {
+/** One titled tree and the rows under it, folded or not; nothing when it has no roots. */
+function TreeGroup({ heading, title, roots, end, children }: TreeGroupProps): JSX.Element | null {
   if (roots.length === 0) return null;
   return (
     <SidebarSection heading={heading} title={title} end={end}>
       <FolderTree roots={roots} />
+      {children}
     </SidebarSection>
   );
 }

@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2240px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- The owner's feedback 2026-12-03: "we should have another view where we can view descriptions for the files we have already described and search in them" -->
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-03 with every recommendation (D6: you can edit a description; board 83's Q3 turned around) and built 2026-12-03" style="display: flex">Built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-03 with every recommendation (D6: you can edit a description; board 83's Q3 turned around) and built 2026-12-03. D2 changed by the owner 2026-12-03: a sidebar row and a key" style="display: flex">Built</x-import></div>
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Descriptions,Queue" value="Descriptions" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
@@ -91,18 +91,21 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="5. Ways in" style="display: block">The tab opens from where descriptions already are; it is a tool tab as Batches and Review are.</x-import>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="5. Ways in" style="display: block">The tab opens from where descriptions already are, from its own row in the sidebar, and by Ctrl Shift D; it is a tool tab as Batches and Review are.</x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The viewer's Description part, its menu</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{viewerMenu}}" aria-label="Description"></x-import></div></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Queue's Descriptions card</span><x-import component-from-global-scope="AtelierPaper.JobCard" name="Descriptions" detail="Qwen3.5-2B" state="idle" status="Nothing asked" count="12,076 of 148,212 described" actions="{{cardActions}}" style="display: block"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The search field's menu of keys (board 37)</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{searchMenu}}" aria-label="Search"></x-import></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The sidebar's Library folders (boards 65, 103), and Ctrl Shift D</span>
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 4px" aria-label="The sidebar's Library folders"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Library folders" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="D:\Refs" icon="folder" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Descriptions" icon="book" count="12,076" current="{{yes}}" style="display: block"></x-import></x-import></nav>
+<span style="color: var(--mute)">Under the library folders' tree: Descriptions with the count of described pictures, current while the tab is shown, as Batches' "All batches". Shown once a picture is described or a description model is in use. Ctrl Shift D opens the tab from any tab, as Ctrl , opens the settings; listed in the keyboard help (board 13).</span></div>
 </div>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
-<sc-for list="{{rules}}" as="q" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="11"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
@@ -194,6 +197,7 @@ const rules = [
   { n: '8', text: 'Edit puts the owner\'s words in place of the model\'s, shown and searched; the model\'s stay under Earlier in the side and the viewer. Describe again on an edited one asks first.' },
   { n: '9', text: 'Many picked: Open as a tab, Describe again, Copy the descriptions. Its right click menu is the file menu of the browser.' },
   { n: '10', text: 'The tab\'s states are TabState\'s (board 75): needs the description model, nothing described yet, a search that matched nothing in the Table\'s empty state.' },
+  { n: '11', text: 'The sidebar\'s Library folders section ends with the Descriptions row (icon book, the count of described pictures, current while the tab is shown) once a picture is described or a description model is in use; it moves and hides with its section (board 103). Ctrl Shift D opens the tab on every tab.' },
 ];
 const goSide = [
   { n: '1', text: 'DescriptionsAPI.List(query, by (words or meaning), filters {models, since, folder, state}, sort, page): rows {file, name, folder, excerpt, marks, model, current, edited, madeMs, state, reason}, and the total.' },
@@ -205,7 +209,7 @@ const goSide = [
 ];
 const decide = [
   { n: 'D1', text: 'Where: a tool tab of its own, rather than a tab of Review or the tag manager, or a mode of the browser\'s search?', rec: 'its own tab: it is about pictures, not tags; the browser\'s search already finds descriptions by their words (board 86), but cannot show the text beside the picture, filter by model or state, or edit.' },
-  { n: 'D2', text: 'Ways in: the viewer\'s Description menu (All descriptions), the Queue\'s Descriptions card (Show them), the search field\'s menu (Search in the descriptions)?', rec: 'yes; no sidebar row and no key at first.' },
+  { n: 'D2', text: 'Ways in: the viewer\'s Description menu (All descriptions), the Queue\'s Descriptions card (Show them), the search field\'s menu (Search in the descriptions)?', rec: 'yes, and (the owner, 2026-12-03, as the tab was hard to find) a Descriptions row in the sidebar\'s Library folders section with the count of described pictures, and the key Ctrl Shift D.' },
   { n: 'D3', text: 'A list with the text and the whole description at the side, rather than a grid with captions?', rec: 'list: the text is what this tab is for; the grid is one click away with Open as a tab.' },
   { n: 'D4', text: 'Words by default, Meaning a choice beside the field?', rec: 'yes: words are exact and need no model; Meaning disabled without the text model.' },
   { n: 'D5', text: 'The four filters: model, when, folder, state?', rec: 'yes.' },

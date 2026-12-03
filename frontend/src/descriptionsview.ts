@@ -364,16 +364,45 @@ export function restore(text: string): void {
   };
 }
 
-let stops: (() => void)[] = [];
+// ---- the count for the sidebar ----
 
-/** Descriptions were written: the counts read again, the list and the side too while the tab is open. */
+/** While descriptions are written and the tab is not shown, the counts are read at most this often. */
+export const COUNT_EVERY_MS = 3000;
+
+let stops: (() => void)[] = [];
+let held: ReturnType<typeof setTimeout> | undefined;
+
+/** Reads the counts for the sidebar's row (board 96, D2). A failure leaves them as they were: the sidebar is no place for it. */
+export async function recount(): Promise<void> {
+  try {
+    counts.value = await api.descriptionCounts();
+  } catch {
+    // read again after the next description
+  }
+}
+
+/** Counts once COUNT_EVERY_MS after the first change, however many follow. */
+function recountSoon(): void {
+  if (held !== undefined) return;
+  held = setTimeout(() => {
+    held = undefined;
+    void recount();
+  }, COUNT_EVERY_MS);
+}
+
+/** Descriptions were written: the counts read again, at once with the list and the side while the tab is open, else a little later. */
+function changed(isOpen: () => boolean): void {
+  if (!isOpen()) {
+    recountSoon();
+    return;
+  }
+  void readCounts();
+  if (editing.value === null) void Promise.all([load(), readSide()]);
+}
+
+/** Counts now for the sidebar, and listens to descriptions.changed. */
 export function listen(isOpen: () => boolean): void {
   stops.forEach((stop) => stop());
-  stops = [
-    api.onDescriptionsChanged(() => {
-      if (!isOpen()) return;
-      void readCounts();
-      if (editing.value === null) void Promise.all([load(), readSide()]);
-    }),
-  ];
+  void recount();
+  stops = [api.onDescriptionsChanged(() => changed(isOpen))];
 }
