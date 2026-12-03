@@ -83,8 +83,8 @@ export function ViewerSource({ id }: ViewerSourceProps): JSX.Element | null {
   return (
     <Disclosure
       title={t("viewer.source")}
-      open={meta.partOpen("source")}
-      onToggle={(open) => meta.setPartOpen("source", open)}
+      open={meta.isOpen("source")}
+      onToggle={(open) => meta.setOpen("source", open)}
       summary={summary(now.data)}
     >
       <SourceBody data={now.data} />

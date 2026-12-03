@@ -51,7 +51,7 @@ type SettingsDTO struct {
 	DateGroups bool `json:"dateGroups"`
 	RemoteOn   bool `json:"remoteOn"`
 	// Panel is which parts of the viewer's panel are open (board 31).
-	Panel PanelDTO `json:"panel"`
+	Panel Panel `json:"panel"`
 	// CloseAction is what closing the window does: CloseToTray (the
 	// default) or CloseQuits (ADR 0040).
 	CloseAction string `json:"closeAction"`
@@ -132,35 +132,31 @@ type ListViewDTO struct {
 	Filters map[string]string `json:"filters"`
 }
 
-// PanelDTO is which parts of the viewer's panel are open (board 88). Until
-// the owner changes them, File, Source, Tags and Colours are open and View,
-// Metadata, Collections and the note folded; after that each part keeps
-// the owner's fold. A part open at first is kept as folded (SourceFolded,
-// TagsFolded, ColoursFolded), so a value stored before it was kept reads
-// as open. NavigatorOff is kept with them: the owner hid the navigator
-// with N, which is otherwise shown while the picture is larger than the
-// stage (ADR 0042). Why is the fold under the suggestions, closed at first
-// (board 39). MergeHelp is "Merge or other name?" in the tag manager and
-// Review, closed at first (board 49). Taggers is "Taggers on this file", a
-// group of Tags closed at first (boards 39, 48 and 88). Note is the note's
-// fold for a file without a note, closed at first; a file with a note
-// shows it open (board 20). DescriptionFolded is the description's part,
-// open at first (board 83).
-type PanelDTO struct {
-	File          bool `json:"file"`
-	View          bool `json:"view"`
-	Metadata      bool `json:"metadata"`
-	SourceFolded  bool `json:"sourceFolded"`
-	TagsFolded    bool `json:"tagsFolded"`
-	Collections   bool `json:"collections"`
-	ColoursFolded bool `json:"coloursFolded"`
-	// DescriptionFolded: the Description part, open at first (board 83).
-	DescriptionFolded bool `json:"descriptionFolded"`
-	NavigatorOff      bool `json:"navigatorOff"`
-	Why               bool `json:"why"`
-	MergeHelp         bool `json:"mergeHelp"`
-	Taggers           bool `json:"taggers"`
-	Note              bool `json:"note"`
+// Panel is which parts of the viewer's panel are open (board 88), each
+// true when open. Until the owner changes them, File, Source, Description
+// (board 83), Tags and Colours are open and View, Metadata, Collections
+// and the note folded; after that each part keeps the owner's fold.
+// Navigator is false when the owner hid the navigator with N; otherwise
+// it shows while the picture is larger than the stage (ADR 0042). Why is
+// the fold under the suggestions, closed at first (board 39). MergeHelp is
+// "Merge or other name?" in the tag manager and Review, closed at first
+// (board 49). Taggers is "Taggers on this file", a group of Tags closed at
+// first (boards 39, 48 and 88). Note is the note's fold for a file without
+// a note, closed at first; a file with a note shows it open (board 20).
+type Panel struct {
+	File        bool `json:"file"`
+	View        bool `json:"view"`
+	Metadata    bool `json:"metadata"`
+	Source      bool `json:"source"`
+	Tags        bool `json:"tags"`
+	Collections bool `json:"collections"`
+	Colours     bool `json:"colours"`
+	Description bool `json:"description"`
+	Navigator   bool `json:"navigator"`
+	Why         bool `json:"why"`
+	MergeHelp   bool `json:"mergeHelp"`
+	Taggers     bool `json:"taggers"`
+	Note        bool `json:"note"`
 }
 
 // When the models work on the graphics card (SettingsDTO.BackgroundMode).
@@ -229,7 +225,7 @@ type SettingsAPI interface {
 	SaveTabs(tabs string) error
 	// SavePanel stores which parts of the viewer's panel are open, which
 	// comes back in SettingsDTO.Panel.
-	SavePanel(p PanelDTO) error
+	SavePanel(p Panel) error
 	// SaveFolded stores which headings of the sidebar are folded, which
 	// comes back in SettingsDTO.Folded.
 	SaveFolded(folded []string) error

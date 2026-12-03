@@ -78,7 +78,7 @@ describe("the viewer's colours", () => {
     const { api, part } = await opened(warm);
     fireEvent.click(within(part).getByRole("button", { name: "Colours" }));
     await vi.waitFor(() =>
-      expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ coloursFolded: true })),
+      expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ colours: false })),
     );
     expect(within(part).queryByRole("button", { name: /^#e9d8b4\s*34%$/ })).toBeNull();
     expect(await within(part).findByText("3 colours")).toBeTruthy();

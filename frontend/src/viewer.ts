@@ -415,7 +415,7 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   flipX: () => (flipX.value = !flipX.value),
   flipY: () => (flipY.value = !flipY.value),
   grey: () => (grey.value = !grey.value),
-  navigator: () => meta.setNavigatorOff(!meta.panel.value.navigatorOff),
+  navigator: () => meta.setNavigator(!meta.panel.value.navigator),
   fullScreen: () => setFullScreen(!fullScreen.value),
   back,
   delete: askDelete,
@@ -506,11 +506,11 @@ export function resetLook(): void {
 
 /** T: the cursor goes to the field that adds a tag; a folded Tags part opens first, and the field takes it once drawn. */
 function fieldWanted(): void {
-  if (meta.partOpen("tags")) {
+  if (meta.isOpen("tags")) {
     tagging.fieldWanted.value++;
     return;
   }
-  meta.setPartOpen("tags", true);
+  meta.setOpen("tags", true);
   setTimeout(() => tagging.fieldWanted.value++, 0);
 }
 

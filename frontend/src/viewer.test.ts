@@ -127,10 +127,10 @@ describe("opening and walking", () => {
     const meta = await import("./metadata");
     v.open(260);
     v.run("navigator");
-    expect(meta.panel.value.navigatorOff).toBe(true);
-    expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ file: true, navigatorOff: true }));
+    expect(meta.panel.value.navigator).toBe(false);
+    expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ file: true, navigator: false }));
     v.run("navigator");
-    expect(meta.panel.value.navigatorOff).toBe(false);
+    expect(meta.panel.value.navigator).toBe(true);
   });
 
   it("selects the file it showed when it closes", async () => {

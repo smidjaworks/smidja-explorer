@@ -86,7 +86,7 @@ function NavigatorMap({ src, picture }: NavigatorMapProps): JSX.Element {
 export function Navigator({ row }: NavigatorProps): JSX.Element | null {
   const picture = v.picture();
   const src = pictureUrl(row, failedPictures.value);
-  if (!picture || src === undefined || meta.panel.value.navigatorOff || !vz.larger(picture)) return null;
+  if (!picture || src === undefined || !meta.panel.value.navigator || !vz.larger(picture)) return null;
   return (
     <div class="viewer__navigator" role="group" aria-label={t("viewer.navigator")}>
       <NavigatorMap src={src} picture={picture} />

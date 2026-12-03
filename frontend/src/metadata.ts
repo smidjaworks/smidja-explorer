@@ -12,30 +12,20 @@ import * as s from "./state";
 /** The metadata of one file, as it was read. */
 export type Shown = OfFile<api.FileMetadata>;
 
-/** A fold of the panel that is remembered, closed at first: "view", "metadata" and "collections" are parts of the viewer's panel (board 88); "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49), "taggers" is "Taggers on this file" in Tags (boards 39, 48 and 88), "note" is the note's fold for a file without a note (board 20). "file" is the one open at first kept as open. */
-export type PanelPart = "file" | "view" | "metadata" | "collections" | "why" | "mergeHelp" | "taggers" | "note";
+/** A part of the viewer's panel that folds, remembered between starts (board 88): "file", "source", "description" (board 83), "tags" and "colours" open at first; "view", "metadata" and "collections" closed; "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49), "taggers" is "Taggers on this file" in Tags (boards 39, 48 and 88), "note" is the note's fold for a file without a note (board 20), all three closed at first. */
+export type PanelPart = Exclude<keyof api.Panel, "navigator">;
 
-/** The parts open at first (board 88), kept as folded so that a panel stored before them reads as open. */
-const FOLDED = {
-  source: "sourceFolded",
-  description: "descriptionFolded",
-  tags: "tagsFolded",
-  colours: "coloursFolded",
-} as const;
-/** A part of the viewer's panel open at first: Source, Description (board 83), Tags, Colours. */
-export type OpenPart = keyof typeof FOLDED;
-
-/** Which parts of the panel are open. Until the owner changes them (board 88): File, Source, Tags and Colours open; View, Metadata, Collections, Why, "Merge or other name?", the taggers and the note closed. */
+/** Which parts of the panel are open, and whether the navigator may show. Until the owner changes them (board 88): File, Source, Description, Tags and Colours open; View, Metadata, Collections, Why, "Merge or other name?", the taggers and the note closed. */
 export const panel = signal<api.Panel>({
   file: true,
   view: false,
   metadata: false,
-  sourceFolded: false,
-  tagsFolded: false,
+  source: true,
+  tags: true,
   collections: false,
-  coloursFolded: false,
-  descriptionFolded: false,
-  navigatorOff: false,
+  colours: true,
+  description: true,
+  navigator: true,
   why: false,
   mergeHelp: false,
   taggers: false,
@@ -83,22 +73,17 @@ export function takePanel(kept: api.Panel | undefined): void {
   if (kept) panel.value = { ...kept };
 }
 
+/** Whether a part of the panel is open. */
+export const isOpen = (part: PanelPart): boolean => panel.value[part];
+
 /** Opens or folds a part, and keeps it. */
 export function setOpen(part: PanelPart, open: boolean): void {
   keep({ ...panel.value, [part]: open });
 }
 
 /** N: hides the viewer's navigator, or lets it show again while the picture is larger than the stage; kept with the folds. */
-export function setNavigatorOff(off: boolean): void {
-  keep({ ...panel.value, navigatorOff: off });
-}
-
-/** Whether a part open at first is open: Source, Description, Tags or Colours (boards 83, 88). */
-export const partOpen = (part: OpenPart): boolean => !panel.value[FOLDED[part]];
-
-/** Folds Source, Description, Tags or Colours, or opens it; kept with the folds. */
-export function setPartOpen(part: OpenPart, open: boolean): void {
-  keep({ ...panel.value, [FOLDED[part]]: !open });
+export function setNavigator(shown: boolean): void {
+  keep({ ...panel.value, navigator: shown });
 }
 
 function keep(next: api.Panel): void {

@@ -81,8 +81,8 @@ export function ViewerTags({ id }: ViewerTagsProps): JSX.Element {
   return (
     <Disclosure
       title={t("tags.title")}
-      open={meta.partOpen("tags")}
-      onToggle={(open) => meta.setPartOpen("tags", open)}
+      open={meta.isOpen("tags")}
+      onToggle={(open) => meta.setOpen("tags", open)}
       summary={tagsSummary(id)}
       end={<ReviewThisFile id={id} />}
     >

@@ -301,21 +301,61 @@ func (s *SettingsService) SaveTabs(tabs string) error {
 	return s.core.put(context.Background(), keyTabs, tabs)
 }
 
+// keptPanel is the viewer's panel as the setting keeps it. A part open at
+// first is kept as folded (SourceFolded, TagsFolded, ColoursFolded,
+// DescriptionFolded) and the navigator as hidden (NavigatorOff), so a
+// value stored before the part was kept reads as open; the rest are kept
+// as open. The UI sees api.Panel, where every part is true when open.
+type keptPanel struct {
+	File              bool `json:"file"`
+	View              bool `json:"view"`
+	Metadata          bool `json:"metadata"`
+	SourceFolded      bool `json:"sourceFolded"`
+	TagsFolded        bool `json:"tagsFolded"`
+	Collections       bool `json:"collections"`
+	ColoursFolded     bool `json:"coloursFolded"`
+	DescriptionFolded bool `json:"descriptionFolded"`
+	NavigatorOff      bool `json:"navigatorOff"`
+	Why               bool `json:"why"`
+	MergeHelp         bool `json:"mergeHelp"`
+	Taggers           bool `json:"taggers"`
+	Note              bool `json:"note"`
+}
+
 // defaultPanel is the viewer's panel until the owner folds or opens a part
-// (board 88): File open, and Source, Tags and Colours, open as their
-// zero value says.
-var defaultPanel = api.PanelDTO{File: true}
+// (board 88): File open, and Source, Description, Tags and Colours, open
+// as their zero value says.
+var defaultPanel = keptPanel{File: true}
+
+// open is the kept panel as the UI sees it: every part true when open.
+func (p keptPanel) open() api.Panel {
+	return api.Panel{
+		File: p.File, View: p.View, Metadata: p.Metadata, Source: !p.SourceFolded, Tags: !p.TagsFolded,
+		Collections: p.Collections, Colours: !p.ColoursFolded, Description: !p.DescriptionFolded,
+		Navigator: !p.NavigatorOff, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
+	}
+}
+
+// keptOf is the panel as the setting keeps it.
+func keptOf(p api.Panel) keptPanel {
+	return keptPanel{
+		File: p.File, View: p.View, Metadata: p.Metadata, SourceFolded: !p.Source, TagsFolded: !p.Tags,
+		Collections: p.Collections, ColoursFolded: !p.Colours, DescriptionFolded: !p.Description,
+		NavigatorOff: !p.Navigator, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
+	}
+}
 
 // storedPanel is which parts of the viewer's panel are open.
-func storedPanel(ctx context.Context, store c.SettingsStore) (api.PanelDTO, error) {
-	return readSettingOr(ctx, store, keyPanel, defaultPanel)
+func storedPanel(ctx context.Context, store c.SettingsStore) (api.Panel, error) {
+	kept, err := readSettingOr(ctx, store, keyPanel, defaultPanel)
+	return kept.open(), err
 }
 
 // SavePanel stores which parts of the viewer's panel are open. Like the
 // tabs, it has a call of its own, so it never writes an older copy of the
 // other settings.
-func (s *SettingsService) SavePanel(p api.PanelDTO) error {
-	return s.core.put(context.Background(), keyPanel, p)
+func (s *SettingsService) SavePanel(p api.Panel) error {
+	return s.core.put(context.Background(), keyPanel, keptOf(p))
 }
 
 // SaveFolded stores which headings of the sidebar are folded, with a call

@@ -3,7 +3,7 @@
 
 import type {
   ListViewDTO as ListView,
-  PanelDTO,
+  Panel,
   SettingsDTO,
   TagShowDTO,
 } from "../../bindings/reflib/internal/api/models";
@@ -16,7 +16,7 @@ export const saveSettings = (next: Settings): Promise<void> => SettingsService.S
 /** Stores the UI's record of its open tabs; it comes back in the settings' `tabs`. */
 export const saveTabs = (tabs: string): Promise<void> => SettingsService.SaveTabs(tabs);
 /** Which parts of the viewer's panel are open: the file's and the metadata (board 31). */
-export type Panel = PanelDTO;
+export type { Panel };
 /** Stores which parts of the viewer's panel are open; they come back in the settings' `panel`. */
 export const savePanel = (panel: Panel): Promise<void> => SettingsService.SavePanel(panel);
 /** Stores which headings of the sidebar are folded; they come back in the settings' `folded`. */
