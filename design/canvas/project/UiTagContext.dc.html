@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tag context, and tags suggested from descriptions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The owner's ideas.md: "the tags can have description, url/links so they can provide more context to the user"; "the descriptions of images search is nice but we should improve its usage, we can find by descriptions also similar tags"; and 2026-12-03: "tag description can be used also to suggest tags based on image descriptions". A spike: nothing built. -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-03 from the owner's ideas; a spike with a feasibility test (internal/tagsuggest), nothing built" style="display: flex">To be agreed</x-import></div>
+
+<!-- A. The tag manager: the chosen tag with its context -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Tags,Descriptions" value="Tags" aria-label="Open tabs" style="display: block; padding: 0 4px"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 1 230px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Kind" style="display: block"></x-import>
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{k.icon}}" label="{{k.label}}" count="{{k.count}}" current="{{k.current}}" style="display: block"></x-import></sc-for>
+<div style="height: 12px"></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Needs attention" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Possible duplicates" count="9" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to check" count="4" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="23" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Used often, no description" count="41" title="Tags on 20 files or more that describe a picture and have no description: they are matched by their names alone" style="display: block"></x-import>
+<span style="font-size: 12px; color: var(--mute); padding: 4px 10px">New row (D13): the describing kinds on 20 files or more without a description, the most files first. Not an alert: nothing is wrong.</span>
+</div>
+
+<div style="flex: 999 1 420px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags" columns="{{tagCols}}" rows="{{tagRows}}" sort="{{tagSort}}" chosen="rim" sticky="{{yes}}" style="display: flex"></x-import>
+</div>
+
+<!-- The chosen tag: board 38's panel with links and the hint -->
+<div style="flex: 1 1 400px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="rim light" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="color: var(--mute)">On 212 files, suggested on 57 more</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="margin-left: auto">Review 57 suggested</x-import></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="color: var(--mute)">Kind</span><x-import component-from-global-scope="AtelierPaper.Picker" value="General"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Other names</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">backlighting</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a name" style="display: block"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" value="{{rimDesc}}" hint="{{descHint}}" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Links</span>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" items="{{links}}" remove-label="Remove the link {name}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 6px; align-items: end">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Address" placeholder="https://" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Title" placeholder="What it is" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="plus">Add</x-import>
+</div>
+<span style="color: var(--mute)">Opens in your browser when you click it. The app never visits a link by itself: no preview, no title, no icon fetched.</span></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="How it is suggested" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{scoredRim}}"></x-import>
+<div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images for this tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find descriptions like this tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Merge into another tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Delete the tag</x-import></div>
+</div>
+</div>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">Board 38's panel. New: the hint under Description, Links (D1 to D3), How it is suggested with the descriptions' line (D6 to D9), and Find descriptions like this tag (D12).</span>
+</div>
+
+<!-- B. The Descriptions tab: tags it suggests, and tags like a sentence -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Tags,Descriptions" value="Descriptions" aria-label="Open tabs" style="display: block; padding: 0 4px"></x-import>
+<div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" count="12,076" style="display: block">What the description model wrote of each picture: 12,076 of the 148,212 images. Search the words, or a sentence by its meaning.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" size="lg" aria-label="Search the descriptions" value="a knight lit from behind at dusk" key-hint="Ctrl F" style="flex: 1 1 360px; min-width: 240px; max-width: 640px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Words,Meaning" value="Meaning" aria-label="Search by"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Newest,Name" value="Best match" aria-label="Sort by"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+<span style="color: var(--mute)">Tags like this sentence</span>
+<sc-for list="{{likeTags}}" as="g" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" kind="{{g.kind}}" count="{{g.count}}" pressable="{{yes}}">{{g.name}}</x-import></sc-for>
+<span style="margin-left: auto; color: var(--mute)">200 best of 12,076</span>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 12px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Descriptions" columns="{{descCols}}" rows="{{descRows}}" chosen="d1" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 200 picked" aria-label="Descriptions picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open as a tab</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Copy the descriptions</x-import></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="#8c7767" title="knight_dusk_03.png" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="knight_dusk_03.png" meta="D:\Refs\Armor" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Description" style="display: block"></x-import>
+<span><x-import component-from-global-scope="AtelierPaper.Marked" text="{{knightText}}" marks="{{knightMarks}}"></x-import></span>
+<span style="font-size: 12px; color: var(--mute)">Made by Qwen3.5-2B · prompt 3 · 3 December 21:40</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Tags it suggests" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{knightTags}}" as="g" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="{{g.p}}" muted="{{g.muted}}" pressable="{{yes}}" removable="{{yes}}">{{g.name}}</x-import></sc-for></div>
+<span style="color: var(--mute)">As on the viewer's Tags (board 59): a click on the name confirms it, the cross rejects it; Not sure in the lighter style. The marked words are the tags' phrases found in the text.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Open</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Edit</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Describe again</x-import>
+</div>
+</div>
+</div>
+</div>
+<span style="font-size: 12px; color: var(--mute); padding: 0 4px">Board 96 as built. New: Tags like this sentence over the list in Meaning (D12), and Tags it suggests at the side, with the tags' phrases marked in the description (D10).</span>
+</div>
+
+<!-- States -->
+<div style="flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">About this tag, from a tag's menu</span>
+<div style="display: flex; gap: 8px; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{chipMenu}}" aria-label="rim light"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Popover" title="rim light" width="{{popWidth}}" closable="{{yes}}" footer="{{popFooter}}">
+<span style="display: block; color: var(--mute)">General · on 212 files · also backlighting</span>
+<span style="display: block; margin-top: 6px">A thin bright outline of light along the edges of a figure, lit from behind against a darker background.</span>
+<span style="display: block; margin-top: 8px"><x-import component-from-global-scope="AtelierPaper.ReorderList" items="{{linksRead}}" style="display: block"></x-import></span>
+</x-import>
+</div>
+<span style="color: var(--mute)">Everywhere a tag has its menu: the viewer's Tags, Tags in this view, a chip of the search line, Review. A press, not a hover (D3); the chip's tooltip is the description's first sentence.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">In the tag field's list</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="rim" aria-label="Add a tag" style="display: block; flex: 1"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{fieldItems}}" aria-label="Tags"></x-import>
+<span style="color: var(--mute)">The kind stays the hint, as built; the description's first sentence is the item's tooltip, so two tags of one name tell apart. No links here: the list is for adding.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">An address that will not open</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Address" value="file:///C:/Refs/notes.txt" error="Only an address starting with http:// or https:// can be a link." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.InlineError">The browser could not be started. The link is kept.</x-import>
+<span style="color: var(--mute)">Checked in Go as SourceAPI.OpenURL checks a post's address (http and https only). A link that no longer works is the owner's to remove: the app never checks it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Review: where it came from (board 60)</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="60">plate armor</x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.SourceChip" source="caption" label="Its description" detail="like the tag's description" score="50%" title="The picture's description reads like the tag's: 0.71 by Qwen3-Embedding-0.6B"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SourceChip" source="caption" label="Its description" detail="says &quot;breastplate&quot;" score="50%" title="The description has the tag's phrase breastplate"></x-import>
+</div>
+<span style="color: var(--mute)">One source, its description, read two ways; each alone is Not sure, both together a suggestion (D7, D8). Found from names the words matched.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A description is changed</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Description of "rim light" saved</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{afterEdit}}"></x-import>
+<span style="color: var(--mute)">One step of undo, as today. The tag is read again by the text model in the background, its files matched again and merged; its old evidence is left out meanwhile (its passage's hash, as the description model's checks do).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without the text model</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{noModel}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" action="Open Models" title="Tags from descriptions need the text model.">Install Qwen3-Embedding-0.6B under Describing pictures. The words of a tag's phrases are still found.</x-import>
+<span style="color: var(--mute)">Tags like this sentence and Find descriptions like this tag are greyed with the reason, as Meaning is.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Find descriptions like this tag</span>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Tags,Descriptions" value="Descriptions" aria-label="Open tabs" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the descriptions" value="rim light (backlighting): A thin bright outline of light…" style="display: block"></x-import>
+<span style="color: var(--mute)">The Descriptions tab in Meaning, the tag's passage as the sentence, State: not tagged with it. Find images for this tag (board 27) stays: it compares with the pictures, this with their descriptions.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The spike's numbers (internal/tagsuggest)</span>
+<x-import component-from-global-scope="AtelierPaper.Facts" items="{{spikeFacts}}" columns="{{two}}"></x-import>
+<span style="color: var(--mute)">Fake vectors from modeltest; precision on a toy embedder of shared words, 12 tags and 17 descriptions. The mechanism, not the real model's quality: that wants a check on scratch data with Qwen3-Embedding.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="14"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const AP = window.AtelierPaper;
+const node = (f, alt) => (R && AP ? f() : alt);
+const kinds = [
+  { icon: 'layers', label: 'All tags', count: '3,012', current: true },
+  { icon: 'mask', label: 'Character', count: '640' },
+  { icon: 'book', label: 'Series', count: '212' },
+  { icon: 'user', label: 'Person', count: '14' },
+  { icon: 'pencil', label: 'Artist', count: '488' },
+  { icon: 'brush', label: 'Medium', count: '9' },
+  { icon: 'target', label: 'Subject', count: '96' },
+  { icon: 'tag', label: 'General', count: '1,530' },
+  { icon: 'info', label: 'Meta', count: '23' },
+];
+const tagCols = [
+  { key: 'name', label: 'Name', sortable: true },
+  { key: 'kind', label: 'Kind', width: '100px', sortable: true },
+  { key: 'files', label: 'Files', width: '72px', align: 'end', mono: true, sortable: true, first: 'descending' },
+  { key: 'sugg', label: 'Suggested', width: '96px', align: 'end', mono: true, sortable: true, first: 'descending' },
+  { key: 'desc', label: 'Description', width: 'minmax(0, 1.6fr)' },
+];
+const tagSort = { key: 'files', dir: 'descending' };
+const t = (key, name, kind, files, sugg, desc) => ({ key, cells: [name, kind, { text: files, mono: true, align: 'end' }, { text: sugg, mono: true, align: 'end' }, desc || 'None: matched by its name'] });
+const tagRows = [
+  t('plate', 'plate armor', 'General', '640', '88', 'Armour of shaped steel plates covering the body…'),
+  t('sword', 'sword', 'General', '512', '31', ''),
+  t('rim', 'rim light', 'General', '212', '57', 'A thin bright outline of light along the edges…'),
+  t('banner', 'torn banner', 'General', '96', '12', 'A flag or banner ripped or tattered…'),
+  t('dutch', 'dutch angle', 'Subject', '74', '9', 'The camera tilted so the horizon runs diagonally…'),
+  t('fog', 'fog', 'General', '61', '4', ''),
+  t('miku', 'hatsune miku', 'Character', '412', '38', 'The vocaloid with long teal twintails.'),
+];
+const rimDesc = 'A thin bright outline of light along the edges of a figure, lit from behind against a darker background; "edge light", "backlit".';
+const descHint = 'A description makes the suggestions from pictures and their descriptions surer. Say what a picture with the tag shows, in a sentence or two; put other words a description might use in quotes.';
+const links = [
+  { key: 'l1', label: 'Rim lighting: a short guide', note: 'en.wikipedia.org', title: 'https://en.wikipedia.org/wiki/Backlighting_(lighting_design)' },
+  { key: 'l2', label: 'My board of rim light studies', note: 'www.pinterest.com', title: 'https://www.pinterest.com/…/rim-light/' },
+];
+const linksRead = links.map((l) => ({ key: l.key, label: l.label, note: l.note, title: l.title }));
+const scoredRim = [
+  { label: 'From the pictures', value: 'From 212 examples (linear rule)' },
+  { label: 'From their descriptions', value: 'By its description and other names, read by Qwen3-Embedding-0.6B' },
+  { label: 'Words found', value: 'rim light, backlighting, "edge light", "backlit"' },
+];
+const descCols = [
+  { key: 'pic', label: '', width: '40px' },
+  { key: 'file', label: 'File', width: 'minmax(0, 1fr)' },
+  { key: 'desc', label: 'Description', width: 'minmax(0, 2.6fr)' },
+  { key: 'score', label: 'Score', width: '64px', align: 'end', mono: true },
+];
+const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80'];
+const pic = (i) => node(() => R.createElement(AP.GridTile, { height: 24, tone: tones[i % tones.length] }), '');
+const d = (key, i, file, text, score, picked) => ({ key, selected: !!picked, cells: [pic(i), file, text, { text: score, mono: true, align: 'end' }] });
+const descRows = [
+  d('d1', 1, 'knight_dusk_03.png', 'A knight in full plate seen from behind on a hill at dusk, a thin bright outline of light along his armour…', '81%', true),
+  d('d2', 2, 'paladin_back.jpg', 'A paladin with a torn banner, backlit by the setting sun, the edges of his cloak glowing…', '78%', true),
+  d('d3', 3, 'rider_sunset.png', 'A rider on a hill against an orange sky, the horse and rider dark with light on their edges…', '74%'),
+  d('d4', 4, 'study_0193.jpg', 'A study of a head lit from behind, a bright line along the hair and the jaw…', '70%', true),
+  d('d5', 5, 'castle_gate.png', 'A castle gate at dusk, two guards in plate armour by torches…', '61%'),
+];
+const likeTags = [
+  { name: 'rim light', kind: 'general', count: '212' },
+  { name: 'plate armor', kind: 'general', count: '640' },
+  { name: 'sunset', kind: 'general', count: '388' },
+  { name: 'knight', kind: 'subject', count: '301' },
+  { name: 'silhouette', kind: 'general', count: '95' },
+];
+const knightText = 'A knight in full plate seen from behind on a hill at dusk, a thin bright outline of light along his armour against the darker sky. A torn banner hangs from his lance.';
+const mark = (w) => { const s = knightText.indexOf(w); return { start: s, end: s + w.length }; };
+const knightMarks = [mark('full plate'), mark('torn banner')];
+const knightTags = [
+  { name: 'plate armor', p: '60' },
+  { name: 'rim light', p: '50', muted: true },
+  { name: 'torn banner', p: '60' },
+  { name: 'sunset', p: '50', muted: true },
+];
+const chipMenu = [
+  { label: 'About this tag', active: true },
+  { label: 'Show files with this tag' },
+  { label: 'Edit description' },
+  { label: 'Open in the tag manager' },
+];
+const popWidth = 340;
+const popFooter = node(() => R.createElement(AP.Button, { size: 'sm' }, 'Open in the tag manager'), null);
+const fieldItems = [
+  { label: 'rim light', hint: 'General', active: true },
+  { label: 'rim (of a wheel)', hint: 'General' },
+  { label: 'rimuru tempest', hint: 'Character' },
+  '-',
+  { label: 'New tag "rim"', hint: 'General' },
+];
+const afterEdit = [
+  { label: 'Read again', value: 'In a second, when the text model is loaded' },
+  { label: 'Files matched again', value: '12,076 described, about 0.1 s' },
+  { label: 'Then', value: 'Its files merged again; Review follows' },
+];
+const noModel = [
+  { label: 'From their descriptions', value: 'Not read: no text model' },
+  { label: 'Words found', value: 'Still found and suggested as Not sure' },
+];
+const two = 2;
+const spikeFacts = [
+  { label: 'One description, 3,000 tags', value: '2.3 to 3.1 ms', mono: true, note: '1,024 numbers, one core' },
+  { label: '150,000 descriptions', value: 'about 6 to 8 min', mono: true, note: 'once, when the text model changes' },
+  { label: 'One edited tag', value: 'about 0.1 s', mono: true, note: 'against 150,000 descriptions' },
+  { label: 'Tag vectors', value: '12 MB', mono: true, note: '6 MB at half precision' },
+  { label: 'R-precision, names only', value: '0.72', mono: true, note: 'toy embedder' },
+  { label: 'R-precision, described', value: '0.84', mono: true, note: 'recall at floor 0.3: 0.36 to 0.68' },
+  { label: 'Words, names only', value: '14 right, 1 wrong', note: 'the wrong one a negation: "no fog"' },
+  { label: 'Words with quoted phrases', value: '22 right, 1 wrong' },
+];
+const rules = [
+  { n: '1', text: 'A tag holds its name, kind, other names, description (as today) and up to 10 links, each an address and a title, in the owner\'s order (D1).' },
+  { n: '2', text: 'A link opens in the system browser on a click, http and https only. The app never fetches a link: no title, preview or icon is read; nothing leaves the machine unless the owner clicks (D2).' },
+  { n: '3', text: 'A tag of a describing kind (general, subject, medium, meta) is matched against the pictures\' descriptions; a character, series, artist or person never: a description cannot tell who (ADR 0036, D6).' },
+  { n: '4', text: 'Its passage is its name, its other names and its description; without a description, its name and other names. One vector per tag and text model, read again when the passage changes.' },
+  { n: '5', text: 'Two signals from one description: its vector against the tag\'s (the 5 best tags above the floor), and the tag\'s phrases found in its words (name, other names, phrases in quotes in the description) (D9, D10).' },
+  { n: '6', text: 'Both are evidence of one producer, Its description, merged as every other: a suggestion or a Not sure item, never a tag put on. A tag the owner set or took off is never touched (ADR 0034).' },
+  { n: '7', text: 'Each signal alone is Not sure; both together a suggestion at 60%; with the pictures\' own rule (rank 5) more (D7, D8).' },
+  { n: '8', text: 'A changed description, name or other name makes the tag\'s evidence stale: left out, read again, its files merged again.' },
+  { n: '9', text: 'Links go with the tag into an export, an import and a merge (A\'s after B\'s, one of each address); a delete takes them (D4).' },
+  { n: '10', text: 'Every change of a link is one undo step, as a description is.' },
+];
+const goSide = [
+  { n: '1', text: 'library.db, a migration pair: up CREATE TABLE tag_links (tag_id INTEGER NOT NULL REFERENCES tags (id) ON DELETE CASCADE, position INTEGER NOT NULL, url TEXT NOT NULL CHECK (url LIKE \'http://%\' OR url LIKE \'https://%\'), title TEXT NOT NULL DEFAULT \'\', PRIMARY KEY (tag_id, position)) STRICT, and its three undo triggers as tags\' (undo_tag_links_new, _changed, _gone); down drops the triggers and the table. tags is not changed.' },
+  { n: '2', text: 'textvectors.db (sqlitevec), a migration pair: up CREATE TABLE tag_vectors (model TEXT NOT NULL, tag_id INTEGER NOT NULL, passage_hash INTEGER NOT NULL, vector BLOB NOT NULL, PRIMARY KEY (model, tag_id)) STRICT; down DROP TABLE tag_vectors. Made again from library.db, never backed up (D11).' },
+  { n: '3', text: 'Library: TagLinks, SetTagLinks (one write, marks the tags area), in sqlitelib, memlib, libtest and the changes table; the merge of tags moves links. exchange.Tag gets links, format 3.' },
+  { n: '4', text: 'contracts.ProducerCaptionMatch = "caption_match", in DescribedProducers; merge: rank 6 with the description model\'s check and the resolver, models "vectors:<text model>" and "words", trust 0.5 each from Rules.Models. Evidence: tag_scores with each tag\'s passage hash in Descs, as the matcher\'s.' },
+  { n: '5', text: 'The job rides the text model\'s line, Descriptions for search by meaning: after a file\'s description vector is put, its tags are ranked (3 ms) and the words matched in Go; a tag\'s new passage is embedded (16.5 ms) and ranked against the held description vectors (0.1 s).' },
+  { n: '6', text: 'TagAPI: Links, SetLinks, OpenLink(tag, key) through Platform.OpenURL. DescriptionsAPI: LikeTags(sentence) and SuggestedTags(file). MCP get_tag adds links (D5).' },
+  { n: '7', text: 'Calibration: a Platt fit of the vectors\' cosine on the owner\'s answers on described files, as the classifier\'s rules; until 50 answers, the cosine kept to 0 to 1.' },
+];
+const decide = [
+  { n: 'D1', text: 'A tag holds links (an address and a title each, at most 10, in the owner\'s order) beside its description; no picture of its own for now?', rec: 'yes: links and the description are the context; a cover picked from the tag\'s own files can follow, the tag manager\'s table already shows its files.' },
+  { n: 'D2', text: 'A link opens in the system browser on a click, http and https only, never fetched by the app (no title, preview or icon), and no question first?', rec: 'yes: the owner typed it and clicks it; a fetched title or icon would send the address out unasked.' },
+  { n: 'D3', text: 'The context shows in About this tag, a Popover from every tag\'s menu, and as the first sentence in a tag chip\'s tooltip; not a card on hover?', rec: 'yes: a press reaches it from the keyboard and never covers the picture by chance; the tooltip gives the gist on hover.' },
+  { n: 'D4', text: 'Links go into an export and come back on import, a merge keeps both tags\' links (A\'s after B\'s, one of each address)?', rec: 'yes, as other names; an import fills links only on a tag with none, as it does a description.' },
+  { n: 'D5', text: 'get_tag over MCP gives the links with the description?', rec: 'yes: they are the owner\'s words about a tag, as the description is; the sent list logs them.' },
+  { n: 'D6', text: 'Only the describing kinds (general, subject, medium, meta) are matched against the descriptions?', rec: 'yes: the description model does not know who a character, artist or person is (ADR 0036); their names in a description would only mislead.' },
+  { n: 'D7', text: 'The new producer, shown as Its description, has rank 6 with the description model\'s check and the resolver, so the three share one cap of 60%?', rec: 'yes: all three read the same model\'s words; together they should not outweigh the picture\'s own rule.' },
+  { n: 'D8', text: 'Trust 0.5 for each signal: the vectors alone or the words alone make a Not sure item, both together a suggestion?', rec: 'yes for a start: the spike gave 0.85 precision at best with descriptions; a negation ("no fog") fools the words.' },
+  { n: 'D9', text: 'At most the 5 best tags per description, from an estimate of 0.3?', rec: 'yes, until the calibration (Go side 7) is fitted; then the fitted floor. Precision rose from 0.75 to 0.94 between floors 0.2 and 0.35 in the toy.' },
+  { n: 'D10', text: 'The words signal reads the name, the other names and the phrases in quotes in the description, as whole words in order?', rec: 'yes: quotes keep the field one text; a separate field of words is one more thing to fill. 22 right against 14 with names only.' },
+  { n: 'D11', text: 'Tag vectors in textvectors.db, a table of their own, read again when the text model changes?', rec: 'yes: every vector lives outside library.db (ADR 0027); 12 MB, 50 seconds to make for 3,000 tags at 16.5 ms each.' },
+  { n: 'D12', text: 'In Descriptions: Tags like this sentence, the 5 best, over a Meaning search; a press opens the tag manager on it; and Find descriptions like this tag from a tag?', rec: 'yes: the same vectors read both ways; tagging the rows picked stays the Tags button of the selection bar.' },
+  { n: 'D13', text: 'The hint under Description in the tag manager, How it is suggested in the panel, and Used often, no description under Needs attention?', rec: 'yes: the hint says why to write one, the row says where it pays; no count in the alert style.' },
+  { n: 'D14', text: 'Matching runs in the background whenever the text model holds its role, with no switch of its own?', rec: 'yes: 3 ms a file on the line the text model already walks; it only suggests, and Review is where it shows.' },
+];
+return { yes: true, kinds, tagCols, tagSort, tagRows, rimDesc, descHint, links, linksRead, scoredRim, descCols, descRows, likeTags, knightText, knightMarks, knightTags, chipMenu, popWidth, popFooter, fieldItems, afterEdit, noModel, two, spikeFacts, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>
