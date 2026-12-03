@@ -353,7 +353,7 @@ From the owner's `ideas.md` (2026-12-03), what no phase or board covers yet; eac
 
 Left from 2026-12-03:
 
-- [ ] Board 111 (tag context; tags suggested from tag descriptions), agreed 2026-12-03 with every recommendation: being built on `design/tag-context`; merge, then the owner's check on test folders with the real text model.
+- [x] Board 111 (tag context; tags suggested from tag descriptions), agreed 2026-12-03 with every recommendation and built (branch `design/tag-context`); left: the owner's check on test folders with the real text model, and the calibration on the owner's answers (D9, above).
 - [ ] The eight ways screens still select differently ([0060](adr/0060-selecting-several-items.md) §4): a board with a recommendation for each.
 - [ ] Board 110, D12: "Only what needs you" in the Queue, once the owner has used the list of sections.
 - [ ] The classifier's fitting and scoring ignore a quit (`internal/classify`); `disk.List` ignores cancellation.
