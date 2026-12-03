@@ -176,7 +176,27 @@ func (l *Library) candidates(ctx context.Context, db bun.IDB, kinds []c.JobKind,
 	l.mu.Lock()
 	visible := l.visible
 	l.mu.Unlock()
+	byID := map[int64]jobRow{}
+	for _, q := range l.candidateReads(db, kinds, n, visible) {
+		var rows []jobRow
+		if err := q.Scan(ctx, &rows); err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			byID[r.ID] = r
+		}
+	}
+	all := make([]jobRow, 0, len(byID))
+	for _, r := range byID {
+		all = append(all, r)
+	}
+	sort.Slice(all, func(i, j int) bool { return before(visible, all[i], all[j]) })
+	return all, nil
+}
 
+// candidateReads are the reads of the jobs that may run next: up to n
+// that are not suspect, one suspect one, and those of the files on screen.
+func (l *Library) candidateReads(db bun.IDB, kinds []c.JobKind, n int, visible map[c.FileID]int) []*bun.SelectQuery {
 	now := nanos(l.clock())
 	ready := func() *bun.SelectQuery {
 		return db.NewSelect().Model((*jobRow)(nil)).
@@ -195,23 +215,7 @@ func (l *Library) candidates(ctx context.Context, db bun.IDB, kinds []c.JobKind,
 		}
 		reads = append(reads, ready().Where("j.file_id IN (?)", bun.List(onScreen)))
 	}
-
-	byID := map[int64]jobRow{}
-	for _, q := range reads {
-		var rows []jobRow
-		if err := q.Scan(ctx, &rows); err != nil {
-			return nil, err
-		}
-		for _, r := range rows {
-			byID[r.ID] = r
-		}
-	}
-	all := make([]jobRow, 0, len(byID))
-	for _, r := range byID {
-		all = append(all, r)
-	}
-	sort.Slice(all, func(i, j int) bool { return before(visible, all[i], all[j]) })
-	return all, nil
+	return reads
 }
 
 // before is the order jobs are handed out in.

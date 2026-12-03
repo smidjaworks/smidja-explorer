@@ -40,23 +40,30 @@ func (k *Core) withCopies(ctx context.Context, groups []c.LookalikeGroup) ([]c.L
 	}
 	out := make([]c.LookalikeGroup, len(groups))
 	for i, g := range groups {
-		g.Members = slices.Clone(g.Members)
-		for _, f := range groups[i].Members {
-			at, ok := of[f]
-			if !ok {
-				continue
-			}
-			for _, other := range dup[at].Files {
-				if !placed[other] {
-					placed[other] = true
-					g.Members = append(g.Members, other)
-				}
-			}
-		}
-		g.Size = len(g.Members)
-		out[i] = g
+		out[i] = withCopiesOf(g, dup, of, placed)
 	}
 	return out, nil
+}
+
+// withCopiesOf is a group with the copies of its members not placed in a
+// group yet added after them; those it adds are placed.
+func withCopiesOf(g c.LookalikeGroup, dup []dupes.Group, of map[c.FileID]int, placed map[c.FileID]bool) c.LookalikeGroup {
+	members := g.Members
+	g.Members = slices.Clone(members)
+	for _, f := range members {
+		at, ok := of[f]
+		if !ok {
+			continue
+		}
+		for _, other := range dup[at].Files {
+			if !placed[other] {
+				placed[other] = true
+				g.Members = append(g.Members, other)
+			}
+		}
+	}
+	g.Size = len(g.Members)
+	return g
 }
 
 // copyMark is what a member of a look-alike group is among the copies of

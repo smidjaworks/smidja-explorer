@@ -3,6 +3,7 @@ package app
 import (
 	"cmp"
 	"context"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -185,10 +186,14 @@ func levelsOf(rel string) []string {
 	return strings.Split(dir, string(filepath.Separator))
 }
 
+// depth is the level of a subfolder by its path below From: 1 for one
+// directly in it.
+func depth(rel string) int { return len(levelsOf(filepath.Join(rel, "x"))) }
+
 // readNames reads the typed tags and every subfolder's name against the
 // tags (rule 9).
 func (k *Core) readNames(ctx context.Context, p *importPlan) error {
-	l, err := (&TagService{core: k}).lookup(ctx)
+	l, err := k.tagVocab().lookup(ctx)
 	if err != nil {
 		return err
 	}
@@ -311,18 +316,12 @@ func (k *Core) planFolders(ctx context.Context, p *importPlan) {
 			}
 		}
 	}
-	dirs := slices.Sorted(func(yield func(string) bool) {
-		for d := range below {
-			if !yield(d) {
-				return
-			}
-		}
-	})
+	dirs := slices.Sorted(maps.Keys(below))
 	p.Tree = []api.FolderTreeRow{}
 	for _, d := range dirs[:min(len(dirs), maxTreeRows)] {
 		row := api.FolderTreeRow{Label: p.FromName, Files: below[d], New: !k.exists(ctx, p.Dest)}
 		if d != "." {
-			row.Label, row.Level = filepath.Base(d), len(levelsOf(filepath.Join(d, "x")))
+			row.Label, row.Level = filepath.Base(d), depth(d)
 			row.New = !k.exists(ctx, filepath.Join(p.Dest, d))
 		}
 		p.Tree = append(p.Tree, row)

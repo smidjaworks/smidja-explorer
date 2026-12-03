@@ -66,6 +66,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"HasChildrenShownOnly":                         testHasChildrenShownOnly,
 		"PruneSparesLibraryAndOpenFolders":             testPruneSparesLibraryAndOpenFolders,
 		"Sources":                                      testSources,
+		"SentLog":                                      testSentLog,
 		"TakeOrder":                                    testTakeOrder,
 		"ReleaseAndCount":                              testReleaseAndCount,
 		"EnsureManyAtOnce":                             testEnsureManyAtOnce,

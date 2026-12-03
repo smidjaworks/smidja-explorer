@@ -50,17 +50,14 @@ type Hasher struct {
 	// limit is the largest library file hashed ahead of a move:
 	// preHashLimit, smaller in tests.
 	limit int64
-	// Held says whether background work is held; nil holds never. Set it before Start.
-	Held func() bool
 	// Hashed is told of each file whose MD5 was stored; nil tells no one.
 	// Set it before Start.
 	Hashed func(ctx context.Context, id c.FileID)
-	// Line is the hashing's line of the Queue. nil reports to no one.
-	Line *JobLine
 
 	// at is where the sweep of the library's files is: past the last one
 	// a pass hashed or could not read. Only the loop reads and sets it.
 	at c.HashCursor
+	jobParts
 	jobLoop
 }
 
@@ -77,11 +74,8 @@ func (k *Core) UseHasher(h *Hasher) {
 	if k.Thumbs != nil {
 		h.skip = probedExts()
 	}
-	if k.Backlog != nil {
-		h.Held = k.Backlog.HeldFor(api.JobHash)
-	}
+	k.useJob(api.JobHash, &h.jobParts, false)
 	h.Hashed = k.probed
-	h.Line = k.Jobs.Line(api.JobHash, "")
 	k.Scans.OnFound(func(context.Context, string, []c.DirID) { h.Kick() })
 }
 
@@ -102,20 +96,7 @@ func (h *Hasher) Start() {
 }
 
 func (h *Hasher) loop(ctx context.Context) {
-	for {
-		if !h.wait(ctx, 0) {
-			return
-		}
-		err := h.pass(ctx)
-		h.Line.End(err)
-		if err != nil && ctx.Err() == nil {
-			log.Printf("hashing: %v", err)
-			if !turn(ctx, h.Held) || !sleep(ctx, backlogRetry) {
-				return
-			}
-			h.Kick()
-		}
-	}
+	h.passes(ctx, "hashing", h.Line, h.Held, h.pass, h.Kick)
 }
 
 // hashPage is how many of the library's files a pass lists at a time.

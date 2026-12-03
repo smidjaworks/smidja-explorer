@@ -124,7 +124,7 @@ func (l *Library) SearchCoverage(ctx context.Context) (c.SearchCoverage, error) 
 	var r coverageRow
 	err := l.db.NewRaw(`SELECT COUNT(*) AS files, COUNT(d.file_id) AS due
 		FROM files AS f LEFT JOIN search_due AS d ON d.file_id = f.id
-		WHERE NOT f.missing AND f.deleted_at = 0 AND f.dir_id IN `+inLibraries).Scan(ctx, &r)
+		WHERE `+countedFile).Scan(ctx, &r)
 	return c.SearchCoverage{Files: r.Files, Indexed: r.Files - r.Due}, err
 }
 

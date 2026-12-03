@@ -16,12 +16,11 @@ const ComparisonFile = "tagger-comparison.json"
 // UseComparison has the comparison of the taggers run through the models
 // in their roles, at the merge's rules, its report in the data folder,
 // held as the describe jobs are. Call it after UseModels.
-func (k *Core) UseComparison(held func() bool) {
+func (k *Core) UseComparison() {
 	cmp := NewComparison(k.Lib, k.Models, k.mergeRules, k.DataDir, k.Files)
 	cmp.extract = imageExtractor{files: k.Files, standIns: k.standIns()}
-	cmp.Held = held
+	k.useJob(api.JobCompare, &cmp.jobParts, false)
 	cmp.UseEmit(k.emit)
-	cmp.Line = k.Jobs.Line(api.JobCompare, "")
 	if k.Governor != nil {
 		cmp.Governor = k.Governor
 	}

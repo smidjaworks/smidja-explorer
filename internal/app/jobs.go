@@ -24,7 +24,7 @@ func NewJobService(core *Core) *JobService { return &JobService{core} }
 
 // Status is every line of the Queue, as jobs.progress sends it.
 func (s *JobService) Status() ([]api.JobStatus, error) {
-	return s.core.jobStatus(context.Background())
+	return s.core.JobStatus(context.Background())
 }
 
 // Activity is the last passes that ended in this run, newest first.
@@ -33,14 +33,20 @@ func (s *JobService) Activity(limit int) ([]api.Activity, error) {
 }
 
 func (s *JobService) Background() (api.BackgroundState, error) {
-	if s.core.Backlog != nil {
-		return s.core.Backlog.Background(), nil
+	return s.core.Background(), nil
+}
+
+// Background is the state of the background work: the backlog's, or
+// running with only the governor's holds when there is no backlog.
+func (k *Core) Background() api.BackgroundState {
+	if k.Backlog != nil {
+		return k.Backlog.Background()
 	}
 	st := api.BackgroundState{Light: api.BackgroundRun, Heavy: api.BackgroundRun, PausedKinds: []string{}}
-	if s.core.Governor != nil {
-		s.core.Governor.Fill(&st)
+	if k.Governor != nil {
+		k.Governor.Fill(&st)
 	}
-	return st, nil
+	return st
 }
 
 // Pause holds all background work for kind "", or one kind. What is on
@@ -272,8 +278,8 @@ func (k *Core) failure(ctx context.Context, j c.Job, f c.File) api.JobFailure {
 	return row
 }
 
-// jobStatus is every line of the Queue.
-func (k *Core) jobStatus(ctx context.Context) ([]api.JobStatus, error) {
+// JobStatus is every line of the Queue.
+func (k *Core) JobStatus(ctx context.Context) ([]api.JobStatus, error) {
 	st, err := k.Jobs.Status(ctx)
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())

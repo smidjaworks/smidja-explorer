@@ -9,10 +9,8 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"
+	"reflib/internal/sqlitedb"
 )
-
-// scanChunk is how many files one INSERT statement carries.
-const scanChunk = 500
 
 func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.ScanEntry) (err error) {
 	var areas c.Area
@@ -32,14 +30,9 @@ func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.Sc
 			r.SeenAt = seen
 			return r
 		})
-		for len(rows) > 0 {
-			n := min(scanChunk, len(rows))
-			if err := upsertChunk(ctx, tx, dir.ID, rows[:n], &areas); err != nil {
-				return err
-			}
-			rows = rows[n:]
-		}
-		return nil
+		return sqlitedb.EachChunk(rows, func(part []fileRow) error {
+			return upsertChunk(ctx, tx, dir.ID, part, &areas)
+		})
 	})
 }
 

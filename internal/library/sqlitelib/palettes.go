@@ -110,8 +110,7 @@ func unpaletted(sel *bun.SelectQuery, version int, exts []string) *bun.SelectQue
 		return sel.Where("0")
 	}
 	return sel.Where("f.kind = ?", c.KindImage).Where("f.ext IN (?)", bun.List(exts)).
-		Where("f.probed").Where("NOT f.missing").Where("f.deleted_at = 0").
-		Where("f.dir_id IN "+inLibraries).
+		Where("f.probed").Where(countedFile).
 		Where("NOT EXISTS (SELECT 1 FROM palettes AS pl WHERE pl.file_id = f.id AND pl.version = ?)", version)
 }
 

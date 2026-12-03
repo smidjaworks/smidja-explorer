@@ -100,57 +100,86 @@ func (k *Core) put(ctx context.Context, key string, v any) error {
 // settings is what the UI gets: the defaults, with what is stored over them.
 func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	s := api.SettingsDTO{LibraryDirs: []string{}, ExcludedDirs: []string{}, ExcludePatterns: []string{}, Theme: "system"}
+	for _, read := range []func(context.Context, *api.SettingsDTO) error{
+		k.switchesOut, k.lookOut, k.scanRulesOut, k.backgroundOut, k.foldsOut, k.closingOut,
+	} {
+		if err := read(ctx, &s); err != nil {
+			return s, err
+		}
+	}
+	return k.libraryDirsIn(ctx, s)
+}
+
+// settingsStep is one part of the settings read or written.
+type settingsStep func() error
+
+// runSteps runs the steps in order, up to the first that fails.
+func runSteps(steps ...settingsStep) error {
+	for _, step := range steps {
+		if err := step(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// switchesOut adds the switches: deleting, the tabs, the reads in the file
+// log, hidden files and the date groups.
+func (k *Core) switchesOut(ctx context.Context, s *api.SettingsDTO) error {
+	return runSteps(
+		func() (err error) { s.AllowDelete, err = readSetting[bool](ctx, k.Lib, keyAllowDelete); return err },
+		func() (err error) { s.Tabs, err = readSetting[string](ctx, k.Lib, keyTabs); return err },
+		func() error {
+			level, err := FileLogReads(ctx, k.Lib)
+			s.FileLog = string(level)
+			return err
+		},
+		func() (err error) { s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); return err },
+		func() (err error) { s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); return err },
+	)
+}
+
+// lookOut adds the theme and the default order.
+func (k *Core) lookOut(ctx context.Context, s *api.SettingsDTO) error {
 	var err error
-	if s.AllowDelete, err = readSetting[bool](ctx, k.Lib, keyAllowDelete); err != nil {
-		return s, err
-	}
-	if s.Tabs, err = readSetting[string](ctx, k.Lib, keyTabs); err != nil {
-		return s, err
-	}
-	level, err := FileLogReads(ctx, k.Lib)
-	if s.FileLog = string(level); err != nil {
-		return s, err
-	}
-	if s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); err != nil {
-		return s, err
-	}
-	if s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); err != nil {
-		return s, err
-	}
 	if s.Theme, err = readOffered(ctx, k.Lib, keyTheme, isTheme, themes[0]); err != nil {
-		return s, err
+		return err
 	}
 	order, err := readOffered(ctx, k.Lib, keyDefaultOrder, isOrder, orderOut(c.DefaultOrder))
 	if err != nil {
-		return s, err
+		return err
 	}
 	s.DefaultOrder = orderOut(orderIn(order))
+	return nil
+}
+
+// scanRulesOut adds what the scans leave out, the thumbnails' settings and how
+// often they are cleaned up.
+func (k *Core) scanRulesOut(ctx context.Context, s *api.SettingsDTO) error {
 	r, err := k.rules(ctx)
 	if err != nil {
-		return s, err
+		return err
 	}
 	s.ExcludedDirs, s.ExcludePatterns = r.Dirs, r.Patterns
-	k.thumbSettingsOut(&s)
-	if s.ThumbCleanup, err = storedCleanupEvery(ctx, k.Lib); err != nil {
-		return s, err
-	}
+	k.thumbSettingsOut(s)
+	s.ThumbCleanup, err = storedCleanupEvery(ctx, k.Lib)
+	return err
+}
+
+// backgroundOut adds the pauses of the background work and the heavy
+// work's rules.
+func (k *Core) backgroundOut(ctx context.Context, s *api.SettingsDTO) error {
 	pauses, err := storedPauses(ctx, k.Lib)
 	if err != nil {
-		return s, err
+		return err
 	}
-	pausesOut(&s, pauses)
+	pausesOut(s, pauses)
 	rules, err := storedBackgroundRules(ctx, k.Lib)
 	if err != nil {
-		return s, err
+		return err
 	}
-	rulesOut(&s, rules)
-	if err := k.foldsOut(ctx, &s); err != nil {
-		return s, err
-	}
-	if err := k.closingOut(ctx, &s); err != nil {
-		return s, err
-	}
-	return k.libraryDirsIn(ctx, s)
+	rulesOut(s, rules)
+	return nil
 }
 
 // foldsOut adds what the owner folded: the parts of the viewer's panel, the
@@ -224,43 +253,22 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 	if err != nil {
 		return err
 	}
-	if err := s.core.putThumbSettings(ctx, next); err != nil {
-		return err
-	}
-	if err := s.core.putCleanupEvery(ctx, every); err != nil {
-		return err
-	}
-	if err := s.core.putShowHidden(ctx, next.ShowHidden); err != nil {
-		return err
-	}
-	if err := s.core.putPauses(ctx, next); err != nil {
-		return err
-	}
-	if err := s.core.PutBackgroundRules(ctx, rulesIn(next)); err != nil {
-		return err
-	}
-	if err := s.core.put(ctx, keyAllowDelete, next.AllowDelete); err != nil {
-		return err
-	}
-	if err := s.core.putFileLog(ctx, next.FileLog); err != nil {
-		return err
-	}
-	if err := s.core.put(ctx, keyTheme, themeOf(next.Theme)); err != nil {
-		return err
-	}
-	if err := s.core.put(ctx, keyDateGroups, next.DateGroups); err != nil {
-		return err
-	}
-	if err := s.core.putCloseAction(ctx, next.CloseAction); err != nil {
-		return err
-	}
-	if err := s.core.putTagDisplay(ctx, display); err != nil {
-		return err
-	}
-	if err := s.core.put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)); err != nil {
-		return err
-	}
-	return s.core.put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder)))
+	k := s.core
+	return runSteps(
+		func() error { return k.putThumbSettings(ctx, next) },
+		func() error { return k.putCleanupEvery(ctx, every) },
+		func() error { return k.putShowHidden(ctx, next.ShowHidden) },
+		func() error { return k.putPauses(ctx, next) },
+		func() error { return k.PutBackgroundRules(ctx, rulesIn(next)) },
+		func() error { return k.put(ctx, keyAllowDelete, next.AllowDelete) },
+		func() error { return k.putFileLog(ctx, next.FileLog) },
+		func() error { return k.put(ctx, keyTheme, themeOf(next.Theme)) },
+		func() error { return k.put(ctx, keyDateGroups, next.DateGroups) },
+		func() error { return k.putCloseAction(ctx, next.CloseAction) },
+		func() error { return k.putTagDisplay(ctx, display) },
+		func() error { return k.put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)) },
+		func() error { return k.put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder))) },
+	)
 }
 
 // loadShowHidden hands the stored switch for hidden files to the scanner.

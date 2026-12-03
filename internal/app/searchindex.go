@@ -34,13 +34,10 @@ const settingIndexed = "search.version"
 // usable; call NewSearchIndexer.
 type SearchIndexer struct {
 	lib c.Library
-	// Held says whether background work is held; nil holds never. Set it before Start.
-	Held func() bool
 	// Emit sends search.index; nil sends nothing. Set it before Start.
 	Emit Emit
-	// Line is the search index's line of the Queue. nil reports to no one.
-	Line *JobLine
 
+	jobParts
 	jobLoop
 
 	revs     sequence // of search.index
@@ -59,20 +56,7 @@ func (x *SearchIndexer) loop(ctx context.Context) {
 	if err := x.ensureVersion(ctx); err != nil && ctx.Err() == nil {
 		log.Printf("search index: %v", err)
 	}
-	for {
-		err := x.pass(ctx)
-		x.Line.End(err)
-		if err != nil && ctx.Err() == nil {
-			log.Printf("search index: %v", err)
-			if !x.wait(ctx, backlogRetry) {
-				return
-			}
-			continue
-		}
-		if !x.wait(ctx, indexPoll) {
-			return
-		}
-	}
+	x.polls(ctx, "search index", x.Line, indexPoll, backlogRetry, x.pass)
 }
 
 // ensureVersion empties the index and marks every file when the index was
@@ -148,10 +132,7 @@ func (x *SearchIndexer) status(ctx context.Context, rev api.Rev) (api.SearchInde
 func (k *Core) UseSearchIndex(x *SearchIndexer) {
 	k.Index = x
 	x.Emit = k.emit
-	x.Line = k.Jobs.Line(api.JobSearch, "")
-	if k.Backlog != nil {
-		x.Held = k.Backlog.HeldFor(api.JobSearch)
-	}
+	k.useJob(api.JobSearch, &x.jobParts, false)
 	k.Scans.OnFound(func(context.Context, string, []c.DirID) { x.Kick() })
 }
 

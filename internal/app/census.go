@@ -55,17 +55,14 @@ var statingProducers = []string{
 type Census struct {
 	lib   c.Library
 	roles func() *models.Registry
-	// Held says whether background work is held; nil holds never. Set it before Start.
-	Held func() bool
 	// Counted is told after each census: the count of names waiting may
 	// have changed. nil tells no one. Set it before Start.
 	Counted func()
 	// NamesCounted is told after each name census: the aliases under
 	// suspicion may have changed. nil tells no one. Set it before Start.
 	NamesCounted func()
-	// Line is the census' line of the Queue. nil reports to no one.
-	Line *JobLine
 
+	jobParts
 	jobLoop
 
 	mu    sync.Mutex

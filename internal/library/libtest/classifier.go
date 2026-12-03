@@ -82,9 +82,9 @@ func testTheCensusGatesNewGeneralNames(t *testing.T, l Store) {
 	if got, want := itemKeys(t, l, files[0]), []string{"frilled skirt", "raiden shogun", "coat"}; !sameKeys(got, want) {
 		t.Errorf("after the census: %v, want %v", got, want)
 	}
-	must(t, l.ReplaceSuggestions(ctx, files[0], result))
+	must(t, saveMerge(l, files[0], result))
 	must(t, l.ReplaceCensus(ctx, map[string]int{}))
-	must(t, l.ReplaceSuggestions(ctx, files[0], result))
+	must(t, saveMerge(l, files[0], result))
 	if got, want := itemKeys(t, l, files[0]), []string{"raiden shogun", "coat"}; !sameKeys(got, want) {
 		t.Errorf("a census replaced whole: %v, want %v", got, want)
 	}
@@ -160,7 +160,7 @@ func testExamplesAndDescriptionsMarkTagsDue(t *testing.T, l Store) {
 	fitAll(t, l)
 
 	suggested := c.MergeResult{Assignments: []c.TagAssignment{{Tag: tags[1], State: c.TagSuggested, Confidence: 0.7}}}
-	must(t, l.ReplaceSuggestions(ctx, files[0], suggested))
+	must(t, saveMerge(l, files[0], suggested))
 	got, _ = dueTags(t, l)
 	sameTags(t, "a suggestion is no example", got, nil)
 

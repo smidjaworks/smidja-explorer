@@ -61,14 +61,8 @@ func (l *Library) MoveDir(_ context.Context, id, parent c.DirID, name string) (e
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	d, up := l.dirs[id], l.dirs[parent]
-	if d == nil || up == nil {
-		return c.ErrNoRow
-	}
-	if d.Parent == 0 {
-		return fmt.Errorf("move %s: a drive keeps its name and place", d.Path)
-	}
-	if c.Within(up.Path, d.Path) {
-		return fmt.Errorf("move %s into %s: %w", d.Path, up.Path, c.ErrIntoItself)
+	if err := movable(d, up); err != nil {
+		return err
 	}
 	from := d.Path
 	to := c.CleanDirPath(filepath.Join(up.Path, name))
@@ -78,6 +72,29 @@ func (l *Library) MoveDir(_ context.Context, id, parent c.DirID, name string) (e
 		}
 	}
 	d.Name, d.Parent = name, up.ID
+	l.repath(from, to)
+	l.syncPins()
+	l.syncViews()
+	return nil
+}
+
+// movable refuses a move of a folder not stored, of a drive, or into the
+// folder itself or below it.
+func movable(d, up *dir) error {
+	switch {
+	case d == nil || up == nil:
+		return c.ErrNoRow
+	case d.Parent == 0:
+		return fmt.Errorf("move %s: a drive keeps its name and place", d.Path)
+	case c.Within(up.Path, d.Path):
+		return fmt.Errorf("move %s into %s: %w", d.Path, up.Path, c.ErrIntoItself)
+	}
+	return nil
+}
+
+// repath gives the folder at from and every folder below it their paths
+// under to. The lock is held.
+func (l *Library) repath(from, to string) {
 	moved := []*dir{}
 	for _, sub := range l.subtree(from) {
 		if l.dirByPath[c.PathKey(sub.Path)] == sub.ID {
@@ -89,9 +106,6 @@ func (l *Library) MoveDir(_ context.Context, id, parent c.DirID, name string) (e
 	for _, sub := range moved {
 		l.dirByPath[c.PathKey(sub.Path)] = sub.ID
 	}
-	l.syncPins()
-	l.syncViews()
-	return nil
 }
 
 // subtree is the folder at path and every folder below it, by their paths.

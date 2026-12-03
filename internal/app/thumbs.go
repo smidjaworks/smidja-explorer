@@ -358,6 +358,12 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 	if err := t.Store.Put(ctx, key.id, key.size, key.version, res.Data); err != nil {
 		return nil, err
 	}
+	return res.Data, t.made(ctx, key, res, src, path, probe)
+}
+
+// made keeps the probe of a thumbnail just stored, when one was read, and
+// tells those who follow the thumbnails; the error is the probe's.
+func (t *Thumbs) made(ctx context.Context, key thumbKey, res c.ThumbnailResult, src StandIn, path string, probe bool) error {
 	// The probe is kept before thumbs.ready is sent, so the viewer's panel,
 	// which reads the metadata again on it, finds it (board 31).
 	var kept error
@@ -377,7 +383,7 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 	if probe && kept == nil && t.Probed != nil {
 		t.Probed(ctx, key.id)
 	}
-	return res.Data, kept
+	return kept
 }
 
 // stored returns the thumbnail when the store has it and nothing else is
