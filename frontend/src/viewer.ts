@@ -53,7 +53,7 @@ export interface Stretch {
 export type ViewerMode = "full" | "look";
 
 /** The screens a look-only viewer opens from; each names the back button. */
-export type ViewerFrom = "review" | "duplicates" | "lookalikes" | "similar" | "batches" | "import";
+export type ViewerFrom = "review" | "duplicates" | "lookalikes" | "similar" | "batches" | "import" | "folder";
 
 /** What the viewer walks and where it goes back to (board 57, rule 7). */
 export interface ViewerList {
@@ -226,6 +226,16 @@ function show(index: number): void {
 /** Opens the viewer on a file of the open folder. */
 export function open(id: number): void {
   openOver(browserList, id);
+}
+
+/**
+ * Opens the viewer on a file whose folder was just opened for it (the Queue,
+ * a tool): on the folder's files when the folder shows it, else on the file
+ * alone, look only, as a kind filter or the hidden mark leaves it out.
+ */
+export function openInItsFolder(id: number): void {
+  if (s.ids.value.includes(id)) open(id);
+  else openOver({ ids: () => [id], mode: "look", from: "folder", closed: () => undefined }, id);
 }
 
 /** Opens the viewer on a file of a screen's list, with the rows the screen has (board 57). Nothing opens for a file not in it. */

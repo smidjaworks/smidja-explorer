@@ -427,7 +427,7 @@ export function closeReview(): void {
   if (open) close(open.id);
 }
 
-/** Opens a file in the viewer from a tool: a new tab on its folder, then the viewer on it. */
+/** Opens a file in the viewer from a tool: a new tab on its folder, then the viewer on it; look only when the folder does not show it. */
 export async function showFile(id: number): Promise<void> {
   let path = "";
   if (!(await s.attempt(async () => (path = (await api.detail(id)).path)))) return;
@@ -435,7 +435,7 @@ export async function showFile(id: number): Promise<void> {
   if (cut < 0) return;
   const dir = cut === 2 ? path.slice(0, 3) : path.slice(0, cut); // a file at the top of a drive: "D:\"
   await openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
-  viewer.open(id);
+  viewer.openInItsFolder(id);
 }
 
 /** The folder the files of a tag are shown in: the last folder tab's, else the start folder. */
