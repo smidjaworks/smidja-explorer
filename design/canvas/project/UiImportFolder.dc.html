@@ -19,8 +19,8 @@ body{margin:0}
 
 <!-- 1 The dialog -->
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Import from a folder: from, into, tags</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Import from a folder" confirm="Look through the folder" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 Import a folder, with tags: from, into, tags</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Import a folder, with tags" confirm="Look through the folder" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Picker" label="From" value="E:\Downloads\gallery-dl" mono="{{yes}}" fill="{{yes}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Picker" label="Into" value="D:\Refs\Artists" mono="{{yes}}" fill="{{yes}}"></x-import>
 <span style="color: var(--mute)">The files are copied; the folder you import from stays as it is. Its subfolders come along: the files go to <span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Refs\Artists\gallery-dl\…</span></span>
@@ -38,12 +38,12 @@ body{margin:0}
 
 <!-- 2 Where it starts -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Where it starts (Q1; more ways in proposed on board 90, 2026-12-03)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Where it starts (Q1; every way in is on board 90, agreed and built 2026-12-03)</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Actions for this folder"></x-import></div>
-<span style="color: var(--mute)">On a folder in a library folder: its tile, its row in the tree, the open folder's empty part. Into is then that folder; From opens the system's folder picker first.</span>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Import from a folder</span>
+<span style="color: var(--mute)">On a folder in a library folder: its tile, its row in the tree, the open folder's empty part; also the toolbar's Import…, Ctrl+I, Library folders' menu, the empty library folder's button and a folder dropped from Explorer (board 90). Into is then that folder; From opens the system's folder picker first, unless a drop gave it.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Import a folder, with tags</span>
 <span style="color: var(--mute)">Copies a folder of pictures into the library, with tags you choose.</span></div>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Import from a folder…</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Import a folder, with tags…</x-import></div>
 <span style="color: var(--mute)">Settings › Data, under "Import an export" (board 43). Into then starts empty.</span>
 </div>
 
@@ -275,7 +275,7 @@ const rules = [
   { n: "13", text: "The copies are new files of the library: thumbnails, the models' suggestions, sources from their names, batches as any copy makes (Q9)." },
 ];
 const questions = [
-  { n: "Q1", text: "Where it starts. Proposed: \"Import a folder here…\" in the menu of a folder in the library (tile, tree, open folder), and \"Import from a folder…\" in Settings › Data under \"Import an export\"." },
+  { n: "Q1", text: "Where it starts: \"Import a folder here, with tags…\" (Ctrl+I) in the menu of a folder in the library (tile, tree, open folder), and \"Import a folder, with tags…\" in Settings › Data under \"Import an export\". The other ways in are on board 90 (agreed with the owner 2026-12-03)." },
   { n: "Q2", text: "Does From come as a folder of its own? Proposed: yes, as copying a folder does: Artists\\gallery-dl\\ixy\\…. Not a checkbox for putting its contents straight into Into; a later option if missed." },
   { n: "Q3", text: "\"Already in the library\" is the library folder imported into (ADR 0050 §9), or every library folder? Proposed: the one imported into, as the ADR says; a copy in another library folder is imported and shows in Duplicates." },
   { n: "Q4", text: "Skip them or Ask me, and Skip them is the default. Ask me asks once, with the whole list, not file by file. Proposed: yes." },
