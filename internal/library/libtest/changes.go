@@ -72,6 +72,9 @@ var writeAreas = map[string]c.Area{
 	"SetTagDescription": 0, "SetTagMedia": 0, "SetTurn": 0, "SetVisible": 0, "Take": 0, "UpdatePin": 0, "UpdateView": 0,
 	"VisitDir": 0, "CheckAlias": 0, "PutImportResult": 0, "PutImportTaggings": 0, "DropImportTaggings": 0,
 	"SetPalette": 0, "RetryFailedByExtension": 0, "DropDescribedByExtension": 0,
+	// MergeDue lists the files due and drops the marks of files the merge
+	// does not read: a write, though no count reads merge_due
+	"MergeDue": 0,
 }
 
 // reads are the methods that change nothing stored, and OnChange.
@@ -85,7 +88,7 @@ var reads = []string{
 	"ExcludedDirs", "ExistingFiles", "ExportFiles", "ExtSpace", "ExportIDs", "FailedJobs", "FailedOf", "JobsFor", "FileCounts",
 	"FileNames", "Files", "FilesAnswered", "FilesAt", "FilesByContent", "FilesMatching", "FilesToEnrich",
 	"FilesWithEvidence", "HasChildren", "ImportResult", "ImportTaggings", "HashCounts", "IdentityChoices", "IgnoredNames", "IsMergeDue",
-	"LibraryDirs", "LookalikeDismissed", "MarkedFiles", "MarkerModels", "MergeDue", "MergeInputs", "Model",
+	"LibraryDirs", "LookalikeDismissed", "MarkedFiles", "MarkerModels", "MergeInputs", "Model",
 	"Models", "NameKinds", "NotDuplicates", "OriginOf", "Path", "Pins", "QueryDated", "QueryIDs", "Related",
 	"ReviewCounts", "ReviewGroupFiles", "ReviewGroups", "ReviewItems", "ReviewOf", "RoleRules", "Roles",
 	"SearchCoverage", "SearchDue", "SentFor", "Series", "Setting", "SiteCounts", "SiteOf", "SitesOf", "SourceAuthors",

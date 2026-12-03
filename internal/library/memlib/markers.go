@@ -4,6 +4,8 @@ import (
 	"context"
 	"slices"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -52,5 +54,5 @@ func (l *Library) MarkedFiles(_ context.Context, model string, after c.FileID, l
 	}
 	slices.Sort(out)
 	out = slices.Compact(out)
-	return out[:min(len(out), max(limit, 0))], nil
+	return conv.First(out, limit), nil
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -47,6 +48,9 @@ type LlamaConfig struct {
 	// Prepare is given the command before it starts: the platform's
 	// HideConsole. nil leaves it as it is.
 	Prepare func(*exec.Cmd)
+	// Bind is told the process ID once it started: the platform's
+	// BindLifetime, so it dies with the app. nil binds none.
+	Bind func(pid int) error
 	// Ready is how long it may take to load the model and say it is
 	// healthy; 0 is two minutes.
 	Ready time.Duration
@@ -84,6 +88,8 @@ func NewLlamaServer(cfg LlamaConfig) *LlamaServer {
 }
 
 // Start starts the server unless it runs, and waits until it is healthy.
+// A server not healthy within the time to get ready is ended, so it holds
+// no memory of the card: the next Start launches a new one.
 func (s *LlamaServer) Start(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -93,11 +99,31 @@ func (s *LlamaServer) Start(ctx context.Context) error {
 	if err == nil && s.proc == nil {
 		err = s.launch()
 	}
+	p := s.proc
 	s.mu.Unlock()
 	if err != nil {
 		return err
 	}
-	return s.waitHealthy(ctx)
+	err = s.waitHealthy(ctx)
+	if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+		s.end(p)
+		return fmt.Errorf("%w: %w", ErrServerStopped, err)
+	}
+	return err
+}
+
+// end kills p, unless it is no longer the server's process, as one that
+// never got ready; it is not counted as a crash.
+func (s *LlamaServer) end(p *worker.Process) {
+	s.mu.Lock()
+	mine := p != nil && s.proc == p
+	if mine {
+		s.proc, s.base = nil, ""
+	}
+	s.mu.Unlock()
+	if mine {
+		p.Kill()
+	}
 }
 
 // launch starts the process on a free port and watches it. s.mu is held.
@@ -110,6 +136,11 @@ func (s *LlamaServer) launch() error {
 	p, err := worker.StartProcess("llama-server", s.cfg.Exe, args, s.cfg.Logs, s.cfg.Prepare)
 	if err != nil {
 		return err
+	}
+	if s.cfg.Bind != nil {
+		if err := s.cfg.Bind(p.PID()); err != nil {
+			log.Printf("llama-server %d: binding it to the app: %v", p.PID(), err)
+		}
 	}
 	s.proc, s.base = p, "http://"+net.JoinHostPort(loopbackHost, strconv.Itoa(port))
 	go s.watch(p)

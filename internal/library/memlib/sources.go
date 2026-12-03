@@ -5,6 +5,8 @@ import (
 	"slices"
 	"sort"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -105,9 +107,7 @@ func (l *Library) FilesToEnrich(_ context.Context, limit int) ([]c.FileID, error
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
-	if limit > 0 && len(out) > limit {
-		out = out[:limit]
-	}
+	out = conv.First(out, limit)
 	return out, nil
 }
 

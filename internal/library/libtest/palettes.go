@@ -19,6 +19,25 @@ var paletteTests = map[string]func(*testing.T, Store){
 	"APaletteGoesWithItsFile":           testAPaletteGoesWithItsFile,
 	"AColourIsCountedLikeAnyOtherTerms": testAColourIsCountedLikeAnyOtherTerms,
 	"BestMatchByColourIsTheMostCover":   testBestMatchByColourIsTheMostCover,
+	"APaletteGoesWhenTheContentChanges": testAPaletteGoesWhenTheContentChanges,
+}
+
+// A file whose content changed loses its palette, so the palette job
+// makes it again from the new thumbnail (review GS-1).
+func testAPaletteGoesWhenTheContentChanges(t *testing.T, l Store) {
+	libraryDir(t, l, "/lib")
+	id := hashed(t, l, "/lib", "a.png", 10, "", 0)
+	must(t, l.SetPalette(ctx, id, pal(t, "#ff0000", 1000)))
+	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("a.png", 20, t0)}))
+	got, err := l.Palettes(ctx, []c.FileID{id})
+	must(t, err)
+	if len(got) != 0 {
+		t.Errorf("the old palette stays: %+v", got)
+	}
+	must(t, l.SetProbe(ctx, id, c.ProbeInfo{Width: 4, Height: 3}))
+	same(t, "made again", unpalettedIDs(t, l, palette.Version), []c.FileID{id})
+	red := query(t, l, c.Query{Colours: []c.ColourTerm{{Lab: lab(t, "#ff0000")}}, Order: oldestFirst})
+	same(t, "the old colours searched", red, []c.FileID{})
 }
 
 // "Best match" with colours and no words puts first the files where the

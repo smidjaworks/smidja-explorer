@@ -21,7 +21,7 @@ func fileIDs(files []c.File) []c.FileID {
 // probe reads.
 func unhashedIDs(t *testing.T, l Store) []c.FileID {
 	t.Helper()
-	files, err := l.Unhashed(ctx, []string{"png"}, 0, c.HashCursor{}, 0)
+	files, err := l.Unhashed(ctx, []string{"png"}, 0, c.HashCursor{}, -1)
 	must(t, err)
 	return fileIDs(files)
 }
@@ -68,7 +68,7 @@ func testUnhashedKeepsTheSizeLimit(t *testing.T, l Store) {
 	at := scanOne(t, l, "/lib", "at.mp4", 200, "")
 	over := scanOne(t, l, "/lib", "over.mp4", 201, "")
 	limited := func() []c.FileID {
-		files, err := l.Unhashed(ctx, nil, 200, c.HashCursor{}, 0)
+		files, err := l.Unhashed(ctx, nil, 200, c.HashCursor{}, -1)
 		must(t, err)
 		return fileIDs(files)
 	}
@@ -123,7 +123,7 @@ func testCountUnhashedCountsTheSweep(t *testing.T, l Store) {
 	if n := count(); n != 2 {
 		t.Errorf("counted %d, want 2", n)
 	}
-	files, err := l.Unhashed(ctx, []string{"png"}, 200, c.HashCursor{}, 0)
+	files, err := l.Unhashed(ctx, []string{"png"}, 200, c.HashCursor{}, -1)
 	must(t, err)
 	if len(files) != count() {
 		t.Errorf("listed %d, counted %d", len(files), count())
