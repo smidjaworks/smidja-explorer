@@ -14,8 +14,7 @@ import { useState } from "preact/hooks";
 import type { TagKind } from "../api";
 import { t } from "../i18n";
 import { KIND_ICONS, KINDS, kindOf } from "../kinds";
-import * as set from "../settings";
-import { openSettings } from "../tabs";
+import { openSettingsAt } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { Button, Checkbox, Field, Heading, Icon, Popover, ReorderList, SegmentedControl, type Point } from "../ui";
@@ -23,9 +22,8 @@ import { kindName } from "./kindText";
 
 /** Opens Settings › Tags at a kind's row: the row is brought into sight and its first choice focused. */
 export function openKindSettings(kind: TagKind | null): void {
-  set.section.value = "tags";
   show.focusKind.value = kind;
-  openSettings();
+  openSettingsAt("tags");
 }
 
 /** The kinds that can be among the most used: every one but the medium. */

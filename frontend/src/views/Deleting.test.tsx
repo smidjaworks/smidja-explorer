@@ -30,7 +30,7 @@ describe("Settings", () => {
     set.show();
     set.section.value = "files";
     await screen.findByRole("switch", { name: "Allow deleting files" });
-    await vi.waitFor(() => expect(document.activeElement?.className).toBe("settings")); // it has taken the keys
+    await vi.waitFor(() => expect(document.activeElement?.className).toBe("tagman settings")); // it has taken the keys
     press("Escape");
     await vi.waitFor(() => expect(view.container.firstChild).toBeNull());
   });

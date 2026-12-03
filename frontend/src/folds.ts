@@ -20,10 +20,17 @@ const foldedNow = (): readonly string[] => s.info.value?.settings?.folded ?? [];
 export const isFolded = (heading: Heading): boolean => foldedNow().includes(heading);
 
 /** Folds or opens a heading at once, and keeps it; a failure to keep it shows as the window's problem. */
-export async function toggle(heading: Heading): Promise<void> {
+export const toggle = (heading: Heading): Promise<void> => keep(toggled(foldedNow(), heading));
+
+/** Folds or opens a heading as asked (Settings › Sidebar, board 103): the same value as its heading's fold. */
+export function setFolded(heading: Heading, folded: boolean): Promise<void> {
+  return isFolded(heading) === folded ? Promise.resolve() : toggle(heading);
+}
+
+/** Shows the folded headings at once and keeps them. */
+async function keep(next: string[]): Promise<void> {
   const boot = s.info.value;
   if (!boot) return;
-  const next = toggled(foldedNow(), heading);
   s.info.value = { ...boot, settings: { ...boot.settings, folded: next } };
   await s.attempt(async () => {
     await api.saveFolded(next);

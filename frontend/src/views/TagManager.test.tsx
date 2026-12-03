@@ -244,7 +244,8 @@ describe("the tag manager's Taggers (boards 38 and 48)", () => {
       "Photos are tagged by the main tagger alone, which knows drawings far better. Opens Models",
     );
     fireEvent.click(photo);
-    await vi.waitFor(() => expect(tabs.tabs.value.some((x) => x.kind === "models")).toBe(true));
+    const set = await import("../settings");
+    await vi.waitFor(() => expect(tabs.activeTab()?.kind === "settings" && set.section.value === "models").toBe(true));
   });
 });
 

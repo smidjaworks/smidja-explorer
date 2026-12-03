@@ -1,4 +1,4 @@
-// The Model server block of the Models tab (board 84), in Describing
+// The Model server block of Settings › Models (board 84), in Describing
 // pictures beside the description model: Run by the app or Your own
 // server; for the app's, llama-server's download while it is not ready,
 // each model in a role on it with its live state and facts, Stop or Start
@@ -121,7 +121,7 @@ function ServerButtons(): JSX.Element {
 function ProgramRow(): JSX.Element | null {
   const llama = serverOf(models.list());
   if (!llama || llama.state === "ready") return null;
-  return <ModelRow model={llama} role={null} />;
+  return <ModelRow model={llama} role={null} ground="panel" />;
 }
 
 /** Run by the app: llama-server's download, each model on it, its buttons; or that llama-server comes with the first description model. */

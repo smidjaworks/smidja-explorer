@@ -1,4 +1,4 @@
-// What the Models tab and Settings › Models say about what is missing or
+// What Settings › Models says about what is missing or
 // moving (boards 45 and 46): why the model features are off, a models
 // folder that is not there or can't be written, a move under way, refused
 // or done with old copies left, and the question before a move.

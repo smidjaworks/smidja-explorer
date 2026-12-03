@@ -1,15 +1,17 @@
 // The panel beside the stage (boards 5, 31, 36, 83 and 88): every part a
 // Disclosure with its summary while folded and at most one small control at
 // its end, in order: File, View (images), Metadata, Description (images),
-// Source, Tags, Collections, Colours (images), Note; the keys hint at its
-// foot. File, Description, Source, Tags and Colours are open at first; the
-// owner's folds are kept.
+// Source, Tags, Collections, Colours (images), Note, or in the order the
+// owner set in Settings › Viewer, without the parts hidden there (board
+// 102); the keys hint at its foot. File, Description and Tags are open at
+// first; the owner's folds are kept.
 
 import type { JSX } from "preact";
 import { copyFile } from "../actions";
 import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
 import * as meta from "../metadata";
+import * as parts from "../panelparts";
 import * as s from "../state";
 import { Banner, Button, Disclosure, Field, KeyHints, PropertyList, type KeyHint, type PropertyItem } from "../ui";
 import * as si from "../standin";
@@ -197,13 +199,19 @@ export interface LookInfoProps extends ViewerInfoProps {
   from: v.ViewerFrom;
 }
 
-/** The look-only viewer's panel (board 57): File, Metadata and Source as in the full one; from Review, the group's item; the keys. */
+/** The parts the look-only viewer has (board 57). */
+const LOOK_PARTS: readonly parts.Part[] = ["file", "metadata", "source"];
+
+/** The look-only viewer's panel (board 57): File, Metadata and Source as in the full one, in the owner's order; from Review, the group's item; the keys. */
 function LookInfo({ id, row, from }: LookInfoProps): JSX.Element {
   return (
     <aside class="panel viewer__info">
-      <FilePart id={id} row={row} />
-      {row ? <ViewerMetadata id={id} kind={row.kind} /> : null}
-      <ViewerSource id={id} />
+      {parts
+        .drawnParts()
+        .filter((p) => LOOK_PARTS.includes(p))
+        .map((p) => (
+          <PanelPart key={p} part={p} id={id} row={row} actions={false} />
+        ))}
       {from === "review" ? <ViewerReview id={id} /> : null}
       <LookKeys from={from} />
     </aside>
@@ -228,6 +236,32 @@ function LookKeys({ from }: LookKeysProps): JSX.Element {
   );
 }
 
+export interface PanelPartProps extends FilePartProps {
+  part: parts.Part;
+}
+
+/** Whether the file is a picture: the parts only a picture has wait for its row. */
+const isImage = (row: FileRow | undefined): row is FileRow => row?.kind === "image";
+
+/** How each part of the panel is drawn; a part a file does not have is nothing. */
+const PART_DRAW: Readonly<Record<parts.Part, (p: PanelPartProps) => JSX.Element | null>> = {
+  file: ({ id, row, actions }) => <FilePart id={id} row={row} actions={actions ?? false} />,
+  view: ({ row }) => (isImage(row) ? <ViewPart /> : null),
+  metadata: ({ id, row }) => (row ? <ViewerMetadata id={id} kind={row.kind} /> : null),
+  description: ({ id, row }) => (isImage(row) ? <ViewerDescription id={id} /> : null),
+  source: ({ id }) => <ViewerSource id={id} />,
+  tags: ({ id }) => <ViewerTags id={id} />,
+  collections: ({ id }) => <ViewerCollections id={id} />,
+  colours: ({ id, row }) => (isImage(row) ? <ViewerColours id={id} name={row.name} /> : null),
+  note: ({ id }) => <NoteField id={id} />,
+};
+
+/** One part of the panel, as the owner ordered them (board 102). */
+function PanelPart(props: PanelPartProps): JSX.Element | null {
+  const draw = PART_DRAW[props.part];
+  return draw(props);
+}
+
 /** The panel of the file: the full viewer's, or the look-only one's. */
 export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
   void s.rowsVersion.value; // the facts come with the row
@@ -236,15 +270,9 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
   if (from !== undefined) return <LookInfo id={id} row={row} from={from} />;
   return (
     <aside class="panel viewer__info">
-      <FilePart id={id} row={row} actions />
-      {row?.kind === "image" ? <ViewPart /> : null}
-      {row ? <ViewerMetadata id={id} kind={row.kind} /> : null}
-      {row?.kind === "image" ? <ViewerDescription id={id} /> : null}
-      <ViewerSource id={id} />
-      <ViewerTags id={id} />
-      <ViewerCollections id={id} />
-      {row?.kind === "image" ? <ViewerColours id={id} name={row.name} /> : null}
-      <NoteField id={id} />
+      {parts.drawnParts().map((p) => (
+        <PanelPart key={p} part={p} id={id} row={row} actions />
+      ))}
       <span class="viewer__keys">{t("viewer.keys.hint")}</span>
     </aside>
   );

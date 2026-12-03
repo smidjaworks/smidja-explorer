@@ -25,6 +25,7 @@ import { Button, MenuButton, SidebarRow, type MenuEntry, type Point, under } fro
 import { ChooseTagsPopover, openKindSettings } from "./ChooseTags";
 import { kindName } from "./kindText";
 import { SidebarSection } from "./SidebarHeading";
+import { isSectionCommand, runSectionCommand, sectionMenuItems, type SectionCommand } from "./SidebarSectionMenu";
 import { onTagContextMenu } from "./TagMenu";
 
 /** A tag's tooltip: its kind, then the files here with it confirmed and those where it is only suggested. */
@@ -67,17 +68,19 @@ function InViewRow({ use }: InViewRowProps): JSX.Element | null {
 }
 
 /** What the section's menu does. */
-type SectionCommand = "choose" | show.Fill | "manage" | "settings";
+type TagsCommand = "choose" | show.Fill | "manage" | "kinds";
 
-/** Choose tags; what follows the chosen tags, the one in force marked; Manage tags; Tags in Settings. */
-const sectionItems = (fill: show.Fill): MenuEntry<SectionCommand>[] => [
+/** Choose tags; what follows the chosen tags, the one in force marked; Manage tags; Tags in Settings; then every heading's menu (board 103). */
+const sectionItems = (fill: show.Fill): MenuEntry<TagsCommand | SectionCommand>[] => [
   { value: "choose", label: t("sidebar.tags.choose") },
   "-",
   { value: "top", label: t("sidebar.tags.fill.top", { count: show.MOST_USED }), checked: fill === "top" },
   { value: "none", label: t("sidebar.tags.fill.none"), checked: fill === "none" },
   "-",
   { value: "manage", label: t("tags.manage") },
-  { value: "settings", label: t("sidebar.tags.settings") },
+  { value: "kinds", label: t("sidebar.tags.settings") },
+  "-",
+  ...sectionMenuItems("tags"),
 ];
 
 export interface SectionMenuProps {
@@ -86,10 +89,11 @@ export interface SectionMenuProps {
 
 /** The small menu at the section's heading. */
 function SectionMenu({ onChoose }: SectionMenuProps): JSX.Element {
-  const pick = (command: SectionCommand): void => {
-    if (command === "choose") onChoose();
+  const pick = (command: TagsCommand | SectionCommand): void => {
+    if (isSectionCommand(command)) runSectionCommand("tags", command);
+    else if (command === "choose") onChoose();
     else if (command === "manage") openTags();
-    else if (command === "settings") openKindSettings(null);
+    else if (command === "kinds") openKindSettings(null);
     else void show.setFill(command);
   };
   return (

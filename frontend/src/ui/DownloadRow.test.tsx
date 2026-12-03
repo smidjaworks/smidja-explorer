@@ -89,4 +89,11 @@ describe("DownloadRow", () => {
     rerender(<DownloadRow name="SigLIP 2 base" mark="" status="Not installed" />);
     expect(container.querySelector(".ap-download__mark")).toBeNull();
   });
+
+  it("stands on the panel's ground on a raised card, on the raised one otherwise", () => {
+    const { container, rerender } = render(<DownloadRow name="JoyTag" ground="panel" />);
+    expect(container.querySelector(".ap-download--panel")).not.toBeNull();
+    rerender(<DownloadRow name="JoyTag" />);
+    expect(container.querySelector(".ap-download--panel")).toBeNull();
+  });
 });

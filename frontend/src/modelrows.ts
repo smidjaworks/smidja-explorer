@@ -1,4 +1,4 @@
-// The rows of the Models tab (boards 9 and 87): the sections by purpose and
+// The rows of Settings › Models (boards 9 and 87): the sections by purpose and
 // the roles in each, which models each role lists, and how a model's state
 // reads, as codes the view turns into words: the row's colour, its word
 // beside the name, its button and the line under it, and each section's
@@ -249,6 +249,24 @@ export const activeIn = (list: readonly Model[], role: string): Model | undefine
 /** The model a role is switching to, if any. */
 export const pendingIn = (list: readonly Model[], role: string): Model | undefined =>
   list.find((m) => m.pending.includes(role));
+
+/** A role's models as Settings › Models shows them (board 99): the active one and any under way first; the rest folded. */
+export interface RoleRows {
+  shown: Model[];
+  others: Model[];
+}
+
+/** A model under way in a role: switching to it, or its download queued, running, paused or checked. */
+const underWay = (m: Model, role: Role): boolean =>
+  m.pending.includes(role) || BUSY.includes(m.state) || m.state === "paused";
+
+/** A role's rows: the active model and those under way first and open, the rest under "Other choices"; with no active model every choice shows (rules 5 and 6). */
+export function roleRows(list: readonly Model[], role: Role): RoleRows {
+  const all = modelsIn(list, role);
+  if (!all.some((m) => m.active.includes(role))) return { shown: all, others: [] };
+  const first = (m: Model): boolean => m.active.includes(role) || underWay(m, role);
+  return { shown: all.filter(first), others: all.filter((m) => !first(m)) };
+}
 
 /** The models of a section's roles in the catalogue, each once. */
 const sectionModels = (list: readonly Model[], s: Section): Model[] =>

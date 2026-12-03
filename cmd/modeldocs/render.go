@@ -20,7 +20,7 @@ type purpose struct {
 	none  string // what the section says while no entry has its roles
 }
 
-// purposes are the page's sections, in the order of the Models tab.
+// purposes are the page's sections, in the order of Settings › Models.
 var purposes = []purpose{
 	{title: "Finding pictures: image similarity", roles: []c.ModelRole{c.RoleEmbedderImage}},
 	{title: "Tagging: art tagger", roles: []c.ModelRole{c.RoleTaggerImage}},
@@ -93,7 +93,7 @@ func (p *page) manual() {
 	p.line("")
 	p.line("On a machine without the internet, download each file from its address below on another one, and copy it to the place the table names, under the models folder: Settings › Models shows it (by default `models` beside `reflib.exe`), and each model's **Get the files by hand** names its folder and its files, opens the folder with **Show in Explorer** and copies the addresses with their SHA-256 with **Copy the addresses**. Keep the folders in the names.")
 	p.line("")
-	p.line("The Models tab looks at the files by their size when it opens and after **Check for new models**: a model whose files are all in place says **Files in place** and offers **Accept**, one with some says how many, and one whose name is taken by a file of another size says a file is in the way. " +
+	p.line("Settings › Models looks at the files by their size when it opens and after **Check for new models**: a model whose files are all in place says **Files in place** and offers **Accept**, one with some says how many, and one whose name is taken by a file of another size says a file is in the way. " +
 		"**Accept** shows the licence and installs without the network: each file is hashed and, with the right size and SHA-256, taken as it is; a file of the pack's taken out of its archive is checked the same way. " +
 		"With some files in place, **Accept and download** fetches only what is missing, and a partial file kept as `<name>.part` is resumed. Then, as after any download, the app writes the licence texts it holds, reads a tagger's labels and runs the known-answer check.")
 	p.line("")

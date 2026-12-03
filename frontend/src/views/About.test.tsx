@@ -20,8 +20,9 @@ async function opened() {
 describe("Settings, about and diagnostics", () => {
   it("shows the sections from what Go reports", async () => {
     await opened();
+    const page = within(document.querySelector<HTMLElement>(".settings__content")!);
     for (const title of ["App", "Worker", "Data", "Library", "Recent problems"]) {
-      expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+      expect(page.getByRole("heading", { name: title })).toBeTruthy();
     }
     expect(screen.getByText(/^0\.1\.0, built /)).toBeTruthy();
     expect(screen.getByText("11, build 26200")).toBeTruthy();

@@ -63,7 +63,7 @@ describe("Viewer", () => {
     expect(picture?.getAttribute("src")).toBe("/file/260");
   });
 
-  it("draws every part of the panel as one fold, open at first only File, Description, Source, Tags and Colours (boards 83, 88)", async () => {
+  it("draws every part of the panel as one fold, open at first only File, Description and Tags (boards 83, 88, 102)", async () => {
     await opened();
     const parts = await vi.waitFor(() => {
       const found = [...document.querySelectorAll(".viewer__info > .ap-disclosure")];
@@ -71,9 +71,25 @@ describe("Viewer", () => {
       return found;
     });
     const open = parts.filter((p) => p.classList.contains("is-open")).map((p) => p.getAttribute("aria-label"));
-    expect(open).toEqual(["File", "Tags", "Colours"]); // Description and Source only in a library folder
+    expect(open).toEqual(["File", "Tags"]); // Description only in a library folder
     expect(document.querySelector(".viewer__info .ap-heading--l4")).toBeNull();
     expect(screen.queryByText("Keys")).toBeNull();
+  });
+
+  it("draws the parts in the owner's order without the hidden ones; T shows a hidden Tags for this file only (board 102)", async () => {
+    const { v } = await opened();
+    const meta = await import("../metadata");
+    meta.takePanel({ ...meta.panel.value, order: ["tags", "file"], hidden: ["tags", "view", "metadata"] });
+    const labels = (): (string | null)[] =>
+      [...document.querySelectorAll(".viewer__info > .ap-disclosure")].map((p) => p.getAttribute("aria-label"));
+    await vi.waitFor(() => expect(labels().slice(0, 2)).toEqual(["File", "Collections"]));
+    expect(labels()).not.toContain("Tags");
+    press("t");
+    await vi.waitFor(() => expect(labels()[0]).toBe("Tags"));
+    expect(screen.getByRole("region", { name: "Tags" }).classList.contains("is-open")).toBe(true);
+    expect(meta.panel.value.hidden).toEqual(["tags", "view", "metadata"]);
+    v.step(1);
+    await vi.waitFor(() => expect(labels()).not.toContain("Tags"));
   });
 
   it("says in the File part that a picture is the file's embedded preview, and when it is small (board 81)", async () => {

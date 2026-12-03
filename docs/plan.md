@@ -302,10 +302,10 @@ Work and descriptions (boards 94 to 97, agreed 2026-12-03, branch `design/work-a
 
 Settings and layout (boards 98, 99 and 102 to 104, agreed 2026-12-03, branch `design/settings-and-layout`):
 
-- [ ] One pattern for every section of Settings.
-- [ ] The Models page's sections.
-- [ ] The viewer panel's parts: Source and Colours folded at first, which parts show set by the owner.
-- [ ] The sidebar's order, set in Settings.
+- [x] One pattern for every section of Settings (board 98, branch `feat/settings-one-pattern`): Settings is a tool tab with its sections in four groups (Library, Models and work, Data, App), one entry each in `settings.ts`; Models and Compare the taggers live in it, the Models tab gone; the Queue, the tag manager and the file log stay tabs, with a way to their section.
+- [x] The Models page's sections (board 99): the purposes at a glance, each a card with its status, each role's active model first and the other choices folded (the fold kept per role), an installed model's about and licence folded.
+- [x] The viewer panel's parts (board 102): Source and Colours folded at first, folded once in the settings kept before (the panel's version 2); Settings › Viewer orders, folds and hides the parts and turns the navigator.
+- [x] The sidebar's order (board 103): Settings › Sidebar and each heading's menu move, hide and show the sections, kept by `SaveSidebarOrder` and `SaveSidebarHidden`.
 - [ ] Drag and drop: what Wails and the webview allow, then its design.
 
 The design canvas:

@@ -132,6 +132,16 @@ describe("the settings' tab", () => {
     expect(tabs.tabs.value).toHaveLength(1);
     await at(s, 4);
   });
+
+  it("opens at a section, or a sub-page of one: Models and Compare the taggers live in it (board 98)", async () => {
+    const { set, tabs } = await started();
+    tabs.openCompare();
+    expect([set.section.value, set.subpage.value]).toEqual(["models", "compare"]);
+    tabs.openModels();
+    expect([set.section.value, set.subpage.value]).toEqual(["models", null]);
+    expect(tabs.tabs.value.filter((t) => t.kind === "settings")).toHaveLength(1);
+    expect(tabs.activeTab()?.kind).toBe("settings");
+  });
 });
 
 describe("a tool over the browser", () => {
@@ -212,6 +222,19 @@ describe("between runs", () => {
     await at(s, 4);
     expect(tabs.tabs.value).toHaveLength(1);
     expect(tabs.parse(JSON.stringify({ active: 0, tabs: [{ kind: "folder", path: "" }] }))).toBeNull();
+  });
+
+  it("reads the Models and Compare tabs of an older run as the one settings' tab", async () => {
+    const { tabs } = await started();
+    const tool = (kind: string) => ({ kind, path: "", name: "" });
+    const old = {
+      active: 2,
+      tabs: [{ kind: "folder", path: "D:\\Refs", name: "Refs" }, tool("models"), tool("compare")],
+    };
+    expect(tabs.parse(JSON.stringify(old))).toEqual({
+      active: 1,
+      tabs: [{ kind: "folder", path: "D:\\Refs", name: "Refs" }, tool("settings")],
+    });
   });
 });
 

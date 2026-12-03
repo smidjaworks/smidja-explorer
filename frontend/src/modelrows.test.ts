@@ -12,6 +12,7 @@ import {
   percentOf,
   primaryOf,
   removable,
+  roleRows,
   rolesShown,
   sectionLook,
   SECTIONS,
@@ -70,6 +71,20 @@ describe("a model's look", () => {
     expect(actionOf("diskFull", ready)).toBe("changeFolder");
     expect(actionOf("notLoaded", ready)).toBe("tryAgain");
     expect(actionOf("failedTest", ready)).toBe("downloadAgain");
+  });
+});
+
+describe("a role's rows (board 99)", () => {
+  it("show the active model and one under way first, the rest folded; every choice with none active", () => {
+    const active = modelOf({ id: "a", state: "ready", active: [TAGGER] });
+    const busy = modelOf({ id: "b", state: "downloading" });
+    const idle = modelOf({ id: "c" });
+    const ids = (rows: { shown: { id: string }[]; others: { id: string }[] }) => [
+      rows.shown.map((m) => m.id),
+      rows.others.map((m) => m.id),
+    ];
+    expect(ids(roleRows([idle, active, busy], TAGGER))).toEqual([["a", "b"], ["c"]]);
+    expect(ids(roleRows([idle, busy], TAGGER))).toEqual([["c", "b"], []]);
   });
 });
 

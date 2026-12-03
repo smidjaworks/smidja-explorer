@@ -31,6 +31,8 @@ async function opened(data?: FileSource, library = true) {
   const s = await import("../state");
   const v = await import("../viewer");
   const { Viewer } = await import("./Viewer");
+  const meta = await import("../metadata");
+  meta.takePanel({ ...meta.panel.value, source: true }); // folded at first since board 102
   await s.openDir(5);
   v.open(260);
   render(<Viewer />);
