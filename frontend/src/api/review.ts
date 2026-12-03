@@ -3,15 +3,15 @@
 
 import { CountsChanged as CountsChangedEvent } from "../../bindings/events";
 import type {
-  CandidateDTO,
-  EvidenceDTO,
-  NameReadDTO,
-  IgnoredNameDTO,
-  NameFromDTO,
+  Candidate as CandidateDTO,
+  Evidence as EvidenceDTO,
+  NameRead,
+  IgnoredName,
+  NameFrom,
   ReviewCount as ReviewCountDTO,
-  ReviewEntryDTO,
-  ReviewFileDTO,
-  ReviewGroupDTO,
+  ReviewEntry as ReviewEntryDTO,
+  ReviewFile as ReviewFileDTO,
+  ReviewGroup as ReviewGroupDTO,
   SiteCount,
 } from "../../bindings/reflib/internal/api/models";
 import * as ReviewService from "../../bindings/reflib/internal/app/reviewservice";
@@ -25,9 +25,9 @@ import type { Tag, TagKind } from "./tags";
 export type ReviewKind = "suggested" | "unsure" | "conflict" | "unresolved" | "recheck";
 export const REVIEW_KINDS: readonly ReviewKind[] = ["suggested", "unsure", "conflict", "unresolved", "recheck"];
 /** Where a new name came from: its producer, the sidecar's format, what of it, and the text as written. */
-export type NameFrom = NameFromDTO;
+export type { NameFrom };
 /** What the description model read a new name as (board 92). */
-export type NameRead = NameReadDTO;
+export type { NameRead };
 /** What waits on a file: a kind of the screen, or a name of its evidence that is ignored. */
 export type EntryKind = ReviewKind | "ignored";
 /** How much waits of each kind, in all, and on how many files. */
@@ -221,7 +221,7 @@ export const notATag = (keys: readonly string[]): Promise<number> => ReviewServi
 /** Takes a name off the ignored names. */
 export const stopIgnoring = (key: string): Promise<void> => ReviewService.StopIgnoring(key);
 /** A name the merge drops, by key, and whether it came with the app or from the owner. */
-export type IgnoredName = IgnoredNameDTO;
+export type { IgnoredName };
 /** The ignored names: the owner's, then the built-in ones. */
 export const ignoredNames = (): Promise<IgnoredName[]> => ReviewService.Ignored().then((k) => k ?? []);
 /** What changed in one recount round of Go's counts (counts.changed, ADR 0051 §4): the small counts with their values, null when unchanged; the large ones named, to be read again. */

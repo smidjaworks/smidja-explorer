@@ -62,18 +62,18 @@ func (s *SourceService) Batches(offset, limit int) (api.BatchPage, error) {
 		return api.BatchPage{}, storeError(err, errNotBuilt())
 	}
 	places := s.core.newPlaces(ctx)
-	return api.BatchPage{Batches: conv.Map(page, func(b c.Batch) api.BatchDTO { return s.core.batchDTO(ctx, b, places) }), Total: total}, nil
+	return api.BatchPage{Batches: conv.Map(page, func(b c.Batch) api.Batch { return s.core.batchDTO(ctx, b, places) }), Total: total}, nil
 }
 
 // Batch is one batch by its ID; batch_unknown when it is gone.
-func (s *SourceService) Batch(id int64) (api.BatchDTO, error) {
+func (s *SourceService) Batch(id int64) (api.Batch, error) {
 	ctx := context.Background()
 	b, ok, err := s.core.Lib.Batch(ctx, c.BatchID(id))
 	if err != nil {
-		return api.BatchDTO{}, storeError(err, errBatchUnknown())
+		return api.Batch{}, storeError(err, errBatchUnknown())
 	}
 	if !ok {
-		return api.BatchDTO{}, errBatchUnknown()
+		return api.Batch{}, errBatchUnknown()
 	}
 	return s.core.batchDTO(ctx, b, s.core.newPlaces(ctx)), nil
 }
@@ -96,7 +96,7 @@ func (s *SourceService) FileSource(id int64) (api.FileSource, error) {
 	if err != nil {
 		return api.FileSource{}, err
 	}
-	out := api.FileSource{Sources: []api.SourceDTO{}, Found: []string{}}
+	out := api.FileSource{Sources: []api.Source{}, Found: []string{}}
 	if in, err := s.core.dirInLibrary(ctx, f.Dir); err != nil || !in {
 		return out, storeError(err, errFileUnknown())
 	}
@@ -143,8 +143,8 @@ func (k *Core) fileSite(ctx context.Context, id c.FileID, out *api.FileSource) e
 	if err != nil {
 		return err
 	}
-	out.Sources = conv.Map(srcs, func(s c.Source) api.SourceDTO {
-		return api.SourceDTO{Site: s.Site, Artist: s.Author, PostURL: s.PostURL, Caption: s.Caption, PostedMs: ms(s.PostedAt)}
+	out.Sources = conv.Map(srcs, func(s c.Source) api.Source {
+		return api.Source{Site: s.Site, Artist: s.Author, PostURL: s.PostURL, Caption: s.Caption, PostedMs: ms(s.PostedAt)}
 	})
 
 	out.Found, err = k.foundFrom(ctx, id, read.Site)
@@ -234,9 +234,9 @@ func placeOf(path string, roots []c.Dir) string {
 }
 
 // batchDTO is a batch as the UI gets it.
-func (k *Core) batchDTO(ctx context.Context, b c.Batch, p *places) api.BatchDTO {
+func (k *Core) batchDTO(ctx context.Context, b c.Batch, p *places) api.Batch {
 	path := k.pathOf(ctx, p, b.Dir)
-	return api.BatchDTO{
+	return api.Batch{
 		ID: int64(b.ID), Site: b.Site, SiteName: siteName(b.Site), Dir: int64(b.Dir), DirPath: path,
 		Place: placeOf(path, p.roots), Label: b.Label, StartMs: ms(b.StartedAt), EndMs: ms(b.EndedAt),
 		Files: b.FileCount,

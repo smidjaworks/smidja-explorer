@@ -18,10 +18,10 @@ import (
 
 // Create makes a tag on no file, of the kind its prefix names, else of the
 // kind given, General for none (ADR 0049 §6).
-func (s *TagService) Create(kind, text string) (api.TagDTO, error) {
+func (s *TagService) Create(kind, text string) (api.Tag, error) {
 	t, err := s.newTag(kind, text)
 	if err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	ctx := context.Background()
 	info := stepOf("tag.new", 0, "tag", t.Name, "tagKind", string(t.Type))
@@ -29,15 +29,15 @@ func (s *TagService) Create(kind, text string) (api.TagDTO, error) {
 		return s.core.Lib.PutTag(ctx, step, t)
 	})
 	if errors.Is(err, c.ErrTagTaken) {
-		return api.TagDTO{}, s.takenNow(t)
+		return api.Tag{}, s.takenNow(t)
 	}
 	if err != nil {
-		return api.TagDTO{}, tagError(err)
+		return api.Tag{}, tagError(err)
 	}
 	t.ID = id
 	// A new name of that text waits in Review: its files are merged again.
 	if err := s.vocabularyChanged(nil, id, tagkey.Alias(t.Name)); err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	return tagDTO(t, 0), nil
 }

@@ -142,7 +142,7 @@ func TestARawsThumbnailIsMadeFromItsStandIn(t *testing.T) {
 	}
 	d, err := NewLibraryService(core).Detail(shot.ID)
 	must(t, err)
-	if d.StandIn != (api.StandInDTO{Source: "embedded-jpeg", Width: 30, Height: 40, Adapter: "raw"}) {
+	if d.StandIn != (api.StandIn{Source: "embedded-jpeg", Width: 30, Height: 40, Adapter: "raw"}) {
 		t.Errorf("the viewer is told %+v", d.StandIn)
 	}
 	if d.Row.StandIn != "embedded-jpeg" {
@@ -177,7 +177,7 @@ func TestARawWithoutAPreviewIsNoPreview(t *testing.T) {
 	}
 	d, err := NewLibraryService(core).Detail(broken.ID)
 	must(t, err)
-	if d.StandIn != (api.StandInDTO{Adapter: "raw"}) {
+	if d.StandIn != (api.StandIn{Adapter: "raw"}) {
 		t.Errorf("the viewer is told %+v, want the raw adapter's name without a source", d.StandIn)
 	}
 }

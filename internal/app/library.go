@@ -180,8 +180,8 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	}
 	path, _ := s.core.Lib.Path(ctx, f.ID)
 	d := api.FileDetail{
-		Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.SourceDTO{},
-		StandIn: api.StandInDTO{
+		Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.Source{},
+		StandIn: api.StandIn{
 			Source: f.StandIn.Source, Width: f.StandIn.Width, Height: f.StandIn.Height, Adapter: adapterName(f.Name),
 		},
 	}

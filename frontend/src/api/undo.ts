@@ -3,9 +3,9 @@
 
 import { UndoChanged as UndoChangedEvent } from "../../bindings/events";
 import type {
-  StepDTO,
+  Step as StepDTO,
   UndoHistory as UndoHistoryDTO,
-  UndoLeft as UndoLeftDTO,
+  UndoLeft,
   UndoResult as UndoResultDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as UndoService from "../../bindings/reflib/internal/app/undoservice";
@@ -22,7 +22,7 @@ export interface UndoHistory extends Omit<UndoHistoryDTO, "steps" | "undo" | "re
   redo: Step;
 }
 /** A file a file step left as it was, and why. */
-export type UndoLeft = UndoLeftDTO;
+export type { UndoLeft };
 /** What an undo or a redo did: with `reason` set nothing changed. */
 export interface UndoResult extends Omit<UndoResultDTO, "step" | "left"> {
   step: Step;

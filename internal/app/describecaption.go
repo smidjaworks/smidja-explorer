@@ -50,10 +50,10 @@ func betterCaption(e, was c.Evidence, model string) bool {
 
 // descriptionOf is a caption row as the viewer shows it; a payload that
 // does not read gives the empty text.
-func descriptionOf(e c.Evidence, model string) api.DescriptionDTO {
+func descriptionOf(e c.Evidence, model string) api.Description {
 	var cp c.Caption
 	_ = json.Unmarshal(e.Payload, &cp)
-	out := api.DescriptionDTO{
+	out := api.Description{
 		Text: cp.Text, Fields: descriptionFields(cp.Fields), Model: e.Model, Prompt: cp.Prompt,
 		MadeMs: ms(e.CreatedAt), Current: e.Model == model,
 	}
@@ -79,7 +79,7 @@ func descriptionFields(fields map[string]string) []api.DescriptionField {
 }
 
 // description is a file's description and its state.
-func (k *Core) description(ctx context.Context, file c.FileID) (api.DescriptionDTO, error) {
+func (k *Core) description(ctx context.Context, file c.FileID) (api.Description, error) {
 	role, inUse := models.Role{}, false
 	if k.Models != nil {
 		role, inUse = k.Models.Registry().Captioner()
@@ -90,9 +90,9 @@ func (k *Core) description(ctx context.Context, file c.FileID) (api.DescriptionD
 	}
 	rows, err := k.Lib.EvidenceOf(ctx, c.ProducerCaptioner, []c.FileID{file})
 	if err != nil {
-		return api.DescriptionDTO{}, err
+		return api.Description{}, err
 	}
-	out := api.DescriptionDTO{Fields: []api.DescriptionField{}}
+	out := api.Description{Fields: []api.DescriptionField{}}
 	if e, ok := currentCaption(rows[file], model); ok {
 		out = descriptionOf(e, model)
 	}
@@ -105,7 +105,7 @@ func (k *Core) description(ctx context.Context, file c.FileID) (api.DescriptionD
 
 // describedState says how far the description model is with the file: its
 // job's state, what holds it, or done.
-func (k *Core) describedState(ctx context.Context, file c.FileID, model string, out *api.DescriptionDTO) error {
+func (k *Core) describedState(ctx context.Context, file c.FileID, model string, out *api.Description) error {
 	jobs, err := k.Lib.JobsFor(ctx, c.JobDescribe, []c.FileID{file})
 	if err != nil {
 		return err
@@ -169,7 +169,7 @@ func (d *Describe) descriptionTexts(ctx context.Context, reader models.Role, fil
 }
 
 // embeddedText is a description as the text model reads it.
-func embeddedText(d api.DescriptionDTO) string {
+func embeddedText(d api.Description) string {
 	lines := []string{d.Text}
 	for _, f := range d.Fields {
 		lines = append(lines, f.Value)

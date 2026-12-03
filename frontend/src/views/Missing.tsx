@@ -31,7 +31,13 @@ function drawFile(file: MissingFile, chosen: ReadonlySet<number>): TableRow {
   return {
     key: file.id,
     selected: on,
-    cells: [on ? "✓" : "", file.name, file.dirPath, file.seenMs > 0 ? formatDate(file.seenMs) : "", formatSize(file.size)],
+    cells: [
+      on ? "✓" : "",
+      file.name,
+      file.dirPath,
+      file.seenMs > 0 ? formatDate(file.seenMs) : "",
+      formatSize(file.size),
+    ],
   };
 }
 

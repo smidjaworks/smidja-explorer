@@ -21,9 +21,9 @@ type BackgroundLimits struct {
 	ModelHeadroomMB int `json:"modelHeadroomMb"`
 }
 
-// BackgroundLimitsDTO is the limits as stored, with their defaults and the
+// BackgroundLimitsState is the limits as stored, with their defaults and the
 // smallest and largest value each takes.
-type BackgroundLimitsDTO struct {
+type BackgroundLimitsState struct {
 	Values   BackgroundLimits `json:"values"`
 	Defaults BackgroundLimits `json:"defaults"`
 	Min      BackgroundLimits `json:"min"`

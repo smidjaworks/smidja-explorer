@@ -10,7 +10,7 @@ The screens are drawn in design round A. This decision is the data the screens w
 
 ## Decision
 
-**Four settings, held in Go, validated there, and read with the others in `SettingsDTO`. "Tags in this view" is one flat list (board 89, agreed with the owner 2026-12-03).**
+**Four settings, held in Go, validated there, and read with the others in `Settings`. "Tags in this view" is one flat list (board 89, agreed with the owner 2026-12-03).**
 
 ### 1. Per kind: `tagDisplay`
 

@@ -35,7 +35,7 @@ type importVocab struct {
 	tagHere   map[int]c.TagID
 	batchHere map[int]c.BatchID
 	// skipped are the other names not added here (ADR 0049 §3).
-	skipped []api.SkippedAliasDTO
+	skipped []api.SkippedAlias
 }
 
 // keep keeps a vocabulary line; one of a type this version does not know is
@@ -160,7 +160,7 @@ func (k *Core) settleAliases(ctx context.Context, step c.StepID, run *importRun)
 		return err
 	}
 	v := &run.vocab
-	v.skipped = []api.SkippedAliasDTO{}
+	v.skipped = []api.SkippedAlias{}
 	for _, t := range v.tags {
 		if err := k.settleTagAliases(ctx, step, &g, v, t); err != nil {
 			return err
@@ -198,7 +198,7 @@ func (k *Core) settleTagAliases(ctx context.Context, step c.StepID, g *aliasGate
 		text = tagkey.Alias(text)
 		reason, add := g.admit(text, here)
 		if reason != "" {
-			v.skipped = append(v.skipped, api.SkippedAliasDTO{Text: text, Tag: int64(here), Kind: string(g.kinds[here]), Reason: reason})
+			v.skipped = append(v.skipped, api.SkippedAlias{Text: text, Tag: int64(here), Kind: string(g.kinds[here]), Reason: reason})
 		}
 		if !add {
 			continue

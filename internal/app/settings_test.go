@@ -188,8 +188,8 @@ func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
 func TestListsKeepTheirSortAndFilters(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
-	must(t, s.SaveList("tags", api.ListViewDTO{Sort: "files", Desc: true, Filters: map[string]string{"files": "none"}}))
-	must(t, s.SaveList("pairs", api.ListViewDTO{Sort: "name"}))
+	must(t, s.SaveList("tags", api.ListView{Sort: "files", Desc: true, Filters: map[string]string{"files": "none"}}))
+	must(t, s.SaveList("pairs", api.ListView{Sort: "name"}))
 	got, err := s.get()
 	must(t, err)
 	if v := got.Lists["tags"]; v.Sort != "files" || !v.Desc || v.Filters["files"] != "none" {
@@ -210,13 +210,13 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	before := api.TagShowDTO{Sidebar: "all", Tiles: "none", Viewer: "suggested"}
-	metaBefore := api.TagShowDTO{Sidebar: "off", Tiles: "none", Viewer: "suggested"}
+	before := api.TagShow{Sidebar: "all", Tiles: "none", Viewer: "suggested"}
+	metaBefore := api.TagShow{Sidebar: "off", Tiles: "none", Viewer: "suggested"}
 	if len(got.TagDisplay) != 8 || got.TagDisplay["artist"] != before || got.TagDisplay["meta"] != metaBefore ||
 		len(got.SidebarTags) != 0 || len(got.SidebarTagsOut) != 0 || got.SidebarTagsFill != api.FillTop {
 		t.Fatalf("defaults: %+v, %v, %v, %q", got.TagDisplay, got.SidebarTags, got.SidebarTagsOut, got.SidebarTagsFill)
 	}
-	got.TagDisplay = map[string]api.TagShowDTO{
+	got.TagDisplay = map[string]api.TagShow{
 		"artist":  {Sidebar: "off", Tiles: "confirmed", Viewer: "confirmed"},
 		"general": {Sidebar: "all", Tiles: "none", Viewer: "confirmed"},
 	}
@@ -234,17 +234,17 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 	}
 	for _, bad := range []struct {
 		kind   string
-		show   api.TagShowDTO
+		show   api.TagShow
 		reason string
 	}{
 		{"colour", before, api.ReasonTagKindUnknown},
-		{"artist", api.TagShowDTO{Sidebar: "all", Tiles: "all", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
-		{"artist", api.TagShowDTO{Sidebar: "all", Tiles: "none", Viewer: "none"}, api.ReasonTagDisplaySetting},
-		{"artist", api.TagShowDTO{Sidebar: "", Tiles: "none", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
-		{"artist", api.TagShowDTO{Sidebar: "hidden", Tiles: "none", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
-		{"artist", api.TagShowDTO{Sidebar: "pinned", Tiles: "none", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
+		{"artist", api.TagShow{Sidebar: "all", Tiles: "all", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
+		{"artist", api.TagShow{Sidebar: "all", Tiles: "none", Viewer: "none"}, api.ReasonTagDisplaySetting},
+		{"artist", api.TagShow{Sidebar: "", Tiles: "none", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
+		{"artist", api.TagShow{Sidebar: "hidden", Tiles: "none", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
+		{"artist", api.TagShow{Sidebar: "pinned", Tiles: "none", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
 	} {
-		back.TagDisplay = map[string]api.TagShowDTO{bad.kind: bad.show}
+		back.TagDisplay = map[string]api.TagShow{bad.kind: bad.show}
 		back.Theme = "graphite"
 		if r := refusal(set.Set(back)); r != bad.reason {
 			t.Errorf("%s %+v: %s, want %s", bad.kind, bad.show, r, bad.reason)
@@ -297,7 +297,7 @@ func TestStoredSidebarSwitchReadsAsAChoice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]api.TagShowDTO{
+	want := map[string]api.TagShow{
 		"artist":  {Sidebar: "all", Tiles: "confirmed", Viewer: "confirmed"},
 		"general": {Sidebar: "off", Tiles: "none", Viewer: "confirmed"},
 		"meta":    {Sidebar: "all", Tiles: "none", Viewer: "suggested"},
@@ -313,6 +313,6 @@ func TestStoredSidebarSwitchReadsAsAChoice(t *testing.T) {
 }
 
 // get reads the settings as AppService.Boot hands them to the UI.
-func (s *SettingsService) get() (api.SettingsDTO, error) {
+func (s *SettingsService) get() (api.Settings, error) {
 	return s.core.settings(context.Background())
 }

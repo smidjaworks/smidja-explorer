@@ -130,12 +130,12 @@ func (k *Core) PutLimits(ctx context.Context, l api.BackgroundLimits) error {
 }
 
 // BackgroundLimits are the limits stored, their defaults and bounds.
-func (s *SettingsService) BackgroundLimits() (api.BackgroundLimitsDTO, error) {
+func (s *SettingsService) BackgroundLimits() (api.BackgroundLimitsState, error) {
 	l, err := storedLimits(context.Background(), s.core.Lib)
 	if err != nil {
-		return api.BackgroundLimitsDTO{}, storeError(err, errNotBuilt())
+		return api.BackgroundLimitsState{}, storeError(err, errNotBuilt())
 	}
-	return api.BackgroundLimitsDTO{Values: l, Defaults: DefaultLimits, Min: limitsMin, Max: limitsMax}, nil
+	return api.BackgroundLimitsState{Values: l, Defaults: DefaultLimits, Min: limitsMin, Max: limitsMax}, nil
 }
 
 // SetBackgroundLimits stores the limits; one out of its bounds refuses all.

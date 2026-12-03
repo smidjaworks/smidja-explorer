@@ -2,14 +2,14 @@
 // Only the files of this folder talk to Go (ADR 0019).
 
 import { PinsChanged as PinsChangedEvent } from "../../bindings/events";
-import type { PinDTO, PinList as PinListDTO } from "../../bindings/reflib/internal/api/models";
+import type { Pin, PinList } from "../../bindings/reflib/internal/api/models";
 import * as PinService from "../../bindings/reflib/internal/app/pinservice";
 import { on } from "./internal";
 
 /** One pin of the sidebar: a folder or a file, with the owner's name, icon and tint. */
-export type Pin = PinDTO;
+export type { Pin };
 /** Every pin in the owner's order, and whether one was ever made. */
-export type PinList = PinListDTO;
+export type { PinList };
 
 export const pins = (): Promise<PinList> => PinService.Pins();
 export const pinDir = (dir: number, at: number): Promise<Pin> => PinService.PinDir(dir, at);

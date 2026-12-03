@@ -90,29 +90,29 @@ const reviewIgnored = "ignored"
 
 // ignoredEntry is a name of the file's evidence the merge drops as
 // ignored, with its evidence.
-func (e explained) ignoredEntry(cand merge.Candidate) api.ReviewEntryDTO {
-	return api.ReviewEntryDTO{
+func (e explained) ignoredEntry(cand merge.Candidate) api.ReviewEntry {
+	return api.ReviewEntry{
 		Kind: reviewIgnored, Key: cand.Key, Type: string(cand.Type), Name: cand.Name,
-		Candidates: []api.CandidateDTO{{Evidence: e.evidence(0, cand.Pieces)}}, Disagreed: []api.CandidateDTO{},
+		Candidates: []api.Candidate{{Evidence: e.evidence(0, cand.Pieces)}}, Disagreed: []api.Candidate{},
 		Series: []string{},
 	}
 }
 
 // suggestion is a suggested tag with its evidence.
-func (e explained) suggestion(a c.TagAssignment) api.ReviewEntryDTO {
+func (e explained) suggestion(a c.TagAssignment) api.ReviewEntry {
 	cand := e.byTag[a.Tag]
-	return api.ReviewEntryDTO{
+	return api.ReviewEntry{
 		Kind: string(c.ReviewSuggested), Key: c.ReviewKey([]c.TagID{a.Tag}), Type: string(cand.Type),
-		Score: share(float64(a.Confidence)), Candidates: []api.CandidateDTO{e.tagCandidate(a)},
+		Score: share(float64(a.Confidence)), Candidates: []api.Candidate{e.tagCandidate(a)},
 		Disagreed: e.disagreed(a.Tag, cand.Type), Series: []string{},
 	}
 }
 
 // item is a review item with the evidence of its candidates.
-func (e explained) item(item c.ReviewItem) api.ReviewEntryDTO {
-	out := api.ReviewEntryDTO{
+func (e explained) item(item c.ReviewItem) api.ReviewEntry {
+	out := api.ReviewEntry{
 		Kind: string(item.Kind), Key: item.Key, Item: int64(item.ID), Type: string(item.Type),
-		Score: share(float64(item.Score)), Candidates: []api.CandidateDTO{}, Disagreed: []api.CandidateDTO{},
+		Score: share(float64(item.Score)), Candidates: []api.Candidate{}, Disagreed: []api.Candidate{},
 		Series: []string{},
 	}
 	if item.Proposed != nil {
@@ -120,7 +120,7 @@ func (e explained) item(item c.ReviewItem) api.ReviewEntryDTO {
 	}
 	if item.Kind == c.ReviewUnresolved {
 		cand := e.byKey[item.Key]
-		out.Candidates = append(out.Candidates, api.CandidateDTO{Score: out.Score, Evidence: e.evidence(0, cand.Pieces)})
+		out.Candidates = append(out.Candidates, api.Candidate{Score: out.Score, Evidence: e.evidence(0, cand.Pieces)})
 		if item.Type == c.TagCharacter {
 			out.Series = e.series(item.Key)
 		}
@@ -136,20 +136,20 @@ func (e explained) item(item c.ReviewItem) api.ReviewEntryDTO {
 }
 
 // tagCandidate is a tag with its confidence and the evidence for it.
-func (e explained) tagCandidate(a c.TagAssignment) api.CandidateDTO {
-	return api.CandidateDTO{Tag: int64(a.Tag), Score: share(float64(a.Confidence)), Evidence: e.evidence(a.Tag, e.byTag[a.Tag].Pieces)}
+func (e explained) tagCandidate(a c.TagAssignment) api.Candidate {
+	return api.Candidate{Tag: int64(a.Tag), Score: share(float64(a.Confidence)), Evidence: e.evidence(a.Tag, e.byTag[a.Tag].Pieces)}
 }
 
 // disagreed are the other candidates of a single-valued kind: the rows
 // that disagreed with the one proposed.
-func (e explained) disagreed(tag c.TagID, kind c.TagType) []api.CandidateDTO {
-	out := []api.CandidateDTO{}
+func (e explained) disagreed(tag c.TagID, kind c.TagType) []api.Candidate {
+	out := []api.Candidate{}
 	if !merge.SingleValued(kind) {
 		return out
 	}
 	for _, cand := range e.all {
 		if cand.Tag != 0 && cand.Tag != tag && cand.Type == kind {
-			out = append(out, api.CandidateDTO{Tag: int64(cand.Tag), Score: share(cand.Confidence), Evidence: e.evidence(cand.Tag, cand.Pieces)})
+			out = append(out, api.Candidate{Tag: int64(cand.Tag), Score: share(cand.Confidence), Evidence: e.evidence(cand.Tag, cand.Pieces)})
 		}
 	}
 	return out
@@ -157,9 +157,9 @@ func (e explained) disagreed(tag c.TagID, kind c.TagType) []api.CandidateDTO {
 
 // evidence is the pieces behind a candidate of the tag (0 for a new name),
 // a model's with its ID and own score, the classifier's with its rule.
-func (e explained) evidence(tag c.TagID, pieces []merge.Piece) []api.EvidenceDTO {
-	return conv.Map(pieces, func(p merge.Piece) api.EvidenceDTO {
-		out := api.EvidenceDTO{
+func (e explained) evidence(tag c.TagID, pieces []merge.Piece) []api.Evidence {
+	return conv.Map(pieces, func(p merge.Piece) api.Evidence {
+		out := api.Evidence{
 			Producer: p.Producer, Format: p.Format, From: p.From, Text: p.Text, Score: share(p.P),
 			Model: p.Model, Raw: share(p.Raw), Source: p.Source,
 		}

@@ -257,14 +257,14 @@ func TestAViewAndACollectionAreSteps(t *testing.T) {
 	if err != nil || !in {
 		t.Fatalf("favourite: %v, %v", in, err)
 	}
-	below := api.ViewInput{Name: "Sky", Query: api.SavedQueryDTO{Text: "tag:sky", Scope: api.ScopeBelow}, Dir: o.loc.Dir.ID}
+	below := api.ViewInput{Name: "Sky", Query: api.SavedQuery{Text: "tag:sky", Scope: api.ScopeBelow}, Dir: o.loc.Dir.ID}
 	if _, err := views.Save(below); reason(err) != api.ReasonViewNotLibrary {
 		t.Errorf("a folder outside the library: %v", err)
 	}
-	if _, err := views.Save(api.ViewInput{Name: "Sky", Query: api.SavedQueryDTO{Text: "tag:sky", Scope: api.ScopeLibrary}}); err != nil {
+	if _, err := views.Save(api.ViewInput{Name: "Sky", Query: api.SavedQuery{Text: "tag:sky", Scope: api.ScopeLibrary}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := views.Save(api.ViewInput{Name: "sky", Query: api.SavedQueryDTO{Scope: api.ScopeLibrary}}); reason(err) != api.ReasonViewTaken {
+	if _, err := views.Save(api.ViewInput{Name: "sky", Query: api.SavedQuery{Scope: api.ScopeLibrary}}); reason(err) != api.ReasonViewTaken {
 		t.Errorf("a name taken in another case: %v", err)
 	}
 	mustTurn(t, undo.Undo, api.StepUndone)

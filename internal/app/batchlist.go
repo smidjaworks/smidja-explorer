@@ -47,7 +47,7 @@ func (s *SourceService) BatchSummary(q api.BatchListQuery) (api.BatchSummary, er
 	return out, nil
 }
 
-func (s *SourceService) BatchList(q api.BatchListQuery, offset, limit int) ([]api.BatchDTO, error) {
+func (s *SourceService) BatchList(q api.BatchListQuery, offset, limit int) ([]api.Batch, error) {
 	ctx := context.Background()
 	bq := batchQuery(q, time.Now())
 	bq.Offset, bq.Limit = offset, pageLimit(limit, maxBatchPage, maxBatchPage)
@@ -60,7 +60,7 @@ func (s *SourceService) BatchList(q api.BatchListQuery, offset, limit int) ([]ap
 		return nil, storeError(err, errNotBuilt())
 	}
 	places := s.core.newPlaces(ctx)
-	return conv.Map(page, func(b c.Batch) api.BatchDTO {
+	return conv.Map(page, func(b c.Batch) api.Batch {
 			dto := s.core.batchDTO(ctx, b, places)
 			dto.Pictures = conv.Plain(pictures[b.ID])
 			return dto

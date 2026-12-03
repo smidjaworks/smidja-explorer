@@ -54,7 +54,7 @@ func TestAnOlderAiGeneratedTagFoldsIntoTheMedium(t *testing.T) {
 
 	pairs, err := r.tags.Duplicates()
 	must(t, err)
-	paired := slices.ContainsFunc(pairs, func(p api.TagPairDTO) bool {
+	paired := slices.ContainsFunc(pairs, func(p api.TagPair) bool {
 		return p.Reason == tagalike.Kind && p.Across && c.NewTagPair(c.TagID(p.A), c.TagID(p.B)) == c.NewTagPair(old, medium)
 	})
 	if !paired {

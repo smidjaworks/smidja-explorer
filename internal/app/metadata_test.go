@@ -16,7 +16,7 @@ func TestFileMetadataSaysWhatIsKnown(t *testing.T) {
 	o := openRoot(t, core, root)
 	png, text := c.FileID(o.rows[0].ID), o.rows[2].ID
 
-	state := func(id int64) api.MetadataDTO {
+	state := func(id int64) api.Metadata {
 		t.Helper()
 		m, err := o.lib.FileMetadata(id)
 		if err != nil {

@@ -30,7 +30,7 @@ func storedTileSize(ctx context.Context, store c.SettingsStore) (int, error) {
 }
 
 // SaveTileSize stores the one size of the tiles, which comes back in
-// SettingsDTO.TileSize. It has a call of its own like the folds, since the
+// Settings.TileSize. It has a call of its own like the folds, since the
 // slider and Ctrl+ and Ctrl- change it often; a size the grids do not offer
 // is refused.
 func (s *SettingsService) SaveTileSize(px int) error {

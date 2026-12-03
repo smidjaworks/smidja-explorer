@@ -8,7 +8,7 @@ import {
 } from "../../bindings/events";
 import type {
   DescribeNow,
-  DescriptionDTO,
+  Description as DescriptionDTO,
   DescriptionField,
   ServedModel,
   ServerStatus as ServerStatusDTO,

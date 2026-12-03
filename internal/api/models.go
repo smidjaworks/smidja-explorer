@@ -28,7 +28,7 @@ type ModelsState struct {
 	Features         Features         `json:"features"`
 	CatalogueVersion int              `json:"catalogueVersion"`
 	Updates          CatalogueUpdates `json:"updates"`
-	Models           []ModelDTO       `json:"models"`
+	Models           []Model          `json:"models"`
 }
 
 // CatalogueUpdates says where the catalogue's updates come from (ADR 0047
@@ -94,9 +94,9 @@ type Features struct {
 	VCMissing []string `json:"vcMissing"`
 }
 
-// ModelDTO is a catalogue entry, or an installed model no longer in the
+// Model is a catalogue entry, or an installed model no longer in the
 // catalogue, with its state.
-type ModelDTO struct {
+type Model struct {
 	ID   string `json:"id"`
 	Kind string `json:"kind"` // "model" or "runtime"
 	Name string `json:"name"`
@@ -116,9 +116,9 @@ type ModelDTO struct {
 	// Licences are shown before the download; LicenceKey is what Download
 	// takes to say they were accepted. Accepted says the stored acceptance
 	// holds for these texts.
-	Licences   []LicenceDTO `json:"licences"`
-	LicenceKey string       `json:"licenceKey"`
-	Accepted   bool         `json:"accepted"`
+	Licences   []Licence `json:"licences"`
+	LicenceKey string    `json:"licenceKey"`
+	Accepted   bool      `json:"accepted"`
 	// State is "" when not installed, else a model state: "queued", "downloading",
 	// "paused", "checking", "ready", "failed_check", "failed", "disabled".
 	State  string `json:"state"`
@@ -139,8 +139,8 @@ type ModelDTO struct {
 	// Folder is where its files go by hand: the entry's folder, or for the
 	// pack the folder its archives go in. Files are those files, named
 	// under Folder.
-	Folder string         `json:"folder"`
-	Files  []ModelFileDTO `json:"files"`
+	Folder string      `json:"folder"`
+	Files  []ModelFile `json:"files"`
 	// InPlace is what of its files are already in Folder, by size, for an
 	// entry not installed: InPlaceNone, InPlaceSome or InPlaceAll; "" once
 	// it is installed. InTheWay names a file whose name is taken by one of
@@ -149,8 +149,8 @@ type ModelDTO struct {
 	InTheWay string `json:"inTheWay"`
 }
 
-// ModelFileDTO is one download of an entry, for getting it by hand.
-type ModelFileDTO struct {
+// ModelFile is one download of an entry, for getting it by hand.
+type ModelFile struct {
 	Name   string `json:"name"` // under the entry's Folder, with forward slashes
 	Size   int64  `json:"size"`
 	URL    string `json:"url"`
@@ -160,8 +160,8 @@ type ModelFileDTO struct {
 	Found string `json:"found"`
 }
 
-// What of an entry's files are in place, by size (ModelDTO.InPlace), and
-// what was found of one file (ModelFileDTO.Found).
+// What of an entry's files are in place, by size (Model.InPlace), and
+// what was found of one file (ModelFile.Found).
 const (
 	InPlaceNone  = "none"
 	InPlaceSome  = "some"
@@ -171,8 +171,8 @@ const (
 	FileInTheWay = "in_the_way"
 )
 
-// LicenceDTO is one part of an entry's terms.
-type LicenceDTO struct {
+// Licence is one part of an entry's terms.
+type Licence struct {
 	Part    string `json:"part"`
 	SPDX    string `json:"spdx"`
 	Summary string `json:"summary"` // the message key of its plain line

@@ -52,7 +52,7 @@ func (k *Core) putImportResult(ctx context.Context, step c.StepID, r api.FolderI
 }
 
 // Result reads the result kept with an import's step of undo
-// (StepDTO.HasResult); step_unknown when the step, or its result, is gone.
+// (Step.HasResult); step_unknown when the step, or its result, is gone.
 func (s *FolderImportService) Result(step int64) (api.FolderImportResult, error) {
 	text, ok, err := s.core.Lib.ImportResult(context.Background(), c.StepID(step))
 	if err != nil {

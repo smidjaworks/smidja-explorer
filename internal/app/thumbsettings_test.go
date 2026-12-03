@@ -31,7 +31,7 @@ func TestTheThumbnailSettingsAreChecked(t *testing.T) {
 		{256, 70, ThumbSettings{Size: 256, Quality: 70}, true}, // the smallest
 	}
 	for _, tc := range cases {
-		got, err := thumbSettingsIn(api.SettingsDTO{ThumbSize: tc.size, ThumbQuality: tc.quality}, now)
+		got, err := thumbSettingsIn(api.Settings{ThumbSize: tc.size, ThumbQuality: tc.quality}, now)
 		var apiErr *api.APIError
 		refused := errors.As(err, &apiErr) && apiErr.Reason == api.ReasonThumbSetting
 		if got != tc.want || refused == tc.ok || (err != nil && !refused) {

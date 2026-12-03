@@ -8,7 +8,7 @@ package api
 // IDsChanged. The viewer reads a file's Description again.
 const EvDescriptions = "descriptions.changed"
 
-// The states of a file's description (DescriptionDTO.State), in the
+// The states of a file's description (Description.State), in the
 // Queue's words (board 83).
 const (
 	DescriptionNone    = "none"     // not described yet; the backlog comes to it
@@ -22,10 +22,10 @@ const (
 	DescriptionNoModel = "no_model" // no description model is in use
 )
 
-// DescriptionDTO is a file's description, for the viewer's panel (board
+// Description is a file's description, for the viewer's panel (board
 // 83): the model's, never the owner's, in English as the model wrote it.
 // Text is empty when the file has none.
-type DescriptionDTO struct {
+type Description struct {
 	Text string `json:"text"`
 	// Fields are the other fields the model's schema asks for, by name
 	// (subject, setting, style, text, people), in that order, then the

@@ -6,10 +6,10 @@ import {
   ViewsChanged as ViewsChangedEvent,
 } from "../../bindings/events";
 import type {
-  AddResult as AddResultDTO,
-  CollectionDTO,
-  SavedQueryDTO,
-  ViewDTO,
+  AddResult,
+  Collection,
+  SavedQuery as SavedQueryDTO,
+  View as ViewDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as CollectionService from "../../bindings/reflib/internal/app/collectionservice";
 import * as ViewService from "../../bindings/reflib/internal/app/viewservice";
@@ -19,9 +19,9 @@ import { on } from "./internal";
 // collections.changed, and undo.changed, after it.
 
 /** A collection as the sidebar draws it: Favourites has no name, and `builtin` "favourites". */
-export type Collection = CollectionDTO;
+export type { Collection };
 /** How many files an add put in, and how many were in already. */
-export type AddResult = AddResultDTO;
+export type { AddResult };
 /** The code of the collection the app makes. */
 export const FAVOURITES = "favourites";
 

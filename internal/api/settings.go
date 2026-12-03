@@ -2,7 +2,7 @@ package api
 
 // Settings
 
-type SettingsDTO struct {
+type Settings struct {
 	ShowHidden   bool     `json:"showHidden"` // list hidden and system files
 	LibraryDirs  []string `json:"libraryDirs"`
 	DataDir      string   `json:"dataDir"`
@@ -66,7 +66,7 @@ type SettingsDTO struct {
 	// Lists are the sort and the filters each list remembers (board 50), by
 	// the UI's own name for the list; the find text is not kept. None until
 	// the owner sorts or filters one.
-	Lists map[string]ListViewDTO `json:"lists"`
+	Lists map[string]ListView `json:"lists"`
 	// Which tags show where (ADR 0054). TagDisplay has every kind, by
 	// kind: as before until the owner changes it, meta not among the most
 	// used. SidebarTags are the tags the owner chose to come first in "Tags
@@ -74,10 +74,10 @@ type SettingsDTO struct {
 	// SidebarTagsFill is what follows them: FillTop (the default) or
 	// FillNone. SidebarTagsOut are the tags left out of the most used;
 	// none until the owner leaves one out (board 89).
-	TagDisplay      map[string]TagShowDTO `json:"tagDisplay"`
-	SidebarTags     []int64               `json:"sidebarTags"`
-	SidebarTagsFill string                `json:"sidebarTagsFill"`
-	SidebarTagsOut  []int64               `json:"sidebarTagsOut"`
+	TagDisplay      map[string]TagShow `json:"tagDisplay"`
+	SidebarTags     []int64            `json:"sidebarTags"`
+	SidebarTagsFill string             `json:"sidebarTagsFill"`
+	SidebarTagsOut  []int64            `json:"sidebarTagsOut"`
 	// TileSize is the one size of the tiles of every grid of pictures, the
 	// height of a tile's picture in CSS pixels (board 66): 120, 168, 240,
 	// 320, 480 or 640; 168 until the owner changes it.
@@ -91,18 +91,18 @@ type SettingsDTO struct {
 // RecentColoursKept is how many colours searched by the settings keep.
 const RecentColoursKept = 8
 
-// TagShowDTO is where the tags of one kind show (ADR 0054): among the
+// TagShow is where the tags of one kind show (ADR 0054): among the
 // most used of the sidebar's "Tags in this view" or not, on the tiles none,
 // the confirmed ones or the suggested ones too, in the viewer the confirmed
 // ones or the suggested ones too.
-type TagShowDTO struct {
+type TagShow struct {
 	Sidebar string `json:"sidebar"` // SidebarAll or SidebarOff
 	Tiles   string `json:"tiles"`   // TagsNone, TagsConfirmed or TagsSuggested
 	Viewer  string `json:"viewer"`  // TagsConfirmed or TagsSuggested
 }
 
 // Whether a kind's tags are among the most used of "Tags in this view"
-// (TagShowDTO.Sidebar). A tag the owner chose comes first whatever its
+// (TagShow.Sidebar). A tag the owner chose comes first whatever its
 // kind's choice. SidebarPinned, the old "pinned only", is only read: as off.
 const (
 	SidebarAll    = "all"
@@ -111,22 +111,22 @@ const (
 )
 
 // What follows the chosen tags in "Tags in this view"
-// (SettingsDTO.SidebarTagsFill): the most used here, or nothing.
+// (Settings.SidebarTagsFill): the most used here, or nothing.
 const (
 	FillTop  = "top"
 	FillNone = "none"
 )
 
-// Which tags of a kind show in a place (TagShowDTO).
+// Which tags of a kind show in a place (TagShow).
 const (
 	TagsNone      = "none"
 	TagsConfirmed = "confirmed"
 	TagsSuggested = "suggested"
 )
 
-// ListViewDTO is how one list is shown: its sort key and direction, and
+// ListView is how one list is shown: its sort key and direction, and
 // its filters by the UI's names for them and their values.
-type ListViewDTO struct {
+type ListView struct {
 	Sort    string            `json:"sort"`
 	Desc    bool              `json:"desc"`
 	Filters map[string]string `json:"filters"`
@@ -159,7 +159,7 @@ type Panel struct {
 	Note        bool `json:"note"`
 }
 
-// When the models work on the graphics card (SettingsDTO.BackgroundMode).
+// When the models work on the graphics card (Settings.BackgroundMode).
 const (
 	BackgroundAuto      = "auto"      // whenever the card and the programs allow
 	BackgroundScheduled = "scheduled" // only at the set hours
@@ -219,30 +219,30 @@ type SettingsAPI interface {
 	// Set stores the settings; Tabs, Panel, Folded, Lists, SidebarTags,
 	// SidebarTagsOut, TileSize and RecentColours are left as they are, and
 	// so is TagDisplay when nil.
-	Set(s SettingsDTO) error
+	Set(s Settings) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
-	// SettingsDTO.Tabs.
+	// Settings.Tabs.
 	SaveTabs(tabs string) error
 	// SavePanel stores which parts of the viewer's panel are open, which
-	// comes back in SettingsDTO.Panel.
+	// comes back in Settings.Panel.
 	SavePanel(p Panel) error
 	// SaveFolded stores which headings of the sidebar are folded, which
-	// comes back in SettingsDTO.Folded.
+	// comes back in Settings.Folded.
 	SaveFolded(folded []string) error
 	// SaveList stores how one list is shown, which comes back in
-	// SettingsDTO.Lists under its name.
-	SaveList(name string, view ListViewDTO) error
+	// Settings.Lists under its name.
+	SaveList(name string, view ListView) error
 	// SaveSidebarTags stores the tags chosen to come first in "Tags in this
-	// view", in order, which come back in SettingsDTO.SidebarTags.
+	// view", in order, which come back in Settings.SidebarTags.
 	SaveSidebarTags(tags []int64) error
 	// SaveSidebarTagsOut stores the tags left out of the most used of
-	// "Tags in this view", which come back in SettingsDTO.SidebarTagsOut.
+	// "Tags in this view", which come back in Settings.SidebarTagsOut.
 	SaveSidebarTagsOut(tags []int64) error
 	// SaveTileSize stores the one size of the tiles, which comes back in
-	// SettingsDTO.TileSize; a size the grids do not offer is refused.
+	// Settings.TileSize; a size the grids do not offer is refused.
 	SaveTileSize(px int) error
 	// SaveRecentColour puts a colour searched by first among the recent
-	// colours, which come back in SettingsDTO.RecentColours, and returns
+	// colours, which come back in Settings.RecentColours, and returns
 	// them; a value that is not a hex code is refused (ReasonInvalid).
 	SaveRecentColour(hex string) ([]string, error)
 	// PickFolder opens the native folder dialog. Empty means cancelled.
@@ -276,7 +276,7 @@ type SettingsAPI interface {
 	// bounds; SetBackgroundLimits stores them, refusing a value out of its
 	// bounds, and ResetBackgroundLimits goes back to the defaults. The
 	// governor follows them at once (ADR 0021).
-	BackgroundLimits() (BackgroundLimitsDTO, error)
+	BackgroundLimits() (BackgroundLimitsState, error)
 	SetBackgroundLimits(l BackgroundLimits) error
 	ResetBackgroundLimits() (BackgroundLimits, error)
 }

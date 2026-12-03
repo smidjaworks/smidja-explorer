@@ -341,7 +341,7 @@ func (r *mergeRig) checkBulkConfirm(t *testing.T) {
 	if err != nil || len(files) != 300 {
 		t.Fatalf("%d files of portrait, %v", len(files), err)
 	}
-	chosen := conv.Map(files, func(f api.ReviewFileDTO) int64 { return f.File })
+	chosen := conv.Map(files, func(f api.ReviewFile) int64 { return f.File })
 	if _, err := r.review.Confirm(chosen, int64(r.tags["portrait"])); err != nil {
 		t.Fatal(err)
 	}

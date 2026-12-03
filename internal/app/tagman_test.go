@@ -28,13 +28,13 @@ func errString(err error) string {
 }
 
 // managed is the tag manager's list by ID.
-func managed(t *testing.T, tags *TagService) map[int64]api.TagDTO {
+func managed(t *testing.T, tags *TagService) map[int64]api.Tag {
 	t.Helper()
 	list, err := tags.Managed()
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := map[int64]api.TagDTO{}
+	out := map[int64]api.Tag{}
 	for _, d := range list {
 		out[d.ID] = d
 	}
@@ -232,12 +232,12 @@ func TestDuplicatesAndNotTheSame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mikuTag := api.TagDTO{ID: int64(mikuID)}
+	mikuTag := api.Tag{ID: int64(mikuID)}
 	got, err := tags.Duplicates()
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []api.TagPairDTO{
+	want := []api.TagPair{
 		{A: spaced.ID, B: dashed.ID, Reason: "alike"},
 		{A: mikuTag.ID, B: miku.ID, Reason: "alias"},
 	}
@@ -306,7 +306,7 @@ func TestIgnoredNamesSayWhichAreBuiltIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(list) < 3 || list[0] != (api.IgnoredNameDTO{Key: "1girl"}) || list[1] != (api.IgnoredNameDTO{Key: "オリジナル"}) {
+	if len(list) < 3 || list[0] != (api.IgnoredName{Key: "1girl"}) || list[1] != (api.IgnoredName{Key: "オリジナル"}) {
 		t.Fatalf("the owner's names come first: %+v", list)
 	}
 	for _, n := range list[2:] {
@@ -314,7 +314,7 @@ func TestIgnoredNamesSayWhichAreBuiltIn(t *testing.T) {
 			t.Errorf("a built-in name: %+v", n)
 		}
 	}
-	if !slicesContain(list, api.IgnoredNameDTO{Key: "highres", BuiltIn: true}) {
+	if !slicesContain(list, api.IgnoredName{Key: "highres", BuiltIn: true}) {
 		t.Errorf("highres is built in: %+v", list)
 	}
 }
