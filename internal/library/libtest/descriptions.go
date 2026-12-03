@@ -1,0 +1,196 @@
+package libtest
+
+import (
+	"reflect"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// The descriptions' list (board 96): the library pictures by where their
+// descriptions stand, the owner's own words in place of the models', and
+// the pending jobs an ask that is cancelled had left (board 97).
+var descriptionTests = map[string]func(*testing.T, Store){
+	"DescriptionsAreListedByState":         testDescriptionsAreListedByState,
+	"DescriptionsAreCountedByState":        testDescriptionsAreCountedByState,
+	"DescriptionsAreFilteredAndPaged":      testDescriptionsAreFilteredAndPaged,
+	"DescriptionsAreSearchedByTheirWords":  testDescriptionsAreSearchedByTheirWords,
+	"AnOwnDescriptionIsSearchedInPlace":    testAnOwnDescriptionIsSearchedInPlace,
+	"CancelJobsDropsOnlyThePendingOnes":    testCancelJobsDropsOnlyThePendingOnes,
+	"DescriptionsOfFilesOutsideAreLeftOut": testDescriptionsOfFilesOutsideAreLeftOut,
+}
+
+const (
+	capNow = "cap-now"
+	capOld = "cap-old"
+)
+
+func captionRow(file c.FileID, model, text string, at time.Time) c.Evidence {
+	return c.Evidence{
+		File: file, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerCaptioner, Model: model,
+		Kind: c.EvidenceCaption, Payload: []byte(`{"text":"` + text + `"}`), CreatedAt: at,
+	}
+}
+
+func ownRow(file c.FileID, text string, at time.Time) c.Evidence {
+	return c.Evidence{
+		File: file, Producer: c.ProducerManual, Kind: c.EvidenceOwnCaption,
+		Payload: []byte(`{"text":"` + text + `"}`), CreatedAt: at,
+	}
+}
+
+// describedLibrary is five settled pictures and a text file in /lib:
+// a described by the model in use, b by an earlier one, c by an earlier
+// one and in the owner's words, d failed by the model in use, e not
+// described; the search index covers them.
+func describedLibrary(t *testing.T, l Store) []c.FileID {
+	t.Helper()
+	files := settledFiles(t, l, 5)
+	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{{Name: "f.txt", Kind: c.KindText, Size: 9, CreatedAt: t0, ModifiedAt: t0}}))
+	must(t, l.PutEvidence(ctx, []c.Evidence{
+		captionRow(files[0], capNow, "A red fox in the snow.", t0.Add(time.Minute)),
+		captionRow(files[1], capOld, "A grey wolf on a hill.", t0.Add(2*time.Minute)),
+		captionRow(files[2], capOld, "A fox asleep.", t0.Add(3*time.Minute)),
+		ownRow(files[2], "My wolf study for the cover.", t0.Add(4*time.Minute)),
+	}))
+	must(t, l.Ensure(ctx, []c.Job{describe(files[3], c.ProducerCaptioner, capNow, 0)}, false))
+	taken, err := l.Take(ctx, []c.JobKind{c.JobDescribe}, 1)
+	must(t, err)
+	must(t, l.Fail(ctx, taken[0].ID, "unreadable"))
+	indexAll(t, l)
+	return files
+}
+
+func scanOf(t *testing.T, l Store, s c.DescriptionScan) c.DescriptionPage {
+	t.Helper()
+	if s.Limit == 0 {
+		s.Limit = 100
+	}
+	got, err := l.Descriptions(ctx, s)
+	must(t, err)
+	return got
+}
+
+func listed(t *testing.T, l Store, s c.DescriptionScan) []c.FileID {
+	t.Helper()
+	return scanOf(t, l, s).Files
+}
+
+func testDescriptionsAreListedByState(t *testing.T, l Store) {
+	f := describedLibrary(t, l)
+	now := c.DescriptionScan{State: c.DescribedNow, Model: capNow}
+	same(t, "described now, the newest first", listed(t, l, now), []c.FileID{f[2], f[0]})
+	same(t, "by an earlier model", listed(t, l, c.DescriptionScan{State: c.DescribedEarlier, Model: capNow}), []c.FileID{f[1]})
+	same(t, "could not be described", listed(t, l, c.DescriptionScan{State: c.DescribedFailed, Model: capNow}), []c.FileID{f[3]})
+	none := c.DescriptionScan{State: c.DescribedNone, Model: capNow, Exts: []string{"png"}}
+	same(t, "not described yet", listed(t, l, none), []c.FileID{f[4]})
+	none.Exts = nil
+	same(t, "no extension decoded", listed(t, l, none), []c.FileID{})
+	same(t, "without a model in use, the edited one only", listed(t, l, c.DescriptionScan{State: c.DescribedNow}), []c.FileID{f[2]})
+}
+
+func testDescriptionsAreCountedByState(t *testing.T, l Store) {
+	describedLibrary(t, l)
+	got, err := l.CountDescriptions(ctx, capNow, []string{"png"})
+	must(t, err)
+	want := c.DescriptionCounts{
+		Images: 5, Described: 2, Earlier: 1, Failed: 1, None: 1, Edited: 1,
+		Models: map[string]int{capNow: 1, capOld: 2},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("counts %+v; want %+v", got, want)
+	}
+}
+
+func testDescriptionsAreFilteredAndPaged(t *testing.T, l Store) {
+	f := describedLibrary(t, l)
+	now := c.DescriptionScan{State: c.DescribedNow, Model: capNow}
+	by := now
+	by.By = c.ByOwner
+	same(t, "edited by you", listed(t, l, by), []c.FileID{f[2]})
+	by.By = capOld
+	same(t, "by a model", listed(t, l, by), []c.FileID{f[2]})
+	since := now
+	since.Since = t0.Add(3 * time.Minute)
+	same(t, "since a time", listed(t, l, since), []c.FileID{f[2]})
+	only := now
+	only.Only = []c.FileID{f[0], f[1]}
+	same(t, "only these", listed(t, l, only), []c.FileID{f[0]})
+	only.Only = []c.FileID{}
+	same(t, "none of these", listed(t, l, only), []c.FileID{})
+	lib, err := l.DirByPath(ctx, p("/lib"))
+	must(t, err)
+	in := now
+	in.Dir = lib.ID
+	same(t, "in a folder and below", listed(t, l, in), []c.FileID{f[2], f[0]})
+	page := now
+	page.Offset, page.Limit = 1, 1
+	got := scanOf(t, l, page)
+	same(t, "the second page", got.Files, []c.FileID{f[0]})
+	if got.Total != 2 {
+		t.Errorf("total %d; want 2", got.Total)
+	}
+}
+
+func testDescriptionsAreSearchedByTheirWords(t *testing.T, l Store) {
+	f := describedLibrary(t, l)
+	all := func(text string, state c.DescribedState) []c.FileID {
+		return listed(t, l, c.DescriptionScan{State: state, Model: capNow, Words: words(text)})
+	}
+	same(t, "a word", all("fox", c.DescribedNow), []c.FileID{f[0]})
+	same(t, "the owner's words", all("wolf", c.DescribedNow), []c.FileID{f[2]})
+	same(t, "every word", all("red snow", c.DescribedNow), []c.FileID{f[0]})
+	same(t, "a negated word", all("-cover", c.DescribedNow), []c.FileID{f[0]})
+	same(t, "the caption column only: not the name", all("a.png", c.DescribedNow), []c.FileID{})
+	same(t, "an earlier description", all("wolf", c.DescribedEarlier), []c.FileID{f[1]})
+	best := c.DescriptionScan{State: c.DescribedNow, Model: capNow, Words: words("fox"), Best: true}
+	same(t, "best match", listed(t, l, best), []c.FileID{f[0]})
+}
+
+func testAnOwnDescriptionIsSearchedInPlace(t *testing.T, l Store) {
+	f := describedLibrary(t, l)
+	same(t, "the owner's words are searched", found(t, l, "cover"), []c.FileID{f[2]})
+	same(t, "the model's are not", found(t, l, "asleep"), nil)
+	must(t, l.DeleteEvidence(ctx, f[2], c.ProducerManual, ""))
+	same(t, "taken away, the file is due", due(t, l), []c.FileID{f[2]})
+	indexAll(t, l)
+	same(t, "and the model's words are searched again", found(t, l, "asleep"), []c.FileID{f[2]})
+}
+
+func testCancelJobsDropsOnlyThePendingOnes(t *testing.T, l Store) {
+	f := settledFiles(t, l, 4)
+	must(t, l.Ensure(ctx, []c.Job{
+		describe(f[0], c.ProducerCaptioner, capNow, 0), describe(f[1], c.ProducerCaptioner, capNow, 0),
+		describe(f[2], c.ProducerCaptioner, capNow, 0), describe(f[3], c.ProducerCaptioner, capOld, 0),
+	}, false))
+	taken, err := l.Take(ctx, []c.JobKind{c.JobDescribe}, 1)
+	must(t, err)
+	n, err := l.CancelJobs(ctx, c.JobDescribe, c.ProducerCaptioner, capNow, []c.FileID{f[0], f[1], f[2], f[3]})
+	must(t, err)
+	running := 0
+	if taken[0].Model == capNow {
+		running = 1
+	}
+	if n != 3-running {
+		t.Errorf("%d cancelled; want %d", n, 3-running)
+	}
+	counts, err := l.CountModelJobs(ctx, c.ProducerCaptioner, capNow)
+	must(t, err)
+	if counts != (c.JobCounts{Running: running}) {
+		t.Errorf("left %+v; want the running one only", counts)
+	}
+	if old, _ := l.CountModelJobs(ctx, c.ProducerCaptioner, capOld); old.Pending+old.Running != 1 {
+		t.Errorf("another model's job: %+v", old)
+	}
+}
+
+func testDescriptionsOfFilesOutsideAreLeftOut(t *testing.T, l Store) {
+	f := describedLibrary(t, l)
+	outside := scanOne(t, l, "/elsewhere", "x.png", 30, "md5-x")
+	claim(t, l, outside)
+	must(t, l.PutEvidence(ctx, []c.Evidence{captionRow(outside, capNow, "A fox.", t0)}))
+	must(t, l.MarkMissing(ctx, []c.FileID{f[0]}))
+	same(t, "a missing file and one outside the library are not listed",
+		listed(t, l, c.DescriptionScan{State: c.DescribedNow, Model: capNow}), []c.FileID{f[2]})
+}

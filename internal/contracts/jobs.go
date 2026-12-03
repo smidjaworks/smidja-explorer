@@ -82,6 +82,9 @@ const (
 	PriorityRefill    Priority = -10 // thumbnails made again after their settings changed (ADR 0026)
 	PriorityBacklog   Priority = 0
 	PriorityNew       Priority = 10 // files that just appeared in the folder
+	// PriorityAsked is a folder's or a tag's pictures the owner asked to
+	// have described (board 97): after the picked ones, before the rest.
+	PriorityAsked Priority = 15
 	PrioritySelection Priority = 20 // the owner asked for these
 )
 

@@ -1,0 +1,105 @@
+package contracts
+
+import (
+	"context"
+	"time"
+)
+
+// The descriptions' list (ADR 0059 §6, board 96): every library picture
+// by what the description model made of it, a page at a time, and the
+// owner's own words in place of the model's (EvidenceOwnCaption).
+
+// EvidenceOwnCaption is the owner's description of a picture (board 96):
+// a Caption of ProducerManual, written in place of the model's. It is
+// shown and searched in place of every model's description; the models'
+// stay, as earlier, under it.
+const EvidenceOwnCaption EvidenceKind = "owner_caption"
+
+// DescribedState is where a library picture stands in the descriptions'
+// list.
+type DescribedState string
+
+const (
+	// DescribedNow: described by the description model in use, or in the
+	// owner's own words.
+	DescribedNow DescribedState = "described"
+	// DescribedEarlier: described only by an earlier model.
+	DescribedEarlier DescribedState = "earlier"
+	// DescribedFailed: the description model in use could not describe
+	// it (its job failed for good).
+	DescribedFailed DescribedState = "failed"
+	// DescribedNone: an image the worker decodes with no description and
+	// no failed job.
+	DescribedNone DescribedState = "none"
+)
+
+// ByOwner, as DescriptionScan.By, keeps the files the owner described in
+// their own words.
+const ByOwner = "\x00owner"
+
+// DescriptionScan asks for a page of the descriptions' list: the library
+// pictures (in a library folder, on disk, not deleted) in one state.
+type DescriptionScan struct {
+	State DescribedState
+	// Model is the description model in use: whose descriptions are
+	// DescribedNow and whose failed jobs DescribedFailed; "" for none.
+	Model string
+	// Exts are the extensions the worker decodes, as FileExt gives them:
+	// DescribedNone lists only images of these.
+	Exts []string
+	// By keeps the files with a description by this model, or ByOwner;
+	// "" keeps all.
+	By string
+	// Since keeps the files described at or after it (the description
+	// shown: the owner's, else the model in use's, else the newest);
+	// zero keeps all. It does not apply to DescribedNone or DescribedFailed.
+	Since time.Time
+	// Dir keeps the files in this folder and every folder below it; 0
+	// keeps the whole library.
+	Dir DirID
+	// Words keep the files whose descriptions (the search index's caption
+	// column) have every word not negated and none of the negated ones.
+	Words []SearchWord
+	// Only keeps, when not nil, only these files: those a search by
+	// meaning found.
+	Only []FileID
+	// Best orders by how well the words match (bm25 over the caption
+	// column), best first; otherwise the newest description first (for
+	// DescribedFailed the latest failure, for DescribedNone the newest
+	// file), then the highest ID.
+	Best          bool
+	Offset, Limit int
+}
+
+// DescriptionPage is one page of the list and how many files the scan
+// matches in all.
+type DescriptionPage struct {
+	Files []FileID
+	Total int
+}
+
+// DescriptionCounts are the library pictures in each state, for the
+// tab's heading and its Show menu, and the files each model described.
+type DescriptionCounts struct {
+	Images    int // the library's images the worker decodes
+	Described int
+	Earlier   int
+	Failed    int
+	None      int
+	Edited    int            // described in the owner's own words
+	Models    map[string]int // the files each captioner described, by model ID
+}
+
+// DescriptionStore serves the descriptions' tab (board 96).
+type DescriptionStore interface {
+	// Descriptions lists a page of the library pictures in a state.
+	Descriptions(ctx context.Context, s DescriptionScan) (DescriptionPage, error)
+	// CountDescriptions counts the library pictures in each state, with
+	// model the description model in use and exts the extensions the
+	// worker decodes.
+	CountDescriptions(ctx context.Context, model string, exts []string) (DescriptionCounts, error)
+	// CancelJobs deletes the pending jobs of a kind, producer and model on
+	// these files, never one running or failed, and says how many it
+	// deleted: what an ask that is cancelled had left (board 97).
+	CancelJobs(ctx context.Context, kind JobKind, producer, model string, files []FileID) (int, error)
+}
