@@ -43,7 +43,7 @@ export const groups = [
       "back",
     ],
   },
-  { id: "view", rows: ["views", "size", "saveView", "settings", "quit"] },
+  { id: "view", rows: ["views", "size", "saveView", "settings", "descriptions", "quit"] },
   // The drops, so they are found (board 104)
   { id: "mouse", rows: ["dragMove", "dragCopy", "dragIn", "dragInMove", "dragTag"] },
 ] as const;

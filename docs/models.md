@@ -198,6 +198,8 @@ OpenBMB's MiniCPM-V 4.6, a small vision and language model built on SigLIP 2 and
 
 **By hand.** Both files are from OpenBMB's own GGUF repository: the model at 8 bits and its vision projector at 16.
 
+## Search by meaning: text model
+
 ### Qwen3 Embedding 0.6B, Q8_0
 
 Alibaba's Qwen3 Embedding in its 0.6B size, a text encoder that places a sentence and a passage in one space, read from its 8-bit GGUF file. It turns each picture's description into a vector, so a sentence searched finds pictures by what their descriptions say, beside what the image similarity model sees. Small and fast; it runs in llama-server beside the description model.

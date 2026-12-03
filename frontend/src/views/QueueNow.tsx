@@ -1,10 +1,11 @@
 // Now (board 95): under the summary strip, one Card per process that reads
 // files, the thumbnails then each model in the order of the roles: what it
 // does in one word with its batch and what asked, the pictures it has in
-// hand (a model's batch whole, the thumbnails' sample of eight), the
-// seconds they have been there, or the last file when nothing is in hand.
-// A double click on a picture opens it in the viewer. The only markup
-// written here is layout.
+// hand in one row of at most eight (the thumbnails' sample, a batch's
+// first), the model server's file with its seconds, or the last file when
+// nothing is in hand. Each card keeps one height whatever it has in hand,
+// so the Queue never gains or loses a scroll bar by it. A double click on
+// a picture opens it in the viewer. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type * as api from "../api";
@@ -35,34 +36,38 @@ export interface LaneCardProps {
   lane: api.Lane;
 }
 
-/** One process: its Status, its pictures in hand, and the line under them. */
+/** The most pictures a card shows in hand: one row, the thumbnails' sample and a batch's first. */
+export const IN_HAND = 8;
+
+/** One process: its Status, its pictures in hand, and the line under them, each of a fixed height. */
 function LaneCard({ lane }: LaneCardProps): JSX.Element {
   const status = laneStatus(lane, s.worker.value?.state);
   return (
     <Card title={laneTitle(lane)} note={laneNote(lane)}>
-      <Status tone={status.tone} detail={status.detail} {...(status.stopped ? { icon: "alert" as const } : {})}>
-        {status.word}
-      </Status>
-      {lane.files.length > 0 ? <LaneFiles lane={lane} /> : null}
-      <p class="queue__mute">{footText(lane, status.stopped)}</p>
+      <span class="queue__now-line">
+        <Status tone={status.tone} detail={status.detail} {...(status.stopped ? { icon: "alert" as const } : {})}>
+          {status.word}
+        </Status>
+      </span>
+      <LaneFiles lane={lane} />
+      <p class="queue__mute queue__now-line">{footText(lane, status.stopped, work.clock.value)}</p>
     </Card>
   );
 }
 
-/** The pictures in hand: named with their seconds on the model server, which takes one at a time; small and plain for a batch. */
+/** The pictures in hand, at most eight in one row whose height is kept with none; each named in its tooltip, with its seconds on the model server. */
 function LaneFiles({ lane }: LaneCardProps): JSX.Element {
-  const named = lane.where === "server";
   const now = work.clock.value;
+  const server = lane.where === "server";
   return (
-    <div class={named ? "queue__now-named" : "queue__now-small"}>
-      {lane.files.map((f) => (
+    <div class="queue__now-strip">
+      {lane.files.slice(0, IN_HAND).map((f) => (
         <GridTile
           key={f.file}
           src={thumbUrl(f.file, "")}
           alt={f.name}
-          title={f.name}
-          ratio={named ? "3 / 4" : "1 / 1"}
-          {...(named ? { name: f.name, label: secondsText(f.sentMs, now) } : {})}
+          title={server ? t("now.tile", { name: f.name, seconds: secondsText(f.sentMs, now) }) : f.name}
+          ratio="1 / 1"
           onDblClick={() => void work.openFile(f)}
         />
       ))}

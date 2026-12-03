@@ -26,8 +26,12 @@ var purposes = []purpose{
 	{title: "Tagging: art tagger", roles: []c.ModelRole{c.RoleTaggerImage}},
 	{title: "Tagging: photo tagger", roles: []c.ModelRole{c.RoleTaggerImagePhoto}},
 	{
-		title: "Describing pictures", roles: []c.ModelRole{c.RoleCaptionerImage, c.RoleEmbedderText},
-		none: "None yet: the description model and the text embedder come with phase 5 ([ADR 0059](adr/0059-model-contracts-and-search-by-meaning.md)).",
+		title: "Describing pictures", roles: []c.ModelRole{c.RoleCaptionerImage},
+		none: "None yet: the description model comes with phase 5 ([ADR 0059](adr/0059-model-contracts-and-search-by-meaning.md)).",
+	},
+	{
+		title: "Search by meaning: text model", roles: []c.ModelRole{c.RoleEmbedderText},
+		none: "None yet: the text model comes with phase 5 ([ADR 0059](adr/0059-model-contracts-and-search-by-meaning.md)).",
 	},
 	{title: "Runtime: GPU pack", roles: []c.ModelRole{c.RoleRuntime}},
 	{title: "Runtime: llama-server", roles: []c.ModelRole{c.RoleServerRuntime}},

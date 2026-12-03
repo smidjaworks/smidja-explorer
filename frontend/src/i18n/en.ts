@@ -192,6 +192,7 @@ export const en = defineMessages({
   "sidebar.library.add": "Add a library folder…",
   "sidebar.library.settings": "Library folders in Settings",
   "sidebar.thisPc": "This PC",
+  "sidebar.descriptions": "Descriptions",
   "sidebar.work": "To sort out",
   "sidebar.tagsInView": "Tags in this view",
   // A heading of the sidebar folds (board 34); the button says what it does
@@ -1406,6 +1407,7 @@ export const en = defineMessages({
   "key.views": "Ctrl 1, Ctrl 2, Ctrl 3",
   "key.size": "Ctrl +, Ctrl -",
   "key.settings": "Ctrl ,",
+  "key.descriptions": "Ctrl Shift D",
   "key.quit": "Ctrl Q",
   "key.dragMove": "Drag",
   "key.dragCopy": "Ctrl Drag",
@@ -1625,6 +1627,7 @@ export const en = defineMessages({
   "help.views": "Grid, list, details",
   "help.size": "Bigger, smaller thumbnails",
   "help.settings": "Settings",
+  "help.descriptions": "Descriptions",
   "help.quit": "Quit the app",
   "help.dragMove": "Move to a folder",
   "help.dragCopy": "Copy to a folder",
@@ -3387,7 +3390,7 @@ export const en = defineMessages({
   "work.count.tagger:image": "Tags {done} of {total}",
   "work.count.tagger:image:photo": "Photo tags {done} of {total}",
   "work.count.captioner:image": "Descriptions {done} of {total}",
-  "work.count.embedder:text": "Descriptions for search {done} of {total}",
+  "work.count.embedder:text": "Descriptions for search by meaning {done} of {total}",
   "work.worker.models": "Models loaded",
   "work.worker.none": "None",
   "work.worker.unloaded": "None: unloaded while held",
@@ -3716,6 +3719,13 @@ export const en = defineMessages({
     "Writes a few sentences and fields about each picture, in the viewer, for search by meaning and as evidence for tags.",
   "models.section.describing.waits":
     "Waits without it: descriptions in the viewer, Describe now, and search by meaning through the descriptions.",
+  "models.section.meaning.title": "Search by meaning",
+  "models.section.meaning.lead":
+    "Turns each picture's description into a vector, so a sentence finds pictures by what their descriptions say; runs in the model server.",
+  "models.section.meaning.waits": "Waits without it: search by meaning through the descriptions.",
+  "models.text.missing.title": "Search by meaning through descriptions needs the text model.",
+  "models.text.missing.body":
+    "Pictures are described, but their descriptions are not searched by meaning until {name} is active. Once it is, the descriptions already written are read too.",
   "models.section.on": "On",
   "models.section.off": "Off",
   "models.section.downloading": "Downloading",
@@ -3730,7 +3740,7 @@ export const en = defineMessages({
   "models.role.tagger": "Art tagger",
   "models.role.tagger.note": "Tags, characters and series",
   "models.role.text": "Text model",
-  "models.role.text.note": "Search by meaning through the descriptions; runs in the model server",
+  "models.role.text.note": "Reads the descriptions and the sentences searched; runs in the model server",
   "models.role.captioner": "Description model",
   "models.role.captioner.note": "Describes each picture; runs in the model server",
   "models.role.captioner.none":
@@ -4513,7 +4523,7 @@ export const en = defineMessages({
   "lines.unused.tagger:image": "No tags are suggested",
   "lines.unused.tagger:image:photo": "Photos get the general tags",
   "lines.unused.captioner:image": "Nothing is described",
-  "lines.unused.embedder:text": "Sentences search by the picture alone",
+  "lines.unused.embedder:text": "Search by meaning through the descriptions waits for the text model",
   "lines.count.search.since": {
     one: "{count} file written since {time}",
     other: "{count} files written since {time}",
@@ -4558,6 +4568,9 @@ export const en = defineMessages({
   "now.thumbs.in":
     "In {path}. Too fast to follow one by one: the files in hand at the last second, shown again each second.",
   "now.sent": "Sent at {time}.",
+  "now.tile": "{name}, sent {seconds} ago",
+  "now.sentNamed": "{name}, sent {seconds} ago.",
+  "now.sentNamedMore": "{name} and {more} more, the first sent {seconds} ago.",
   "now.nothing": "nothing in hand",
   "now.stopped": "Stopped",
   "now.lost": "In hand when it ended: {name}. Its card below has Start again.",

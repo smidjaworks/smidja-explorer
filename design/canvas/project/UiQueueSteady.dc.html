@@ -156,7 +156,7 @@ const offStates = [
   card('Photo tags', 'idle', 'Not in use', { detail: 'No model chosen', count: 'Photos get the general tags', actions: [OM], note: 'A role without a model keeps its card, so the list never changes length.' }),
   card('Descriptions', 'idle', 'Nothing asked', { detail: Q, count: '12,076 of 148,212 described', actions: [{ label: 'Describe the library…' }], note: 'The whole-library switch off and nothing asked (board 97).' }),
   card('Tag checks', 'idle', 'Nothing asked', { detail: Q, count: 'Last finished 21:40', note: 'Board 93, Q7: the same words.' }),
-  card('Descriptions for search by meaning', 'idle', 'Not in use', { detail: 'No text model', count: 'Sentences search by the picture alone', actions: [OM], note: 'As Photo tags.' }),
+  card('Descriptions for search by meaning', 'idle', 'Not in use', { detail: 'No model chosen', count: 'Search by meaning through the descriptions waits for the text model', actions: [OM], note: 'As Photo tags.' }),
 ];
 const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const actCols = [col('ended', 'Ended', { width: '72px', align: 'end', mono: true }), col('work', 'Work', { width: 'minmax(0, 1.2fr)' }), col('what', 'What happened', { width: 'minmax(0, 1.6fr)' })];

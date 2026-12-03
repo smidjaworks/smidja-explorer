@@ -20,20 +20,22 @@ export type Role = (typeof ROLES)[number];
 
 /** A purpose the tab groups roles by (board 87): its roles, in two columns. */
 export interface Section {
-  id: "finding" | "tagging" | "describing";
+  id: "finding" | "tagging" | "describing" | "meaning";
   roles: readonly Role[];
 }
 
 /**
- * The sections in the owner's order (board 87): the text model in Finding
- * pictures; Describing pictures with the description model and the model
- * server, drawn even while the catalogue offers no description model, so
- * the tab says so.
+ * The sections in the owner's order (boards 87 and 99): Describing
+ * pictures with the description model and the model server, drawn even
+ * while the catalogue offers no description model, so the tab says so;
+ * then Search by meaning, the text model, a kind of model of its own that
+ * reads what the description model writes (owner, 2026-12-03).
  */
 export const SECTIONS: readonly Section[] = [
-  { id: "finding", roles: ["embedder:image", "embedder:text"] },
+  { id: "finding", roles: ["embedder:image"] },
   { id: "tagging", roles: ["tagger:image", "tagger:image:photo"] },
   { id: "describing", roles: ["captioner:image"] },
+  { id: "meaning", roles: ["embedder:text"] },
 ];
 
 /** The section drawn with no model to offer: it says none is offered yet. */
@@ -249,6 +251,23 @@ export const activeIn = (list: readonly Model[], role: string): Model | undefine
 /** The model a role is switching to, if any. */
 export const pendingIn = (list: readonly Model[], role: string): Model | undefined =>
   list.find((m) => m.pending.includes(role));
+
+/** The role of the description model, and of the text model that embeds what it writes (ADR 0059 §4). */
+export const CAPTIONER: Role = "captioner:image";
+export const TEXT: Role = "embedder:text";
+
+/**
+ * The text model to offer when descriptions are written but none embeds
+ * them (boards 96 and 99): a description model active, no text model
+ * active or becoming active, and one offered; the recommended one first.
+ * Null otherwise.
+ */
+export function textModelMissing(list: readonly Model[]): Model | null {
+  if (activeIn(list, CAPTIONER) === undefined) return null;
+  if (activeIn(list, TEXT) !== undefined || pendingIn(list, TEXT) !== undefined) return null;
+  const offered = modelsIn(list, TEXT).filter((m) => m.supported);
+  return offered.find((m) => m.default) ?? offered[0] ?? null;
+}
 
 /** A role's models as Settings › Models shows them (board 99): the active one and any under way first; the rest folded. */
 export interface RoleRows {
