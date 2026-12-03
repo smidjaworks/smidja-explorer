@@ -161,6 +161,12 @@ func readCaption(reply chatReply, schema bool) (c.Caption, error) {
 		}
 		return c.Caption{Text: content}, nil
 	}
+	return schemaCaption(content)
+}
+
+// schemaCaption is the caption in an answer of the entry's schema: its
+// description and the other fields, each as text.
+func schemaCaption(content string) (c.Caption, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(content), &fields); err != nil {
 		return c.Caption{}, answerError("a description that is not the schema's object: %v", err)

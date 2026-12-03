@@ -31,29 +31,43 @@ func (m *Manager) State(ctx context.Context) (api.ModelsState, error) {
 	}
 	cat := m.Catalogue()
 	out := api.ModelsState{Folder: folder, Features: m.Features(), CatalogueVersion: cat.Version, Updates: m.Updates(ctx), Models: []api.ModelDTO{}}
+	root := m.rootPath(ctx)
+	for _, s := range m.shown(ctx, cat, rows) {
+		d := modelDTO(s.entry, s.row, s.installed, roles)
+		withFiles(&d, s.entry, root)
+		out.Models = append(out.Models, d)
+	}
+	return out, nil
+}
+
+// shownModel is an entry the screen shows, with its row when installed.
+type shownModel struct {
+	entry     CatalogueEntry
+	row       c.InstalledModel
+	installed bool
+}
+
+// shown are the catalogue's entries with their rows, then the installed
+// models the catalogue no longer lists, as installed.
+func (m *Manager) shown(ctx context.Context, cat Catalogue, rows []c.InstalledModel) []shownModel {
 	byID := map[string]c.InstalledModel{}
 	for _, row := range rows {
 		byID[row.ID] = row
 	}
-	root := m.rootPath(ctx)
-	add := func(e CatalogueEntry, row c.InstalledModel, installed bool) {
-		d := modelDTO(e, row, installed, roles)
-		withFiles(&d, e, root)
-		out.Models = append(out.Models, d)
-	}
+	out := make([]shownModel, 0, len(cat.Entries))
 	for _, e := range cat.Entries {
 		row, ok := byID[e.ID]
-		add(e, row, ok)
+		out = append(out, shownModel{entry: e, row: row, installed: ok})
 		delete(byID, e.ID)
 	}
 	for _, row := range rows {
 		if _, left := byID[row.ID]; left {
 			if _, e, err := m.installed(ctx, row.ID); err == nil {
-				add(e, row, true)
+				out = append(out, shownModel{entry: e, row: row, installed: true})
 			}
 		}
 	}
-	return out, nil
+	return out
 }
 
 // modelDTO is an entry as the screen shows it, with its row when there is

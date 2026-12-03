@@ -49,8 +49,7 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 	if err != nil {
 		return err
 	}
-	row := c.InstalledModel{ID: id, Role: e.Roles[0], Manifest: manifest, State: c.ModelQueued, BytesTotal: e.Size()}
-	if err := m.store.PutModel(ctx, row); err != nil {
+	if err := m.store.PutModel(ctx, newRow(e, manifest)); err != nil {
 		return err
 	}
 	if err := m.store.AcceptLicence(ctx, id, licenceKey, m.clock()); err != nil {
@@ -58,6 +57,12 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 	}
 	m.enqueue(ctx, id)
 	return nil
+}
+
+// newRow is the row of an entry whose download is queued: its first role,
+// its manifest, its size.
+func newRow(e CatalogueEntry, manifest []byte) c.InstalledModel {
+	return c.InstalledModel{ID: e.ID, Role: e.Roles[0], Manifest: manifest, State: c.ModelQueued, BytesTotal: e.Size()}
 }
 
 // canDownload refuses an entry this app cannot run, one that runs or is
