@@ -85,7 +85,8 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.TabState" state="needs" title="Descriptions need the description model" action="Open Models" style="display: block">Download it in Models; then describe a folder, a tag or the pictures you pick.</x-import>
 <x-import component-from-global-scope="AtelierPaper.TabState" state="empty" icon="book" title="Nothing is described yet" action="Describe a folder…" style="display: block">Pick pictures, a folder or a tag and choose Describe, or turn on the whole library in Settings › Background work.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Table" aria-label="Descriptions" columns="{{colsShort}}" rows="{{noRows}}" empty="{{noMatch}}" style="display: flex"></x-import>
-<span style="font-size: 12px; color: var(--mute)">Meaning without the text model: that choice is disabled, its tooltip "Needs the text model".</span>
+<span style="font-size: 12px; color: var(--mute)">Meaning without the text model: that choice is disabled, its tooltip "Needs the text model". While the description model is active and no text model is, a Banner under the search says so, with the text model's one step; it opens Settings › Models, where the licence is asked (board 99, rule 9).</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" title="Search by meaning through descriptions needs the text model." action="Accept and download" primary="{{yes}}" style="display: block">Pictures are described, but their descriptions are not searched by meaning until Qwen3 Embedding 0.6B, Q8_0 is active. Once it is, the descriptions already written are read too.</x-import>
 </div>
 </div>
 

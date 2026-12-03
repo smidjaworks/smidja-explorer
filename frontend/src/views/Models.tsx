@@ -36,6 +36,7 @@ import { ModelDialogs } from "./ModelDialogs";
 import { ModelRow } from "./ModelRow";
 import { ModelServer, servedLook } from "./ModelServer";
 import { RefusedBanner } from "./RefusedBanner";
+import { TextModelHint } from "./TextModelHint";
 import { roleText, sectionStatus, sectionText } from "./modelText";
 import { TabFailed } from "./ToolTab";
 
@@ -264,6 +265,9 @@ function PackRow(): JSX.Element | null {
   );
 }
 
+/** The purposes that say when the text model is missing (board 99, rule 9): the one that writes the descriptions, and the one that reads them. */
+const HINTED: readonly Section["id"][] = ["describing", "meaning"];
+
 export interface PurposeCardProps extends BodyProps {
   section: Section;
 }
@@ -286,6 +290,7 @@ function PurposeCard({ section, st }: PurposeCardProps): JSX.Element {
   return (
     <section aria-label={text.title}>
       <Card level={2} title={text.title} lead={lead} end={end}>
+        {HINTED.includes(section.id) ? <TextModelHint /> : null}
         <div class="models__roles">
           {rolesShown(st.models, section).map((role) => (
             <RoleColumn key={role} role={role} st={st} />

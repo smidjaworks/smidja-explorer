@@ -108,6 +108,34 @@ describe("Descriptions", () => {
     expect(meaning.getAttribute("title")).toBe("Needs the text model");
   });
 
+  it("says search by meaning needs the text model, and its Download asks in Settings › Models (board 96)", async () => {
+    const { tabs } = await opened((fake) => {
+      const text = modelOf({
+        id: "emb",
+        name: "Qwen3 Embedding",
+        roles: ["embedder:text"],
+        default: true,
+        served: true,
+      });
+      fake.models.state = { ...fake.models.state, models: [...fake.models.state.models, text] };
+    });
+    const top = within(
+      screen.getByRole("heading", { name: /Descriptions/, level: 1 }).closest("section") ?? document.body,
+    );
+    expect(top.getByText("Search by meaning through descriptions needs the text model.")).toBeTruthy();
+    fireEvent.click(top.getByRole("button", { name: "Accept and download" }));
+    expect(tabs.activeTab()?.kind).toBe("settings");
+    expect((await import("../licenceask")).asking.value?.ids).toContain("emb");
+  });
+
+  it("says nothing of the text model once it is active", async () => {
+    await opened((fake) => {
+      const text = modelOf({ id: "emb", roles: ["embedder:text"], state: "ready", active: ["embedder:text"] });
+      fake.models.state = { ...fake.models.state, models: [...fake.models.state.models, text] };
+    });
+    expect(screen.queryByText("Search by meaning through descriptions needs the text model.")).toBeNull();
+  });
+
   it("puts your words in place of the model's; Describe again over them asks first", async () => {
     const { api } = await opened();
     const side = await screen.findByRole("complementary", { name: "The chosen description" });

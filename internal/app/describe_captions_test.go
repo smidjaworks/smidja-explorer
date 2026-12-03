@@ -288,6 +288,25 @@ func TestTheTextModelEmbedsTheDescriptionsApart(t *testing.T) {
 	}
 }
 
+// A text model made active after the descriptions were written reads them
+// all from its backlog, even with the description model's own backlog off
+// (board 97): the files described and without its vector.
+func TestATextModelLaterEmbedsTheDescriptionsAlreadyWritten(t *testing.T) {
+	r := newModelRig(t, 3)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	r.drain(t)
+	r.describe.describeAll.Store(false)
+	r.install(t, textEmbedderInfo(), c.RoleEmbedderText)
+	r.drain(t)
+	has, err := r.texts.HasVectors(tctx, textID, r.files)
+	must(t, err)
+	for _, f := range r.files {
+		if !has[f] {
+			t.Errorf("file %d: its description was not embedded", f)
+		}
+	}
+}
+
 // A description written again is read again by the text model.
 func TestANewDescriptionIsEmbeddedAgain(t *testing.T) {
 	r := newModelRig(t, 2)
