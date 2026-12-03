@@ -5,6 +5,7 @@ import type { JSX } from "preact";
 import { count } from "../actions";
 import type { DirNode } from "../api";
 import { isActive, listsCollection, searching } from "../filter";
+import * as fi from "../folderimport";
 import { t } from "../i18n";
 import * as drag from "../dragging";
 import * as missing from "../missing";
@@ -13,7 +14,7 @@ import * as s from "../state";
 import { Breadcrumbs, DropTarget, type DropTargetProps } from "../ui";
 import { BatchHeader } from "./BatchHeader";
 import { CollectionEmpty, CollectionHeading } from "./CollectionView";
-import { howKey } from "./DragHint";
+import { dropLines } from "./DragHint";
 import { Entries } from "./Entries";
 import { MissingFiles } from "./Missing";
 import { RenameBanner } from "./RenameNotices";
@@ -45,7 +46,10 @@ export interface CrumbsProps {
 export function Folder(): JSX.Element {
   const loc = s.location.value;
   const inCollection = listsCollection(s.filter.value);
-  const here = loc && !inCollection ? { id: loc.dir.id, name: loc.dir.name || loc.dir.path, whole: true } : null;
+  const here =
+    loc && !inCollection
+      ? { id: loc.dir.id, name: loc.dir.name || loc.dir.path, whole: true, library: fi.takesImport(loc.dir) }
+      : null;
   const drops: DropTargetProps = here
     ? {
         files: drag.dropTarget({ id: here.id }),
@@ -77,8 +81,8 @@ export function Folder(): JSX.Element {
 /** The veil over the open folder while items are held over the folder itself: what the drop will do, and how to change it (board 23). */
 function veilOf(now: drag.Hint | null): Pick<DropTargetProps, "over" | "veil" | "how"> {
   if (!now?.whole) return {};
-  const veil = t(now.op === "copy" ? "drop.copy" : "drop.move", { count: now.count, dest: now.dest });
-  return { over: true, veil, how: t(howKey(now)) };
+  const [veil, how] = dropLines(now);
+  return { over: true, veil, how };
 }
 
 /** The entries, or what stands in for them: being read, being walked, cannot be shown, empty, all filtered out, or the missing files. */

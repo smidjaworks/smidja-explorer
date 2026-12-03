@@ -11,6 +11,7 @@ import * as coll from "../collections";
 import * as drag from "../dragging";
 import { cx } from "../ui/cx";
 import { groups } from "../grouping";
+import * as fi from "../folderimport";
 import { t } from "../i18n";
 import * as rn from "../renaming";
 import { visible } from "../onscreen";
@@ -170,7 +171,7 @@ function dropsOf(index: number, folder: DirNode | undefined): DropProps | undefi
     return { onDragOver: (e) => onReorderOver(e, index), onDrop: onReorderDrop };
   }
   if (!folder) return undefined;
-  const target = { id: folder.id, name: folder.name };
+  const target = { id: folder.id, name: folder.name, library: fi.takesImport(folder) };
   return {
     files: drag.dropTarget({ id: folder.id }),
     onDragOver: (e) => drag.over(e, target),

@@ -97,6 +97,12 @@ describe("commandFor", () => {
     expect(commandFor(press("n", { ctrlKey: true }))).toBeUndefined();
   });
 
+  it("imports a folder here, with tags, with Ctrl+I (board 90)", () => {
+    expect(commandFor(press("i", { ctrlKey: true }))).toBe("importHere");
+    expect(commandFor(press("I", { ctrlKey: true }))).toBe("importHere");
+    expect(commandFor(press("i"))).toBeUndefined();
+  });
+
   it("looks for changes with F5", () => {
     expect(commandFor(press("F5"))).toBe("refresh");
   });

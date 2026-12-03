@@ -19,6 +19,7 @@ import type {
   FileLogReading,
   FileLogState,
   FolderImport,
+  FolderImportDrop,
   LookProgress,
   ModelProgress,
   ModelsChanged,
@@ -265,6 +266,8 @@ export interface Controls {
   lookProgress: (p: LookProgress) => void;
   /** Sends folderimport.progress. */
   folderImported: (now: FolderImport) => void;
+  /** Sends folderimport.dropped: a folder dropped from Explorer on a library folder (board 90). */
+  folderDropped: (drop: FolderImportDrop) => void;
   /** Sends counts.changed with the review counts of what the review holds now, as of the writes so far or of an older one. */
   reviewCount: (asOf?: number) => void;
   /** Sends counts.changed with what is given: the sites, tagUses, suggested, inView. */
@@ -1895,6 +1898,7 @@ export function fakeApi() {
     fileLogReading: fileWork.fileLogReading,
     lookProgress: fileWork.lookProgress,
     folderImported: fileWork.folderImported,
+    folderDropped: fileWork.folderDropped,
     suggest: tags.suggest,
     identity: tags.identity,
     unlisted,

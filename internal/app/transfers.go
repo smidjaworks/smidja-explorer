@@ -428,8 +428,10 @@ type DropTarget struct {
 	Pin string
 }
 
-// Dropped copies, or moves, files and folders dragged in from Explorer.
-// The paths come from the window's drop event, not from a call of the UI.
+// Dropped copies, or moves, files and folders dragged in from Explorer;
+// a folder from outside the library dropped alone on a library folder
+// opens the import with tags instead (board 90). The paths come from the
+// window's drop event, not from a call of the UI.
 func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int64, error) {
 	ctx = c.Acting(ctx, c.ByDrop, "")
 	if pos, err := strconv.Atoi(at.Pin); err == nil {
@@ -447,6 +449,9 @@ func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int6
 	}
 	if len(sources) == 0 {
 		return 0, errNothingToMove()
+	}
+	if !at.Move && k.importsDrop(ctx, sources, dest) {
+		return 0, nil
 	}
 	op := transfer.Copy
 	if at.Move {

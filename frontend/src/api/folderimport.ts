@@ -1,10 +1,14 @@
 // The UI's calls to Go: import from a folder (board 54).
 // Only the files of this folder talk to Go (ADR 0019).
 
-import { FolderimportProgress as FolderImportEvent } from "../../bindings/events";
+import {
+  FolderimportDropped as FolderImportDroppedEvent,
+  FolderimportProgress as FolderImportEvent,
+} from "../../bindings/events";
 import type {
   FolderImport as FolderImportDTO,
   FolderImportLevels as FolderImportLevelsDTO,
+  FolderImportDrop,
   FolderImportOptions,
   FolderImportPlan as FolderImportPlanDTO,
   FolderImportResult as FolderImportResultDTO,
@@ -18,7 +22,15 @@ import type {
 import * as FolderImportService from "../../bindings/reflib/internal/app/folderimportservice";
 import { on } from "./internal";
 
-export type { FolderImportOptions, FolderName, FolderNameAnswer, FolderTreeRow, PlannedTag, SameFile };
+export type {
+  FolderImportDrop,
+  FolderImportOptions,
+  FolderName,
+  FolderNameAnswer,
+  FolderTreeRow,
+  PlannedTag,
+  SameFile,
+};
 /** The names of From's subfolders at one level, and the kind chosen last. */
 export interface FolderLevel extends Omit<FolderLevelDTO, "names"> {
   names: string[];
@@ -89,3 +101,6 @@ export const folderImportResult = (step: number): Promise<FolderImportResult> =>
 /** Calls back on every folderimport.progress. */
 export const onFolderImport = (fn: (now: FolderImport) => void): (() => void) =>
   on(FolderImportEvent, (f) => fn(folderImportOf(f)));
+/** Calls back on every folderimport.dropped: a folder from outside the library dropped on a library folder (board 90). */
+export const onFolderImportDropped = (fn: (drop: FolderImportDrop) => void): (() => void) =>
+  on(FolderImportDroppedEvent, fn);
