@@ -80,6 +80,8 @@ type shell struct {
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	vectors *sqlitevec.Store
+	texts   *sqlitevec.Store // textvectors.db, the descriptions' vectors
+	textFix *app.VectorRepair
 	down    sync.Once
 }
 
@@ -154,7 +156,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 		return err
 	}
 	lib, thumbs := opened.lib, opened.thumbs
-	sh.lib, sh.thumbs, sh.vectors = lib, thumbs, opened.vectors
+	sh.lib, sh.thumbs, sh.vectors, sh.texts = lib, thumbs, opened.vectors, opened.texts
 	sh.host = sh.newHost(plat)
 	core := app.NewCore(lib, plat, sh.gw.files)
 	sh.useIntegrity(core, opened.thumbsRemade)
@@ -254,7 +256,21 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
 	core.Vectors = core.Held.Watch(sh.vectors) // the vectors held follow the writes
 	core.Cleanup.UseVectors(core.Vectors, sh.roles.KeepModels)
 	sh.repair = app.NewVectorRepair(sh.lib, core.Vectors, sh.backlog.Held)
+	isText := app.TextModel(sh.lib)
+	sh.repair.Takes = func(ctx context.Context, model string) bool { return !isText(ctx, model) }
+	sh.useTexts(core, isText)
 	return nil
+}
+
+// useTexts has the descriptions' vectors kept in textvectors.db (ADR 0027,
+// 0059 §4): held in memory for search by a sentence, swept and repaired
+// like vectors.db, each of its own models.
+func (sh *shell) useTexts(core *app.Core, isText func(context.Context, string) bool) {
+	core.TextHeld = vectors.NewLoader(sh.texts)
+	core.Texts = core.TextHeld.Watch(sh.texts)
+	core.Cleanup.UseVectorFile(sqlitevec.TextFileName, core.Texts, sh.roles.KeepModels)
+	sh.textFix = app.NewVectorRepair(sh.lib, core.Texts, sh.backlog.Held)
+	sh.textFix.Takes = isText
 }
 
 // modelServers makes the servers the description model runs on (ADR 0059
@@ -279,6 +295,7 @@ func (sh *shell) modelServers(plat contracts.Platform) *app.ModelServers {
 // then the Queue's lines, every part being made.
 func (sh *shell) useModels(core *app.Core) {
 	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry, sh.gw.files)
+	d.UseTexts(core.Texts)
 	d.Held = sh.backlog.HeldFor(api.JobDescribe)
 	census := app.NewCensus(core.Lib, sh.roles.Registry)
 	census.Held = sh.backlog.HeldFor(api.JobCensus)
@@ -486,6 +503,7 @@ func (sh *shell) start() {
 	sh.core.Classifier.Start()
 	sh.core.Lookalikes.Start()
 	sh.repair.Start()
+	sh.textFix.Start()
 	sh.core.Index.Start()
 	sh.core.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
 	sh.startTray()
@@ -578,6 +596,7 @@ func (sh *shell) stop() {
 	sh.backlog.Stop()                        // before the worker, so the jobs with it end well
 	sh.core.Cleanup.Stop()
 	sh.repair.Stop()       // between two pages, before vectors.db closes
+	sh.textFix.Stop()      // the same for textvectors.db
 	sh.manager.Stop()      // the downloads keep their parts; before the worker and the library
 	sh.core.Thumbs.Close() // the thumbnails being made, before their store closes
 	sh.core.ThumbsReady.Close()
@@ -588,14 +607,23 @@ func (sh *shell) stop() {
 	sh.core.Thumbs.StandIns.Close() // the stand-ins' files, once the worker has stopped (ADR 0056)
 	sh.core.Integrity.Stop()        // a check on its read connection, before the library closes
 	sh.core.Jobs.Close()            // jobs.progress reads the library
-	if err := sh.thumbs.Close(); err != nil {
-		log.Print("closing the thumbnails: ", err)
-	}
-	if err := sh.vectors.Close(); err != nil {
-		log.Print("closing the embeddings: ", err)
-	}
-	if err := sh.lib.Close(); err != nil {
-		log.Print("closing the library: ", err)
+	sh.closeStores()
+}
+
+// closeStores closes the database files, the library last.
+func (sh *shell) closeStores() {
+	for _, s := range []struct {
+		what  string
+		store io.Closer
+	}{
+		{"the thumbnails", sh.thumbs},
+		{"the embeddings", sh.vectors},
+		{"the descriptions' embeddings", sh.texts},
+		{"the library", sh.lib},
+	} {
+		if err := s.store.Close(); err != nil {
+			log.Printf("closing %s: %v", s.what, err)
+		}
 	}
 }
 

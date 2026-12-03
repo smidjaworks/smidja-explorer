@@ -205,7 +205,8 @@ func (sh *shell) closeWebview() {
 	win.letGo.Store(true)
 	platform.SetOwnerWindow(0)
 	win.Close()
-	sh.core.Held.Release() // the vectors in memory go with it (ADR 0047 §5)
+	sh.core.Held.Release()     // the vectors in memory go with it (ADR 0047 §5)
+	sh.core.TextHeld.Release() // and the descriptions' (ADR 0059 §4)
 	log.Print("window: hidden for ", webviewIdle, "; its webview is closed")
 }
 

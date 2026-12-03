@@ -65,6 +65,7 @@ func (d *Describe) record(ctx context.Context, role models.Role, files []batchFi
 // takes them off "Describe now"'s picked files.
 func (d *Describe) descriptionsWritten(files []c.FileID) {
 	d.unpick(files...)
+	d.describeAgain(context.Background(), files)
 	if d.Described != nil {
 		d.Described(files)
 	}
@@ -101,7 +102,7 @@ func (d *Describe) rows(ctx context.Context, info c.ModelInfo, labels map[labelK
 			continue
 		}
 		if info.Producer == c.ProducerEmbedder {
-			if err := d.vectors.PutVector(ctx, info.ID, a.file, a.ref, a.vector); err != nil {
+			if err := d.vectorsOf(info).PutVector(ctx, info.ID, a.file, a.ref, a.vector); err != nil {
 				return nil, err
 			}
 			rows = append(rows, embeddingMarker(a.file, a.ref, info.ID, at))

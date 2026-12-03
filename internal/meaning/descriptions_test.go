@@ -87,3 +87,22 @@ func TestDescriptionsAndImagesAreJoined(t *testing.T) {
 		t.Errorf("the badge is not the best estimate: %+v", got)
 	}
 }
+
+// The sentence is embedded with the text model's instruction for queries
+// before it; Fits counts the instruction too.
+func TestTheDescriptionsSourcePutsTheQueryPrefixFirst(t *testing.T) {
+	const prefix = "Instruct: find it\nQuery: "
+	emb := modeltest.NewFakeEmbedder(textInfo())
+	src := Descriptions{Embedder: emb, Prefix: prefix, Vectors: heldWith(t, prefix+"a knight", 4)}
+	got, err := src.Rank(context.Background(), "a knight", nil, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].File != 1 || got[0].Score < 0.99 {
+		t.Errorf("found %+v; the prefix was not put first", got)
+	}
+	emb.TextLimit = 5
+	if src.Fits("a") {
+		t.Error("the prefix is not counted")
+	}
+}

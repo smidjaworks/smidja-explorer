@@ -47,6 +47,11 @@ type Core struct {
 	// let go when the window has been hidden a while (ADR 0047 §5). nil
 	// when Vectors is.
 	Held *vectors.Loader
+	// Texts are the descriptions' vectors by the text model,
+	// textvectors.db, and TextHeld those held in memory for search by a
+	// sentence (ADR 0059 §4); nil without them.
+	Texts    c.VectorStore
+	TextHeld *vectors.Loader
 	// sentences keeps the last sentences searched, embedded (ADR 0059 §4).
 	sentences meaning.Sentences
 	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).

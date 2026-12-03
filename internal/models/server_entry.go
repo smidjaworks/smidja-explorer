@@ -27,6 +27,10 @@ type ServerSpec struct {
 	Context   int    `json:"context"`          // the context in tokens, -c
 	GPULayers int    `json:"gpu_layers"`       // the layers on the card, -ngl
 	Pooling   string `json:"pooling,omitempty"`
+	// QueryPrefix is put before a sentence searched, never before a
+	// description, for a text embedder trained with an instruction on its
+	// queries (Qwen3-Embedding): a text embedder's only.
+	QueryPrefix string `json:"query_prefix,omitempty"`
 
 	// A captioner's request: the prompt and its version (with the entry's
 	// ID, the key of its evidence), the JSON schema of the answer, the
@@ -79,6 +83,9 @@ func (e CatalogueEntry) serverValid() error {
 	}
 	if slices.Contains(e.Roles, c.RoleEmbedderText) && (e.Dim <= 0 || e.TextLength <= 0) {
 		return fmt.Errorf("%s: a text embedder without its dim or text length", e.ID)
+	}
+	if e.Server.QueryPrefix != "" && !slices.Equal(e.Roles, []c.ModelRole{c.RoleEmbedderText}) {
+		return fmt.Errorf("%s: a query prefix, but it is not only a text embedder", e.ID)
 	}
 	return nil
 }

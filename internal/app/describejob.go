@@ -114,14 +114,18 @@ func (d *Describe) prepare(ctx context.Context, b modelBatch) ([]batchFile, erro
 	if err != nil {
 		return nil, err
 	}
+	texts, err := d.descriptionTexts(ctx, b.role, ids)
+	if err != nil {
+		return nil, err
+	}
 	var out []batchFile
 	for _, j := range b.jobs {
 		f, ok := byID[j.File]
-		if !ok || f.Missing || !f.DeletedAt.IsZero() || !keep[j.File] {
+		if !ok || f.Missing || !f.DeletedAt.IsZero() || !keep[j.File] || (texts != nil && texts[j.File] == "") {
 			d.finish(ctx, j)
 			continue
 		}
-		got, err := d.views(ctx, f)
+		got, err := d.viewsOf(ctx, f, texts)
 		if err != nil {
 			d.failed(ctx, j, err)
 			continue
@@ -160,9 +164,13 @@ func (d *Describe) stillMatching(ctx context.Context, role models.Role, ids []c.
 	return keep, nil
 }
 
-// views are a file's views, from the extractor of its kind; Done releases
-// them once the model has read them.
-func (d *Describe) views(ctx context.Context, f c.File) (c.Extracted, error) {
+// viewsOf are a file's views: its description's text for the text model
+// (texts not nil), else the views from the extractor of its kind; Done
+// releases them once the model has read them.
+func (d *Describe) viewsOf(ctx context.Context, f c.File, texts map[c.FileID]string) (c.Extracted, error) {
+	if texts != nil {
+		return c.Extracted{Views: []c.View{{Ref: c.ViewRef{Kind: c.ViewText}, Text: texts[f.ID]}}}, nil
+	}
 	path, err := d.lib.Path(ctx, f.ID)
 	if err != nil {
 		return c.Extracted{}, err

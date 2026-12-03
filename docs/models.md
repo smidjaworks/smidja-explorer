@@ -148,7 +148,29 @@ JoyTag, a tagger for pictures of every style from hand-drawn to photographic, tr
 
 ## Describing pictures
 
-None yet: the description model and the text embedder come with phase 5 ([ADR 0059](adr/0059-model-contracts-and-search-by-meaning.md)).
+### Qwen3 Embedding 0.6B, Q8_0
+
+Alibaba's Qwen3 Embedding in its 0.6B size, a text encoder that places a sentence and a passage in one space, read from its 8-bit GGUF file. It turns each picture's description into a vector, so a sentence searched finds pictures by what their descriptions say, beside what the image similarity model sees. Small and fast; it runs in llama-server beside the description model.
+
+| | |
+|---|---|
+| ID | `qwen3-embedding-0.6b-q8-v1` |
+| Roles | text embedder (the default) |
+| GPU memory | about 1,200 MB, estimated |
+| Download | 639.2 MB (639,150,592 bytes) in 1 files |
+| Folder | `models/qwen3-embedding-0.6b-q8-v1` in the models folder |
+| Model card | [huggingface.co/Qwen/Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) |
+| Sizes and hashes | From the host's records. Size and SHA-256 from Hugging Face's LFS records, not downloaded; no known answers. The licence's page was not opened from here. |
+
+| Put it at | Size | SHA-256 | Address |
+|---|---|---|---|
+| `models/qwen3-embedding-0.6b-q8-v1/Qwen3-Embedding-0.6B-Q8_0.gguf` | 639.2 MB (639,150,592 bytes) | `06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439` | [huggingface.co/…/Qwen3-Embedding-0.6B-Q8_0.gguf](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf) |
+
+| Part | Licence | What it allows | Licence | Source |
+|---|---|---|---|---|
+| model | `Apache-2.0` | Use, change and share it for anything, keeping its notices. | [huggingface.co/Qwen/Qwen3-Embedding-0.6B/blob/main/LICENSE](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B/blob/main/LICENSE) | [huggingface.co/Qwen/Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B): Qwen/Qwen3-Embedding-0.6B-GGUF at 370f27d7550e0def9b39c1f16d3fbaa13aa67728 |
+
+**By hand.** The GGUF file is Qwen's own Q8_0 file; put it in the model's folder under its name.
 
 ## Runtime: GPU pack
 

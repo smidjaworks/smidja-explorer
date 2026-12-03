@@ -62,6 +62,7 @@ func embedderInfo(id string) c.ModelInfo {
 type modelRig struct {
 	lib      *memlib.Library
 	vecs     *vectors.Memory
+	texts    *vectors.Memory // textvectors.db
 	core     *Core
 	roles    *ModelRoles
 	describe *Describe
@@ -83,7 +84,7 @@ type modelRig struct {
 func newModelRig(t *testing.T, n int) *modelRig {
 	t.Helper()
 	r := &modelRig{
-		lib: memlib.New(), vecs: vectors.NewMemory(), gov: &fakeGovernor{},
+		lib: memlib.New(), vecs: vectors.NewMemory(), texts: vectors.NewMemory(), gov: &fakeGovernor{},
 		infos: map[string]c.ModelInfo{}, whens: map[string]*models.When{}, taggers: map[string]*modeltest.FakeTagger{},
 		server: &fakeModelServer{},
 	}
@@ -94,6 +95,7 @@ func newModelRig(t *testing.T, n int) *modelRig {
 	r.roles = NewModelRoles(r.lib, r.read, models.Runners{Tagger: r.tagger, Embedder: r.embed, Server: r.serve})
 	r.describe = NewDescribe(r.lib, r.vecs, r.roles.Registry, platform.NewFake())
 	r.describe.UseGovernor(r.gov)
+	r.describe.UseTexts(r.texts)
 	r.core.UseModels(r.roles, r.describe, NewCensus(r.lib, r.roles.Registry))
 	r.library(t, n)
 	return r

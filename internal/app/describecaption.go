@@ -4,9 +4,12 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"log"
 	"slices"
+	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -138,4 +141,54 @@ func (k *Core) jobDescribed(j c.Job) (state, reason string) {
 		}
 	}
 	return api.DescriptionPending, ""
+}
+
+// descriptionTexts are the texts the text model embeds of the files (ADR
+// 0059 §4): each file's description shown, its text then its fields in
+// fieldOrder, one a line; "" for a file without one. nil for any other
+// role.
+func (d *Describe) descriptionTexts(ctx context.Context, reader models.Role, files []c.FileID) (map[c.FileID]string, error) {
+	if !reader.ReadsDescriptions() {
+		return nil, nil
+	}
+	model := ""
+	if role, ok := d.roles().Captioner(); ok {
+		model = role.Info().ID
+	}
+	rows, err := d.lib.EvidenceOf(ctx, c.ProducerCaptioner, files)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[c.FileID]string, len(files))
+	for _, f := range files {
+		if e, ok := currentCaption(rows[f], model); ok {
+			out[f] = embeddedText(descriptionOf(e, model))
+		}
+	}
+	return out, nil
+}
+
+// embeddedText is a description as the text model reads it.
+func embeddedText(d api.DescriptionDTO) string {
+	lines := []string{d.Text}
+	for _, f := range d.Fields {
+		lines = append(lines, f.Value)
+	}
+	return strings.TrimSpace(strings.Join(lines, "\n"))
+}
+
+// describeAgain has the text model read the files' descriptions again:
+// they were just written (ADR 0059 §4). Without a text model, nothing.
+func (d *Describe) describeAgain(ctx context.Context, files []c.FileID) {
+	role, ok := d.roles().TextEmbedder()
+	if !ok || d.texts == nil || role.Pending {
+		return
+	}
+	info := role.Info()
+	jobs := conv.Map(files, func(f c.FileID) c.Job {
+		return c.Job{File: f, Kind: c.JobDescribe, Producer: info.Producer, Model: info.ID, Priority: c.PriorityBacklog, Rank: role.Rank}
+	})
+	if err := d.lib.Ensure(ctx, jobs, true); err != nil {
+		log.Printf("describe: the descriptions' vectors of %d files: %v", len(files), err)
+	}
 }

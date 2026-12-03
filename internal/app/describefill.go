@@ -45,7 +45,7 @@ func conditionModel(running []models.Role) string {
 // first file at the next kick.
 func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) error {
 	info := role.Info()
-	if d.isCaught(info.ID) || (role.Embedder != nil && d.vectors == nil) {
+	if d.isCaught(info.ID) || (role.Embedder != nil && d.vectorsOf(info) == nil) {
 		return nil
 	}
 	counts, err := d.lib.CountModelJobs(ctx, info.Producer, info.ID)
@@ -58,7 +58,7 @@ func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) e
 	}
 	files, err := d.lib.DescribeDue(ctx, c.DescribeScan{
 		Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, Exts: d.exts,
-		After: after, Limit: describeRead,
+		After: after, Limit: describeRead, Needs: needs(role),
 	})
 	if err != nil {
 		return err
@@ -211,4 +211,13 @@ func (d *Describe) cursor(ctx context.Context, model string) (c.FileID, error) {
 
 func (d *Describe) setCursor(ctx context.Context, model string, id c.FileID) error {
 	return d.lib.PutSetting(ctx, settingCursor+model, strconv.FormatInt(int64(id), 10))
+}
+
+// needs is the producer whose evidence a file must have before the role
+// reads it: the text model reads the descriptions.
+func needs(role models.Role) string {
+	if role.ReadsDescriptions() {
+		return c.ProducerCaptioner
+	}
+	return ""
 }

@@ -51,6 +51,7 @@ var describeJobs = []c.JobKind{c.JobDescribe}
 type Describe struct {
 	lib     c.Library
 	vectors c.VectorStore // where embeddings go; nil runs no embedder
+	texts   c.VectorStore // where the descriptions' vectors go; nil runs no text model
 	files   c.Files       // the owner's files: whether a library folder can be reached
 	roles   func() *models.Registry
 	extract c.Extractor
@@ -109,15 +110,18 @@ func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Regi
 }
 
 // running are the roles whose models the job runs over images: every role
-// but the text embedder's, whose vectors of the descriptions wait for
-// their storage to be decided (ADR 0059 §4).
+// but the text model's while there is no store of the descriptions'
+// vectors (textvectors.db, ADR 0059 §4).
 func (d *Describe) running() []models.Role {
-	return withoutDescriptionReaders(d.roles().Running(c.KindImage))
+	return d.withStores(d.roles().Running(c.KindImage))
 }
 
-// withoutDescriptionReaders are the roles but those that read the
-// descriptions.
-func withoutDescriptionReaders(roles []models.Role) []models.Role {
+// withStores are the roles whose output has a store: the text model's
+// only with the descriptions' vectors.
+func (d *Describe) withStores(roles []models.Role) []models.Role {
+	if d.texts != nil {
+		return roles
+	}
 	out := roles[:0:0]
 	for _, r := range roles {
 		if !r.ReadsDescriptions() {
@@ -125,6 +129,19 @@ func withoutDescriptionReaders(roles []models.Role) []models.Role {
 		}
 	}
 	return out
+}
+
+// UseTexts has the text model write the descriptions' vectors to store,
+// textvectors.db (ADR 0027, 0059 §4); before, it does not run.
+func (d *Describe) UseTexts(store c.VectorStore) { d.texts = store }
+
+// vectorsOf is where a role's vectors go: the descriptions' store for the
+// text model, vectors.db for an image embedder.
+func (d *Describe) vectorsOf(info c.ModelInfo) c.VectorStore {
+	if info.Producer == c.ProducerEmbedder && !info.Reads(c.ViewImage) {
+		return d.texts
+	}
+	return d.vectors
 }
 
 // UseGovernor has heavy work held by g: between two batches, and the turn
@@ -316,7 +333,7 @@ func (d *Describe) progress(now bool) {
 // Status is how far each model in a role is.
 func (d *Describe) Status(ctx context.Context) (api.DescribeProgress, error) {
 	st := api.DescribeProgress{Paused: !d.mayRun(), Models: []api.ModelProgress{}}
-	for _, role := range withoutDescriptionReaders(d.roles().Roles()) {
+	for _, role := range d.withStores(d.roles().Roles()) {
 		info := role.Info()
 		counts, err := d.lib.CountModelJobs(ctx, info.Producer, info.ID)
 		if err != nil {

@@ -90,15 +90,20 @@ func TestTheAppOpensVectorsDBAt32KBPages(t *testing.T) {
 	if space, err := opened.vectors.Space(context.Background()); err != nil || space.Bytes%sqlitevec.PageSize != 0 {
 		t.Errorf("vectors.db: %+v, %v; want whole pages of %d", space, err, sqlitevec.PageSize)
 	}
-	for _, closer := range []io.Closer{opened.vectors, opened.thumbs, opened.lib} {
+	if opened.texts == nil {
+		t.Fatal("textvectors.db was not opened")
+	}
+	for _, closer := range []io.Closer{opened.texts, opened.vectors, opened.thumbs, opened.lib} {
 		_ = closer.Close()
 	}
-	found := false
-	for _, db := range databasesOf(dir) {
-		found = found || db.path == filepath.Join(dir, sqlitevec.FileName)
-	}
-	if !found {
-		t.Errorf("vectors.db is not one of the data folder's databases")
+	for _, name := range []string{sqlitevec.FileName, sqlitevec.TextFileName} {
+		found := false
+		for _, db := range databasesOf(dir) {
+			found = found || db.path == filepath.Join(dir, name)
+		}
+		if !found {
+			t.Errorf("%s is not one of the data folder's databases", name)
+		}
 	}
 }
 

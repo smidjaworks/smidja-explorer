@@ -24,6 +24,9 @@ type Descriptions struct {
 	Vectors func(ctx context.Context, model string) (*vectors.Loaded, error)
 	// Remember keeps the sentences embedded; nil embeds every time.
 	Remember *Sentences
+	// Prefix goes before the sentence, never before a description: the
+	// text model's instruction for queries, from its entry.
+	Prefix string
 }
 
 var _ Source = Descriptions{}
@@ -34,7 +37,7 @@ func (s Descriptions) Name() string { return "caption" }
 // Rank embeds the sentence and scans the description vectors of the
 // files the scope lets be found.
 func (s Descriptions) Rank(ctx context.Context, sentence string, scope Scope, limit int) ([]Scored, error) {
-	return rankBy(ctx, byVectors{s.Embedder, s.Vectors, s.Remember, s.estimate}, sentence, scope, limit)
+	return rankBy(ctx, byVectors{s.Embedder, s.Vectors, s.Remember, s.estimate}, s.Prefix+sentence, scope, limit)
 }
 
 // estimate is the text model's estimate of a cosine: calibrated when its
@@ -48,4 +51,4 @@ func (s Descriptions) estimate(cosine float64) float64 {
 
 // Fits says the text model reads the whole sentence; false when its token
 // limit cuts it.
-func (s Descriptions) Fits(sentence string) bool { return s.Embedder.TextFits(sentence) }
+func (s Descriptions) Fits(sentence string) bool { return s.Embedder.TextFits(s.Prefix + sentence) }

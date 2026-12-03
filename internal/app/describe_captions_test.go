@@ -227,29 +227,75 @@ func TestACutAnswerFailsItsImageAlone(t *testing.T) {
 	}
 }
 
-// The text model's vectors of the descriptions wait for their storage:
-// its role makes no job, and it is never the image embedder.
-func TestTheTextModelIsNotRunYet(t *testing.T) {
-	r := newModelRig(t, 2)
+// The text model reads the descriptions once written, and its vectors go
+// to textvectors.db, never vectors.db (ADR 0027, 0059 §4); it is never the
+// image embedder, nor has the classifier's rules.
+func TestTheTextModelEmbedsTheDescriptionsApart(t *testing.T) {
+	r := newModelRig(t, 3)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	r.install(t, textEmbedderInfo(), c.RoleEmbedderText)
 	r.drain(t)
+	has, err := r.texts.HasVectors(tctx, textID, r.files)
+	must(t, err)
+	in, err := r.vecs.HasVectors(tctx, textID, r.files)
+	must(t, err)
 	for _, f := range r.files {
-		if ev := r.evidenceOf(t, f, textID); len(ev) != 0 {
-			t.Errorf("file %d has the text model's evidence", f)
+		if !has[f] || in[f] || len(r.evidenceOf(t, f, textID)) != 1 {
+			t.Errorf("file %d: in textvectors.db %v, in vectors.db %v", f, has[f], in[f])
 		}
 	}
 	reg := r.roles.Registry()
 	if _, ok := reg.Embedder(c.KindImage); ok {
 		t.Error("the text model is the image embedder")
 	}
-	if role, ok := reg.TextEmbedder(); !ok || role.Info().ID != textID {
-		t.Error("the text model is not in its role")
-	}
 	for _, m := range MergeModels(reg) {
 		if strings.Contains(m.Model, textID) && m.Producer != c.ProducerEmbedder {
 			t.Errorf("a classifier rule on the text model: %+v", m)
 		}
+	}
+	lines, err := r.describe.Lines(tctx)
+	must(t, err)
+	if len(lines) != 2 {
+		t.Errorf("%d lines; want the descriptions' and their vectors'", len(lines))
+	}
+}
+
+// A description written again is read again by the text model.
+func TestANewDescriptionIsEmbeddedAgain(t *testing.T) {
+	r := newModelRig(t, 2)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	r.install(t, textEmbedderInfo(), c.RoleEmbedderText)
+	r.drain(t)
+	_, err := r.describe.Now(tctx, r.files[:1])
+	must(t, err)
+	r.drain(t)
+	if n := len(jobs(t, r.lib)); n != 0 {
+		t.Errorf("%d jobs left", n)
+	}
+	// the text model's job was made again and done: its marker is newer
+	marks := r.evidenceOf(t, r.files[0], textID)
+	caps := r.evidenceOf(t, r.files[0], captionerID)
+	if len(marks) != 1 || len(caps) != 1 || marks[0].CreatedAt.Before(caps[0].CreatedAt) {
+		t.Errorf("the vector is older than the description: %+v %+v", marks, caps)
+	}
+}
+
+// A file without a description gives the text model nothing to read: it
+// waits for its description, and without a store the text model is not run.
+func TestTheTextModelWaitsForTheDescriptions(t *testing.T) {
+	r := newModelRig(t, 2)
+	r.install(t, textEmbedderInfo(), c.RoleEmbedderText)
+	r.drain(t)
+	for _, f := range r.files {
+		if len(r.evidenceOf(t, f, textID)) != 0 {
+			t.Errorf("file %d embedded without a description", f)
+		}
+	}
+	r.describe.UseTexts(nil)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	r.drain(t)
+	if n, _ := r.texts.CountVectors(tctx, textID); n != 0 {
+		t.Errorf("%d vectors without a store", n)
 	}
 }
 

@@ -202,6 +202,10 @@ func NewServerEmbedder(e ServerEntry, srv c.ModelServer, tok *tokenize.Tokenizer
 
 func (e *ServerEmbedder) Info() c.ModelInfo { return e.entry.Info }
 
+// QueryPrefix is what goes before a sentence searched: the entry's
+// instruction for queries, "" for none.
+func (e *ServerEmbedder) QueryPrefix() string { return e.entry.Spec.QueryPrefix }
+
 // Embed answers a batch with one embeddings request per input.
 func (e *ServerEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResult, error) {
 	vecs, errs, err := runServer(ctx, e.srv, in, e.one)
