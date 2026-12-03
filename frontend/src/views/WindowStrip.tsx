@@ -5,7 +5,7 @@
 // the snap layouts on the maximise button. The marks are CSS in style.css.
 
 import type { JSX } from "preact";
-import * as api from "../api";
+import * as frame from "../windowframe";
 import * as closing from "../closing";
 import * as drag from "../dragging";
 import { heldText, stoppedText } from "../holds";
@@ -227,7 +227,7 @@ function WindowButtons(): JSX.Element {
         type="button"
         class="window-button window-button--min"
         aria-label={t("window.minimise")}
-        onClick={() => void api.minimiseWindow()}
+        onClick={() => void frame.minimise()}
       >
         <span class="window-button__min" />
       </button>
@@ -235,7 +235,7 @@ function WindowButtons(): JSX.Element {
         type="button"
         class="window-button window-button--max"
         aria-label={t("window.maximise")}
-        onClick={() => void api.toggleMaximiseWindow()}
+        onClick={() => void frame.toggleMaximise()}
       >
         <span class="window-button__max" />
       </button>
@@ -243,7 +243,7 @@ function WindowButtons(): JSX.Element {
         type="button"
         class="window-button window-button--close"
         aria-label={t("window.close")}
-        onClick={() => void api.closeWindow()}
+        onClick={() => void frame.close()}
       >
         <Icon name="close" size={12} />
       </button>
