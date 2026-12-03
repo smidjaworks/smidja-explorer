@@ -22,10 +22,13 @@ import (
 // FakeServer answers as llama-server does, enough for the server runners
 // (ADR 0059 §2): GET /health and /v1/models; POST /v1/chat/completions
 // with an image, described as Caption describes its bytes, as the schema's
-// JSON object when the request asks for one; POST /v1/embeddings, a
-// vector of Dim numbers from Vector, not normalised; POST /tokenize, a
-// token a word. An image that is not base64 is a 400, as is a text holding
-// Refuse.
+// JSON object when the request asks for one; a chat whose schema asks for
+// other answers than a description (the resolver's, the matcher's) gets
+// each property's first allowed value, true for a yes or no, with or
+// without an image; POST /v1/embeddings, a vector of Dim numbers from
+// Vector, not normalised; POST /tokenize, a token a word. An image that is
+// not base64 is a 400, as is a text holding Refuse, and a chat for a
+// description without an image.
 type FakeServer struct {
 	Dim int
 
@@ -80,8 +83,29 @@ type chatRequest struct {
 		} `json:"content"`
 	} `json:"messages"`
 	ResponseFormat *struct {
-		Type string `json:"type"`
+		Type       string `json:"type"`
+		JSONSchema struct {
+			Schema struct {
+				Properties map[string]schemaProp `json:"properties"`
+			} `json:"schema"`
+		} `json:"json_schema"`
 	} `json:"response_format"`
+}
+
+// schemaProp is the part of a schema's property the fake reads.
+type schemaProp struct {
+	Type string   `json:"type"`
+	Enum []string `json:"enum"`
+}
+
+// task says the chat asks for answers other than a description.
+func (req chatRequest) task() bool {
+	if req.ResponseFormat == nil {
+		return false
+	}
+	props := req.ResponseFormat.JSONSchema.Schema.Properties
+	_, described := props["description"]
+	return len(props) > 0 && !described
 }
 
 func (f *FakeServer) chat(w http.ResponseWriter, r *http.Request) {
@@ -99,26 +123,47 @@ func (f *FakeServer) chat(w http.ResponseWriter, r *http.Request) {
 	f.chats = append(f.chats, raw)
 	f.mu.Unlock()
 	pic, prompt, err := imageOf(req)
-	if err != nil || strings.Contains(prompt, Refuse) {
+	if err != nil || strings.Contains(prompt, Refuse) || (pic == nil && !req.task()) {
 		http.Error(w, "no image", http.StatusBadRequest)
 		return
 	}
-	cp := Caption(string(pic))
-	content := cp.Text
-	if req.ResponseFormat != nil {
-		obj := map[string]any{"description": cp.Text}
-		for k, v := range cp.Fields {
-			obj[k] = v
-		}
-		b, _ := json.Marshal(obj)
-		content = string(b)
-	}
+	content := chatAnswer(req, pic)
 	writeJSON(w, map[string]any{"choices": []map[string]any{{
 		"message": map[string]string{"role": "assistant", "content": content}, "finish_reason": "stop",
 	}}})
 }
 
-// imageOf is the image and the prompt of a chat request.
+// chatAnswer is the fake's answer to a chat: a task's first allowed
+// values, else the description of the image, as the schema's object when
+// it asks for one.
+func chatAnswer(req chatRequest, pic []byte) string {
+	if req.task() {
+		obj := map[string]any{}
+		for name, p := range req.ResponseFormat.JSONSchema.Schema.Properties {
+			switch {
+			case len(p.Enum) > 0:
+				obj[name] = p.Enum[0]
+			case p.Type == "boolean":
+				obj[name] = true
+			}
+		}
+		b, _ := json.Marshal(obj)
+		return string(b)
+	}
+	cp := Caption(string(pic))
+	if req.ResponseFormat == nil {
+		return cp.Text
+	}
+	obj := map[string]any{"description": cp.Text}
+	for k, v := range cp.Fields {
+		obj[k] = v
+	}
+	b, _ := json.Marshal(obj)
+	return string(b)
+}
+
+// imageOf is the image and the prompt of a chat request; no image, and
+// no error, for a chat of text alone.
 func imageOf(req chatRequest) ([]byte, string, error) {
 	var prompt string
 	for _, part := range req.Messages[0].Content {
@@ -134,7 +179,7 @@ func imageOf(req chatRequest) ([]byte, string, error) {
 			return pic, prompt, err
 		}
 	}
-	return nil, "", errors.New("no image")
+	return nil, prompt, nil
 }
 
 func (f *FakeServer) embed(w http.ResponseWriter, r *http.Request) {

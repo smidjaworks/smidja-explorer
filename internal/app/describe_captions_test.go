@@ -52,7 +52,11 @@ func (r *modelRig) serve(m models.ServerModel) (models.Served, error) {
 	info := r.infos[m.Entry.ID]
 	if info.Producer == c.ProducerCaptioner {
 		r.captioner = modeltest.NewFakeCaptioner(info)
-		return models.Served{Captioner: servedCaptioner{r.captioner, r.server}, Server: r.server}, nil
+		r.resolver, r.matcher = modeltest.NewFakeResolver(info), modeltest.NewFakeMatcher(info)
+		return models.Served{
+			Captioner: servedCaptioner{r.captioner, r.server}, Server: r.server,
+			Resolver: servedResolver{r.resolver, r.server}, Matcher: servedMatcher{r.matcher, r.server},
+		}, nil
 	}
 	return models.Served{Embedder: modeltest.NewFakeEmbedder(info), Server: r.server}, nil
 }
@@ -69,6 +73,31 @@ func (s servedCaptioner) Describe(ctx context.Context, in []c.Input) ([]c.Captio
 		return nil, err
 	}
 	return s.FakeCaptioner.Describe(ctx, in)
+}
+
+// servedResolver and servedMatcher are the fake tasks on the fake server.
+type servedResolver struct {
+	*modeltest.FakeResolver
+	srv *fakeModelServer
+}
+
+func (s servedResolver) Resolve(ctx context.Context, in []c.ResolveInput) ([]c.ResolveResult, error) {
+	if err := s.srv.Start(ctx); err != nil {
+		return nil, err
+	}
+	return s.FakeResolver.Resolve(ctx, in)
+}
+
+type servedMatcher struct {
+	*modeltest.FakeMatcher
+	srv *fakeModelServer
+}
+
+func (s servedMatcher) Match(ctx context.Context, in []c.MatchInput) ([]c.MatchResult, error) {
+	if err := s.srv.Start(ctx); err != nil {
+		return nil, err
+	}
+	return s.FakeMatcher.Match(ctx, in)
 }
 
 // fakeModelServer starts unless told to fail.

@@ -21,6 +21,10 @@ const (
 	// FromPersonShown is the IPTC Extension's person shown.
 	FromPersonShown = "person_shown"
 	FromSeries      = "series" // a suggested character's stored series (ADR 0049 §8)
+	// FromChecked is the description model's yes to a described tag (ADR
+	// 0036); FromResolved its choice of a tag for a new name (ADR 0012).
+	FromChecked  = "checked"
+	FromResolved = "resolved"
 )
 
 // Piece is one piece of evidence for a candidate: who said it, and with
@@ -54,7 +58,11 @@ type observation struct {
 	kind  c.TagType
 	raw   c.RawTag
 	split bool
-	tag   c.TagID // a known tag by its ID: the classifier's evidence
+	tag   c.TagID // a known tag by its ID: the classifier's and the matcher's evidence
+	// desc is, for the matcher's, the hash of the description the tag was
+	// checked against: it counts only while the tag's is the same.
+	desc    uint32
+	checked bool
 	// knownOnly finds a tag or nothing: an account proposed as another
 	// name of an artist.
 	knownOnly bool
@@ -70,6 +78,8 @@ func observations(evidence []c.Evidence, r Rules) []observation {
 		switch {
 		case modelProducers[e.Producer]:
 			out = append(out, modelTags(e, r)...)
+		case e.Producer == c.ProducerMatcher && e.Kind == c.EvidenceTagScores:
+			out = append(out, checkedTags(e)...)
 		case e.Kind == c.EvidenceRawTags && e.Producer == c.ProducerSidecar:
 			out = append(out, rawTags(e)...)
 		case e.Kind == c.EvidenceSource:

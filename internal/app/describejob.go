@@ -31,6 +31,9 @@ type batchFile struct {
 // batch runs one model's jobs. Its error is a write that failed; every
 // other failure is recorded on the jobs.
 func (d *Describe) batch(ctx context.Context, b modelBatch) error {
+	if b.kind != c.JobDescribe {
+		return d.taskBatch(ctx, b)
+	}
 	if b.role.Tagger == nil && b.role.Embedder == nil && b.role.Captioner == nil {
 		d.retryAll(b.jobs, errNoRole)
 		return nil
@@ -53,6 +56,7 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 	d.busy.Add(1)
 	line := d.batchStarts(b.role, len(files))
 	d.serverStarts(b.role)
+	start := time.Now()
 	answers, err := d.ask(ctx, b.role, inputs)
 	line.Doing("", "", 0)
 	d.busy.Add(-1)
@@ -60,8 +64,24 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 		d.batchFailed(ctx, b.role, files, err)
 		return nil
 	}
+	if b.role.Captioner != nil { // the pace a check is estimated by before one was seen
+		d.pace.note(c.JobDescribe, time.Since(start), len(inputs))
+	}
 	d.setWait(b.role.Info().ID, "")
 	return d.record(ctx, b.role, files, answers)
+}
+
+// taskBatch runs a batch of the description model's tasks, or of jobs
+// no running role has.
+func (d *Describe) taskBatch(ctx context.Context, b modelBatch) error {
+	switch {
+	case b.kind == c.JobResolve && b.role.Resolver != nil:
+		return d.resolveBatch(ctx, b)
+	case b.kind == c.JobMatch && b.role.Matcher != nil:
+		return d.matchBatch(ctx, b)
+	}
+	d.retryAll(b.jobs, errNoRole)
+	return nil
 }
 
 // answer is one input's answer, whichever kind of model gave it.

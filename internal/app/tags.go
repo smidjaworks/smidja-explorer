@@ -150,9 +150,27 @@ func inViewList(uses map[c.TagID]c.TagUse, vocab map[c.TagID]c.Tag) []api.TagInV
 // SetDescription stores what an image with the tag shows. Blanks around it go.
 func (s *TagService) SetDescription(tag int64, text string) error {
 	ctx := context.Background()
-	return s.core.inStep(ctx, s.core.tagStep(ctx, "tag.description", 0, tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
+	err := s.core.inStep(ctx, s.core.tagStep(ctx, "tag.description", 0, tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
 		return tagError(s.core.Lib.SetTagDescription(ctx, step, c.TagID(tag), strings.TrimSpace(text)))
 	})
+	if err != nil {
+		return err
+	}
+	return s.core.descriptionChanged(ctx, c.TagID(tag))
+}
+
+// descriptionChanged has the files with a suggestion or item of the tag
+// merged again: the description model's checks of it were made against
+// the old description and no longer count (ADR 0036).
+func (k *Core) descriptionChanged(ctx context.Context, tag c.TagID) error {
+	if err := k.Lib.MarkMergeDueFor(ctx, []c.TagID{tag}, nil); err != nil {
+		return tagError(err)
+	}
+	if k.Merge != nil {
+		k.Merge.VocabularyChanged()
+	}
+	k.mergeDue()
+	return nil
 }
 
 // SetMedia stores which files the tag is for, as one step, and has the

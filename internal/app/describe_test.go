@@ -79,6 +79,9 @@ type modelRig struct {
 	// The models on a server: the fake captioner, the fake server.
 	captioner *modeltest.FakeCaptioner
 	server    *fakeModelServer
+	// The description model's other tasks on the server.
+	resolver *modeltest.FakeResolver
+	matcher  *modeltest.FakeMatcher
 }
 
 func newModelRig(t *testing.T, n int) *modelRig {
@@ -97,6 +100,7 @@ func newModelRig(t *testing.T, n int) *modelRig {
 	r.describe.UseGovernor(r.gov)
 	r.describe.UseTexts(r.texts)
 	r.core.UseModels(r.roles, r.describe, NewCensus(r.lib, r.roles.Registry))
+	r.core.UseSuggest()
 	r.library(t, n)
 	return r
 }

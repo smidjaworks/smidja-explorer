@@ -21,11 +21,64 @@ type MergeResult struct {
 	Review      []ReviewItem    // conflicts, low-confidence picks, unresolved raw tags
 }
 
-// LeftoverResolver asks a local language model to map unresolved raw tags and
-// captions to tags. It may only choose from the candidates it is given; new
-// names come back as proposals for the owner, never as assignments.
+// The leftover resolver (ADR 0012 step 3, 0045 §10): a file's leftovers
+// are its new names, the names the merge left unresolved (review items of
+// kind unresolved), each with the known tags it may be. The description
+// model chooses for each one of its candidates or none, constrained by the
+// answer's schema; it cannot name a tag it was not given. A leftover it
+// does not map stays a new name for the owner.
+
+// MaxLeftoverCandidates is the most candidates one leftover is given.
+const MaxLeftoverCandidates = 8
+
+// Leftover is one name the merge left unresolved on a file: its key, its
+// spelling as found, its kind (stated or guessed), and the only tags it
+// may be.
+type Leftover struct {
+	Key        string
+	Name       string
+	Kind       TagType
+	Candidates []Tag
+}
+
+// ResolveInput is one file's leftovers, with its descriptions as context.
+type ResolveInput struct {
+	File      FileID
+	Leftovers []Leftover
+	Captions  []Caption
+}
+
+// LeftoverAnswer is the tag the model chose for a leftover, 0 for none of
+// its candidates.
+type LeftoverAnswer struct {
+	Key string
+	Tag TagID
+}
+
+// ResolveResult is the answer for one input, in the order given: one
+// answer per leftover, in its order.
+type ResolveResult struct {
+	File    FileID
+	Answers []LeftoverAnswer
+	Err     error // this input only: an answer cut, unreadable or refused
+}
+
+// LeftoverResolver maps leftovers to tags on the description model's
+// server. Its Info is the description model's, with Producer resolver.
 type LeftoverResolver interface {
-	Resolve(ctx context.Context, unresolved []RawTag, captions []Caption, candidates []Tag) (matched []TagAssignment, proposed []Tag, err error)
+	Info() ModelInfo
+	// Resolve answers a batch, one result per input in order. Its error is
+	// for the whole batch (no server, ctx cancelled).
+	Resolve(ctx context.Context, in []ResolveInput) ([]ResolveResult, error)
+}
+
+// Resolved is the resolver's evidence for a file (kind resolved): the
+// leftovers' keys it was asked, and the tag it chose for each, 0 for none.
+// The merge counts a choice only while its key is still a new name on the
+// file, at the resolver's trust times that name's confidence.
+type Resolved struct {
+	Keys []string `json:"k"`
+	Tags []TagID  `json:"t"`
 }
 
 // ReviewKind is why something needs the owner's attention.
@@ -35,7 +88,7 @@ const (
 	ReviewConflict   ReviewKind = "conflict"   // producers disagree on a single-valued type
 	ReviewUnsure     ReviewKind = "unsure"     // best candidate is below the confidence threshold
 	ReviewUnresolved ReviewKind = "unresolved" // raw tags no alias matched: a new name
-	ReviewNewTag     ReviewKind = "new_tag"    // the resolver proposes a tag that does not exist
+	ReviewNewTag     ReviewKind = "new_tag"    // reserved: a tag proposed beside the merge; nothing writes it now
 	// ReviewSuggested names the suggestions (file_tags rows, state
 	// suggested) where the review screen lists them beside the items; no
 	// review item has it.

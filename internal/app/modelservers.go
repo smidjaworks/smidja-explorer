@@ -141,7 +141,10 @@ func (s *ModelServers) Run(m models.ServerModel) (models.Served, error) {
 	entry := m.Entry.ServerRunner(m.Dir)
 	switch entry.Info.Producer {
 	case c.ProducerCaptioner:
-		return models.Served{Captioner: models.NewServerCaptioner(entry, srv, s.Imager), Server: srv}, nil
+		return models.Served{
+			Captioner: models.NewServerCaptioner(entry, srv, s.Imager), Server: srv,
+			Resolver: models.NewServerResolver(entry, srv), Matcher: models.NewServerMatcher(entry, srv, s.Imager),
+		}, nil
 	case c.ProducerEmbedder:
 		return models.Served{Embedder: models.NewServerEmbedder(entry, srv, nil), Server: srv}, nil
 	}
