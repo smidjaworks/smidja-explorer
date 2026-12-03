@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"reflib/internal/conv"
 	"reflib/internal/exchange"
 
 	c "reflib/internal/contracts"
@@ -21,6 +22,7 @@ type exportVocab struct {
 	roots       *rootSet
 	tags        []c.Tag
 	aliases     map[c.TagID][]string
+	links       map[c.TagID][]c.TagLink
 	ignored     []c.IgnoredName
 	notSame     []c.TagPair
 	collections []c.Collection
@@ -63,6 +65,9 @@ func (k *Core) readTagVocab(ctx context.Context, v *exportVocab, in c.Collection
 	}
 	for _, a := range aliases {
 		v.aliases[a.Tag] = append(v.aliases[a.Tag], a.Text)
+	}
+	if v.links, err = k.Lib.TagLinks(ctx, nil); err != nil {
+		return err
 	}
 	if in != 0 {
 		return nil
@@ -243,7 +248,7 @@ func (v *exportVocab) vocabLines(tags map[c.TagID]bool, batches map[c.BatchID]bo
 	var out []any
 	for _, t := range v.tags {
 		if tags == nil || tags[t.ID] {
-			out = append(out, tagLine(t, v.aliases[t.ID]))
+			out = append(out, tagLine(t, v.aliases[t.ID], v.links[t.ID]))
 		}
 	}
 	for _, n := range v.ignored {
@@ -271,13 +276,14 @@ func (v *exportVocab) vocabLines(tags map[c.TagID]bool, batches map[c.BatchID]bo
 	return out
 }
 
-func tagLine(t c.Tag, aliases []string) exchange.Tag {
+func tagLine(t c.Tag, aliases []string, links []c.TagLink) exchange.Tag {
 	if aliases == nil {
 		aliases = []string{}
 	}
 	return exchange.Tag{
 		Type: exchange.TypeTag, ID: int(t.ID), Kind: string(t.Type), Name: t.Name,
 		Aliases: aliases, Description: t.Description, Series: seriesLine(t.Series), Media: mediaLine(t.Media),
+		Links: conv.Map(links, func(l c.TagLink) exchange.Link { return exchange.Link{URL: l.URL, Title: l.Title} }),
 	}
 }
 

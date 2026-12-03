@@ -11,6 +11,7 @@ import type { JSX } from "preact";
 import * as api from "../api";
 import * as describing from "../describing";
 import * as dv from "../descriptionsview";
+import * as dt from "../descriptiontags";
 import { t } from "../i18n";
 import { pictureProps } from "../picture";
 import { openGroupView, showFile } from "../tabs";
@@ -30,6 +31,7 @@ import {
   type MenuEntry,
 } from "../ui";
 import { fieldLabel, madeBy } from "./descriptionText";
+import { SuggestedTags } from "./DescriptionTags";
 
 const SIDE_PICTURE = 200; // the height of the side's picture
 
@@ -38,6 +40,12 @@ function marksIn(row: api.DescriptionRow | undefined, text: string): MarkRange[]
   if (!row || row.marks.length === 0) return [];
   const at = text.replace(/[\n\r\t]/g, " ").indexOf(row.text);
   return at < 0 ? [] : row.marks.map((m) => ({ start: m.start + at, end: m.end + at }));
+}
+
+/** The words of the description shown that are the phrases of the tags it suggests (board 111). */
+function tagMarks(file: number): MarkRange[] {
+  const now = dt.suggested.value;
+  return now?.file === file ? [...now.tags.marks] : [];
 }
 
 /** The chosen picture's whole description, or nothing while none is chosen. */
@@ -68,6 +76,7 @@ function SideBody({ file, row, description: d }: SideBodyProps): JSX.Element {
     <>
       <Heading level={3} title={t("viewer.description")} {...menuOf(file, d)} />
       {d.text !== "" ? <Written row={row} description={d} /> : <NotWritten row={row} />}
+      <SuggestedTags file={file} />
       <SideActions file={file} description={d} />
       {d.edited && d.earlier.text !== "" ? <Earlier earlier={d.earlier} /> : null}
     </>
@@ -85,7 +94,7 @@ function Written({ row, description: d }: WrittenProps): JSX.Element {
   return (
     <>
       <span>
-        <Marked text={d.text} marks={marksIn(row, d.text)} />
+        <Marked text={d.text} marks={[...marksIn(row, d.text), ...tagMarks(row.file)]} />
       </span>
       {fields.length > 0 ? <PropertyList items={fields} /> : null}
       <span class="descriptions__made">{madeBy(d)}</span>

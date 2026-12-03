@@ -11,7 +11,7 @@ import { formatPercent, t, textFor } from "../i18n";
 import { shortNameOf } from "../modelnames";
 import type { Source } from "../ui";
 import type { FilterOption } from "./ListFind";
-import { describerPiece, evidenceLabel, evidenceValue, fromModel, modelTitle } from "./reviewText";
+import { captionMatchText, describerPiece, evidenceLabel, evidenceValue, fromModel, modelTitle } from "./reviewText";
 
 /** What one SourceChip shows. */
 export interface SourceItem {
@@ -51,6 +51,8 @@ function plainSource(producer: string, from: string): Pick<SourceItem, "source" 
     case "matcher":
     case "resolver":
       return { source: "caption", label: describerModel(""), detail: "" };
+    case "caption_match":
+      return { source: "caption", label: t("source.captionMatch"), detail };
     default:
       return { source: "other", label: t("source.other"), detail: "" };
   }
@@ -80,7 +82,11 @@ export function evidenceSource(e: Evidence, tag = 0): SourceItem {
   const parts = model ? modelSource(e) : plainSource(e.producer, e.from);
   if (!model && e.producer === "sidecar" && e.format) parts.label = t("review.from.sidecar", { format: e.format });
   const score = formatPercent(e.score);
-  const title = model ? modelTitle(e, tag) : t("source.title", { label: evidenceLabel(e), value: evidenceValue(e) });
+  const title = model
+    ? modelTitle(e, tag)
+    : e.producer === "caption_match"
+      ? captionMatchText(e)
+      : t("source.title", { label: evidenceLabel(e), value: evidenceValue(e) });
   return { ...parts, score, title };
 }
 
@@ -143,6 +149,7 @@ export function foundFromOptions(sources: ReviewSources, chosen: string): Filter
       { value: "examples", label: t("source.line.rule", { model, rule: t("source.examples") }) },
     );
   }
+  out.push({ value: "caption_match", label: t("source.captionMatch"), divided: true });
   return [...out, ...describerOptions(sources.describer || describerOf(chosen))];
 }
 

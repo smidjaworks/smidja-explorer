@@ -101,6 +101,24 @@ describe("Descriptions", () => {
     expect(screen.getByText("3 descriptions")).toBeTruthy();
   });
 
+  it("shows the tags the chosen description suggests, its words marked, and confirms one on a click (board 111)", async () => {
+    const at = KNIGHT.indexOf("torn banner");
+    const { api } = await opened(async (fake) => {
+      fake.descriptions.suggestedTags.set(1, {
+        tags: [
+          { tag: 1, name: "torn banner", type: "general", score: 0.8, by: "both" },
+          { tag: 2, name: "knight", type: "subject", score: 0.5, by: "reads_like" },
+        ],
+        marks: [{ start: at, end: at + "torn banner".length }],
+      });
+    });
+    const side = await screen.findByRole("complementary", { name: "The chosen description" });
+    await within(side).findByText("Tags it suggests");
+    expect(within(side).getByText("torn banner", { selector: "mark" })).toBeTruthy();
+    fireEvent.click(within(side).getByRole("button", { name: 'Confirm "knight"' }));
+    await vi.waitFor(() => expect(api.confirmTag).toHaveBeenCalledWith([1], 2));
+  });
+
   it("greys Meaning without the text model, saying why", async () => {
     await opened();
     const meaning = screen.getByRole("button", { name: "Meaning" });

@@ -19,6 +19,7 @@ export type LineKind =
   | "match"
   | "resolve"
   | "classify"
+  | "caption_match"
   | "merge"
   | "census"
   | "lookalike"
@@ -41,6 +42,7 @@ export const LINE_KINDS: readonly LineKind[] = [
   "match",
   "resolve",
   "classify",
+  "caption_match",
   "merge",
   "census",
   "lookalike",

@@ -19,8 +19,9 @@ import (
 // Version is the version of the rules: the trust table, the caps, the
 // normalisation, the lookup by kind and the built-in list of ignored
 // names. Rules.Version adds the thresholds. When it changes, every library
-// file is merged again: 2 is the tag identity of ADR 0049.
-const Version = "2"
+// file is merged again: 2 is the tag identity of ADR 0049, 3 the tags
+// matched against a file's description (board 111).
+const Version = "3"
 
 // Rules are the thresholds of the merge (ADR 0045 §2), and the models
 // whose evidence counts, with their trust (ADR 0047 §8).
@@ -118,6 +119,10 @@ var trusts = map[string]trust{
 	// cap of their rank, which is the suggestion threshold.
 	c.ProducerMatcher:  {rank: 6, p: 0.75},
 	c.ProducerResolver: {rank: 6, p: 0.75},
+	// The tags matched against a file's description (board 111, D7, D8):
+	// the same model's words, so the same rank and cap; its vectors and
+	// its words each alone a Not sure item, together a suggestion.
+	c.ProducerCaptionMatch: {rank: 6, p: 0.5},
 }
 
 // nameTagTrust is what a tag in a file name is worth: Danbooru's names are

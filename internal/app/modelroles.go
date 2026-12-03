@@ -285,6 +285,32 @@ func (k *Core) UseClassifier(cl *Classifier) {
 	}
 }
 
+// UseCaptionMatch has the tags matched against the descriptions while the
+// text model holds its role, held as heavy work, the files matched as the
+// text model reads their descriptions. Call it after UseModels.
+func (k *Core) UseCaptionMatch(m *CaptionMatch) {
+	k.CaptionMatch = m
+	k.useJob(api.JobCaptionMatch, &m.jobParts, true)
+	roles := k.Models
+	m.Model = func() (CaptionModel, bool) {
+		reg := roles.Registry()
+		role, ok := reg.TextEmbedder()
+		if !ok || role.Embedder == nil {
+			return CaptionModel{}, false
+		}
+		out := CaptionModel{Embedder: role.Embedder, Scale: scaleOf(reg, role.Info().ID)}
+		if p, ok := role.Embedder.(c.QueryPrefixer); ok {
+			out.Prefix = p.QueryPrefix()
+		}
+		return out, true
+	}
+	roles.OnChange(func(*models.Registry) { m.Kick() })
+	if k.Describe != nil {
+		m.Texts = k.Describe.ShownTexts
+		k.Describe.textsRead.add(m.Enqueue)
+	}
+}
+
 // Tagger is the tagger of an installed model outside the registry, for a
 // comparison (ADR 0047 §3): only a ready tagger runs, whatever its role.
 func (m *ModelRoles) Tagger(ctx context.Context, id string) (c.Tagger, error) {

@@ -12,6 +12,7 @@ import * as s from "../state";
 import * as tagging from "../tagging";
 import { Chip, type MenuEntry, under } from "../ui";
 import { MenuAt } from "./MenuAt";
+import { tipOf } from "../tagcontext";
 
 type Takes = "both" | "confirmed";
 
@@ -37,7 +38,7 @@ function TagFilterChip({ tag }: TagFilterChipProps): JSX.Element {
     <span ref={box}>
       <Chip
         variant="filter"
-        {...(both ? { title: t("tags.filter.suggestedTitle", { name }) } : {})}
+        {...(both ? { title: t("tags.filter.suggestedTitle", { name }) } : tipOf(tag))}
         onMenu={open}
         menuLabel={t("tags.filter.menu", { name })}
         menuOpen={tagging.filterMenu.value?.tag === tag}

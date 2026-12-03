@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"time"
 
 	"reflib/internal/api"
@@ -102,16 +103,23 @@ func (k *Core) settleTags(ctx context.Context, step c.StepID, run *importRun) er
 		v.tagHere[t.ID] = id
 		if !exists {
 			made = append(made, t)
-		} else if err := k.fillTag(ctx, step, old, t); err != nil {
+			err = k.fillLinks(ctx, step, id, t.Links)
+		} else {
+			err = k.fillTag(ctx, step, old, t)
+		}
+		if err != nil {
 			return err
 		}
 	}
 	return k.settleSeries(ctx, step, v, made)
 }
 
-// fillTag gives a tag here the file's description and media where it has
-// none of its own.
+// fillTag gives a tag here the file's description, media and links where
+// it has none of its own. A link this version does not take is left out.
 func (k *Core) fillTag(ctx context.Context, step c.StepID, old c.Tag, t exchange.Tag) error {
+	if err := k.fillLinks(ctx, step, old.ID, t.Links); err != nil {
+		return err
+	}
 	if old.Description == "" && t.Description != "" {
 		if err := k.Lib.SetTagDescription(ctx, step, old.ID, t.Description); err != nil {
 			return err
@@ -121,6 +129,24 @@ func (k *Core) fillTag(ctx context.Context, step c.StepID, old c.Tag, t exchange
 		return k.Lib.SetTagMedia(ctx, step, old.ID, m)
 	}
 	return nil
+}
+
+// fillLinks gives a tag the file's links when it has none (board 111, D4).
+func (k *Core) fillLinks(ctx context.Context, step c.StepID, tag c.TagID, from []exchange.Link) error {
+	if len(from) == 0 {
+		return nil
+	}
+	have, err := k.Lib.TagLinks(ctx, []c.TagID{tag})
+	if err != nil || len(have[tag]) > 0 {
+		return err
+	}
+	var links []c.TagLink
+	for _, l := range from {
+		if c.WebAddress(strings.TrimSpace(l.URL)) && len(links) < c.MaxTagLinks {
+			links = append(links, c.TagLink{URL: l.URL, Title: l.Title})
+		}
+	}
+	return k.Lib.SetTagLinks(ctx, step, tag, links)
 }
 
 // mediaRead is which files a tag of the file is for: any when it says

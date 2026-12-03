@@ -48,6 +48,7 @@ func (s *Store) Models(ctx context.Context) ([]string, error) {
 		UNION SELECT DISTINCT model_id FROM cells
 		UNION SELECT DISTINCT model_id FROM neighbours
 		UNION SELECT DISTINCT model_id FROM lookalike_groups
+		UNION SELECT DISTINCT model_id FROM tag_vectors
 		ORDER BY 1`).Scan(ctx, &models)
 	return models, err
 }
@@ -67,7 +68,7 @@ func (s *Store) FilesOf(ctx context.Context, model string, after c.FileID, limit
 // DeleteModelData deletes the model's rows of each table, deleteStep rows a
 // transaction.
 func (s *Store) DeleteModelData(ctx context.Context, model string) error {
-	for _, table := range []any{(*vectorRow)(nil), (*cellRow)(nil), (*neighbourRow)(nil), (*groupRow)(nil)} {
+	for _, table := range []any{(*vectorRow)(nil), (*cellRow)(nil), (*neighbourRow)(nil), (*groupRow)(nil), (*tagVectorRow)(nil)} {
 		if err := s.deleteInSteps(ctx, table, model); err != nil {
 			return err
 		}

@@ -21,6 +21,23 @@ const (
 	ProducerClassifier = "classifier" // zero-shot categories, example-based characters
 	ProducerResolver   = "resolver"   // leftover resolver (ADR 0012 step 3)
 	ProducerMatcher    = "matcher"    // the description model's check of described tags (ADR 0036)
+	// ProducerCaptionMatch is the tags matched against a file's description
+	// (ADR 0036, board 111): by the text model's vectors and by their words.
+	ProducerCaptionMatch = "caption_match"
+)
+
+// The models of ProducerCaptionMatch's evidence (board 111): a file's
+// tag_scores row of its description's vector against the tags' vectors,
+// "vectors:" and the text model's ID, and a row of the tags whose words
+// its description has. Each entry carries the DescriptionHash of the
+// tag's description it was matched against.
+const (
+	CaptionMatchVectors = "vectors:"
+	CaptionMatchWords   = "words"
+	// CaptionMatchTop is how many of a description's best tags by the
+	// vectors count; CaptionMatchFloor the least estimate kept.
+	CaptionMatchTop   = 5
+	CaptionMatchFloor = 0.3
 )
 
 // ContentProducers are the producers whose evidence is read from the
@@ -30,11 +47,14 @@ const (
 // owner's, sidecar files, the name, the recorded origin, a source post.
 var ContentProducers = []string{
 	ProducerMetadata, ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher,
+	ProducerCaptionMatch,
 }
 
 // DescribedProducers are the content producers that are models looking
 // at the image: what DropDescribedByExtension deletes.
-var DescribedProducers = []string{ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher}
+var DescribedProducers = []string{
+	ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher, ProducerCaptionMatch,
+}
 
 // Locality says whether a producer keeps content on this machine.
 type Locality string

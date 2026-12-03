@@ -184,6 +184,47 @@ func SortNameKinds(kinds []NameKind) {
 	})
 }
 
+// TagLink is a web page about a tag the owner keeps with it (ADR 0036,
+// board 111): its address, http or https, and a title in the owner's
+// words, empty for none. The app opens it in the browser when the owner
+// clicks it and never fetches it.
+type TagLink struct {
+	URL   string
+	Title string
+}
+
+// MaxTagLinks is the most links a tag keeps.
+const MaxTagLinks = 10
+
+// CleanTagLinks are the links as stored: each address and title trimmed,
+// an address given twice kept once, the first; false when an address is
+// not http or https, or there are more than MaxTagLinks.
+func CleanTagLinks(links []TagLink) ([]TagLink, bool) {
+	out := make([]TagLink, 0, len(links))
+	for _, l := range links {
+		l = TagLink{URL: strings.TrimSpace(l.URL), Title: strings.TrimSpace(l.Title)}
+		if !WebAddress(l.URL) {
+			return nil, false
+		}
+		if !slices.ContainsFunc(out, func(o TagLink) bool { return o.URL == l.URL }) {
+			out = append(out, l)
+		}
+	}
+	return out, len(out) <= MaxTagLinks
+}
+
+// JoinTagLinks are into's links, then from's not already among them, at
+// most MaxTagLinks: a merge of two tags (board 111, D4).
+func JoinTagLinks(into, from []TagLink) []TagLink {
+	out := slices.Clone(into)
+	for _, l := range from {
+		if !slices.ContainsFunc(out, func(o TagLink) bool { return o.URL == l.URL }) {
+			out = append(out, l)
+		}
+	}
+	return out[:min(len(out), MaxTagLinks)]
+}
+
 // TagMedia says which files a tag is for (ADR 0053): any file, images
 // only or videos only. The UI calls it "Applies to".
 type TagMedia string

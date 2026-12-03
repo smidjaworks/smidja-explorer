@@ -63,6 +63,7 @@ type Library struct {
 	// charSeries are the characters' series (ADR 0049 §4); nameKinds the
 	// name census' stated kinds.
 	charSeries map[seriesKey]bool
+	tagLinks   map[c.TagID][]c.TagLink // a tag's links, in the owner's order (board 111)
 	nameKinds  []c.NameKind
 	assigned   map[c.FileID]map[c.TagID]c.TagAssignment
 	reviews    map[c.ReviewID]c.ReviewItem
@@ -132,6 +133,7 @@ func New() *Library {
 		tags:       map[c.TagID]c.Tag{},
 		aliases:    map[string]c.Alias{},
 		charSeries: map[seriesKey]bool{},
+		tagLinks:   map[c.TagID][]c.TagLink{},
 		assigned:   map[c.FileID]map[c.TagID]c.TagAssignment{},
 		reviews:    map[c.ReviewID]c.ReviewItem{},
 		notDupes:   map[c.TagPair]bool{},

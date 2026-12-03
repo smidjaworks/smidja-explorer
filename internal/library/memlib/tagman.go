@@ -40,6 +40,7 @@ func (l *Library) dropTag(tag c.TagID) {
 	l.dropPhase4Tag(tag)
 	l.moveTaggings(tag, nil)
 	maps.DeleteFunc(l.charSeries, func(k seriesKey, _ bool) bool { return k.character == tag || k.series == tag })
+	delete(l.tagLinks, tag)
 }
 
 // DeleteEmptyTags deletes every tag that no file carries, confirmed or suggested.
@@ -184,6 +185,9 @@ func (l *Library) mergeTagFields(src, dst c.Tag) {
 	if dst.Description == "" {
 		dst.Description = src.Description
 		l.tags[dst.ID] = dst
+	}
+	if from := l.tagLinks[src.ID]; len(from) > 0 {
+		l.tagLinks[dst.ID] = c.JoinTagLinks(l.tagLinks[dst.ID], from)
 	}
 	if dst.Type != c.TagSeries {
 		return

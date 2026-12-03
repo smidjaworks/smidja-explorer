@@ -9,7 +9,16 @@ import type { FoundFrom } from "./api";
 const TAGGER = "tagger:";
 
 /** The codes that name no model. */
-const PLAIN: readonly string[] = ["sidecar", "keyword", "filename", "download", "tagger", "description", "examples"];
+const PLAIN: readonly string[] = [
+  "sidecar",
+  "keyword",
+  "filename",
+  "download",
+  "tagger",
+  "description",
+  "examples",
+  "caption_match",
+];
 
 /** The "found from" of one tagger. */
 export const fromTagger = (model: string): FoundFrom => `${TAGGER}${model}`;

@@ -132,6 +132,7 @@ export type FoundFrom =
   | `tagger:${string}`
   | "description"
   | "examples"
+  | "caption_match"
   | `matcher:${string}`
   | `resolver:${string}`;
 /** The "found from" of the sources without a model, in the order the picker lists them. */

@@ -77,6 +77,9 @@ type Describe struct {
 	// embedded is told the files an embedder wrote vectors for: the
 	// classifier scores them, the look-alikes group them again.
 	embedded hooks[[]c.FileID]
+	// textsRead is told the files the text model wrote description vectors
+	// for: their tags are matched (board 111).
+	textsRead hooks[[]c.FileID]
 	// Drained is told each time the jobs ran out: the census counts what
 	// the taggers wrote since its last run. nil tells no one.
 	Drained func()

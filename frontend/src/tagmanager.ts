@@ -17,12 +17,13 @@ import { isKind, KINDS } from "./kinds";
 import { holds, listState, sortRows, type Columns, type ListState } from "./listview";
 import type { TableSort } from "./ui/tableSort";
 import { normal } from "./tagging";
+import { undescribed } from "./tagcontext";
 
 /** The kinds, in the order the list on the left shows them. */
 export { isKind, KINDS } from "./kinds";
 
-/** What the middle lists: every tag, the tags of one kind, the tags on no file, or a line of "Needs attention". */
-export type Shown = "all" | "empty" | "dupes" | "checks" | "sites" | "ignored" | api.TagKind;
+/** What the middle lists: every tag, the tags of one kind, the tags on no file, those used often without a description (board 111), or a line of "Needs attention". */
+export type Shown = "all" | "empty" | "undescribed" | "dupes" | "checks" | "sites" | "ignored" | api.TagKind;
 
 /** The lines under "Needs attention" that list something other than tags. */
 export const isTagLine = (which: Shown): boolean =>
@@ -100,7 +101,7 @@ export function show(which: Shown): void {
     return;
   }
   if (!isTagLine(which)) return;
-  list.filter("kind", which === "all" ? "" : which);
+  list.filter("kind", isKind(which) ? which : "");
   if (list.filters.value.files === "none") list.filter("files", "");
 }
 
@@ -165,6 +166,7 @@ export function counts(list: readonly api.Tag[]): Record<Shown, number> {
   const out: Record<Shown, number> = {
     all: list.length,
     empty: 0,
+    undescribed: undescribed(list).length,
     dupes: 0,
     checks: 0,
     sites: 0,
@@ -200,7 +202,11 @@ export function listed(
   sort: TableSort<TagSort> = { key: "", dir: "ascending" },
 ): api.Tag[] {
   if (!isTagLine(which)) return [];
-  const inLine = (t: api.Tag): boolean => which === "all" || (which === "empty" ? onNoFile(t) : t.type === which);
+  if (which === "undescribed" && sort.key === "")
+    return undescribed(tags).filter((t) => onFiles(t, files) && matches(t, text));
+  const line = which === "undescribed" ? new Set(undescribed(tags)) : null;
+  const inLine = (t: api.Tag): boolean =>
+    which === "all" || (line ? line.has(t) : which === "empty" ? onNoFile(t) : t.type === which);
   const kept = tags.filter((t) => inLine(t) && onFiles(t, files) && matches(t, text));
   return sortRows(kept, sort, sortBy, (t) => t.name);
 }
@@ -364,6 +370,24 @@ export function describe(text: string): Promise<boolean> {
   const tag = current();
   if (!tag || text.trim() === tag.description) return Promise.resolve(false);
   return change(() => api.setTagDescription(tag.id, text));
+}
+
+/** Why the links just given were refused: an address that is not http or https (board 111). */
+export const linkProblem = signal<api.ApiError | null>(null);
+
+/** Stores the chosen tag's links in the order given, one step of undo; a refused address goes to linkProblem. */
+export function setLinks(links: readonly api.TagLink[]): Promise<boolean> {
+  const tag = current();
+  linkProblem.value = null;
+  if (!tag) return Promise.resolve(false);
+  return change(
+    () => api.setTagLinks(tag.id, links),
+    (e) => {
+      if (e.reason !== "tag_link_refused") return false;
+      linkProblem.value = e;
+      return true;
+    },
+  );
 }
 
 // ---- merging and deleting: not asked first; the toast has Undo (ADR 0046 §9) ----

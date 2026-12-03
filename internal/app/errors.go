@@ -82,6 +82,11 @@ func errTagKindUnknown(kind string) error {
 	return fail(api.APIInvalid, api.ReasonTagKindUnknown, "There is no kind of tag called "+kind, map[string]string{api.ValueKind: kind})
 }
 
+func errTagLinkRefused(url string) error {
+	return fail(api.APIInvalid, api.ReasonTagLinkRefused, "A tag's link is an http or https address, at most ten",
+		map[string]string{"url": url})
+}
+
 func errTagMediaUnknown(media string) error {
 	return fail(api.APIInvalid, api.ReasonTagMediaUnknown, "A tag is for any file, images or videos, not "+media,
 		map[string]string{"media": media})

@@ -186,5 +186,7 @@ func (d *Describe) tell(role models.Role, files []c.FileID) {
 		d.descriptionsWritten(files)
 	case role.Embedder != nil && !role.Pending && role.ReadsImages():
 		d.embedded.call(files)
+	case role.Embedder != nil && !role.Pending && role.ReadsDescriptions():
+		d.textsRead.call(files)
 	}
 }

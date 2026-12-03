@@ -13,6 +13,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"reflib/internal/api"
 	"reflib/internal/instance"
 	"reflib/internal/library/memlib"
 	"reflib/internal/mcp"
@@ -200,5 +201,22 @@ func TestAccessIsReadAtEveryCall(t *testing.T) {
 	must(t, svc.SetAccess(mcp.AccessOff))
 	if _, code := r.call(t, "library_info", map[string]any{}); code != mcp.CodeOff {
 		t.Errorf("off: %q", code)
+	}
+}
+
+func TestGetTagGivesTheOwnersLinks(t *testing.T) {
+	r := newAssistantRig(t)
+	cat := r.tag(t, "cat")
+	must(t, NewTagService(r.k).SetLinks(int64(cat), []api.TagLink{{URL: "https://example.com/cats", Title: "Cats"}}))
+	out, code := r.call(t, "get_tag", map[string]any{"name": "cat"})
+	if code != "" {
+		t.Fatalf("get_tag: %s", code)
+	}
+	links, _ := out["links"].([]any)
+	if len(links) != 1 {
+		t.Fatalf("links %v; want the one link", out["links"])
+	}
+	if l, _ := links[0].(map[string]any); l["url"] != "https://example.com/cats" || l["title"] != "Cats" {
+		t.Errorf("link %v", l)
 	}
 }

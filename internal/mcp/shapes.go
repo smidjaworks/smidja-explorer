@@ -226,6 +226,15 @@ type TagAnswer struct {
 	Series    []string  `json:"series,omitempty"`
 	Related   []Related `json:"related,omitempty"`
 	Suggested int       `json:"suggested"`
+	// Links are the web pages the owner keeps about the tag (board 111):
+	// the owner's words about it, as the description is.
+	Links []TagLink `json:"links,omitempty"`
+}
+
+// TagLink is a web page about a tag: its address and the owner's title.
+type TagLink struct {
+	URL   string `json:"url"`
+	Title string `json:"title,omitempty"`
 }
 
 type SimilarFile struct {

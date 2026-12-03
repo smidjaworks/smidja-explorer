@@ -28,6 +28,8 @@ var foundFrom = map[string][]string{
 	api.FromFilename: {c.ProducerFilename},
 	api.FromDownload: {c.ProducerOrigin, c.ProducerSourcePost},
 	api.FromTagger:   {c.ProducerTagger},
+	// the pictures' descriptions matched against the tags (board 111)
+	api.FromCaptionMatch: {c.ProducerCaptionMatch},
 }
 
 // modelFrom are the producers the codes of one model's "found from" start

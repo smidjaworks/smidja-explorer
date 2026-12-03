@@ -82,6 +82,7 @@ func testAnImportsCopiesFollowTheirTags(t *testing.T, l Store) {
 type libraryState struct {
 	Tags        []c.Tag
 	Aliases     []c.Alias
+	Links       map[c.TagID][]c.TagLink
 	Assigned    map[c.FileID][]c.TagAssignment
 	NotDupes    []c.TagPair
 	Ignored     []c.IgnoredName
@@ -100,6 +101,8 @@ func stateOf(t *testing.T, l Store, files []c.FileID) libraryState {
 	s.Tags, err = l.Tags(ctx, "")
 	must(t, err)
 	s.Aliases, err = l.Aliases(ctx)
+	must(t, err)
+	s.Links, err = l.TagLinks(ctx, nil)
 	must(t, err)
 	s.NotDupes, err = l.NotDuplicates(ctx)
 	must(t, err)
@@ -245,6 +248,15 @@ func testEveryStepIsUndoneAndDoneAgain(t *testing.T, l Store) {
 		{"tag.unalias", func(s c.StepID) error { return l.DeleteAlias(ctx, s, "rimlight") }},
 		{"tag.description", func(s c.StepID) error { return l.SetTagDescription(ctx, s, f.x, "light from behind") }},
 		{"tag.media", func(s c.StepID) error { return l.SetTagMedia(ctx, s, f.x, c.TagForImage) }},
+		{"tag.links", func(s c.StepID) error {
+			return l.SetTagLinks(ctx, s, f.x, []c.TagLink{{URL: "https://a.example/rim", Title: "Rim"}, {URL: "https://b.example/"}})
+		}},
+		{"tag.links", func(s c.StepID) error {
+			return l.SetTagLinks(ctx, s, f.x, []c.TagLink{{URL: "https://b.example/", Title: "B"}})
+		}},
+		{"tag.links", func(s c.StepID) error {
+			return l.SetTagLinks(ctx, s, f.y, []c.TagLink{{URL: "https://b.example/"}, {URL: "http://c.example/y"}})
+		}},
 		{"tag.merge", func(s c.StepID) error { return l.MergeTags(ctx, s, f.y, f.x) }},
 		{"tag.delete", func(s c.StepID) error { return l.DeleteTag(ctx, s, f.z) }},
 		{"tags.empty", func(s c.StepID) error { _, err := l.DeleteEmptyTags(ctx, s); return err }},

@@ -43,7 +43,7 @@ func TestTheBoardHasALineForEveryKindInTheOrderOfTheQueue(t *testing.T) {
 		return conv.Map(boardStatus(t, b), func(st api.JobStatus) string { return st.Kind })
 	}
 	want := []string{
-		api.JobScan, api.JobThumbnail, api.JobSources, api.JobHash, api.JobPalette, api.JobDescribe, api.JobClassify,
+		api.JobScan, api.JobThumbnail, api.JobSources, api.JobHash, api.JobPalette, api.JobDescribe, api.JobClassify, api.JobCaptionMatch,
 		api.JobMerge, api.JobCensus, api.JobLookalike, api.JobSearch, api.JobCleanup, api.JobCheck, api.JobPrune,
 	}
 	if got := kinds(); !slices.Equal(got, want) {

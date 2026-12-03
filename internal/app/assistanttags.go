@@ -137,6 +137,11 @@ func (a *Assistant) Tag(ctx context.Context, args mcp.TagArgs) (mcp.TagAnswer, e
 			out.Series = append(out.Series, st.Name)
 		}
 	}
+	links, err := a.k.Lib.TagLinks(ctx, []c.TagID{id})
+	if err != nil {
+		return mcp.TagAnswer{}, err
+	}
+	out.Links = conv.Map(links[id], func(l c.TagLink) mcp.TagLink { return mcp.TagLink{URL: l.URL, Title: l.Title} })
 	out.Related, err = a.related(ctx, s, v, id)
 	return out, err
 }

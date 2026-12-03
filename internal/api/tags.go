@@ -26,6 +26,17 @@ type Tag struct {
 	// Media says which files the tag is for (ADR 0053): "any", "image" or
 	// "video".
 	Media string `json:"media"`
+	// Links are the web pages the owner keeps about the tag, in their
+	// order (board 111); empty for none.
+	Links []TagLink `json:"links"`
+}
+
+// TagLink is a web page about a tag: its http or https address and the
+// owner's title for it, "" for none. It is opened with OpenURL, never
+// fetched.
+type TagLink struct {
+	URL   string `json:"url"`
+	Title string `json:"title"`
 }
 
 // Alias is an other name of a tag (ADR 0049 §3): its text, how it was
@@ -247,6 +258,15 @@ type TagAPI interface {
 	// (ADR 0053): "any", "image" or "video". The merge then suggests it
 	// only on those files.
 	SetMedia(tag int64, media string) error
+	// SetLinks replaces the tag's links, in the order given (board 111):
+	// each address trimmed, http or https, at most ten, one given twice
+	// kept once. Another address is refused with tag_link_refused. One
+	// step of undo.
+	SetLinks(tag int64, links []TagLink) error
+	// HowSuggested says how the tag is suggested from the pictures'
+	// descriptions (board 111): whether the text model read it, and the
+	// phrases matched in a description's words.
+	HowSuggested(tag int64) (TagSuggestedBy, error)
 
 	// Managed lists every tag for the tag manager, tags on no file among
 	// them, counted over every file of the library, hidden ones too.
@@ -334,4 +354,20 @@ type TagAPI interface {
 	// many files carry a tag of it the owner confirmed or rejected: what
 	// the comparison of taggers needs (board 47, ADR 0047 §3).
 	AnsweredFiles() (map[string]int, error)
+}
+
+// TagSuggestedBy is how a tag is suggested from the pictures' descriptions
+// (board 111, "How it is suggested").
+type TagSuggestedBy struct {
+	// Describes is false for a kind never matched against a description:
+	// a character, series, person or artist.
+	Describes bool `json:"describes"`
+	// Model is the text model in use, "" for none: then only the words
+	// are matched.
+	Model string `json:"model"`
+	// Read says the text model has read the tag as it is now.
+	Read bool `json:"read"`
+	// Phrases are the words matched in a description: the name, the other
+	// names and the description's quoted phrases.
+	Phrases []string `json:"phrases"`
 }

@@ -167,6 +167,9 @@ func (e explained) evidence(tag c.TagID, pieces []merge.Piece) []api.Evidence {
 			r := e.rules[ruleRef{tag, model}]
 			out.Model, out.Rule, out.Positives, out.Negatives = model, string(kind), r.Positives, r.Negatives
 		}
+		if p.Producer == c.ProducerCaptionMatch {
+			out.Model = captionMatchModel(p.Model) // the text model's ID; "" for the words
+		}
 		return out
 	})
 }

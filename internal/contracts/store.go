@@ -169,6 +169,9 @@ var (
 	ErrAliasTaken   = errors.New("another tag has this alias") // as an *AliasTakenError
 	ErrBuiltin      = errors.New("a collection the app makes is not renamed or deleted")
 	ErrBadTagMedia  = errors.New("a tag is for any file, images or videos")
+	// ErrBadTagLink is a link that is not an http or https address, or
+	// one more than MaxTagLinks.
+	ErrBadTagLink = errors.New("a tag's link is an http or https address, at most 10 of them")
 )
 
 // FileStore is the file index.
@@ -479,6 +482,14 @@ type TagStore interface {
 	// SetTagMedia stores which files the tag is for (ADR 0053); a media
 	// not of TagMedias returns ErrBadTagMedia.
 	SetTagMedia(ctx context.Context, step StepID, tag TagID, media TagMedia) error
+	// TagLinks lists the links of the tags, each tag's in the owner's
+	// order; nil lists every tag's. A tag without one is left out.
+	TagLinks(ctx context.Context, tags []TagID) (map[TagID][]TagLink, error)
+	// SetTagLinks replaces a tag's links (board 111): each address trimmed,
+	// http or https, at most MaxTagLinks, an address given twice kept once;
+	// anything else is ErrBadTagLink and nothing is written. An unknown tag
+	// is ErrNoRow.
+	SetTagLinks(ctx context.Context, step StepID, tag TagID, links []TagLink) error
 	// TagsOf lists the confirmed tags of each file, by tag ID; a file without
 	// one is left out.
 	TagsOf(ctx context.Context, files []FileID) (map[FileID][]TagID, error)
@@ -551,6 +562,15 @@ type VectorStore interface {
 	// false when it is in none.
 	GroupOf(ctx context.Context, model string, file FileID) (g LookalikeGroup, ok bool, err error)
 
+	// The tags' vectors (board 111): a text model's vector of each tag's
+	// passage, with the passage's hash, to know when it is read again.
+	// PutTagVectors puts them, replacing a tag's; TagVectors lists a
+	// model's, by tag ID; DeleteTagVectors removes the tags' of a model.
+	// DeleteModelData takes them with the model's other data.
+	PutTagVectors(ctx context.Context, model string, vecs []TagVector) error
+	TagVectors(ctx context.Context, model string) ([]TagVector, error)
+	DeleteTagVectors(ctx context.Context, model string, tags []TagID) error
+
 	// The sweep (ADR 0031): FileIDs lists the files that have anything
 	// stored, any model.
 	Swept
@@ -558,6 +578,14 @@ type VectorStore interface {
 	// model ID, for Settings › Storage (board 70). A model without vectors
 	// is left out.
 	ModelBytes(ctx context.Context) (map[string]int64, error)
+}
+
+// TagVector is a text model's vector of a tag's passage (board 111): its
+// name, other names and description, as the passage's Hash says.
+type TagVector struct {
+	Tag  TagID
+	Hash uint32
+	Vec  []float32
 }
 
 // ViewVector is one stored vector of a file, with its view.

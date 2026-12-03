@@ -71,6 +71,10 @@ func (l *Library) SetTagDescription(_ context.Context, step c.StepID, tag c.TagI
 	return l.inStep(step, func() error { return l.setTagDescription(tag, text) })
 }
 
+func (l *Library) SetTagLinks(_ context.Context, step c.StepID, tag c.TagID, links []c.TagLink) error {
+	return l.inStep(step, func() error { return l.setTagLinks(tag, links) })
+}
+
 func (l *Library) SetTagMedia(_ context.Context, step c.StepID, tag c.TagID, media c.TagMedia) error {
 	return l.inStep(step, func() error { return l.setTagMedia(tag, media) })
 }

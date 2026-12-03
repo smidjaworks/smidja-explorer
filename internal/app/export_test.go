@@ -114,6 +114,7 @@ func (r *exportRig) work(t *testing.T, rels []string) {
 	knight := put(c.Tag{Type: c.TagCharacter, Name: "Knight"})
 	must(t, lib.SetSeries(ctx, 0, knight, []c.TagID{saga, tales})) // a crossover: two series
 	must(t, lib.PutAlias(ctx, 0, c.Alias{Text: "coats", Tag: coat}))
+	must(t, lib.SetTagLinks(ctx, 0, coat, []c.TagLink{{URL: "https://example.com/coats", Title: "Coats"}, {URL: "http://b.example"}}))
 	for i := range 20 {
 		must(t, lib.SetState(ctx, 0, []c.FileID{f(i)}, coat, c.TagConfirmed))
 		must(t, lib.SetState(ctx, 0, []c.FileID{f(i + 10)}, hand, c.TagRejected))
@@ -151,8 +152,9 @@ type libraryWork struct {
 	Files       map[string]fileWork
 	Collections map[string][]string
 	Views       []string
-	Series      map[string][]string   // character -> its series' names, sorted
-	Media       map[string]c.TagMedia // tag -> which files it is for, when not any
+	Series      map[string][]string    // character -> its series' names, sorted
+	Media       map[string]c.TagMedia  // tag -> which files it is for, when not any
+	Links       map[string][]c.TagLink // tag -> its links, in order (board 111)
 }
 
 func (r *exportRig) snapshot(t *testing.T) libraryWork {
@@ -167,9 +169,14 @@ func (r *exportRig) snapshot(t *testing.T) libraryWork {
 	}
 	out := libraryWork{
 		Files: map[string]fileWork{}, Collections: map[string][]string{}, Series: map[string][]string{},
-		Media: map[string]c.TagMedia{},
+		Media: map[string]c.TagMedia{}, Links: map[string][]c.TagLink{},
 	}
+	links, err := lib.TagLinks(ctx, nil)
+	must(t, err)
 	for _, tag := range tags {
+		if l := links[tag.ID]; len(l) > 0 {
+			out.Links[tag.Name] = l
+		}
 		if tag.Media != c.TagForAny {
 			out.Media[tag.Name] = tag.Media
 		}
@@ -320,6 +327,10 @@ func TestImportNeverOverridesTheLibrary(t *testing.T) {
 	must(t, err)
 	must(t, b.core.Lib.SetState(ctx, 0, []c.FileID{ids[rels[10]]}, hand, c.TagConfirmed))
 	must(t, b.core.Lib.SetNote(ctx, 0, ids[rels[0]], "mine"))
+	coat, err := b.core.Lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "coat"})
+	must(t, err)
+	mine := []c.TagLink{{URL: "https://mine.example"}}
+	must(t, b.core.Lib.SetTagLinks(ctx, 0, coat, mine))
 	armor, err := b.core.Lib.CreateCollection(ctx, 0, "armor")
 	must(t, err)
 	_, err = b.core.Lib.AddToCollection(ctx, 0, armor.ID, []c.FileID{ids[rels[11]]})
@@ -332,6 +343,9 @@ func TestImportNeverOverridesTheLibrary(t *testing.T) {
 	}
 	if got.Files[rels[11]].Tags["general/hand"] != c.TagRejected {
 		t.Errorf("a tag the file had not: %+v", got.Files[rels[11]])
+	}
+	if !slices.Equal(got.Links["coat"], mine) {
+		t.Errorf("a tag with links of its own took the export's: %v", got.Links["coat"])
 	}
 	if len(got.Collections["armor"]) != 1 || len(got.Collections["Armor (imported)"]) != 4 {
 		t.Errorf("collections %v", got.Collections)

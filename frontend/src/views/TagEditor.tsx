@@ -9,6 +9,7 @@ import * as tagging from "../tagging";
 import { Chip, Dialog, Heading } from "../ui";
 import { kindWord } from "./kindText";
 import { TagField } from "./TagField";
+import { tipOf } from "../tagcontext";
 
 export interface HeldTagProps {
   held: tagging.Held;
@@ -23,7 +24,7 @@ function HeldTag({ held, some = false }: HeldTagProps): JSX.Element {
   const label = t("tags.takeOffAll", { name: tag.name });
   if (!some) {
     return (
-      <Chip kind={kindWord(tag.type)} onRemove={remove} removeLabel={label}>
+      <Chip kind={kindWord(tag.type)} {...tipOf(tag.id)} onRemove={remove} removeLabel={label}>
         {tag.name}
       </Chip>
     );
@@ -31,6 +32,7 @@ function HeldTag({ held, some = false }: HeldTagProps): JSX.Element {
   return (
     <Chip
       kind={kindWord(tag.type)}
+      {...tipOf(tag.id)}
       count={formatNumber(count)}
       onClick={() => void tagging.addToAll(tag)}
       pressLabel={t("tags.putOnAll", { name: tag.name })}

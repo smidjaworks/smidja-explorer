@@ -64,6 +64,8 @@ import type {
   TagPair,
   TagKind,
   TagMedia,
+  TagLink,
+  TagSuggestedBy,
   TagCount,
   TagInView,
   MediumInView,
@@ -714,6 +716,7 @@ const newTag = (id: number, name: string): Tag => ({
   aliases: [],
   description: "",
   media: "any",
+  links: [],
 });
 
 /** Tags by hand, over the tag store. */
@@ -862,6 +865,20 @@ function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
     setTagMedia: vi.fn(async (tag: number, media: TagMedia): Promise<void> => {
       await act();
       vocabulary.set(tag, { ...known(tag), media });
+    }),
+    /** Go's check of a tag's links: http or https only, ten at most. */
+    setTagLinks: vi.fn(async (tag: number, links: readonly TagLink[]): Promise<void> => {
+      await act();
+      const web = (u: string): boolean => /^https?:\/\/[^/\s]+/.test(u.trim());
+      if (links.length > 10 || links.some((l) => !web(l.url))) throw rejection("invalid", "tag_link_refused");
+      vocabulary.set(tag, { ...known(tag), links: links.map((l) => ({ url: l.url.trim(), title: l.title.trim() })) });
+    }),
+    /** No text model: a describing kind is matched by its name and other names only. */
+    howSuggested: vi.fn(async (tag: number): Promise<TagSuggestedBy> => {
+      await act();
+      const t = known(tag);
+      const describes = ["medium", "subject", "general", "meta"].includes(t.type);
+      return { describes, model: "", read: false, phrases: describes ? [t.name, ...(t.aliases ?? [])] : [] };
     }),
     setTagKind: vi.fn(async (tag: number, kind: TagKind): Promise<void> => {
       await act();

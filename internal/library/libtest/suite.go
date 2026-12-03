@@ -50,6 +50,8 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"CountingTagsLeavesFilesOut":                   testCountingTagsLeavesFilesOut,
 		"FilteringOnSuggestedTags":                     testFilteringOnSuggestedTags,
 		"TagDescriptionAndTagsOf":                      testTagDescriptionAndTagsOf,
+		"TagLinksKeepTheOwnersOrder":                   testTagLinksKeepTheOwnersOrder,
+		"TagLinksFollowAMergeAndADelete":               testTagLinksFollowAMergeAndADelete,
 		"TagMediaAndTheFileKind":                       testTagMediaAndTheFileKind,
 		"RenamingOntoATakenName":                       testRenamingOntoATakenName,
 		"AliasesAreAddedAndRemoved":                    testAliasesAreAddedAndRemoved,

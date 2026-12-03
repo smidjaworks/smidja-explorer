@@ -328,6 +328,9 @@ func (sh *shell) useModels(core *app.Core) {
 	}
 	sh.gov.ModelBusy = func() bool { return d.Busy() || core.Comparison.Busy() }
 	core.UseClassifier(app.NewClassifier(core.Lib, core.Vectors, core.Held))
+	if core.Texts != nil {
+		core.UseCaptionMatch(app.NewCaptionMatch(core.Lib, core.Texts))
+	}
 	core.UseSuggest()
 	core.UseLookalikes(app.NewLookalikes(core))
 	core.UseOutside(sh.emit)
@@ -501,6 +504,7 @@ func (sh *shell) start() {
 	sh.core.Census.Start()
 	sh.core.Describe.Start()
 	sh.core.Classifier.Start()
+	sh.core.CaptionMatch.Start()
 	sh.core.Lookalikes.Start()
 	sh.repair.Start()
 	sh.textFix.Start()

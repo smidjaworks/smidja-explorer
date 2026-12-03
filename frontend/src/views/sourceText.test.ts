@@ -35,6 +35,17 @@ describe("the sources of a suggestion", () => {
     ]);
   });
 
+  it("says the pictures' descriptions as Its description, by its words or as read by the text model (board 111)", () => {
+    shorts.value = new Map([["qwen3-embedding", "Qwen3-Embedding-0.6B"]]);
+    const words1 = piece({ producer: "caption_match", from: "words", text: "", score: 0.5 });
+    expect(words(words1)).toEqual(["caption", "Its description", "its words", "50%"]);
+    expect(evidenceSource(words1).title).toBe("Its description has the tag's words · 50%");
+    const read = piece({ producer: "caption_match", from: "reads_like", model: "qwen3-embedding", score: 0.4 });
+    expect(words(read)).toEqual(["caption", "Its description", "reads like the tag", "40%"]);
+    expect(evidenceSource(read).title).toBe("Its description reads like the tag's to Qwen3-Embedding-0.6B · 40%");
+    expect(isFoundFrom("caption_match")).toBe(true);
+  });
+
   it("says each producer as the board's table does", () => {
     expect(words(piece({ producer: "filename", score: 0.5 }))).toEqual(["filename", "File name", "", "50%"]);
     expect(words(piece({ producer: "filename", from: "artist", score: 0.7 }))).toEqual([
@@ -139,12 +150,13 @@ describe("Found from", () => {
       ["tagger:wd-eva02", "Tagger: WD EVA02", false],
       ["description", "Image model (SigLIP 2): description", true],
       ["examples", "Image model (SigLIP 2): your examples", false],
+      ["caption_match", "Its description", true],
     ]);
   });
 
-  it("keeps the line of a chosen tagger no longer counted, and has no rules without an image model", () => {
+  it("keeps the line of a chosen tagger no longer counted, and has no rules without an image model; Its description always", () => {
     const got = foundFromOptions({ taggers: [], embedder: "", describer: "" }, "tagger:wd-eva02").map((o) => o.value);
-    expect(got).toEqual(["", "filename", "keyword", "sidecar", "download", "tagger:wd-eva02"]);
+    expect(got).toEqual(["", "filename", "keyword", "sidecar", "download", "tagger:wd-eva02", "caption_match"]);
   });
 
   it("reads and writes the code of a tagger", () => {

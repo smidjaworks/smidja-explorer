@@ -77,21 +77,24 @@ const (
 	// matcher's checks of described tags (ADR 0036), and "New names", the
 	// leftover resolver (ADR 0012 step 3). Listed while a description
 	// model is in use, after the describe lines.
-	JobMatch     = "match"
-	JobResolve   = "resolve"
-	JobClassify  = "classify"  // tags from your examples
-	JobMerge     = "merge"     // suggestions for review
-	JobCensus    = "census"    // counting new tag names
-	JobLookalike = "lookalike" // look-alike groups
-	JobSearch    = "search"    // the search index
-	JobCleanup   = "cleanup"   // clean-up of thumbnails and image similarity
-	JobCheck     = "check"     // the library check
-	JobPrune     = "prune"     // clearing out deleted files' records
-	JobExport    = "export"    // started elsewhere: sent only while it runs
-	JobImport    = "import"
-	JobDownload  = "download"
-	JobTransfer  = "transfer"
-	JobCompare   = "compare" // the comparison of the taggers (board 47)
+	JobMatch    = "match"
+	JobResolve  = "resolve"
+	JobClassify = "classify" // tags from your examples
+	// JobCaptionMatch is the tags matched against the pictures'
+	// descriptions (board 111): "Tags from descriptions".
+	JobCaptionMatch = "caption_match"
+	JobMerge        = "merge"     // suggestions for review
+	JobCensus       = "census"    // counting new tag names
+	JobLookalike    = "lookalike" // look-alike groups
+	JobSearch       = "search"    // the search index
+	JobCleanup      = "cleanup"   // clean-up of thumbnails and image similarity
+	JobCheck        = "check"     // the library check
+	JobPrune        = "prune"     // clearing out deleted files' records
+	JobExport       = "export"    // started elsewhere: sent only while it runs
+	JobImport       = "import"
+	JobDownload     = "download"
+	JobTransfer     = "transfer"
+	JobCompare      = "compare" // the comparison of the taggers (board 47)
 )
 
 // The states of a line.
