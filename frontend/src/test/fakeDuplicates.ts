@@ -29,6 +29,7 @@ export const dupRow = (id: number, name: string, size = 1000): FileRow => ({
   hasSource: false,
   review: 0,
   previewed: false,
+  standIn: "",
   thumbFailed: "",
   tags: [],
   suggested: [],

@@ -19,6 +19,12 @@ import (
 // FileName is the name of the embeddings file inside the data folder.
 const FileName = "vectors.db"
 
+// TextFileName is the file of the descriptions' vectors by the text model
+// (ADR 0027, 0059 §4): the same schema and store as vectors.db, apart from
+// it, made again from the descriptions in library.db. Its look-alike
+// tables stay empty.
+const TextFileName = "textvectors.db"
+
 // MigrationsDir is where the migration files are, from the repository root.
 const MigrationsDir = "internal/vectors/sqlitevec/migrations"
 

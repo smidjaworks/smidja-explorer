@@ -16,8 +16,11 @@ import (
 // view is one evidence row of the model, kind label_scores, the names
 // mapped to the indexes of the model's labels (raw_tags when it has no
 // labels, or names one it does not list); an embedding goes to vectors.db
-// under the model and view, then its marker row. A file with no tag above
-// the floors still gets its row, so it is not due again.
+// under the model and view, then its marker row; a captioner's answer is
+// one caption row, the description and its fields with the prompt's
+// version (ADR 0059 §2), the only copy of the text, which the search index
+// reads into its caption column. A file with no tag above the floors
+// still gets its row, so it is not due again.
 
 // record writes each file's answers, the batch's evidence in one
 // transaction, and ends their jobs; a file whose answer for any view is an
@@ -58,6 +61,16 @@ func (d *Describe) record(ctx context.Context, role models.Role, files []batchFi
 	return nil
 }
 
+// descriptionsWritten tells of the files a captioner described, and
+// takes them off "Describe now"'s picked files.
+func (d *Describe) descriptionsWritten(files []c.FileID) {
+	d.unpick(files...)
+	d.describeAgain(context.Background(), files)
+	if d.Described != nil {
+		d.Described(files)
+	}
+}
+
 // errMissingAnswer is a view the model gave no answer for.
 var errMissingAnswer = &c.WorkerError{Code: c.ErrInternal, Message: "the model gave no answer for a view"}
 
@@ -81,8 +94,15 @@ func (d *Describe) rows(ctx context.Context, info c.ModelInfo, labels map[labelK
 	at := time.Now()
 	rows := make([]c.Evidence, 0, len(got))
 	for _, a := range got {
+		if info.Producer == c.ProducerCaptioner {
+			rows = append(rows, c.Evidence{
+				File: a.file, View: a.ref, Producer: info.Producer, Model: info.ID,
+				Kind: c.EvidenceCaption, Payload: mustJSON(a.caption), CreatedAt: at,
+			})
+			continue
+		}
 		if info.Producer == c.ProducerEmbedder {
-			if err := d.vectors.PutVector(ctx, info.ID, a.file, a.ref, a.vector); err != nil {
+			if err := d.vectorsOf(info).PutVector(ctx, info.ID, a.file, a.ref, a.vector); err != nil {
 				return nil, err
 			}
 			rows = append(rows, embeddingMarker(a.file, a.ref, info.ID, at))
@@ -147,7 +167,9 @@ func (d *Describe) tell(role models.Role, files []c.FileID) {
 	case len(files) == 0:
 	case role.Tagger != nil && d.Tagged != nil:
 		d.Tagged(len(files))
-	case role.Embedder != nil && !role.Pending:
+	case role.Captioner != nil:
+		d.descriptionsWritten(files)
+	case role.Embedder != nil && !role.Pending && role.ReadsImages():
 		d.embedded.call(files)
 	}
 }

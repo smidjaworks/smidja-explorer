@@ -46,7 +46,7 @@ func (d *Describe) stopPasses() {
 // Lines are the describe lines, in role order: each model's jobs, its
 // pass, and whether it waits for image similarity.
 func (d *Describe) Lines(ctx context.Context) ([]api.JobStatus, error) {
-	roles := d.roles().Roles()
+	roles := d.withStores(d.roles().Roles())
 	out := make([]api.JobStatus, 0, len(roles))
 	for _, role := range roles {
 		st, err := d.lineOf(ctx, role)
@@ -74,6 +74,12 @@ func (d *Describe) lineOf(ctx context.Context, role models.Role) (api.JobStatus,
 	st.State = api.JobIdle
 	if counts.Pending+counts.Running > 0 {
 		st.State = api.JobWorking
+	}
+	if wait := d.waitOf(info.ID); wait != "" && st.State == api.JobWorking {
+		st.State, st.Reason = api.JobWaiting, wait // its server (board 85)
+	}
+	if now, ok := d.pickedNow(); ok && role.Captioner != nil && !role.Pending {
+		st.Now = now
 	}
 	return st, nil
 }

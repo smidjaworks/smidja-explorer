@@ -16,6 +16,7 @@ export const groups = [
       "copyCutPaste",
       "delete",
       "newFolder",
+      "importHere",
       "copyPath",
       "reveal",
       "undo",

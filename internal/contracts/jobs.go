@@ -172,6 +172,9 @@ type JobQueue interface {
 	// FailedOf says which of these files have a job of a kind that failed
 	// for good, each with the job's reason. The others are not in the map.
 	FailedOf(ctx context.Context, kind JobKind, files []FileID) (map[FileID]string, error)
+	// JobsFor lists every job of a kind on these files, in any state, by
+	// ID: what the viewer says of a file's description (board 83).
+	JobsFor(ctx context.Context, kind JobKind, files []FileID) ([]Job, error)
 	// RetryFailed puts every failed job of a kind back to pending, from
 	// nothing, as Ensure with retryFailed does, and says how many.
 	RetryFailed(ctx context.Context, kind JobKind) (int, error)

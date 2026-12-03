@@ -1,6 +1,6 @@
 # 0008: Two tiers of image description
 
-Status: Accepted in principle. The owner chose the captioning models on 2026-12-01; the contracts and how the server runs are in [0059](0059-model-contracts-and-search-by-meaning.md); the text embedding model is a proposal.
+Status: Accepted in principle. The owner chose the captioning models on 2026-12-01; the contracts and how the server runs are in [0059](0059-model-contracts-and-search-by-meaning.md); the owner chose the text embedding model on 2026-12-03.
 
 ## Context
 
@@ -31,7 +31,7 @@ The owner wants images described automatically, and the descriptions searchable 
 **Descriptions are searchable:**
 
 - The text goes into `library.db` and the `caption` column of the search index ([0045](0045-phase-3-merge-review-and-search.md)), so words in it are found by search.
-- A text embedding model (role `embedder:text`) turns each description into a vector in `vectors.db`. A search by a sentence ranks the image vectors and the description vectors, each a meaning source, and joins the two rankings by reciprocal rank fusion ([0059](0059-model-contracts-and-search-by-meaning.md) §4). Proposed model: EmbeddingGemma 2 (reported Apache 2.0; its tokenizer is the Gemma one the app already has in Go), run in the worker through ONNX Runtime. Alternatives: Qwen3-Embedding-0.6B (Apache 2.0, ONNX export exists, a new tokenizer), Bekko Embedding (MIT, very small). Settled by a spike.
+- A text embedding model (role `embedder:text`) turns each description into a vector in `textvectors.db` ([0027](0027-embeddings-in-their-own-file.md)). A search by a sentence ranks the image vectors and the description vectors, each a meaning source, and joins the two rankings by reciprocal rank fusion ([0059](0059-model-contracts-and-search-by-meaning.md) §4). The model, chosen by the owner on 2026-12-03: **Qwen3-Embedding-0.6B** (Apache 2.0), its Q8_0 GGUF run in `llama-server` beside the description model, 1,024 numbers a vector, last-token pooling, a sentence searched given the model's instruction while a description is embedded as it is. EmbeddingGemma 2 (Apache 2.0) may come later as a second entry.
 
 All model output is stored as evidence with its origin (model name and version) and scores, separate from manual tags, and turned into tags by the merge step ([0012](0012-evidence-and-merge-pipeline.md)). A better model later replaces that model's output without touching manual work.
 

@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import * as photo from "../photorules";
 import type { DirNode } from "../api";
+import * as fi from "../folderimport";
 import { t, textFor } from "../i18n";
 import { listsCollection } from "../filter";
 import * as s from "../state";
@@ -101,7 +102,7 @@ function photoNote(node: DirNode): Pick<SidebarRowProps, "note"> {
 
 /** What a folder of the tree takes: the app's items and Explorer's files (a DropTarget, edge inside). */
 function folderDrop(node: DirNode): DropProps {
-  const dest = { id: node.id, name: node.name };
+  const dest = { id: node.id, name: node.name, library: fi.takesImport(node) };
   return {
     files: drag.dropTarget({ id: node.id }),
     onDragOver: (e) => drag.over(e, dest),

@@ -73,17 +73,17 @@ func TestThePanelIsRemembered(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
-	if err != nil || got.Panel != (api.PanelDTO{File: false, Metadata: true}) {
+	if err != nil || got.Panel != (api.PanelDTO{File: true}) {
 		t.Fatalf("the default: %+v, %v", got.Panel, err)
 	}
-	if err := s.SavePanel(api.PanelDTO{File: true, Metadata: false, NavigatorOff: true, Why: true, Taggers: true, Note: true}); err != nil {
+	if err := s.SavePanel(api.PanelDTO{File: false, View: true, Metadata: true, TagsFolded: true, Collections: true, NavigatorOff: true, Why: true, Taggers: true, Note: true}); err != nil {
 		t.Fatal(err)
 	}
 	got.Panel = api.PanelDTO{}
 	if err := s.Set(got); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ = s.get(); got.Panel != (api.PanelDTO{File: true, Metadata: false, NavigatorOff: true, Why: true, Taggers: true, Note: true}) {
+	if got, _ = s.get(); got.Panel != (api.PanelDTO{File: false, View: true, Metadata: true, TagsFolded: true, Collections: true, NavigatorOff: true, Why: true, Taggers: true, Note: true}) {
 		t.Errorf("saved, and left alone by Set: %+v", got.Panel)
 	}
 }

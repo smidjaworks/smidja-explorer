@@ -93,6 +93,11 @@ type FileRow struct {
 	// Turn is the quarter turns clockwise the owner gave the file in the
 	// viewer, 0 to 3; the viewer and the grid draw it turned (ADR 0042).
 	Turn int `json:"turn"`
+	// StandIn is where the picture of a file the worker does not decode
+	// came from, a StandInDTO.Source code ("embedded-jpeg"); empty for a
+	// file the worker read itself. The tile shows the format on its badge
+	// (board 81, ADR 0056).
+	StandIn string `json:"standIn"`
 }
 
 type SourceDTO struct {
@@ -122,8 +127,10 @@ type FileDetail struct {
 	OriginURL string      `json:"originUrl"`
 	Sources   []SourceDTO `json:"sources"`
 	Tags      []TagOnFile `json:"tags"`
-	Caption   string      `json:"caption"`
 	Batch     int64       `json:"batch"`
+	// Description is the description model's description of the file and
+	// how far it is (board 83).
+	Description DescriptionDTO `json:"description"`
 	// StandIn says the viewer shows a stand-in for a format the worker does
 	// not decode, and what it is (ADR 0056); its Source is empty otherwise.
 	StandIn StandInDTO `json:"standIn"`

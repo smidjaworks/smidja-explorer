@@ -24,7 +24,7 @@ import (
 func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state api.SearchState, found bool, err error) {
 	q = k.toQuery(f)
 	state = api.SearchState{UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}, UnknownColours: []string{}}
-	_, state.Sentence.Ready = k.imageSpace()
+	state.Sentence.Ready = len(k.meaningSources()) > 0
 	if f.Semantic {
 		return q, state, true, nil
 	}

@@ -66,6 +66,7 @@ type LlamaServer struct {
 	proc    *worker.Process
 	base    string // "http://127.0.0.1:port", while proc runs
 	crashes int    // since Start: one is restarted, two stop it
+	ended   int    // every time it went away by itself, for its facts
 	failed  error  // why it stays down until Stop
 }
 
@@ -126,6 +127,7 @@ func (s *LlamaServer) watch(p *worker.Process) {
 	}
 	s.proc, s.base = nil, ""
 	s.crashes++
+	s.ended++
 	if s.crashes > 1 {
 		s.failed = errors.Join(ErrServerCrashed, p.Err())
 		return
@@ -199,6 +201,22 @@ func (s *LlamaServer) BaseURL() string {
 		return ""
 	}
 	return s.base + "/v1"
+}
+
+// Ended is how many times the server went away by itself since it was
+// made: each was started again once, or left it down.
+func (s *LlamaServer) Ended() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ended
+}
+
+// Failed is why the server stays down until Stop: it went away twice
+// (ErrServerCrashed), or could not be started again; nil otherwise.
+func (s *LlamaServer) Failed() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.failed
 }
 
 // PID is the running server's process ID, 0 when it is not running.

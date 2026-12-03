@@ -90,7 +90,7 @@ func (d *Describe) dropUnmatched(ctx context.Context, role models.Role, cond str
 // no longer match is deleted (dropped). A role without a model does
 // nothing.
 func (d *Describe) RulesChanged(ctx context.Context, name c.ModelRole, files []c.FileID) (due, dropped int, err error) {
-	running := d.roles().Running(c.KindImage)
+	running := d.running()
 	cond := conditionModel(running)
 	for _, role := range running {
 		if role.Name != name || role.When == nil {

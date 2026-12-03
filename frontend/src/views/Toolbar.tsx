@@ -9,6 +9,7 @@ import { newFolder } from "../actions";
 import type { SortBy } from "../api";
 import * as coll from "../collections";
 import { kindFilters, listsCollection } from "../filter";
+import * as fi from "../folderimport";
 import { canGroup, groupsOn, setGroupsOn } from "../grouping";
 import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
@@ -58,11 +59,27 @@ export function Toolbar(): JSX.Element {
             {t("action.newFolder")}
           </Button>
         )}
+        <ImportButton />
         <Button variant="plain" onClick={openSettings}>
           {t("toolbar.settings")}
         </Button>
       </div>
     </header>
+  );
+}
+
+/** Import… after New folder, in a folder of the library (board 90): the import with tags into the open folder. */
+function ImportButton(): JSX.Element | null {
+  const here = s.location.value?.dir;
+  if (listsCollection(s.filter.value) || !fi.takesImport(here)) return null;
+  return (
+    <Button
+      icon="download"
+      title={t("folderImport.button.title")}
+      onClick={() => void fi.begin(here.path, t("folderImport.pickFrom"))}
+    >
+      {t("folderImport.button")}
+    </Button>
   );
 }
 

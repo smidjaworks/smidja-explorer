@@ -1,9 +1,11 @@
 // Dragging onto a folder (design board 23). The selection, dragged inside
 // the app onto a folder entry or a folder in the tree, moves; Ctrl copies.
 // Files dragged in from Explorer, onto the open folder, a folder entry, a
-// folder in the tree or a tab, are copied; Shift moves. Those reach Go by
-// the window's drop, with the attributes of the place they land on: this
-// module keeps data-drop-move on it in step with Shift.
+// folder in the tree or a tab, are copied; Shift moves. One folder from
+// outside the library dropped on a library folder opens the import with
+// tags instead (board 90), which Go decides once it has the paths. Those
+// reach Go by the window's drop, with the attributes of the place they land
+// on: this module keeps data-drop-move on it in step with Shift.
 
 import { signal } from "@preact/signals";
 import * as transfers from "./transfers";
@@ -20,6 +22,8 @@ export interface Hint {
   outside: boolean;
   /** The open folder itself: it is drawn over the folder, not by the pointer. */
   whole: boolean;
+  /** One thing from Explorer that may be a folder, over a library folder: it would be imported with tags (board 90). */
+  import?: boolean;
   /** Over the search field or the button after it (board 72): the files are searched with, not copied; or why not. */
   search?: SearchDrop;
 }
@@ -33,6 +37,8 @@ export interface Target {
   name: string;
   /** The open folder, whose hint covers it. */
   whole?: boolean;
+  /** A folder of the library that takes an import: a folder dropped on it is imported with tags (board 90). */
+  library?: boolean;
 }
 
 export const hint = signal<Hint | null>(null);
@@ -118,7 +124,19 @@ function overFromOutside(event: DragPress, dest: Target): void {
   if (event.currentTarget instanceof Element)
     event.currentTarget.setAttribute("data-drop-move", op === "move" ? "1" : "0");
   const count = event.dataTransfer?.items.length ?? 0;
-  hint.value = { ...where(event, dest), op, count, outside: true };
+  const folder =
+    op === "copy" && dest.library === true && event.dataTransfer !== null && mayBeFolder(event.dataTransfer);
+  hint.value = { ...where(event, dest), op, count, outside: true, ...(folder ? { import: true } : {}) };
+}
+
+/**
+ * Whether what is dragged may be one folder: one thing whose type the system
+ * does not give. While dragging the page cannot tell a folder from a file of a
+ * type it does not know; Go tells them apart on the drop.
+ */
+export function mayBeFolder(data: DragData): boolean {
+  const item = data.items[0];
+  return data.items.length === 1 && item?.kind === "file" && item.type === "";
 }
 
 const where = (event: DragPress, dest: Target): Pick<Hint, "x" | "y" | "dest" | "whole"> => ({

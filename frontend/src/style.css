@@ -893,22 +893,9 @@ textarea {
   font: var(--type-count);
 }
 
-/* The View part of the panel (board 35). */
-.viewer__view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
+/* A hint in a part of the panel: the View part's, the Source not read yet. */
 .viewer__view-hint {
   color: var(--mute);
-}
-
-/* The Source and Batch parts of the panel (board 36). */
-.viewer__source {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 
 /* The post: a link that opens in the system's browser. */
@@ -1019,13 +1006,6 @@ textarea {
   gap: var(--space-2);
 }
 
-/* The part "Collections", under Tags (board 41). */
-.viewer__collections {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
 /* ---- suggestions in the viewer's panel (board 39) ---- */
 
 .viewer__suggest {
@@ -1034,23 +1014,7 @@ textarea {
   gap: var(--space-2);
 }
 
-/* The viewer's Colours (board 79): the strip, then a swatch to a line. */
-.viewer__colours {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.viewer__colours-list {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--space-1) + var(--space-half));
-}
-
-.viewer__colour {
-  display: flex;
-}
-
+/* The viewer's Colours (board 79): the sentence under Not read yet. */
 .viewer__colours-note {
   color: var(--mute);
 }

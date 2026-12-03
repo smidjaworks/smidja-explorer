@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1520px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Proposed 2026-12-02, phase 4e: what the viewer says when it shows a stand-in (ADR 0056, phase4e-spike.md §6, §8) -->
+<!-- Proposed 2026-12-02, phase 4e: what the viewer says when it shows a stand-in (ADR 0056, phase4e-spike.md §6, §8). Agreed with the owner and built 2026-12-03 -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Phase 4e, 2026-12-02: waits for the owner. The adapters store the stand-in's source and its size with the probe (ADR 0056); the viewer's words follow this board" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers (Q1 to Q3), and built: the File part's row Shown, its summary and the small preview's Banner, the zoom's tooltip, the format on the tile's badge, the kind (ViewerInfo.tsx, standin.ts, kind.ts, GridView.tsx, ZoomField.tsx; FileRow.StandIn). Rule 6, No embedded preview in its own words, is not built yet: it reads Not supported" style="display: flex">Agreed and built</x-import></div>
 
 <!-- The viewer on a camera raw file -->
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel)">
@@ -50,14 +50,13 @@ body{margin:0}
 
 <div style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; margin: 0 -12px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--text)">
-<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="Camera raw · 28.4 MB · 6000 × 4000 · preview" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{rawFacts}}"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="Camera raw (CR3) · 28.4 MB · 6,000 × 4,000 · preview" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{rawFacts}}"></x-import></x-import>
 </div>
-<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Read in a later step" style="display: block"></x-import>
-<div style="display: flex; flex-direction: column; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Camera (EXIF)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" summary="2 tags" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">harbour</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">boats</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
-</div>
+</div></x-import>
 <span style="font-size: 12px; color: var(--mute)">The changed part is outlined here only.</span>
 </div>
 </div>
@@ -65,12 +64,12 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. A PSD with only a small preview</span>
-<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="Photoshop · 186 MB · 4961 × 7016 · small preview" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{psdFacts}}"></x-import><x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Only a small preview." style="display: block">This file was saved without maximum compatibility, so it carries a 160-pixel thumbnail. Tags and find similar read that. Saved again with maximum compatibility, it shows in full.</x-import></div></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="Photoshop (PSD) · 186 MB · 4,961 × 7,016 · small preview" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{psdFacts}}"></x-import><x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Only a small preview." style="display: block">This file was saved without maximum compatibility, so it carries a 160-pixel thumbnail. Tags and find similar read that. Saved again with maximum compatibility, it shows in full.</x-import></div></x-import>
 <span style="color: var(--mute)">A preview under 512 pixels on its long side is called small: the summary says so and a warn Banner says why and what helps. The viewer draws it at its own size at most, never blown up past 100%.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. A Clip Studio Paint file</span>
-<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="Clip Studio Paint · 41.2 MB · 3508 × 4961 · preview" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{clipFacts}}"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="Clip Studio Paint (CLIP) · 41.2 MB · 3,508 × 4,961 · preview" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{clipFacts}}"></x-import></x-import>
 <span style="color: var(--mute)">Each source in its own words, one line, the row "Shown": the merged image (a PSD's composite), the thumbnail, the canvas preview (.clip), the camera's preview (raw). Dimensions stay the original's: the canvas, the camera's image.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -104,7 +103,7 @@ body{margin:0}
 <sc-for list="{{goSide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner 2026-12-03" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -118,19 +117,19 @@ const rawFacts = [
   { label: 'Folder', value: 'D:\\Photos\\Trip 2026', mono: true },
   { label: 'Kind', value: 'Camera raw (CR3)' },
   { label: 'Size', value: '28.4 MB' },
-  { label: 'Dimensions', value: '6000 × 4000' },
-  { label: 'Shown', value: 'The camera\'s embedded preview, 1620 × 1080. The raw data is not decoded.' },
+  { label: 'Dimensions', value: '6,000 × 4,000' },
+  { label: 'Shown', value: 'The camera\'s embedded preview, 1,620 × 1,080. The raw data is not decoded.' },
   { label: 'Created', value: '14 Aug 2026, 18:02' },
 ];
 const psdFacts = [
   { label: 'Kind', value: 'Photoshop (PSD)' },
-  { label: 'Dimensions', value: '4961 × 7016' },
+  { label: 'Dimensions', value: '4,961 × 7,016' },
   { label: 'Shown', value: 'The file\'s thumbnail, 113 × 160' },
 ];
 const clipFacts = [
   { label: 'Kind', value: 'Clip Studio Paint (CLIP)' },
-  { label: 'Dimensions', value: '3508 × 4961' },
-  { label: 'Shown', value: 'The canvas preview, 1448 × 2048' },
+  { label: 'Dimensions', value: '3,508 × 4,961' },
+  { label: 'Shown', value: 'The canvas preview, 1,448 × 2,048' },
 ];
 const tiles = [
   { tone: '#6b7f93', badge: 'CR3', name: 'IMG_4417.CR3', tip: 'IMG_4417.CR3, from the file\'s embedded preview' },
@@ -143,8 +142,8 @@ const tiles = [
 const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const srcCols = [col('src', 'Source', { mono: true, width: '150px' }), col('fmt', 'Formats', { width: '140px' }), col('says', 'Shown, in the panel', { width: 'minmax(0, 1.6fr)' }), col('size', 'Usual size', { width: '150px' })];
 const srcRows = [
-  { key: 'a', cells: ['composite', 'PSD, PSB', 'The file\'s merged image, {w} × {h}', 'sampled to 2048'] },
-  { key: 'b', cells: ['thumbnail', 'PSD, PSB', 'The file\'s thumbnail, {w} × {h}', '160, small'] },
+  { key: 'a', cells: ['merged-image', 'PSD, PSB', 'The file\'s merged image, {w} × {h}', 'sampled to 2048'] },
+  { key: 'b', cells: ['embedded-thumbnail', 'PSD, PSB', 'The file\'s thumbnail, {w} × {h}', '160, small'] },
   { key: 'c', cells: ['canvas-preview', 'CLIP', 'The canvas preview, {w} × {h}', 'about 2048'] },
   { key: 'd', cells: ['embedded-jpeg', 'CR2, CR3, NEF, ARW, DNG, RAF and others', 'The camera\'s embedded preview, {w} × {h}. The raw data is not decoded.', '256 to full size'] },
 ];
@@ -155,18 +154,18 @@ const rules = [
   { n: '4', text: 'Dimensions, the details view and the sort by size are the original\'s, never the preview\'s.' },
   { n: '5', text: 'In the grid, the tile\'s badge shows the format, as GIF\'s does; the tooltip adds "from the file\'s embedded preview".' },
   { n: '6', text: 'No embedded preview: the plain tile with its kind; the viewer\'s stage an EmptyState "No embedded preview" with Open with the default program; the Queue\'s reason the same words.' },
-  { n: '7', text: 'Metadata for a raw stand-in: the part\'s state "Read in a later step" until the TIFF walker reads the raw\'s own EXIF.' },
+  { n: '7', text: 'Metadata for a raw stand-in: the raw\'s own EXIF, read by the TIFF walker (built 2026-12-03).' },
   { n: '8', text: 'Tags, find similar, the palette and the descriptions read the stand-in with no word of their own: the File part has said it once.' },
 ];
 const goSide = [
-  { n: '1', text: 'FileDetail gains Shown {Source, Width, Height}: the adapter\'s source code (composite, thumbnail, canvas-preview, embedded-jpeg) and the preview\'s size, empty for a file the worker reads itself.' },
-  { n: '2', text: 'The listing row\'s Format is the adapter\'s name, so the badge and Kind need nothing more; "small" is decided in the screen from the long side.' },
-  { n: '3', text: 'The reason code no_preview for the Queue and the viewer, worded by the screen.' },
+  { n: '1', text: 'FileDetail.StandIn {Source, Width, Height} (built): the adapter\'s source code (merged-image, embedded-thumbnail, canvas-preview, embedded-jpeg) and the preview\'s size, an empty source for a file the worker reads itself.' },
+  { n: '2', text: 'FileRow.StandIn (built) is the same source code on the listing row, so the badge and Kind need nothing more; "small" is decided in the screen from the long side.' },
+  { n: '3', text: 'The reason code no_preview for the Queue and the viewer, worded by the screen: not built yet; such a file reads Not supported until then.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'The format badge on tiles drawn from a preview (recommended: it tells at a glance that the picture is not the file itself, as GIF does), or no badge, the File part alone?' },
-  { n: 'Q2', text: 'Small below 512 pixels on the long side (recommended: the PSD thumbnail at 160 and the older raws at 256 to 570 get the note; Sony\'s 1616 does not), or another limit?' },
-  { n: 'Q3', text: 'A note on the stage itself (a small "Embedded preview" label in a corner), or only in the panel (recommended: the panel says it once; the stage stays clean, as for every picture)?' },
+  { n: 'Q1', text: 'A tile drawn from a preview carries its format on the badge, as GIF does: it tells at a glance that the picture is not the file itself.' },
+  { n: 'Q2', text: 'Small is below 512 pixels on the long side: the PSD thumbnail at 160 and the older raws at 256 to 570 get the note; Sony\'s 1616 does not.' },
+  { n: 'Q3', text: 'Only in the panel: the File part says it once; the stage stays clean, as for every picture.' },
 ];
 return { yes: true, rawFacts, psdFacts, clipFacts, tiles, srcCols, srcRows, rules, goSide, questions };
 }

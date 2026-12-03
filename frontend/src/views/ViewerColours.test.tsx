@@ -1,7 +1,7 @@
 // The viewer's Colours (board 79), drawn in the viewer over a fake API on
 // file 260, a PNG of Art: the palette, a press that searches by a colour in
 // a new tab, the colour's menu and Ctrl+C, the fold kept, Like this
-// palette, and the states not read yet, none and could not load.
+// palette in the bar, and the states not read yet, none and could not load.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -43,7 +43,8 @@ describe("the viewer's colours", () => {
         .getAllByRole("button")
         .map((b) => b.title),
     ).toEqual(["#e9d8b4 · 34%. Search by it", "#2f3b4a · 23%. Search by it", "#b3402a · 9%. Search by it"]);
-    expect(within(part).getByRole("button", { name: "Like this palette" }).hasAttribute("disabled")).toBe(false);
+    expect(within(part).queryByRole("button", { name: "Like this palette" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Like this palette" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("searches the whole library by a colour pressed, in a new tab of the picture's folder", async () => {
@@ -80,12 +81,13 @@ describe("the viewer's colours", () => {
       expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ coloursFolded: true })),
     );
     expect(within(part).queryByRole("button", { name: /^#e9d8b4\s*34%$/ })).toBeNull();
+    expect(await within(part).findByText("3 colours")).toBeTruthy();
   });
 
   it("says the colours are not read yet, Like this palette disabled, and fills in once the job has read them", async () => {
     const { fake, part } = await opened();
     expect(await within(part).findByText("Not read yet")).toBeTruthy();
-    expect(within(part).getByRole("button", { name: "Like this palette" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Like this palette" }).hasAttribute("disabled")).toBe(true);
     fake.palette.palettes.set(260, warm);
     const palettes = await import("../palettes");
     palettes.readAgain();

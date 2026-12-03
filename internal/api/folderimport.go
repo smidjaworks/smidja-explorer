@@ -10,6 +10,18 @@ package api
 // EvFolderImport says how the import from a folder stands: FolderImport.
 const EvFolderImport = "folderimport.progress"
 
+// EvFolderImportDropped says a folder from outside the library was dropped
+// alone on a library folder (board 90, D2): the UI opens the import's
+// dialog with From and Into filled. The window's drop, not a call.
+// Payload: FolderImportDrop.
+const EvFolderImportDropped = "folderimport.dropped"
+
+// FolderImportDrop is a folder dropped from Explorer to import with tags.
+type FolderImportDrop struct {
+	From string `json:"from"` // the folder dropped
+	Into string `json:"into"` // the library folder it was dropped on
+}
+
 // The phases of an import from a folder.
 const (
 	FolderImportLooking = "looking" // reading the files of From; Done of Total

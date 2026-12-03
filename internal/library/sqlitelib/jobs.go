@@ -379,6 +379,16 @@ func (l *Library) FailedOf(ctx context.Context, kind c.JobKind, files []c.FileID
 	return out, err
 }
 
+func (l *Library) JobsFor(ctx context.Context, kind c.JobKind, files []c.FileID) ([]c.Job, error) {
+	if len(files) == 0 {
+		return []c.Job{}, nil
+	}
+	var rows []jobRow
+	err := l.db.NewSelect().Model(&rows).Where("j.kind = ?", kind).
+		Where("j.file_id IN (?)", bun.List(files)).OrderExpr("j.id").Scan(ctx)
+	return conv.Map(rows, jobRow.job), err
+}
+
 func (l *Library) RetryFailed(ctx context.Context, kind c.JobKind) (int, error) {
 	res, err := l.db.NewUpdate().Model((*jobRow)(nil)).
 		Set("state = ?", c.JobPending).Set("attempts = 0").Set("last_error = ''").

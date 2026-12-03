@@ -1,9 +1,10 @@
-// The suggestions in the viewer's panel (design board 39, ADR 0045 §7
-// "Viewer panel"): under the confirmed tags and the field, each part only
-// when it has something: Suggested, Not sure, Why, the taggers on the file
-// (ViewerTaggers.tsx), Conflict, New names, Ignored, then "Review this file".
-// Each suggestion is followed by its sources (board 60). The only markup
-// written here is layout.
+// The suggestions in the viewer's panel (design boards 39 and 88, ADR 0045
+// §7 "Viewer panel"): inside the Tags part, under the confirmed tags and the
+// field, each group only when it has something, a flush level 3 heading:
+// Suggested, Not sure, Why, the taggers on the file (ViewerTaggers.tsx),
+// Conflict, New names, Ignored; "Review this file" at the end of the part's
+// heading. Each suggestion is followed by its sources (board 60). The only
+// markup written here is layout.
 
 import type { JSX } from "preact";
 import type { ReviewEntry } from "../api";
@@ -46,7 +47,7 @@ export function SuggestionsLine(): JSX.Element | null {
   return null;
 }
 
-/** The parts of what waits on the file shown, and "Review this file"; nothing outside the library or while it is read. */
+/** The groups of what waits on the file shown; nothing outside the library or while it is read. */
 export function ViewerSuggestions({ id }: FileProps): JSX.Element | null {
   const r = sugg.shown.value;
   if (!sugg.inLibrary.value || !r || r.file !== id) return null;
@@ -58,7 +59,6 @@ export function ViewerSuggestions({ id }: FileProps): JSX.Element | null {
       {parts.conflicts.length > 0 ? <ConflictPart entries={parts.conflicts} /> : null}
       {parts.names.length > 0 ? <NamesPart id={id} entries={parts.names} /> : null}
       {parts.ignored.length > 0 ? <IgnoredPart entries={parts.ignored} /> : null}
-      {sugg.waits(r.entries) ? <ReviewThisFile id={id} entries={r.entries} /> : null}
       <SuggestionMenu id={id} entries={r.entries} />
     </>
   );
@@ -164,6 +164,7 @@ function WhyPart({ entries }: EntriesProps): JSX.Element {
     <>
       <Heading
         level={3}
+        flush
         title={t("viewer.suggest.why")}
         open={open}
         onToggle={sugg.setWhyOpen}
@@ -172,7 +173,7 @@ function WhyPart({ entries }: EntriesProps): JSX.Element {
       {open ? <PropertyList items={entries.map(whyRow)} /> : null}
       {open && asked ? (
         <>
-          <Heading level={4} title={t("viewer.suggest.why.of", { name: tagName(sugg.tagOf(asked)) })} />
+          <Heading level={3} flush title={t("viewer.suggest.why.of", { name: tagName(sugg.tagOf(asked)) })} />
           <PropertyList items={whyRows(asked)} />
         </>
       ) : null}
@@ -311,6 +312,7 @@ function IgnoredPart({ entries }: EntriesProps): JSX.Element {
     <section class="viewer__suggest" aria-label={t("viewer.suggest.ignored", { count: entries.length })}>
       <Heading
         level={3}
+        flush
         title={t("viewer.suggest.ignored", { count: entries.length })}
         open={open}
         onToggle={(next) => (sugg.ignoredOpen.value = next)}
@@ -334,14 +336,14 @@ function reviewFile(id: number, entries: readonly ReviewEntry[]): void {
   if (first && first.kind !== "ignored") reviewGroup(first.kind, first.key, id);
 }
 
-/** "Review this file", while something waits on it. */
-function ReviewThisFile({ id, entries }: FileEntriesProps): JSX.Element {
+/** "Review this file" at the end of the Tags part's heading, while something waits on the file; nothing otherwise. */
+export function ReviewThisFile({ id }: FileProps): JSX.Element | null {
+  const r = sugg.shown.value;
+  if (!sugg.inLibrary.value || r?.file !== id || !sugg.waits(r.entries)) return null;
   return (
-    <div class="viewer__actions">
-      <Button size="sm" variant="quiet" icon="tag" onClick={() => reviewFile(id, entries)}>
-        {t("viewer.suggest.review")}
-      </Button>
-    </div>
+    <Button size="xs" variant="plain" icon="tag" onClick={() => reviewFile(id, r.entries)}>
+      {t("viewer.suggest.review")}
+    </Button>
   );
 }
 

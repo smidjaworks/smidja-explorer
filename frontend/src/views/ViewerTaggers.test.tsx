@@ -1,6 +1,6 @@
-// "Taggers on this file" (boards 39 and 48): closed at first, the choice
-// kept with the panel's folds, the banner for a missing photo tagger outside
-// the fold. A new name a tagger gave (board 39): "No tag has the name X.",
+// "Taggers on this file" (boards 39, 48 and 88): closed at first, the
+// choice kept with the panel's folds, a missing photo tagger a row inside
+// the fold and no card in the panel. A new name a tagger gave (board 39): "No tag has the name X.",
 // the model by its catalogue name and score, the kind as it reads in a
 // sentence, the series it proposes, and "Create it".
 
@@ -27,7 +27,7 @@ function newName(type: string, series: readonly string[]): ReviewEntry {
   };
 }
 
-const model = (role: string, state: string): ModelOnFile => ({
+const model = (role: string, state: string, over: Partial<ModelOnFile> = {}): ModelOnFile => ({
   role,
   model: "",
   state,
@@ -38,6 +38,7 @@ const model = (role: string, state: string): ModelOnFile => ({
   score: 0,
   min: 0,
   held: "",
+  ...over,
 });
 
 describe("the taggers on a file", () => {
@@ -47,13 +48,33 @@ describe("the taggers on a file", () => {
     const sugg = await import("../suggestions");
     const { ViewerTaggers } = await import("./ViewerTaggers");
     sugg.inLibrary.value = true;
-    fm.shown.value = { file: 7, models: [model("tagger:image", "failed"), model("tagger:image:photo", "not_present")] };
+    const photo = model("tagger:image:photo", "not_present", { why: "score", score: 0.84, min: 0.5 });
+    fm.shown.value = { file: 7, models: [model("tagger:image", "failed"), photo] };
     render(<ViewerTaggers id={7} />);
     expect(screen.queryByText("Could not read it")).toBeNull();
-    expect(screen.getByRole("button", { name: "Open Models" })).toBeTruthy(); // the banner stays outside the fold
+    expect(screen.queryByRole("button", { name: "Open Models" })).toBeNull(); // no card in the panel (board 88)
+    expect(screen.queryByText(/main tagger/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Taggers on this file" }));
     expect(await screen.findByText("Could not read it")).toBeTruthy();
+    expect(
+      screen.getByText("Not installed: this photo has the main tagger's tags only. Models offers it."),
+    ).toBeTruthy();
     expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ taggers: true }));
+  });
+
+  it("says only Not installed for a file the photo tagger would not read", async () => {
+    await freshApi();
+    const fm = await import("../filemodels");
+    const meta = await import("../metadata");
+    const sugg = await import("../suggestions");
+    const { ViewerTaggers } = await import("./ViewerTaggers");
+    sugg.inLibrary.value = true;
+    meta.takePanel({ ...meta.panel.value, taggers: true });
+    const drawing = model("tagger:image:photo", "not_present", { why: "score", score: 0.12, min: 0.5 });
+    fm.shown.value = { file: 7, models: [drawing] };
+    render(<ViewerTaggers id={7} />);
+    expect(screen.getByText("Photo tagger")).toBeTruthy();
+    expect(screen.getByText("Not installed")).toBeTruthy();
   });
 });
 

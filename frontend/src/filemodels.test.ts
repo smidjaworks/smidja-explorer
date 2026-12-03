@@ -37,13 +37,17 @@ describe("the models on a file", () => {
     expect(fm.shown.value).toBeNull();
   });
 
-  it("says when the photo tagger is not installed", async () => {
+  it("tells whether the photo tagger would read a photo it has no model for", async () => {
     await freshApi();
     const fm = await import("./filemodels");
-    const missing = model("tagger:image:photo", "not_present");
-    expect(fm.conditional(missing)).toBe(true);
-    expect(fm.photoMissing([model("tagger:image", "read"), missing])).toBe(true);
-    expect(fm.photoMissing([model("tagger:image:photo", "not_for_it", { why: "score" })])).toBe(false);
+    const missing = (over: Partial<ModelOnFile>) => model("tagger:image:photo", "not_present", over);
+    expect(fm.conditional(missing({}))).toBe(true);
+    expect(fm.wouldRead(missing({ why: "confirmed" }))).toBe(true);
+    expect(fm.wouldRead(missing({ why: "folder_always" }))).toBe(true);
+    expect(fm.wouldRead(missing({ why: "score", score: 0.84, min: 0.5 }))).toBe(true);
+    expect(fm.wouldRead(missing({ why: "score", score: 0.12, min: 0.5 }))).toBe(false);
+    expect(fm.wouldRead(missing({ why: "rejected" }))).toBe(false);
+    expect(fm.wouldRead(missing({ why: "" }))).toBe(false);
   });
 });
 

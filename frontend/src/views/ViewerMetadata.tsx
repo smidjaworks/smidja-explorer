@@ -140,7 +140,15 @@ function MetadataBody({ data }: MetadataBodyProps): JSX.Element {
   );
 }
 
-/** The metadata of the file shown, in a part of the panel that folds. */
+/** The folded part on one line: the names of its parts, as "Camera · Text in the file". */
+function summary(data: FileMetadata | null): string {
+  if (!data) return "";
+  if (data.state === "not_read") return t("metadata.summary.notRead");
+  if (data.state !== "found") return t("metadata.summary.none");
+  return meta.joined(data.parts.map((p) => meta.partTitle(p.code)));
+}
+
+/** The metadata of the file shown, in a part of the panel that folds, folded at first (board 88). */
 export function ViewerMetadata({ id, kind }: ViewerMetadataProps): JSX.Element | null {
   const now = meta.shown.value;
   const data = now?.file === id ? now.data : null;
@@ -150,6 +158,7 @@ export function ViewerMetadata({ id, kind }: ViewerMetadataProps): JSX.Element |
       title={t("metadata.title")}
       open={meta.panel.value.metadata}
       onToggle={(open) => meta.setOpen("metadata", open)}
+      summary={summary(data)}
       action={data?.state === "found" ? t("metadata.copyAll") : ""}
       onAction={meta.copyAll}
     >
