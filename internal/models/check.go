@@ -127,7 +127,12 @@ func (m *Manager) waitToCheck(ctx context.Context, id, detail string) {
 // checking; one removed, paused or checked meanwhile is left as it is.
 func (m *Manager) checkWaiting(ctx context.Context, id string) error {
 	row, err := m.store.Model(ctx, id)
-	if err != nil || row.State != c.ModelChecking || row.StateDetail == "" {
+	switch {
+	case errors.Is(err, c.ErrNoRow):
+		return nil // removed while it waited
+	case err != nil:
+		return err
+	case row.State != c.ModelChecking || row.StateDetail == "":
 		return nil
 	}
 	return m.check(ctx, id)

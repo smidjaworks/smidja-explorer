@@ -73,15 +73,15 @@ type ModelServers struct {
 	// ends or is stopped: the server.changed event. nil tells no one.
 	OnChange func()
 
-	mu    sync.Mutex
-	own   *models.OwnServer     // the owner's server, while an address is set
-	key   string                // the owner's server's API key
-	app   map[string]*appServer // the app's servers, by model ID
+	mu  sync.Mutex
+	own *models.OwnServer     // the owner's server, while an address is set
+	key string                // the owner's server's API key
+	app map[string]*appServer // the app's servers, by model ID
 	// checks are the app's servers made for an install check alone, until
 	// the check stops them: their processes are the app's too (PIDs).
 	checks []*models.LlamaServer
-	clock func() time.Time
-	stops group // the servers stopped on their own goroutine; StopAll waits for them
+	clock  func() time.Time
+	stops  group // the servers stopped on their own goroutine; StopAll waits for them
 	// freeing says FreeCard runs, so a server that waits asks it once.
 	freeing atomic.Bool
 }
