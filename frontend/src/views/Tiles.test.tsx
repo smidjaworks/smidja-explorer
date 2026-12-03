@@ -58,7 +58,7 @@ describe("Grid tiles", () => {
     await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--loading")).toHaveLength(0));
     const [first] = s.ids.value;
     if (first === undefined) throw new Error("no files");
-    fake.standIns.set(first, { source: "embedded-jpeg", width: 1620, height: 1080 });
+    fake.standIns.set(first, { source: "embedded-jpeg", width: 1620, height: 1080, adapter: "" });
     s.reread([first]);
     const name = s.row(first)?.name ?? "";
     await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile__badge")).toHaveLength(1));

@@ -50,11 +50,22 @@ func (s *source) section(off, n int64) (*io.SectionReader, bool) {
 	return io.NewSectionReader(s.r, off, n), true
 }
 
-// failed is what an adapter that found nothing returns: the file's read
-// error when there was one, ErrNoPreview otherwise.
+// failed is what an adapter that read the file's structure but found no
+// picture in it returns: the file's read error when there was one,
+// ErrNoPreview otherwise.
 func (s *source) failed() error {
 	if s.err != nil {
 		return s.err
 	}
 	return ErrNoPreview
+}
+
+// broken is what an adapter returns for a file that is not of its format
+// or is cut short before its structure ends: the file's read error when
+// there was one, ErrMalformed otherwise.
+func (s *source) broken() error {
+	if s.err != nil {
+		return s.err
+	}
+	return ErrMalformed
 }

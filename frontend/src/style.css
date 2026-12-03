@@ -769,6 +769,11 @@ textarea {
   flex: 0 0 240px;
 }
 
+/* A file without an embedded preview (board 81): its words wrap at the measure of TabState's and Dialog's, clear of previous and next. */
+.viewer__frame > .ap-empty {
+  max-width: 440px;
+}
+
 .viewer__picture {
   position: absolute;
   top: 50%;

@@ -3,6 +3,7 @@
 
 import type { FileRow } from "../api";
 import { t, textFor } from "../i18n";
+import { hasNoPreview } from "../standin";
 
 /** The extension of a name in capitals, or "" for a name without one. */
 export function extension(name: string): string {
@@ -26,3 +27,6 @@ export function kindText(r: FileRow): string {
 /** A tile drawn from the file's embedded preview (board 81): its format on the badge, as GIF's, and the tooltip says so; nothing for any other file. */
 export const standInTile = (r: FileRow): { badge?: string; title?: string } =>
   r.standIn === "" ? {} : { badge: extension(r.name), title: t("standin.tile", { name: r.name }) };
+
+/** The tooltip of a tile drawn without a picture: the name, and for a file without an embedded preview that it has none (board 81, rule 6). */
+export const plainTitle = (r: FileRow): string => (hasNoPreview(r) ? t("standin.none.tile", { name: r.name }) : r.name);

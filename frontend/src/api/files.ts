@@ -78,6 +78,9 @@ export async function filesIn(dir: number, listing: Listing): Promise<FileList> 
   return { ids: res.ids ?? [], times: res.times ?? [], search: searchState(res.search), fit: res.fit ?? [], fitBy };
 }
 
+/** FileRow.thumbFailed of a file of its format that carries no embedded preview (contracts.ErrNoPreview, board 81). */
+export const THUMB_NO_PREVIEW = "no_preview";
+
 export const rows = (ids: number[]): Promise<FileRow[]> => LibraryService.Rows(ids).then((r) => r ?? []);
 
 /** The files of a batch across the library, oldest first, as its row's small pictures are: what the look-only viewer walks from the Batches tab (board 57). */

@@ -17,20 +17,12 @@ The short form of the [plan](plan.md#phases): what each phase gives, and for the
 | 4c | Hardening: what is built made solid, the owner's list of problems, failure paths, Settings › Storage | Closed; the owner's checks on request |
 | 4d | Find similar from every picture and from an outside image; search by a sentence; merging tags | Built |
 | Review | The code review of 2026-12-02 followed up: the UI's seams, the design system and CSS, the texts, two more linters | Rounds 1 to 3B merged; 3C, 4 (with keyboard picking in tables and the outside image's tab after saving) and 5 next |
-| 4e | PSD, Clip Studio Paint and camera raw; colour palettes and search by colour | Under way: the formats' spike written, the palettes, `color:` and the colour UI built (boards 78 to 80, 82), CJK search built; the stand-in registry and plumbing built with the camera raw, PSD and `.clip` adapters |
+| 4e | PSD, Clip Studio Paint and camera raw; colour palettes and search by colour | Built ([0056](adr/0056-stand-in-images-for-more-formats.md), [0057](adr/0057-colour-palette-and-search-by-colour.md)); the formats not verified for want of samples are checked in phase 7 on your files |
 | 5 | Descriptions of every image by a local model, searchable by words and meaning | Planned; starts with a spike |
 | 7 | The app's own name and icon; a command line (`rl ls`, `rl find`) and an MCP server | Planned |
 | 8 | The release: a scheduled backup, a signed installer, automatic updates, a Linux package, Czech | Planned |
 
-No dates are set. The order is the review's follow-up, then 4e, 5, 7, 8 ([Next](plan.md#next)). There is no phase 6: what is left for later or not done is listed in the plan ([Not doing, or later](plan.md#not-doing-or-later)).
-
-## Phase 4e: more formats and colour
-
-**Delivers:** PSD, Clip Studio Paint and camera raw files (DNG included) with thumbnails, tags, find similar and palettes, through a stand-in image per format ([0056](adr/0056-stand-in-images-for-more-formats.md)); a palette per image and search by colour: swatch, hex code, `color:`, "like this image's palette", the palette in the viewer ([0057](adr/0057-colour-palette-and-search-by-colour.md)); searching inside Japanese and Chinese text.
-
-**Needs:** a research spike on the formats, written up first; boards agreed first.
-
-**Done when:** a PSD, a `.clip` and a DNG file behave like a JPEG, and a colour search over 150,000 files answers in search's time.
+No dates are set. The order is the review's follow-up, then 5, 7, 8 ([Next](plan.md#next)). There is no phase 6: what is left for later or not done is listed in the plan ([Not doing, or later](plan.md#not-doing-or-later)).
 
 ## Phase 5: descriptions
 

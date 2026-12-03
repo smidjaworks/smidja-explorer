@@ -19,6 +19,7 @@ func TestFileFaultIsTheWorkersAnswerAboutTheFile(t *testing.T) {
 		{&c.WorkerError{Code: c.ErrNotFound}, true},
 		{&c.WorkerError{Code: c.ErrDecodeFailed}, true},
 		{fmt.Errorf("batch: %w", &c.WorkerError{Code: c.ErrUnsupported}), true},
+		{&c.WorkerError{Code: c.ErrNoPreview}, true},
 		{&c.WorkerError{Code: c.ErrBadRequest}, false},
 		{&c.WorkerError{Code: c.ErrOutOfMemory}, false},
 		{context.DeadlineExceeded, false},

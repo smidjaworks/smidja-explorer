@@ -113,10 +113,13 @@ type Thumbs struct {
 	previews *turns // the previews' own lane
 	runs     group  // the calls that make thumbnails; Close ends them
 
-	mu      sync.Mutex
-	set     ThumbSettings
-	making  map[thumbKey]*thumbCall
-	refused map[thumbKey]bool
+	mu     sync.Mutex
+	set    ThumbSettings
+	making map[thumbKey]*thumbCall
+	// refused are the files the worker refused in this run, with its
+	// answer, so a later call (the backlog's, after the grid's) records
+	// the same code.
+	refused map[thumbKey]error
 	// probed is, by file, the version of the normal thumbnail made with a
 	// probe that was kept in this run.
 	probed map[c.FileID]string
@@ -147,7 +150,7 @@ func NewThumbs(store c.ThumbStore, maker ThumbMaker, probes ProbeStore, files c.
 		turns:      newTurns(worker.MaxInFlight - previewPlaces),
 		previews:   newTurns(previewPlaces),
 		making:     map[thumbKey]*thumbCall{},
-		refused:    map[thumbKey]bool{},
+		refused:    map[thumbKey]error{},
 		probed:     map[c.FileID]string{},
 	}
 }
@@ -237,9 +240,6 @@ func (t *Thumbs) Close() {
 // wanted again at the next scroll. Close ends it either way.
 func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, detach bool) ([]byte, error) {
 	call, mine := t.join(key)
-	if call == nil {
-		return nil, errNoThumb
-	}
 	if mine {
 		run := func(life context.Context) { t.run(sameActor(life, ctx), key, call, path, probe) }
 		start := t.runs.Do // on the caller's goroutine, which waits for it anyway
@@ -259,12 +259,15 @@ func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, de
 }
 
 // join returns the call that makes key, starting one when none is running;
-// mine says the caller has to run it. It returns nil for a refused file.
+// mine says the caller has to run it. For a refused file it is a call
+// already done with the worker's answer.
 func (t *Thumbs) join(key thumbKey) (call *thumbCall, mine bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if t.refused[key] {
-		return nil, false
+	if err, ok := t.refused[key]; ok {
+		done := make(chan struct{})
+		close(done)
+		return &thumbCall{done: done, err: err}, false
 	}
 	if call, ok := t.making[key]; ok {
 		return call, false
@@ -331,7 +334,7 @@ func (t *Thumbs) finish(ctx context.Context, key thumbKey, call *thumbCall, path
 	t.mu.Lock()
 	delete(t.making, key)
 	if refuse {
-		t.refused[key] = true
+		t.refused[key] = err
 	}
 	t.mu.Unlock()
 	close(call.done)

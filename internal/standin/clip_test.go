@@ -150,11 +150,19 @@ func TestAClipWithoutAPreviewIsNoPreview(t *testing.T) {
 	binary.BigEndian.PutUint64(long[24+8:], 1<<40) // the Head chunk past the end
 	for name, data := range map[string][]byte{
 		"no rows": clipFile(clipWith(t)), "no table": clipFile(noTable), "a view": clipFile(view),
-		"no SQLi": noSQLi, "a chunk past the end": long, "not a .clip": []byte("CSFCHUNX and more bytes after it"),
-		"empty": {},
+		"no SQLi": noSQLi,
 	} {
 		if _, err := extractClip(t, data); !errors.Is(err, ErrNoPreview) {
 			t.Errorf("%s: got %v, want ErrNoPreview", name, err)
+		}
+	}
+	// Not a container, or one that reaches past the file: damaged, not without a preview.
+	for name, data := range map[string][]byte{
+		"a chunk past the end": long, "not a .clip": []byte("CSFCHUNX and more bytes after it"),
+		"cut in a chunk header": noSQLi[:len(noSQLi)-4], "empty": {},
+	} {
+		if _, err := extractClip(t, data); !errors.Is(err, ErrMalformed) {
+			t.Errorf("%s: got %v, want ErrMalformed", name, err)
 		}
 	}
 }

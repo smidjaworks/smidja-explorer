@@ -3,11 +3,17 @@
 // the folded summary's last word, the note on a small preview, the kind
 // and the tile's tooltip. Said once, in the panel; never on the stage.
 
-import type * as api from "./api";
+import * as api from "./api";
 import { formatNumber, t, textFor } from "./i18n";
 
 /** What the viewer is told of the picture it shows: a source code, empty for a file the worker read, and its size. */
 export type StandIn = api.FileDetail["standIn"];
+
+/** Whether a file of a format read through its embedded preview turned out to carry none (board 81, rule 6). */
+export const hasNoPreview = (r: Pick<api.FileRow, "thumbFailed">): boolean => r.thumbFailed === api.THUMB_NO_PREVIEW;
+
+/** Why a file has no embedded preview, in its format's words, by the adapter Go named (StandIn.adapter). */
+export const noPreviewText = (adapter: string): string => textFor(`standin.none.${adapter}`) ?? t("standin.none.other");
 
 /** A preview shorter than this on its long side is small: the PSD thumbnail at 160, older raws at 256 to 570. */
 export const SMALL_SIDE = 512;

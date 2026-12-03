@@ -196,7 +196,7 @@ type JobFailure struct {
 	Dir      string `json:"dir"` // the folder's path
 	DirID    int64  `json:"dirId"`
 	Kind     string `json:"kind"`
-	Code     string `json:"code"` // a worker error code, or "timeout", "worker_crashed", "failed"
+	Code     string `json:"code"` // a worker error code, "no_preview" (a stand-in adapter's), or "timeout", "worker_crashed", "failed"
 	Attempts int    `json:"attempts"`
 }
 

@@ -32,7 +32,7 @@ func (Raw) Extract(ctx context.Context, r io.ReaderAt, size int64) (Picture, err
 	s := &source{r: r, size: size}
 	head := s.small(0, 16)
 	if head == nil {
-		return Picture{}, s.failed()
+		return Picture{}, s.broken()
 	}
 	var facts tiffFacts
 	switch {
@@ -40,8 +40,8 @@ func (Raw) Extract(ctx context.Context, r io.ReaderAt, size int64) (Picture, err
 		readRAF(s, &facts)
 	case string(head[4:12]) == "ftypcrx ":
 		readCR3(s, &facts)
-	default:
-		readTIFF(s, 0, &facts)
+	case !readTIFF(s, 0, &facts):
+		return Picture{}, s.broken()
 	}
 	best, ok := s.largest(ctx, facts.previews)
 	if !ok {

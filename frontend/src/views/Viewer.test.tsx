@@ -77,7 +77,9 @@ describe("Viewer", () => {
   });
 
   it("says in the File part that a picture is the file's embedded preview, and when it is small (board 81)", async () => {
-    await opened((fake) => fake.standIns.set(260, { source: "embedded-thumbnail", width: 113, height: 160 }));
+    await opened((fake) =>
+      fake.standIns.set(260, { source: "embedded-thumbnail", width: 113, height: 160, adapter: "" }),
+    );
     const part = screen.getByRole("region", { name: "File" });
     expect(await within(part).findByText("The file's thumbnail, 113 × 160")).toBeTruthy();
     expect(within(part).getByText("Only a small preview.")).toBeTruthy();
@@ -85,6 +87,24 @@ describe("Viewer", () => {
     expect(document.querySelector(".viewer__zoom")?.getAttribute("title")).toMatch(/ of the embedded preview$/);
     fireEvent.click(within(part).getByRole("button", { name: "File" }));
     expect(await within(part).findByText(/ · small preview$/)).toBeTruthy();
+  });
+
+  it("says in the stage that a file has no embedded preview, in its format's words, and opens it with its program (board 81)", async () => {
+    const { api } = await opened((fake) => {
+      fake.thumbFailed.set(260, "no_preview");
+      fake.standIns.set(260, { source: "", width: 0, height: 0, adapter: "raw" });
+    });
+    const stage = document.querySelector<HTMLElement>(".viewer__stage")!;
+    expect(within(stage).getByText("No embedded preview")).toBeTruthy();
+    expect(
+      await within(stage).findByText(
+        "This file carries only the camera's raw data, and the app does not decode raw data.",
+      ),
+    ).toBeTruthy();
+    expect(picture()).toBeNull();
+    fireEvent.click(within(stage).getByRole("button", { name: "Open with the default program" }));
+    expect(api.openExternal).toHaveBeenCalledWith(260);
+    expect(screen.getByRole("region", { name: "File" })).toBeTruthy();
   });
 
   it("walks with the arrow keys and the round buttons, and stops at the first file", async () => {

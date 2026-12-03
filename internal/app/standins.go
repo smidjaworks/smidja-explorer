@@ -89,8 +89,9 @@ func (s *StandIns) Reads(path string) (standin.Adapter, bool) {
 
 // Take returns the stand-in of file id at path, making it or joining the
 // one made, and the function that says the caller is done with it. A
-// file without a usable picture fails as the worker's unsupported, one
-// whose structure breaks the adapter as decode_failed.
+// file of its format without a usable picture fails as no_preview, one
+// that is not of its format or whose structure breaks the adapter as
+// decode_failed.
 func (s *StandIns) Take(ctx context.Context, id c.FileID, path string) (StandIn, func(), error) {
 	e, err := s.joinFor(ctx, id, path)
 	if err != nil {
@@ -283,6 +284,15 @@ func (s *StandIns) Close() {
 	dropStandIns(s.dir)
 }
 
+// adapterName is the name of the stand-in adapter that reads a file of
+// this name, "" when none does.
+func adapterName(name string) string {
+	if a, ok := standin.For(c.FileExt(name)); ok {
+		return a.Name()
+	}
+	return ""
+}
+
 // The extensions of a stand-in's file.
 const (
 	standInJPEG = ".jpg"
@@ -304,7 +314,7 @@ func standInError(err error) error {
 	code := ""
 	switch {
 	case errors.Is(err, standin.ErrNoPreview):
-		code = c.ErrUnsupported
+		code = c.ErrNoPreview
 	case errors.Is(err, standin.ErrMalformed):
 		code = c.ErrDecodeFailed
 	case errors.Is(err, fs.ErrNotExist):

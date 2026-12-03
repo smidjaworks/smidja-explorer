@@ -87,6 +87,20 @@ describe("a thumbnail that failed for good", () => {
     expect(screen.getByText("Failed")).toBeTruthy();
   });
 
+  it("draws a file without an embedded preview as the plain tile of its type, its tooltip saying so (board 81)", async () => {
+    const { fake, s, view } = await drawn();
+    fake.thumbFailed.set(101, "no_preview");
+    s.refresh();
+    const tile = await vi.waitFor(() => {
+      const found = view.container.querySelector(".ap-tile--kind[title$=', no embedded preview']");
+      expect(found).not.toBeNull();
+      return found;
+    });
+    expect(tile?.getAttribute("title")).toMatch(/^file_101\.\w+, no embedded preview$/);
+    expect(tile?.querySelector(".ap-tile__img > img:not(.ap-tile__icon)")).toBeNull(); // the type and its icon, no thumbnail
+    expect(view.container.querySelectorAll(".ap-tile--error")).toHaveLength(0);
+  });
+
   it("draws a file not found as gone, not failed, saying so at the top left", async () => {
     const { fake, s, view } = await drawn();
     fake.thumbFailed.set(103, "not_found");

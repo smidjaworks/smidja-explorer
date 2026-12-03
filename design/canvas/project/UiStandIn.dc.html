@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Proposed 2026-12-02, phase 4e: what the viewer says when it shows a stand-in (ADR 0056, phase4e-spike.md §6, §8). Agreed with the owner and built 2026-12-03 -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers (Q1 to Q3), and built: the File part's row Shown, its summary and the small preview's Banner, the zoom's tooltip, the format on the tile's badge, the kind (ViewerInfo.tsx, standin.ts, kind.ts, GridView.tsx, ZoomField.tsx; FileRow.StandIn). Rule 6, No embedded preview in its own words, is not built yet: it reads Not supported" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers (Q1 to Q3), and built: the File part's row Shown, its summary and the small preview's Banner, the zoom's tooltip, the format on the tile's badge, the kind (ViewerInfo.tsx, standin.ts, kind.ts, GridView.tsx, ZoomField.tsx; FileRow.StandIn); 2026-12-03, rule 6 built too: no_preview from Go, the plain tile, the viewer's EmptyState and the Queue's reason (ViewerStage.tsx, GridView.tsx, kind.ts, standin.ts, Queue.tsx; FileDetail.StandIn.Adapter). See As built 2026-12-03" style="display: flex">As built</x-import></div>
 
 <!-- The viewer on a camera raw file -->
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel)">
@@ -74,9 +74,9 @@ body{margin:0}
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. No embedded preview</span>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 2" kind="DNG" name="scan_raw_0012.dng" title="No embedded preview" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 2" kind="PSD" name="blank_layers.psd" title="No embedded preview" style="display: block"></x-import></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 2" kind="DNG" name="scan_raw_0012.dng" title="scan_raw_0012.dng, no embedded preview" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 2" kind="PSD" name="blank_layers.psd" title="blank_layers.psd, no embedded preview" style="display: block"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="file" title="No embedded preview" action="Open with the default program" style="display: block">This file carries only the camera's raw data, and the app does not decode raw data.</x-import>
-<span style="color: var(--mute)">The plain tile with its kind, as today for a format the app cannot show (spike §6). The viewer shows this EmptyState in the stage; the panel keeps its parts. In the Queue it is a failure with the reason "No embedded preview" (board 29's list).</span>
+<span style="color: var(--mute)">The plain tile with its kind and the system's icon, as today for a format the app cannot show (spike §6), its tooltip "name, no embedded preview". The viewer shows this EmptyState in the stage, its text in the file's format's words; the panel keeps its parts. In the Queue it is a failure with the reason "No embedded preview" (board 29's list).</span>
 </div>
 </div>
 
@@ -105,6 +105,10 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner 2026-12-03" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-03</span>
+<sc-for list="{{asBuilt}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
 </div>
@@ -153,21 +157,27 @@ const rules = [
   { n: '3', text: 'The stage shows the preview as it shows any picture; 100% is the preview\'s own pixels, and the zoom\'s tooltip says "of the embedded preview". Fit never blows a preview past 100%.' },
   { n: '4', text: 'Dimensions, the details view and the sort by size are the original\'s, never the preview\'s.' },
   { n: '5', text: 'In the grid, the tile\'s badge shows the format, as GIF\'s does; the tooltip adds "from the file\'s embedded preview".' },
-  { n: '6', text: 'No embedded preview: the plain tile with its kind; the viewer\'s stage an EmptyState "No embedded preview" with Open with the default program; the Queue\'s reason the same words.' },
+  { n: '6', text: 'No embedded preview: the plain tile with its kind, its tooltip "name, no embedded preview"; the viewer\'s stage an EmptyState "No embedded preview" in the format\'s words with Open with the default program; the Queue\'s reason the same words (built 2026-12-03).' },
   { n: '7', text: 'Metadata for a raw stand-in: the raw\'s own EXIF, read by the TIFF walker (built 2026-12-03).' },
   { n: '8', text: 'Tags, find similar, the palette and the descriptions read the stand-in with no word of their own: the File part has said it once.' },
 ];
 const goSide = [
   { n: '1', text: 'FileDetail.StandIn {Source, Width, Height} (built): the adapter\'s source code (merged-image, embedded-thumbnail, canvas-preview, embedded-jpeg) and the preview\'s size, an empty source for a file the worker reads itself.' },
   { n: '2', text: 'FileRow.StandIn (built) is the same source code on the listing row, so the badge and Kind need nothing more; "small" is decided in the screen from the long side.' },
-  { n: '3', text: 'The reason code no_preview for the Queue and the viewer, worded by the screen: not built yet; such a file reads Not supported until then.' },
+  { n: '3', text: 'The reason code no_preview (built) on the failed job, so FileRow.ThumbFailed and the Queue\'s JobFailure.Code carry it, worded by the screen; only for a file of its format without a preview: one that is not of its format, or is cut short, is decode_failed (Damaged). FileDetail.StandIn.Adapter (raw, psd, clip) names the format for the viewer\'s words, also without a source.' },
 ];
 const questions = [
   { n: 'Q1', text: 'A tile drawn from a preview carries its format on the badge, as GIF does: it tells at a glance that the picture is not the file itself.' },
   { n: 'Q2', text: 'Small is below 512 pixels on the long side: the PSD thumbnail at 160 and the older raws at 256 to 570 get the note; Sony\'s 1616 does not.' },
   { n: 'Q3', text: 'Only in the panel: the File part says it once; the stage stays clean, as for every picture.' },
 ];
-return { yes: true, rawFacts, psdFacts, clipFacts, tiles, srcCols, srcRows, rules, goSide, questions };
+const asBuilt = [
+  { n: '1', text: 'The tile\'s tooltip keeps the name, as every tile\'s does: "scan_raw_0012.dng, no embedded preview", where card 3 drew "No embedded preview" alone. The viewer\'s strip draws the same plain tile.' },
+  { n: '2', text: 'The EmptyState\'s text is the format\'s: raw as drawn; PSD "This file carries neither its merged image nor a thumbnail the app can read. Saved again with maximum compatibility, it shows in full."; CLIP "This file carries no canvas preview, and the app does not read its layers."; any other "This file carries no picture of itself that the app can show." In the stage its words wrap at 440 pixels, the measure of TabState and Dialog, clear of previous and next.' },
+  { n: '3', text: 'A file that is not of its extension\'s format, or is cut short, is Damaged (decode_failed), not No embedded preview: the words are kept for a file its format\'s reader understood.' },
+  { n: '4', text: 'About\'s problems say it too: "name: no embedded preview". Files that failed as Not supported before keep it until Retry in the Queue; no adapter version was raised for it.' },
+];
+return { yes: true, rawFacts, psdFacts, clipFacts, tiles, srcCols, srcRows, rules, goSide, questions, asBuilt };
 }
 }
 </script>

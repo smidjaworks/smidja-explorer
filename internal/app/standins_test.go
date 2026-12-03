@@ -59,13 +59,29 @@ func rawFile(t *testing.T, orient uint16) []byte {
 	return le.AppendUint32(b, 0)
 }
 
+// bareRaw is a TIFF-based raw file of its format with no JPEG in it: only
+// its camera's make (board 81's "No embedded preview").
+func bareRaw() []byte {
+	le := binary.LittleEndian
+	b := []byte{'I', 'I', 42, 0, 8, 0, 0, 0}
+	const maker = "NIKON\x00"
+	b = le.AppendUint16(b, 1)
+	b = le.AppendUint16(b, 0x010F)
+	b = le.AppendUint16(b, 2)
+	b = le.AppendUint32(b, uint32(len(maker)))
+	b = le.AppendUint32(b, 8+2+12+4)
+	b = le.AppendUint32(b, 0)
+	return append(b, maker...)
+}
+
 // standInCore is a core over a folder holding shot.nef (a raw turned on
-// its side), broken.nef (no picture) and a.png, with thumbnails and
-// stand-ins on; rows are in name order: a.png, broken.nef, shot.nef.
+// its side), broken.nef (a raw without a preview) and a.png, with
+// thumbnails and stand-ins on; rows are in name order: a.png, broken.nef,
+// shot.nef.
 func standInCore(t *testing.T) (*Core, *fakeMaker, []api.FileRow, []byte) {
 	t.Helper()
 	root, raw := t.TempDir(), rawFile(t, 6)
-	for name, body := range map[string][]byte{"shot.nef": raw, "broken.nef": []byte("not a raw"), "a.png": []byte("png")} {
+	for name, body := range map[string][]byte{"shot.nef": raw, "broken.nef": bareRaw(), "a.png": []byte("png")} {
 		if err := os.WriteFile(filepath.Join(root, name), body, 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -126,7 +142,7 @@ func TestARawsThumbnailIsMadeFromItsStandIn(t *testing.T) {
 	}
 	d, err := NewLibraryService(core).Detail(shot.ID)
 	must(t, err)
-	if d.StandIn != (api.StandInDTO{Source: "embedded-jpeg", Width: 30, Height: 40}) {
+	if d.StandIn != (api.StandInDTO{Source: "embedded-jpeg", Width: 30, Height: 40, Adapter: "raw"}) {
 		t.Errorf("the viewer is told %+v", d.StandIn)
 	}
 	if d.Row.StandIn != "embedded-jpeg" {
@@ -139,17 +155,74 @@ func TestARawsThumbnailIsMadeFromItsStandIn(t *testing.T) {
 	}
 }
 
-func TestARawWithoutAPreviewIsUnsupported(t *testing.T) {
+func TestARawWithoutAPreviewIsNoPreview(t *testing.T) {
 	core, maker, rows, _ := standInCore(t)
 	broken := rows[1]
 	got := fetch(core.Routes(nil), thumbURL(broken, broken.ThumbV))
 	if got.Code != 415 || maker.calls.Load() != 0 {
 		t.Errorf("got %d after %d worker calls, want 415 without asking the worker", got.Code, maker.calls.Load())
 	}
-	_, _, err := core.Thumbs.StandIns.Take(tctx, c.FileID(broken.ID), filepath.Join(filepath.Dir(core.Thumbs.StandIns.dir), "x.nef"))
-	var w *c.WorkerError
-	if !errors.As(err, &w) || w.Code != c.ErrNotFound {
-		t.Errorf("a raw that is not there: %v", err)
+	dir := t.TempDir()
+	junk := filepath.Join(dir, "junk.nef")
+	must(t, os.WriteFile(junk, []byte("not a raw at all"), 0o644))
+	for path, want := range map[string]string{
+		filepath.Join(dir, "x.nef"): c.ErrNotFound,
+		junk:                        c.ErrDecodeFailed, // not of its format: damaged, never "no preview"
+	} {
+		_, _, err := core.Thumbs.StandIns.Take(tctx, c.FileID(broken.ID), path)
+		var w *c.WorkerError
+		if !errors.As(err, &w) || w.Code != want {
+			t.Errorf("%s: %v, want %s", filepath.Base(path), err, want)
+		}
+	}
+	d, err := NewLibraryService(core).Detail(broken.ID)
+	must(t, err)
+	if d.StandIn != (api.StandInDTO{Adapter: "raw"}) {
+		t.Errorf("the viewer is told %+v, want the raw adapter's name without a source", d.StandIn)
+	}
+}
+
+// The thumbnail job of a raw without a preview fails for good with
+// no_preview, which the tile and the Queue are told (board 81, rule 6).
+func TestTheJobOfARawWithoutAPreviewFailsAsNoPreview(t *testing.T) {
+	bt := newBacklogTest(t)
+	must(t, os.WriteFile(filepath.Join(bt.root, "bare.nef"), bareRaw(), 0o644))
+	must(t, os.WriteFile(filepath.Join(bt.root, "junk.nef"), []byte("not a raw"), 0o644))
+	bt.core.Thumbs.StandIns = NewStandIns(t.TempDir(), bt.core.Files)
+	t.Cleanup(bt.core.Thumbs.StandIns.Close)
+	bt.addLibrary(t)
+	files := bt.files(t)
+	// The grid asked first and was refused: a second call, as the job's, is
+	// told the same code, not a bare refusal.
+	for range 2 {
+		err := bt.core.Thumbs.Fill(tctx, files["bare.nef"], filepath.Join(bt.root, "bare.nef"))
+		var w *c.WorkerError
+		if !errors.Is(err, errNoThumb) || !errors.As(err, &w) || w.Code != c.ErrNoPreview {
+			t.Fatalf("the grid's fill: %v, want no_preview", err)
+		}
+	}
+	bt.start(t)
+	eventually(t, "the thumbnails are done", func() bool { return bt.idle(t) })
+	want := map[string]string{"bare.nef": c.ErrNoPreview, "junk.nef": c.ErrDecodeFailed}
+	rows, err := NewLibraryService(bt.core).Rows([]int64{int64(files["bare.nef"].ID), int64(files["junk.nef"].ID)})
+	if err != nil || len(rows) != 2 {
+		t.Fatalf("rows: %v, %v", rows, err)
+	}
+	for _, r := range rows {
+		if r.ThumbFailed != want[r.Name] {
+			t.Errorf("%s: the tile is told %q, want %q", r.Name, r.ThumbFailed, want[r.Name])
+		}
+	}
+	failures, err := NewJobService(bt.core).Failures("", 10)
+	must(t, err)
+	for _, f := range failures {
+		if w, ok := want[f.Name]; ok && f.Code != w {
+			t.Errorf("%s: the Queue is told %q, want %q", f.Name, f.Code, w)
+		}
+		delete(want, f.Name)
+	}
+	if len(want) > 0 {
+		t.Errorf("not among the Queue's failures: %v", want)
 	}
 }
 

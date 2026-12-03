@@ -2321,6 +2321,7 @@ export const en = defineMessages({
   // Why a file could not be processed, by the code its job keeps.
   "queue.reason.decode_failed": "The file is damaged",
   "queue.reason.unsupported": "This format is not supported",
+  "queue.reason.no_preview": "No embedded preview",
   "queue.reason.not_found": "The file is no longer there",
   "queue.reason.timeout": "It took too long over this file",
   "queue.reason.worker_crashed": "The worker stopped on this file",
@@ -2546,6 +2547,7 @@ export const en = defineMessages({
   "about.check.running": "Checking library.db · {percent}",
   "about.problem.thumbnail.decode_failed": "{name}: the file is damaged",
   "about.problem.thumbnail.unsupported": "{name}: this kind of file has no preview",
+  "about.problem.thumbnail.no_preview": "{name}: no embedded preview",
   "about.problem.thumbnail.not_found": "{name}: the file is no longer there",
   "about.problem.thumbnail.timeout": "{name}: the worker took too long over this file",
   "about.problem.thumbnail.worker_crashed": "{name}: the worker stopped on this file",
@@ -4038,6 +4040,14 @@ export const en = defineMessages({
   "standin.kind.embedded-thumbnail": "Photoshop ({type})",
   "standin.kind.canvas-preview": "Clip Studio Paint ({type})",
   "standin.tile": "{name}, from the file's embedded preview",
+  // A file of such a format that carries no embedded preview (board 81, rule 6): the viewer's stage, the tile's tooltip
+  "standin.none.title": "No embedded preview",
+  "standin.none.raw": "This file carries only the camera's raw data, and the app does not decode raw data.",
+  "standin.none.psd":
+    "This file carries neither its merged image nor a thumbnail the app can read. Saved again with maximum compatibility, it shows in full.",
+  "standin.none.clip": "This file carries no canvas preview, and the app does not read its layers.",
+  "standin.none.other": "This file carries no picture of itself that the app can show.",
+  "standin.none.tile": "{name}, no embedded preview",
   "palette.title": "Colours",
   "palette.like.title": "Images with a palette like this one (Shift C)",
   "palette.like.off": "The colours are not read yet",
