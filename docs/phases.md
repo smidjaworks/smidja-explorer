@@ -16,21 +16,14 @@ The short form of the [plan](plan.md#phases): what each phase gives, and for the
 | 4b | Tags that say what they name: artists apart from characters, a person kind, several series per character, kind prefixes in the tag field | Built |
 | 4c | Hardening: what is built made solid, the owner's list of problems, failure paths, Settings › Storage | Closed; the owner's checks on request |
 | 4d | Find similar from every picture and from an outside image; search by a sentence; merging tags | Built |
-| Review | The code review of 2026-12-02 followed up: the UI's seams, the design system and CSS, the texts, two more linters | Rounds 1 to 3B merged; 3C, 4 (with keyboard picking in tables and the outside image's tab after saving) and 5 next |
+| Review | The code review of 2026-12-02 followed up: the UI's seams, the design system and CSS, the texts, two more linters | Done, rounds 1 to 5 (in git) |
 | 4e | PSD, Clip Studio Paint and camera raw; colour palettes and search by colour | Built ([0056](adr/0056-stand-in-images-for-more-formats.md), [0057](adr/0057-colour-palette-and-search-by-colour.md)); the formats not verified for want of samples are checked in phase 7 on your files |
-| 5 | Descriptions of every image by a local model, searchable by words and meaning | Planned; starts with a spike |
+| 5 | Descriptions of every image by a local model, searchable by words and meaning | Built ([0008](adr/0008-two-tier-image-description.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md), [phase5-spike.md](phase5-spike.md)); the owner's check of its Done-when on request |
+| List | The owner's list of 2026-12-03: steady Upkeep and Queue, the worker's activity, a Descriptions view, descriptions on demand, one Settings pattern, the Models page, the viewer panel's parts, the sidebar's order, drag and drop, a few selection bugs | Being designed (boards 94 to 99, 102 to 104) |
 | 7 | An MCP server, so an assistant can search, read and tag the library; a command line (`rl ls`, `rl find`); the app's own name and icon | Planned; the MCP proposal waits for the owner's answers |
 | 8 | The release: a scheduled backup, a signed installer, automatic updates, a Linux package, Czech | Planned |
 
-No dates are set. The order is the review's follow-up, then 5, 7, 8 ([Next](plan.md#next)). There is no phase 6: what is left for later or not done is listed in the plan ([Not doing, or later](plan.md#not-doing-or-later)).
-
-## Phase 5: descriptions
-
-**Delivers:** a description of every image by MiniCPM-V 4.6 (or Qwen3.5-2B) in a local `llama-server` the app starts and stops; descriptions in the viewer, in search and in `rl info`; description vectors joined with the image vectors when searching by a sentence; later the leftover resolver and the check of suggested tags ([0008](adr/0008-two-tier-image-description.md)). Nothing leaves the machine.
-
-**Needs:** a spike on your card (speed, memory, the prompt, the text embedding model); the models' licences checked; boards agreed first.
-
-**Done when:** a new file gets a description within minutes while you are not gaming, a sentence finds images by their descriptions, and nothing is sent off the machine.
+No dates are set. The order is the owner's list of 2026-12-03, then 7 and 8 ([Next](plan.md#next)). There is no phase 6: what is left for later or not done is listed in the plan ([Not doing, or later](plan.md#not-doing-or-later)).
 
 ## Phase 7: command line and MCP server
 
@@ -40,7 +33,7 @@ No dates are set. The order is the review's follow-up, then 5, 7, 8 ([Next](plan
 
 | Needs | |
 |---|---|
-| From earlier phases | Tags and search (3); vectors for `similar` (4); palettes for `palette` and `color:` (4e). Descriptions appear once phase 5 is built |
+| From earlier phases | Tags and search (3); vectors for `similar` (4); palettes for `palette` and `color:` (4e); descriptions (5) |
 | You | Answers to ADR 0028's questions and boards 105 and 106's decisions; later the name and the icon: SVG or a square PNG of at least 1024 px, and a simpler one for the tray |
 | From the core | Queries and DTOs outside the Wails services; the search filter syntax parsed in Go |
 | Decisions | Settled: what MCP answers is recorded in the sent list; MCP reaches only the app's own data, no file operations |
