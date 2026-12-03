@@ -7,7 +7,7 @@
 
 import type { JSX } from "preact";
 import * as bg from "../bgrules";
-import { formatNumber, formatPercent, formatTime, t } from "../i18n";
+import { formatList, formatNumber, formatPercent, formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import { runNowMinutes } from "../limits";
 import { nameOf } from "../modelnames";
@@ -15,8 +15,9 @@ import * as resume from "../resumenow";
 import { section } from "../settings";
 import * as s from "../state";
 import { openSettings } from "../tabs";
-import { Button, Heading, MenuButton } from "../ui";
-import { heldText, hourText, leftText } from "./workText";
+import { heldText, pastText } from "../holds";
+import { Button, Heading, MenuButton, type PropertyItem } from "../ui";
+import { hourText, leftText } from "./workText";
 
 export interface HeadingTextProps {
   title: string;
@@ -102,12 +103,12 @@ export function RunNowHeading({ untilMs }: UntilProps): JSX.Element {
   );
 }
 
-/** The work run past the battery or a full-screen program, after "Resume now" or "Run now" asked: until when, and Stop (board 61). */
+/** The work run past the battery or a full-screen program, after "Resume now" or "Run now" asked, naming the hold it runs past now: until when, and Stop (board 61). */
 export function OverrideHeading({ untilMs }: UntilProps): JSX.Element {
-  const hold = resume.overrode.value ?? "battery";
+  const title = pastText(jobs.background.value?.overriddenReason);
   return (
     <>
-      <HeadingText title={t(`work.override.${hold}`)} text={t("work.text.override", { time: formatTime(untilMs) })} />
+      <HeadingText title={title} text={t("work.text.override", { time: formatTime(untilMs) })} />
       <Button onClick={() => void jobs.stopRunNow()}>{t("work.stop")}</Button>
       <OverrideButtons />
     </>
@@ -159,7 +160,7 @@ export function HeavyHeading({ hold, program }: HeavyHeadingProps): JSX.Element 
 function loadedText(): string {
   const w = s.worker.value;
   const loaded = w?.models ?? [];
-  if (loaded.length > 0) return loaded.map(nameOf).join(", ");
+  if (loaded.length > 0) return formatList(loaded.map(nameOf));
   const held = jobs.heavyHold(jobs.background.value?.heavyReason);
   return held ? t("work.worker.unloaded") : t("work.worker.none");
 }
@@ -171,19 +172,9 @@ function memoryText(): string | null {
   return m ? t("work.worker.memoryFree", { free: formatNumber(m.free), total: formatNumber(m.total) }) : null;
 }
 
-/** The worker's models and the card's memory, as rows of its list. */
-export function WorkerModels(): JSX.Element {
+/** The worker's models and the card's memory, as rows of its PropertyList. */
+export function workerModelFacts(): PropertyItem[] {
   const memory = memoryText();
-  return (
-    <>
-      <dt>{t("work.worker.models")}</dt>
-      <dd>{loadedText()}</dd>
-      {memory ? (
-        <>
-          <dt>{t("work.worker.memory")}</dt>
-          <dd>{memory}</dd>
-        </>
-      ) : null}
-    </>
-  );
+  const models = { label: t("work.worker.models"), value: loadedText() };
+  return memory ? [models, { label: t("work.worker.memory"), value: memory }] : [models];
 }

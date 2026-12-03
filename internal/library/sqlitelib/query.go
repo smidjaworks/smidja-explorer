@@ -64,7 +64,7 @@ func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 	if q.Collection == 0 {
 		sel = sel.Where("f.missing = ?", q.Missing) // a collection keeps its missing files in their place
 	}
-	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySuggestedTags, byMedia, bySource, byWords} {
+	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySuggestedTags, byMedia, bySource, byWords, byColours} {
 		sel = filter(sel, q)
 	}
 	return sel, nil
@@ -228,7 +228,11 @@ func inOrder(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	for _, by := range order {
 		switch by.Key {
 		case c.SortMatch:
-			sel = byRank(sel, q, by.Ascending)
+			if q.Ranked() {
+				sel = byRank(sel, q, by.Ascending)
+			} else {
+				sel = byCover(sel, q, by.Ascending)
+			}
 		case c.SortPosition:
 			sel = sel.OrderExpr(inCollection+direction(by.Ascending), int64(q.Collection))
 		default:

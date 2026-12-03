@@ -108,15 +108,19 @@ type DescribeScan struct {
 	Producer string
 	Model    string
 	Kinds    []MediaKind // the file kinds the model reads
-	After    FileID      // the model's cursor: only files with a higher ID
-	Limit    int
+	// Exts are the extensions the worker decodes, as FileExt gives them:
+	// a file of another is never due, since the worker would read it
+	// wrongly or not at all. Empty, like empty Kinds, makes no file due.
+	Exts  []string
+	After FileID // the model's cursor: only files with a higher ID
+	Limit int
 }
 
 // BacklogStore serves the backlog of model work (ADR 0047 §17).
 type BacklogStore interface {
 	// DescribeDue lists, by ID, up to Limit files after the cursor that are
 	// due for the model: in a library folder, on disk, not deleted, of one
-	// of the kinds, with no evidence of the producer and model, and whose
+	// of the kinds and one of the extensions, with no evidence of the producer and model, and whose
 	// new-file claim has settled (ADR 0043): no longer new, and with no
 	// identity choice open.
 	DescribeDue(ctx context.Context, s DescribeScan) ([]FileID, error)

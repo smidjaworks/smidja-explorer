@@ -19,7 +19,19 @@ tasks:
       - task: worker
     cmds:
       - task: notices
+      - task: models:docs
       - task: windows:build
+
+  models:docs:
+    summary: Writes docs/models.md from internal/models/catalogue.json, every model with its files, licences and how to get them by hand; a test keeps them in step
+    sources:
+      - internal/models/catalogue.json
+      - cmd/modeldocs/*.go
+      - frontend/src/i18n/en.ts
+    generates:
+      - docs/models.md
+    cmds:
+      - go run ./cmd/modeldocs
 
   notices:
     summary: Writes internal/notices/licences.json, every part of the build that others made with its licence; the app embeds it

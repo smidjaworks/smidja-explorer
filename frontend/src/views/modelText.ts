@@ -1,17 +1,25 @@
-// What a model's row says (board 9): its word, its sizes, its progress and
-// the line under it, from the codes of modelrows.ts. Every sentence is in
-// the catalogue; sizes and counts go through the format module.
+// What a model's row says (boards 9 and 87): its word, its sizes, its
+// progress, the line under it and what the model is; and what a section
+// says at its heading. All from the codes of modelrows.ts. Every sentence
+// is in the catalogue, but a model's description, which is the catalogue's
+// own text when the language has none for it; sizes, counts and lists go
+// through the format module.
 
 import type { Model } from "../api";
 import { bytesPerSecond, secondsLeft, type Sample } from "../downloadrate";
-import { formatSize, t, textFor } from "../i18n";
-import { detailValue, type Look, type RowAction } from "../modelrows";
+import { formatList, formatSize, t, textFor } from "../i18n";
+import { detailValue, type Look, type RowAction, type Section, type SectionLook } from "../modelrows";
+import type { Tone } from "../ui";
 
 const STATUS = {
   unsupported: "models.status.unsupported",
   notInstalled: "models.status.notInstalled",
+  filesInPlace: "models.status.filesInPlace",
+  someInPlace: "models.status.notInstalled",
+  blocked: "models.status.blocked",
   waiting: "models.status.waiting",
   downloading: "models.status.downloading",
+  takingInPlace: "models.status.checking",
   paused: "models.status.paused",
   diskFull: "models.status.diskFull",
   network: "models.status.network",
@@ -34,11 +42,20 @@ const STATUS = {
   failed: "models.status.failed",
 } as const satisfies Record<Look, string>;
 
-/** The word beside the name. */
-export const statusText = (look: Look): string => t(STATUS[look]);
+/** The files of a model found in place, by size. */
+const placed = (m: Model): Model["files"] => m.files.filter((f) => f.found === "in_place");
+
+/** The word beside the name; with some files got by hand, how many are in place. */
+export function statusText(look: Look, m: Model): string {
+  if (look === "someInPlace")
+    return t("models.status.someInPlace", { placed: placed(m).length, count: m.files.length });
+  return t(STATUS[look]);
+}
 
 const ACTIONS = {
   download: "models.action.download",
+  accept: "models.action.accept",
+  showFiles: "models.action.showFiles",
   cancel: "models.action.cancel",
   activate: "models.action.activate",
   downloadAgain: "models.action.downloadAgain",
@@ -95,6 +112,7 @@ const isChecking = (look: Look): look is keyof typeof CHECKING => look in CHECKI
 /** The line under the bar, or undefined when there is no bar. */
 export function progressText(look: Look, m: Model, samples: readonly Sample[]): string | undefined {
   if (look === "downloading") return downloadingText(m, samples);
+  if (look === "takingInPlace") return t("models.progress.inPlace");
   if (isKept(look)) return t(KEPT[look], { done: formatSize(m.done), total: formatSize(m.total) });
   if (isChecking(look)) return t(CHECKING[look]);
   return undefined;
@@ -106,6 +124,12 @@ export function bodyText(look: Look, m: Model, before: string): string | undefin
   switch (look) {
     case "unsupported":
       return t("models.body.unsupported");
+    case "filesInPlace":
+      return t("models.body.filesInPlace");
+    case "someInPlace":
+      return someText(m);
+    case "blocked":
+      return t("models.body.inTheWay", { file: m.inTheWay });
     case "waiting":
       return before ? t("models.body.waiting", { name: before }) : t("models.body.waitingPack");
     case "badFile":
@@ -129,6 +153,56 @@ export function bodyText(look: Look, m: Model, before: string): string | undefin
   }
 }
 
+/** With some files got by hand: what is still downloaded, and how much. */
+function someText(m: Model): string {
+  const rest = m.files.filter((f) => f.found !== "in_place");
+  const size = formatSize(rest.reduce((sum, f) => sum + f.size, 0));
+  return t("models.body.someInPlace", { count: rest.length, rest: formatList(rest.map((f) => f.name)), size });
+}
+
+/** What the model is: the language's own text for it, else the catalogue's (ADR 0047 §11). */
+export const aboutText = (m: Model): string => textFor(`models.about.${m.id}`) ?? m.about;
+
+/** A section's name, what it gives, and what waits without it. */
+export function sectionText(s: Section): { title: string; lead: string; waits: string } {
+  if (s.id === "finding") {
+    return {
+      title: t("models.section.finding.title"),
+      lead: t("models.section.finding.lead"),
+      waits: t("models.section.finding.waits"),
+    };
+  }
+  return {
+    title: t("models.section.tagging.title"),
+    lead: t("models.section.tagging.lead"),
+    waits: t("models.section.tagging.waits"),
+  };
+}
+
+/** A section's status at its heading: its tone, word and the few words after it. */
+export function sectionStatus(look: SectionLook): { tone: Tone; word: string; detail: string } {
+  switch (look.kind) {
+    case "failed": {
+      const detail = t(look.test ? "models.section.failedTest" : "models.section.notLoaded", { name: look.name });
+      return { tone: "warn", word: t("models.section.failed"), detail };
+    }
+    case "on": {
+      const detail = look.downloading
+        ? t("models.section.busy", { name: look.downloading })
+        : t("models.section.active", { count: look.names.length, names: formatList(look.names) });
+      return { tone: "ok", word: t("models.section.on"), detail };
+    }
+    case "downloading":
+      return {
+        tone: "idle",
+        word: t("models.section.downloading"),
+        detail: t("models.section.busy", { name: look.name }),
+      };
+    default:
+      return { tone: "idle", word: t("models.section.off"), detail: t("models.section.none") };
+  }
+}
+
 /** A role's name and what it is used for. */
 export function roleText(role: string): { name: string; note: string } {
   if (role === "embedder:image") return { name: t("models.role.embedder"), note: t("models.role.embedder.note") };
@@ -142,3 +216,21 @@ export const spdxText = (spdx: string): string => textFor(`models.spdx.${spdx}`)
 /** What a licence part covers: the model itself, or a part of the GPU pack by its name. */
 export const partText = (m: Model, part: string): string =>
   m.kind === "runtime" ? (textFor(`models.part.${part}`) ?? part) : m.name;
+
+const SUMMARIES = [
+  "models.licence.apache2",
+  "models.licence.mit",
+  "models.licence.nvidiaCuda",
+  "models.licence.nvidiaCudnn",
+] as const;
+
+/** A licence's plain line, by the catalogue's key; for one the app does not know, a line that says to read it. */
+export function summaryText(key: string): string {
+  return t(SUMMARIES.find((k) => k === key) ?? "models.licence.other");
+}
+
+/** The warning of a licence the catalogue would not offer in one click; empty for none. */
+export function noteText(note: string): string {
+  if (note === "") return "";
+  return t(note === "non_commercial" ? "models.note.nonCommercial" : "models.note.unclear");
+}

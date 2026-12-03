@@ -148,6 +148,10 @@ func (m *Manager) install(ctx context.Context, id string) error {
 		m.stopWith(ctx, id, e, dir, err)
 		return err
 	}
+	if allInPlace(e, handDir(root, e)) {
+		// Files got by hand: each is hashed and taken, nothing is fetched.
+		m.setState(ctx, id, c.ModelDownloading, DetailInPlace)
+	}
 	if err := m.fetchAll(ctx, id, e, dir); err != nil {
 		m.stopWith(ctx, id, e, dir, err)
 		return err

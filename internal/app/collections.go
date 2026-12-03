@@ -146,7 +146,7 @@ func (s *CollectionService) change(id int64, action string, files int, do func(c
 // nameError is a store error of naming a collection.
 func (s *CollectionService) nameError(err error, name string) error {
 	if errors.Is(err, c.ErrNameTaken) {
-		return fail(api.APIInvalid, api.ReasonCollectionTaken, "Another collection is called "+name, map[string]string{"name": name})
+		return fail(api.APIInvalid, api.ReasonCollectionTaken, "Another collection is called "+name, map[string]string{api.ValueName: name})
 	}
 	return collectionError(err)
 }

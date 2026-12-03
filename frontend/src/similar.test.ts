@@ -131,11 +131,17 @@ describe("what fails", () => {
     expect(app.s.problem.value).toBeNull();
   });
 
-  it("shows any other failure as the window's problem", async () => {
+  it("keeps any other failure in the tab, for Try again, and not as the window's problem", async () => {
     const app = await started();
     app.fake.lookalikes.similarFails = rejection("internal", "disk_gone");
     app.tabs.openSimilar({ files: [101], name: "x.png", dir: 4, dirName: "Pictures", rows: [] });
-    await vi.waitFor(() => expect(app.s.problem.value?.reason).toBe("disk_gone"));
+    const tab = app.tabs.similarShown() ?? 0;
+    await vi.waitFor(() => expect(app.similar.searchOf(tab)?.failure?.reason).toBe("disk_gone"));
+    expect(app.similar.searchOf(tab)?.failed).toBe("");
+    expect(app.s.problem.value).toBeNull();
+    app.fake.lookalikes.similarFails = null;
+    await app.similar.look(tab);
+    expect(app.similar.searchOf(tab)?.failure).toBeNull();
   });
 });
 

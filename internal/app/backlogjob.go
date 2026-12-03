@@ -207,16 +207,16 @@ func (b *Backlog) Announce() {
 func (b *Backlog) lightState(rev api.Rev) api.BackgroundState {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	st := api.BackgroundState{Rev: rev, Light: "run", Heavy: "run", PausedKinds: b.pausedKindsLocked()}
+	st := api.BackgroundState{Rev: rev, Light: api.BackgroundRun, Heavy: api.BackgroundRun, PausedKinds: b.pausedKindsLocked()}
 	switch {
 	case b.damaged: // nothing helps in this run
-		st.Light, st.Heavy, st.Reason = "paused", "paused", api.ReasonLibraryDamaged
+		st.Light, st.Heavy, st.Reason = api.BackgroundPaused, api.BackgroundPaused, api.ReasonLibraryDamaged
 	case b.stopped != "": // nothing else helps until the write works
-		st.Light, st.Heavy, st.Reason = "paused", "paused", b.stopped
+		st.Light, st.Heavy, st.Reason = api.BackgroundPaused, api.BackgroundPaused, b.stopped
 	case b.paused: // the owner's pause is the one to undo first
-		st.Light, st.Heavy, st.Reason = "paused", "paused", api.ReasonUserPause
+		st.Light, st.Heavy, st.Reason = api.BackgroundPaused, api.BackgroundPaused, api.ReasonUserPause
 	case b.held != "":
-		st.Light, st.Heavy, st.Reason = "paused", "paused", b.held
+		st.Light, st.Heavy, st.Reason = api.BackgroundPaused, api.BackgroundPaused, b.held
 	}
 	return st
 }

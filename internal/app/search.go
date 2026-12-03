@@ -23,7 +23,7 @@ import (
 // then finds nothing.
 func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state api.SearchState, found bool, err error) {
 	q = k.toQuery(f)
-	state = api.SearchState{UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}}
+	state = api.SearchState{UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}, UnknownColours: []string{}}
 	_, state.Sentence.Ready = k.imageSpace()
 	if f.Semantic {
 		return q, state, true, nil
@@ -37,17 +37,18 @@ func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state 
 		return q, state, false, err
 	}
 	k.applySentence(p.Like, &state.Sentence)
-	state.Active, state.Words = true, q.Ranked()
+	state.Active, state.Words, state.Colours = true, q.Ranked(), q.Coloured()
 	state.Scope = withScope(&q, f.Scope)
-	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds)
+	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds) + len(state.UnknownColours)
 	return q, state, unknown == 0 && !noKinds(q, f, p) && state.Sentence.Reason == "", nil
 }
 
 // applySearch puts what the text asks for into the query and what it
 // names that the library lacks into the state.
 func (k *Core) applySearch(ctx context.Context, q *c.Query, p search.Parsed, state *api.SearchState) error {
-	q.Words = p.Words
+	q.Words, q.Colours = p.Words, p.Colours
 	state.UnknownKinds = append(state.UnknownKinds, p.BadKind...)
+	state.UnknownColours = append(state.UnknownColours, p.BadColours...)
 	if len(p.Kinds) > 0 {
 		q.Kinds = kindsWithin(q.Kinds, p.Kinds)
 	}

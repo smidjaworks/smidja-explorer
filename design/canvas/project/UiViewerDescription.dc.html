@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viewer: the description</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1590px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Proposed 2026-12-02, phase 5: the description in the viewer's panel (ADR 0008, 0059 §2) -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Phase 5, 2026-12-02: waits for the owner. The Captioner contract and its fakes are built; the description job, its store and the panel's part follow this board and the spike" style="display: flex">Proposed</x-import></div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left" title="Back to Armor">Armor</x-import>
+<span style="font-weight: 600">crimson_knight_03.jpg</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3 of 200</span>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="heart" title="Add to favourites (S)">Favourite</x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,Fill,100%" value="Fit" aria-label="Size of the picture"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" title="Find similar (Shift+S)">Find similar</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Show in Explorer</x-import>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
+<div style="flex: 999 1 640px; min-width: 0; min-height: 760px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous image"></x-import>
+<div style="position: relative; height: 640px; aspect-ratio: 0.75; border-radius: 4px; overflow: hidden; background: #e3a36a">
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: #5d7568"></div>
+<div style="position: absolute; left: 34%; right: 34%; bottom: 22%; height: 52%; border-radius: 40% 40% 6px 6px; background: #8a2a22"></div>
+<div style="position: absolute; left: 42%; right: 42%; bottom: 70%; aspect-ratio: 1; border-radius: 50%; background: #6e2018"></div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next image"></x-import>
+</div>
+
+<div style="flex: 1 1 440px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPEG · 3.4 MB · 2400 × 3200" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="XMP" style="display: block"></x-import>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; margin: 0 -12px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--text)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Description" end="{{descMenu}}" style="display: block"></x-import>
+<span style="line-height: 22px"><x-import component-from-global-scope="AtelierPaper.Marked" text="{{descText}}" marks="{{descMarks}}"></x-import></span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{fields}}"></x-import>
+<span style="font-size: 12px; color: var(--mute)">Made by MiniCPM-V 4.6 · prompt 3 · 2 Dec 2026, 14:10</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Tags" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">knight</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">armour</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">dusk</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Colours" default-open="{{no}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" value="" placeholder="A note of your own" style="display: block"></x-import></x-import>
+<span style="font-size: 12px; color: var(--mute)">The new part is outlined here only. Opened from a search, the words that matched are marked, as in board 37's details view.</span>
+</div>
+</div>
+
+<!-- States -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The part's states" style="display: block">The heading stays in every state with its menu; only what is under it changes. The states use the Queue's words (board 85), so the panel and the Queue never disagree.</x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{states}}" as="s" hint-placeholder-count="8">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Description" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="{{s.tone}}" icon="{{s.icon}}" detail="{{s.detail}}" action="{{s.action}}">{{s.status}}</x-import>
+<span style="color: var(--mute)">{{s.body}}</span>
+<span style="font-size: 12px; color: var(--mute)">{{s.note}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The part's menu</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menu}}" aria-label="Description"></x-import></div>
+<span style="color: var(--mute)">A MenuButton at the end of the heading, as the tag sections' (board 65). Describe again sends the picture first in the line, past the backlog; the old text stays until the new one is written. Search with this description puts the text in the search line as like:"…" (board 86).</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Several picked: Describe now</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="12 picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Describe now</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" style="display: block">12 images go first to the description model; about 15 seconds.</x-import>
+<span style="color: var(--mute)">On demand for a selection (plan, phase 5): the images go before the backlog, in the order picked. The estimate is the model's last seconds per image. Also in the selection's menu.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">An earlier description</span>
+<span style="font-size: 12px; color: var(--mute)">Made by Qwen3.5-2B · prompt 3 · 28 Nov 2026 · the model before</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="the active model has not described it yet">From an earlier model</x-import>
+<span style="color: var(--mute)">When the active model or the prompt's version changes, the old description stays shown, with its maker in the line under it, until the new one is written: a new model is new evidence beside the old (ADR 0059). Only the active model's description is searched once it has one.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1590}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
+const descText = 'A knight in red lacquered armour stands on a grassy hill at dusk, facing left, one hand on the hilt of a sword. The low sun lights the edges of the armour and a torn banner behind him. Painted loosely, with visible brush strokes and a warm orange sky.';
+const at = (w) => { const s = descText.indexOf(w); return { start: s, end: s + w.length }; };
+const descMarks = [at('armour'), at('dusk')];
+const fields = [
+  { label: 'Subject', value: 'a knight in red armour' },
+  { label: 'Setting', value: 'a grassy hill at dusk' },
+  { label: 'Style', value: 'loose digital painting' },
+  { label: 'Text in it', value: 'None' },
+  { label: 'People', value: '1' },
+];
+const descMenu = mk('MenuButton', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'chevron-down', 'aria-label': 'More for the description' });
+const menu = [
+  { label: 'Copy the description', hint: 'Ctrl+C' },
+  { label: 'Search with this description' },
+  '-',
+  { label: 'Describe again' },
+];
+const S = (status, tone, o) => Object.assign({ status, tone, icon: '', detail: '', body: '', action: '', note: '' }, o);
+const states = [
+  S('Not described yet', 'idle', { detail: 'newest first', body: 'The description model reaches it in the background; 36,172 images are before it.', action: 'Describe now', note: 'Pending: no description by the active model. Describe now puts it first in the line.' }),
+  S('Being described…', 'ok', { body: 'About a second.', note: 'Working: the job has it now, or Describe now was pressed. Fills in by itself when written.' }),
+  S('Held: a full-screen program is in front', 'warn', { detail: 'since 20:14', body: 'Descriptions go on 2 minutes after it closes.', action: 'Describe now', note: 'Held by the governor (the model server is stopped). Describe now asks first, as Run now does (board 61), then runs past the hold for this picture only.' }),
+  S('Paused by you', 'warn', { icon: 'pause', body: 'The models are paused in the Queue.', action: 'Open the Queue', note: 'The models\' one pause (board 61).' }),
+  S('Could not be described', 'danger', { icon: 'alert', detail: 'the answer was cut at the token limit', body: '', action: 'Try again', note: 'Failed: the reason in the Queue\'s words: cut at the token limit, the answer could not be read, the server refused the image. Try again puts it first.' }),
+  S('The model server is not running', 'danger', { icon: 'alert', detail: 'it ended twice by itself', action: 'Open Models', note: 'The server stopped for good (ADR 0059 §2): Models has Start again (board 84).' }),
+  S('Descriptions need the description model', 'idle', { icon: 'lock', body: 'Download it in Models; images are described once it is in use.', action: 'Open Models', note: 'None: no description model in use. The TabState\'s needs words, in a part of a screen (board 75\'s rule).' }),
+  S('Not described', 'idle', { body: 'Descriptions are for images; this is a video.', note: 'Not an image: the part is not shown at all. Drawn here only to say so.' }),
+];
+const rules = [
+  { n: '1', text: 'A part of the viewer\'s panel, Description, after Metadata and before the tags: what the picture shows, in two to four sentences, read before the tags it explains.' },
+  { n: '2', text: 'The text in the panel\'s size, then the fields as a PropertyList (subject, setting, style, text in it, people), then one mute line: "Made by {model} · prompt {version} · {date}".' },
+  { n: '3', text: 'The words "made by" and the model\'s name are the one place the model is named; elsewhere it is "the description model" (ADR 0059 §3).' },
+  { n: '4', text: 'It is the model\'s, not the owner\'s: not editable, nothing to confirm. The owner\'s own words go in the note.' },
+  { n: '5', text: 'Opened from a search, the words that matched are marked (Marked), as board 37\'s details view marks them.' },
+  { n: '6', text: 'States in the Queue\'s words: Not described yet, Being described, Held, Paused by you, Could not be described, the server not running, and the needs line when no description model is in use.' },
+  { n: '7', text: 'Describe now on one picture or a selection puts it first in the line; Describe again on a described one.' },
+  { n: '8', text: 'A new model or prompt: the old description stays, marked as earlier, until the new one is written.' },
+  { n: '9', text: 'English, as the model writes it; the interface\'s language does not translate it.' },
+];
+const goSide = [
+  { n: '1', text: 'FileDetail gains Description {Text, Fields, Model, PromptVersion, MadeMs, Current} and DescriptionState (none, pending, working, held:<why>, paused, failed:<reason>, no_model, no_server).' },
+  { n: '2', text: 'DescribeAPI.Now(files) puts files first; the event "description" for a file when one is written.' },
+  { n: '3', text: 'The marks come with the file when it is opened from a search, as the excerpt\'s (internal/search).' },
+  { n: '4', text: 'Reasons are codes: cut, unreadable, refused, server_down; the screen words them.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Where the part sits: after Metadata, before the tags (recommended: it reads as what the picture is), or after the tags, beside the colours?' },
+  { n: 'Q2', text: 'The fields under the text: shown (recommended: subject and setting read at a glance, and they are searched), or folded under the text?' },
+  { n: 'Q3', text: 'The owner may correct a description: not now (recommended: it stays the model\'s evidence; the note is the owner\'s), or an Edit that keeps the owner\'s text above the model\'s?' },
+  { n: 'Q4', text: 'Describe now while a full-screen program is in front: asks first and runs past the hold for those pictures (recommended), or waits for the hold to end?' },
+];
+return { yes: true, no: false, descText, descMarks, fields, descMenu, menu, states, rules, goSide, questions };
+}
+}
+</script>
+</body>
+</html>

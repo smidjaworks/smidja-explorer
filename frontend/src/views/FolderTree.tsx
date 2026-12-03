@@ -16,7 +16,8 @@ import { visibleRows, type TreeRow } from "../tree";
 import * as tm from "../treemenu";
 import * as tree from "../treeState";
 import * as drag from "../dragging";
-import { Button, pointOf, SidebarRow, type SidebarRowProps } from "../ui";
+import { Button, pointOf, SidebarRow, useDrop, type DropProps, type SidebarRowProps } from "../ui";
+import { cx } from "../ui/cx";
 import { NameField } from "./NameField";
 
 export interface FolderTreeProps {
@@ -98,6 +99,17 @@ function photoNote(node: DirNode): Pick<SidebarRowProps, "note"> {
   return mode === "never" ? { note: t("photo.note.never") } : {};
 }
 
+/** What a folder of the tree takes: the app's items and Explorer's files (a DropTarget, edge inside). */
+function folderDrop(node: DirNode): DropProps {
+  const dest = { id: node.id, name: node.name };
+  return {
+    files: drag.dropTarget({ id: node.id }),
+    onDragOver: (e) => drag.over(e, dest),
+    onDragLeave: drag.leave,
+    onDrop: (e) => drag.drop(e, dest),
+  };
+}
+
 /** One folder of the tree: its row, and the expander when it has folders inside. A folder that cannot be reached is greyed out, and takes no drop. */
 function TreeLine({ row, current }: TreeLineProps): JSX.Element {
   const { node, depth, expanded } = row;
@@ -105,12 +117,15 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
   const lock: Pick<SidebarRowProps, "icon"> = locked ? { icon: "lock" } : {};
   const away = node.unreachable !== "";
   const takes = !locked && !away;
+  const drop = useDrop<HTMLDivElement>(takes ? folderDrop(node) : { onDragLeave: drag.leave });
   const renaming = rn.target.value;
   if (renaming?.where === "tree" && renaming.place === row.key) return <RenamingLine depth={depth} />;
   return (
     <div
-      {...(takes ? drag.dropTarget({ id: node.id }) : {})}
-      class="tree__line"
+      ref={drop.ref}
+      {...drop.attributes}
+      {...drop.handlers}
+      class={cx("tree__line", drop.classes)}
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}
       onAuxClick={(e) => {
         if (e.button === 1 && !locked) void tabs.openFolder(node.path, node.name);
@@ -120,9 +135,6 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
         e.preventDefault();
         if (!locked) tm.open({ node }, pointOf(e));
       }}
-      onDragOver={takes ? (e) => drag.over(e, { id: node.id, name: node.name }) : undefined}
-      onDragLeave={drag.leave}
-      onDrop={takes ? (e) => drag.drop(e, { id: node.id, name: node.name }) : undefined}
     >
       {hasFolders(node) && !locked ? <Expander node={node} depth={depth} expanded={expanded} /> : null}
       <SidebarRow

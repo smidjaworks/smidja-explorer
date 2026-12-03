@@ -45,6 +45,17 @@ type ProbeInfo struct {
 	MD5        string // hex; finds exact duplicates and matches a file name that is a hash
 	PHash      uint64 // perceptual hash
 	Format     string // from the content: "jpeg", "png", ...; decides /file or /preview
+	// StandIn is the picture the worker read in place of the file, for a
+	// format it does not decode (ADR 0056); zero for a file it read itself.
+	StandIn StandIn
+}
+
+// StandIn is what a stand-in image was (ADR 0056): where in the file it
+// came from ("embedded-jpeg") and its own size, as shown, to compare with
+// the original's.
+type StandIn struct {
+	Source        string
+	Width, Height int
 }
 
 // File is one row of the narrow, hot table that the grid sorts and filters.

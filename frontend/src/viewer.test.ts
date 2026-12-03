@@ -134,6 +134,9 @@ describe("opening and walking", () => {
       navigatorOff: true,
       why: false,
       mergeHelp: false,
+      taggers: false,
+      note: false,
+      coloursFolded: false,
     });
     v.run("navigator");
     expect(meta.panel.value.navigatorOff).toBe(false);
@@ -158,6 +161,27 @@ describe("opening and walking", () => {
 });
 
 describe("the note", () => {
+  it("is folded on a file without a note as the owner left it, and open on one with a note until folded there", async () => {
+    const { api, v } = await started();
+    const meta = await import("./metadata");
+    await api.setNote(259, "coat folds");
+    v.open(260);
+    await vi.waitFor(() => expect(v.note.value?.file).toBe(260));
+    expect(v.noteOpen(260)).toBe(false);
+    v.setNoteOpen(260, true);
+    expect(meta.panel.value.note).toBe(true);
+    v.step(1);
+    await vi.waitFor(() => expect(v.note.value?.file).toBe(259));
+    expect(v.noteOpen(259)).toBe(true);
+    v.setNoteOpen(259, false);
+    expect(v.noteOpen(259)).toBe(false);
+    expect(meta.panel.value.note).toBe(true); // folding a file's note is not kept
+    v.step(-1);
+    v.step(1);
+    await vi.waitFor(() => expect(v.note.value?.file).toBe(259));
+    expect(v.noteOpen(259)).toBe(true);
+  });
+
   it("reads the note of the file shown", async () => {
     const { api, v } = await started();
     await api.setNote(260, "coat folds");

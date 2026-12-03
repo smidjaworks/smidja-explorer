@@ -4,6 +4,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { holdOf, stopOf, type Hold, type Stop } from "./holds";
 import { load as loadLimits, runNowMinutes } from "./limits";
 import * as modelwork from "./modelwork";
 
@@ -21,21 +22,11 @@ const thumbnailsOf = (jobs: readonly api.JobStatus[]): api.JobStatus | null =>
 /** Why the app holds the work by itself: a full-screen program in front, or the battery (ADR 0021). */
 export type HoldReason = "game" | "battery";
 
-/**
- * What stops the work until the owner acts, by how serious it is (boards 28
- * and 44): library.db is damaged, the data drive is full, a write failed,
- * the worker gave up.
- */
-export type Stop = "library_damaged" | "disk_full" | "write_failed" | "worker";
+export type { Stop };
 
 /** The most serious stop, or null when none; workerState is the worker's state. */
 export function stop(workerState: string | undefined): Stop | null {
-  const reason = background.value?.reason;
-  if (reason === api.REASON_LIBRARY_DAMAGED) return "library_damaged";
-  if (reason === api.REASON_DISK_FULL) return "disk_full";
-  if (reason === api.REASON_WRITE_FAILED) return "write_failed";
-  if (workerState === api.WORKER_FAILED) return "worker";
-  return null;
+  return stopOf(background.value?.reason) ?? (workerState === api.WORKER_FAILED ? "worker" : null);
 }
 
 /**
@@ -106,18 +97,14 @@ export function overridable(): HoldReason | null {
   return holdReason(bg?.reason) ?? holdReason(bg?.heavyReason);
 }
 
-/** Why the models are held, as the pill says it (board 6). */
-export type HeavyHold = HoldReason | "gpu_busy" | "program" | "schedule" | "manual" | "gpu_memory";
+/** Why the models are held, as the pill says it (board 6): a hold of the machine's, not your pause. */
+export type HeavyHold = Exclude<Hold, "user_pause">;
 
-const heavyHolds: readonly HeavyHold[] = ["game", "battery", "gpu_busy", "schedule", "manual", "gpu_memory"];
-
-/** The hold of a heavy reason, with the program's name for a listed one; null while the models may run, or for the short check of the card. */
+/** The hold of a heavy reason, with the program's name for a listed one; null while the models may run, while you paused them, or for the short check of the card. */
 export function heavyHold(reason: string | undefined): { hold: HeavyHold; program: string } | null {
-  if (!reason) return null;
-  if (reason.startsWith(api.REASON_PROGRAM))
-    return { hold: "program", program: reason.slice(api.REASON_PROGRAM.length) };
-  const hold = heavyHolds.find((h) => h === reason);
-  return hold ? { hold, program: "" } : null;
+  const held = holdOf(reason);
+  if (!held || held.hold === "user_pause") return null;
+  return { hold: held.hold, program: held.program };
 }
 
 /** The models' part of the pill, while one of them has work: "Run now", a hold, or how far it is. */

@@ -1,0 +1,276 @@
+package models
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"os/exec"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/worker"
+)
+
+// The model servers (ADR 0059 §2): LlamaServer, which the app runs, and
+// OwnServer, the owner's. Locality comes from the address (ADR 0016): the
+// app runs its server on a loopback address, and takes only a loopback
+// address of the owner's until the rules for a remote producer are built.
+
+// The errors of a server.
+var (
+	// ErrServerStopped: the server the app runs is not running.
+	ErrServerStopped = errors.New("models: the model server is not running")
+	// ErrServerCrashed: it went away again after its one restart; it stays
+	// down until it is stopped and started.
+	ErrServerCrashed = errors.New("models: the model server went away twice")
+	// ErrRemoteServer: an address of the owner's that is not on this
+	// machine; nothing is sent elsewhere (ADR 0016).
+	ErrRemoteServer = errors.New("models: the model server's address is not on this machine")
+)
+
+// loopbackHost is where the app's own server listens.
+const loopbackHost = "127.0.0.1"
+
+// LlamaConfig is how the app runs llama-server for one model.
+type LlamaConfig struct {
+	Exe   string         // llama-server.exe, from its download
+	Entry CatalogueEntry // the model's entry, with its server part
+	Dir   string         // the model's folder
+	Logs  io.Writer      // where its output goes, a line at a time
+	// Prepare is given the command before it starts: the platform's
+	// HideConsole. nil leaves it as it is.
+	Prepare func(*exec.Cmd)
+	// Ready is how long it may take to load the model and say it is
+	// healthy; 0 is two minutes.
+	Ready time.Duration
+}
+
+// LlamaServer is llama-server, run by the app on a loopback address with a
+// free port: started by Start with the model's files from its entry,
+// waited for until healthy, ended by Stop. When it goes away by itself it
+// is started once again; a second time it stays down (ErrServerCrashed)
+// until Stop.
+type LlamaServer struct {
+	cfg    LlamaConfig
+	client *http.Client
+	poll   time.Duration // between two health checks while it starts
+
+	mu      sync.Mutex
+	proc    *worker.Process
+	base    string // "http://127.0.0.1:port", while proc runs
+	crashes int    // since Start: one is restarted, two stop it
+	failed  error  // why it stays down until Stop
+}
+
+var _ c.ModelServer = (*LlamaServer)(nil)
+
+// NewLlamaServer is the server of cfg's model, not started.
+func NewLlamaServer(cfg LlamaConfig) *LlamaServer {
+	if cfg.Ready <= 0 {
+		cfg.Ready = 2 * time.Minute
+	}
+	if cfg.Logs == nil {
+		cfg.Logs = io.Discard
+	}
+	return &LlamaServer{cfg: cfg, client: &http.Client{Timeout: 10 * time.Second}, poll: 100 * time.Millisecond}
+}
+
+// Start starts the server unless it runs, and waits until it is healthy.
+func (s *LlamaServer) Start(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	err := s.failed
+	if err == nil && s.proc == nil {
+		err = s.launch()
+	}
+	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	return s.waitHealthy(ctx)
+}
+
+// launch starts the process on a free port and watches it. s.mu is held.
+func (s *LlamaServer) launch() error {
+	port, err := freePort()
+	if err != nil {
+		return err
+	}
+	args := s.cfg.Entry.LlamaArgs(s.cfg.Dir, loopbackHost, port)
+	p, err := worker.StartProcess("llama-server", s.cfg.Exe, args, s.cfg.Logs, s.cfg.Prepare)
+	if err != nil {
+		return err
+	}
+	s.proc, s.base = p, "http://"+net.JoinHostPort(loopbackHost, strconv.Itoa(port))
+	go s.watch(p)
+	return nil
+}
+
+// watch waits for p to exit: by Stop, which has let go of it already, or
+// by itself, when it is started once again, then left down.
+func (s *LlamaServer) watch(p *worker.Process) {
+	<-p.Done()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.proc != p {
+		return
+	}
+	s.proc, s.base = nil, ""
+	s.crashes++
+	if s.crashes > 1 {
+		s.failed = errors.Join(ErrServerCrashed, p.Err())
+		return
+	}
+	if err := s.launch(); err != nil {
+		s.failed = err
+	}
+}
+
+// waitHealthy asks the server's health until it answers, it fails, or
+// the time to get ready runs out.
+func (s *LlamaServer) waitHealthy(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, s.cfg.Ready)
+	defer cancel()
+	tick := time.NewTicker(s.poll)
+	defer tick.Stop()
+	for {
+		err := s.Health(ctx)
+		if err == nil || errors.Is(err, ErrServerStopped) || errors.Is(err, ErrServerCrashed) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("models: the model server did not get ready: %w (%w)", ctx.Err(), err)
+		case <-tick.C:
+		}
+	}
+}
+
+// Health asks llama-server's /health: 200 once the model is loaded.
+func (s *LlamaServer) Health(ctx context.Context) error {
+	s.mu.Lock()
+	base, failed := s.base, s.failed
+	s.mu.Unlock()
+	switch {
+	case failed != nil:
+		return failed
+	case base == "":
+		return ErrServerStopped
+	}
+	return getOK(ctx, s.client, base+"/health")
+}
+
+// Stop ends the server and waits for it to exit; it may be started again,
+// and a server left down by two crashes is then started afresh.
+func (s *LlamaServer) Stop(ctx context.Context) error {
+	s.mu.Lock()
+	p := s.proc
+	s.proc, s.base, s.crashes, s.failed = nil, "", 0, nil
+	s.mu.Unlock()
+	if p == nil {
+		return nil
+	}
+	// llama-server has no request to end it, and Windows no signal a
+	// console program without a console gets: it is killed, which loses
+	// nothing, as it keeps nothing but the model it read.
+	p.Kill()
+	select {
+	case <-p.Done():
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// BaseURL is the address of its OpenAI-style API while it runs.
+func (s *LlamaServer) BaseURL() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.base == "" {
+		return ""
+	}
+	return s.base + "/v1"
+}
+
+// PID is the running server's process ID, 0 when it is not running.
+func (s *LlamaServer) PID() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.proc == nil {
+		return 0
+	}
+	return s.proc.PID()
+}
+
+// freePort is a port free on the loopback address now.
+func freePort() (int, error) {
+	l, err := net.Listen("tcp", net.JoinHostPort(loopbackHost, "0"))
+	if err != nil {
+		return 0, err
+	}
+	defer l.Close()
+	addr, ok := l.Addr().(*net.TCPAddr)
+	if !ok {
+		return 0, fmt.Errorf("models: no port in %s", l.Addr())
+	}
+	return addr.Port, nil
+}
+
+// OwnServer is a server the owner runs, at an address the owner gives: the
+// app never starts or stops it; Start only checks it and Health asks its
+// list of models.
+type OwnServer struct {
+	base   string
+	client *http.Client
+}
+
+var _ c.ModelServer = (*OwnServer)(nil)
+
+// NewOwnServer is the owner's server at base, its OpenAI-style API
+// ("http://localhost:8080/v1"). An address not on this machine is
+// ErrRemoteServer (ADR 0016).
+func NewOwnServer(base string) (*OwnServer, error) {
+	u, err := url.Parse(base)
+	if err != nil || (u.Scheme != "http" && u.Scheme != schemeHTTPS) || u.Host == "" {
+		return nil, fmt.Errorf("models: %q is not a server's address", base)
+	}
+	if !Loopback(u.Hostname()) {
+		return nil, fmt.Errorf("%w: %s", ErrRemoteServer, u.Hostname())
+	}
+	return &OwnServer{base: strings.TrimSuffix(base, "/"), client: &http.Client{Timeout: 10 * time.Second}}, nil
+}
+
+// Start checks that the server answers.
+func (s *OwnServer) Start(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return s.Health(ctx)
+}
+
+// Stop leaves the owner's server alone.
+func (s *OwnServer) Stop(context.Context) error { return nil }
+
+// Health asks its list of models, which every OpenAI-style server has.
+func (s *OwnServer) Health(ctx context.Context) error { return getOK(ctx, s.client, s.base+"/models") }
+
+func (s *OwnServer) BaseURL() string { return s.base }
+
+// Loopback says whether host is this machine: "localhost" or a loopback
+// address. Anything else is remote (ADR 0016).
+func Loopback(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}

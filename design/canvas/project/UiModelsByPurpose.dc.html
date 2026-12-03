@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Models: by purpose</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Proposed 2026-12-02, phase 5: the Models tab by purpose (docs/plan.md, Phase 5). Replaces board 9's roles side by side and folds in board 84's rows and model server. Catalogue texts from internal/models/catalogue.json, verbatim. -->
+
+<!-- The tab, mid-use -->
+<div style="flex: 0 0 1440px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-02: agreed with the owner with the recommended answers, and built for the roles of phase 4 (Models.tsx, ModelRow.tsx, ModelFiles.tsx; internal/models/byhand.go); the text model, Describing pictures and the model server come with phase 5" style="display: flex">Agreed and built</x-import></div>
+
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Models" value="Models" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Photo tagger: downloading</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Models" count="3 of 9 installed" style="flex: 1 1 480px; display: block">Downloaded only when you ask, each after you accept its licence, and checked against the catalogue before it is used. One model is active for each role.</x-import>
+<span style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Check for new models</x-import><span style="color: var(--mute)">From the app's catalogue.</span></span>
+</div>
+
+<!-- The compact top card -->
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="padding: 8px 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Graphics card" style="display: block"></x-import><span>NVIDIA GeForce RTX 3080 Ti</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">12 GB · 5.0 GB free now · driver 581.29</span></div>
+<div style="padding: 8px 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="GPU pack" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></span><span>ONNX Runtime 1.32 with cuBLAS 13.1 and cuDNN 9.28</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1.35 GB</span></div>
+<div style="padding: 8px 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Models folder" action="Change" style="display: block"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3.55 GB used · 204 GB free</span></div>
+</div>
+
+<!-- Finding pictures -->
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Finding pictures" style="flex: 1; display: block"><span style="display: block">Reads what each picture shows, so pictures are found by other pictures and by words.</span><span style="display: block">Waits without it: find similar, look-alike groups, tags from examples, search by a sentence, and search by meaning over the descriptions.</span></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="SigLIP 2 is active">On</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Image similarity" note="Find similar, look-alike groups, tags from examples, search by a sentence"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 so400m/16, 384 px" mark="Recommended" detail="2.28 GB · about 1.8 GB of GPU memory" state="done" status="Active"><span style="display: flex; flex-direction: column; gap: 8px"><span>Google's SigLIP 2 image and text encoder in its so400m size, reading a picture at 384 by 384 pixels, trained on WebLI, a large set of web images with their text. It places pictures and short phrases in one space, which find similar, look-alike groups and tags from examples use. The more accurate of the two SigLIP 2 choices, and the slower.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." read-label="Licence" card-label="Model card" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Get the files by hand" style="display: block"></x-import></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 base/16, 384 px" detail="755.7 MB · about 0.7 GB of GPU memory" state="waiting" status="Not installed" action="Accept and download"><span style="display: flex; flex-direction: column; gap: 8px"><span>Google's SigLIP 2 image and text encoder in its base size, reading a picture at 384 by 384 pixels, trained on WebLI, a large set of web images with their text. It does the work of SigLIP 2 so400m with about a fifth of the compute, a little less accurately: the light choice for a slower card or one busy with other work.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." read-label="Licence" card-label="Model card" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Get the files by hand" default-open="{{yes}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px"><span>All three files are onnx-community's export, the ONNX files at half precision; keep the onnx folder in their names.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{baseFiles}}"></x-import><span>Then press Accept and download: a file already in place with the right size and SHA-256 is taken as it is, and only what is missing is fetched.</span><span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="folder">Show in Explorer</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Copy the addresses</x-import></span></span></x-import></span></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Text model" note="Search by meaning over the descriptions"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="EmbeddingGemma 2" mark="Recommended" detail="0.6 GB · about 0.8 GB of GPU memory" state="waiting" status="Not installed" action="Accept and download" primary="{{yes}}"><span style="display: flex; flex-direction: column; gap: 8px"><span>[The entry's about text, after the spike.] Reads the descriptions the description model writes, so it is of use once there are some.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="[from its card]" summary="[The licence's plain line, as checked on the model's card.]" read-label="Licence" card-label="Model card" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Get the files by hand" style="display: block"></x-import></span></x-import>
+</div>
+</div>
+</section>
+
+<!-- Tagging -->
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Tagging" style="flex: 1; display: block"><span style="display: block">Suggests tags for each picture, with characters and their series, for you to accept or reject in Review.</span><span style="display: block">Waits without it: suggested tags, characters and series in the viewer and in Review, and comparing the taggers.</span></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="JoyTag is downloading">On</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Art tagger" note="Tags, characters and series"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="PixAI tagger v0.9" mark="Recommended" detail="1.27 GB · about 4 GB of GPU memory" state="done" status="Active"><span style="display: flex; flex-direction: column; gap: 8px"><span>PixAI's Danbooru-style tagger for anime images and illustrations: WD EVA02-Large v3's encoder with its head trained again on Danbooru images up to January 2025. Its 13,461 tags are 9,741 general tags and 3,720 characters, nearly all with their series. Its card says it does less well on pictures that are not anime.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." read-label="Licence" card-label="Model card" style="display: block"></x-import><span style="display: flex; flex-wrap: wrap; gap: 4px; margin-left: -8px"><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Compare taggers</x-import></span><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Get the files by hand" style="display: block"></x-import></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="WD EVA02-Large tagger v3" detail="1.26 GB · about 4 GB of GPU memory" state="waiting" status="Files in place" action="Accept" primary="{{yes}}"><span style="display: flex; flex-direction: column; gap: 8px"><span style="color: var(--text)">Its files are in the models folder. Accept the licence to use it: they are checked by size and SHA-256 and nothing is downloaded.</span><span>SmilingWolf's Danbooru tagger for anime images and illustrations, an EVA02-Large model trained on Danbooru images with their tags as of February 2024. Its 10,861 tags are 8,106 general tags, 2,751 characters and 4 ratings, and no series. PixAI v0.9 was built from it.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." read-label="Licence" card-label="Model card" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Get the files by hand" style="display: block"></x-import></span></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Photo tagger" note="Runs on photos only"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" mark="Recommended" detail="366.2 MB · about 2.2 GB of GPU memory" state="downloading" status="Downloading" value="41" progress="150 MB of 366.2 MB · 12.4 MB/s · about 17 s left" pause-label="Pause"><span style="display: flex; flex-direction: column; gap: 8px"><span>JoyTag, a tagger for pictures of every style from hand-drawn to photographic, trained on Danbooru 2021 and a set of its own. It gives 5,813 Danbooru tag names in one list, without kinds, and its card reports an F1 of 0.578 at a threshold of 0.4. A smaller model than the anime taggers; the app runs it on photos, where those do poorly.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." read-label="Licence" card-label="Model card" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Get the files by hand" style="display: block"></x-import></span></x-import>
+</div>
+</div>
+</section>
+
+<!-- Describing pictures -->
+<section style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Describing pictures" style="flex: 1; display: block"><span style="display: block">Writes a few sentences about each picture, kept with the file and found by search.</span><span style="display: block">Waits without it: descriptions in the viewer, search over the descriptions, and search by meaning over them.</span></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="no description model yet">Off</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Description model" note="A few sentences per picture"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="MiniCPM-V 4.6" mark="Recommended" detail="5.4 GB · about 6 GB of GPU memory" state="waiting" status="Not installed" action="Accept and download" primary="{{yes}}"><span style="display: flex; flex-direction: column; gap: 8px"><span>[The entry's about text, after the spike: what it is good at, its speed beside Qwen3.5-2B.]</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="[from its card]" summary="[The licence's plain line, as checked on the model's card.]" read-label="Licence" card-label="Model card" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Get the files by hand" style="display: block"></x-import></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="Qwen3.5-2B" detail="2.1 GB · about 3 GB of GPU memory" state="waiting" status="Not installed" action="Accept and download"><span style="display: flex; flex-direction: column; gap: 8px"><span>[The entry's about text, after the spike.]</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="[from its card]" summary="[The licence's plain line, as checked on the model's card.]" read-label="Licence" card-label="Model card" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Get the files by hand" style="display: block"></x-import></span></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 8px; background: var(--raised)">
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Model server" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="comes with the first description model">Not installed</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Run by the app,Your own server" value="Run by the app" fill="{{yes}}" aria-label="Which server"></x-import>
+<span style="color: var(--mute)">The description and text models run in it, on this computer only. The app starts it when there is work and stops it when the descriptions are done or the work is held, so the card's memory is free again.</span>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="llama-server for CUDA" detail="b6120 · 41 MB" state="waiting" status="Not installed"><span style="display: flex; flex-direction: column; gap: 8px"><span>Downloaded with the first description or text model, in the same dialog.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="MIT" summary="Use, change and share it for anything, keeping its notice." read-label="Licence" style="display: block"></x-import></span></x-import>
+</div>
+</div>
+</section>
+</div>
+</div>
+
+<!-- States and notes -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<!-- First visit -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">First visit: nothing installed</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="padding: 8px 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Graphics card" style="display: block"></x-import><span>RTX 3080 Ti</span></div>
+<div style="padding: 8px 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="GPU pack" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status">Not installed</x-import></span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1.86 GB</span></div>
+<div style="padding: 8px 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Models folder" action="Change" style="display: block"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models</span></div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The GPU pack is needed first." action="Download the GPU pack" style="display: block">Models run on the graphics card through it. It is asked for with the first download.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="The GPU pack" note="Needed once, before the first model"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="GPU runtime pack: ONNX Runtime 1.32.0, cuBLAS 13.1, cuDNN 9.28" detail="1.86 GB" state="waiting" status="Not installed" action="Accept and download"><span style="display: flex; flex-direction: column; gap: 8px"><span>Microsoft's ONNX Runtime 1.32.0 with its CUDA provider, and NVIDIA's cuBLAS 13.1 and cuDNN 9.28 for CUDA 13: what every model above runs on. It needs an NVIDIA card of compute capability 7.5 (Turing) or newer and driver 580 or newer.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" name="ONNX Runtime with its CUDA provider" licence="MIT" summary="Use, change and share it for anything, keeping its notices. Its third-party notices come with it." read-label="Licence" card-label="Where it comes from" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" name="cuBLAS" licence="NVIDIA CUDA Toolkit EULA" summary="Proprietary. NVIDIA lets these files run on this computer with an NVIDIA graphics card. They are not to be shared further or changed." read-label="Licence" card-label="Where it comes from" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" name="cuDNN" licence="NVIDIA cuDNN SLA" summary="Proprietary, with terms like CUDA's: for use on this computer with an NVIDIA graphics card, not to be shared further." read-label="Licence" card-label="Where it comes from" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Get the files by hand" style="display: block"></x-import></span></x-import>
+<div style="display: flex; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Finding pictures" style="flex: 1; display: block"><span style="display: block">Reads what each picture shows, so pictures are found by other pictures and by words.</span><span style="display: block">Waits without it: find similar, look-alike groups, tags from examples, search by a sentence, and search by meaning over the descriptions.</span></x-import><x-import component-from-global-scope="AtelierPaper.Status" detail="no model yet">Off</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Image similarity" note="Find similar, look-alike groups, tags from examples, search by a sentence"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 so400m/16, 384 px" mark="Recommended" detail="2.28 GB · about 1.8 GB of GPU memory" state="waiting" status="Not installed" action="Accept and download" primary="{{yes}}"><span style="display: flex; flex-direction: column; gap: 8px"><span>Google's SigLIP 2 image and text encoder in its so400m size, reading a picture at 384 by 384 pixels, trained on WebLI, a large set of web images with their text. It places pictures and short phrases in one space, which find similar, look-alike groups and tags from examples use. The more accurate of the two SigLIP 2 choices, and the slower.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" plain="{{yes}}" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." read-label="Licence" card-label="Model card" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Get the files by hand" style="display: block"></x-import></span></x-import>
+<span style="color: var(--mute)">Tagging and Describing pictures follow, drawn the same way, each Off with its line of what waits. The recommended model of each role has the one primary button; the pack is asked for with the first download, in the same dialog. While the pack is not installed it has its own row under the cards, with its three licences and its files by hand.</span>
+</div>
+
+<!-- One downloading -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">One downloading, one waiting its turn</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Art tagger" note="Tags, characters and series"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="PixAI tagger v0.9" mark="Recommended" detail="1.27 GB · about 4 GB of GPU memory" state="downloading" status="Downloading" value="63" progress="801 MB of 1.27 GB · 24.0 MB/s · about 20 s left" pause-label="Pause"><span>The about text, licence and "Get the files by hand" stay under the bar while it downloads.</span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Photo tagger" note="Runs on photos only"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" mark="Recommended" detail="366.2 MB · about 2.2 GB of GPU memory" state="waiting" status="Waiting" action="Cancel"><span>Starts when PixAI tagger v0.9 is done. Downloads go one at a time.</span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="PixAI tagger v0.9" detail="1.27 GB" state="checking" status="Checking" value="80" progress="Testing it on the reference images"></x-import>
+<span style="color: var(--mute)">The section's Status says Downloading until a model of it is active; the tab strip's pill names what is downloading.</span>
+</div>
+
+<!-- Switching a role -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Switching a role</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Image similarity" note="Find similar, look-alike groups, tags from examples, search by a sentence"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 so400m/16, 384 px" mark="Recommended" detail="2.28 GB · about 1.8 GB of GPU memory" state="done" status="Active"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 base/16, 384 px" detail="755.7 MB · about 0.7 GB of GPU memory" state="checking" status="Becoming active"></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Switching to SigLIP 2 base/16, 384 px" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="41208" max="148212" label="Reading every image again · 41,208 of 148,212" style="display: block"></x-import>
+<span style="color: var(--mute)">Find similar, look-alike groups and tags from examples keep using SigLIP 2 so400m/16, 384 px until every image is read by SigLIP 2 base/16, 384 px. Then the switch is made in one step.</span>
+<span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Cancel the switch</x-import></span>
+</div>
+<span style="color: var(--mute)">As built today, under its role; the section's Status stays On, as the old model still answers.</span>
+</div>
+</div>
+
+<!-- Failed -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A failed check</span>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="WD EVA02-Large tagger v3" detail="1.26 GB · about 4 GB of GPU memory" state="failed" status="Failed its test" action="Download again"><span style="display: flex; flex-direction: column; gap: 8px"><span>Its answers on the test images differ from the reference, so it is not used. The files are kept for the log.</span><span style="display: flex; flex-wrap: wrap; gap: 4px; margin-left: -8px"><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Remove</x-import></span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366.2 MB · about 2.2 GB of GPU memory" state="failed" status="Failed check" action="Download again"><span>model.onnx is not the file the catalogue names, so it was not used.</span></x-import>
+<span style="color: var(--mute)">The section's Status turns warn when the active model of one of its roles does not work: "Needs a model" with "PixAI v0.9 failed its test" (or "does not work" when it could not be loaded). Its about text and licence stay under the failure, in mute, as on any row.</span>
+</div>
+
+<!-- Files in place -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Files placed by hand, before accepting</span>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="WD EVA02-Large tagger v3" detail="1.26 GB · about 4 GB of GPU memory" state="waiting" status="Files in place" action="Accept" primary="{{yes}}"><span style="color: var(--text)">Its files are in the models folder. Accept the licence to use it: they are checked by size and SHA-256 and nothing is downloaded.</span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="WD EVA02-Large tagger v3" detail="1.26 GB · about 4 GB of GPU memory" state="waiting" status="1 of 2 files in place" action="Accept and download"><span>selected_tags.csv is in place; only model.onnx is downloaded, 1.26 GB.</span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="WD EVA02-Large tagger v3" detail="1.26 GB" state="failed" status="A file is in the way" action="Show in Explorer"><span>model.onnx is in the way: a file with other contents has its name. It was not touched.</span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Use WD EVA02-Large tagger v3?" confirm="Accept" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><span>Its 2 files are in D:\Apps\reflib\models\wd-eva02-large-tagger-v3. They are checked by size and SHA-256 before it is used; nothing is downloaded.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="WD EVA02-Large tagger v3" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." source="SmilingWolf/wd-eva02-large-tagger-v3 at b25b82a" read-label="Read the licence" card-label="Model card" style="display: block"></x-import><span style="color: var(--mute)">Accepting stores the licence's checksum and the time with what is installed. A new version with another licence text asks again.</span></span></x-import>
+</div>
+
+<!-- No card -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">No NVIDIA card</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="lock" title="Model features are off." style="display: block">No NVIDIA graphics card was found. Tagging, find similar and look-alike groups need one with CUDA. Browsing, search, tags by hand and duplicates work as before.</x-import>
+<span style="color: var(--mute)">As built: no sections and no rows, since nothing can be installed. The driver and card too old keep their banners with Check again (board 46).</span>
+</div>
+
+<!-- Get the files by hand, the pack -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The GPU pack by hand, from the top card</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Get the files by hand" default-open="{{yes}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px"><span>Put the three archives whole in the pack's download folder: the app takes the DLLs and the licence texts out of them and leaves the archives there. NVIDIA's archives come only from NVIDIA.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{packFiles}}"></x-import><span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="folder">Show in Explorer</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Copy the addresses</x-import></span></span></x-import>
+<span style="color: var(--mute)">The pack's card opens its own row under the top cards while it is not installed (board 46), with its three licences and this fold.</span>
+</div>
+</div>
+
+<!-- Notes -->
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Phase 5 on this board" style="display: block"></x-import>
+<span>The Text model row, the Description model rows and the Model server block are phase 5 (ADR 0059): their names, sizes and licences are board 84's samples until the spike settles them, and their about texts will come from their catalogue entries. The UI says nothing of phases. As built until then: Finding pictures has Image similarity alone and its line of what waits ends at search by a sentence; Describing pictures is not drawn (the sections are SECTIONS in frontend/src/modelrows.ts, where phase 5 adds its roles).</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner, agreed 2026-12-02 as recommended" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Design system" style="display: block"></x-import>
+<span>DownloadRow takes a mark beside the name (Recommended), outlined in line: never a state, which stays the Status. LicenceBlock takes plain: no ground and no padding, for the licence inside a model's row. Everything else is as the system has it: Heading 2 per purpose with its Status, Heading 4 per role, Disclosure level 3 for the files by hand, Banner, Dialog, EmptyState.</span>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
+class Component extends DCLogic {
+renderVals() {
+const baseFiles = [
+  { label: 'Put them in', value: 'D:\\Apps\\reflib\\models\\siglip2-base-16-384-v1', mono: true },
+  { label: 'Files', value: 'onnx/vision_model_fp16.onnx (186.6 MB), onnx/text_model_fp16.onnx (564.9 MB), tokenizer.model (4.2 MB)', mono: true },
+];
+const packFiles = [
+  { label: 'Put them in', value: 'D:\\Apps\\reflib\\models\\runtime\\1.32.0\\download', mono: true },
+  { label: 'Files', value: 'microsoft.ml.onnxruntime.gpu.windows.1.32.0.nupkg (155.2 MB), libcublas-windows-x86_64-13.1.1.3-archive.zip (403.7 MB), cudnn-windows-x86_64-9.28.1.4_cuda13-archive.zip (1.30 GB)', mono: true },
+];
+const rules = [
+  { n: '1', text: 'Replaces board 9\'s roles side by side: three sections by purpose, in this order, each a Heading 2 with one sentence on what it gives and a line "Waits without it:" naming the features, and a Status at its right: On (a model of it is active), Downloading, Off, or warn when its active model failed.' },
+  { n: '2', text: 'Under the heading, its roles as Heading 4 in two columns: Image similarity and Text model; Art tagger and Photo tagger; Description model and the Model server block of board 84. One column under 1100 px.' },
+  { n: '3', text: 'Each model is a DownloadRow: name, Recommended mark (the catalogue\'s default for the role, always shown), GPU memory and download size, its state as today (Not installed, Waiting, Downloading, Checking, Ready, Active, Becoming active, Failed check, Failed its test, Files in place).' },
+  { n: '4', text: 'Its body: the about text (models.about.<ID> if the language has it, else the catalogue\'s), the licence as a plain LicenceBlock (SPDX ID and its plain line) with Licence (the licence_url page) and Model card (homepage), then Remove or Compare taggers where they apply, then "Get the files by hand", closed.' },
+  { n: '5', text: '"Get the files by hand" shows the entry\'s manual note verbatim, the folder the files go in and their names and sizes (CatalogueEntry.Place), Show in Explorer (creates the folder first) and Copy the addresses (each file\'s address and SHA-256 as text).' },
+  { n: '6', text: 'Files in place: when every file of a model is in its folder at the right size, the row says Files in place with Accept, the one primary button. Accept opens the licence dialog; the install hashes each file and downloads nothing. Some in place: Accept and download fetches only the rest.' },
+  { n: '7', text: 'A file of other bytes under a name is in the way: the row fails with Show in Explorer; the app never replaces or deletes it.' },
+  { n: '8', text: 'The recommended model of a role not yet set up has the primary button; others are quiet. One download at a time, the pack first, as today.' },
+  { n: '9', text: 'The top card stays compact: graphics card, GPU pack, models folder, one line each and a mono line. The Model server sits in its section, not in the top card.' },
+  { n: '10', text: 'Switching a role, the failures, the remove dialog and the pack\'s download keep board 9\'s and 46\'s wording; only where they sit changes.' },
+  { n: '11', text: 'With no usable NVIDIA card the tab shows only the EmptyState, as built.' },
+  { n: '12', text: 'Words: sentence case; the model\'s name is the catalogue\'s; nothing in the UI names a phase.' },
+];
+const goSide = [
+  { n: '1', text: 'The API\'s Model gains about, homepage, manual, each licence\'s licenceUrl (catalogue format 2, done) and its place (the folder and the file names with sizes).' },
+  { n: '2', text: 'New: a model\'s files found in place, by size only, when the tab opens and on Check for new models: inPlace (all, some, none) and the file in the way. No hashing until Accept.' },
+  { n: '3', text: 'Accept on a model with all its files in place runs the download path, which already takes whole files without fetching (models.md, Getting the files by hand).' },
+  { n: '4', text: 'The sections are the UI\'s grouping of roles: embedder:image and embedder:text; tagger:image and tagger:image:photo; captioner:image with the server. No new role.' },
+  { n: '5', text: 'Copy the addresses writes text the app makes from the entry; Show in Explorer opens the folder through Platform.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Sections fold? Recommended: no, always open; three sections fit, and a fold would hide what waits. The rows\' "Get the files by hand" is the only fold.' },
+  { n: 'Q2', text: 'The about text always shown, or behind "More"? Recommended: always shown in full; each is one to three sentences, and it is what helps the choice.' },
+  { n: 'Q3', text: 'Order of the sections? Recommended: Finding pictures, Tagging, Describing pictures: the order the work runs in and the order most owners set them up.' },
+  { n: 'Q4', text: 'The Recommended mark always, or only until the role has a model (as built)? Recommended: always, so going back to it is easy.' },
+  { n: 'Q5', text: 'Files placed by hand: noticed when the tab opens and on Check for new models (recommended: by size only, cheap; hashed on Accept), or only after a button "Look for files"?' },
+  { n: 'Q6', text: 'Files in place: one button Accept that opens the licence and installs without the network (recommended), or keep "Accept and download" as the only wording?' },
+  { n: 'Q7', text: '"Licence" opens the licence\'s page in the browser, and the full text stays in the accept dialog and About › Licences (recommended), or "Licence" shows the text in the app as "Read the licence" does today?' },
+  { n: 'Q8', text: 'A section\'s Status at its heading (On, Downloading, Off, warn on a failure)? Recommended: yes, it says at a glance which features work.' },
+  { n: 'Q9', text: 'Copy the addresses in "Get the files by hand" (recommended: for fetching on another machine), or only a link to the models page of the project?' },
+];
+return { yes: true, baseFiles, packFiles, rules, goSide, questions };
+}
+}
+</script>
+</body>
+</html>

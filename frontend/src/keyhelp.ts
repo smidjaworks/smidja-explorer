@@ -22,6 +22,7 @@ export const groups = [
       "redo",
       "favourite",
       "similar",
+      "palette",
     ],
   },
   {

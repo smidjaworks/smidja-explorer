@@ -53,7 +53,7 @@ func (l *Log) flushCounts(all bool) {
 			continue
 		}
 		r := &record{
-			Phase: phaseRead, Op: "reads", Area: AreaOwner, By: a.By, Action: a.Action, Job: a.Job,
+			Phase: phaseRead, Op: opReads, Area: AreaOwner, By: a.By, Action: a.Action, Job: a.Job,
 			Counts: t.counts, Bytes: t.bytes,
 		}
 		if err := l.write(r, false); err != nil {

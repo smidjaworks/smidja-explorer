@@ -54,7 +54,9 @@ There is no CI; the checks run on the owner's machine.
 | `golang.org/x/sys`, also for the file watcher ([ADR 0037](adr/0037-watching-library-folders.md)) | App | Go module proxy | BSD-3-Clause |
 | `github.com/go-ole/go-ole`, the shell's recycle bin for `Files.Restore` ([ADR 0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) | App | Go module proxy | MIT |
 | `golang.org/x/text`: the plural form and the digits of the count in the tray's state line ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)); NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](adr/0045-phase-3-merge-review-and-search.md)) | App | Go module proxy | BSD-3-Clause |
+| `golang.org/x/image` v0.45.0: its `webp` decoder reads the stored thumbnails for the colour palettes ([ADR 0057](adr/0057-colour-palette-and-search-by-colour.md)) | App | Go module proxy | BSD-3-Clause |
 | `github.com/eliben/go-sentencepiece` v0.7.0, with `google.golang.org/protobuf`: SigLIP 2's tokenizer in `internal/tokenize` ([ADR 0047](adr/0047-phase-4-fast-models.md) §2) | App | Go module proxy | Apache-2.0; BSD-3-Clause |
+| `AdobeCompat-v2.icc` of [Compact ICC Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles), a profile compatible with Adobe RGB (1998), 374 bytes, embedded by `internal/standin` for the stand-ins of Adobe RGB raw previews ([ADR 0056](adr/0056-stand-in-images-for-more-formats.md)) | App | The file in `internal/standin/profiles/`, with its licence | CC0-1.0 |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8, `@preact/preset-vite` | UI | npm | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | UI tests only | npm | MIT |
 | `github.com/santhosh-tekuri/jsonschema/v6` | Go tests only: the protocol's golden transcripts against `schema.json` (`internal/worker/schema_test.go`) | Go module proxy | Apache-2.0 |
@@ -142,6 +144,7 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
 2. zig build    worker/src + the libvips shim              -> bin/rlworker.exe, bin/libvips-42.dll
 3. wails3 build
      notices              cmd/notices                      -> internal/notices/licences.json
+     models:docs          cmd/modeldocs                    -> docs/models.md
      generate bindings    Go services                      -> frontend/bindings
      npm install, vite build                               -> frontend/dist
      go build (cgo off)   embeds frontend/dist             -> bin/reflib.exe
@@ -154,6 +157,7 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
 - **Worker.** `worker/build.zig` targets `x86_64-windows-gnu`, `ReleaseSafe` by default (bounds and overflow checks stay on in a process that must survive bad input), compiles `vips_shim.c` against the headers in `deps/vips` and `ort_shim.c` against the ONNX Runtime header in `deps/onnxruntime`, links `lib/libvips.lib`, and installs `libvips-42.dll` beside the worker. The app's build runs `zig build --release=safe --prefix .. --prefix-exe-dir bin`, straight into `bin/`.
 - **App.** Wails v3 builds through `Taskfile.yml` and the per-platform Taskfiles under `build/`; the Windows one sets `CGO_ENABLED=0` and `GOARCH=amd64`.
 - **Notices.** `cmd/notices` collects the Go modules compiled in, the UI's npm production packages, the libraries inside libvips' DLL and the fixed rows of `build/licenses/components.json`. Texts not found in a package are in `build/licenses/`: libvips' libraries in `vips/` (named in `vips/libraries.json`), `@wailsio/runtime` in `npm/`, the Go and Zig standard libraries and mingw-w64 at the top. A library added to libvips' build needs a row and a text there, or the generator stops.
+- **The models page.** `cmd/modeldocs` (`wails3 task models:docs`, also run by the build) writes [models.md](models.md) from `internal/models/catalogue.json`: each model by purpose, with its description, files, addresses, SHA-256, licences and how to get the files by hand; the licences' plain lines come from `frontend/src/i18n/en.ts`. Its test fails when the page differs from what it writes.
 - **Package.** `wails3 task portable` builds, writes its own files into `bin/portable/reflib/` over the last ones and writes `bin/portable/reflib-portable.zip` from those files only. It removes nothing, so a `models` folder the app made there stays and is not zipped ([ADR 0047](adr/0047-phase-4-fast-models.md) §4). Later, `wails3 package` builds an NSIS installer from a script under `build/windows/nsis` (Wails' template, with the WebView2 bootstrapper), edited to add the worker, the libvips DLL and the licences.
 
 ## Development loop

@@ -84,20 +84,20 @@ func (h *hashLib) row(t *testing.T, path string) (c.File, bool) {
 	return c.File{}, false
 }
 
-// A video and a PSD, which the worker's probe never reads, are hashed by
+// A video and a TGA, which the worker's probe never reads, are hashed by
 // Go; tagged and moved outside the app, each takes its row back with its
 // tags once the scan found it and the hasher read it, even when its row
 // was looked at before it had an MD5.
-func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
+func TestMovedVideosAndTGAsKeepTheirTags(t *testing.T) {
 	ctx := tctx
 	h := newHashLib(t)
 	video := h.write(t, "lib/inbox/clip.mp4", 3*hashChunk+17)
-	psd := h.write(t, "lib/inbox/study.psd", 4096)
+	tga := h.write(t, "lib/inbox/study.tga", 4096)
 	h.scanAndHash(t)
 	tag, err := h.core.Lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "hands"})
 	must(t, err)
 	rows := map[string]c.FileID{}
-	for _, path := range []string{video, psd} {
+	for _, path := range []string{video, tga} {
 		f, ok := h.row(t, path)
 		if !ok || f.MD5 == "" || f.Probed {
 			t.Fatalf("%s: row %v, MD5 %q, probed %v", path, ok, f.MD5, f.Probed)
@@ -106,7 +106,7 @@ func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
 		must(t, h.core.Lib.SetState(ctx, 0, []c.FileID{f.ID}, tag, c.TagConfirmed))
 	}
 
-	moved := map[string]string{video: filepath.Join(h.root, "lib", "kept", "clip 2.mp4"), psd: filepath.Join(h.root, "lib", "kept", "study.psd")}
+	moved := map[string]string{video: filepath.Join(h.root, "lib", "kept", "clip 2.mp4"), tga: filepath.Join(h.root, "lib", "kept", "study.tga")}
 	must(t, os.MkdirAll(filepath.Join(h.root, "lib", "kept"), 0o755))
 	for was, now := range moved {
 		must(t, os.Rename(was, now))
@@ -316,7 +316,7 @@ func TestAKickedPassGoesOnFromItsCursor(t *testing.T) {
 func TestTheHashingLineKnowsItsTotal(t *testing.T) {
 	h := newHashLib(t)
 	h.write(t, "lib/a.mp4", 100)
-	h.write(t, "lib/b.psd", 200)
+	h.write(t, "lib/b.tga", 200)
 	h.write(t, "lib/c.png", 300) // the probe reads it
 	_, err := h.core.Scan.ScanTree(tctx, h.root, nil)
 	must(t, err)

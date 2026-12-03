@@ -16,14 +16,14 @@ import (
 // on the backlog's hold. Scans, the library check and the pruning are not
 // held by a pause; the work started elsewhere has its own controls.
 var pausableKinds = []string{
-	api.JobThumbnail, api.JobSources, api.JobHash, api.JobDescribe, api.JobClassify, api.JobMerge,
+	api.JobThumbnail, api.JobSources, api.JobHash, api.JobPalette, api.JobDescribe, api.JobClassify, api.JobMerge,
 	api.JobCensus, api.JobLookalike, api.JobSearch, api.JobCleanup, api.JobCompare,
 }
 
 // errNotPausable refuses a kind without a pause of its own.
 func errNotPausable(kind string) error {
 	return fail(api.APIInvalid, api.ReasonKindNotPausable, "This kind of work has no pause of its own",
-		map[string]string{"kind": kind})
+		map[string]string{api.ValueKind: kind})
 }
 
 // checkKind refuses a kind that is neither "" (all) nor pausable.

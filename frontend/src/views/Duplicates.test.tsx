@@ -79,7 +79,12 @@ describe("Find similar on a copy (board 71)", () => {
     fireEvent.contextMenu(copy);
     const menu = await screen.findByRole("menu");
     const lines = within(menu).getAllByRole("menuitem");
-    expect(lines.map((m) => m.textContent)).toEqual(["OpenEnter", "Find similarShift S", "Show in Explorer"]);
+    expect(lines.map((m) => m.textContent)).toEqual([
+      "OpenEnter",
+      "Find similarShift S",
+      "Like this paletteShift C",
+      "Show in Explorer",
+    ]);
     expect(dupes.cursor.value).toBe(2);
     fireEvent.click(lines[1] ?? menu);
     await vi.waitFor(() => expect(tabs.similarShown()).toBeDefined());
@@ -243,7 +248,7 @@ describe("one copy at a time (board 51)", () => {
     expect(await within(binned).findAllByText("In the recycle bin")).toHaveLength(2);
     expect(binned.querySelector(".ap-tile--gone .ap-tile__gone")?.textContent).toBe("In the recycle bin");
     expect(binned.querySelector(".ap-tile--cut")).toBeNull();
-    expect(binned.className).toBe("dupes__card");
+    expect(binned.className).toBe("dupes__card ap-ring-inset");
     expect(api.removeDuplicates).toHaveBeenCalledWith(11, [13]);
   });
 

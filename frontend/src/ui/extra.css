@@ -25,9 +25,7 @@
 }
 
 .ap-check:has(input:focus-visible) {
-  box-shadow:
-    0 0 0 2px var(--panel),
-    0 0 0 4px var(--accent);
+  box-shadow: var(--ring);
 }
 
 .ap-check:has(input:disabled) {
@@ -51,7 +49,7 @@ dialog.ap-dialog--wide {
    ("Being made", board 8), not on the placeholder tone of the design system's mock-ups; the picture
    covers it once drawn. A tone given as a prop still wins. */
 .ap-tile__img:has(> img) {
-  background: var(--raised, #f2f2f2);
+  background: var(--raised);
 }
 
 /* Floating (Popover, a right click's Menu, a MenuButton's Menu): the design system draws them in
@@ -59,11 +57,17 @@ dialog.ap-dialog--wide {
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: var(--layer-float);
 }
 
 .overlay__box {
   position: absolute;
+}
+
+/* Floating with a width (the list under a field, board 37): what it holds fills it. */
+.overlay__box--fill > * {
+  box-sizing: border-box;
+  width: 100%;
 }
 
 /* A layer that lets presses through to the window, such as a tag field's list: only what floats takes them. */

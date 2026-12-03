@@ -26,9 +26,6 @@ export interface Ask {
 /** The question open now; null while none is. */
 export const asking = signal<Ask | null>(null);
 
-/** The hold the owner last overrode, for the words while the override holds; null before any. */
-export const overrode = signal<jobs.HoldReason | null>(null);
-
 /** When a run past the holds sent now ends: the run-now limit from now. */
 export const endsAt = (now = Date.now()): number => now + runNowMinutes() * 60_000;
 
@@ -59,7 +56,6 @@ export async function confirm(): Promise<void> {
   const ask = asking.value;
   asking.value = null;
   if (!ask) return;
-  overrode.value = ask.hold;
   if (ask.action === "resume") await jobs.resumeNow(ask.kind, true);
   else await jobs.runNowPastHolds();
 }

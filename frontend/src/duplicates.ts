@@ -150,12 +150,13 @@ const paged = pagedGroups({
   added: (page: api.DuplicatePage) => {
     if (!narrowed()) count.value = page.total; // the sidebar counts every group, not those the find keeps
   },
-  fail: s.complain,
 });
 /** The groups read, the same file first; null while they are looked for. */
 export const groups = paged.groups;
 /** How many groups there are in all. */
 export const total = paged.total;
+/** Why the last read of the groups failed; null once one succeeds. */
+export const loadFailed = paged.failed;
 
 /** Reads the groups shown again, at least a page; the group shown stays while it is there. */
 export const load = (): Promise<void> => paged.load();

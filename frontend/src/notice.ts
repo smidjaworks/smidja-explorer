@@ -202,7 +202,21 @@ export interface SimilarOff {
   block: Block;
 }
 
+/** A colour's code put on the clipboard (board 79). */
+export interface ColourCopied {
+  kind: "colourCopied";
+  hex: string;
+}
+
+/** The addresses of a model's files put on the clipboard (board 87). */
+export interface AddressesCopied {
+  kind: "addressesCopied";
+  count: number;
+}
+
 export type Notice =
+  | ColourCopied
+  | AddressesCopied
   | ImageRefused
   | ImageSaved
   | SimilarOff

@@ -119,15 +119,19 @@ type fileRow struct {
 	MD5        string `bun:"md5"`
 	PHash      int64  `bun:"phash"` // the 64 bits of the hash, kept as a signed number
 	Format     string `bun:"format"`
-	Probed     bool   `bun:"probed"`
-	Missing    bool   `bun:"missing"`
-	Note       string `bun:"note"`
-	Turn       int    `bun:"turn"`
-	DeletedAt  int64  `bun:"deleted_at"`
-	SeenAt     int64  `bun:"seen_at"`
-	MissingAt  int64  `bun:"missing_at"` // when it was marked missing; 0 on disk or not known (ADR 0043)
-	Hidden     bool   `bun:"hidden"`
-	Fresh      bool   `bun:"fresh"` // new to the scan, not yet matched against the missing files (ADR 0043)
+	// The stand-in the worker read in place of the file (ADR 0056).
+	StandInSource string `bun:"standin_source"`
+	StandInWidth  int    `bun:"standin_width"`
+	StandInHeight int    `bun:"standin_height"`
+	Probed        bool   `bun:"probed"`
+	Missing       bool   `bun:"missing"`
+	Note          string `bun:"note"`
+	Turn          int    `bun:"turn"`
+	DeletedAt     int64  `bun:"deleted_at"`
+	SeenAt        int64  `bun:"seen_at"`
+	MissingAt     int64  `bun:"missing_at"` // when it was marked missing; 0 on disk or not known (ADR 0043)
+	Hidden        bool   `bun:"hidden"`
+	Fresh         bool   `bun:"fresh"` // new to the scan, not yet matched against the missing files (ADR 0043)
 }
 
 func (r fileRow) file() c.File {
@@ -149,6 +153,7 @@ func (r fileRow) file() c.File {
 			MD5:        r.MD5,
 			PHash:      uint64(r.PHash),
 			Format:     r.Format,
+			StandIn:    c.StandIn{Source: r.StandInSource, Width: r.StandInWidth, Height: r.StandInHeight},
 		},
 		Probed:    r.Probed,
 		Missing:   r.Missing,
@@ -575,4 +580,26 @@ func (r pinRow) pin() c.Pin {
 		Position: r.Position,
 		Created:  fromNanos(r.CreatedAt),
 	}
+}
+
+// paletteRow is a file's palette and the version that made it (ADR 0057).
+type paletteRow struct {
+	bun.BaseModel `bun:"table:palettes,alias:pl"`
+
+	FileID  int64 `bun:"file_id,pk"`
+	Version int   `bun:"version"`
+}
+
+// paletteColourRow is one colour of a palette; Rank 0 has the largest
+// share.
+type paletteColourRow struct {
+	bun.BaseModel `bun:"table:palette_colours,alias:pc"`
+
+	FileID int64 `bun:"file_id,pk"`
+	Rank   int   `bun:"rank,pk"`
+	L      int   `bun:"l"`
+	A      int   `bun:"a"`
+	B      int   `bun:"b"`
+	Share  int   `bun:"share"`
+	Cell   int   `bun:"cell"`
 }

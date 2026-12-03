@@ -2,7 +2,8 @@
 // (the tag field, the search field, the viewer's zoom): on Floating
 // passThrough at the field's foot, under its left edge, and under the
 // error or hint that floats under it (Field below="float") while it shows
-// one, so the two never meet.
+// one, so the two never meet; as wide as the field where the board draws
+// it so (the search field, board 37; the tag field, board 49).
 
 import { useLayoutEffect, useState } from "preact/hooks";
 import type { RefObject } from "preact";
@@ -19,12 +20,19 @@ export function footOf(el: HTMLElement | null): Point {
   return { x: box.left, y: Math.max(box.bottom, said?.bottom ?? 0) + GAP };
 }
 
-/** The foot of the field in box, measured after each drawing, so a message that has just appeared moves the list at once. */
-export function useFoot(box: RefObject<HTMLElement | null>): Point {
-  const [foot, setFoot] = useState<Point>({ x: 0, y: 0 });
+/** Where a list floats under a field, and the field's width. */
+export interface Foot {
+  at: Point;
+  width: number;
+}
+
+/** The foot of the field in box and its width, measured after each drawing, so a message that has just appeared moves the list at once. */
+export function useFoot(box: RefObject<HTMLElement | null>): Foot {
+  const [foot, setFoot] = useState<Foot>({ at: { x: 0, y: 0 }, width: 0 });
   useLayoutEffect(() => {
-    const next = footOf(box.current);
-    if (next.x !== foot.x || next.y !== foot.y) setFoot(next);
+    const at = footOf(box.current);
+    const width = box.current?.getBoundingClientRect().width ?? 0;
+    if (at.x !== foot.at.x || at.y !== foot.at.y || width !== foot.width) setFoot({ at, width });
   });
   return foot;
 }

@@ -31,8 +31,9 @@ import type {
   TagScoringState,
 } from "../api";
 
-/** What the models' part sends as background.state: the heavy hold and the override; the rest as it runs. */
-export type HeavyState = Pick<BackgroundState, "light" | "heavy" | "heavyReason" | "override" | "untilMs">;
+/** What the models' part sends as background.state: the heavy hold and the override, with the run past the holds and the hold it runs past if given; the rest as it runs. */
+export type HeavyState = Pick<BackgroundState, "light" | "heavy" | "heavyReason" | "override" | "untilMs"> &
+  Partial<Pick<BackgroundState, "overrideHolds" | "overriddenReason">>;
 
 /** What the fake answers, set by a test. */
 export interface ModelsData {
@@ -95,9 +96,32 @@ export const modelOf = (m: Partial<Model> & Pick<Model, "id">): Model => ({
       summary: "models.licence.apache2",
       cardUrl: "https://example.org/card",
       source: "org/model at 0123456",
+      licenceUrl: "https://www.apache.org/licenses/LICENSE-2.0",
       note: "",
     },
   ],
+  about: `${m.name ?? m.id}, as the catalogue describes it.`,
+  homepage: "https://example.org/card",
+  manual: "Both files are from the model's own repository.",
+  folder: `D:\\Apps\\reflib\\models\\models\\${m.id}`,
+  files: [
+    {
+      name: "model.onnx",
+      size: 1290 * MB,
+      url: `https://huggingface.co/${m.id}/model.onnx`,
+      sha256: "a".repeat(64),
+      found: "missing",
+    },
+    {
+      name: "selected_tags.csv",
+      size: 300_000,
+      url: `https://huggingface.co/${m.id}/tags.csv`,
+      sha256: "b".repeat(64),
+      found: "missing",
+    },
+  ],
+  inPlace: "none",
+  inTheWay: "",
   licenceKey: `key-${m.id}`,
   accepted: false,
   state: "",
@@ -127,6 +151,7 @@ export const packOf = (m: Partial<Model> = {}): Model =>
         summary: "models.licence.mit",
         cardUrl: "https://example.org/ort",
         source: "NuGet",
+        licenceUrl: "https://spdx.org/licenses/MIT.html",
         note: "",
       },
       {
@@ -135,6 +160,7 @@ export const packOf = (m: Partial<Model> = {}): Model =>
         summary: "models.licence.nvidiaCuda",
         cardUrl: "https://example.org/cuda",
         source: "NVIDIA",
+        licenceUrl: "https://docs.nvidia.com/cuda/eula/index.html",
         note: "",
       },
       {
@@ -143,6 +169,7 @@ export const packOf = (m: Partial<Model> = {}): Model =>
         summary: "models.licence.nvidiaCudnn",
         cardUrl: "https://example.org/cudnn",
         source: "NVIDIA",
+        licenceUrl: "https://docs.nvidia.com/deeplearning/cudnn/sla/",
         note: "",
       },
     ],
@@ -239,6 +266,7 @@ export function fakeModels(act: () => Promise<void>, reject: Reject, sendHeavy: 
       return { path, left: [...data.left], trashed: data.left.length > 0 ? 0 : 2 };
     }),
     revealModelsFolder: vi.fn(async (): Promise<void> => act()),
+    showModelFiles: vi.fn(async (_id: string): Promise<void> => act()),
     checkForModels: vi.fn(async (): Promise<CatalogueCheck> => {
       await act();
       return { ...data.check };

@@ -175,9 +175,9 @@ const exportTo = ['E:\\Backups\\Reference library exports\\2026-12', '-', 'Choos
 const dropTabs = [{ value: 'a', label: 'Armor' }, { value: 'c', label: 'Characters', over: true }];
 const dropOver = { over: true };
 const toastActions = [{ label: 'Undo' }, { label: 'Show the result' }];
-const jobActions = [{ label: 'Resume now', variant: 'primary' }];
+const jobActions = [{ label: 'Resume', icon: 'play', pressed: true }];
 const names = [
-  { label: 'UiAction', value: '{label, onClick, variant?, icon?}: Toast\'s actions and JobCard\'s, one type; a toast draws them alike' },
+  { label: 'UiAction', value: '{label, onClick, variant?, icon?, pressed?, title?}: Toast\'s actions and JobCard\'s, one type; a toast draws them alike' },
   { label: 'One button', value: 'action and onAction, as today: Banner, EmptyState, Heading, Disclosure, Status, DownloadRow, TabState, LoadFailed' },
   { label: 'onMenu', value: 'A menu button was pressed: Chip\'s chevron (More)' },
   { label: 'onContextMenu', value: 'A right click, the menu key or Shift+F10: Table (was onMenu), ListRow, SidebarRow, Chip' },

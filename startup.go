@@ -76,7 +76,7 @@ func runStartupSized(dataDir string, size windowSize, newService newStartup) {
 	}
 	svc := newService(pick, restart, quit)
 	opts := application.Options{
-		Name:     "Reference library",
+		Name:     appName,
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Services: []application.Service{application.NewService(svc)},
 		SingleInstance: &application.SingleInstanceOptions{
@@ -86,7 +86,7 @@ func runStartupSized(dataDir string, size windowSize, newService newStartup) {
 	backgroundApp(&opts, dataDir)
 	wails = application.New(opts)
 	win := application.WebviewWindowOptions{
-		Title:            "Reference library",
+		Title:            appName,
 		Width:            size.width,
 		Height:           size.height,
 		BackgroundColour: application.NewRGB(0xe7, 0xe7, 0xe7), // Paper "bg"

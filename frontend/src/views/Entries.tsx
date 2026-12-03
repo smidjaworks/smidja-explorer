@@ -9,14 +9,25 @@ import type { DirNode } from "../api";
 import { isCutDir, isCutFile } from "../clipboard";
 import * as coll from "../collections";
 import * as drag from "../dragging";
+import { cx } from "../ui/cx";
 import { groups } from "../grouping";
 import { t } from "../i18n";
 import * as rn from "../renaming";
 import { visible } from "../onscreen";
+import { needPalettes, palettesVersion } from "../palettes";
 import { matchesVersion, needMatches } from "../searching";
 import { has } from "../selection";
 import * as s from "../state";
-import { middleOf, sideOfMiddle, pointOf, VirtualGrid, type DrawnRange, type GridSection } from "../ui";
+import {
+  middleOf,
+  sideOfMiddle,
+  pointOf,
+  useDrop,
+  VirtualGrid,
+  type DrawnRange,
+  type DropProps,
+  type GridSection,
+} from "../ui";
 import { DetailsHead, DetailsRow, detailsSections } from "./Details";
 import { GridCell, gridSections } from "./GridView";
 import { ListCell, listSections } from "./ListView";
@@ -56,6 +67,7 @@ function wanted(sections: readonly GridSection<Item>[], drawn: readonly DrawnRan
   if (ids.length === 0) return;
   s.need(ids);
   needMatches(ids);
+  needPalettes(ids);
 }
 
 /** The index of the entry an event happened in, or -1 outside every entry. */
@@ -152,23 +164,15 @@ function dropLineClass(index: number): string {
   return line === index + 1 && index === s.ids.value.length - 1 ? " is-drop-after" : "";
 }
 
-/** What an entry does with a drag over it and a drop on it. */
-export interface EntryDrops {
-  onDragOver?: (event: DragEvent) => void;
-  onDragLeave?: (event: DragEvent) => void;
-  onDrop?: (event: DragEvent) => void;
-  [data: `data-${string}`]: string;
-}
-
-/** The drops an entry takes: in "Your order" a file takes the files of the collection; a folder takes what is dropped in it. */
-function dropsOf(index: number, folder: DirNode | undefined): EntryDrops {
+/** The drops an entry takes: in "Your order" a file takes the files of the collection; a folder takes what is dropped in it, Explorer's files too (a DropTarget, edge inside). */
+function dropsOf(index: number, folder: DirNode | undefined): DropProps | undefined {
   if (!folder && s.yourOrder()) {
     return { onDragOver: (e) => onReorderOver(e, index), onDrop: onReorderDrop };
   }
-  if (!folder) return {};
+  if (!folder) return undefined;
   const target = { id: folder.id, name: folder.name };
   return {
-    ...drag.dropTarget({ id: folder.id }),
+    files: drag.dropTarget({ id: folder.id }),
     onDragOver: (e) => drag.over(e, target),
     onDragLeave: drag.leave,
     onDrop: (e) => drag.drop(e, target),
@@ -183,10 +187,13 @@ function endDrag(): void {
 
 /** One entry: what takes the clicks and the drags, and shows where the keyboard is. A folder takes drops; in "Your order" a file does. */
 function Entry({ index, folder, cursor, cut, children }: EntryProps): JSX.Element {
+  const drop = useDrop<HTMLDivElement>(dropsOf(index, folder));
   return (
     <div
-      {...dropsOf(index, folder)}
-      class={`entry${cursor ? " is-cursor" : ""}${cut ? " is-cut" : ""}${dropLineClass(index)}`}
+      ref={drop.ref}
+      {...drop.attributes}
+      {...drop.handlers}
+      class={cx("entry", cursor && "is-cursor", cut && "is-cut", drop.classes) + dropLineClass(index)}
       data-index={index}
       draggable
       onClick={(e) => act.click(index, e)}
@@ -207,6 +214,7 @@ export function Entries(): JSX.Element {
   const selection = s.selection.value;
   s.rowsVersion.value; // draw again when rows arrive
   matchesVersion.value; // and when it is known where they matched a search
+  palettesVersion.value; // and when their palettes arrive while a colour is searched
   const table = mode === "details";
   const sections = sectionsFor(mode, s.dirs(), { ids: s.ids.value, groups: groups.value });
   const renaming = rn.target.value;

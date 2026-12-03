@@ -77,7 +77,14 @@ type SettingsDTO struct {
 	// height of a tile's picture in CSS pixels (board 66): 120, 168, 240,
 	// 320, 480 or 640; 168 until the owner changes it.
 	TileSize int `json:"tileSize"`
+	// RecentColours are the colours last searched by (board 78), "#rrggbb",
+	// newest first, at most RecentColoursKept; none until the owner searches
+	// by a colour.
+	RecentColours []string `json:"recentColours"`
 }
+
+// RecentColoursKept is how many colours searched by the settings keep.
+const RecentColoursKept = 8
 
 // TagShowDTO is where the tags of one kind show (ADR 0054): in the sidebar
 // all of them, only the pinned ones or none, on the tiles none, the
@@ -119,13 +126,20 @@ type ListViewDTO struct {
 // is otherwise shown while the picture is larger than the stage (ADR 0042).
 // Why is the fold under the suggestions, closed at first (board 39).
 // MergeHelp is "Merge or other name?" in the tag manager and Review,
-// closed at first (board 49).
+// closed at first (board 49). Taggers is "Taggers on this file", closed at
+// first (boards 39 and 48). Note is the note's fold for a file without a
+// note, closed at first; a file with a note shows it open (board 20).
 type PanelDTO struct {
 	File         bool `json:"file"`
 	Metadata     bool `json:"metadata"`
 	NavigatorOff bool `json:"navigatorOff"`
 	Why          bool `json:"why"`
 	MergeHelp    bool `json:"mergeHelp"`
+	Taggers      bool `json:"taggers"`
+	Note         bool `json:"note"`
+	// ColoursFolded is the viewer's Colours part folded (board 79); open
+	// until the owner folds it.
+	ColoursFolded bool `json:"coloursFolded"`
 }
 
 // When the models work on the graphics card (SettingsDTO.BackgroundMode).
@@ -185,8 +199,9 @@ type LibraryDir struct {
 type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
-	// Set stores the settings; Tabs, Panel, Folded, Lists, SidebarTags and
-	// TileSize are left as they are, and so is TagDisplay when nil.
+	// Set stores the settings; Tabs, Panel, Folded, Lists, SidebarTags,
+	// TileSize and RecentColours are left as they are, and so is TagDisplay
+	// when nil.
 	Set(s SettingsDTO) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
 	// SettingsDTO.Tabs.
@@ -206,6 +221,10 @@ type SettingsAPI interface {
 	// SaveTileSize stores the one size of the tiles, which comes back in
 	// SettingsDTO.TileSize; a size the grids do not offer is refused.
 	SaveTileSize(px int) error
+	// SaveRecentColour puts a colour searched by first among the recent
+	// colours, which come back in SettingsDTO.RecentColours, and returns
+	// them; a value that is not a hex code is refused (ReasonInvalid).
+	SaveRecentColour(hex string) ([]string, error)
 	// PickFolder opens the native folder dialog. Empty means cancelled.
 	PickFolder(title string) (string, error)
 	// AddLibraryDir refuses a folder on a network or removable drive, the

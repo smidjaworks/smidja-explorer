@@ -35,15 +35,21 @@ func (m *Manager) State(ctx context.Context) (api.ModelsState, error) {
 	for _, row := range rows {
 		byID[row.ID] = row
 	}
+	root := m.rootPath(ctx)
+	add := func(e CatalogueEntry, row c.InstalledModel, installed bool) {
+		d := modelDTO(e, row, installed, roles)
+		withFiles(&d, e, root)
+		out.Models = append(out.Models, d)
+	}
 	for _, e := range cat.Entries {
 		row, ok := byID[e.ID]
-		out.Models = append(out.Models, modelDTO(e, row, ok, roles))
+		add(e, row, ok)
 		delete(byID, e.ID)
 	}
 	for _, row := range rows {
 		if _, left := byID[row.ID]; left {
 			if _, e, err := m.installed(ctx, row.ID); err == nil {
-				out.Models = append(out.Models, modelDTO(e, row, true, roles))
+				add(e, row, true)
 			}
 		}
 	}
@@ -57,13 +63,15 @@ func modelDTO(e CatalogueEntry, row c.InstalledModel, installed bool, roles []c.
 		ID: e.ID, Kind: e.Kind, Name: e.Name, ShortName: e.Short(), Roles: []string{}, Default: e.Default, Supported: e.Supported(),
 		SizeBytes: e.Size(), VRAMMB: e.VRAMMB, Licences: []api.LicenceDTO{}, LicenceKey: e.LicenceKey(),
 		Active: []string{}, Pending: []string{}, Verified: e.Verified, Unverified: e.Unverified, Total: e.Size(),
+		About: e.About, Homepage: e.Homepage, Manual: e.Manual,
 	}
 	for _, r := range e.Roles {
 		d.Roles = append(d.Roles, string(r))
 	}
 	for _, l := range e.Licences {
 		d.Licences = append(d.Licences, api.LicenceDTO{
-			Part: l.Part, SPDX: l.SPDX, Summary: l.Summary, CardURL: l.CardURL, Source: l.Source, Note: licenceNote(l.SPDX),
+			Part: l.Part, SPDX: l.SPDX, Summary: l.Summary, CardURL: l.CardURL, Source: l.Source, LicenceURL: l.LicenceURL,
+			Note: licenceNote(l.SPDX),
 		})
 	}
 	if installed {

@@ -224,7 +224,7 @@ func (k *Core) notRecorded(ctx context.Context, dir, name string, err error) err
 		log.Printf("rename: listing %s again: %v", dir, scanErr)
 	}
 	return fail(api.APIFileSystem, api.ReasonRenameFailed, "Renamed, but the library did not follow",
-		map[string]string{"name": name, "detail": err.Error()})
+		map[string]string{api.ValueName: name, api.ValueDetail: err.Error()})
 }
 
 // nameError is the error for a name the system does not allow.
@@ -234,7 +234,7 @@ func (k *Core) nameError(name string) error {
 		return nil
 	}
 	return fail(api.APIInvalid, nameReason(check.Problem), "This name is not allowed",
-		map[string]string{"name": name, "chars": check.Chars})
+		map[string]string{api.ValueName: name, "chars": check.Chars})
 }
 
 // nameReason is the API's reason for a problem the platform found.
@@ -256,7 +256,7 @@ func nameReason(problem string) string {
 
 // renameError names why the disk refused.
 func renameError(err error, name string) error {
-	values := map[string]string{"name": name}
+	values := map[string]string{api.ValueName: name}
 	switch {
 	case errors.Is(err, c.ErrAuditUnwritten):
 		return errAuditUnwritten()

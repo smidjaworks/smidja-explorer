@@ -172,11 +172,11 @@ func (k *Core) inLibrary(ctx context.Context, path string) error {
 }
 
 func errNotInLibrary(path string) error {
-	return fail(api.APIInvalid, api.ReasonNotInLibrary, path+" is not inside a library folder", map[string]string{"path": path})
+	return fail(api.APIInvalid, api.ReasonNotInLibrary, path+" is not inside a library folder", map[string]string{api.ValuePath: path})
 }
 
 func errIsLibraryRoot(path string) error {
-	return fail(api.APIInvalid, api.ReasonIsLibraryRoot, path+" is a library folder; remove it instead", map[string]string{"path": path})
+	return fail(api.APIInvalid, api.ReasonIsLibraryRoot, path+" is a library folder; remove it instead", map[string]string{api.ValuePath: path})
 }
 
 func errPatternHasPath(pattern string) error {

@@ -71,6 +71,7 @@ var writeAreas = map[string]c.Area{
 	"SetOrigin": 0, "SetPending": 0, "SetProbe": 0, "SetRoleRule": 0, "SetSeries": 0, "SetStepState": 0,
 	"SetTagDescription": 0, "SetTagMedia": 0, "SetTurn": 0, "SetVisible": 0, "Take": 0, "UpdatePin": 0, "UpdateView": 0,
 	"VisitDir": 0, "CheckAlias": 0, "PutImportResult": 0, "PutImportTaggings": 0, "DropImportTaggings": 0,
+	"SetPalette": 0, "RetryFailedByExtension": 0, "DropDescribedByExtension": 0,
 }
 
 // reads are the methods that change nothing stored, and OnChange.
@@ -90,7 +91,7 @@ var reads = []string{
 	"SearchCoverage", "SearchDue", "SentFor", "Series", "Setting", "SiteCounts", "SiteOf", "SitesOf", "SourceAuthors",
 	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "SuggestedTagsOf", "TableSpace", "Tags", "TagsOf",
 	"Unhashed",
-	"UnhashedTwins", "Views",
+	"UnhashedTwins", "Views", "Palettes", "Unpaletted", "CountUnpaletted", "PalettesLike",
 }
 
 // A new method of the Library is a write in the table or a read, so a new
@@ -501,6 +502,11 @@ var unmarkedWrites = []markedWrite{
 	{"SetIgnored", func(t *testing.T, l Store, s *marksSeed) error {
 		s.start()
 		return l.SetIgnored(ctx, 0, "neko", true)
+	}},
+	{"SetPalette", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.SetPalette(ctx, id, c.Palette{Version: 1, Swatches: []c.Swatch{{Lab: c.Lab{L: 600, A: 200, B: 100}, Share: 1000}}})
 	}},
 	{"SetProbe", func(t *testing.T, l Store, s *marksSeed) error {
 		id := s.file(t, l)

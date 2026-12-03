@@ -19,6 +19,8 @@ export const tag = signal(0);
 export const found = signal<api.TagMatches | null>(null);
 /** Why nothing could be found: no image similarity model, or a tag with neither description nor examples. */
 export const problem = signal<"no_embedder" | "not_described" | "failed" | null>(null);
+/** Why the look failed, when it was not one of the reasons the tab explains. */
+export const failure = signal<api.ApiError | null>(null);
 /** The files picked, by ID. */
 export const picked = signal<ReadonlySet<number>>(new Set());
 
@@ -37,6 +39,7 @@ export function find(id: number): Promise<void> {
     tag.value = id;
     found.value = null;
     problem.value = null;
+    failure.value = null;
     picked.value = new Set();
   });
   return reads.read(
@@ -45,7 +48,10 @@ export function find(id: number): Promise<void> {
       found.value = m;
     },
     (err) => {
-      problem.value = problemOf(err);
+      batch(() => {
+        problem.value = problemOf(err);
+        failure.value = problem.value === "failed" ? api.toApiError(err) : null;
+      });
     },
   );
 }

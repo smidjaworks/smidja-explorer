@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import * as api from "../api";
+import { holdWhy, pastWhy, stopWhy } from "../holds";
 import { formatList, formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import * as lines from "../queuelines";
@@ -22,22 +23,18 @@ export interface Fact {
 
 const until = (ms: number): string => t("facts.until", { time: formatTime(ms) });
 
-/** Why work is held, in a few words after "Held". */
-const whyText = (hold: jobs.HeavyHold, program: string): string =>
-  hold === "program" ? t("facts.why.program", { name: program }) : t(`facts.why.${hold}`);
-
 /** Light work: running, held by the machine, paused by you, or stopped. */
 export function lightFact(): Fact {
   const bg = jobs.background.value;
   const stop = jobs.stop(s.worker.value?.state);
   if (stop && stop !== "worker")
-    return { tone: "danger", icon: "alert", state: t("facts.stopped"), detail: t(`jobs.stopped.${stop}`) };
+    return { tone: "danger", icon: "alert", state: t("facts.stopped"), detail: stopWhy(stop) };
   if (bg?.override === api.OVERRIDE_PAUSE)
     return { tone: "warn", icon: "pause", state: t("facts.paused"), detail: until(bg.untilMs) };
   if (bg?.reason === api.REASON_USER_PAUSE)
     return { tone: "warn", icon: "pause", state: t("facts.paused"), detail: t("facts.byYou") };
   const hold = bg?.light === "paused" ? (jobs.heavyHold(bg.reason)?.hold ?? null) : null;
-  if (hold) return { tone: "warn", state: t("facts.held"), detail: whyText(hold, "") };
+  if (hold) return { tone: "warn", state: t("facts.held"), detail: holdWhy(hold) };
   return { tone: "ok", state: t("facts.running"), detail: t("facts.light.detail") };
 }
 
@@ -51,10 +48,10 @@ function modelsSince(): string {
 export function modelsFact(): Fact {
   const bg = jobs.background.value;
   if (jobs.stop(s.worker.value?.state) === "worker")
-    return { tone: "danger", icon: "alert", state: t("facts.stopped"), detail: t("jobs.stopped.worker") };
+    return { tone: "danger", icon: "alert", state: t("facts.stopped"), detail: stopWhy("worker") };
   const held = jobs.heavyHold(bg?.heavyReason);
   if (held) {
-    const why = whyText(held.hold, held.program);
+    const why = holdWhy(held.hold, held.program);
     const since = modelsSince();
     return { tone: "warn", state: t("facts.held"), detail: since ? t("facts.since", { why, since }) : why };
   }
@@ -79,14 +76,20 @@ export function pausedFact(): Fact {
   return { tone: "warn", icon: "pause", state: t("facts.kinds", { count: kinds.length }), detail: names };
 }
 
-/** Your override: Run now, the work run past the battery and a full-screen program (with Run now or after Resume now), Pause all, or none. */
+/** What your override runs past, named by the hold Go says it overrides now: "Run now, past the hold: a full-screen program is in front". */
+function pastState(bg: api.BackgroundState): string {
+  const why = pastWhy(bg.overriddenReason);
+  const run = jobs.runningNow();
+  if (why) return run ? t("facts.override.runNowPast", { why }) : t("facts.override.resumedPast", { why });
+  if (bg.overrideHolds) return run ? t("facts.override.runNowHolds") : t("facts.override.resumedHolds");
+  return t("work.runNow");
+}
+
+/** Your override: Run now, the work run past the battery and a full-screen program (with Run now or after Resume now), each naming the hold it runs past, Pause all, or none. */
 export function overrideFact(): Fact {
   const bg = jobs.background.value;
-  if (jobs.overriding() && bg) {
-    const state = jobs.runningNow() ? t("facts.override.holds") : t("facts.override.holdsOnly");
-    return { tone: "warn", icon: "alert", state, detail: until(bg.untilMs) };
-  }
-  if (jobs.runningNow() && bg) return { tone: "ok", state: t("work.runNow"), detail: until(bg.untilMs) };
+  if (jobs.overriding() && bg) return { tone: "warn", icon: "alert", state: pastState(bg), detail: until(bg.untilMs) };
+  if (jobs.runningNow() && bg) return { tone: "ok", state: pastState(bg), detail: until(bg.untilMs) };
   if (bg?.override === api.OVERRIDE_PAUSE)
     return { tone: "warn", icon: "pause", state: t("work.pauseAll"), detail: until(bg.untilMs) };
   return { tone: "idle", state: t("facts.none"), detail: t("facts.override.none") };
@@ -120,7 +123,7 @@ export interface FactBoxProps {
 function FactBox({ label, fact }: FactBoxProps): JSX.Element {
   return (
     <div class="queue__fact">
-      <Heading level={3} title={label} />
+      <Heading level={3} flush title={label} />
       <Status tone={fact.tone} {...(fact.icon ? { icon: fact.icon } : {})} detail={fact.detail}>
         {fact.state}
       </Status>

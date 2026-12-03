@@ -1,7 +1,8 @@
 // "Taggers on this file" in the viewer's panel (boards 39 and 48): which
 // models read the file shown, when and with how many tags, and why one did
 // not: the photo tagger's rule, its score, a hold of the graphics card. It
-// is read with the file, and again when its tags change; open at first.
+// is read with the file, and again when its tags change. Its fold is kept
+// with the panel's other folds (metadata.ts), closed at first.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -9,9 +10,6 @@ import { latest } from "./latest";
 
 /** The models of the file shown, with the file's ID; null until read. */
 export const shown = signal<{ file: number; models: readonly api.ModelOnFile[] } | null>(null);
-
-/** The part is open; open at first, kept for the session. */
-export const open = signal(true);
 
 const reads = latest();
 

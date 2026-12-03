@@ -1,5 +1,5 @@
 // The Queue's cards and summary strip (board 61) over a fake API: one card
-// per kind in its group, Pause on a kind and Resume now in its place, Run
+// per kind in its group, Pause on a kind and a pressed Resume in its place, Run
 // now on a held card, the models' one pause on their heading, "since" on
 // paused and held cards, the question before overriding the battery or a
 // full-screen program, and the four facts.
@@ -75,7 +75,11 @@ describe("the Queue's cards", () => {
 
   it("pauses one kind from its card, which then says since when, and resumes it now with a toast", async () => {
     const { api, fake } = await drawn();
-    fireEvent.click(within(card("Look-alike groups")).getByRole("button", { name: "Pause" }));
+    const pause = within(card("Look-alike groups")).getByRole("button", { name: "Pause" });
+    expect(within(card("Look-alike groups")).getByText("Up to date")).toBeTruthy();
+    expect(pause.getAttribute("aria-pressed")).toBe("false");
+    expect(pause.getAttribute("title")).toBe("Keeps new work of this kind from starting until you resume it");
+    fireEvent.click(pause);
     expect(api.pauseKind).toHaveBeenCalledWith("lookalike");
     await vi.waitFor(() => expect(within(card("Look-alike groups")).getByText("Paused by you")).toBeTruthy());
     fake.lines(
@@ -87,9 +91,30 @@ describe("the Queue's cards", () => {
     if (!(facts instanceof HTMLElement)) throw new Error("no fact");
     expect(within(facts).getByText("1 kind")).toBeTruthy();
     expect(within(facts).getByText("Look-alike groups")).toBeTruthy();
-    fireEvent.click(within(card("Look-alike groups")).getByRole("button", { name: "Resume now" }));
+    fireEvent.click(within(card("Look-alike groups")).getByRole("button", { name: "Resume" }));
     await vi.waitFor(() => expect(api.resumeNow).toHaveBeenCalledWith("lookalike", false));
     expect(await screen.findByText("Look-alike groups resumed")).toBeTruthy();
+  });
+
+  it("toggles a working card's pause in one place: Pause with the pause icon, then a pressed Resume with the play icon, then Pause again", async () => {
+    await drawn();
+    const thumbs = card("Thumbnails and embedded metadata");
+    const first = (): Element | null => thumbs.querySelector(".ap-job__actions > button");
+    const pause = within(thumbs).getByRole("button", { name: "Pause" });
+    expect(first()).toBe(pause);
+    expect(pause.getAttribute("aria-pressed")).toBe("false");
+    expect(pause.querySelector("path")?.getAttribute("d")).toBe("M5.5 3.5v9M10.5 3.5v9");
+    fireEvent.click(pause);
+    const resumes = await within(thumbs).findByRole("button", { name: "Resume" });
+    expect(first()).toBe(resumes);
+    expect(resumes.getAttribute("aria-pressed")).toBe("true");
+    expect(resumes.className).toBe(pause.className);
+    expect(resumes.querySelector("path")?.getAttribute("d")).toBe("M5.5 3.5v9L12 8z");
+    expect(resumes.getAttribute("title")).toBe("Ends your pause: this kind of work starts again");
+    fireEvent.click(resumes);
+    const again = await within(thumbs).findByRole("button", { name: "Pause" });
+    expect(again.getAttribute("aria-pressed")).toBe("false");
+    expect(within(thumbs).queryByRole("button", { name: "Resume" })).toBeNull();
   });
 
   it("puts the models' one pause on their heading, and Run now on a held model's card", async () => {
@@ -98,7 +123,7 @@ describe("the Queue's cards", () => {
     expect(within(similarity).getByText(/^Held: another program/)).toBeTruthy();
     expect(within(similarity).getByText(/^since /)).toBeTruthy();
     expect(within(similarity).queryByRole("button", { name: "Pause" })).toBeNull();
-    expect(within(similarity).queryByRole("button", { name: "Resume now" })).toBeNull();
+    expect(within(similarity).queryByRole("button", { name: "Resume" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Pause the models" }));
     expect(api.pauseKind).toHaveBeenCalledWith("describe");
     fireEvent.click(await screen.findByRole("button", { name: "Resume the models" }));
@@ -114,7 +139,7 @@ describe("the Queue's cards", () => {
     fake.governor("battery");
     fireEvent.click(within(card("Look-alike groups")).getByRole("button", { name: "Pause" }));
     const lookalike = card("Look-alike groups");
-    fireEvent.click(await within(lookalike).findByRole("button", { name: "Resume now" }));
+    fireEvent.click(await within(lookalike).findByRole("button", { name: "Resume" }));
     const ask = await screen.findByRole("dialog", { name: "Resume on battery?" });
     expect(within(ask).getByText(/not only "Look-alike groups", run on battery .* still wait for/)).toBeTruthy();
     expect(api.resumeNow).not.toHaveBeenCalled();
@@ -123,7 +148,7 @@ describe("the Queue's cards", () => {
     expect(api.runNow).not.toHaveBeenCalled();
     expect(api.runNowPastHolds).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(await screen.findByText("Resumed, on battery too")).toBeTruthy(); // the override's fact
+    expect(await screen.findByText("Resumed, past the hold: the computer is on battery")).toBeTruthy(); // the override's fact
   });
 
   it("asks before running a held card now on battery, and runs past the holds on yes", async () => {
@@ -135,7 +160,51 @@ describe("the Queue's cards", () => {
     fireEvent.click(within(ask).getByRole("button", { name: "Run on battery" }));
     await vi.waitFor(() => expect(api.runNowPastHolds).toHaveBeenCalled());
     expect(api.resumeNow).not.toHaveBeenCalled();
-    expect(await screen.findByRole("button", { name: "Running now, on battery too" })).toBeTruthy(); // the pill
+    expect(
+      await screen.findByRole("button", { name: "Running past the hold: the computer is on battery" }),
+    ).toBeTruthy(); // the pill
+  });
+
+  it("names the full-screen program in the override's fact, heading and pill after Resume past it", async () => {
+    const { api, fake } = await drawn();
+    fake.heavy({ light: "run", heavy: "paused", heavyReason: "game", override: "", untilMs: 0 });
+    fireEvent.click(within(card("Look-alike groups")).getByRole("button", { name: "Pause" }));
+    fireEvent.click(await within(card("Look-alike groups")).findByRole("button", { name: "Resume" }));
+    const ask = await screen.findByRole("dialog", { name: "Resume while a full-screen program is in front?" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Resume now" }));
+    await vi.waitFor(() => expect(api.resumeNow).toHaveBeenCalledWith("lookalike", true));
+    const past = "a full-screen program is in front";
+    expect(await screen.findByText(`Resumed, past the hold: ${past}`)).toBeTruthy(); // the fact
+    expect(screen.queryByText(/on battery too/)).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`Running past the hold: ${past}`);
+    expect(screen.getByRole("button", { name: `Running past the hold: ${past}` })).toBeTruthy(); // the pill
+  });
+
+  it.each([
+    ["battery", true, "Run now, past the hold: the computer is on battery"],
+    ["game", true, "Run now, past the hold: a full-screen program is in front"],
+    ["gpu_busy", false, "Run now, past the hold: another program is using the graphics card"],
+    ["program:blender.exe", false, "Run now, past the hold: blender.exe is running"],
+    ["schedule", false, /^Run now, past the hold: outside the set hours, until /],
+    ["manual", false, "Run now, past the hold: waiting for you to say"],
+    ["gpu_memory", false, "Run now, past the hold: not enough GPU memory free"],
+    ["", true, "Run now, past the holds"],
+    ["", false, "Run now"],
+  ])("names the hold %s in the override's fact while Run now runs past it", async (reason, holds, text) => {
+    const { fake } = await drawn();
+    const untilMs = Date.now() + 60 * 60_000;
+    fake.heavy({
+      light: "run",
+      heavy: "run",
+      heavyReason: "",
+      override: "run_now",
+      untilMs,
+      overrideHolds: holds,
+      overriddenReason: reason,
+    });
+    const row = document.querySelector<HTMLElement>(".queue__facts-row");
+    if (!row) throw new Error("no facts");
+    expect(await within(row).findByText(text)).toBeTruthy();
   });
 
   it("words the question apart before a full-screen program, and Cancel leaves the work as it was", async () => {
@@ -174,7 +243,7 @@ describe("the Queue's cards", () => {
       return box;
     };
     await vi.waitFor(() => expect(within(fact("Models")).getByText("Held")).toBeTruthy());
-    expect(within(fact("Models")).getByText(/^graphics card busy, since /)).toBeTruthy();
+    expect(within(fact("Models")).getByText(/^another program is using the graphics card, since /)).toBeTruthy();
     expect(within(fact("Light work")).getByText("Running")).toBeTruthy();
     expect(within(fact("Paused by you")).getByText("None")).toBeTruthy();
     expect(within(fact("Your override")).getByText("None")).toBeTruthy();

@@ -90,14 +90,12 @@ export function mostLeftFor(left: readonly UndoLeft[]): string {
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "failed";
 }
 
-/** The toast of a file step undone in part: what was turned, and why the rest was left. */
+/** The toast of a file step undone in part: what was turned, in the sentence of why the rest was left. */
 export function partlyText(step: Step, done: number, left: readonly UndoLeft[]): string {
-  const counts = { done, total: done + left.length };
+  const counts = { done, count: done + left.length };
   const turned = textFor(`undo.partly.done.${step.action}`, counts) ?? t("undo.partly.done.other", counts);
-  const reason = mostLeftFor(left);
-  const why =
-    textFor(`undo.partly.why.${reason}`, { count: left.length }) ?? t("undo.partly.why.failed", { count: left.length });
-  return t("undo.partly", { turned, why });
+  const values = { turned, count: left.length };
+  return textFor(`undo.partly.why.${mostLeftFor(left)}`, values) ?? t("undo.partly.why.failed", values);
 }
 
 /** Why one file was left, in a few words, for the list "Show them" opens. */

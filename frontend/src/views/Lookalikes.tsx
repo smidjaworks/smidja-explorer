@@ -21,18 +21,16 @@ import { closeLookalikes, lookalikesShown } from "../tabs";
 import {
   Button,
   Disclosure,
-  EmptyState,
   GridTile,
   Heading,
   SegmentedControl,
-  Status,
   Table,
   type SegmentOption,
   type TableColumn,
 } from "../ui";
 import { GroupPanel } from "./LookalikeGroup";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
 import { alikeText } from "./similarText";
 import { escapeCloses, notForTab } from "./takesKeys";
@@ -98,30 +96,36 @@ function OpenLookalikes(): JSX.Element {
   return (
     <ToolTab name="lookalikes" onKey={onKey}>
       <Problem />
+      <Failed />
       <Body />
     </ToolTab>
   );
 }
 
+/** A read of the groups that failed, with Try again: in place of the list while none was read, above it after. */
+function Failed(): JSX.Element | null {
+  const failed = lk.loadFailed.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("lookalikes.failed")} error={failed} onRetry={() => void lk.load()} />;
+}
+
 /** While the groups are read, without the model, with none yet, or the list and the group chosen. */
-function Body(): JSX.Element {
+function Body(): JSX.Element | null {
   const list = lk.groups.value;
-  if (list === null) {
+  if (list === null) return lk.loadFailed.value ? null : <ToolState title={t("lookalikes.reading")} />;
+  if (lk.failed.value === api.REASON_NO_EMBEDDER) {
     return (
-      <div class="panel dupes__state">
-        <Status>{t("lookalikes.reading")}</Status>
-      </div>
+      <NeedsModel title={t("lookalikes.needs")} cardTitle={t("lookalikes.needsCard")}>
+        {t("lookalikes.needsBody")}
+      </NeedsModel>
     );
   }
   const group = lk.current();
   if (!group) {
-    const noModel = lk.failed.value === api.REASON_NO_EMBEDDER;
     return (
-      <div class="panel dupes__state">
-        <EmptyState plain icon="layers" title={t("lookalikes.none")}>
-          {t(noModel ? "lookalikes.noModel" : "lookalikes.noneBody")}
-        </EmptyState>
-      </div>
+      <ToolState state="empty" icon="layers" title={t("lookalikes.none")}>
+        {t("lookalikes.noneBody")}
+      </ToolState>
     );
   }
   return (
@@ -206,7 +210,7 @@ function GroupRow({ group, selected }: GroupRowProps): JSX.Element {
   const name = group.show.name;
   return (
     <div
-      class={selected ? "lookalikes__row is-selected" : "lookalikes__row"}
+      class={selected ? "lookalikes__row ap-ring is-selected" : "lookalikes__row ap-ring"}
       role="listitem"
       tabIndex={0}
       aria-current={selected}

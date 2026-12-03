@@ -10,14 +10,17 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `docs/failure-paths.md` | What the code does when a file, the worker, the app or the disk fails, with the tests |
 | `docs/adr/` | Decision records; `README.md` is the index |
 | `docs/build.md` | Toolchains, dependencies, the build steps, what is on disk at run time |
+| `docs/models.md` | Every model the app can download, by purpose: what it is, its files with addresses and SHA-256, licences, how to get them by hand; written by `cmd/modeldocs`, never by hand |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/conv/` | The small generic helpers the standard library lacks, shared by the stores and the app: `Map`, IDs as plain numbers and back (`Plain`, `Typed`), `Set`, `PageOf`; standard library only |
 | `internal/suite/` | `suite.Run`: runs a shared test suite (`libtest`, `thumbtest`, `vectest`, `filestest`) over one implementation, in order of name |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |
 | `internal/library/` | `sqlitelib/`: `library.db`, the `Library` interface over SQLite with Bun, schema in `migrations/`; `memlib/`: in memory, for tests; `libtest/`: the tests both run, with the table of every write and the areas it marks (`changes.go`); `changes/`: the sequence of the writes and the marks both tell (ADR 0051) |
-| `internal/sqlitedb/` | How each of the three database files is opened and migrated; `dbtest/`: the tests every schema must pass |
+| `internal/sqlitedb/` | How each of the three database files is opened and migrated; `dbtest/`: the tests every schema must pass; `OpenEmbedded` (`embedded.go`): a database a file of the owner's carries (`.clip`'s), opened from its bytes in memory, read only and defensive (ADR 0056) |
 | `internal/thumbs/` | `ThumbStore` in memory; `sqlitethumbs/`: `thumbs.db` and its `migrations/`; `thumbtest/`: the tests both run |
 | `internal/vectors/` | `VectorStore`, the half-precision form in memory and find similar's exact scan over it (`similar.go`, ADR 0047 §5); `sqlitevec/`: `vectors.db` and its `migrations/`; `vectest/`: the tests both run |
+| `internal/standin/` | Stand-in images for formats the worker does not decode (ADR 0056): the registry of adapters by extension (`For`, `Extensions`, `Extract`, which catches a panic), the bounded reader, the JPEG splice (orientation as EXIF, the Adobe RGB profile in `profiles/`, CC0), the TIFF walker, and the adapters: camera raw (`Raw`: TIFF-based makes, CR3, RAF), PSD and PSB (`PSD`: the merged image decoded row by row and box-sampled, `merged.go`, `colour.go`; else the thumbnail resource), Clip Studio Paint (`Clip`: the `CanvasPreview` of its SQLite chunk through `sqlitedb.OpenEmbedded`, the only import from this module); the encoder of a stand-in drawn in Go (`encode.go`); every offset checked, fuzzed. The files in the data folder's `standins\` and the sweep per adapter version are `internal/app/standins.go`, `standinsweep.go` |
+| `internal/palette/` | Each image's colour palette from its decoded thumbnail (median cut and k-means in OKLab, deterministic, `Version`), hex codes, the cells a colour is filed in, and the tests of a colour and of a palette like another (ADR 0057); pure. The job and its service are `internal/app/palettes.go`, `paletteapi.go` |
 | `internal/phash/` | The perceptual hash from the worker's 32 by 32 grey image; its definition never changes |
 | `internal/metadata/` | Sorts the embedded metadata the probe stored (EXIF, XMP, IPTC, PNG text) into the parts of the viewer's panel, with codes for the well-known fields |
 | `internal/dupes/` | Duplicate groups: exact by size and MD5, near by the perceptual hash within `NearDistance` bits, found by multi-index hashing on four 16-bit bands; kept between calls by `Finder`, an answer grouping again only its part; the copy suggested to keep (ADR 0043) |
@@ -36,8 +39,8 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/audit/` | The file log (ADR 0050): `audit.Wrap` records every change to the owner's files in `logs/files.jsonl` before and after it, refusing the change when it cannot; reads as the setting says; rotation at 10 MB, ten kept. The shell wraps `Files` once (`gateway.go`) |
 | `internal/index/` | The scanner: lists a folder, walks a library folder, gathers what a watch reports (`watch.go`) |
 | `internal/transfer/` | Copy and move (board 23): one at a time, the clash question, progress, failures |
-| `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it; the supervisor replays the runtime and the models after a restart and counts exits per model; `workertest/`: the scripted fake worker the tests start |
-| `internal/models/` | The worker runners `WorkerTagger` and `WorkerEmbedder`, made from a catalogue entry (ADR 0047 §15); the models folder's own part files (`part.go`: downloads, the pack, the write probe), outside the gateway (ADR 0050 §6); `modeltest/`: the fakes and the conformance tests every tagger and embedder runs |
+| `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it; the supervisor replays the runtime and the models after a restart and counts exits per model; `process.go`: starts `llama-server` beside it (ADR 0059); `workertest/`: the scripted fake worker the tests start |
+| `internal/models/` | The worker runners `WorkerTagger` and `WorkerEmbedder`, made from a catalogue entry (ADR 0047 §15); the server runners `ServerCaptioner` and `ServerEmbedder` on a `ModelServer`, `LlamaServer` (run by the app) or `OwnServer` (the owner's), the entry's `server` part, and `HoldServer`, the governor's hold (ADR 0059 §2); the models folder's own part files (`part.go`: downloads, the pack, the write probe), outside the gateway (ADR 0050 §6); `modeltest/`: the fakes, the fake model server and fake `llama-server`, and the conformance tests every tagger, embedder, captioner and model server runs |
 | `internal/platform/` | OS-specific operations behind `contracts.Platform` (the machine) and `contracts.Files` (the owner's files, ADR 0050): `*_windows.go`, `other.go`, `files.go`; `fake.go` (`Fake`, both, on the real disk), `fakefiles.go` (`FakeFiles`, in memory, every call recorded with its actor); `filestest/`: the tests every `Files` runs |
 | `internal/ownfiles/` | Copies the app's own files: the databases of the data folder, and in the tools the build's and scratch folders' files; never a file of the owner's |
 | `internal/notices/` | `licences.json`, the shipped components and their licences, embedded and shown under Licences; a test fails when a dependency is missing |
@@ -46,6 +49,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `cmd/fetchdeps/`, `deps.lock.json` | Fetches libvips and the CPU build of ONNX Runtime (for the worker's tests) into `worker/deps/`, checked by size and SHA-256 |
 | `cmd/tinyonnx/` | Writes `worker/testdata`: tiny ONNX models, their labels and reference outputs, small images; a test keeps them in step |
 | `cmd/notices/` | Writes `internal/notices/licences.json` on every build |
+| `cmd/modeldocs/` | Writes `docs/models.md` from `internal/models/catalogue.json` on every build (`wails3 task models:docs`): each model by purpose, its files, licences and how to get them by hand; a test fails when they differ |
 | `cmd/portable/` | `wails3 task portable`: `bin/portable/reflib` and its zip |
 | `cmd/synthlib/`, `cmd/measure/` | The synthetic library (same tree for the same seed) and the measured targets, headless through the real worker ([results](docs/measured-targets.md)) |
 | `cmd/perfseed/`, `internal/library/sqlitelib/perf_test.go` | A `library.db` of the synthetic library with sites, posts, 6,000 batches, 3,000 tags and review items, and the timings and plans of the hot queries on a copy of it (`REFLIB_PERF_DB`; [results](docs/measured-targets.md#library-queries-on-a-large-library)) |
@@ -69,6 +73,7 @@ wails3 task test:full the same with the long scale tests of the thumbnail and ve
 wails3 task lint      golangci-lint (.golangci.yml) and the UI type check
 wails3 task fmt       gofumpt, goimports, prettier
 wails3 task worker:deps                 fetch libvips into worker/deps (the build runs it when missing)
+wails3 task models:docs                 docs/models.md from the catalogue (the build runs it)
 wails3 task synthlib CLI_ARGS="-out <folder> -n 150000"   the synthetic library
 wails3 task perf                        the phase 0 targets on the synthetic 150k in $REFLIB_PERF; only when the owner asks (ADR 0039)
 wails3 task db:status                   migrations of library.db, applied and pending
@@ -99,7 +104,7 @@ wails3 task db:status CLI_ARGS="-store thumbs"   the same for thumbs.db or vecto
 - Files and folders are plain structs. Interfaces only where an implementation is swapped or faked: stores, worker, platform.
 - A new store method gets its SQLite version, its in-memory version and a shared test in the same change: `memlib`/`libtest`, `thumbs`/`thumbtest`, `vectors`/`vectest`. A new write method of the library also goes in the table of `libtest/changes.go` with the areas it marks (ADR 0051), and a write that can change a count marks them.
 - A schema changes only through a new up and down script pair in its store's `migrations` folder (`internal/library/sqlitelib`, `internal/thumbs/sqlitethumbs`, `internal/vectors/sqlitevec`). A merged migration is never edited.
-- Every database file is opened and migrated through `internal/sqlitedb`; a store package never opens one itself.
+- Every database file is opened and migrated through `internal/sqlitedb`; a store package never opens one itself. A database a file of the owner's embeds (`.clip`'s `SQLi` chunk) is not one of the app's files: it is opened only from its bytes in memory, read only, through `sqlitedb.OpenEmbedded`, never written or migrated (ADR 0056).
 - Bun models and types stay inside `sqlitelib`, `sqlitethumbs`, `sqlitevec` and `sqlitedb`. SQL is never built by joining strings with input.
 - `internal/api` exposes no store type; DTOs use plain types and times in Unix milliseconds.
 - Every exported method of a registered Wails service is callable from the UI; keep anything else on a separate type.
@@ -138,8 +143,8 @@ export function Badge({ variant = "count", children }: BadgeProps): JSX.Element 
 
 | Design | Artifact | Sources |
 |---|---|---|
-| Design canvas: every screen, boards 1 to 77 on seven pages: Exploration, then six by function (Browse and view, Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
-| Design system "Atelier Paper": tokens, 42 components and 49 icons | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
+| Design canvas: every screen, boards 1 to 87 on seven pages: Exploration, then six by function (Browse and view, Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
+| Design system "Atelier Paper": tokens, 44 components and 50 icons | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
 | Architecture diagrams, ten on one page | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 | `design/diagram-page.html`, `docs/diagrams/` |
 
 ### Documents

@@ -10,6 +10,7 @@ import * as api from "./api";
 import type { Model, ModelProgress, ModelsChanged, ModelsState } from "./api";
 import { failure } from "./apiError";
 import { withSample, type Sample } from "./downloadrate";
+import { say } from "./notice";
 
 /** The screen; null until it is read. */
 export const state = signal<ModelsState | null>(null);
@@ -94,6 +95,14 @@ export const cancelWaiting = (id: string): Promise<boolean> => act(() => api.pau
 export const pause = (id: string): Promise<boolean> => act(() => api.pauseModel(id));
 /** "Download again" or "Try again". */
 export const retry = (id: string): Promise<boolean> => act(() => api.retryModel(id));
+
+/** "Show in Explorer" of "Get the files by hand": the folder an entry's files go in, made first (board 87). */
+export const showFiles = (id: string): Promise<boolean> => act(() => api.showModelFiles(id));
+
+/** "Copy the addresses": text made from an entry's files on the clipboard, and a toast that says how many. */
+export async function copyAddresses(text: string, count: number): Promise<void> {
+  if (await refusal.run(() => api.copyText(text))) say({ kind: "addressesCopied", count });
+}
 
 /** Asks before a model is made the active one of a role. */
 export function askSwitch(role: string, id: string): void {

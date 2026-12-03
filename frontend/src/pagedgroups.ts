@@ -5,7 +5,7 @@
 // Go ends, and it asks no more. An answer runs, then the list is read again.
 
 import { signal, type Signal } from "@preact/signals";
-import type { Stoppable } from "./api";
+import { toApiError, type ApiError, type Stoppable } from "./api";
 import { latest, stopperOf } from "./latest";
 import * as s from "./state";
 
@@ -77,8 +77,8 @@ export interface PagedGroupsOptions<P extends GroupPage<unknown>, Q> {
   more: "after" | "again";
   /** What else a page added after those shown says, such as the count for the sidebar. */
   added?: (page: P) => void;
-  /** Where a failed read goes. */
-  fail: (err: unknown) => void;
+  /** Takes a failed read the screen shows in a way of its own, such as no model; true when it did. Any other failure is `failed`. */
+  fail?: (err: unknown) => boolean;
 }
 
 /** A list of groups read a page at a time. */
@@ -87,6 +87,8 @@ export interface PagedGroups<G> {
   readonly groups: Signal<readonly G[] | null>;
   /** How many groups there are in all. */
   readonly total: Signal<number>;
+  /** Why the last read failed; null once one succeeds. In place of the list while none was read, above it after. */
+  readonly failed: Signal<ApiError | null>;
   /** Reads the groups shown again, at least a page. */
   load(): Promise<void>;
   /** Shows a page more. */
@@ -99,28 +101,38 @@ export interface PagedGroups<G> {
 export function pagedGroups<P extends GroupPage<unknown>, Q>(o: PagedGroupsOptions<P, Q>): PagedGroups<GroupOf<P>> {
   const groups = signal<readonly GroupOf<P>[] | null>(null);
   const total = signal(0);
+  const failed = signal<ApiError | null>(null);
   const reads = latest();
+  const took = (page: P): void => {
+    failed.value = null;
+    o.took(page);
+  };
+  const fail = (err: unknown): void => {
+    if (o.fail?.(err) !== true) failed.value = toApiError(err);
+  };
   const from = (q: Q, offset: number, want: number): Stoppable<P> => {
     const until = o.until;
     return readGroups((at, n) => o.read(q, at, n), offset, want, o.callMax, until && ((got) => until(q, got)));
   };
   const load = (want = Math.max(o.page, groups.value?.length ?? 0)): Promise<void> => {
     const q = o.query();
-    return reads.read(() => from(q, 0, want), o.took, o.fail);
+    return reads.read(() => from(q, 0, want), took, fail);
   };
   const after = (): Promise<void> => {
     const shown = groups.value ?? [];
     const q = o.query();
     const add = (page: P): void => {
+      failed.value = null;
       groups.value = [...shown, ...page.groups];
       total.value = page.total;
       o.added?.(page);
     };
-    return reads.read(() => from(q, shown.length, o.page), add, o.fail);
+    return reads.read(() => from(q, shown.length, o.page), add, fail);
   };
   return {
     groups,
     total,
+    failed,
     load: () => load(),
     more: () => (o.more === "after" ? after() : load((groups.value?.length ?? 0) + o.page)),
     async answer(call) {

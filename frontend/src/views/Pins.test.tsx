@@ -131,6 +131,10 @@ describe("the pins", () => {
     );
     fireEvent.dragOver(row("Art")); // the lower half of the row: after it
     expect(pins.dropLine.value).toBe(1);
+    // The section is a drop target while the line shows (board 34): the outline, the line after the row, Go's attribute.
+    expect(section().classList.contains("is-over")).toBe(true);
+    expect(section().querySelectorAll(".ap-drop-line")).toHaveLength(1);
+    expect(section().getAttribute("data-drop-pin")).toBe("1");
     fireEvent.drop(row("Art"));
     await vi.waitFor(() => expect(api.pinDir).toHaveBeenLastCalledWith(8, 1));
     await vi.waitFor(() => expect(pins.list.value.map((p) => p.name)).toEqual(["Art", "Poses"]));

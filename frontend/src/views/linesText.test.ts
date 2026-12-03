@@ -66,7 +66,7 @@ describe("a pass's words", () => {
     expect(passText(activityOf({ kind: "classify", made: 58 }))).toBe("58 tags fitted again");
     expect(passText(activityOf({ kind: "compare", result: "stopped" }))).toBe("Stopped");
     expect(passText(activityOf({ kind: "describe", result: "stopped", reason: "battery" }))).toBe(
-      "Stopped: on battery",
+      "Stopped: the computer is on battery",
     );
   });
 

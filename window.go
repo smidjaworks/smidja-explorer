@@ -31,7 +31,7 @@ type appWindow struct {
 // screen that is gone comes to the middle of one. The caller holds winMu.
 func (sh *shell) openWindow() {
 	opts := application.WebviewWindowOptions{
-		Title:            "Reference library",
+		Title:            appName,
 		Width:            1280,
 		Height:           800,
 		MinWidth:         800,

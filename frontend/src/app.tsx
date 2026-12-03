@@ -29,6 +29,7 @@ import * as models from "./models";
 import * as pins from "./pins";
 import * as review from "./review";
 import * as savedviews from "./savedviews";
+import * as palettes from "./palettes";
 import * as searching from "./searching";
 import * as sources from "./sources";
 import * as state from "./state";
@@ -75,6 +76,7 @@ function listenToWork(): void {
   pins.start();
   void sources.load();
   searching.listen();
+  palettes.listen(); // the palette job's steps: the viewer's colours and the colour search's banner (boards 78, 79)
   collections.listen();
   savedviews.listen();
   undo.listen();

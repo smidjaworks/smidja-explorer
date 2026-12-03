@@ -41,7 +41,7 @@ func fail(code, reason, message string, values map[string]string) error {
 // errNameTaken refuses a name a file or folder has already: a rename, an
 // export or a saved list never replaces one.
 func errNameTaken(name string) error {
-	return fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{"name": name})
+	return fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{api.ValueName: name})
 }
 
 func errFolderUnknown() error {
@@ -58,7 +58,7 @@ func errTagNameEmpty() error {
 
 func errTagNameTaken(other c.Tag) error {
 	return fail(api.APIInvalid, api.ReasonTagNameTaken, "Another tag of this kind is called "+other.Name,
-		map[string]string{"tag": strconv.FormatInt(int64(other.ID), 10), "name": other.Name, "kind": string(other.Type)})
+		map[string]string{api.ValueTag: strconv.FormatInt(int64(other.ID), 10), api.ValueName: other.Name, api.ValueKind: string(other.Type)})
 }
 
 // errTagNameIsAlias refuses a new tag's name that is another tag's other
@@ -66,7 +66,7 @@ func errTagNameTaken(other c.Tag) error {
 func errTagNameIsAlias(alias string, owner c.Tag) error {
 	return fail(api.APIInvalid, api.ReasonTagNameIsAlias, alias+" is another name of "+owner.Name,
 		map[string]string{
-			"alias": alias, "tag": strconv.FormatInt(int64(owner.ID), 10), "name": owner.Name, "kind": string(owner.Type),
+			api.ValueAlias: alias, api.ValueTag: strconv.FormatInt(int64(owner.ID), 10), api.ValueName: owner.Name, api.ValueKind: string(owner.Type),
 		})
 }
 
@@ -74,11 +74,11 @@ func errTagNameIsAlias(alias string, owner c.Tag) error {
 // name of tags of several kinds: the tag field lists them to choose from.
 func errTagNameAmbiguous(name string) error {
 	return fail(api.APIInvalid, api.ReasonTagNameAmbiguous, "Several tags have the other name "+name,
-		map[string]string{"name": name})
+		map[string]string{api.ValueName: name})
 }
 
 func errTagKindUnknown(kind string) error {
-	return fail(api.APIInvalid, api.ReasonTagKindUnknown, "There is no kind of tag called "+kind, map[string]string{"kind": kind})
+	return fail(api.APIInvalid, api.ReasonTagKindUnknown, "There is no kind of tag called "+kind, map[string]string{api.ValueKind: kind})
 }
 
 func errTagMediaUnknown(media string) error {
@@ -88,7 +88,7 @@ func errTagMediaUnknown(media string) error {
 
 func errTagDisplaySetting(kind string, show api.TagShowDTO) error {
 	return fail(api.APIInvalid, api.ReasonTagDisplaySetting, "Tags of "+kind+" cannot show so",
-		map[string]string{"kind": kind, "sidebar": show.Sidebar, "tiles": show.Tiles, "viewer": show.Viewer})
+		map[string]string{api.ValueKind: kind, "sidebar": show.Sidebar, "tiles": show.Tiles, "viewer": show.Viewer})
 }
 
 func errTagNotCharacter() error {
@@ -96,7 +96,7 @@ func errTagNotCharacter() error {
 }
 
 func errTagNotSeries(name string) error {
-	return fail(api.APIInvalid, api.ReasonTagNotSeries, name+" is not a series", map[string]string{"name": name})
+	return fail(api.APIInvalid, api.ReasonTagNotSeries, name+" is not a series", map[string]string{api.ValueName: name})
 }
 
 func errTagMergeSelf() error {
@@ -109,36 +109,36 @@ func errAliasEmpty() error {
 
 func errAliasTaken(alias string, other c.Tag) error {
 	return fail(api.APIInvalid, api.ReasonAliasTaken, alias+" is another name of "+other.Name,
-		map[string]string{"alias": alias, "tag": strconv.FormatInt(int64(other.ID), 10), "name": other.Name})
+		map[string]string{api.ValueAlias: alias, api.ValueTag: strconv.FormatInt(int64(other.ID), 10), api.ValueName: other.Name})
 }
 
 func errAliasIsTag(alias string, other c.Tag) error {
 	return fail(api.APIInvalid, api.ReasonAliasIsTag, alias+" is the name of the "+string(other.Type)+" "+other.Name,
-		map[string]string{"alias": alias, "tag": strconv.FormatInt(int64(other.ID), 10), "name": other.Name, "kind": string(other.Type)})
+		map[string]string{api.ValueAlias: alias, api.ValueTag: strconv.FormatInt(int64(other.ID), 10), api.ValueName: other.Name, api.ValueKind: string(other.Type)})
 }
 
 func errAliasKindStated(alias string, stated c.NameKind) error {
 	return fail(api.APIInvalid, api.ReasonAliasKindStated, alias+" is named as "+string(stated.Kind)+" by the sources",
-		map[string]string{"alias": alias, "kind": string(stated.Kind), "count": strconv.Itoa(stated.Files)})
+		map[string]string{api.ValueAlias: alias, api.ValueKind: string(stated.Kind), api.ValueCount: strconv.Itoa(stated.Files)})
 }
 
 func errAliasKindMismatch(key string, stated c.TagType, tag c.Tag) error {
 	return fail(api.APIInvalid, api.ReasonAliasKindMismatch, key+" is stated as "+string(stated)+", not as "+string(tag.Type),
 		map[string]string{
-			"key": key, "kind": string(stated), "tag": strconv.FormatInt(int64(tag.ID), 10),
-			"name": tag.Name, "tagKind": string(tag.Type),
+			"key": key, api.ValueKind: string(stated), api.ValueTag: strconv.FormatInt(int64(tag.ID), 10),
+			api.ValueName: tag.Name, "tagKind": string(tag.Type),
 		})
 }
 
 func errAliasUnknown(alias string) error {
-	return fail(api.APINotFound, api.ReasonAliasUnknown, alias+" is no longer an other name of the tag", map[string]string{"alias": alias})
+	return fail(api.APINotFound, api.ReasonAliasUnknown, alias+" is no longer an other name of the tag", map[string]string{api.ValueAlias: alias})
 }
 
 func errTagMergeKind(from, into c.Tag) error {
 	return fail(api.APIInvalid, api.ReasonTagMergeKind, "Only tags of one kind are merged",
 		map[string]string{
-			"tag": strconv.FormatInt(int64(from.ID), 10), "name": from.Name, "kind": string(from.Type),
-			"into": strconv.FormatInt(int64(into.ID), 10), "intoName": into.Name, "intoKind": string(into.Type),
+			api.ValueTag: strconv.FormatInt(int64(from.ID), 10), api.ValueName: from.Name, api.ValueKind: string(from.Type),
+			api.ValueInto: strconv.FormatInt(int64(into.ID), 10), "intoName": into.Name, "intoKind": string(into.Type),
 		})
 }
 
@@ -156,17 +156,17 @@ func errNotLocalDrive() error {
 
 // errOtherDrive is the refusal of a folder on a network or removable drive.
 func errOtherDrive(reason, path string) error {
-	return fail(api.APIInvalid, reason, "Library folders must be on a drive inside this computer: "+path, map[string]string{"path": path})
+	return fail(api.APIInvalid, reason, "Library folders must be on a drive inside this computer: "+path, map[string]string{api.ValuePath: path})
 }
 
 func errDataFolder(path string) error {
 	return fail(api.APIInvalid, api.ReasonLibraryInData,
-		"The app keeps its own data here, so it cannot be a library folder: "+path, map[string]string{"path": path})
+		"The app keeps its own data here, so it cannot be a library folder: "+path, map[string]string{api.ValuePath: path})
 }
 
 func errAlreadyLibrary(path, library string) error {
 	return fail(api.APIInvalid, api.ReasonAlreadyLibrary,
-		path+" is already in the library, inside "+library, map[string]string{"path": path, "library": library})
+		path+" is already in the library, inside "+library, map[string]string{api.ValuePath: path, "library": library})
 }
 
 func errNotBuilt() error {
@@ -182,12 +182,12 @@ func withDetail(code, reason, message string, err error) error {
 	if refused, ok := auditRefused(err); ok {
 		return refused
 	}
-	return fail(code, reason, message+": "+err.Error(), map[string]string{"detail": err.Error()})
+	return fail(code, reason, message+": "+err.Error(), map[string]string{api.ValueDetail: err.Error()})
 }
 
 // diskError turns an error from reading a folder into what the UI shows.
 func diskError(path string, err error) error {
-	at := map[string]string{"path": path}
+	at := map[string]string{api.ValuePath: path}
 	switch {
 	case errors.Is(err, context.Canceled):
 		return err
@@ -231,12 +231,12 @@ func errThumbSetting(s ThumbSettings) error {
 }
 
 func errReviewKind(kind string) error {
-	return fail(api.APIInvalid, api.ReasonReviewKind, "There is nothing to review of the kind "+kind, map[string]string{"kind": kind})
+	return fail(api.APIInvalid, api.ReasonReviewKind, "There is nothing to review of the kind "+kind, map[string]string{api.ValueKind: kind})
 }
 
 func errReviewPick(key string, tag int64) error {
 	return fail(api.APIInvalid, api.ReasonReviewPick, "The tag is not one of the conflict's candidates",
-		map[string]string{"key": key, "tag": strconv.FormatInt(tag, 10)})
+		map[string]string{"key": key, api.ValueTag: strconv.FormatInt(tag, 10)})
 }
 
 func errModelNotReady(id, state string) error {
@@ -261,5 +261,5 @@ func errCompareNotTagger(id string) error {
 
 func errCompareFew(count, needed int) error {
 	return fail(api.APIInvalid, api.ReasonCompareFew, "Too few files have answers to compare",
-		map[string]string{"count": strconv.Itoa(count), "needed": strconv.Itoa(needed)})
+		map[string]string{api.ValueCount: strconv.Itoa(count), "needed": strconv.Itoa(needed)})
 }

@@ -21,6 +21,7 @@ import * as src from "../sources";
 import * as s from "../state";
 import * as tiles from "../tilesize";
 import { Button, Chip, Field, SegmentedControl, Slider, Switch, type SegmentOption } from "../ui";
+import { ColourSearchButton } from "./ColourSearch";
 import { ImageSearchButton } from "./ImageSearch";
 import { SearchField } from "./SearchField";
 import { TagFilterChips, TagFilterMenu } from "./TagFilterChips";
@@ -45,6 +46,7 @@ export function Toolbar(): JSX.Element {
       )}
       <NameFilter />
       <ImageSearchButton />
+      <ColourSearchButton />
       <div class="toolbar__choices">
         <Scope />
         <KindFilterControl />

@@ -98,6 +98,9 @@ type Query struct {
 	Kinds       []MediaKind
 	Site        string
 	Batch       BatchID // 0 = any
+	// Colours are the colours a search names (ADR 0057): a file has each
+	// one not negated and none of the negated ones.
+	Colours []ColourTerm
 	// Collection lists the files of a collection (ADR 0046 §2), from every
 	// folder, in place of Dirs; its missing files are in it too, in their
 	// place. 0 = off.
@@ -121,11 +124,11 @@ func (q Query) Sorts(key SortKey) bool {
 }
 
 // Ordered is the order the query is sorted in: its own keys, or the
-// default. A leading SortMatch stays only while the query is Ranked, a
-// leading SortPosition only while it lists a collection.
+// default. A leading SortMatch stays only while the query is Ranked or
+// Coloured, a leading SortPosition only while it lists a collection.
 func (q Query) Ordered() []SortBy {
 	order := CleanSearchOrder(q.Order)
-	if len(order) > 0 && order[0].Key == SortMatch && !q.Ranked() {
+	if len(order) > 0 && order[0].Key == SortMatch && !q.Ranked() && !q.Coloured() {
 		order = order[1:]
 	}
 	if len(order) > 0 && order[0].Key == SortPosition && q.Collection == 0 {
@@ -339,6 +342,13 @@ type EvidenceStore interface {
 	// DeleteEvidenceOf is DeleteEvidence for many files in one
 	// transaction; a file not known is passed over.
 	DeleteEvidenceOf(ctx context.Context, files []FileID, producer, model string) error
+	// DropDescribedByExtension deletes what the models said of the files
+	// of these extensions (the evidence of the embedder, the taggers, the
+	// captioner and the classifier), so the describe jobs read them
+	// again, and marks their merge due. Done once per extension, when its
+	// first stand-in adapter comes (ADR 0056): the worker read some of
+	// them as their tiny thumbnail. It says how many files lost evidence.
+	DropDescribedByExtension(ctx context.Context, exts []string) (int, error)
 	// EvidenceOf is the producer's evidence of each of the files, by file,
 	// in the order EvidenceFor gives; a file with none, or unknown, is left
 	// out.
@@ -625,6 +635,7 @@ type Library interface {
 	CensusStore
 	LookalikeStore
 	SpaceStore
+	PaletteStore
 }
 
 // SpaceStore tells what the library's pictures and its own tables take on

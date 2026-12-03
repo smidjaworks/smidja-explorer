@@ -2,9 +2,10 @@ package contracts
 
 import "context"
 
-// Taggers and embedders (ADR 0047 §15)
+// Taggers, embedders and captioners (ADR 0047 §15, 0059 §1)
 //
-// A model that looks at a file's views is a Tagger or an Embedder, described
+// A model that looks at a file's views is a Tagger, an Embedder or a
+// Captioner, described
 // by its catalogue entry. One type per place a model runs (the worker, a
 // model server, Go) implements them; nothing here names a model or a file
 // kind.
@@ -20,6 +21,10 @@ type ModelInfo struct {
 	Dim        int         // embedders only: the vector's length
 	Trust      float64     // the merge's trust for its evidence, 0 to 1 (ADR 0045)
 	Licence    Licence
+	// PromptVersion is a captioner's prompt's version: with ID, the key of
+	// its evidence, so a new prompt is new evidence beside the old (ADR
+	// 0059 §2).
+	PromptVersion int
 }
 
 // Accepts reports whether the model reads files of this kind.
