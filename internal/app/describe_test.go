@@ -110,27 +110,33 @@ func newModelRig(t *testing.T, n int) *modelRig {
 // claimed.
 func (r *modelRig) library(t *testing.T, n int) {
 	t.Helper()
+	r.dir, r.files = settledImages(t, r.lib, n)
+}
+
+// settledImages makes n image files on disk in a library folder of lib,
+// each read and claimed: the folder and the files, oldest first.
+func settledImages(t *testing.T, lib c.Library, n int) (c.DirID, []c.FileID) {
+	t.Helper()
 	ctx := tctx
 	root := t.TempDir()
-	d, err := r.lib.EnsureDir(ctx, root)
+	d, err := lib.EnsureDir(ctx, root)
 	must(t, err)
-	must(t, r.lib.SetLibrary(ctx, d.ID, true))
-	r.dir = d.ID
+	must(t, lib.SetLibrary(ctx, d.ID, true))
 	entries := make([]c.ScanEntry, n)
 	for i := range n {
 		name := fmt.Sprintf("img%03d.png", i)
 		must(t, os.WriteFile(filepath.Join(root, name), []byte(name), 0o644))
 		entries[i] = c.ScanEntry{Name: name, Kind: c.KindImage, Size: int64(i + 1), CreatedAt: time.Unix(int64(i), 0), ModifiedAt: time.Unix(int64(i), 0)}
 	}
-	must(t, r.lib.UpsertScan(ctx, root, entries))
-	ids, err := r.lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, Order: []c.SortBy{{Key: c.SortCreated, Ascending: true}}})
+	must(t, lib.UpsertScan(ctx, root, entries))
+	ids, err := lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, Order: []c.SortBy{{Key: c.SortCreated, Ascending: true}}})
 	must(t, err)
 	for i, id := range ids {
-		must(t, r.lib.SetProbe(ctx, id, c.ProbeInfo{Width: 4, Height: 4, MD5: fmt.Sprintf("md5-%d", i)}))
-		_, err := r.lib.ClaimNew(ctx, id)
+		must(t, lib.SetProbe(ctx, id, c.ProbeInfo{Width: 4, Height: 4, MD5: fmt.Sprintf("md5-%d", i)}))
+		_, err := lib.ClaimNew(ctx, id)
 		must(t, err)
 	}
-	r.files = ids
+	return d.ID, ids
 }
 
 func (r *modelRig) read(m c.InstalledModel) (models.Installed, error) {
