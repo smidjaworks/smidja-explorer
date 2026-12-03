@@ -161,7 +161,7 @@ describe("Settings › Models by purpose (board 87)", () => {
     expect(describing.queryByRole("button", { name: /Download/ })).toBeNull();
   });
 
-  it("offers a model the server runs as not offered yet, in its own role in Finding pictures", async () => {
+  it("offers a model the server runs as not offered yet, in its own purpose, Search by meaning", async () => {
     const text = modelOf({
       id: "qwen",
       name: "Qwen3 Embedding 0.6B",
@@ -170,10 +170,12 @@ describe("Settings › Models by purpose (board 87)", () => {
       served: true,
     });
     const { panel } = await drawn([packOf({ state: "ready" }), siglip, text]);
+    const meaning = within(panel.getByRole("region", { name: "Search by meaning" }));
+    expect(meaning.getByText("Text model")).toBeTruthy();
+    expect(meaning.getByText("Not offered yet")).toBeTruthy();
+    expect(meaning.queryByText("Needs a newer version of the app")).toBeNull();
     const finding = within(panel.getByRole("region", { name: "Finding pictures" }));
-    expect(finding.getByText("Text model")).toBeTruthy();
-    expect(finding.getByText("Not offered yet")).toBeTruthy();
-    expect(finding.queryByText("Needs a newer version of the app")).toBeNull();
+    expect(finding.queryByText("Text model")).toBeNull();
   });
 
   it("shows what each model is, the app's own text first and the catalogue's for one it does not know", async () => {
@@ -273,6 +275,65 @@ describe("Settings › Models (board 99)", () => {
     expect(tagging.getByText("Another tagger")).toBeTruthy();
     expect(tagging.queryByRole("button", { name: "Other choices" })).toBeNull();
     expect(tagging.getByText("WD EVA02-Large v3, as the catalogue describes it.")).toBeTruthy();
+  });
+});
+
+describe("Settings › Models, the text model (board 99, D6 and rule 9)", () => {
+  const captioner = modelOf({
+    id: "qwen3.5-2b-q8-v1",
+    name: "Qwen3.5-2B, Q8_0",
+    roles: ["captioner:image"],
+    state: "ready",
+    active: ["captioner:image"],
+    served: true,
+  });
+  const text = (m: Partial<Model> = {}) =>
+    modelOf({
+      id: "qwen3-embedding-0.6b-q8-v1",
+      name: "Qwen3 Embedding 0.6B, Q8_0",
+      roles: ["embedder:text"],
+      default: true,
+      served: true,
+      ...m,
+    });
+  const hint = "Search by meaning through descriptions needs the text model.";
+
+  it("draws its own purpose with its row and Download while the image and description models are active", async () => {
+    const { panel } = await drawn([packOf({ state: "ready" }), siglip, captioner, text()]);
+    const meaning = within(panel.getByRole("region", { name: "Search by meaning" }));
+    expect(meaning.getByText("Text model")).toBeTruthy();
+    expect(meaning.getByText("Qwen3 Embedding 0.6B, Q8_0")).toBeTruthy();
+    expect(meaning.getByText("Off")).toBeTruthy();
+    expect(meaning.getAllByRole("button", { name: "Accept and download" })).toHaveLength(2); // the hint's and the row's
+    const glance = panel.getAllByText("Search by meaning")[0]?.closest(".ap-facts");
+    expect(glance?.textContent).toContain("Search by meaning");
+    const order = panel.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
+    expect(order.indexOf("Search by meaning")).toBe(order.indexOf("Describing pictures") + 1);
+  });
+
+  it("says the text model is missing in Describing pictures and Search by meaning, and its Download asks for the licence", async () => {
+    const { panel } = await drawn([packOf({ state: "ready" }), siglip, captioner, text()]);
+    for (const name of ["Describing pictures", "Search by meaning"]) {
+      const card = within(panel.getByRole("region", { name }));
+      expect(card.getByText(hint)).toBeTruthy();
+    }
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    fireEvent.click(describing.getByRole("button", { name: "Accept and download" }));
+    expect(await screen.findByRole("dialog", { name: "Download Qwen3 Embedding 0.6B, Q8_0?" })).toBeTruthy();
+  });
+
+  it("says nothing of it without an active description model", async () => {
+    const idle = { ...captioner, state: "", active: [] };
+    const { panel } = await drawn([packOf({ state: "ready" }), siglip, idle, text()]);
+    expect(panel.queryByText(hint)).toBeNull();
+  });
+
+  it("says nothing of it once the text model is active", async () => {
+    const on = text({ state: "ready", active: ["embedder:text"] });
+    const { panel } = await drawn([packOf({ state: "ready" }), siglip, captioner, on]);
+    expect(panel.queryByText(hint)).toBeNull();
+    const meaning = within(panel.getByRole("region", { name: "Search by meaning" }));
+    expect(meaning.getByText("On")).toBeTruthy();
   });
 });
 

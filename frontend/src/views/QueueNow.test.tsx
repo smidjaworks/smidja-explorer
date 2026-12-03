@@ -11,7 +11,6 @@ import { laneOf, workRowOf } from "../test/fakeWork";
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 const ART = "C:\\Users\\me\\Pictures\\Art";
-
 /** The Queue opened, its lanes followed. */
 async function opened() {
   vi.resetModules();
@@ -60,16 +59,43 @@ describe("Now (board 95)", () => {
     expect(within(now).getByText("2 at a time · 41 a second")).toBeTruthy();
     expect(within(now).getByText("Describing")).toBeTruthy();
     expect(within(now).getByText("1 file alone · for what you asked for")).toBeTruthy();
-    expect(within(now).getByText("knight_03.png")).toBeTruthy();
+    expect(within(now).getByText(/^knight_03\.png, sent .* ago\.$/)).toBeTruthy();
     expect(within(now).getByText("Not in use")).toBeTruthy(); // a role with no model keeps its card
     expect(within(now).getByText("Description model")).toBeTruthy();
   });
 
+  it("keeps each card one height: one strip of at most eight tiles, reserved with none, and one line each", async () => {
+    const { fake } = await opened();
+    const many = Array.from({ length: 16 }, (_, i) => ({
+      file: 300 + i,
+      name: `b${i}.jpg`,
+      dir: 5,
+      dirPath: ART,
+      sentMs: 1,
+      endMs: 0,
+    }));
+    fake.sendWork([
+      ...lanes(),
+      laneOf({ key: "pixai", role: "tagger:image", model: "pixai", doing: "tag", batch: 16, files: many }),
+    ]);
+    const now = await screen.findByRole("region", { name: "Now" });
+    await within(now).findByText("Tagging");
+    const strips = [...now.querySelectorAll(".queue__now-strip")];
+    expect(strips).toHaveLength(4); // every card, the one with nothing in hand too
+    const counts = strips.map((s) => s.querySelectorAll(".ap-tile").length);
+    expect(counts).toEqual([2, 0, 1, 8]);
+    for (const tile of now.querySelectorAll(".queue__now-strip .ap-tile__img"))
+      expect(tile instanceof HTMLElement && tile.style.aspectRatio).toBe("1 / 1");
+    for (const card of now.querySelectorAll(".ap-card")) {
+      const parts = [...card.children].slice(-3).map((c) => c.className);
+      expect(parts).toEqual(["queue__now-line", "queue__now-strip", "queue__mute queue__now-line"]);
+    }
+  });
   it("opens a picture in hand in the viewer, in a new tab on its folder", async () => {
     const { fake, tabs } = await opened();
     fake.sendWork(lanes());
     const now = await screen.findByRole("region", { name: "Now" });
-    const tile = within(now).getByTitle("knight_03.png");
+    const tile = within(now).getByTitle(/^knight_03\.png, sent /);
     fireEvent.dblClick(tile);
     await vi.waitFor(() => expect(tabs.activeTab()?.kind).toBe("folder"));
     expect(tabs.activeTab()?.path).toBe(ART);

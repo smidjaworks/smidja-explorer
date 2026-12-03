@@ -32,13 +32,13 @@ body{margin:0}
 
 <x-import component-from-global-scope="AtelierPaper.Card" title="Description model" note="Qwen3.5-2B · model server" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="a batch of 4 · for D:\Refs\Armor and below, which you asked for" style="display: flex">Describing</x-import>
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{descNow}}" as="t" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" name="{{t.name}}" label="{{t.label}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
-<span style="color: var(--mute)">Sent at 21:52:07. About a second a picture at today's pace.</span>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 54px)); grid-template-rows: 54px; height: 54px; gap: 2px; overflow: hidden"><sc-for list="{{descNow}}" as="t" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.tone}}" state="{{t.state}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">knight_02.png and 3 more, the first sent 2.4 s ago.</span>
 </x-import>
 
 <x-import component-from-global-scope="AtelierPaper.Card" title="Thumbnails and embedded metadata" note="worker · processor" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="8 at a time · 41 a second" style="display: flex">Reading</x-import>
-<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px"><sc-for list="{{thumbNow}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.tone}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 54px)); grid-template-rows: 54px; height: 54px; gap: 2px; overflow: hidden"><sc-for list="{{thumbNow}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.tone}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
 <span style="color: var(--mute)">In D:\Refs\Armor\2024. Too fast to follow one by one: the eight in hand at the last second, shown again each second.</span>
 </x-import>
 
@@ -101,15 +101,15 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Card" title="Tags" note="PixAI tagger v0.9 · worker, graphics card" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="a batch of 16 · 0.8 s so far" style="display: flex">Tagging</x-import>
-<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px"><sc-for list="{{batch16}}" as="t" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.tone}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 54px)); grid-template-rows: 54px; height: 54px; gap: 2px; overflow: hidden"><sc-for list="{{batch8}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.tone}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
 </x-import>
-<span style="font-size: 12px; color: var(--mute)">A model's batch: every picture in it, the time since it was sent.</span>
+<span style="font-size: 12px; color: var(--mute)">A model's batch of 16: its first eight, in the one row; the Status says how many.</span>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Card" title="Description model" note="Qwen3.5-2B · model server" style="display: block">
 <x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="tag_cloak_red: is it on these 4?" style="display: flex">Checking tags</x-import>
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{checkNow}}" as="t" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" name="{{t.name}}" label="{{t.label}}" style="display: block"></x-import></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 54px)); grid-template-rows: 54px; height: 54px; gap: 2px; overflow: hidden"><sc-for list="{{checkNow}}" as="t" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.tone}}" title="{{t.name}}" style="display: block"></x-import></sc-for></div>
 </x-import>
 <span style="font-size: 12px; color: var(--mute)">The same model on its other work (board 93): Checking tags, or New names.</span>
 </div>
@@ -172,6 +172,7 @@ const checkNow = [
 ];
 const thumbNow = Array.from({ length: 8 }, (_, i) => ({ tone: tone(i + 2), tip: 'plate_04' + (20 + i) + '.jpg' }));
 const batch16 = Array.from({ length: 16 }, (_, i) => ({ tone: tone(i), tip: 'pose_' + (100 + i) + '.jpg' }));
+const batch8 = batch16.slice(0, 8);
 const workItems = [
   { label: 'All model work', checked: true },
   '-',
@@ -223,8 +224,8 @@ const layout = [
 const rules = [
   { n: '1', text: 'Now has one Card per process that reads files: Thumbnails (the worker on the processor), then a card per model in a role, in the Models group\'s order. The title is the role in words, the note the model and where it runs.' },
   { n: '2', text: 'The Status says what the process is doing in one word (Reading, Tagging, Describing, Checking tags, New names) with the batch and what asked for it, or the card\'s state from board 61 when nothing is in hand.' },
-  { n: '3', text: 'The pictures in hand as GridTiles: a model\'s batch whole; a description\'s four with their names and the seconds since they were sent; the thumbnails\' eight, small, without names.' },
-  { n: '4', text: 'Nothing in hand: no pictures, the last file and when. The card stays; it never hides.' },
+  { n: '3', text: 'The pictures in hand as GridTiles in one strip: at most eight, square, at thumb-sm, one row whose height is kept with none in hand, never wrapping; a batch of more shows its first eight and the Status its size. A tile\'s name, and on the model server its seconds, are in its tooltip; the line under says the model server\'s first file and its seconds. The Status and that line are one line each, cut with an ellipsis. So a card keeps one height whatever it has in hand, and the Queue never gains or loses a scroll bar by it (owner, 2026-12-03).' },
+  { n: '4', text: 'Nothing in hand: the strip empty but its height kept, the last file and when. The card stays; it never hides.' },
   { n: '5', text: 'Updated at most once a second, only while the Queue is shown. The thumbnails\' strip shows a sample each second, never each file.' },
   { n: '6', text: 'A picture: a click or Enter opens it in the viewer, in a new tab on its folder, as every tool opens a file; a right click gives the row menu.' },
   { n: '7', text: 'Processed files is a Table (board 68), virtual: a picture at thumb-xs as Batches has, the file, its folder, the work, the result in words, how long it took and when it ended. Failed rows in danger, with the reason in the Queue\'s words.' },
@@ -250,7 +251,7 @@ const decide = [
   { n: 'D7', text: 'The time a file in a batch took is the batch\'s shared out, marked with the batch size?', rec: 'yes: the worker answers a batch at once; only descriptions have a time of their own.' },
   { n: 'D8', text: 'The pill and the tray do not name the file in hand?', rec: 'yes: they would change every second; the pill opens the Queue, where Now is.' },
 ];
-return { yes: true, no: false, descNow, checkNow, thumbNow, batch16, workItems, doneCols, doneRows, doneSort, tableHeight, rowMenu, layout, rules, goSide, decide };
+return { yes: true, no: false, descNow, checkNow, thumbNow, batch16, batch8, workItems, doneCols, doneRows, doneSort, tableHeight, rowMenu, layout, rules, goSide, decide };
 }
 }
 </script>

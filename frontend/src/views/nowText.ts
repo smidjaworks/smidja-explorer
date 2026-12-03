@@ -3,7 +3,7 @@
 // line; a row's work, its result in the Queue's words, how long it took.
 
 import * as api from "../api";
-import { formatClock, formatDuration, inside, t, textFor } from "../i18n";
+import { formatClock, formatDuration, formatNumber, inside, t, textFor } from "../i18n";
 import { nameOf } from "../modelnames";
 import { ROLES, type Role } from "../modelwork";
 import * as lines from "../queuelines";
@@ -82,10 +82,17 @@ export function laneStatus(lane: api.Lane, workerState: string | undefined): Lan
 /** The time since a file was sent, as "2.4 s". */
 export const secondsText = (sentMs: number, now: number): string => formatDuration(Math.max(0, now - sentMs));
 
-/** The line under a lane's pictures: when they were sent, where the thumbnails are, what was lost, or the last file. */
-export function footText(lane: api.Lane, stopped: boolean): string {
+/** The line under a lane's pictures: where the thumbnails are, the model server's file with its seconds, when a batch was sent, what was lost, or the last file. */
+export function footText(lane: api.Lane, stopped: boolean, now = Date.now()): string {
   const first = lane.files[0];
   if (first && lane.key === api.LANE_THUMBNAIL) return t("now.thumbs.in", { path: first.dirPath });
+  if (first && lane.where === "server") {
+    const seconds = secondsText(first.sentMs, now);
+    const more = lane.files.length - 1;
+    return more > 0
+      ? t("now.sentNamedMore", { name: first.name, more: formatNumber(more), seconds })
+      : t("now.sentNamed", { name: first.name, seconds });
+  }
   if (first) return t("now.sent", { time: formatClock(first.sentMs) });
   const lost = lane.lost[0];
   if (stopped && lost)

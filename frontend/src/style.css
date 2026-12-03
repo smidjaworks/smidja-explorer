@@ -1239,17 +1239,23 @@ textarea {
   padding: var(--space-4);
 }
 
-/* The pictures a model server has in hand, named; the thumbnails' and a batch's, small. */
-.queue__now-named {
+/* The pictures in hand: one row of at most eight, its height reserved whether none or eight are in
+   hand, so a card's height never changes with them; on a narrow card the tiles shrink, never wrap. */
+.queue__now-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
+  grid-template-columns: repeat(8, minmax(0, var(--thumb-sm)));
+  grid-template-rows: var(--thumb-sm);
+  gap: var(--space-half);
+  height: var(--thumb-sm);
+  overflow: hidden;
 }
 
-.queue__now-small {
-  display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: var(--space-half);
+/* A card's Status and foot: one line each, cut with an ellipsis, so they never wrap to a second. */
+.queue__now-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Processed files' Work picker, Only what failed, and the count at the right. */

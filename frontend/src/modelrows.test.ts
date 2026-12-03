@@ -18,6 +18,7 @@ import {
   SECTIONS,
   sectionsOf,
   stateOf,
+  textModelMissing,
   usedBytes,
   type Section,
 } from "./modelrows";
@@ -142,15 +143,44 @@ describe("files got by hand (board 87)", () => {
 });
 
 describe("the sections by purpose (board 87)", () => {
-  const finding: Section = { id: "finding", roles: ["embedder:image", "embedder:text"] };
+  const finding: Section = { id: "finding", roles: ["embedder:image"] };
+  const tagging: Section = { id: "tagging", roles: ["tagger:image", "tagger:image:photo"] };
+  const describing: Section = { id: "describing", roles: ["captioner:image"] };
+  const meaning: Section = { id: "meaning", roles: ["embedder:text"] };
+  const embedder = (m: Partial<Parameters<typeof modelOf>[0]>) => modelOf({ id: "e", roles: ["embedder:image"], ...m });
+
+  it("come in the owner's order, those with models to offer and Describing pictures always (boards 87, 99)", () => {
+    expect(SECTIONS).toEqual([finding, tagging, describing, meaning]);
+    expect(sectionsOf([modelOf({ id: "t" }), packOf()]).map((s) => s.id)).toEqual(["tagging", "describing"]);
+    const text = modelOf({ id: "q", roles: ["embedder:text"] });
+    expect(sectionsOf([embedder({}), text]).map((s) => s.id)).toEqual(["finding", "describing", "meaning"]);
+  });
+});
+
+describe("the text model missing (boards 96, 99)", () => {
+  const captioner = modelOf({ id: "c", roles: ["captioner:image"], state: "ready", active: ["captioner:image"] });
+  const text = (m: Partial<Parameters<typeof modelOf>[0]> = {}) =>
+    modelOf({ id: "q", roles: ["embedder:text"], default: true, ...m });
+
+  it("is the recommended text model while a description model is active and no text model is", () => {
+    expect(textModelMissing([captioner, modelOf({ id: "o", roles: ["embedder:text"] }), text()])?.id).toBe("q");
+    expect(textModelMissing([captioner, text({ state: "downloading" })])?.id).toBe("q");
+  });
+
+  it("is nothing without an active description model, with a text model active or switching, or none offered", () => {
+    expect(textModelMissing([text()])).toBeNull();
+    expect(textModelMissing([captioner, text({ state: "ready", active: ["embedder:text"] })])).toBeNull();
+    expect(textModelMissing([captioner, text({ state: "ready", pending: ["embedder:text"] })])).toBeNull();
+    expect(textModelMissing([captioner, text({ supported: false, served: true })])).toBeNull();
+    expect(textModelMissing([captioner])).toBeNull();
+  });
+});
+
+describe("the sections' looks (board 87)", () => {
+  const finding: Section = { id: "finding", roles: ["embedder:image"] };
   const tagging: Section = { id: "tagging", roles: ["tagger:image", "tagger:image:photo"] };
   const describing: Section = { id: "describing", roles: ["captioner:image"] };
   const embedder = (m: Partial<Parameters<typeof modelOf>[0]>) => modelOf({ id: "e", roles: ["embedder:image"], ...m });
-
-  it("come in the owner's order, those with models to offer and Describing pictures always (board 87)", () => {
-    expect(SECTIONS).toEqual([finding, tagging, describing]);
-    expect(sectionsOf([modelOf({ id: "t" }), packOf()]).map((s) => s.id)).toEqual(["tagging", "describing"]);
-  });
 
   it("list the roles with models, and the description model's always, which says none is offered", () => {
     const image = modelOf({ id: "e", roles: ["embedder:image"] });

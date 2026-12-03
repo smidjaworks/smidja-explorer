@@ -13,6 +13,7 @@ import { formatNumber, t } from "../i18n";
 import { nameOf } from "../modelnames";
 import * as s from "../state";
 import { EmptyState, Field, Heading, MenuButton, SegmentedControl, type MenuEntry, type SegmentOption } from "../ui";
+import { TextModelHint } from "./TextModelHint";
 
 /** Focuses the input inside the element the ref is on whenever `focus` goes up. */
 function useFocusOn(focus: number): RefObject<HTMLDivElement | null> {
@@ -41,6 +42,7 @@ export function DescriptionsTop(): JSX.Element {
         <ByControl />
         <SortControl />
       </div>
+      <TextModelHint away />
       <div class="descriptions__row">
         <ModelPicker />
         <WhenPicker />
