@@ -236,8 +236,11 @@ func (e *ServerEmbedder) one(ctx context.Context, at endpoint, in c.Input) ([]fl
 	if err := at.post(ctx, e.client, "/embeddings", req, &reply); err != nil {
 		return nil, err
 	}
-	if len(reply.Data) != 1 || len(reply.Data[0].Embedding) != e.entry.Info.Dim {
-		return nil, answerError("an embedding not of %d numbers", e.entry.Info.Dim)
+	if len(reply.Data) != 1 {
+		return nil, answerError("%d embeddings for one text", len(reply.Data))
+	}
+	if got := len(reply.Data[0].Embedding); got != e.entry.Info.Dim {
+		return nil, vectorError(got, e.entry.Info.Dim)
 	}
 	return normalised(reply.Data[0].Embedding)
 }

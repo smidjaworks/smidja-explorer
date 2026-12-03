@@ -103,6 +103,12 @@ func answerError(format string, args ...any) error {
 	return &c.WorkerError{Code: c.ErrUnreadable, Message: fmt.Sprintf(format, args...)}
 }
 
+// vectorError is an input's error for a vector of got numbers where the
+// entry says want: an answer that does not read, whichever runner had it.
+func vectorError(got, want int) error {
+	return answerError("an embedding of %d numbers, the entry says %d", got, want)
+}
+
 // short is the start of a body, for an error.
 func short(b []byte) string {
 	const most = 200

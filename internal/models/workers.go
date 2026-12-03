@@ -2,7 +2,6 @@ package models
 
 import (
 	"context"
-	"fmt"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/tokenize"
@@ -100,11 +99,11 @@ func (e *WorkerEmbedder) one(ctx context.Context, in c.Input) ([]float32, error)
 		return nil, err
 	}
 	vec, err := vectors.Decode(r.VectorF16)
-	if err == nil && len(vec) != e.entry.Info.Dim {
-		err = fmt.Errorf("%d numbers, the entry says %d", len(vec), e.entry.Info.Dim)
-	}
 	if err != nil {
-		return nil, &c.WorkerError{Code: c.ErrInternal, Message: "embed: " + err.Error()}
+		return nil, answerError("embed: %v", err)
+	}
+	if len(vec) != e.entry.Info.Dim {
+		return nil, vectorError(len(vec), e.entry.Info.Dim)
 	}
 	return vec, nil
 }
