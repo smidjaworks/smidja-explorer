@@ -443,7 +443,12 @@ func (s *Supervisor) Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.Thum
 }
 
 // Stop closes the worker and starts no other.
-func (s *Supervisor) Stop() {
+func (s *Supervisor) Stop() { s.StopWithin(CloseGrace) }
+
+// StopWithin closes the worker, killing it if it has not exited after
+// grace (0 kills it at once), and starts no other. It returns once the
+// worker has gone; a second call returns at once.
+func (s *Supervisor) StopWithin(grace time.Duration) {
 	s.mu.Lock()
 	if s.stopped {
 		s.mu.Unlock()
@@ -455,7 +460,7 @@ func (s *Supervisor) Stop() {
 	close(s.quit)
 	s.mu.Unlock()
 	if cl != nil {
-		_ = cl.Close()
+		_ = cl.CloseWithin(grace)
 	}
 }
 

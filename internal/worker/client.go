@@ -427,16 +427,43 @@ func (cl *Client) Tag(ctx context.Context, p c.TagParams) (r c.TagReply, err err
 	return
 }
 
+// CloseGrace is how long Close lets the worker end what it holds once its
+// input closed, before it is killed.
+const CloseGrace = 5 * time.Second
+
 // Close shuts the worker down by closing its stdin, and kills it if it has
-// not exited after a few seconds.
-func (cl *Client) Close() error {
+// not exited after CloseGrace.
+func (cl *Client) Close() error { return cl.CloseWithin(CloseGrace) }
+
+// CloseWithin shuts the worker down by closing its stdin, and kills it if
+// it has not exited after grace; a grace of 0 or less kills it at once.
+// It returns once the process has gone.
+func (cl *Client) CloseWithin(grace time.Duration) error {
 	_ = cl.stdin.Close()
-	select {
-	case <-cl.done:
+	if exited(cl.done, grace) {
 		return nil
-	case <-time.After(5 * time.Second):
-		_ = cl.cmd.Process.Kill()
-		<-cl.done
-		return errors.New("worker: did not exit after its input was closed; killed")
+	}
+	_ = cl.cmd.Process.Kill()
+	<-cl.done
+	return errors.New("worker: did not exit after its input was closed; killed")
+}
+
+// exited waits at most grace for done; true when it closed.
+func exited(done <-chan struct{}, grace time.Duration) bool {
+	if grace <= 0 {
+		select {
+		case <-done:
+			return true
+		default:
+			return false
+		}
+	}
+	timer := time.NewTimer(grace)
+	defer timer.Stop()
+	select {
+	case <-done:
+		return true
+	case <-timer.C:
+		return false
 	}
 }

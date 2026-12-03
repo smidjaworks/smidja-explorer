@@ -217,14 +217,16 @@ func (h *WorkerHost) Restart() {
 	h.Start()
 }
 
-// Stop closes the worker at shutdown. No worker starts after it.
-func (h *WorkerHost) Stop() {
+// Stop closes the worker at shutdown, killing it if it has not exited
+// after grace (0 kills it at once): nothing it holds then is lost, as its
+// jobs go back in the queue. No worker starts after it.
+func (h *WorkerHost) Stop(grace time.Duration) {
 	h.mu.Lock()
 	h.closed = true
 	super := h.super
 	h.mu.Unlock()
 	if super != nil {
-		super.Stop()
+		super.StopWithin(grace)
 	}
 }
 
