@@ -326,6 +326,14 @@ Then:
 
 Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left for later or not done is under [Not doing, or later](#not-doing-or-later).
 
+#### 3. The owner's feedback of 2026-12-03 (designs proposed, waiting for the owner)
+
+- [ ] The viewer's panel: every part a Disclosure, groups inside a part a flush level 3 Heading; the photo tagger's card out of the panel (board 88; ADR 0047 §12).
+- [ ] One look for a palette, the design system's `Palette`; Like this palette after Find similar in the viewer's bar (boards 79, 80, 78; ADR 0057).
+- [ ] The missing photo tagger said once, in a Taggers group of the tag manager (boards 48, 38).
+- [ ] Tags in this view as one flat list with kind icons, the owner's tags first, then the 10 most used, one count; Medium only in its section (board 89; ADR 0054 §5).
+- [ ] Import a folder with tags: one name and six ways in (board 90; ADR 0052 §3).
+
 ### On request
 
 - [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, the photo condition on real photos, memory in the tray, a borderless-window game held, a run from a copied folder on a clean machine, and the pause seen after a model's first load (likely cuDNN choosing its kernels).
@@ -338,7 +346,7 @@ Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left fo
 - [x] The PSD and PSB adapter (`standin.PSD`, [0056](adr/0056-stand-in-images-for-more-formats.md)): the merged image, raw or PackBits, decoded row by row and box-sampled to 2560 pixels, never held at full size; RGB, grey and duotone at 8, 16 and 32 bits, bitmap, indexed, CMYK and Lab (approximate); transparency as a PNG, else a JPEG; the document's ICC profile carried when it fits the stand-in; the thumbnail resource when the merged image is not real or not read (zip, multichannel, cut short).
 - [x] The `.clip` adapter (`standin.Clip`): the chunk walk to `SQLi`, the database opened read only in memory through `sqlitedb.OpenEmbedded` (named in AGENTS.md), the largest `CanvasPreview` PNG or JPEG, the size from `Canvas`.
 - [ ] Not verified for want of samples: a Photoshop file saved without maximum compatibility, zip-compressed merged images, a 16 or 32-bit document's transparency; `.clip` files with a large canvas, a WebP preview or no preview row, `.cmc` projects.
-- [ ] A raw file's own EXIF in the viewer's metadata panel, read through the TIFF walker.
+- [x] A raw file's own EXIF in the viewer's metadata panel, read through the TIFF walker ([0056](adr/0056-stand-in-images-for-more-formats.md)): IFD0's camera and rights, the EXIF IFD's exposure, dates and lens, the GPS IFD's place (CR3's CMT boxes, a RAF's preview), in the probe's form so `internal/metadata` sorts it unchanged; stored with the probe as the file's metadata evidence; raw adapter version 2, so the files read before get it from the start-up sweep.
 - [x] The colour palette per image, from its thumbnail, stored in `library.db`, filled in for existing files by a pausable job, `palette` in the Queue's lines ([0057](adr/0057-colour-palette-and-search-by-colour.md)); `internal/palette`.
 - [x] Search by colour in Go: `color:` with a hex code in the search syntax, the filter in both stores, "like this image's palette" (`PaletteAPI`), measured at 150,000 files.
 - [x] Search by colour in the UI: the swatch picker, the palette in the viewer, the "like this palette" results, the Queue's card for the palettes, the error for a `color:` value that is not a hex code ([0057](adr/0057-colour-palette-and-search-by-colour.md)).

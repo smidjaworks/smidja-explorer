@@ -417,12 +417,12 @@ func (t *Thumbs) wasProbed(key thumbKey) bool {
 //
 // What the worker read of a stand-in (src) is corrected from the original
 // at path (ADR 0056): its MD5, read here, and the adapter's size and name.
-// The stand-in's own metadata is the adapter's, not the file's: none is
-// kept.
+// The stand-in's own metadata is the adapter's, not the file's: what the
+// adapter read of the original (a raw's EXIF) is kept in its place.
 func (t *Thumbs) keepProbe(ctx context.Context, id c.FileID, res c.ThumbnailResult, src StandIn, path string) error {
 	info := probeInfo(res)
 	if src.Format != "" {
-		res.Metadata = nil
+		res.Metadata = src.Metadata
 		var err error
 		if info, err = t.original(ctx, info, src, path); err != nil {
 			return err

@@ -33,6 +33,8 @@ ADR 0050 §9 names two features that copy many of the owner's files at once: **i
 - One event, `folderimport.progress`, carries the import's phase (`looking`, `waiting`, `ready`, `copying`, `done`, `stopped`, `failed`), its counts, the plan and the result; the copy's own progress, clash question and failures are the transfer's.
 - The actor is `job.import` for the look, the copy and the tags; "Save the list" is the owner's `ui.save-list`.
 
+Proposed, not agreed yet (the owner's feedback of 2026-12-03, board 90: the import is hard to find): one name, "Import a folder here, with tags…", and more ways in, all in the library only: Import… after New folder in a library folder's toolbar, every folder menu of the library and the open folder's empty part, the sidebar's Library folders menu, a folder dropped from Windows Explorer on a library folder, the empty folder's button, and Ctrl+I.
+
 ### 4. Limits
 
 - Redo of an import copies again, and each copy takes back its row at its path, with its tags, as a file put back from the recycle bin does: the undo keeps the rows, hidden, for as long as the step is kept ([0024](0024-deleted-and-missing-files.md), 30 days). So the tags come back with the one step, though they rode on no step of their own. A copy whose name was taken meanwhile is left, with its tags on the hidden row.

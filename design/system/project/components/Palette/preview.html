@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=230 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(col(h('div',{style:{width:380}},h(A.Palette,{'aria-label':'Palette of ember_valley_study.jpg',onPick:function(){},onMenu:function(){},colors:[{hex:'#e9d8b4',share:340,shareText:'34%',title:'#e9d8b4 · 34%. Search by it'},{hex:'#2f3b4a',share:230,shareText:'23%',title:'#2f3b4a · 23%. Search by it'},{hex:'#7a8f6a',share:200,shareText:'20%',title:'#7a8f6a · 20%. Search by it'},{hex:'#f4f1ea',share:140,shareText:'14%',title:'#f4f1ea · 14%. Search by it'},{hex:'#b3402a',share:90,shareText:'9%',title:'#b3402a · 9%. Search by it'}]})),h('div',{style:{width:160}},h(A.Palette,{size:'sm','aria-label':'Palette of dusk_patrol.png',selected:'#2f3b4a',colors:[{hex:'#4f5d72',share:520},{hex:'#2f3b4a',share:300},{hex:'#151515',share:180}]})),h('div',{style:{width:380}},h(A.Palette,{colors:[],'aria-label':'No colours',empty:'No colours to show: the image is transparent, or its thumbnail could not be read.'}))));
+})();
+</script>
+</body>
+</html>

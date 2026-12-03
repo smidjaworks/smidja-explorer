@@ -179,12 +179,15 @@ Two environment variables keep a run away from the owner's own folders and data:
 |---|---|---|
 | `REFLIB_DATA` | Replaces the default data folder: the databases and the log are kept there | A folder path; made on the first start |
 | `REFLIB_PLACES` | Replaces the standard folders and drives in the tree (`platform.WithPlaces`); the first is the start folder | `Name=Path;Name=Path`; an entry without `Name=` is named after its folder; every path is full |
+| `REFLIB_BACKGROUND` | Keeps the windows out of the owner's way during a check: off screen, off the taskbar, never taking the focus; the web view keeps its own data in `webview` under the data folder and goes on drawing off screen, so PrintWindow screenshots and UI Automation still work (`background.go`) | `1` |
 
 With both set, a fresh data folder has no library folders and no saved tabs, so the app starts in the first place. The log says `places from REFLIB_PLACES only: ...`. A `REFLIB_PLACES` without a full path stops the app before it opens a window, rather than falling back to the owner's folders. In Git Bash:
 
 ```
 REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/reflib.exe
 ```
+
+A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Automation patterns (Invoke, Value, Toggle), not `SetFocus` and typed keys, which would bring the window forward.
 
 ### The models on scratch folders
 

@@ -103,7 +103,7 @@ func main() {
 	}
 	dataDir := folder.Path
 	sh := &shell{dataDir: dataDir, folder: folder, webView: webView, sessions: sessions, gw: gw}
-	sh.wails = application.New(application.Options{
+	opts := application.Options{
 		Name:        appName,
 		Description: "File explorer and reference-image library",
 		Logger:      sh.wailsLogger(),
@@ -126,7 +126,9 @@ func main() {
 		// The app goes on in the tray with no window (ADR 0040).
 		Windows:    application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
 		OnShutdown: sh.shutdown,
-	})
+	}
+	backgroundApp(&opts, dataDir)
+	sh.wails = application.New(opts)
 	sh.begin(placed)
 	if err := sh.build(plat); err != nil {
 		log.Fatal(err)

@@ -4,7 +4,7 @@ A palette as one bar: each colour as wide as the share of the image it covers. A
 - Each band's tooltip is its hex and share (`#b3402a · 34%`), given by the screen in `title`.
 - With `onPick` every band is a button: a press searches by its colour, as a Swatch's does; focus is the inset ring. The band of the colour searched by is `selected`.
 - No colours: a dashed `mute` bar, the same as the empty Swatch.
-- The colours of a palette one by one, with their hex and share, are Swatches; the strip is the palette at a glance.
+- A part of Palette: a screen shows a picture's palette through Palette (the strip and the codes, or the strip alone under a tile), not through a PaletteStrip of its own.
 
 ## Props
 

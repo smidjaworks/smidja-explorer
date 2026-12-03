@@ -52,6 +52,10 @@ const (
 type Picture struct {
 	Data []byte // JPEG or PNG
 	About
+	// Metadata is the original's own embedded metadata in the probe's
+	// form ("exif.Make"), which the stand-in does not carry; nil when the
+	// adapter reads none (the raw adapter reads EXIF, exif.go).
+	Metadata map[string]string
 }
 
 // About is what a stand-in says of the original. Sizes are as the picture
