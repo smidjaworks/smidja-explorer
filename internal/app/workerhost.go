@@ -27,6 +27,9 @@ type WorkerHost struct {
 	// Prepare, when set before Start, is given each worker's command before
 	// it starts: the platform's HideConsole.
 	Prepare func(*exec.Cmd)
+	// Bind, when set before Start, is told each worker's process ID once
+	// it started: the platform's BindLifetime, so it dies with the app.
+	Bind func(pid int) error
 	// Problems is told each time a worker goes away. nil tells no one. Set
 	// it before Start.
 	Problems *Problems
@@ -99,6 +102,11 @@ func (h *WorkerHost) isClosed() bool {
 }
 
 func (h *WorkerHost) started(pid int) {
+	if h.Bind != nil {
+		if err := h.Bind(pid); err != nil {
+			log.Printf("worker %d: binding it to the app: %v", pid, err)
+		}
+	}
 	if h.Lower == nil {
 		return
 	}

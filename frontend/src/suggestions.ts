@@ -132,7 +132,7 @@ function fetch(id: number): Promise<void> {
       if (wanted === id) shown.value = r;
     },
     (err) => {
-      if (wanted === id) s.report(err);
+      if (wanted === id) s.complain(err);
     },
   );
 }

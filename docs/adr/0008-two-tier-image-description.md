@@ -1,6 +1,6 @@
 # 0008: Two tiers of image description
 
-Status: Accepted in principle. The owner chose the captioning models on 2026-12-01; the contracts and how the server runs are in [0059](0059-model-contracts-and-search-by-meaning.md); the owner chose the text embedding model on 2026-12-03. The spike of 2026-12-03 ([phase5-spike.md](../phase5-spike.md)) measured both description models and the text model on the owner's card; it confirms the text model, and proposes Qwen3.5-2B as the default description model and MiniCPM-V 4.6 as the second, which awaits the owner's agreement.
+Status: Accepted. The owner chose the captioning models on 2026-12-01; the contracts and how the server runs are in [0059](0059-model-contracts-and-search-by-meaning.md); the owner chose the text embedding model on 2026-12-03; the UI (boards 83 to 87) is agreed and built on 2026-12-03. The spike of 2026-12-03 ([phase5-spike.md](../phase5-spike.md)) measured both description models and the text model on the owner's card; on its result the owner made Qwen3.5-2B the default description model and MiniCPM-V 4.6 the second (2026-12-03).
 
 ## Context
 
@@ -16,7 +16,7 @@ The owner wants images described automatically, and the descriptions searchable 
 
 **Tier 2, descriptions:** a vision-language model writes a description of each image, as a resumable, pausable, newest-first background job, and on demand for a selection.
 
-- **The models, chosen by the owner, in the order the spike proposes:**
+- **The models, chosen by the owner, Qwen3.5-2B the default and MiniCPM-V 4.6 the second, on the spike's result (2026-12-03):**
 
   | Model | Size | Licence | Role |
   |---|---|---|---|

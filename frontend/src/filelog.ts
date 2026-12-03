@@ -34,7 +34,7 @@ export async function load(): Promise<void> {
     info.value = now;
     if (rev === 0) writable.value = now.writable; // an event since says it better
   } catch (err) {
-    s.report(err);
+    s.complain(err);
   }
 }
 

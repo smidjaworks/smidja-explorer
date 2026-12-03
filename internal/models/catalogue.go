@@ -235,20 +235,48 @@ func (e CatalogueEntry) Valid() error {
 	case len(e.Files) == 0 || len(e.Licences) == 0:
 		return fmt.Errorf("%s: no files or no licence", e.ID)
 	}
+	for _, check := range []func() error{e.filesValid, e.rolesValid, e.describedValid} {
+		if err := check(); err != nil {
+			return fmt.Errorf("%s: %w", e.ID, err)
+		}
+	}
+	return e.serverValid()
+}
+
+// filesValid says what is wrong with the entry's downloads and licences,
+// or nil.
+func (e CatalogueEntry) filesValid() error {
 	for _, f := range e.Files {
 		if err := f.valid(); err != nil {
-			return fmt.Errorf("%s: %w", e.ID, err)
+			return err
 		}
 	}
 	for _, l := range e.Licences {
 		if l.SPDX == "" || !local(l.Text) || !sha256Text.MatchString(l.SHA256) || !page(l.LicenceURL) {
-			return fmt.Errorf("%s: the licence of %s is not whole", e.ID, l.Part)
+			return fmt.Errorf("the licence of %s is not whole", l.Part)
 		}
 	}
-	if err := e.describedValid(); err != nil {
-		return fmt.Errorf("%s: %w", e.ID, err)
+	return nil
+}
+
+// rolesValid says what is wrong with the entry's roles, or nil: a runtime
+// has the one role runtime, a model at least one role, each a producer's.
+func (e CatalogueEntry) rolesValid() error {
+	if e.Kind == KindRuntime {
+		if !slices.Equal(e.Roles, []c.ModelRole{c.RoleRuntime}) {
+			return fmt.Errorf("a runtime with the roles %v", e.Roles)
+		}
+		return nil
 	}
-	return e.serverValid()
+	if len(e.Roles) == 0 {
+		return errors.New("a model with no role")
+	}
+	for _, r := range e.Roles {
+		if producerOf(r) == "" {
+			return fmt.Errorf("a role this app does not know: %q", r)
+		}
+	}
+	return nil
 }
 
 // valid says what is wrong with a download, or nil.

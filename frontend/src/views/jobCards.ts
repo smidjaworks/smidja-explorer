@@ -5,7 +5,7 @@
 // now on a held card, a failure's way out, "N failed" and Open. The models share one pause, on their
 // heading (Q1).
 
-import type * as api from "../api";
+import * as api from "../api";
 import * as exchange from "../exchange";
 import { stoppedText } from "../holds";
 import { formatTime, t } from "../i18n";
@@ -31,6 +31,10 @@ function openerOf(kind: string): (() => void) | null {
 /** The state in words: the line's own, "Paused by you", or the stop's. */
 function statusOf(l: api.JobStatus, state: lines.CardState): string {
   if (state === "paused") return t("hold.paused");
+  if (lines.serverStopped(l))
+    return t("stop.stopped", {
+      why: t(`lines.server.${l.reason === api.REASON_NO_PROGRAM ? "no_program" : "ended_twice"}`),
+    });
   const stop = state === "failed" ? lines.stopOf(l, s.worker.value?.state) : null;
   if (stop) return stoppedText(stop);
   return stateText(l);
@@ -45,8 +49,11 @@ function reasonOf(l: api.JobStatus, state: lines.CardState): string {
   return "";
 }
 
-/** The way out of a failure: start the worker again, or write again; none for a damaged library. */
+/** The way out of a failure: start the worker or the model server again, open Models for llama-server, or write again; none for a damaged library. */
 function failAction(l: api.JobStatus): UiAction | null {
+  if (l.reason === api.REASON_ENDED_TWICE && lines.serverStopped(l))
+    return { label: t("lines.startAgain"), onClick: () => void s.attempt(() => api.startServerAgain()) };
+  if (lines.serverStopped(l)) return { label: t("lines.openModels"), onClick: openModels };
   const stop = lines.stopOf(l, s.worker.value?.state);
   if (stop === "worker") return { label: t("lines.startAgain"), onClick: () => void jobs.restartWorker() };
   if (stop === "disk_full" || stop === "write_failed")

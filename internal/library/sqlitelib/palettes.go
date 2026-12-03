@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -91,7 +93,7 @@ func (l *Library) Unpaletted(ctx context.Context, version int, exts []string, be
 	if before != 0 {
 		sel = sel.Where("f.id < ?", int64(before))
 	}
-	if err := sel.Order("f.id DESC").Limit(int64(limit)).Scan(ctx); err != nil {
+	if err := sel.Order("f.id DESC").Apply(sqlitedb.Limit(limit)).Scan(ctx); err != nil {
 		return nil, err
 	}
 	return conv.Map(rows, fileRow.file), nil

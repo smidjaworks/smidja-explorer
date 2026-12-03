@@ -76,7 +76,7 @@ function OrderRow({ order, row, by, onChange }: OrderRowProps): JSX.Element {
         <MenuButton
           value={keyName(by.key)}
           menuLabel={t("toolbar.sort.label")}
-          items={ord.keys.map((key) => ({ value: key, label: keyName(key), active: key === by.key }))}
+          items={ord.keys.map((key) => ({ value: key, label: keyName(key), checked: key === by.key }))}
           onSelect={(key) => onChange(ord.setKey(order, row, key))}
         />
         <SegmentedControl

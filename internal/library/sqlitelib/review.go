@@ -4,6 +4,8 @@ import (
 	"context"
 	"slices"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -245,7 +247,7 @@ func (l *Library) suggestedGroups(ctx context.Context, f c.ReviewFilter, offset,
 	var rows []groupRow
 	err := base().ColumnExpr("a.tag_id AS tag, t.type, MIN(a.file_id) AS sample, COUNT(*) AS files, AVG(a.confidence) AS score").
 		Join("JOIN tags AS t ON t.id = a.tag_id").Group("a.tag_id").
-		OrderExpr("files DESC, a.tag_id").Offset(int64(offset)).Limit(int64(limit)).Scan(ctx, &rows)
+		OrderExpr("files DESC, a.tag_id").Offset(int64(max(offset, 0))).Apply(sqlitedb.Limit(limit)).Scan(ctx, &rows)
 	return rows, total, err
 }
 
@@ -259,7 +261,7 @@ func (l *Library) itemGroups(ctx context.Context, kind c.ReviewKind, f c.ReviewF
 	var rows []groupRow
 	err := base().ColumnExpr("r.key, MIN(r.type) AS type, MIN(r.proposed) AS proposed, MIN(r.raw) AS raw").
 		ColumnExpr("MAX(r.kind_source) AS kind_source, MIN(r.file_id) AS sample, COUNT(*) AS files, AVG(r.score) AS score").
-		Group("r.key").OrderExpr("files DESC, r.key").Offset(int64(offset)).Limit(int64(limit)).Scan(ctx, &rows)
+		Group("r.key").OrderExpr("files DESC, r.key").Offset(int64(max(offset, 0))).Apply(sqlitedb.Limit(limit)).Scan(ctx, &rows)
 	return rows, total, err
 }
 

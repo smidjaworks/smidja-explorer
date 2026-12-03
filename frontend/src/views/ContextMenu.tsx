@@ -6,6 +6,7 @@
 import type { JSX } from "preact";
 import * as act from "../actions";
 import { canPaste } from "../clipboard";
+import * as describing from "../describing";
 import { listsCollection } from "../filter";
 import { t } from "../i18n";
 import { allowDelete } from "../settings";
@@ -50,6 +51,7 @@ type MenuCommand =
   | "recycle"
   | "similar"
   | "palette"
+  | "describe"
   | FolderCommand
   | UndoCommand
   | CollectionPick
@@ -87,7 +89,11 @@ function pictureMenu(own: readonly MenuEntry<MenuCommand>[]): MenuEntry<MenuComm
   return pictureItems<MenuCommand>(asked.rows, own, asked.files);
 }
 
-/** Tags, Add to favourites and Add to a collection ›, while a file is selected (board 41). */
+/** "Describe now", while a description model is in use (board 83). */
+const describeItems = (): MenuEntry<MenuCommand>[] =>
+  describing.inUse() ? [{ value: "describe", label: t("action.describeNow") }] : [];
+
+/** Tags, Add to favourites and Add to a collection ›, and Describe now, while a file is selected (boards 41, 83). */
 function tagItems(): MenuEntry<MenuCommand>[] {
   if (act.selectedFiles().length === 0) return [];
   return [
@@ -95,6 +101,7 @@ function tagItems(): MenuEntry<MenuCommand>[] {
     { value: "tags", label: t("tags.title"), hint: t("key.tag") },
     favouriteItem(),
     collectionSubmenu(false),
+    ...describeItems(),
   ];
 }
 
@@ -206,6 +213,7 @@ function choose(command: MenuCommand, onEntry: boolean): void {
   else if (isPhotoPick(command)) runPhotoPick(command, act.selectedLibraryDirs());
   else if (isCollected(command)) chooseCollected(command);
   else if (command === "open") act.openTarget();
+  else if (command === "describe") void describing.describeNow(act.selectedFiles());
   else act.run(command);
 }
 

@@ -116,3 +116,47 @@ func TestAMissingPackFileFailsThePack(t *testing.T) {
 		t.Fatal("a pack without its DLL passed")
 	}
 }
+
+// An archive of other bytes already at its name below download/ is in the
+// way, not a wrong download (review MW-2).
+func TestAPackArchiveInTheWayIsSaidSo(t *testing.T) {
+	m, plat, lib := newTestManager(t)
+	s, url := serve(t, nil)
+	zipped, e := testArchive(t, url)
+	s.body = zipped
+	offer(m, e)
+	dir := filepath.Join(m.rootPath(context.Background()), "runtime", "9.9.9")
+	path := writeFile(t, dir, archiveDir+"/pack.zip", "the owner's own")
+	d := dl{m: m, plat: plat, lib: lib, srv: s, url: url, e: e}
+	d.download(t)
+	settle(t, m)
+	row := rowOf(t, lib, e.ID)
+	if row.State != c.ModelFailed || row.StateDetail != DetailInTheWay+":"+archiveDir+"/pack.zip" {
+		t.Fatalf("state %s %q", row.State, row.StateDetail)
+	}
+	if data, _ := os.ReadFile(path); string(data) != "the owner's own" {
+		t.Fatal("the archive in the way was changed")
+	}
+}
+
+// A file of the pack found right is recorded at once, while another is
+// still missing, so the next room check does not hash it again (review
+// MW-7).
+func TestAPackFileFoundRightIsRecordedAtOnce(t *testing.T) {
+	_, e := testArchive(t, "https://example.test")
+	dir := t.TempDir()
+	writeFile(t, dir, "x.dll", string(testDLL))
+	if extracted(e.Files[0], dir) {
+		t.Fatal("extracted with the licence missing")
+	}
+	rec := readRecord(dir)
+	if got := rec["x.dll"]; got.SHA256 != sha(testDLL) || got.Size != int64(len(testDLL)) {
+		t.Errorf("the DLL's record: %+v", got)
+	}
+	if _, ok := rec["licences/MIT.txt"]; ok {
+		t.Error("a missing file was recorded")
+	}
+	if want := e.Files[0].Size + extractSize(e.Files[0]); remaining(e, dir) != want {
+		t.Errorf("remaining %d, want %d", remaining(e, dir), want)
+	}
+}

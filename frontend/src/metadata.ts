@@ -19,8 +19,13 @@ export interface Shown {
 export type PanelPart = "file" | "view" | "metadata" | "collections" | "why" | "mergeHelp" | "taggers" | "note";
 
 /** The parts open at first (board 88), kept as folded so that a panel stored before them reads as open. */
-const FOLDED = { source: "sourceFolded", tags: "tagsFolded", colours: "coloursFolded" } as const;
-/** A part of the viewer's panel open at first: Source, Tags, Colours. */
+const FOLDED = {
+  source: "sourceFolded",
+  description: "descriptionFolded",
+  tags: "tagsFolded",
+  colours: "coloursFolded",
+} as const;
+/** A part of the viewer's panel open at first: Source, Description (board 83), Tags, Colours. */
 export type OpenPart = keyof typeof FOLDED;
 
 /** The metadata of the file shown; null until it has been read. */
@@ -34,6 +39,7 @@ export const panel = signal<api.Panel>({
   tagsFolded: false,
   collections: false,
   coloursFolded: false,
+  descriptionFolded: false,
   navigatorOff: false,
   why: false,
   mergeHelp: false,
@@ -57,7 +63,7 @@ function fetchFor(id: number): void {
     if (wanted === id) shown.value = { file: id, data };
   };
   const fail = (err: unknown): void => {
-    if (wanted === id) s.report(err);
+    if (wanted === id) s.complain(err);
   };
   void reads.read(() => api.fileMetadata(id), take, fail);
 }
@@ -104,17 +110,17 @@ export function setNavigatorOff(off: boolean): void {
   keep({ ...panel.value, navigatorOff: off });
 }
 
-/** Whether a part open at first is open: Source, Tags or Colours (board 88). */
+/** Whether a part open at first is open: Source, Description, Tags or Colours (boards 83, 88). */
 export const partOpen = (part: OpenPart): boolean => !panel.value[FOLDED[part]];
 
-/** Folds Source, Tags or Colours, or opens it; kept with the folds. */
+/** Folds Source, Description, Tags or Colours, or opens it; kept with the folds. */
 export function setPartOpen(part: OpenPart, open: boolean): void {
   keep({ ...panel.value, [FOLDED[part]]: !open });
 }
 
 function keep(next: api.Panel): void {
   panel.value = next;
-  api.savePanel(next).catch(s.report);
+  api.savePanel(next).catch(s.complain);
 }
 
 // ---- text ----
@@ -192,7 +198,7 @@ export function copyAllText(m: api.FileMetadata): string {
 
 /** Puts a text on the clipboard. */
 export function copy(text: string): void {
-  api.copyText(text).catch(s.report);
+  api.copyText(text).catch(s.complain);
 }
 
 /** Copy all: every field of the file shown. */

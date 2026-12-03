@@ -158,6 +158,12 @@ func testGroupsLargestFirstAndPaged(t *testing.T, s c.VectorStore) {
 		c.LookalikeGroup{Medoid: 20, Size: 3, Alike: 0.875, Tau: 0.85})
 	wantGroups(t, s, 1, 1, c.LookalikeGroup{Medoid: 5, Size: 3, Alike: 0.8125, Tau: 0.85})
 	wantGroups(t, s, 3, 5)
+	// The rule of every limit (contracts.Library): none for 0, all for a
+	// negative limit.
+	wantGroups(t, s, 0, 0)
+	wantGroups(t, s, 1, -1,
+		c.LookalikeGroup{Medoid: 5, Size: 3, Alike: 0.8125, Tau: 0.85},
+		c.LookalikeGroup{Medoid: 20, Size: 3, Alike: 0.875, Tau: 0.85})
 }
 
 func testGroupOfGivesTheMembers(t *testing.T, s c.VectorStore) {

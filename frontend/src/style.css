@@ -306,6 +306,13 @@ textarea {
   padding-top: var(--space-1);
 }
 
+/* The sources that found a file by a sentence, under its name (board 86): one line of source chips. */
+.tile-fits {
+  display: flex;
+  gap: var(--space-1);
+  overflow: hidden;
+}
+
 .image-drop__title {
   font: var(--type-body-strong);
 }
@@ -2392,6 +2399,23 @@ textarea {
   display: block;
 }
 
+/* Who runs the model server: the choice as wide as its words, not the column (board 84). */
+.models__role > .ap-seg {
+  align-self: flex-start;
+}
+
+/* The owner's server's address and its Check, on one line (board 84). */
+.models__server-address {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.models__server-address > .ap-field {
+  flex: 1;
+  min-width: 0;
+}
+
 .models__roles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3220,11 +3244,6 @@ textarea {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.choosetags__drag {
-  font: var(--type-count);
-  color: var(--mute);
 }
 
 .choosetags__kinds {

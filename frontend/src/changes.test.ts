@@ -131,6 +131,20 @@ describe("a missed event", () => {
   });
 });
 
+describe("a missed lookalikes.changed or sources.changed", () => {
+  it("counts the look-alike groups again, and reads the Batches tab again while it is shown", async () => {
+    const { api, fake } = await started();
+    const tabs = await import("./tabs");
+    tabs.openBatches();
+    await vi.waitFor(() => expect(api.batchList).toHaveBeenCalled());
+    api.batchList.mockClear();
+    api.lookalikeGroups.mockClear();
+    fake.missedEvent();
+    await vi.waitFor(() => expect(api.batchList).toHaveBeenCalled());
+    expect(api.lookalikeGroups).toHaveBeenCalled();
+  });
+});
+
 describe("counts.changed (ADR 0051)", () => {
   it("reads Tags in this view again when a held view moved, and the vocabulary when the uses did", async () => {
     const { api, fake } = await started();

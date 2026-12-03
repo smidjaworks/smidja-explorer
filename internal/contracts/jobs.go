@@ -16,7 +16,8 @@ const (
 	JobDescribe  JobKind = "describe"  // one model on one file, every view of it
 	JobClassify  JobKind = "classify"  // categories and known characters from the embedding
 	JobMerge     JobKind = "merge"
-	JobResolve   JobKind = "resolve" // leftover resolver
+	JobResolve   JobKind = "resolve" // the leftover resolver, on the description model's server
+	JobMatch     JobKind = "match"   // the matcher's check of described tags, on the same server
 )
 
 // RunsInWorker reports whether a job runs in the worker process. Only those
@@ -167,7 +168,8 @@ type JobQueue interface {
 	// CountJobs says how many jobs of a kind are in each state.
 	CountJobs(ctx context.Context, kind JobKind) (JobCounts, error)
 	// FailedJobs returns up to limit failed jobs of a kind, the latest
-	// first (by ID, highest first). A negative limit returns them all.
+	// first (by ID, highest first); at most limit (Library: none for 0,
+	// all for a negative limit).
 	FailedJobs(ctx context.Context, kind JobKind, limit int) ([]Job, error)
 	// FailedOf says which of these files have a job of a kind that failed
 	// for good, each with the job's reason. The others are not in the map.

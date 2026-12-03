@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -308,15 +309,28 @@ func extractOne(zr *zip.Reader, x Extract, dir string) error {
 }
 
 // extracted says whether every file of the archive is in dir and right:
-// hashed again unless the record has it as it is.
+// hashed again unless the record has it as it is. Each file found right is
+// recorded at once, so the checks of room and the retries of a download
+// that stops part way hash it only once.
 func extracted(f File, dir string) bool {
 	rec := readRecord(dir)
+	ok, changed := true, false
 	for _, x := range f.Extract {
-		if _, err := verifyOne(x, dir, rec[x.To]); err != nil {
-			return false
+		now, err := verifyOne(x, dir, rec[x.To])
+		if err != nil {
+			ok = false
+			continue
+		}
+		if now != rec[x.To] {
+			rec[x.To], changed = now, true
 		}
 	}
-	return true
+	if changed {
+		if err := writeRecord(dir, rec); err != nil {
+			log.Printf("models: the pack's record: %v", err)
+		}
+	}
+	return ok
 }
 
 func extractSize(f File) int64 {

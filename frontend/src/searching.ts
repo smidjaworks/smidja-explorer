@@ -29,14 +29,19 @@ function followText(text: string): void {
   matchesVersion.value++;
 }
 
+/** Whether rows have a place they matched: words are searched, or a sentence, whose match is the description's sentence that fits it (board 86). */
+const matching = (search: api.SearchState): boolean =>
+  search.words || (search.sentence.asked && search.sentence.reason === "");
+
 /**
  * Asks where these rows matched, for the rows on screen only and only while
- * words are searched; each row is asked once for the text listed.
+ * words or a sentence are searched; each row is asked once for the text
+ * listed.
  */
 export function needMatches(ids: readonly number[]): void {
   const { search, text } = s.searched.value;
-  followText(search.words ? text : "");
-  if (!search.words) return;
+  followText(matching(search) ? text : "");
+  if (!matching(search)) return;
   const missing = ids.filter((id) => !held.has(id) && !asked.has(id));
   if (missing.length === 0) return;
   for (const id of missing) asked.add(id);
@@ -50,16 +55,36 @@ export function needMatches(ids: readonly number[]): void {
     })
     .catch((err: unknown) => {
       for (const id of missing) asked.delete(id);
-      s.report(err);
+      s.complain(err);
     });
 }
 
-/** Where a row matched the words of the list on screen; undefined while not known or not matched. */
+/** Where a row matched the words or the sentence of the list on screen; undefined while not known or not matched. */
 export function matchOf(id: number): api.RowMatch | undefined {
   matchesVersion.value;
   const { search, text } = s.searched.value;
-  if (!search.words || text !== heldFor) return undefined;
+  if (!matching(search) || text !== heldFor) return undefined;
   return held.get(id) ?? undefined;
+}
+
+/** Whether a sentence is searched by both sources, the pictures and the descriptions: only then does each source's estimate show beside the best (board 86). */
+export const bothSources = (search: api.SearchState): boolean => search.sentence.sources.length > 1;
+
+/** Whether Go has said where a row matched the list on screen, or that it did not. */
+export function matchKnown(id: number): boolean {
+  matchesVersion.value;
+  const { search, text } = s.searched.value;
+  return matching(search) && text === heldFor && held.has(id);
+}
+
+/** The field of the description model's description, where a sentence matches (board 86). */
+export const DESCRIBED = "described";
+
+/** The sentence of a row's description that fits the sentence searched, its words marked; undefined while not known, for a row without a description, or while no sentence is searched. */
+export function fittingOf(id: number): api.RowMatch | undefined {
+  const { search } = s.searched.value;
+  const match = search.sentence.asked && !search.words ? matchOf(id) : undefined;
+  return match?.field === DESCRIBED ? match : undefined;
 }
 
 /** A line of text and the ranges in it to mark. */

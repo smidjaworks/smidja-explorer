@@ -306,18 +306,36 @@ func (l *Library) DescribeDue(_ context.Context, s c.DescribeScan) ([]c.FileID, 
 			needed[e.File] = true
 		}
 	}
+	named := l.withNewNames()
 	out := []c.FileID{}
 	for _, id := range l.sortedFiles() {
 		if len(out) >= s.Limit {
 			break
 		}
-		f := l.files[id]
-		if id > s.After && l.mergedNow(id) && slices.Contains(s.Kinds, f.Kind) && slices.Contains(s.Exts, c.FileExt(f.Name)) &&
-			l.settled(id) && !described[id] && (s.Needs == "" || needed[id]) {
+		if l.scanned(s, id) && !described[id] && (s.Needs == "" || needed[id]) && (!s.NewNames || named[id]) {
 			out = append(out, id)
 		}
 	}
 	return out, nil
+}
+
+// scanned says whether a file is one a describe scan reads: after its
+// cursor, merged now, of its kinds and extensions, its claim settled.
+// l.mu is held.
+func (l *Library) scanned(s c.DescribeScan, id c.FileID) bool {
+	f := l.files[id]
+	return id > s.After && l.mergedNow(id) && slices.Contains(s.Kinds, f.Kind) && slices.Contains(s.Exts, c.FileExt(f.Name)) && l.settled(id)
+}
+
+// withNewNames are the files with a new name waiting. l.mu is held.
+func (l *Library) withNewNames() map[c.FileID]bool {
+	out := map[c.FileID]bool{}
+	for _, it := range l.reviews {
+		if it.Kind == c.ReviewUnresolved {
+			out[it.File] = true
+		}
+	}
+	return out
 }
 
 func (l *Library) CountModelJobs(_ context.Context, producer, model string) (c.JobCounts, error) {

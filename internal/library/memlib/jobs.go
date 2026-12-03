@@ -6,6 +6,8 @@ import (
 	"sort"
 	"time"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -249,9 +251,7 @@ func (l *Library) FailedJobs(_ context.Context, kind c.JobKind, limit int) ([]c.
 		}
 	}
 	sort.Slice(out, func(a, b int) bool { return out[a].ID > out[b].ID })
-	if limit >= 0 && len(out) > limit {
-		out = out[:limit]
-	}
+	out = conv.First(out, limit)
 	return out, nil
 }
 

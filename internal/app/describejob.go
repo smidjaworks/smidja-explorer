@@ -31,8 +31,11 @@ type batchFile struct {
 // batch runs one model's jobs. Its error is a write that failed; every
 // other failure is recorded on the jobs.
 func (d *Describe) batch(ctx context.Context, b modelBatch) error {
+	if b.kind != c.JobDescribe {
+		return d.taskBatch(ctx, b)
+	}
 	if b.role.Tagger == nil && b.role.Embedder == nil && b.role.Captioner == nil {
-		d.retryAll(b.jobs, errNoRole)
+		d.retryAll(ctx, b.jobs, errNoRole)
 		return nil
 	}
 	files, err := d.prepare(ctx, b)
@@ -53,6 +56,7 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 	d.busy.Add(1)
 	line := d.batchStarts(b.role, len(files))
 	d.serverStarts(b.role)
+	start := time.Now()
 	answers, err := d.ask(ctx, b.role, inputs)
 	line.Doing("", "", 0)
 	d.busy.Add(-1)
@@ -60,8 +64,24 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 		d.batchFailed(ctx, b.role, files, err)
 		return nil
 	}
+	if b.role.Captioner != nil { // the pace a check is estimated by before one was seen
+		d.pace.note(c.JobDescribe, time.Since(start), len(inputs))
+	}
 	d.setWait(b.role.Info().ID, "")
 	return d.record(ctx, b.role, files, answers)
+}
+
+// taskBatch runs a batch of the description model's tasks, or of jobs
+// no running role has.
+func (d *Describe) taskBatch(ctx context.Context, b modelBatch) error {
+	switch {
+	case b.kind == c.JobResolve && b.role.Resolver != nil:
+		return d.resolveBatch(ctx, b)
+	case b.kind == c.JobMatch && b.role.Matcher != nil:
+		return d.matchBatch(ctx, b)
+	}
+	d.retryAll(ctx, b.jobs, errNoRole)
+	return nil
 }
 
 // answer is one input's answer, whichever kind of model gave it.
@@ -189,20 +209,31 @@ func (d *Describe) batchFailed(ctx context.Context, role models.Role, files []ba
 	jobs := conv.Map(files, func(f batchFile) c.Job { return f.job })
 	if ctx.Err() != nil || !d.mayRun() {
 		d.setWait(jobs[0].Model, "")
-		d.release([]modelBatch{{jobs: jobs}})
+		d.release(ctx, []modelBatch{{jobs: jobs}})
 		return
 	}
 	log.Printf("describe: a batch of %s: %v", jobs[0].Model, err)
 	if role.Server != nil && !workerFault(err) {
-		d.serverDown(jobs, serverReason(err))
+		d.serverDown(ctx, jobs, serverReason(err))
 		return
 	}
-	d.retryAll(jobs, retryReason(err))
+	d.retryAll(ctx, jobs, retryReason(err))
 }
 
-func (d *Describe) retryAll(jobs []c.Job, reason string) {
+// outcome is the context a job's outcome is written with: ctx's actor
+// for the file log, never cancelled, so the app's end or a hold midway
+// never leaves a job running that has its outcome (the backlog's way).
+func outcome(ctx context.Context) context.Context { return context.WithoutCancel(ctx) }
+
+// retryAll has the jobs tried again later; once ctx ended (the app's end,
+// a hold) they are put back as they were, costing no attempt.
+func (d *Describe) retryAll(ctx context.Context, jobs []c.Job, reason string) {
+	if ctx.Err() != nil {
+		d.release(ctx, []modelBatch{{jobs: jobs}})
+		return
+	}
 	for _, j := range jobs {
-		if err := d.lib.Retry(context.Background(), j.ID, time.Now().Add(backlogRetry), reason); err != nil {
+		if err := d.lib.Retry(outcome(ctx), j.ID, time.Now().Add(backlogRetry), reason); err != nil {
 			log.Printf("describe: job %d: %v", j.ID, err)
 		}
 	}
@@ -211,18 +242,25 @@ func (d *Describe) retryAll(jobs []c.Job, reason string) {
 // failed records one file's error on its job: a file whose library folder
 // cannot be reached waits for it, counting no attempt; a file that cannot
 // be read or decoded fails for good; anything else is tried again later.
+// A file whose error came with the app's end or a hold is put back as it
+// was, costing no attempt.
 func (d *Describe) failed(ctx context.Context, j c.Job, err error) {
+	if ctx.Err() != nil {
+		d.release(ctx, []modelBatch{{jobs: []c.Job{j}}})
+		return
+	}
 	var werr *c.WorkerError
 	var rerr error
+	w := outcome(ctx)
 	switch {
 	case d.away(ctx, j.File):
-		rerr = d.lib.Postpone(ctx, j.ID, time.Now().Add(backlogRetry), c.JobErrAway)
+		rerr = d.lib.Postpone(w, j.ID, time.Now().Add(backlogRetry), c.JobErrAway)
 	case errors.As(err, &werr) && permanent(err):
 		d.line(j.Model).Failed(1)
 		d.unpick(j.File)
-		rerr = d.lib.Fail(ctx, j.ID, werr.Code)
+		rerr = d.lib.Fail(w, j.ID, werr.Code)
 	default:
-		rerr = d.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), retryReason(err))
+		rerr = d.lib.Retry(w, j.ID, time.Now().Add(backlogRetry), retryReason(err))
 	}
 	if rerr != nil {
 		log.Printf("describe: job %d: %v", j.ID, rerr)
@@ -250,7 +288,7 @@ func (d *Describe) finish(ctx context.Context, j c.Job) {
 	if j.Producer == c.ProducerCaptioner {
 		d.unpick(j.File)
 	}
-	if err := d.lib.Complete(ctx, j.ID); err != nil {
+	if err := d.lib.Complete(outcome(ctx), j.ID); err != nil {
 		log.Printf("describe: job %d: %v", j.ID, err)
 	}
 }
@@ -299,10 +337,10 @@ func serverReason(err error) string {
 
 // serverDown has the jobs wait for their model's server, counting no
 // attempt: only one image's own failure counts against it (board 85).
-func (d *Describe) serverDown(jobs []c.Job, reason string) {
+func (d *Describe) serverDown(ctx context.Context, jobs []c.Job, reason string) {
 	d.setWait(jobs[0].Model, reason)
 	for _, j := range jobs {
-		if err := d.lib.Postpone(context.Background(), j.ID, time.Now().Add(serverRetry), reason); err != nil {
+		if err := d.lib.Postpone(outcome(ctx), j.ID, time.Now().Add(serverRetry), reason); err != nil {
 			log.Printf("describe: job %d: %v", j.ID, err)
 		}
 	}

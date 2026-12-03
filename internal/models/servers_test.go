@@ -2,12 +2,14 @@ package models
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -369,5 +371,185 @@ func TestAServerEntryIsValidatedWhole(t *testing.T) {
 	}
 	if good.Supported() {
 		t.Error("a server's model offered before the description job is built")
+	}
+}
+
+func TestTheServerResolverConforms(t *testing.T) {
+	modeltest.RunResolver(t, func() c.LeftoverResolver {
+		_, own := fakeServer(t)
+		return NewServerResolver(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own)
+	})
+}
+
+func TestTheServerMatcherConforms(t *testing.T) {
+	modeltest.RunMatcher(t, func() c.Matcher {
+		_, own := fakeServer(t)
+		return NewServerMatcher(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own, modeltest.FileImager{})
+	})
+}
+
+func TestTheFakeResolverAndMatcherConform(t *testing.T) {
+	info := serverTestEntry(t, "test-captioner-v1").Info("", nil)
+	modeltest.RunResolver(t, func() c.LeftoverResolver {
+		r := modeltest.NewFakeResolver(info)
+		r.Fail[modeltest.Refuse] = &c.WorkerError{Code: c.ErrRefused, Message: "refused"}
+		return resolverInfo{r}
+	})
+	modeltest.RunMatcher(t, func() c.Matcher { return matcherInfo{modeltest.NewFakeMatcher(info)} })
+}
+
+// resolverInfo and matcherInfo give a fake the producer of its task.
+type resolverInfo struct{ *modeltest.FakeResolver }
+
+func (r resolverInfo) Info() c.ModelInfo {
+	info := r.FakeResolver.Info()
+	info.Producer = c.ProducerResolver
+	return info
+}
+
+type matcherInfo struct{ *modeltest.FakeMatcher }
+
+func (m matcherInfo) Info() c.ModelInfo {
+	info := m.FakeMatcher.Info()
+	info.Producer = c.ProducerMatcher
+	return info
+}
+
+// The resolver's request offers each leftover's candidates and none, and
+// nothing else (ADR 0012 step 3); the matcher's a yes or no per tag.
+func TestTheTasksAskWithAConstrainedSchema(t *testing.T) {
+	fake, own := fakeServer(t)
+	entry := serverTestEntry(t, "test-captioner-v1").ServerRunner("")
+	res, err := NewServerResolver(entry, own).Resolve(ctxFor(t), modeltest.ResolveInputs(false))
+	if err != nil || res[0].Answers[0].Tag != 7 || res[1].Answers[0].Tag != 0 {
+		t.Fatalf("resolved: %+v, %v", res, err)
+	}
+	if n := len(fake.Chats()); n != 2 {
+		t.Errorf("%d chats; the file without candidates is not asked", n)
+	}
+	enum := schemaOf(t, fake.Chats()[0])["1"]["enum"]
+	if want := []any{"rim light", "backlighting", "none"}; !reflect.DeepEqual(enum, want) {
+		t.Errorf("the enum %v, want %v", enum, want)
+	}
+	if !strings.Contains(promptOf(fake.Chats()[1]), "A fox lit from behind.") {
+		t.Error("the description is not given as context")
+	}
+	m := NewServerMatcher(entry, own, modeltest.FileImager{})
+	in := []c.MatchInput{{Input: modeltest.Inputs(t, m.Info(), false)[0], Tags: modeltest.CheckTags}}
+	got, err := m.Match(ctxFor(t), in)
+	if err != nil || got[0].Err != nil || len(got[0].Applies) != 2 {
+		t.Fatalf("matched: %+v, %v", got, err)
+	}
+	if typ := schemaOf(t, fake.Chats()[2])["2"]["type"]; typ != "boolean" {
+		t.Errorf("the matcher's schema: %v", typ)
+	}
+}
+
+// schemaOf is the properties of a chat's schema.
+func schemaOf(t *testing.T, chat map[string]any) map[string]map[string]any {
+	t.Helper()
+	b, _ := json.Marshal(chat["response_format"])
+	var rf struct {
+		JSONSchema struct {
+			Schema struct {
+				Properties map[string]map[string]any `json:"properties"`
+			} `json:"schema"`
+		} `json:"json_schema"`
+	}
+	if err := json.Unmarshal(b, &rf); err != nil {
+		t.Fatal(err)
+	}
+	return rf.JSONSchema.Schema.Properties
+}
+
+// promptOf is the text of a chat.
+func promptOf(chat map[string]any) string {
+	b, _ := json.Marshal(chat["messages"])
+	return string(b)
+}
+
+// An answer outside the candidates, or cut, fails its file alone.
+func TestATasksAnswerThatDoesNotReadFailsItsFile(t *testing.T) {
+	for content, code := range map[string]string{`{"1":"portrait"}`: c.ErrUnreadable, `{"1":`: c.ErrUnreadable, "cut": c.ErrCut} {
+		hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			finish := "stop"
+			if content == "cut" {
+				finish = "length"
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"choices": []map[string]any{{"message": map[string]string{"content": content}, "finish_reason": finish}}})
+		}))
+		own, err := NewOwnServer(hs.URL + "/v1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := NewServerResolver(serverTestEntry(t, "test-captioner-v1").ServerRunner(""), own)
+		res, err := r.Resolve(ctxFor(t), modeltest.ResolveInputs(false)[:1])
+		var w *c.WorkerError
+		if err != nil || !errors.As(res[0].Err, &w) || w.Code != code {
+			t.Errorf("%s: %+v, %v; want %s", content, res, err, code)
+		}
+		hs.Close()
+	}
+}
+
+// A server not healthy in its time to get ready is ended, not left to
+// hold the card, and the next Start launches a new one (review MW-4).
+func TestALlamaServerNeverReadyIsEnded(t *testing.T) {
+	s, _ := llama(t, modeltest.LlamaLoads)
+	s.cfg.Ready = 300 * time.Millisecond
+	if err := s.Start(ctxFor(t)); !errors.Is(err, ErrServerStopped) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("a server never ready: %v", err)
+	}
+	if s.PID() != 0 || s.BaseURL() != "" || s.Failed() != nil {
+		t.Errorf("left running: pid %d at %q, %v", s.PID(), s.BaseURL(), s.Failed())
+	}
+	if s.Ended() != 0 {
+		t.Errorf("counted as gone by itself: %d", s.Ended())
+	}
+}
+
+// The server is bound to the app once it starts, so it dies with it.
+func TestTheLlamaServerIsBoundToTheApp(t *testing.T) {
+	s, _ := llama(t, modeltest.LlamaServe)
+	var bound []int
+	s.cfg.Bind = func(pid int) error { bound = append(bound, pid); return nil }
+	if err := s.Start(ctxFor(t)); err != nil {
+		t.Fatal(err)
+	}
+	if len(bound) != 1 || bound[0] != s.PID() {
+		t.Errorf("bound %v, the server is %d", bound, s.PID())
+	}
+}
+
+// An entry's roles are checked: a model with none, or with one the app
+// does not know, and a runtime with other roles are refused, so Download
+// never reads a role that is not there (review MW-1).
+func TestAnEntrysRolesAreValidated(t *testing.T) {
+	cat, err := BuiltIn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var model, runtime CatalogueEntry
+	for _, e := range cat.Entries {
+		switch {
+		case e.Kind == KindRuntime:
+			runtime = e
+		case model.ID == "":
+			model = e
+		}
+	}
+	if model.Valid() != nil || runtime.Valid() != nil {
+		t.Fatalf("the built-in entries: %v, %v", model.Valid(), runtime.Valid())
+	}
+	for name, roles := range map[string][]c.ModelRole{"none": nil, "unknown": {"painter:image"}, "runtime": {c.RoleRuntime}} {
+		e := model
+		e.Roles = roles
+		if e.Valid() == nil {
+			t.Errorf("a model with roles %s: valid", name)
+		}
+	}
+	runtime.Roles = []c.ModelRole{c.RoleTaggerImage}
+	if runtime.Valid() == nil {
+		t.Error("a runtime with a tagger's role: valid")
 	}
 }

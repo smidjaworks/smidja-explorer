@@ -7,18 +7,18 @@
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { renameNext } from "../actions";
-import type { DirNode, FileRow } from "../api";
+import type { DirNode, FileRow, SourceFit } from "../api";
 import * as coll from "../collections";
 import * as medium from "../medium";
 import { formatList, formatNumber, formatPercent, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { rowPalette, stripOf } from "../palettes";
-import { captionLine, matchOf } from "../searching";
+import { bothSources, captionLine, matchOf } from "../searching";
 import { location, row, searched } from "../state";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
-import { Button, Chip, FolderTile, GridTile, Marked, Palette, type GridSection, Heading } from "../ui";
+import { Button, Chip, FolderTile, GridTile, Marked, Palette, SourceChip, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
 import { standInTile, tileType } from "./kind";
 import { turnBadge, Turned } from "./look";
@@ -33,16 +33,17 @@ const STRIP = 4 + 8; // the space above, and the palette's strip while a colour 
 
 const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chips (board 59)
 
-/** A tile's height in the grid: one line more while words are searched, for where each file matched; the palette's strip while a colour is; two lines of chips more while the tiles show tags. */
+/** A tile's height in the grid: one line more while words are searched, for where each file matched, or a sentence, for the sources that found it (board 86); the palette's strip while a colour is; two lines of chips more while the tiles show tags. */
 const rowFor = (picture: number): number => {
-  const { words, colours } = searched.value.search;
+  const { words, colours, sentence } = searched.value.search;
   const chips = show.tilesHaveChips(show.display()) ? TAG_LINES : 0;
-  return rowOf(picture) + (words ? CAPTION : 0) + (colours ? STRIP : 0) + chips;
+  const line = words || sentence.sources.length > 1 ? CAPTION : 0;
+  return rowOf(picture) + line + (colours ? STRIP : 0) + chips;
 };
 
-/** Where a file matched the words searched; nothing while not known or not searched. */
+/** Where a file matched the words searched; nothing while not known or not searched, nor for a sentence, whose sources show as chips (board 86). */
 function matchLine(id: number): JSX.Element | null {
-  const match = matchOf(id);
+  const match = searched.value.search.words ? matchOf(id) : undefined;
   if (!match) return null;
   const line = captionLine(match);
   return <Marked text={line.text} marks={line.marks} />;
@@ -59,9 +60,26 @@ function stripLine(id: number, name: string): JSX.Element | null {
   );
 }
 
-/** The lines under a tile's name: where the words matched, and the palette while a colour is searched. */
+/** A source's estimate on a tile, in words for the tooltip: "By the description: 71%". */
+const fitTitle = (f: SourceFit): string =>
+  t("search.by.title", { source: t(`search.by.${f.source}`), score: formatPercent(f.estimate) });
+
+/** Each source that found a file by the sentence searched, its icon and its own estimate (board 86); nothing otherwise. */
+function fitsLine(id: number): JSX.Element | null {
+  const by = bothSources(searched.value.search) ? searched.value.fitBy.get(id) : undefined;
+  if (!by || by.length === 0) return null;
+  return (
+    <span class="tile-fits">
+      {by.map((f) => (
+        <SourceChip key={f.source} source={f.source} score={formatPercent(f.estimate)} title={fitTitle(f)} />
+      ))}
+    </span>
+  );
+}
+
+/** The lines under a tile's name: where the words matched or which sources found it by a sentence, and the palette while a colour is searched. */
 function caption(id: number, name: string): { label?: JSX.Element } {
-  const words = matchLine(id);
+  const words = matchLine(id) ?? fitsLine(id);
   const strip = stripLine(id, name);
   if (!words && !strip) return {};
   return {

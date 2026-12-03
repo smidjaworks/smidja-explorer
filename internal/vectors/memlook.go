@@ -5,6 +5,8 @@ import (
 	"context"
 	"slices"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -106,7 +108,7 @@ func (s *Memory) Groups(_ context.Context, model string, offset, limit int) ([]c
 	slices.SortFunc(out, func(a, b c.LookalikeGroup) int {
 		return cmp.Or(cmp.Compare(b.Size, a.Size), cmp.Compare(a.Medoid, b.Medoid))
 	})
-	return out[min(offset, len(out)):min(offset+limit, len(out))], nil
+	return conv.Window(out, offset, limit), nil
 }
 
 func (s *Memory) GroupOf(_ context.Context, model string, file c.FileID) (c.LookalikeGroup, bool, error) {

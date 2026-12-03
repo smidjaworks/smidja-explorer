@@ -34,4 +34,13 @@ describe("SourceChip", () => {
     fireEvent.click(screen.getByRole("button", { name: /Tagger/ }));
     expect(onClick).toHaveBeenCalledOnce();
   });
+
+  it("on a tile shows the icon and the score alone, the words in its title (board 86)", () => {
+    const { container } = render(<SourceChip source="caption" score="71%" title="By the description: 71%" />);
+    const chip = container.querySelector(".ap-source--caption");
+    expect(container.querySelector(".ap-source__label")).toBeNull();
+    expect(chip?.getAttribute("title")).toBe("By the description: 71%");
+    expect(container.querySelector(".ap-source__score")?.textContent).toBe("71%");
+    expect(chip?.querySelector("svg")).not.toBeNull();
+  });
 });

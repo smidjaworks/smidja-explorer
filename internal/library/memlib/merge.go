@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -145,7 +147,7 @@ func (l *Library) MergeDue(_ context.Context, limit int) ([]c.MergeTicket, error
 		}
 		return cmp.Compare(a.Mark, b.Mark)
 	})
-	return all[:min(limit, len(all))], nil
+	return conv.First(all, limit), nil
 }
 
 func (l *Library) MergeInputs(_ context.Context, files []c.FileID) ([]c.MergeInput, error) {
@@ -346,9 +348,7 @@ func (l *Library) ReviewGroups(_ context.Context, kind c.ReviewKind, f c.ReviewF
 		}
 		return cmp.Compare(a.Key, b.Key)
 	})
-	total := len(groups)
-	offset = min(max(offset, 0), total)
-	return groups[offset:min(offset+max(limit, 0), total)], total, nil
+	return conv.Window(groups, offset, limit), len(groups), nil
 }
 
 // groups is every group of one kind, unsorted. The lock is held.

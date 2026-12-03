@@ -207,8 +207,8 @@ func (m *Manager) stopWith(ctx context.Context, id string, e CatalogueEntry, dir
 	case errors.Is(err, context.Canceled):
 		// Pause stores paused itself; the app's end keeps downloading, to
 		// go on at the next start.
-	case errors.As(err, &bad) && bad.got != "" && fileExists(filepath.Join(dir, filepath.FromSlash(bad.name))):
-		m.setState(ctx, id, c.ModelFailed, DetailInTheWay+":"+bad.name)
+	case errors.As(err, &bad) && bad.inTheWay != "":
+		m.setState(ctx, id, c.ModelFailed, DetailInTheWay+":"+inEntry(dir, bad.inTheWay))
 	case errors.As(err, &bad):
 		m.setState(ctx, id, c.ModelFailed, "sha256:"+bad.name)
 	case isDiskFull(err) || m.roomFor(e, dir) != nil:
@@ -218,6 +218,16 @@ func (m *Manager) stopWith(ctx context.Context, id string, e CatalogueEntry, dir
 	default:
 		m.setState(ctx, id, c.ModelPaused, DetailNetwork)
 	}
+}
+
+// inEntry is path as the entry's folder dir names it, with slashes: an
+// archive's is below download/.
+func inEntry(dir, path string) string {
+	rel, err := filepath.Rel(dir, path)
+	if err != nil || !filepath.IsLocal(rel) {
+		return filepath.Base(path)
+	}
+	return filepath.ToSlash(rel)
 }
 
 // isDiskFull is the error of a drive without the room.

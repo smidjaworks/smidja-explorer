@@ -32,8 +32,12 @@ type Role struct {
 	Tagger    c.Tagger    // set for a tagger
 	Embedder  c.Embedder  // set for an embedder
 	Captioner c.Captioner // set for a captioner (ADR 0059)
-	When      *When
-	Pending   bool
+	// Resolver and Matcher are the description model's other tasks on its
+	// server (ADR 0012 step 3, 0036); set with a captioner on a server.
+	Resolver c.LeftoverResolver
+	Matcher  c.Matcher
+	When     *When
+	Pending  bool
 	// Server is the server the model runs on, for a model llama-server
 	// runs (ADR 0059 §2); nil for a model the worker runs.
 	Server c.ModelServer
@@ -111,6 +115,9 @@ type Served struct {
 	Captioner c.Captioner
 	Embedder  c.Embedder
 	Server    c.ModelServer
+	// Resolver and Matcher are a captioner's other tasks on the server.
+	Resolver c.LeftoverResolver
+	Matcher  c.Matcher
 }
 
 // RoleReader is what Build reads: the installed models and the roles.
@@ -220,6 +227,7 @@ func serverRole(role Role, m ServerModel, run Runners) (Role, bool) {
 		return Role{}, false
 	}
 	role.Captioner, role.Embedder, role.Server = served.Captioner, served.Embedder, served.Server
+	role.Resolver, role.Matcher = served.Resolver, served.Matcher
 	return role, role.Captioner != nil || role.Embedder != nil
 }
 

@@ -338,5 +338,3 @@ func (native) DriveKind(path string) (string, error) {
 		return "removable", nil
 	}
 }
-
-func (native) BindLifetime(int) error { return ErrNotImplemented }

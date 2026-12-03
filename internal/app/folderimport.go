@@ -62,8 +62,11 @@ func (s *FolderImportService) Stop() error {
 	return nil
 }
 
-// Plan checks the options and starts the look.
+// Plan checks the options and starts the look; it waits for a Start
+// under way, so a look never replaces a plan being started.
 func (s *FolderImportService) Plan(opts api.FolderImportOptions) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	k := s.core
 	ctx := owner(c.ByImport)
 	opts.From, opts.Into = c.CleanDirPath(opts.From), c.CleanDirPath(opts.Into)
@@ -139,9 +142,13 @@ func (k *Core) startLook(look func(ctx context.Context) error, opts api.FolderIm
 	return nil
 }
 
-// lookEnded records how a look ended; a plan made says so itself.
+// lookEnded records how a look ended; a plan made says so itself. Only a
+// look under way changes: a copy started meanwhile keeps its phase.
 func (x *folderImports) lookEnded(err error, stopped bool) {
 	x.state.change(true, func(now *api.FolderImport) {
+		if !looking(now.Phase) {
+			return
+		}
 		switch {
 		case stopped:
 			now.Phase = api.FolderImportStopped
@@ -153,13 +160,24 @@ func (x *folderImports) lookEnded(err error, stopped bool) {
 	x.look.end()
 }
 
-// ready keeps the plan made and says so.
+// ready keeps the plan made and says so, while its look is the one under
+// way.
 func (x *folderImports) ready(p *importPlan) {
-	x.mu.Lock()
-	x.plan = p
-	x.mu.Unlock()
 	plan := p.FolderImportPlan
-	x.state.change(true, func(now *api.FolderImport) { now.Phase, now.Plan = api.FolderImportReady, &plan })
+	x.mu.Lock() // held across the change, so Start never sees Ready without the plan
+	defer x.mu.Unlock()
+	x.state.change(true, func(now *api.FolderImport) {
+		if looking(now.Phase) {
+			now.Phase, now.Plan = api.FolderImportReady, &plan
+			x.plan = p
+		}
+	})
+}
+
+// looking says whether phase is a look's: reading From, or waiting for
+// the library folder's MD5s.
+func looking(phase string) bool {
+	return phase == api.FolderImportLooking || phase == api.FolderImportWaiting
 }
 
 // set changes the state and says so, at most every exchangeEvery unless

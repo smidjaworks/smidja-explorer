@@ -5,6 +5,8 @@ import (
 	"context"
 	"slices"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 	"reflib/internal/palette"
 )
@@ -51,14 +53,12 @@ func (l *Library) Unpaletted(_ context.Context, version int, exts []string, befo
 		}
 	}
 	slices.SortFunc(out, func(x, y c.File) int { return cmp.Compare(y.ID, x.ID) })
-	if limit > 0 && len(out) > limit {
-		out = out[:limit]
-	}
+	out = conv.First(out, limit)
 	return out, nil
 }
 
 func (l *Library) CountUnpaletted(ctx context.Context, version int, exts []string) (int, error) {
-	files, err := l.Unpaletted(ctx, version, exts, 0, 0)
+	files, err := l.Unpaletted(ctx, version, exts, 0, -1)
 	return len(files), err
 }
 

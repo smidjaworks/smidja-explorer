@@ -282,6 +282,7 @@ func (sh *shell) modelServers(plat contracts.Platform) *app.ModelServers {
 	s.Exe = func() string { return sh.manager.LlamaExe(context.Background()) }
 	s.Logs = log.Writer()
 	s.Prepare = plat.HideConsole
+	s.Bind = plat.BindLifetime
 	s.Imager = sh.host
 	if err := s.Load(context.Background()); err != nil {
 		log.Print("the model server's address: ", err)
@@ -318,6 +319,7 @@ func (sh *shell) useModels(core *app.Core) {
 	cl := app.NewClassifier(core.Lib, core.Vectors, core.Held)
 	cl.Held = sh.backlog.HeldFor(api.JobClassify)
 	core.UseClassifier(cl)
+	core.UseSuggest()
 	look := app.NewLookalikes(core)
 	look.Held = sh.backlog.HeldFor(api.JobLookalike)
 	core.UseLookalikes(look)
@@ -438,6 +440,7 @@ func (sh *shell) newHost(plat contracts.Platform) *app.WorkerHost {
 	host := app.NewWorkerHost(sh.emit, log.Writer())
 	host.Lower = plat.LowerPriority
 	host.Prepare = plat.HideConsole
+	host.Bind = plat.BindLifetime
 	host.IdleAfter = workerIdleAfter
 	return host
 }
@@ -467,6 +470,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewOutsideService(core)),
 		application.NewService(app.NewPaletteService(core)),
 		application.NewService(app.NewDescribeService(core)),
+		application.NewService(app.NewSuggestService(core)),
 		application.NewService(app.NewServerService(core)),
 	}
 }

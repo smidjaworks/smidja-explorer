@@ -133,7 +133,7 @@ func (k *ServerCaptioner) request(jpeg []byte) chatRequest {
 	req := chatRequest{
 		Model: k.entry.Model, Temperature: 0, Seed: spec.Seed, MaxTokens: spec.MaxTokens,
 		Messages: []chatMessage{{Role: "user", Content: []chatPart{
-			{Type: "text", Text: spec.Prompt},
+			{Type: partText, Text: spec.Prompt},
 			{Type: "image_url", ImageURL: &imageURL{URL: "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(jpeg)}},
 		}}},
 	}

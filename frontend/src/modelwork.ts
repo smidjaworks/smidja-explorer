@@ -6,8 +6,14 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 
-/** The roles in the order the backlog lists them and the pill picks one. */
-export const ROLES = ["embedder:image", "tagger:image", "tagger:image:photo"] as const;
+/** The roles in the order the backlog lists them and the pill picks one: the descriptions and their vectors after the tags (board 85). */
+export const ROLES = [
+  "embedder:image",
+  "tagger:image",
+  "tagger:image:photo",
+  "captioner:image",
+  "embedder:text",
+] as const;
 export type Role = (typeof ROLES)[number];
 
 /** The progress as last sent; null until it is known. */

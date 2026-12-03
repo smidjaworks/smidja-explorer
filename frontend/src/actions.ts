@@ -296,7 +296,7 @@ export async function newFolder(): Promise<void> {
   try {
     made = await api.newFolder(here, t("rename.newFolder"));
   } catch (err) {
-    s.report(err);
+    s.complain(err);
     return;
   }
   await s.readOpenAgain();

@@ -12,8 +12,8 @@ import * as s from "../state";
 import * as tabs from "../tabs";
 import { pointOf, SidebarRow, type MenuEntry } from "../ui";
 import { MenuAt } from "./MenuAt";
-import { NameField } from "./Collections";
 import { SidebarSection } from "./SidebarHeading";
+import { SidebarNameField } from "./SidebarNameField";
 
 export interface ViewLineProps {
   view: SavedView;
@@ -61,7 +61,7 @@ async function openInNewTab(view: SavedView): Promise<void> {
 function ViewLine({ view }: ViewLineProps): JSX.Element {
   if (views.renaming.value === view.id) {
     return (
-      <NameField
+      <SidebarNameField
         name={view.name}
         label={t("views.rename.label")}
         onKeep={(name) => void views.rename(view.id, name)}

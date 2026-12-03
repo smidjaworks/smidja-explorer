@@ -51,6 +51,10 @@ type Merge struct {
 	Changed func(files []c.FileID)
 	// Line is the merge's line of the Queue. nil reports to no one.
 	Line *JobLine
+	// Leftovers is told the files whose merge changed and left a new name
+	// the leftover resolver has not been asked about (ADR 0012 step 3).
+	// nil tells no one. Set it before Start.
+	Leftovers func(files []c.FileID)
 
 	jobLoop
 	every time.Duration // mergeCountEvery; tests shorten or lengthen it
@@ -177,7 +181,27 @@ func (m *Merge) chunk(ctx context.Context) (int, []c.FileID, error) {
 		out = append(out, c.MergeOutput{File: t.File, Mark: t.Mark, Result: merge.Merge(in, v, rules)})
 	}
 	changed, err := m.save(ctx, files, out)
+	if err == nil {
+		m.tellLeftovers(byFile, out, changed)
+	}
 	return len(tickets), changed, err
+}
+
+// tellLeftovers tells Leftovers of the changed files with a new name not
+// asked about.
+func (m *Merge) tellLeftovers(in map[c.FileID]c.MergeInput, out []c.MergeOutput, changed []c.FileID) {
+	if m.Leftovers == nil || len(changed) == 0 {
+		return
+	}
+	var due []c.FileID
+	for _, o := range out {
+		if slices.Contains(changed, o.File) && merge.Unanswered(in[o.File].Evidence, o.Result.Review) {
+			due = append(due, o.File)
+		}
+	}
+	if len(due) > 0 {
+		m.Leftovers(due)
+	}
 }
 
 // hinted is the vocabulary with the hints a new name's kind is guessed

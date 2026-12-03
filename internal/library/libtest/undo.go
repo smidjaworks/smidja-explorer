@@ -25,21 +25,25 @@ var undoTests = map[string]func(*testing.T, Store){
 	"AStepOfSeveralCalls":             testAStepOfSeveralCalls,
 	"AnImportsResultGoesWithItsStep":  testAnImportsResultGoesWithItsStep,
 	"AnImportsCopiesWaitForTags":      testAnImportsCopiesWaitForTags,
+	"AnImportsCopiesFollowTheirTags":  testAnImportsCopiesFollowTheirTags,
 }
 
 // The copies of an import kept with their tags until dropped, by path,
-// the tags of a path put twice joined (ADR 0052 §3).
+// the tags of a path put twice joined, a tag that does not exist skipped
+// (ADR 0052 §3).
 func testAnImportsCopiesWaitForTags(t *testing.T, l Store) {
 	none, err := l.ImportTaggings(ctx)
 	if err != nil || len(none) != 0 {
 		t.Fatalf("before any: %v, %v", none, err)
 	}
+	tags := makeTags(t, l, "x", "y", "z")
+	x, y, z := tags[0], tags[1], tags[2]
 	a, b, empty := p("/lib/in/a.png"), p("/lib/in/b.png"), p("/lib/in/c.png")
-	must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: b, Tags: []c.TagID{7, 3}}, {Path: a, Tags: []c.TagID{3}}, {Path: empty}}))
-	must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: a, Tags: []c.TagID{9, 3}}}))
+	must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: b, Tags: []c.TagID{y, x}}, {Path: a, Tags: []c.TagID{x}}, {Path: empty, Tags: []c.TagID{9999}}}))
+	must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: a, Tags: []c.TagID{z, x}}}))
 	got, err := l.ImportTaggings(ctx)
 	must(t, err)
-	want := []c.ImportTagging{{Path: a, Tags: []c.TagID{3, 9}}, {Path: b, Tags: []c.TagID{3, 7}}}
+	want := []c.ImportTagging{{Path: a, Tags: []c.TagID{x, z}}, {Path: b, Tags: []c.TagID{x, y}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("kept\n got %+v\nwant %+v", got, want)
 	}
@@ -48,6 +52,28 @@ func testAnImportsCopiesWaitForTags(t *testing.T, l Store) {
 	must(t, err)
 	if !reflect.DeepEqual(got, want[1:]) {
 		t.Errorf("after the drop: %+v", got)
+	}
+}
+
+// The copies follow their tags: a merge has them wait for the tag kept,
+// a delete drops them (review GS-4).
+func testAnImportsCopiesFollowTheirTags(t *testing.T, l Store) {
+	tags := makeTags(t, l, "x", "y", "z")
+	x, y, z := tags[0], tags[1], tags[2]
+	a, b := p("/lib/in/a.png"), p("/lib/in/b.png")
+	must(t, l.PutImportTaggings(ctx, []c.ImportTagging{{Path: a, Tags: []c.TagID{x, y}}, {Path: b, Tags: []c.TagID{x, z}}}))
+	must(t, l.MergeTags(ctx, 0, x, y))
+	got, err := l.ImportTaggings(ctx)
+	must(t, err)
+	want := []c.ImportTagging{{Path: a, Tags: []c.TagID{y}}, {Path: b, Tags: []c.TagID{y, z}}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("after the merge\n got %+v\nwant %+v", got, want)
+	}
+	must(t, l.DeleteTag(ctx, 0, y))
+	got, err = l.ImportTaggings(ctx)
+	must(t, err)
+	if want := []c.ImportTagging{{Path: b, Tags: []c.TagID{z}}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("after the delete\n got %+v\nwant %+v", got, want)
 	}
 }
 

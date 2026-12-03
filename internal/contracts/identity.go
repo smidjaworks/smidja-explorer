@@ -83,7 +83,7 @@ type IdentityStore interface {
 	// and no larger than maxSize (0 leaves out none). They come by size,
 	// smallest first, then by ID, from after the cursor: of a larger size,
 	// or of its size with a larger ID; the zero HashCursor starts at the
-	// first. At most limit of them; 0 lists all.
+	// first. At most limit of them (Library: -1 lists all).
 	Unhashed(ctx context.Context, skip []string, maxSize int64, after HashCursor, limit int) ([]File, error)
 	// CountUnhashed counts every file Unhashed lists from the first: what
 	// the hasher's sweep has still to read.

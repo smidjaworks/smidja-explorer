@@ -1,8 +1,8 @@
-// The Models tab (boards 9, 46 and 87): the graphics card, the GPU pack and
-// the models folder; then the models by purpose, each section with what it
-// gives, what waits without it and its status, and its roles with the
-// catalogue's models, their states and downloads; and what is missing
-// before any can run. With no usable NVIDIA card the catalogue is not shown
+// The Models tab (boards 9, 46, 84 and 87): the graphics card, the GPU pack
+// and the models folder; then the models by purpose, each section with what
+// it gives, what waits without it and its status, and its roles with the
+// catalogue's models, their states and downloads; Describing pictures with
+// the model server's block; and what is missing before any can run. With no usable NVIDIA card the catalogue is not shown
 // at all. The only markup written here is layout.
 
 import type { JSX } from "preact";
@@ -14,6 +14,7 @@ import {
   countOf,
   modelsIn,
   pendingIn,
+  rolesShown,
   sectionLook,
   sectionsOf,
   usedBytes,
@@ -27,6 +28,7 @@ import { Banner, Button, EmptyState, Heading, Progress, Status, TabState } from 
 import { FeatureBanner, FolderBanner, FolderNotes, MoveDialog } from "./ModelBanners";
 import { ModelDialogs } from "./ModelDialogs";
 import { ModelRow } from "./ModelRow";
+import { ModelServer } from "./ModelServer";
 import { RefusedBanner } from "./RefusedBanner";
 import { roleText, sectionStatus, sectionText } from "./modelText";
 import { escapeCloses } from "./takesKeys";
@@ -232,9 +234,10 @@ function PurposeSection({ section, st }: PurposeSectionProps): JSX.Element {
         </Status>
       </div>
       <div class="models__roles">
-        {section.roles.map((role) => (
+        {rolesShown(st.models, section).map((role) => (
           <RoleColumn key={role} role={role} st={st} />
         ))}
+        {section.id === "describing" ? <ModelServer /> : null}
       </div>
     </section>
   );
@@ -247,12 +250,14 @@ export interface RoleColumnProps extends BodyProps {
 /** One role: its name and use, its models, and a switch under way. */
 function RoleColumn({ role, st }: RoleColumnProps): JSX.Element {
   const text = roleText(role);
+  const listed = modelsIn(st.models, role);
   return (
     <div class="models__role">
       <Heading level={4} title={text.name} note={text.note} />
-      {modelsIn(st.models, role).map((m) => (
+      {listed.map((m) => (
         <ModelRow key={m.id} model={m} role={role} />
       ))}
+      {listed.length === 0 ? <span class="hint">{t("models.role.captioner.none")}</span> : null}
       <Switching role={role} />
     </div>
   );

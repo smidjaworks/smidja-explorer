@@ -438,6 +438,7 @@ func (f *Fake) DriveKind(path string) (string, error) {
 // HideConsole leaves the command as it is.
 func (f *Fake) HideConsole(*exec.Cmd) {}
 
+// BindLifetime records the process ID in Bound and returns Err.
 func (f *Fake) BindLifetime(pid int) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

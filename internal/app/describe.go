@@ -44,7 +44,10 @@ const (
 	settingCursor = "models.cursor."
 )
 
-var describeJobs = []c.JobKind{c.JobDescribe}
+// describeJobs are the kinds the describe lane takes: the models' jobs,
+// and the description model's other tasks on its server, the leftover
+// resolver's and the matcher's (ADR 0012 step 3, 0036).
+var describeJobs = []c.JobKind{c.JobDescribe, c.JobResolve, c.JobMatch}
 
 // Describe runs the describe jobs. The zero value is not usable; call
 // NewDescribe.
@@ -83,6 +86,9 @@ type Describe struct {
 	// Jobs has a line for each model in a role. nil reports to no one.
 	// Set it with UseModels.
 	Jobs *JobBoard
+	// Checks are the described tags each matcher job asks about (ADR 0036
+	// step 1's shortlist), by job; nil checks nothing. Set by UseSuggest.
+	Checks func(ctx context.Context, jobs []c.Job) (map[c.JobID][]c.TagCheck, error)
 
 	jobLoop
 	busy atomic.Int32 // batches with a model now
@@ -95,7 +101,10 @@ type Describe struct {
 	done    map[string]int    // files described per model in this run
 	waits   map[string]string // per model on a server, why its jobs wait for it (api.ReasonServerDown, ...)
 	picked  picked            // the files of "Describe now"
+	checked checkRun          // the matcher's checks since they last ran out
+	pace    pace              // seconds per input of the server tasks, as seen
 	cancel  context.CancelFunc
+	sugRevs sequence
 }
 
 // NewDescribe runs the models of roles over lib's files, storing
@@ -242,20 +251,23 @@ func (d *Describe) turn(ctx context.Context, running []models.Role) (int, error)
 	ctx = c.Acting(ctx, c.ByDescribe, api.JobDescribe) // a turn is a pass of the job
 	for i, b := range batches {
 		if turn.Err() != nil || !d.mayRun() {
-			d.release(batches[i:])
+			d.release(ctx, batches[i:])
 			return len(jobs), nil
 		}
 		if err := d.batch(ctx, b); err != nil {
-			d.release(batches[i+1:])
+			d.release(ctx, batches[i+1:])
 			return len(jobs), err
 		}
 	}
 	return len(jobs), nil
 }
 
-// modelBatch is up to describeBatch jobs of one role's model.
+// modelBatch is up to describeBatch jobs of one role's model, of one
+// kind: JobDescribe, or a task of the description model's (JobResolve,
+// JobMatch), whose role is the description model's.
 type modelBatch struct {
 	role models.Role // zero when no running role has the jobs' model
+	kind c.JobKind
 	jobs []c.Job
 }
 
@@ -268,15 +280,16 @@ func batchesOf(jobs []c.Job, running []models.Role) []modelBatch {
 		info, size := role.Info(), batchSize(role)
 		var b []c.Job
 		for i, j := range jobs {
-			if !taken[i] && j.Producer == info.Producer && j.Model == info.ID {
+			if !taken[i] && j.Kind == c.JobDescribe && j.Producer == info.Producer && j.Model == info.ID {
 				taken[i] = true
 				b = append(b, j)
 			}
 		}
 		for start := 0; start < len(b); start += size {
-			out = append(out, modelBatch{role: role, jobs: b[start:min(start+size, len(b))]})
+			out = append(out, modelBatch{role: role, kind: c.JobDescribe, jobs: b[start:min(start+size, len(b))]})
 		}
 	}
+	out = append(out, taskBatches(jobs, taken, running)...)
 	var orphans []c.Job
 	for i, j := range jobs {
 		if !taken[i] {
@@ -297,8 +310,8 @@ func batchSize(role models.Role) int {
 	return describeBatch
 }
 
-// release puts back the jobs of batches not started.
-func (d *Describe) release(batches []modelBatch) {
+// release puts back the jobs of batches not started, also once ctx ended.
+func (d *Describe) release(ctx context.Context, batches []modelBatch) {
 	var ids []c.JobID
 	for _, b := range batches {
 		for _, j := range b.jobs {
@@ -308,7 +321,7 @@ func (d *Describe) release(batches []modelBatch) {
 	if len(ids) == 0 {
 		return
 	}
-	if err := d.lib.Release(context.Background(), ids); err != nil {
+	if err := d.lib.Release(outcome(ctx), ids); err != nil {
 		log.Printf("describe: %v", err)
 	}
 }
