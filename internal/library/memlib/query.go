@@ -38,7 +38,15 @@ func (l *Library) QueryDated(_ context.Context, q c.Query) ([]c.DatedFile, error
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	hits := l.hits(q)
+	order := q.Ordered()
+	scores := l.orderScores(q, order[0].Key, hits)
+	sort.Slice(hits, func(i, j int) bool { return before(order, scores, hits[i], hits[j]) })
+	return dated(hits, q.DateKey()), nil
+}
 
+// hits are the files the query matches, in no order. The lock is held.
+func (l *Library) hits(q c.Query) []*c.File {
 	m := l.newMatcher(q)
 	var hits []*c.File
 	for _, f := range l.files {
@@ -46,21 +54,28 @@ func (l *Library) QueryDated(_ context.Context, q c.Query) ([]c.DatedFile, error
 			hits = append(hits, f)
 		}
 	}
-	order := q.Ordered()
-	var scores map[c.FileID]float64
-	switch order[0].Key {
+	return hits
+}
+
+// orderScores are the scores an order by key sorts by: the match's or the
+// collection's positions; nil for an order by the files' own fields. The
+// lock is held.
+func (l *Library) orderScores(q c.Query, key c.SortKey, hits []*c.File) map[c.FileID]float64 {
+	switch key {
 	case c.SortMatch:
 		if q.Ranked() {
-			scores = l.rankScores(q.Words)
-		} else {
-			scores = l.coverScores(hits, q.Colours)
+			return l.rankScores(q.Words)
 		}
+		return l.coverScores(hits, q.Colours)
 	case c.SortPosition:
-		scores = l.positions(q.Collection)
+		return l.positions(q.Collection)
 	}
-	sort.Slice(hits, func(i, j int) bool { return before(order, scores, hits[i], hits[j]) })
+	return nil
+}
 
-	key := q.DateKey()
+// dated is the files with the date of key beside each; zero when key is
+// not a date.
+func dated(hits []*c.File, key c.SortKey) []c.DatedFile {
 	out := make([]c.DatedFile, len(hits))
 	for i, f := range hits {
 		out[i] = c.DatedFile{ID: f.ID}
@@ -71,7 +86,7 @@ func (l *Library) QueryDated(_ context.Context, q c.Query) ([]c.DatedFile, error
 			out[i].At = f.ModifiedAt
 		}
 	}
-	return out, nil
+	return out
 }
 
 // matcher is a Query prepared for testing one file after another.

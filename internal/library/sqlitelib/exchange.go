@@ -299,18 +299,24 @@ func (l *Library) ImportFiles(ctx context.Context, step c.StepID, files []c.Impo
 		if n.NotesKept, err = importNotes(ctx, tx, known, rows); err != nil {
 			return err
 		}
-		if err := importTags(ctx, tx, known, l.clock()); err != nil {
-			return err
-		}
-		if err := importSources(ctx, tx, known); err != nil {
-			return err
-		}
-		if err := importLookalikes(ctx, tx, known); err != nil {
-			return err
-		}
-		return markDue(ctx, tx, conv.Map(known, func(f c.ImportFile) c.FileID { return f.File }), false)
+		return l.importRest(ctx, tx, known)
 	})
 	return n, err
+}
+
+// importRest writes the known files' tags, sources and look-alike
+// answers, and marks them for the merge.
+func (l *Library) importRest(ctx context.Context, tx bun.Tx, known []c.ImportFile) error {
+	if err := importTags(ctx, tx, known, l.clock()); err != nil {
+		return err
+	}
+	if err := importSources(ctx, tx, known); err != nil {
+		return err
+	}
+	if err := importLookalikes(ctx, tx, known); err != nil {
+		return err
+	}
+	return markDue(ctx, tx, conv.Map(known, func(f c.ImportFile) c.FileID { return f.File }), false)
 }
 
 // importLookalikes writes each file's look-alike answers; an anchor that
