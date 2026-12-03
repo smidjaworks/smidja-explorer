@@ -27,7 +27,7 @@ export function load(): Promise<void> {
     if (got[0]?.file.id !== before) picked.value = firstOf(got[0]);
     if (got.length === 0) asking.value = false;
   };
-  return reads.read(api.identityChoices, take, s.report);
+  return reads.read(api.identityChoices, take, s.complain);
 }
 
 /** The candidate selected at first: the first listed. */

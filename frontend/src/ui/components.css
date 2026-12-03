@@ -122,6 +122,7 @@
 .ap-crumbs__badge{margin-left:auto;margin-right:4px;padding:1px 8px;border-radius:var(--radius-pill, 999px);background:var(--chip, #e6e6e6);color:var(--text, #151515);font-size:11px;font-weight:500;white-space:nowrap}
 
 .ap-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.ap-tabs__list{position:absolute;width:0;height:0}
 .ap-tab{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 8px 0 12px;border-radius:var(--radius-md, 8px) var(--radius-md, 8px) 0 0;color:var(--mute, #5a5a5a)}
 .ap-tab:hover,.ap-tab.is-hover{color:var(--text, #151515)}
 .ap-tab.is-active{background:var(--panel, #ffffff);color:var(--text, #151515);font-weight:500}

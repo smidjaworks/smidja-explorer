@@ -84,7 +84,7 @@ describe("the start-up window", () => {
     const up = await opened();
     up.failed.value = null;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByText(/no answer/);
+    await screen.findByText(/^Something went wrong./); // a JS error has no reason: its code says it
   });
 
   it("asks before it starts a new library in a folder without one", async () => {

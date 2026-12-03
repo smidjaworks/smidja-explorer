@@ -98,10 +98,10 @@ function KeepName({ list, into }: KeptProps): JSX.Element {
       value: tag.id,
       label: tag.name,
       hint: t("tagman.keepName.files", { count: tag.count }),
-      active: !typing && tag.id === into.id,
+      checked: !typing && tag.id === into.id,
     })),
     "-",
-    { value: OTHER, label: t("tagman.keepName.other"), active: typing },
+    { value: OTHER, label: t("tagman.keepName.other"), checked: typing },
   ];
   const choose = (id: number): void => {
     if (id !== OTHER) return picks.keep(id);

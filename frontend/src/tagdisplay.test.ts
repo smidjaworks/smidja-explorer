@@ -188,10 +188,16 @@ describe("changes", () => {
     await fresh.togglePin(1);
     expect(fresh.pinned()).toEqual([2, 1]);
     expect(fresh.isPinned(1)).toBe(true);
-    await fresh.movePinned(1, 2);
+    await fresh.placePinned(1, 0);
     expect(fresh.pinned()).toEqual([1, 2]);
-    await fresh.movePinned(1, 2);
+    await fresh.placePinned(1, 2);
     expect(fresh.pinned()).toEqual([2, 1]);
+    await fresh.movePinnedBy(1, 1); // the end stops it
+    expect(fresh.pinned()).toEqual([2, 1]);
+    await fresh.movePinnedBy(1, -1);
+    expect(fresh.pinned()).toEqual([1, 2]);
+    await fresh.movePinnedBy(1, -1);
+    expect(fresh.pinned()).toEqual([1, 2]);
     await fresh.togglePin(2);
     expect(api.saveSidebarTags).toHaveBeenLastCalledWith([1]);
     expect(fresh.pinned()).toEqual([1]);

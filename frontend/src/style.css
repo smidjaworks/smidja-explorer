@@ -3246,11 +3246,6 @@ textarea {
   white-space: nowrap;
 }
 
-.choosetags__drag {
-  font: var(--type-count);
-  color: var(--mute);
-}
-
 .choosetags__kinds {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -133,8 +133,11 @@ describe("collections", () => {
     const [, a, b] = c.list.value;
     await c.removeFrom(a?.id ?? 0, [101]);
     expect(api.removeFromCollection).toHaveBeenCalledWith(a?.id, [101]);
+    c.renaming.value = b?.id ?? 0;
     await c.rename(b?.id ?? 0, "  Bee ");
     expect(api.renameCollection).toHaveBeenCalledWith(b?.id, "Bee");
+    await c.rename(b?.id ?? 0, "Bee again"); // the field's focusout after Enter
+    expect(api.renameCollection).toHaveBeenCalledTimes(1);
     await c.moveBy(b?.id ?? 0, -1);
     await vi.waitFor(() => expect(c.list.value.map((x) => x.name)).toEqual(["Favourites", "Bee", "A"]));
     await c.moveBy(b?.id ?? 0, -1); // not above Favourites

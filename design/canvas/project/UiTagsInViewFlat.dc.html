@@ -71,7 +71,8 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag to add" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Shown first, in this order" style="display: block"></x-import>
-<div style="display: flex; flex-direction: column; gap: 4px"><sc-for list="{{chosenPlain}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{yes}}" aria-label="{{r.label}}"></x-import><x-import component-from-global-scope="AtelierPaper.Icon" name="{{r.icon}}"></x-import><span style="flex: 1">{{r.label}}</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">drag to order</span></div></sc-for></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><sc-for list="{{chosenPlain}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{yes}}" aria-label="{{r.label}}"></x-import><x-import component-from-global-scope="AtelierPaper.Icon" name="{{r.icon}}"></x-import><span style="flex: 1">{{r.label}}</span></div></sc-for></div>
+<span style="color: var(--mute)">Drag a tag, or press Ctrl Shift Up or Down on it, to change the order.</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Then" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="The 10 most used here,Nothing else" value="The 10 most used here" aria-label="After your tags" style="display: flex"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Kinds among the most used" style="display: block"></x-import>
@@ -185,7 +186,7 @@ const rules = [
   { n: '1', text: 'Tags in this view is one flat list: no kind headings, no "Hidden here" line. Each row is a SidebarRow: the kind\'s icon (Icon: character mask, series book, person user, artist pencil, subject target, general tag, meta info), the name, one count.' },
   { n: '2', text: 'The tags you chose come first, in your order, when a file here has them; then, unless you chose Only my tags, the most used here up to 10 rows in all, from the kinds ticked in Choose tags. Show all lists every tag here, most used first; Show fewer folds back.' },
   { n: '3', text: 'Before anything is chosen: the 10 most used here, every kind but meta and medium.' },
-  { n: '4', text: 'Choosing: Choose tags (the section\'s menu), or "Show first in the sidebar" in any tag\'s menu, here, in the viewer, the tag manager. Order by dragging in Choose tags.' },
+  { n: '4', text: 'Choosing: Choose tags (the section\'s menu), or "Show first in the sidebar" in any tag\'s menu, here, in the viewer, the tag manager. Order by dragging in Choose tags, with a drop line, or by Ctrl Shift Up and Down on a tag.' },
   { n: '5', text: 'One count, the files here a press shows (confirmed or suggested); the tooltip names the kind and splits the count.' },
   { n: '6', text: 'A press filters on the tag, a second press takes it off, as today. The right click opens the tag\'s menu.' },
   { n: '7', text: 'Manage tags and Choose tags move into the section\'s menu; the two rows at its foot go.' },

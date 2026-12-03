@@ -30,7 +30,7 @@ function mediaMenu(tag: number): MenuEntry<TagCommand> {
     items: tagging.MEDIA.map((m): MenuEntry<TagCommand> => ({
       value: `media:${m}`,
       label: t(`tags.media.${m}`),
-      active: m === now,
+      checked: m === now,
     })),
   };
 }
@@ -45,8 +45,8 @@ function items(tag: number): MenuEntry<TagCommand>[] {
     "-",
     { value: "describe", label: t("tags.menu.describe") },
     { value: "manage", label: t("tags.menu.manage") },
-    { value: "pin", label: t("tags.menu.pin"), active: show.isPinned(tag) },
-    { value: "out", label: t("tags.menu.out"), active: show.isLeftOut(tag) },
+    { value: "pin", label: t("tags.menu.pin"), checked: show.isPinned(tag), toggle: true },
+    { value: "out", label: t("tags.menu.out"), checked: show.isLeftOut(tag), toggle: true },
     mediaMenu(tag),
   ];
 }

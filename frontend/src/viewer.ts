@@ -465,7 +465,7 @@ function back(): void {
 export function setFullScreen(on: boolean): void {
   if (fullScreen.value === on) return;
   fullScreen.value = on;
-  (on ? api.fullScreen() : api.leaveFullScreen()).catch(s.report);
+  (on ? api.fullScreen() : api.leaveFullScreen()).catch(s.complain);
 }
 
 // ---- the look: turn and flips ----

@@ -305,8 +305,18 @@
   function Tabs(p) {
     var items = list(p.items).map(function (t) { return typeof t === 'object' ? t : { value: t, label: t }; });
     var st = useValue(p.value, p.defaultValue !== undefined ? p.defaultValue : (items[0] && items[0].value), p.onChange);
-    return h('div', { className: cx('ap-tabs', p.className), role: 'tablist', 'aria-label': p['aria-label'] },
-      items.map(function (t) {
+    var base = React.useId();
+    function idOf(i) { return base + 'tab' + i; }
+    // The close button named by its tab: a function of the label, or one text with {name} in it.
+    function closeName(label) {
+      if (typeof p.closeLabel === 'function') return p.closeLabel(label);
+      return (p.closeLabel || 'Close {name}').replace('{name}', label);
+    }
+    // The tab list owns the tabs alone (aria-owns): the close and plus buttons sit in the strip, outside the list,
+    // which may hold only tabs.
+    return h('div', { className: cx('ap-tabs', p.className) },
+      h('div', { className: 'ap-tabs__list', role: 'tablist', 'aria-label': p['aria-label'], 'aria-owns': items.map(function (_, i) { return idOf(i); }).join(' ') }),
+      items.map(function (t, i) {
         var on = t.value === st[0];
         function close() { if (p.onClose) p.onClose(t.value); }
         // Every tab has its close button, hidden but holding its room until the tab is active, under the pointer or
@@ -316,8 +326,8 @@
           onMouseDown: function (e) { if (e.button === 1) e.preventDefault(); },
           onAuxClick: function (e) { if (e.button === 1) { e.preventDefault(); close(); } }
         },
-          h('button', { type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', onClick: function () { st[1](t.value); } }, t.label),
-          h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': p.closeLabel || 'Close tab', title: p.closeLabel || 'Close tab', onClick: close }, h(Icon, { name: 'close', size: 10 })));
+          h('button', { id: idOf(i), type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', onClick: function () { st[1](t.value); } }, t.label),
+          h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': closeName(t.label), title: closeName(t.label), onClick: close }, h(Icon, { name: 'close', size: 10 })));
       }),
       h('button', { type: 'button', className: 'ap-tabs__new', 'aria-label': p.newLabel || 'New tab', onClick: p.onNew }, h(Icon, { name: 'plus' })));
   }
@@ -338,7 +348,8 @@
     var level = parseFloat(p.level) || (p.nested ? 1 : 0);
     return h('button', {
       type: 'button', onClick: p.onClick, onContextMenu: p.onContextMenu, title: p.title, 'aria-current': p.current ? 'page' : undefined,
-      className: cx('ap-row', p.current && 'is-current', p.hovered && 'is-hover', p.muted && 'is-muted', (p.tint === 'cool' || p.tint === 'warm') && 'ap-row--' + p.tint, p.className),
+      'aria-pressed': typeof p.pressed === 'boolean' ? p.pressed : undefined,
+      className: cx('ap-row', (p.current || p.pressed) && 'is-current', p.hovered && 'is-hover', p.muted && 'is-muted', (p.tint === 'cool' || p.tint === 'warm') && 'ap-row--' + p.tint, p.className),
       style: level ? { paddingLeft: 10 + 16 * level } : undefined
     }, p.icon ? h(Icon, { name: p.icon }) : null,
       h('span', { className: 'ap-row__label' }, p.label || p.children),
@@ -396,9 +407,12 @@
             onOpen: function (focus) { show(i, focus); }, onClose: function () { open[1](null); }
           });
         }
+        // A choice among values says it is in force (menuitemradio), an on/off setting with toggle (menuitemcheckbox).
+        var choice = typeof o.checked === 'boolean';
         return h('button', {
-          key: i, type: 'button', role: 'menuitem', disabled: o.disabled,
-          className: cx(o.active && 'is-active', o.danger && 'is-danger'),
+          key: i, type: 'button', role: choice ? (o.toggle ? 'menuitemcheckbox' : 'menuitemradio') : 'menuitem',
+          'aria-checked': choice ? o.checked : undefined, disabled: o.disabled,
+          className: cx((o.active || o.checked) && 'is-active', o.danger && 'is-danger'),
           onMouseEnter: function () { open[1](null); },
           onClick: function () { if (p.onSelect) p.onSelect(o.value !== undefined ? o.value : o.label); }
         }, o.swatch ? h(Swatch, { color: o.swatch, size: 'sm', label: o.label }) : h('span', null, o.label), o.hint ? h('kbd', null, o.hint) : null);

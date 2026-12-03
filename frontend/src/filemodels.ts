@@ -13,17 +13,19 @@ import { latest } from "./latest";
 export const shown = signal<{ file: number; models: readonly api.ModelOnFile[] } | null>(null);
 
 const reads = latest();
+/** The file whose models are wanted; an answer for another, or after the viewer closed, is dropped. */
+let wanted: number | undefined;
 
 /** Reads the models of a file; an older read that answers late is dropped, a failure shows nothing. */
 export function read(file: number): Promise<void> {
+  wanted = file;
+  const take = (models: readonly api.ModelOnFile[]): void => {
+    if (wanted === file) shown.value = { file, models };
+  };
   return reads.read(
     () => api.fileModels(file),
-    (models) => {
-      shown.value = { file, models };
-    },
-    () => {
-      shown.value = { file, models: [] };
-    },
+    take,
+    () => take([]),
   );
 }
 
@@ -33,8 +35,10 @@ export function tagsChanged(files: readonly number[], all: boolean): void {
   if (now && (all || files.includes(now.file))) void read(now.file);
 }
 
-/** The viewer closed. */
+/** The viewer closed: nothing is wanted, and a read under way is dropped. */
 export function forget(): void {
+  wanted = undefined;
+  reads.drop();
   shown.value = null;
 }
 
