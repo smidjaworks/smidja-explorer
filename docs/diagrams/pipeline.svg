@@ -78,7 +78,7 @@ text{fill:#e7ebf3}
 <text x="1100" y="334" class="s" text-anchor="middle">PixAI, WD, JoyTag</text>
 <rect x="1190" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="1270" y="316" class="t" text-anchor="middle">Captioner</text>
-<text x="1270" y="334" class="s" text-anchor="middle">llama-server, phase 5</text>
+<text x="1270" y="334" class="s" text-anchor="middle">Qwen3.5-2B in llama-server</text>
 <rect x="1360" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="1440" y="316" class="t" text-anchor="middle">Text models</text>
 <text x="1440" y="334" class="s" text-anchor="middle">later</text>
@@ -98,7 +98,7 @@ text{fill:#e7ebf3}
 <text x="780" y="664" class="s" text-anchor="middle">per rank, capped; one medium</text>
 <rect x="960" y="615" width="210" height="70" rx="6" class="node inner"/>
 <text x="1065" y="646" class="t" text-anchor="middle">Resolve leftovers</text>
-<text x="1065" y="664" class="s" text-anchor="middle">local LLM, picks from a list</text>
+<text x="1065" y="664" class="s" text-anchor="middle">description model, from a list</text>
 
 <!-- tags, review, classifier -->
 <path class="store" d="M660 776 A120 6 0 0 1 900 776 V844 A120 6 0 0 1 660 844 Z"/>

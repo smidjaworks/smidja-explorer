@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 880" width="1500" height="880" role="img" aria-label="Three builds produce the app, with the UI inside it, and the worker; libvips arrives as prebuilt DLLs; the GPU runtime, models and (phase 5) llama-server are downloaded by the app at run time; the worker opens the runtime and models then, not at build time.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 880" width="1500" height="880" role="img" aria-label="Three builds produce the app, with the UI inside it, and the worker; libvips arrives as prebuilt DLLs; the GPU runtime, models and llama-server are downloaded by the app at run time; the worker opens the runtime and models then, not at build time.">
 <title>Reference library: dependencies and build</title>
 <style>
 .bg{fill:#fbfbfd}
@@ -106,7 +106,7 @@ text{fill:#e7ebf3}
 <text x="140" y="821" class="t" text-anchor="middle">Hugging Face</text>
 <text x="140" y="839" class="s" text-anchor="middle">model files</text>
 <rect x="1150" y="715" width="240" height="50" rx="25" class="ext"/>
-<text x="1270" y="736" class="t" text-anchor="middle">llama-server (phase 5)</text>
+<text x="1270" y="736" class="t" text-anchor="middle">llama-server</text>
 <text x="1270" y="754" class="s" text-anchor="middle">started by the app, loopback</text>
 
 <!-- stores on the user's machine -->
