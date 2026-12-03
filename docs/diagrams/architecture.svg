@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 790" width="1700" height="790" role="img" aria-label="The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db, phase 5), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 790" width="1700" height="790" role="img" aria-label="The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
 <title>Reference library: Processes and data</title>
 <style>
 .bg{fill:#fbfbfd}
@@ -82,7 +82,7 @@ text{fill:#e7ebf3}
 <!-- externals -->
 <rect x="1380" y="450" width="200" height="50" rx="25" class="ext"/>
 <text x="1480" y="471" class="t" text-anchor="middle">llama-server</text>
-<text x="1480" y="489" class="s" text-anchor="middle">phase 5: local, loopback</text>
+<text x="1480" y="489" class="s" text-anchor="middle">descriptions; loopback only</text>
 <rect x="1400" y="90" width="200" height="50" rx="25" class="ext"/>
 <text x="1500" y="111" class="t" text-anchor="middle">Download sources</text>
 <text x="1500" y="129" class="s" text-anchor="middle">Hugging Face, NuGet, NVIDIA</text>
@@ -103,7 +103,7 @@ text{fill:#e7ebf3}
 <path class="store" d="M1500 626 A90 6 0 0 1 1680 626 V694 A90 6 0 0 1 1500 694 Z"/>
 <path class="lip" d="M1500 626 A90 6 0 0 0 1680 626"/>
 <text x="1590" y="660" class="s strong" text-anchor="middle">Models folder</text>
-<text x="1590" y="678" class="s" text-anchor="middle">models, GPU pack</text>
+<text x="1590" y="678" class="s" text-anchor="middle">models, GPU pack, llama-server</text>
 
 <!-- edges: UI -->
 <path d="M470 140 V230" class="edge" marker-end="url(#arr-architecture)"/>
@@ -117,7 +117,7 @@ text{fill:#e7ebf3}
 <path d="M470 300 V620" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="478" y="580" class="l">read, write</text>
 <path d="M660 300 V620" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="668" y="580" class="l">scan, watch</text>
+<text x="668" y="580" class="l">Files: scan, watch</text>
 <path d="M975 300 V580 H890 V621" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="967" y="480" class="l" text-anchor="end">store thumbnails</text>
 <path class="store" d="M955 626 A60 6 0 0 1 1075 626 V694 A60 6 0 0 1 955 694 Z"/>
@@ -135,7 +135,7 @@ text{fill:#e7ebf3}
 <path d="M1050 300 V400" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1058" y="390" class="l">JSON lines, stdio</text>
 <path d="M1110 300 V360 H1410 V450" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="1260" y="352" class="l" text-anchor="middle">HTTP: describe</text>
+<text x="1260" y="352" class="l" text-anchor="middle">HTTP: describe, embed text</text>
 
 <!-- edges: model manager -->
 <path d="M1290 230 V115 H1400" class="edge" marker-end="url(#arr-architecture)"/>

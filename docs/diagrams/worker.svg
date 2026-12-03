@@ -67,8 +67,8 @@ text{fill:#e7ebf3}
 <text x="250" y="461" class="t" text-anchor="middle">Image work</text>
 <text x="250" y="479" class="s" text-anchor="middle">image.zig: read once, MD5</text>
 <rect x="520" y="430" width="260" height="70" rx="6" class="node inner"/>
-<text x="650" y="461" class="t" text-anchor="middle">Model families</text>
-<text x="650" y="479" class="s" text-anchor="middle">models.zig: preprocess, normalise</text>
+<text x="650" y="461" class="t" text-anchor="middle">Models and inputs</text>
+<text x="650" y="479" class="s" text-anchor="middle">models.zig, prep.zig, cache.zig</text>
 
 <!-- shims -->
 <rect x="80" y="550" width="740" height="130" rx="10" class="group"/>

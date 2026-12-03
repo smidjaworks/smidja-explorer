@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -907,7 +907,7 @@
     var bar = has(p.value) && (state === 'downloading' || state === 'paused' || state === 'checking');
     var toggle = state === 'downloading' && p.pauseLabel ? h(Button, { size: 'sm', icon: 'pause', onClick: p.onPause }, p.pauseLabel)
       : state === 'paused' && p.resumeLabel ? h(Button, { size: 'sm', icon: 'download', onClick: p.onResume }, p.resumeLabel) : null;
-    return h('div', { className: cx('ap-download', 'ap-download--' + state, p.className) },
+    return h('div', { className: cx('ap-download', 'ap-download--' + state, p.ground === 'panel' && 'ap-download--panel', p.className) },
       h('div', { className: 'ap-download__line' },
         h('span', { className: 'ap-download__name' }, p.name),
         has(p.mark) ? h('span', { className: 'ap-download__mark' }, p.mark) : null,
@@ -1081,6 +1081,7 @@
           h('span', { className: 'ap-reorder__label' }, it.label),
           has(it.note) ? h('span', { className: 'ap-reorder__note' }, it.note) : null,
           has(it.count) ? h('span', { className: 'ap-mono ap-reorder__count' }, it.count) : null),
+        it.end ? h('span', { className: 'ap-reorder__end' }, it.end) : null,
         p.onRemove ? remove(it) : null));
     });
     if (items.length && at === items.length) rows.push(h('li', { key: '|line', className: 'ap-drop-line', 'aria-hidden': true }));
@@ -1090,11 +1091,13 @@
   }
 
   // A raised box inside a panel holding one thing: its title (a level 3 Heading, flush), what it holds, its actions.
+  // Level 2: a card that is a part of a page (a purpose on Models), its title a level 2 Heading with its lead under it.
   function Card(p) {
-    var head = has(p.title) ? h(Heading, { level: 3, flush: true, title: p.title, note: p.note, end: p.end }) : null;
+    var two = Number(p.level) === 2;
+    var head = has(p.title) ? h(Heading, { level: two ? 2 : 3, flush: !two, title: p.title, note: p.note, end: p.end }, two && has(p.lead) ? p.lead : undefined) : null;
     var kids = [head].concat(React.Children.toArray(p.children));
     if (p.actions) kids.push(h('div', { key: 'actions', className: 'ap-card__actions' }, p.actions));
-    return h.apply(null, ['section', { className: cx('ap-card', p.className), 'aria-label': has(p.title) ? undefined : p['aria-label'] }].concat(kids));
+    return h.apply(null, ['section', { className: cx('ap-card', two && 'ap-card--l2', p.className), 'aria-label': has(p.title) ? undefined : p['aria-label'] }].concat(kids));
   }
 
   // Facts side by side, each in a raised box: a label over its value, a note under it.
@@ -1112,6 +1115,23 @@
       }));
   }
 
+  // Text to copy as it is: a path, a command, a client's settings. Mono on `raised`, kept whole, with one Copy
+  // button that says Copied for two seconds. The screen copies (Go writes the clipboard); the snippet only shows.
+  function Snippet(p) {
+    var s = useState(false);
+    var copied = p.copied !== undefined ? p.copied : s[0];
+    function copy() {
+      if (p.onCopy) p.onCopy();
+      if (p.copied === undefined) { s[1](true); setTimeout(function () { s[1](false); }, 2000); }
+    }
+    return h('div', { className: cx('ap-snippet', p.className) },
+      has(p.label) ? h('span', { className: 'ap-snippet__label' }, p.label) : null,
+      h('div', { className: 'ap-snippet__well' },
+        h('pre', { className: cx('ap-snippet__text', 'ap-ring-inset'), tabIndex: 0, 'aria-label': p.label || p['aria-label'] }, p.children),
+        h(Button, { size: 'xs', variant: 'quiet', icon: copied ? 'check' : undefined, onClick: copy, className: 'ap-snippet__copy' },
+          copied ? (p.copiedLabel || 'Copied') : (p.copyLabel || 'Copy'))));
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
@@ -1120,6 +1140,6 @@
     Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
     ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard,
     DropTarget: DropTarget, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
-    InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts
+    InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet
   };
 })();
