@@ -10,6 +10,7 @@ import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import * as batchlist from "./batchlist";
 import * as dv from "./descriptionsview";
+import { passageOf } from "./descriptiontags";
 import * as dupes from "./duplicates";
 import type { Filter } from "./filter";
 import * as fv from "./filelogview";
@@ -340,6 +341,14 @@ export function openDescriptions(text?: string): void {
   dv.begin(text);
   openTool("descriptions");
   if (already && text !== undefined) void dv.load();
+}
+
+/** "Find descriptions like this tag" (board 111, D12): the Descriptions tab in Meaning, with the tag's passage as the sentence. */
+export function findDescriptionsLike(tag: api.Tag): void {
+  const already = descriptionsShown();
+  dv.beginLike(passageOf(tag));
+  openTool("descriptions");
+  if (already) void dv.load();
 }
 
 /** Closes the Descriptions tab. */

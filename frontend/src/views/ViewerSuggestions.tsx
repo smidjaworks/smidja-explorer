@@ -21,6 +21,7 @@ import { TaggerName, ViewerTaggers } from "./ViewerTaggers";
 import { SourceChips } from "./SourceChips";
 import { evidenceSources } from "./sourceText";
 import { tagById } from "../tagging";
+import { tipOf } from "../tagcontext";
 
 /** A new name: the name as found, the kind proposed, where it was found. */
 const NAME_COLUMNS = "minmax(0, 1fr) 72px minmax(0, 1fr)";
@@ -137,6 +138,7 @@ function SuggestedChip({ entry }: SuggestedChipProps): JSX.Element {
   return (
     <Chip
       variant="suggested"
+      {...tipOf(tag)}
       muted={entry.kind === "unsure"}
       confidence={formatPercent(entry.score)}
       onClick={() => void sugg.confirm(tag)}

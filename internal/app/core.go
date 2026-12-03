@@ -119,6 +119,9 @@ type Core struct {
 	// Classifier fits the tags' rules and scores the vectors (ADR 0044);
 	// nil means none: set it with UseClassifier.
 	Classifier *Classifier
+	// CaptionMatch matches the tags against the pictures' descriptions
+	// (board 111); nil means none: set it with UseCaptionMatch.
+	CaptionMatch *CaptionMatch
 	// Outside holds the images from outside the library searched with
 	// (ADR 0055); nil means none: set it with UseOutside.
 	Outside *Outside

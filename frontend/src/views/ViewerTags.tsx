@@ -16,6 +16,7 @@ import { KindRows } from "./KindRows";
 import { TagField } from "./TagField";
 import { onTagContextMenu } from "./TagMenu";
 import { ReviewThisFile, SuggestionsLine, ViewerSuggestions } from "./ViewerSuggestions";
+import { tipOf } from "../tagcontext";
 
 export interface ViewerTagsProps {
   /** The file shown. */
@@ -30,6 +31,7 @@ export interface FileTagProps {
 function FileTag({ tag }: FileTagProps): JSX.Element {
   return (
     <Chip
+      {...tipOf(tag.tag)}
       onRemove={() => void v.untag(tag.tag)}
       removeLabel={t("tags.takeOff", { name: tag.name })}
       onContextMenu={onTagContextMenu(tag.tag)}

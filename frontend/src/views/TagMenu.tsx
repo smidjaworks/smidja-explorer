@@ -13,12 +13,22 @@ import { findImagesFor, openTags } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import * as scoring from "../tagscoring";
-import { Dialog, Field, pointOf, type MenuEntry } from "../ui";
+import { Dialog, Field, pointOf, type MenuEntry, type Point } from "../ui";
+import * as ctx from "../tagcontext";
 import { MenuAt } from "./MenuAt";
 import { isUndoCommand, runUndo, undoItems, type UndoCommand } from "./menuParts";
 
 type TagCommand =
-  "filter" | "find" | "describe" | "describePictures" | "manage" | "pin" | "out" | `media:${TagMedia}` | UndoCommand;
+  | "about"
+  | "filter"
+  | "find"
+  | "describe"
+  | "describePictures"
+  | "manage"
+  | "pin"
+  | "out"
+  | `media:${TagMedia}`
+  | UndoCommand;
 
 /** "Find images for this tag" (board 27), while an image similarity model is in use. */
 const findItem = (): MenuEntry<TagCommand>[] => (scoring.shown() ? [{ value: "find", label: t("tagmatch.find") }] : []);
@@ -41,11 +51,12 @@ function mediaMenu(tag: number): MenuEntry<TagCommand> {
   };
 }
 
-/** The items: undo's three (board 42), the filter by the tag, on or off, the description, the tag manager on the tag, shown first in the sidebar or not, left out of the most used or not (board 89), and which files it applies to. */
+/** The items: undo's three (board 42), About this tag (board 111), the filter by the tag, on or off, the description, the tag manager on the tag, shown first in the sidebar or not, left out of the most used or not (board 89), and which files it applies to. */
 function items(tag: number): MenuEntry<TagCommand>[] {
   const filtered = s.filter.value.tags.includes(tag);
   return [
     ...undoItems(),
+    { value: "about", label: t("tags.menu.about") },
     { value: "filter", label: t(filtered ? "tags.menu.unfilter" : "tags.menu.filter"), active: true },
     ...findItem(),
     ...describePicturesItem(),
@@ -61,9 +72,10 @@ function items(tag: number): MenuEntry<TagCommand>[] {
 /** The media a command of "Applies to" names; undefined for any other command. */
 const mediaIn = (command: TagCommand): TagMedia | undefined => tagging.MEDIA.find((m) => command === `media:${m}`);
 
-function choose(tag: number, command: TagCommand): void {
+function choose(tag: number, command: TagCommand, at: Point): void {
   const media = mediaIn(command);
   if (isUndoCommand(command)) runUndo(command);
+  else if (command === "about") ctx.openAbout(tag, at);
   else if (media) void tagging.setMedia(tag, media);
   else if (command === "pin") void show.togglePin(tag);
   else if (command === "out") void show.toggleLeftOut(tag);
@@ -86,7 +98,7 @@ export function TagMenu(): JSX.Element | null {
       at={open.at}
       label={t("tags.menu.label", { name: tagging.tagById(open.tag)?.name ?? "" })}
       items={items(open.tag)}
-      onSelect={(command) => choose(open.tag, command)}
+      onSelect={(command) => choose(open.tag, command, open.at)}
       onClose={tagging.closeMenu}
     />
   );

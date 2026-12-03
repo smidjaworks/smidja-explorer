@@ -55,10 +55,15 @@ func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.Tag, erro
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
+	links, err := s.core.Lib.TagLinks(ctx, nil)
+	if err != nil {
+		return nil, storeError(err, errTagUnknown())
+	}
 	byTag, characters := aliasesByTag(aliases), charactersOf(tags)
 	out := conv.Map(tags, func(t c.Tag) api.Tag {
 		d := tagDTO(t, uses[t.ID])
 		d.Characters = characters[t.ID]
+		d.Links = conv.Map(links[t.ID], linkDTO)
 		for _, a := range byTag[t.ID] {
 			d.Aliases = append(d.Aliases, a.Text)
 			d.OtherNames = append(d.OtherNames, aliasDTO(a, suspect[a.Text]))
@@ -115,9 +120,12 @@ func tagDTO(t c.Tag, count int) api.Tag {
 	return api.Tag{
 		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Series: series,
 		Count: count, Aliases: []string{}, OtherNames: []api.Alias{}, Description: t.Description,
-		Media: string(t.Media.Or()),
+		Media: string(t.Media.Or()), Links: []api.TagLink{},
 	}
 }
+
+// linkDTO is a tag's link as the UI gets it.
+func linkDTO(l c.TagLink) api.TagLink { return api.TagLink{URL: l.URL, Title: l.Title} }
 
 // Counts says how many of the files carry each tag, the most common first.
 func (s *TagService) Counts(files []int64) ([]api.TagCount, error) {
@@ -190,6 +198,9 @@ func (k *Core) descriptionChanged(ctx context.Context, tag c.TagID) error {
 	}
 	if k.Merge != nil {
 		k.Merge.VocabularyChanged()
+	}
+	if k.CaptionMatch != nil {
+		k.CaptionMatch.Kick() // the tag is read again and matched again (board 111)
 	}
 	k.mergeDue()
 	return nil

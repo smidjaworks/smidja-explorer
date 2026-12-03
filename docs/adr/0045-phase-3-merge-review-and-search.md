@@ -36,7 +36,7 @@ Each piece of evidence for a candidate tag gives `p` = the producer's trust × t
 | 3                                                  | File name: the artist                                                                                                                           | the pattern's weight in the site list (0.7; 0.95 when the name's MD5 is the file's) | 0.85            |
 | 3                                                  | File name: tags (a Danbooru name's tag part, a Zerochan name's one tag)                                                                         | 0.5: names are cut short and join tags with `_` or dots                             | 0.85            |
 | 3                                                  | Recorded origin: the account the page names, of the kind the site's account role states ([0049](0049-tag-identity-aliases-and-relations.md) §5) | the claim's confidence (referrer 0.9), capped at the site's trust (Twitter/X 0.7)   | 0.85            |
-| 4 to 6                                             | Tagger, classifier, captioner, resolver, matcher                                                                                                | phase 4 and 5; resolver and matcher 0.75 at rank 6                                  | 0.8, 0.75, 0.6  |
+| 4 to 6                                             | Tagger, classifier, captioner, resolver, matcher, caption match                                                                                 | phase 4 and 5; resolver and matcher 0.75 at rank 6; caption match 0.5 per signal at rank 6 ([0036](0036-tags-with-a-description-matched-on-demand.md)) | 0.8, 0.75, 0.6  |
 
 The combination, per file and candidate tag:
 

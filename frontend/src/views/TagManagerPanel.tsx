@@ -1,8 +1,10 @@
 // The chosen tag in the tag manager (design boards 32 and 38): its name,
 // its files and suggested files, kind and series, which files it applies
 // to (board 59), its other names and
-// relations (TagManagerIdentity.tsx), its description, how it is scored
-// (phase 4) with "Find images for this tag", and what can be done with it.
+// relations (TagManagerIdentity.tsx), its description with the hint of why
+// to write one, its links (board 111), how it is scored (phase 4) with
+// "Find images for this tag", how it is suggested from the descriptions
+// (TagManagerContext.tsx), and what can be done with it.
 // Every change is saved at once: a name on Enter or on leaving the field, a
 // description on leaving it. The only markup written here is layout.
 
@@ -21,6 +23,8 @@ import { kindName } from "./kindText";
 import { JoinHelp } from "./JoinHelp";
 import { TagField, type NewRow } from "./TagField";
 import { OtherNames, Relations, SeriesChips } from "./TagManagerIdentity";
+import { HowSuggested, TagLinks } from "./TagManagerContext";
+import { describes } from "../tagcontext";
 
 export interface TagPanelProps {
   tag: Tag;
@@ -38,7 +42,9 @@ export function TagPanel({ tag }: TagPanelProps): JSX.Element {
       <OtherNames tag={tag} />
       <Relations tag={tag} />
       <Description key={tag.description} tag={tag} />
+      <TagLinks tag={tag} />
       {scoring.shown() ? <Scoring tag={tag} /> : null}
+      <HowSuggested tag={tag} />
       <Actions tag={tag} />
     </div>
   );
@@ -152,7 +158,13 @@ function Description({ tag }: TagPanelProps): JSX.Element {
   const [text, setText] = useState(tag.description);
   return (
     <div onFocusOut={onLeave(() => void tm.describe(text))}>
-      <Field multiline label={t("tagman.description")} value={text} onChange={setText} />
+      <Field
+        multiline
+        label={t("tagman.description")}
+        value={text}
+        {...(describes(tag.type) ? { hint: t("tagman.description.hint") } : {})}
+        onChange={setText}
+      />
     </div>
   );
 }

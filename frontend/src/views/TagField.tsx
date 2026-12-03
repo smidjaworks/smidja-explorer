@@ -23,6 +23,7 @@ import { Field, Floating, Menu, type IconName, type MenuEntry } from "../ui";
 import { useFoot } from "./fieldFoot";
 import { useLatestRead } from "./useLatestRead";
 import { kindName, kindWord } from "./kindText";
+import { tipOf } from "../tagcontext";
 
 export interface TagFieldProps {
   /** The tags already on, which the list leaves out. */
@@ -66,6 +67,7 @@ function tagLine(tag: Tag, text: string): MenuEntry<Choice> {
     value: tag.id,
     label: alias ? t("tags.alsoNamed", { name: tag.name, alias }) : tag.name,
     hint: t("tags.kindAndCount", { kind: kindName(tag.type), count: formatNumber(tag.count) }),
+    ...tipOf(tag),
   };
 }
 

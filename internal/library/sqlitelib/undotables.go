@@ -15,7 +15,8 @@ import (
 // The tables the undo log tracks (ADR 0046 §3). The triggers of the
 // migrations 20261130000020_undo, 20261130000030_undo_batch_files and those
 // after them that track a table or change its columns
-// (20261202000010_tag_identity, 20261207000010_tag_media) write their
+// (20261202000010_tag_identity, 20261207000010_tag_media,
+// 20261217000010_tag_links) write their
 // rows as JSON objects of these columns, in this order; undo reads a row
 // the same way, so a row as the step left it is the same text.
 
@@ -46,6 +47,7 @@ func init() {
 		},
 		{name: "tags", keys: []string{"id"}, cols: []string{"id", "type", "name", "name_key", "parent_id", "description", "media"}},
 		{name: "aliases", keys: []string{"text"}, cols: []string{"text", "tag_id", "origin", "site", "checked_at"}},
+		{name: "tag_links", keys: []string{"tag_id", "position"}, cols: []string{"tag_id", "position", "url", "title"}},
 		{name: "character_series", keys: []string{"character_id", "series_id"}, cols: []string{"character_id", "series_id"}},
 		{name: "ignored_names", keys: []string{"key"}, cols: []string{"key", "ignored", "changed_at"}},
 		{

@@ -218,6 +218,7 @@ function Attention({ sites, counts }: AttentionProps): JSX.Element {
       />
       <KindRow attention which="ignored" label={t("tagman.ignored")} count={ignoring.names.value.length} />
       <KindRow attention which="empty" label={t("tagman.empty")} count={counts.empty} />
+      <KindRow attention which="undescribed" label={t("tagman.undescribed")} count={counts.undescribed} />
     </>
   );
 }

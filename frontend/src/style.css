@@ -3154,3 +3154,41 @@ textarea {
   margin-top: var(--space-1);
   overflow: hidden;
 }
+
+/* ---- a tag's context (board 111) ---- */
+
+/* The tag manager's links: the list, the address and title of a new one, the note that nothing is fetched. */
+.tagman__links,
+.tagman__link-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* About this tag: the kind and files, the description, the links. */
+.tag-about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tag-about__facts {
+  color: var(--mute);
+}
+
+.tag-about__description {
+  margin: 0;
+}
+
+/* Tags like this sentence, over the descriptions' list. */
+.descriptions__like {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.descriptions__like-label {
+  margin-right: var(--space-1);
+  color: var(--mute);
+}

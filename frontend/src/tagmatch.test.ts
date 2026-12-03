@@ -21,6 +21,7 @@ const tag = (id: number, count: number, description = ""): Tag => ({
   suggested: 0,
   description,
   media: "any",
+  links: [],
   aliases: [],
 });
 

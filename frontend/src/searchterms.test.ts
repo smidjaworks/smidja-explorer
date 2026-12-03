@@ -14,6 +14,7 @@ const tag = (id: number, name: string, type: string, count: number, aliases: str
   aliases,
   description: "",
   media: "any",
+  links: [],
 });
 
 // Most used first, as the Go side lists them.

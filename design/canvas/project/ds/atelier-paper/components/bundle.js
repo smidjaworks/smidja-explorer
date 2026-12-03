@@ -433,7 +433,7 @@
         return h('button', {
           key: i, type: 'button', role: choice ? (o.toggle ? 'menuitemcheckbox' : 'menuitemradio') : 'menuitem',
           'aria-checked': choice ? o.checked : undefined, disabled: o.disabled,
-          className: cx((o.active || o.checked) && 'is-active', o.danger && 'is-danger'),
+          className: cx((o.active || o.checked) && 'is-active', o.danger && 'is-danger'), title: o.title,
           onMouseEnter: function () { open[1](null); },
           onClick: function () { if (p.onSelect) p.onSelect(o.value !== undefined ? o.value : o.label); }
         }, o.swatch ? h(Swatch, { color: o.swatch, size: 'sm', label: o.label }) : h('span', null, o.label), o.hint ? h('kbd', null, o.hint) : null);

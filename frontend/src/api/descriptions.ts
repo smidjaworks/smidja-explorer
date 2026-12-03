@@ -13,6 +13,8 @@ import type {
   DescriptionPage as DescriptionPageDTO,
   DescriptionQuery,
   DescriptionRow as DescriptionRowDTO,
+  DescriptionTags as DescriptionTagsDTO,
+  TagLike as TagLikeDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as DescribeService from "../../bindings/reflib/internal/app/describeservice";
 import * as DescriptionsService from "../../bindings/reflib/internal/app/descriptionsservice";
@@ -75,6 +77,29 @@ export const editDescription = (file: number, text: string): Promise<void> => De
 
 /** Takes your words away: the model's description is shown again. */
 export const removeDescription = (file: number): Promise<void> => DescriptionsService.Remove(file);
+
+/** How a description suggests a tag (board 111): its words, read like the tag by the text model, or both; "" in Tags like this sentence. */
+export type TagBy = "words" | "reads_like" | "both" | "";
+/** A tag and the text model's estimate, 0 to 1, that a text reads like it. */
+export interface TagLike extends Omit<TagLikeDTO, "by"> {
+  by: TagBy;
+}
+/** The tags a description suggests, best first, and where its text has their words (UTF-16 offsets). */
+export interface DescriptionTags {
+  tags: readonly TagLike[];
+  marks: readonly { start: number; end: number }[];
+}
+const TAG_BYS: readonly TagBy[] = ["words", "reads_like", "both"];
+const likeOf = (l: TagLikeDTO): TagLike => ({ ...l, by: TAG_BYS.find((b) => b === l.by) ?? "" });
+/** "Tags like this sentence" (board 111): the five tags whose descriptions read most like it; none without a text model. */
+export const likeTags = (sentence: string): Promise<TagLike[]> =>
+  DescriptionsService.LikeTags(sentence).then((l) => (l ?? []).map(likeOf));
+/** "Tags it suggests" (board 111): the tags the file's description suggests, and the words that matched. */
+export const suggestedTags = (file: number): Promise<DescriptionTags> =>
+  DescriptionsService.SuggestedTags(file).then((d: DescriptionTagsDTO) => ({
+    tags: (d.tags ?? []).map(likeOf),
+    marks: d.marks ?? [],
+  }));
 
 // ---- the asks (board 97) ----
 

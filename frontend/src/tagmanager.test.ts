@@ -19,6 +19,7 @@ const tag = (id: number, name: string, type: string, count: number, aliases: str
   aliases,
   description: "",
   media: "any",
+  links: [],
 });
 
 /** The tag found, or the test fails. */

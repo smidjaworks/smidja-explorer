@@ -271,6 +271,9 @@ const (
 	FromExamples = "examples" // the owner's examples (the classifier's centroid and linear rules)
 	// FromDescription is the tags' descriptions (the classifier's phrase rule).
 	FromDescription = "description"
+	// FromCaptionMatch is the pictures' descriptions matched against the
+	// tags (board 111): "Its description".
+	FromCaptionMatch = "caption_match"
 	// FromTaggerModel starts the code of one tagger: "tagger:" and its model's ID.
 	FromTaggerModel = "tagger:"
 	// FromMatcherModel and FromResolverModel start the codes of a

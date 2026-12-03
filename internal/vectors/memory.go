@@ -34,6 +34,7 @@ type Memory struct {
 	neighbours map[string]map[c.FileID]c.Neighbours
 	groups     map[string]map[c.FileID]c.FileID         // file to its group's medoid
 	made       map[string]map[c.FileID]c.LookalikeGroup // a group's medoid to its Alike and Tau
+	tags       map[string]map[c.TagID]c.TagVector       // the tags' vectors, rounded
 }
 
 var _ c.VectorStore = (*Memory)(nil)
@@ -45,6 +46,7 @@ func NewMemory() *Memory {
 		neighbours: map[string]map[c.FileID]c.Neighbours{},
 		groups:     map[string]map[c.FileID]c.FileID{},
 		made:       map[string]map[c.FileID]c.LookalikeGroup{},
+		tags:       map[string]map[c.TagID]c.TagVector{},
 	}
 }
 
@@ -129,6 +131,11 @@ func (s *Memory) Models(context.Context) ([]string, error) {
 			seen[model] = true
 		}
 	}
+	for model, tags := range s.tags {
+		if len(tags) > 0 {
+			seen[model] = true
+		}
+	}
 	return slices.Sorted(maps.Keys(seen)), nil
 }
 
@@ -148,6 +155,7 @@ func (s *Memory) DeleteModelData(_ context.Context, model string) error {
 	delete(s.neighbours, model)
 	delete(s.groups, model)
 	delete(s.made, model)
+	delete(s.tags, model)
 	return nil
 }
 

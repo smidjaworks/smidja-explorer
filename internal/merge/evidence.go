@@ -25,6 +25,10 @@ const (
 	// 0036); FromResolved its choice of a tag for a new name (ADR 0012).
 	FromChecked  = "checked"
 	FromResolved = "resolved"
+	// FromReadsLike is a description that reads like a tag by the text
+	// model's vectors; FromWords one that has a tag's words (board 111).
+	FromReadsLike = "reads_like"
+	FromWords     = "words"
 )
 
 // Piece is one piece of evidence for a candidate: who said it, and with
@@ -83,6 +87,8 @@ func observations(evidence []c.Evidence, r Rules) []observation {
 			out = append(out, modelTags(e, r)...)
 		case e.Producer == c.ProducerMatcher && e.Kind == c.EvidenceTagScores:
 			out = append(out, checkedTags(e)...)
+		case e.Producer == c.ProducerCaptionMatch && e.Kind == c.EvidenceTagScores:
+			out = append(out, captionTags(e)...)
 		case e.Kind == c.EvidenceRawTags && e.Producer == c.ProducerSidecar:
 			out = append(out, rawTags(e)...)
 		case e.Kind == c.EvidenceSource:

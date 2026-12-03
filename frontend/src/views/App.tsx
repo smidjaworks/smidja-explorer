@@ -36,6 +36,7 @@ import { TagEditor } from "./TagEditor";
 import { TagManager } from "./TagManager";
 import { TagMatch } from "./TagMatch";
 import { DescribeTag, MediaQuestion, TagMenu } from "./TagMenu";
+import { TagAbout } from "./TagAbout";
 import { Settings } from "./Settings";
 import { DamagedBanner } from "./StopBanner";
 import { ClashDialog, TransferDialog } from "./Transfers";
@@ -84,6 +85,7 @@ export function App(): JSX.Element {
       <DragLabel />
       <TagEditor />
       <TagMenu />
+      <TagAbout />
       <PictureMenu />
       <DescribeTag />
       <DescribeAsk />

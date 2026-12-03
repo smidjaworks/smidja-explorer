@@ -18,6 +18,7 @@ const tag = (id: number, name: string, count: number, more: Partial<Tag> = {}): 
   aliases: [],
   description: "",
   media: "any",
+  links: [],
   ...more,
 });
 

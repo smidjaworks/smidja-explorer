@@ -302,4 +302,38 @@ type DescriptionsAPI interface {
 	// Remove takes the owner's words away: the model's description is
 	// shown again.
 	Remove(file int64) error
+	// LikeTags are the tags whose descriptions read most like the sentence
+	// by the text model (board 111, "Tags like this sentence"), at most
+	// five, best first; none without a text model.
+	LikeTags(sentence string) ([]TagLike, error)
+	// SuggestedTags are the tags the file's description suggests (board
+	// 111, "Tags it suggests"), and the words in its text that matched.
+	SuggestedTags(file int64) (DescriptionTags, error)
+}
+
+// The ways a description suggests a tag (board 111).
+const (
+	TagByWords   = "words"      // it has the tag's name, other name or quoted phrase
+	TagByReading = "reads_like" // it reads like the tag's description to the text model
+	TagByBoth    = "both"
+)
+
+// TagLike is a tag and the text model's estimate, 0 to 1, that a text
+// reads like it.
+type TagLike struct {
+	Tag   int64   `json:"tag"`
+	Name  string  `json:"name"`
+	Type  string  `json:"type"`
+	Score float64 `json:"score"`
+	// By is a TagBy constant: how the description suggests it; "" in
+	// LikeTags.
+	By string `json:"by"`
+}
+
+// DescriptionTags are the tags a description suggests, best first, and
+// the words of its text (the description shown) that matched, by UTF-16
+// offsets.
+type DescriptionTags struct {
+	Tags  []TagLike  `json:"tags"`
+	Marks []TextSpan `json:"marks"`
 }

@@ -22,6 +22,7 @@ const tag = (id: number, name: string, type = "general"): Tag => ({
   aliases: [],
   description: "",
   media: "any",
+  links: [],
 });
 
 /** An entry as Go sends it, from a sidecar. */

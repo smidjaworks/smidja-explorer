@@ -193,11 +193,18 @@ func (sh *shell) stopReaders() {
 	timed("the sources", sh.core.Sources.Stop)        // between two files; it needs only the library
 	timed("the merge", sh.core.Merge.Stop)            // between two chunks; it needs only the library
 	timed("the census", sh.core.Census.Stop)          // between two pages; it needs only the library
-	timed("the classifier", sh.core.Classifier.Stop)  // between two batches, before the worker and vectors.db
+	timed("the classifier", sh.stopClassifiers)       // between two batches, before the worker and the vector files
 	timed("the look-alikes", sh.core.Lookalikes.Stop) // between two steps, before vectors.db
 	timed("the hasher", sh.hash.Stop)                 // within a chunk of the file it reads; it needs only the library
 	timed("the palettes", sh.core.Palettes.Stop)      // between two files, before thumbs.db closes
 	timed("the search index", sh.core.Index.Stop)     // between two chunks; it needs only the library
+}
+
+// stopClassifiers stops the classifier and the matching of the tags
+// against the descriptions (board 111): both score stored vectors.
+func (sh *shell) stopClassifiers() {
+	sh.core.Classifier.Stop()
+	sh.core.CaptionMatch.Stop()
 }
 
 // stopScans stops the scans, the walks, the pruning and the core's own

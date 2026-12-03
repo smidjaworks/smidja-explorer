@@ -99,6 +99,15 @@ type Tag struct {
 	Series SeriesList `json:"series,omitempty"`
 	// Parent is the older name of one series, read and never written.
 	Parent int `json:"parent,omitempty"`
+	// Links are the web pages the owner keeps with the tag, in order
+	// (board 111). A reader before them ignores them.
+	Links []Link `json:"links,omitempty"`
+}
+
+// Link is a tag's link: an http or https address and the owner's title.
+type Link struct {
+	URL   string `json:"url"`
+	Title string `json:"title,omitempty"`
 }
 
 // AllSeries is the tag's series, Parent among them, each once.

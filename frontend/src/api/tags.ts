@@ -13,6 +13,8 @@ import type {
   TagCount,
   Tag,
   TagInView,
+  TagLink,
+  TagSuggestedBy as TagSuggestedByDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as TagService from "../../bindings/reflib/internal/app/tagservice";
 import { inFolder } from "./internal";
@@ -57,6 +59,18 @@ export const mediaInView = (dir: number, listing: Listing): Promise<MediumInView
   TagService.MediaInView(inFolder(dir, listing)).then((list) =>
     (list ?? []).map((g) => ({ ...g, tags: g.tags ?? [] })),
   );
+/** A web page about a tag (board 111): its address and the owner's title, "" for none. */
+export type { TagLink };
+/** Replaces a tag's links in the order given, one step of undo; an address that is not http or https is refused with tag_link_refused. */
+export const setTagLinks = (tag: number, links: readonly TagLink[]): Promise<void> =>
+  TagService.SetLinks(tag, [...links]);
+/** How a tag is suggested from the pictures' descriptions (board 111). */
+export interface TagSuggestedBy extends Omit<TagSuggestedByDTO, "phrases"> {
+  phrases: readonly string[];
+}
+/** Reads how a tag is suggested from the descriptions: the text model, whether it read the tag as it is now, the words matched. */
+export const howSuggested = (tag: number): Promise<TagSuggestedBy> =>
+  TagService.HowSuggested(tag).then((h) => ({ ...h, phrases: h.phrases ?? [] }));
 /** Stores what an image with the tag shows (ADR 0036). */
 export const setTagDescription = (tag: number, text: string): Promise<void> => TagService.SetDescription(tag, text);
 // Every change sends tags.changed as a reset: every view reads its tags again.

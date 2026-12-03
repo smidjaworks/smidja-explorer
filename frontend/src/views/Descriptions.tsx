@@ -31,6 +31,7 @@ import { DescriptionSide, PickedBar, AgainOverYours } from "./DescriptionSide";
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolTab } from "./ToolTab";
 import { toolKeys, unpickOrClose } from "./takesKeys";
+import { LikeTags } from "./DescriptionTags";
 
 type Column = "pic" | "name" | "desc" | "folder" | "model" | "made" | "score";
 
@@ -116,6 +117,7 @@ function DescriptionsMain(): JSX.Element {
     <section class="panel descriptions__panel" aria-label={t("descriptions.list")}>
       <div class="descriptions__body">
         <div class="descriptions__list">
+          <LikeTags />
           <DescriptionsBody />
           <PickedBar />
         </div>

@@ -21,6 +21,7 @@ const tag = (id: number, name: string, type: string): Tag => ({
   aliases: [],
   description: "",
   media: "any",
+  links: [],
 });
 
 const use = (id: number, kind: string, count = 1, suggested = 0): TagInView => ({ tag: id, kind, count, suggested });

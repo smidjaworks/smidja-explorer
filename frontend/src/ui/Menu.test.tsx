@@ -20,6 +20,11 @@ describe("Menu", () => {
     expect(onSelect.mock.calls).toEqual([["delete"]]);
   });
 
+  it("gives an item its tooltip", () => {
+    render(<Menu items={[{ value: "rim", label: "rim light", title: "A thin bright outline." }]} />);
+    expect(item("rim light").getAttribute("title")).toBe("A thin bright outline.");
+  });
+
   it("draws an item's colour as a swatch before its label", () => {
     const { container } = render(<Menu items={[{ value: "copy", label: "#b3402a", swatch: "#b3402a" }]} />);
     expect(item("#b3402a").querySelector(".ap-swatch__colour")).not.toBeNull();

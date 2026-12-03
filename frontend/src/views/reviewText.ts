@@ -26,6 +26,13 @@ export function describerText(e: Evidence, tag: number): string {
   return textFor(`review.why.nameRead.${e.source ?? ""}`, values) ?? t("review.why.nameRead.other", values);
 }
 
+/** What a picture's description said of the tag, in a sentence, its score last (board 111): "Its description has the tag's words · 50%", "Its description reads like the tag's to Qwen3-Embedding-0.6B · 41%". */
+export function captionMatchText(e: Evidence): string {
+  const score = formatPercent(e.score);
+  if (e.from === "words") return t("review.why.captionWords", { score });
+  return t("review.why.captionReads", { model: shortNameOf(e.model ?? ""), score });
+}
+
 /** Where a model's evidence came from (board 4), the model by the name given: "PixAI v0.9 read pixel_art", "Your examples: 12 confirmed, 3 rejected", "Description". */
 function modelLabel(e: Evidence, name: (id: string) => string): string {
   if (e.producer === "tagger") return t("review.from.tagger", { model: name(e.model ?? ""), text: e.text });

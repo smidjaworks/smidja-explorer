@@ -171,6 +171,7 @@ const aboutRules = [
   [(l, kind) => kind === "resolve" && l.state !== "idle", "lines.about.resolve"],
   [(l, kind) => kind === "describe" && l.role === "captioner:image" && l.state !== "idle", "lines.about.captioner"],
   [(l, kind) => kind === "classify" && l.state === "waiting", "lines.about.classify"],
+  [(l, kind) => kind === "caption_match" && l.state !== "idle", "lines.about.captionMatch"],
   [(l) => l.reason === api.JOB_WAIT_MORE_TAGS, "lines.about.census"],
   [(l) => l.reason === api.JOB_WAIT_QUIET, "lines.about.quiet"],
   [(_, kind) => kind === "prune", "lines.about.prune"],

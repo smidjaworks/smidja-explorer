@@ -30,6 +30,7 @@ const tag = (id: number, name: string): Tag => ({
   suggested: 0,
   description: "",
   media: "any",
+  links: [],
   aliases: [],
 });
 

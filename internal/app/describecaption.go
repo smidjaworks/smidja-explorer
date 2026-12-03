@@ -154,6 +154,13 @@ func (d *Describe) descriptionTexts(ctx context.Context, reader models.Role, fil
 	if !reader.ReadsDescriptions() {
 		return nil, nil
 	}
+	return d.ShownTexts(ctx, files)
+}
+
+// ShownTexts are the files' descriptions as the text model reads them:
+// the owner's words, else the description model in use's; "" for a file
+// without one.
+func (d *Describe) ShownTexts(ctx context.Context, files []c.FileID) (map[c.FileID]string, error) {
 	model := ""
 	if role, ok := d.roles().Captioner(); ok {
 		model = role.Info().ID

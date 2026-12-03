@@ -12,6 +12,7 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import { failure } from "./apiError";
 import * as ask from "./describeask";
+import * as dt from "./descriptiontags";
 import { latest } from "./latest";
 import { say } from "./notice";
 import * as s from "./state";
@@ -149,6 +150,7 @@ export async function load(): Promise<void> {
   const mine = ++generation;
   asked = new Set([0]);
   const chosenFile = chosenRow()?.file;
+  void dt.readLike(query.value.text, query.value.by === "meaning");
   await firstRead.read(
     () => api.descriptionList(toApi(query.value), 0, PAGE),
     (got) => {
@@ -213,6 +215,12 @@ export const setFolder = (dir: number, dirPath: string): Promise<void> => requer
 export const clearAll = (): Promise<void> =>
   requery({ ...DEFAULT, sort: query.value.sort === "best" ? "newest" : query.value.sort });
 
+/** "Find descriptions like this tag" (board 111): the tab in Meaning, the tag's passage as the sentence, the best match first. */
+export function beginLike(sentence: string): void {
+  query.value = { ...DEFAULT, text: sentence, by: "meaning", sort: "best" };
+  findFocus.value++;
+}
+
 /** "Search in the descriptions" from the search field's menu, or "All descriptions" from the viewer: the tab with a search typed, or as it was. */
 export function begin(text?: string): void {
   if (text !== undefined) query.value = { ...query.value, text, sort: text.trim() === "" ? query.value.sort : "best" };
@@ -269,9 +277,11 @@ export async function readSide(): Promise<void> {
   const row = chosenRow();
   if (!row) {
     side.value = null;
+    void dt.readSuggested(0);
     return;
   }
   const file = row.file;
+  void dt.readSuggested(file);
   await sideRead.read(
     () => api.readDescription(file),
     (description) => (side.value = { file, description }),

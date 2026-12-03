@@ -24,7 +24,7 @@ export const GROUPS: readonly GroupId[] = ["files", "models", "found", "upkeep",
 const KINDS: Readonly<Record<GroupId, readonly api.LineKind[]>> = {
   files: ["scan", "thumbnail", "palette", "sources", "hash"],
   models: ["describe", "match", "resolve"],
-  found: ["classify", "merge", "census", "lookalike"],
+  found: ["classify", "caption_match", "merge", "census", "lookalike"],
   upkeep: ["search", "cleanup", "check", "prune"],
   elsewhere: ["export", "import", "download", "transfer", "compare"],
 };

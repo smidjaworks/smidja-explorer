@@ -18,7 +18,9 @@ import type {
   DescriptionQuery,
   DescriptionRow,
   DescriptionState,
+  DescriptionTags,
   ServerStatus,
+  TagLike,
 } from "../api";
 import * as descriptionsApi from "../api/descriptions";
 
@@ -42,6 +44,10 @@ export interface DescribeData {
   server: ServerStatus;
   /** What the owner's server's check finds: its models, or why it could not tell. */
   check: { listed: string[]; reason: string };
+  /** Tags like this sentence, whatever the sentence (board 111). */
+  likeTags: TagLike[];
+  /** The tags each file's description suggests (board 111). */
+  suggestedTags: Map<number, DescriptionTags>;
 }
 
 /** No description, no description model in use. */
@@ -80,6 +86,8 @@ const empty = (): DescribeData => ({
   library: { on: false, described: 0, images: 0, seconds: 0, reason: "" },
   server: { rev: 0, kind: "app", address: "", keySet: false, program: "", listed: [], reason: "", models: [] },
   check: { listed: [], reason: "" },
+  likeTags: [],
+  suggestedTags: new Map(),
 });
 
 /** Whether an address is on this computer, as Go checks it. */
@@ -183,6 +191,14 @@ function tabSpies(data: DescribeData, changed: (files: number[]) => void) {
       const earlier = { ...was, fields: was.fields ?? [] };
       data.descriptions.set(file, { ...was, text, edited: true, earlier, madeMs: Date.now() });
       changed([file]);
+    }),
+    likeTags: vi.fn(async (_sentence: string): Promise<TagLike[]> => {
+      await Promise.resolve();
+      return data.likeTags;
+    }),
+    suggestedTags: vi.fn(async (file: number): Promise<DescriptionTags> => {
+      await Promise.resolve();
+      return data.suggestedTags.get(file) ?? { tags: [], marks: [] };
     }),
     removeDescription: vi.fn(async (file: number): Promise<void> => {
       await Promise.resolve();
