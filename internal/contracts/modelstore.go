@@ -114,6 +114,10 @@ type DescribeScan struct {
 	Exts  []string
 	After FileID // the model's cursor: only files with a higher ID
 	Limit int
+	// Needs is a producer whose evidence a file must have to be due: the
+	// captioner's for the text embedder, which reads the descriptions
+	// (ADR 0059 §4); "" for none.
+	Needs string
 }
 
 // BacklogStore serves the backlog of model work (ADR 0047 §17).
@@ -122,7 +126,8 @@ type BacklogStore interface {
 	// due for the model: in a library folder, on disk, not deleted, of one
 	// of the kinds and one of the extensions, with no evidence of the producer and model, and whose
 	// new-file claim has settled (ADR 0043): no longer new, and with no
-	// identity choice open.
+	// identity choice open; with Needs, only those with evidence of that
+	// producer.
 	DescribeDue(ctx context.Context, s DescribeScan) ([]FileID, error)
 	// CountModelJobs says how many describe jobs of one producer and model
 	// are in each state.

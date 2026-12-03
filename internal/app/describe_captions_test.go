@@ -1,0 +1,360 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/models"
+	"reflib/internal/models/modeltest"
+	"reflib/internal/search"
+
+	c "reflib/internal/contracts"
+)
+
+// The descriptions (ADR 0008, 0059; boards 83, 85): the description model
+// in the describe job, on a fake model server, with the fake captioner.
+// No llama-server and no model runs.
+
+const (
+	captionerID = "test-captioner-v1"
+	textID      = "test-text-embedder-v1"
+)
+
+func captionerInfo() c.ModelInfo {
+	return c.ModelInfo{
+		ID: captionerID, Name: "Test captioner", Producer: c.ProducerCaptioner, FileKinds: []c.MediaKind{c.KindImage},
+		Inputs: []c.ViewKind{c.ViewImage}, Trust: 0.6, PromptVersion: 3, Licence: c.Licence{SPDX: "Apache-2.0"},
+	}
+}
+
+func textEmbedderInfo() c.ModelInfo {
+	return c.ModelInfo{
+		ID: textID, Name: "Test text embedder", Producer: c.ProducerEmbedder, FileKinds: []c.MediaKind{c.KindImage},
+		Inputs: []c.ViewKind{c.ViewText}, Dim: 8, Trust: 1, Licence: c.Licence{SPDX: "Apache-2.0"},
+	}
+}
+
+// served says a model of the rig runs on a server: a captioner, or an
+// embedder of text only.
+func served(info c.ModelInfo) bool {
+	return info.Producer == c.ProducerCaptioner || (info.Producer == c.ProducerEmbedder && !info.Reads(c.ViewImage))
+}
+
+// serve is the rig's runner of a model on its fake server.
+func (r *modelRig) serve(m models.ServerModel) (models.Served, error) {
+	info := r.infos[m.Entry.ID]
+	if info.Producer == c.ProducerCaptioner {
+		r.captioner = modeltest.NewFakeCaptioner(info)
+		return models.Served{Captioner: servedCaptioner{r.captioner, r.server}, Server: r.server}, nil
+	}
+	return models.Served{Embedder: modeltest.NewFakeEmbedder(info), Server: r.server}, nil
+}
+
+// servedCaptioner is the fake captioner on the fake server: the batch
+// fails as the server does.
+type servedCaptioner struct {
+	*modeltest.FakeCaptioner
+	srv *fakeModelServer
+}
+
+func (s servedCaptioner) Describe(ctx context.Context, in []c.Input) ([]c.CaptionResult, error) {
+	if err := s.srv.Start(ctx); err != nil {
+		return nil, err
+	}
+	return s.FakeCaptioner.Describe(ctx, in)
+}
+
+// fakeModelServer starts unless told to fail.
+type fakeModelServer struct {
+	mu      sync.Mutex
+	err     error
+	running bool
+	stops   int
+}
+
+func (f *fakeModelServer) Start(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.err != nil {
+		return f.err
+	}
+	f.running = true
+	return nil
+}
+
+func (f *fakeModelServer) Stop(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.running = false
+	f.stops++
+	return nil
+}
+
+func (f *fakeModelServer) Health(context.Context) error { return nil }
+
+func (f *fakeModelServer) BaseURL() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if !f.running {
+		return ""
+	}
+	return "http://127.0.0.1:1/v1"
+}
+
+func (f *fakeModelServer) fail(err error) {
+	f.mu.Lock()
+	f.err = err
+	f.mu.Unlock()
+}
+
+// captionOf is a file's caption evidence of the captioner.
+func (r *modelRig) captionOf(t *testing.T, file c.FileID) (c.Caption, bool) {
+	t.Helper()
+	rows := r.evidenceOf(t, file, captionerID)
+	if len(rows) != 1 || rows[0].Kind != c.EvidenceCaption || rows[0].Producer != c.ProducerCaptioner {
+		return c.Caption{}, false
+	}
+	var cp c.Caption
+	must(t, json.Unmarshal(rows[0].Payload, &cp))
+	return cp, true
+}
+
+func TestTheDescriptionsAreWrittenAsCaptionEvidence(t *testing.T) {
+	r := newModelRig(t, 6)
+	var told []c.FileID
+	r.describe.Described = func(files []c.FileID) { told = append(told, files...) }
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	r.drain(t)
+	for _, f := range r.files {
+		cp, ok := r.captionOf(t, f)
+		if !ok || cp.Text == "" || cp.Prompt != 3 || cp.Fields["subject"] == "" {
+			t.Errorf("file %d: %+v, %v", f, cp, ok)
+		}
+	}
+	slices.Sort(told)
+	if !slices.Equal(told, r.files) {
+		t.Errorf("told of %v, want every file", told)
+	}
+	for _, b := range r.captioner.Batches() {
+		if len(b) > captionBatch {
+			t.Errorf("a batch of %d descriptions", len(b))
+		}
+	}
+}
+
+// The search index's caption column holds the description and its fields
+// (ADR 0045, 0059): plain words find a picture by its description.
+func TestTheSearchIndexReadsTheDescriptions(t *testing.T) {
+	r := newModelRig(t, 2)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	r.drain(t)
+	docs, err := search.Documents(tctx, r.lib, r.files)
+	must(t, err)
+	cp, _ := r.captionOf(t, r.files[0])
+	doc := docs[r.files[0]].Doc(r.files[0])
+	if !strings.Contains(doc.Caption, strings.ToLower(cp.Fields["subject"])) || !strings.Contains(doc.Caption, "picture") {
+		t.Errorf("the caption column %q lacks the description %+v", doc.Caption, cp)
+	}
+}
+
+// A server that does not answer stops the line, not the images (board
+// 85): the jobs wait for it and count no attempt.
+func TestAServerDownHoldsTheJobsWithoutAnAttempt(t *testing.T) {
+	r := newModelRig(t, 3)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	r.server.fail(errors.New("connection refused"))
+	running := r.describe.running()
+	must(t, r.describe.fill(tctx, running))
+	_, err := r.describe.turn(tctx, running)
+	must(t, err)
+	for _, j := range jobs(t, r.lib) {
+		if j.State != c.JobPending || j.Attempts != 0 || j.LastError != api.ReasonServerDown {
+			t.Errorf("job %+v: want pending, no attempt, server_down", j)
+		}
+	}
+	lines, err := r.describe.Lines(tctx)
+	must(t, err)
+	if len(lines) != 1 || lines[0].State != api.JobWaiting || lines[0].Reason != api.ReasonServerDown {
+		t.Errorf("the line %+v; want waiting for the server", lines)
+	}
+	r.server.fail(nil)
+	r.describe.ServerAgain()
+	if r.describe.waitOf(captionerID) != "" {
+		t.Error("Start again kept the wait")
+	}
+}
+
+func TestTheServersReasons(t *testing.T) {
+	cases := map[error]string{
+		errNoProgram:                   api.ReasonNoProgram,
+		errServerMemory:                api.ReasonGPUMemory,
+		models.ErrServerCrashed:        api.ReasonEndedTwice,
+		errors.New("connection reset"): api.ReasonServerDown,
+	}
+	for err, want := range cases {
+		if got := serverReason(err); got != want {
+			t.Errorf("%v: %q, want %q", err, got, want)
+		}
+	}
+}
+
+// An answer cut at the token limit is that image's failure alone, tried
+// again with its reason (board 85).
+func TestACutAnswerFailsItsImageAlone(t *testing.T) {
+	r := newModelRig(t, 3)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	path, err := r.lib.Path(tctx, r.files[1])
+	must(t, err)
+	r.captioner.Fail[path] = &c.WorkerError{Code: c.ErrCut, Message: "cut"}
+	running := r.describe.running()
+	must(t, r.describe.fill(tctx, running))
+	_, err = r.describe.turn(tctx, running)
+	must(t, err)
+	for _, j := range jobs(t, r.lib) {
+		if j.File == r.files[1] && (j.Attempts != 1 || j.LastError != c.ErrCut) {
+			t.Errorf("the cut one: %+v", j)
+		}
+	}
+	if _, ok := r.captionOf(t, r.files[0]); !ok {
+		t.Error("the others were not described")
+	}
+}
+
+// The text model's vectors of the descriptions wait for their storage:
+// its role makes no job, and it is never the image embedder.
+func TestTheTextModelIsNotRunYet(t *testing.T) {
+	r := newModelRig(t, 2)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	r.install(t, textEmbedderInfo(), c.RoleEmbedderText)
+	r.drain(t)
+	for _, f := range r.files {
+		if ev := r.evidenceOf(t, f, textID); len(ev) != 0 {
+			t.Errorf("file %d has the text model's evidence", f)
+		}
+	}
+	reg := r.roles.Registry()
+	if _, ok := reg.Embedder(c.KindImage); ok {
+		t.Error("the text model is the image embedder")
+	}
+	if role, ok := reg.TextEmbedder(); !ok || role.Info().ID != textID {
+		t.Error("the text model is not in its role")
+	}
+	for _, m := range MergeModels(reg) {
+		if strings.Contains(m.Model, textID) && m.Producer != c.ProducerEmbedder {
+			t.Errorf("a classifier rule on the text model: %+v", m)
+		}
+	}
+}
+
+func TestDescribeNowPutsThePickedFirstAndCountsThem(t *testing.T) {
+	r := newModelRig(t, 4)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	picked := r.files[1:3]
+	n, err := r.describe.Now(tctx, picked)
+	must(t, err)
+	if n != 2 {
+		t.Fatalf("queued %d", n)
+	}
+	for _, j := range jobs(t, r.lib) {
+		if j.Priority != c.PrioritySelection {
+			t.Errorf("a picked job at %d", j.Priority)
+		}
+	}
+	lines, err := r.describe.Lines(tctx)
+	must(t, err)
+	if now := lines[0].Now; now.Code != api.NowPicked || now.Count != 2 || now.Done != 0 {
+		t.Errorf("the line says %+v", now)
+	}
+	ended := false
+	r.describe.WhenPicked(func() { ended = true })
+	taken, err := r.describe.turn(tctx, r.describe.running())
+	must(t, err)
+	if taken != 2 || !ended {
+		t.Errorf("took %d; the run past the holds ended: %v", taken, ended)
+	}
+	if _, ok := r.captionOf(t, r.files[0]); ok {
+		t.Error("an unpicked file was described first")
+	}
+	// Describe again on a described file.
+	if n, err := r.describe.Now(tctx, picked[:1]); err != nil || n != 1 || len(jobs(t, r.lib)) != 1 {
+		t.Errorf("describe again: %d, %v, %+v", n, err, jobs(t, r.lib))
+	}
+}
+
+func TestDescribeNowWithoutAModelIsRefused(t *testing.T) {
+	r := newModelRig(t, 1)
+	if _, err := r.describe.Now(tctx, r.files); !errors.Is(err, errNoCaptioner) {
+		t.Errorf("got %v", err)
+	}
+	if _, err := NewDescribeService(r.core).Now(conv64(r.files), false); err == nil {
+		t.Error("the service did not refuse")
+	}
+}
+
+func conv64(files []c.FileID) []int64 {
+	out := make([]int64, len(files))
+	for i, f := range files {
+		out[i] = int64(f)
+	}
+	return out
+}
+
+func TestAFilesDescriptionAndItsState(t *testing.T) {
+	r := newModelRig(t, 2)
+	f := r.files[0]
+	d, err := r.core.description(tctx, f)
+	must(t, err)
+	if d.State != api.DescriptionNoModel || d.Text != "" {
+		t.Errorf("without a model: %+v", d)
+	}
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	must(t, r.describe.fill(tctx, r.describe.running()))
+	if d, _ := r.core.description(tctx, f); d.State != api.DescriptionPending {
+		t.Errorf("queued: %+v", d)
+	}
+	r.drain(t)
+	d, err = r.core.description(tctx, f)
+	must(t, err)
+	if d.State != api.DescriptionDone || !d.Current || d.Text == "" || d.Prompt != 3 || d.Model != captionerID ||
+		len(d.Fields) == 0 || d.Fields[0].Name != "subject" {
+		t.Errorf("described: %+v", d)
+	}
+}
+
+func TestAnEarlierModelsDescriptionIsShownUntilTheNewOne(t *testing.T) {
+	now := []c.Evidence{
+		{Producer: c.ProducerCaptioner, Kind: c.EvidenceCaption, Model: "old", CreatedAt: tctxTime(2)},
+		{Producer: c.ProducerCaptioner, Kind: c.EvidenceCaption, Model: "new", CreatedAt: tctxTime(1)},
+		{Producer: c.ProducerTagger, Kind: c.EvidenceLabelScores, Model: "new", CreatedAt: tctxTime(3)},
+	}
+	if e, ok := currentCaption(now, "new"); !ok || e.Model != "new" {
+		t.Errorf("the model in use's is not shown: %+v", e)
+	}
+	if e, ok := currentCaption(now[:1], "new"); !ok || e.Model != "old" {
+		t.Errorf("the earlier one is not kept: %+v", e)
+	}
+	if d := descriptionOf(now[0], "new"); d.Current {
+		t.Error("an earlier model's is current")
+	}
+}
+
+// jobs are the library's jobs.
+func jobs(t *testing.T, lib interface {
+	Jobs(context.Context) ([]c.Job, error)
+},
+) []c.Job {
+	t.Helper()
+	all, err := lib.Jobs(tctx)
+	must(t, err)
+	return all
+}
+
+// tctxTime is a time a test's rows are made at, seconds after the epoch.
+func tctxTime(sec int64) time.Time { return time.Unix(sec, 0) }

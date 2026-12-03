@@ -74,8 +74,9 @@ type shell struct {
 	purge   *app.Purger
 	hash    *app.Hasher
 	repair  *app.VectorRepair
-	roles   *app.ModelRoles // the models in their roles
-	manager *models.Manager // downloads, checks and moves the models
+	roles   *app.ModelRoles   // the models in their roles
+	servers *app.ModelServers // the servers the description model runs on
+	manager *models.Manager   // downloads, checks and moves the models
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	vectors *sqlitevec.Store
@@ -242,7 +243,11 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
 	if err := sh.useModelManager(plat); err != nil {
 		return err
 	}
-	sh.roles = app.NewModelRoles(sh.lib, sh.manager.Reader(), app.WorkerRunners(sh.host))
+	sh.servers = sh.modelServers(plat)
+	run := app.WorkerRunners(sh.host)
+	run.Server = sh.servers.Run
+	sh.roles = app.NewModelRoles(sh.lib, sh.manager.Reader(), run)
+	core.UseServers(sh.roles, sh.servers)
 	sh.roles.Announce = sh.manager.RolesMoved
 	core.ModelsDir = func() string { return sh.manager.FolderPath(context.Background()) }
 	core.Held = vectors.NewLoader(sh.vectors)
@@ -250,6 +255,22 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
 	core.Cleanup.UseVectors(core.Vectors, sh.roles.KeepModels)
 	sh.repair = app.NewVectorRepair(sh.lib, core.Vectors, sh.backlog.Held)
 	return nil
+}
+
+// modelServers makes the servers the description model runs on (ADR 0059
+// §2): llama-server from the models folder, its output in the app's log,
+// with no console, sent the worker's thumbnails; or the owner's server at
+// the address in the settings.
+func (sh *shell) modelServers(plat contracts.Platform) *app.ModelServers {
+	s := app.NewModelServers(sh.lib)
+	s.Exe = func() string { return sh.manager.LlamaExe(context.Background()) }
+	s.Logs = log.Writer()
+	s.Prepare = plat.HideConsole
+	s.Imager = sh.host
+	if err := s.Load(context.Background()); err != nil {
+		log.Print("the model server's address: ", err)
+	}
+	return s
 }
 
 // useModels makes the scheduler of model work and the census, has the
@@ -265,6 +286,7 @@ func (sh *shell) useModels(core *app.Core) {
 	d.Drained = func() {
 		census.Drained()
 		sh.gov.ModelsDrained() // "Run now" lasts until the queue is empty
+		sh.servers.StopIdle()  // the descriptions are done: the card is freed (board 84)
 	}
 	sh.gov.FreeCard = sh.host.FreeCard
 	core.UseModels(sh.roles, d, census)
@@ -427,6 +449,8 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewStorageService(core)),
 		application.NewService(app.NewOutsideService(core)),
 		application.NewService(app.NewPaletteService(core)),
+		application.NewService(app.NewDescribeService(core)),
+		application.NewService(app.NewServerService(core)),
 	}
 }
 
@@ -547,10 +571,11 @@ func (sh *shell) stop() {
 	sh.core.Walks.Close()
 	sh.prune.Stop()
 	sh.purge.Stop()
-	sh.core.Stop()            // the counts and the refills it queues, before the backlog they feed
-	sh.core.Describe.Stop()   // after its batch, before the worker and vectors.db
-	sh.core.Comparison.Stop() // after its batch, before the worker
-	sh.backlog.Stop()         // before the worker, so the jobs with it end well
+	sh.core.Stop()                           // the counts and the refills it queues, before the backlog they feed
+	sh.core.Describe.Stop()                  // after its batch, before the worker and vectors.db
+	sh.servers.StopAll(context.Background()) // llama-server after the batch that used it
+	sh.core.Comparison.Stop()                // after its batch, before the worker
+	sh.backlog.Stop()                        // before the worker, so the jobs with it end well
 	sh.core.Cleanup.Stop()
 	sh.repair.Stop()       // between two pages, before vectors.db closes
 	sh.manager.Stop()      // the downloads keep their parts; before the worker and the library
@@ -558,6 +583,7 @@ func (sh *shell) stop() {
 	sh.core.ThumbsReady.Close()
 	sh.core.TagsChanged.Close()
 	sh.core.SourcesChanged.Close()
+	sh.core.Described.Close()
 	sh.host.Stop()
 	sh.core.Thumbs.StandIns.Close() // the stand-ins' files, once the worker has stopped (ADR 0056)
 	sh.core.Integrity.Stop()        // a check on its read connection, before the library closes

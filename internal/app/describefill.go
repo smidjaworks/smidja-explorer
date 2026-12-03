@@ -33,7 +33,7 @@ func (d *Describe) fill(ctx context.Context, running []models.Role) error {
 // active embedder's.
 func conditionModel(running []models.Role) string {
 	for _, role := range running {
-		if role.Embedder != nil && !role.Pending {
+		if role.Embedder != nil && !role.Pending && role.ReadsImages() {
 			return role.Info().ID
 		}
 	}
@@ -146,7 +146,7 @@ func roleCondition(w *models.When, model string) c.RoleCondition {
 // once, at PriorityNew, outside the cursors: each model in a role that
 // reads them and has no evidence of them yet (ADR 0047 §17).
 func (d *Describe) EnsureFiles(ctx context.Context, files []c.FileID) error {
-	running := d.roles().Running(c.KindImage)
+	running := d.running()
 	if len(running) == 0 || len(files) == 0 {
 		return nil
 	}

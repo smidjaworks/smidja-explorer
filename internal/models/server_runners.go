@@ -74,7 +74,12 @@ func (k *ServerCaptioner) one(ctx context.Context, base string, in c.Input) (c.C
 	if err := postJSON(ctx, k.client, base+"/chat/completions", k.request(pic.Data), &reply); err != nil {
 		return c.Caption{}, err
 	}
-	return readCaption(reply, len(spec.Schema) > 0)
+	cp, err := readCaption(reply, len(spec.Schema) > 0)
+	if err != nil {
+		return c.Caption{}, err
+	}
+	cp.Prompt = spec.PromptVersion
+	return cp, nil
 }
 
 // chatRequest is an OpenAI-style chat completion.
@@ -146,7 +151,7 @@ func readCaption(reply chatReply, schema bool) (c.Caption, error) {
 	}
 	ch := reply.Choices[0]
 	if ch.FinishReason == "length" {
-		return c.Caption{}, answerError("the description was cut at the token limit")
+		return c.Caption{}, &c.WorkerError{Code: c.ErrCut, Message: "the description was cut at the token limit"}
 	}
 	content := strings.TrimSpace(ch.Message.Content)
 	if !schema {

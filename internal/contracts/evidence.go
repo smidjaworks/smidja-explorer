@@ -96,6 +96,9 @@ type TagScores struct {
 type Caption struct {
 	Text   string            `json:"text"`
 	Fields map[string]string `json:"fields,omitempty"`
+	// Prompt is the version of the prompt a captioner wrote it with (ADR
+	// 0059 §2), for the viewer's "Made by"; 0 when not known.
+	Prompt int `json:"prompt,omitempty"`
 }
 
 // Evidence is one raw statement about a file, kept so that tags can be

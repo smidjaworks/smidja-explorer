@@ -1,0 +1,178 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"net/http/httptest"
+	"path/filepath"
+	"slices"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/library/memlib"
+	"reflib/internal/models"
+	"reflib/internal/models/modeltest"
+
+	c "reflib/internal/contracts"
+)
+
+// The model servers (ADR 0059 §2, board 84) over the fake llama-server, a
+// copy of the test binary, and the fake server in this process. No model
+// and no real llama-server.
+
+// serverCatalogue is one description model that llama-server runs;
+// nothing is downloaded from it.
+const serverCatalogue = `{"format": 2, "version": 1, "entries": [
+ {"id": "test-captioner-v1", "kind": "model", "name": "Test captioner", "roles": ["captioner:image"],
+  "about": "A test model.", "homepage": "https://huggingface.co/test/test", "manual": "Nothing is downloaded from it.",
+  "runs_in": "llama-server", "file_kinds": ["image"], "inputs": ["image"], "trust": 0.6, "vram_mb": 4000,
+  "files": [
+   {"name": "model.gguf", "url": "https://huggingface.co/test/test/resolve/0/model.gguf", "size": 10, "sha256": "` + zeroSum + `"},
+   {"name": "mmproj.gguf", "url": "https://huggingface.co/test/test/resolve/0/mmproj.gguf", "size": 10, "sha256": "` + zeroSum + `"}],
+  "licences": [{"part": "model", "spdx": "Apache-2.0", "summary": "models.licence.apache2", "card_url": "https://huggingface.co/test/test", "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+   "source": "test", "text": "licences/Apache-2.0.txt", "embedded": "Apache-2.0", "sha256": "` + zeroSum + `"}],
+  "load": {}, "vocabulary": {}, "check": {}, "verified": "published",
+  "server": {"model": "model.gguf", "mmproj": "mmproj.gguf", "context": 4096, "gpu_layers": 99,
+   "prompt": "Describe the picture.", "prompt_version": 3, "image_edge": 640, "max_tokens": 256, "seed": 42,
+   "schema": {"type": "object", "properties": {"description": {"type": "string"}}, "required": ["description"]}}}
+]}`
+
+const zeroSum = "0000000000000000000000000000000000000000000000000000000000000000"
+
+func serverModel(t *testing.T) models.ServerModel {
+	t.Helper()
+	cat, err := models.Parse([]byte(serverCatalogue))
+	must(t, err)
+	e, ok := cat.Entry(captionerID)
+	if !ok {
+		t.Fatal("the test entry is not valid")
+	}
+	return models.ServerModel{Entry: e, Dir: t.TempDir()}
+}
+
+// appServerOf is the app's server of the model, started by its runner.
+func appServerOf(t *testing.T, s *ModelServers, m models.ServerModel) *appServer {
+	t.Helper()
+	served, err := s.Run(m)
+	must(t, err)
+	a, ok := served.Server.(*appServer)
+	if !ok || served.Captioner == nil {
+		t.Fatalf("the runner made %+v", served)
+	}
+	t.Cleanup(func() { _ = a.Stop(context.Background()) })
+	return a
+}
+
+func TestTheOwnersAddressIsOnThisComputerAndKept(t *testing.T) {
+	lib := memlib.New()
+	s := NewModelServers(lib)
+	changed := 0
+	s.Changed = func() { changed++ }
+	if err := s.SetAddress(tctx, "http://192.168.1.5:8080/v1"); !errors.Is(err, models.ErrRemoteServer) {
+		t.Fatalf("a remote address: %v", err)
+	}
+	must(t, s.SetAddress(tctx, "http://localhost:8080/v1"))
+	again := NewModelServers(lib)
+	must(t, again.Load(tctx))
+	if again.Address() != "http://localhost:8080/v1" || changed != 1 {
+		t.Errorf("kept %q, changed %d", again.Address(), changed)
+	}
+	served, err := again.Run(serverModel(t))
+	must(t, err)
+	if _, ok := served.Server.(*models.OwnServer); !ok {
+		t.Errorf("the owner's address runs on %T", served.Server)
+	}
+	must(t, again.SetAddress(tctx, ""))
+	if again.Address() != "" {
+		t.Error("the app's own is not back")
+	}
+}
+
+func TestTheAppsServerNeedsItsProgramAndTheMemory(t *testing.T) {
+	s := NewModelServers(memlib.New())
+	s.Exe = func() string { return filepath.Join(t.TempDir(), "llama-server.exe") }
+	a := appServerOf(t, s, serverModel(t))
+	if err := a.Start(tctx); !errors.Is(err, errNoProgram) {
+		t.Errorf("without the program: %v", err)
+	}
+	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	s = NewModelServers(memlib.New())
+	s.Exe = func() string { return exe }
+	asked := 0
+	s.CanLoad = func(need int) (bool, string) { asked = need; return false, reasonGPU }
+	a = appServerOf(t, s, serverModel(t))
+	if err := a.Start(tctx); !errors.Is(err, errServerMemory) || asked != 4000 {
+		t.Errorf("too little memory: %v, asked for %d MB", err, asked)
+	}
+}
+
+// The app's server starts on loopback, and stops when the work is done
+// and it was not used for serverIdle, when a hold comes, and when its
+// model leaves its role (board 84).
+func TestTheAppsServerStopsWhenTheWorkIsDone(t *testing.T) {
+	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	s := NewModelServers(memlib.New())
+	s.Exe = func() string { return exe }
+	now := time.Now()
+	s.clock = func() time.Time { return now }
+	a := appServerOf(t, s, serverModel(t))
+	ctx, cancel := context.WithTimeout(tctx, 30*time.Second)
+	defer cancel()
+	must(t, a.Start(ctx))
+	if a.BaseURL() == "" {
+		t.Fatal("not started")
+	}
+	s.StopIdle()
+	if a.BaseURL() == "" {
+		t.Fatal("stopped while just used")
+	}
+	now = now.Add(serverIdle)
+	s.StopIdle()
+	if a.BaseURL() != "" {
+		t.Error("not stopped when the work was done")
+	}
+	must(t, a.Start(ctx))
+	must(t, s.Stop(ctx)) // the governor's hold, through HoldServer
+	if a.BaseURL() != "" {
+		t.Error("not stopped by the hold")
+	}
+}
+
+func TestTheServerServiceRefusesARemoteAddressWithACode(t *testing.T) {
+	core, _, _ := newCore(t)
+	core.Servers = NewModelServers(core.Lib)
+	svc := NewServerService(core)
+	_, err := svc.SetServer("http://10.0.0.2:8080/v1")
+	var e *api.APIError
+	if !errors.As(err, &e) || e.Reason != api.ReasonNotLoopback || e.Values["address"] == "" {
+		t.Errorf("remote: %v", err)
+	}
+	if _, err := svc.SetServer("not an address"); !errors.As(err, &e) || e.Reason != api.ReasonServerAddress {
+		t.Errorf("not an address: %v", err)
+	}
+}
+
+func TestCheckServerListsTheOwnersModels(t *testing.T) {
+	hs := httptest.NewServer(modeltest.NewFakeServer(16))
+	t.Cleanup(hs.Close)
+	core, _, _ := newCore(t)
+	core.Servers = NewModelServers(core.Lib)
+	svc := NewServerService(core)
+	st, err := svc.SetServer(hs.URL + "/v1")
+	must(t, err)
+	if st.Kind != api.ServerOwn {
+		t.Errorf("kind %q", st.Kind)
+	}
+	st, err = svc.CheckServer()
+	must(t, err)
+	if !slices.Equal(st.Listed, []string{"fake"}) || st.Reason != "" {
+		t.Errorf("listed %v, %q", st.Listed, st.Reason)
+	}
+	hs.Close()
+	if st, _ = svc.CheckServer(); st.Reason != api.ReasonNoAnswer {
+		t.Errorf("a server that is gone: %q", st.Reason)
+	}
+}
+
+var _ c.ModelServer = (*fakeModelServer)(nil)

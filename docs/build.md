@@ -217,14 +217,20 @@ REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/refli
   library.db.damaged-<UTC time>   a file that failed its check, set aside with its -wal and -shm; never deleted (ADR 0046)
   session.json               the running marker (the copy that runs) and what the start-up window decided about a damaged library.db
   thumbs.db                  thumbs.db.damaged-<UTC time> when one SQLite called damaged was set aside
-  vectors.db                 the embeddings; set aside and made again when damaged
+  vectors.db                 the images' embeddings and look-alike groups; set aside and made again when damaged
+  textvectors.db             phase 5: the descriptions' embeddings by the text model, same schema; made again from
+                             the descriptions in library.db; not backed up
   logs/                      reflib.log, reflib.old.log, crash.log; files.jsonl, the file log of every change to the owner's files, and its older files (ADR 0050)
   window.json                where the window was
 
 <models folder>/             models beside the app unless changed in Settings; can be large
   runtime/<version>/         the GPU pack: onnxruntime.dll, CUDA provider, CUDA and cuDNN DLLs
-  models/<model id>/         ONNX files, tag lists, manifest
+  models/<model id>/         ONNX files, tag lists, manifest; GGUF files of a model llama-server runs
+  llama-server/              phase 5: llama-server.exe (CUDA build) and its DLLs; until its download is built
+                             (after the spike) put here by hand, or the owner's own server is used
 ```
+
+`llama-server` runs one process per model in use (the description model, later the text model), on `127.0.0.1` with a free port, without a console, its output in `reflib.log` with its name and process ID. The app starts it when the description job has work, and stops it a minute after the work is done, when a full-screen program or another hold frees the card, and at the end (ADR 0059 §2).
 
 ## The GPU pack
 

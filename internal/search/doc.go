@@ -41,6 +41,7 @@ const (
 	FieldPrompt        = "prompt" // an AI image's prompt, without its negative part
 	FieldSidecarTag    = "sidecar_tag"
 	FieldSidecarArtist = "sidecar_artist"
+	FieldDescribed     = "described" // the description model's description of the picture, or one of its fields
 )
 
 // Part is one piece of a file's text, as written, with its column and field.
@@ -75,6 +76,7 @@ func Build(in Input) Document {
 	}
 	d = append(d, metaParts(in.Evidence)...)
 	d = append(d, sidecarParts(in.Evidence)...)
+	d = append(d, captionParts(in.Evidence)...)
 	for _, s := range in.Sources {
 		d = append(d, sourceParts(s)...)
 	}
@@ -138,6 +140,32 @@ func sourceParts(s c.Source) Document {
 	}
 	for _, t := range s.SiteTags {
 		d = d.add(ColSource, FieldSiteTag, t.Text)
+	}
+	return d
+}
+
+// captionParts is what the description model wrote of the picture (ADR
+// 0008, 0059): the description and its fields, in the caption column.
+// Every model's description counts while its evidence is kept.
+func captionParts(evidence []c.Evidence) Document {
+	d := Document{}
+	for _, e := range evidence {
+		if e.Producer != c.ProducerCaptioner || e.Kind != c.EvidenceCaption {
+			continue
+		}
+		var cp c.Caption
+		if json.Unmarshal(e.Payload, &cp) != nil {
+			continue
+		}
+		d = d.add(ColCaption, FieldDescribed, cp.Text)
+		names := make([]string, 0, len(cp.Fields))
+		for name := range cp.Fields {
+			names = append(names, name)
+		}
+		slices.Sort(names)
+		for _, name := range names {
+			d = d.add(ColCaption, FieldDescribed, cp.Fields[name])
+		}
 	}
 	return d
 }

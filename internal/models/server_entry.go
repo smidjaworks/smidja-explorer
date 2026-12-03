@@ -47,6 +47,15 @@ const CaptionField = "description"
 // serverRoles are the roles a model llama-server runs may take.
 var serverRoles = []c.ModelRole{c.RoleCaptionerImage, c.RoleEmbedderText}
 
+// served says whether the app runs the entry's model on a server: one
+// llama-server runs, of images, its server part whole. Such an entry runs
+// once installed; it is not offered for download until llama-server's own
+// download and the entries come (ADR 0059, after the spike).
+func (e CatalogueEntry) served() bool {
+	return e.RunsIn == RunsInLlama && e.Server != nil && e.serverValid() == nil &&
+		slices.Equal(e.FileKinds, []c.MediaKind{c.KindImage}) && len(e.Inputs) > 0
+}
+
 // serverValid says what is wrong with an entry's server part, or nil.
 func (e CatalogueEntry) serverValid() error {
 	if e.RunsIn != RunsInLlama {
