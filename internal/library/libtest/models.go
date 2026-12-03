@@ -24,6 +24,7 @@ var modelTests = map[string]func(*testing.T, Store){
 	"DescribeDueIsTheLazyBacklog":         testDescribeDueIsTheLazyBacklog,
 	"DescribeDueOnlyWhatTheWorkerDecodes": testDescribeDueOnlyWhatTheWorkerDecodes,
 	"DescribeDueNeedsADescription":        testDescribeDueNeedsADescription,
+	"DescribeDueWithNewNames":             testDescribeDueWithNewNames,
 	"JobsForAFile":                        testJobsForAFile,
 	"BacklogOrderKeepsAFilesJobsTogether": testBacklogOrderKeepsAFilesJobsTogether,
 	"EvidenceAfterStreamsByFile":          testEvidenceAfterStreamsByFile,
@@ -397,6 +398,31 @@ func testDescribeDueNeedsADescription(t *testing.T, l Store) {
 	same(t, "once embedded", dueFor(t, l, scan), nil)
 	scan.Needs = ""
 	same(t, "without a need", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
+}
+
+// The leftover resolver's backlog: the files with a new name waiting that
+// it has not answered (ADR 0012 step 3).
+func testDescribeDueWithNewNames(t *testing.T, l Store) {
+	files := settledFiles(t, l, 3)
+	name := c.ReviewItem{Kind: c.ReviewUnresolved, Type: c.TagGeneral, Key: "rim lighting", Score: 0.8}
+	unsure := c.ReviewItem{Kind: c.ReviewUnsure, Type: c.TagGeneral, Key: ",1,", Score: 0.4}
+	_, err := l.SaveMerges(ctx, []c.MergeOutput{
+		{File: files[0], Result: c.MergeResult{Review: []c.ReviewItem{name}}},
+		{File: files[1], Result: c.MergeResult{Review: []c.ReviewItem{unsure}}},
+		{File: files[2], Result: c.MergeResult{Review: []c.ReviewItem{name}}},
+	})
+	must(t, err)
+	scan := c.DescribeScan{
+		Producer: c.ProducerResolver, Model: "cap-v1", Kinds: []c.MediaKind{c.KindImage},
+		Exts: []string{"png"}, Limit: 10, NewNames: true,
+	}
+	same(t, "the files with a new name", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
+	answered := c.Evidence{
+		File: files[0], Producer: c.ProducerResolver, Model: "cap-v1", Kind: c.EvidenceResolved,
+		Payload: []byte(`{"k":["rim lighting"],"t":[0]}`),
+	}
+	must(t, l.PutEvidence(ctx, []c.Evidence{answered}))
+	same(t, "once answered", dueFor(t, l, scan), []c.FileID{files[2]})
 }
 
 // JobsFor lists a kind's jobs on the files, whatever their state.

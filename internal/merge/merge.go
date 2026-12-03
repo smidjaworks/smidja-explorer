@@ -52,6 +52,7 @@ func candidates(evidence []c.Evidence, decided []c.TagAssignment, v *Vocabulary,
 			v.kindOf(&out[i], photo)
 		}
 	}
+	out = v.withLeftovers(out, evidence)
 	slices.SortFunc(out, func(a, b Candidate) int {
 		return cmp.Or(cmp.Compare(b.Confidence, a.Confidence), cmp.Compare(a.id(), b.id()))
 	})
@@ -163,8 +164,8 @@ type resolved struct {
 func (v *Vocabulary) resolve(o observation) []resolved {
 	if o.tag != 0 {
 		t, ok := v.Tag(o.tag)
-		if !ok {
-			return nil // deleted since
+		if !ok || (o.checked && c.DescriptionHash(t.Description) != o.desc) {
+			return nil // deleted since, or checked against another description
 		}
 		return []resolved{{cand: known(t)}}
 	}

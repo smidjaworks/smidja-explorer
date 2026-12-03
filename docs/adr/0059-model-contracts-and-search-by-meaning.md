@@ -19,6 +19,8 @@ Phase 4 put taggers and embedders behind two small interfaces described by their
 
 The UI calls a captioner a "Description model". A captioner's `ModelInfo` carries its prompt's version (`PromptVersion`).
 
+The description model has two more tasks on the same server, each its own contract: `LeftoverResolver` (`Resolve(ctx, []ResolveInput) ([]ResolveResult, error)`: a file's new names, each with its candidate tags, and its descriptions; an answer per name, a tag or none; [0045](0045-phase-3-merge-review-and-search.md) §10) and `Matcher` (`Match(ctx, []MatchInput) ([]MatchResult, error)`: an image and the described tags to check; the tags that apply; [0036](0036-tags-with-a-description-matched-on-demand.md)). A role whose model is a captioner served by `llama-server` carries all three.
+
 ### 2. One implementation per place a model runs, never one per model
 
 | Implementation | Contract | How |
@@ -26,6 +28,7 @@ The UI calls a captioner a "Description model". A captioner's `ModelInfo` carrie
 | `WorkerTagger`, `WorkerEmbedder` | `Tagger`, `Embedder` | The worker over ONNX Runtime (built, `internal/models`) |
 | `ServerEmbedder` | `Embedder` | OpenAI-style `/embeddings` on a `ModelServer` |
 | `ServerCaptioner` | `Captioner` | OpenAI-style chat with the image, on a `ModelServer` |
+| `ServerResolver`, `ServerMatcher` | `LeftoverResolver`, `Matcher` | OpenAI-style chat on the captioner's `ModelServer` and entry; their prompts and versions are in Go, the answer's schema built per request (an enum of the candidates and "none"; a boolean per tag), so the model can only choose |
 | `LlamaServer` | `ModelServer` | The app runs `llama-server` on `127.0.0.1` with a free port: `Start` starts it with the model's files and waits until `/health` answers; `Stop` ends it (it is killed: `llama-server` has no request to end it, and keeps nothing but the model it read). When it goes away by itself it is started once again; the second time it stays down until `Stop` |
 | `OwnServer` | `ModelServer` | An address the owner gives; the app never starts or stops it: `Start` only checks it, `Stop` does nothing, `Health` asks its `/models` |
 
@@ -47,7 +50,7 @@ Locality comes from the address, never from a setting ([0016](0016-privacy-local
 
 **A captioner's output** is English, two to four sentences, with the fields subject, setting, style, text in the picture and number of people, as the entry's schema asks. Its evidence is keyed by the model and the prompt's version, so a new prompt is new evidence beside the old, as a new model is.
 
-**Every implementation passes a conformance suite** in `internal/models/modeltest`, as `RunTagger` and `RunEmbedder` do: `RunCaptioner` and `RunModelServer` join them, all four on one generic core, run against fakes, against a scripted local HTTP server (`FakeServer`) and the test binary started as a fake `llama-server`, and against the real thing when the owner's models are given.
+**Every implementation passes a conformance suite** in `internal/models/modeltest`, as `RunTagger` and `RunEmbedder` do: `RunCaptioner`, `RunResolver`, `RunMatcher` and `RunModelServer` join them, on one generic core (the server runners share `runServer`, generic over the input), run against fakes, against a scripted local HTTP server (`FakeServer`) and the test binary started as a fake `llama-server`, and against the real thing when the owner's models are given.
 
 ### 3. Capabilities, not model names
 

@@ -113,6 +113,11 @@ var trusts = map[string]trust{
 	// The models' trust is per model, from Rules.Models (ADR 0047 §8).
 	c.ProducerTagger:     {rank: 4},
 	c.ProducerClassifier: {rank: 5},
+	// The description model's answers in phase 5 (ADR 0036, 0012 step 3):
+	// one strong yes, or a leftover mapped from a strong name, reaches the
+	// cap of their rank, which is the suggestion threshold.
+	c.ProducerMatcher:  {rank: 6, p: 0.75},
+	c.ProducerResolver: {rank: 6, p: 0.75},
 }
 
 // nameTagTrust is what a tag in a file name is worth: Danbooru's names are

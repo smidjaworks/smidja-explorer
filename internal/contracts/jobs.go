@@ -16,7 +16,8 @@ const (
 	JobDescribe  JobKind = "describe"  // one model on one file, every view of it
 	JobClassify  JobKind = "classify"  // categories and known characters from the embedding
 	JobMerge     JobKind = "merge"
-	JobResolve   JobKind = "resolve" // leftover resolver
+	JobResolve   JobKind = "resolve" // the leftover resolver, on the description model's server
+	JobMatch     JobKind = "match"   // the matcher's check of described tags, on the same server
 )
 
 // RunsInWorker reports whether a job runs in the worker process. Only those

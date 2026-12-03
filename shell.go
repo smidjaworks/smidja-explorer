@@ -319,6 +319,7 @@ func (sh *shell) useModels(core *app.Core) {
 	cl := app.NewClassifier(core.Lib, core.Vectors, core.Held)
 	cl.Held = sh.backlog.HeldFor(api.JobClassify)
 	core.UseClassifier(cl)
+	core.UseSuggest()
 	look := app.NewLookalikes(core)
 	look.Held = sh.backlog.HeldFor(api.JobLookalike)
 	core.UseLookalikes(look)
@@ -469,6 +470,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewOutsideService(core)),
 		application.NewService(app.NewPaletteService(core)),
 		application.NewService(app.NewDescribeService(core)),
+		application.NewService(app.NewSuggestService(core)),
 		application.NewService(app.NewServerService(core)),
 	}
 }

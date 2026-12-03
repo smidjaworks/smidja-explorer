@@ -93,8 +93,8 @@ func short(b []byte) string {
 // it runs), then one request per input, in order, one at a time, as the
 // server's one slot takes them. An input's own error stays with it; any
 // other ends the batch.
-func runServer[V any](ctx context.Context, srv c.ModelServer, in []c.Input,
-	one func(ctx context.Context, base string, in c.Input) (V, error),
+func runServer[I, V any](ctx context.Context, srv c.ModelServer, in []I,
+	one func(ctx context.Context, base string, in I) (V, error),
 ) ([]V, []error, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
@@ -120,7 +120,7 @@ func runServer[V any](ctx context.Context, srv c.ModelServer, in []c.Input,
 }
 
 // results are a batch's answers as results, one per input in order.
-func results[V, R any](in []c.Input, vals []V, errs []error, of func(c.Input, V, error) R) []R {
+func results[I, V, R any](in []I, vals []V, errs []error, of func(I, V, error) R) []R {
 	out := make([]R, len(in))
 	for i, input := range in {
 		out[i] = of(input, vals[i], errs[i])

@@ -36,7 +36,7 @@ Each piece of evidence for a candidate tag gives `p` = the producer's trust × t
 | 3 | File name: the artist | the pattern's weight in the site list (0.7; 0.95 when the name's MD5 is the file's) | 0.85 |
 | 3 | File name: tags (a Danbooru name's tag part, a Zerochan name's one tag) | 0.5: names are cut short and join tags with `_` or dots | 0.85 |
 | 3 | Recorded origin: the account the page names, of the kind the site's account role states ([0049](0049-tag-identity-aliases-and-relations.md) §5) | the claim's confidence (referrer 0.9), capped at the site's trust (Twitter/X 0.7) | 0.85 |
-| 4 to 6 | Tagger, classifier, captioner, resolver | phase 4 and 5 | 0.8, 0.75, 0.6 |
+| 4 to 6 | Tagger, classifier, captioner, resolver, matcher | phase 4 and 5; resolver and matcher 0.75 at rank 6 | 0.8, 0.75, 0.6 |
 
 The combination, per file and candidate tag:
 
@@ -208,9 +208,16 @@ Go calls this needs: a suggested count per tag in `TagAPI.Managed`; `TagAPI.Dupl
 |---|---|---|
 | Tagger, classifier, matcher, search by description | Phase 4 | They need the models; the merge takes their evidence through the same formula |
 | Prompts as evidence | Phase 4 | Only as support for the tagger (section 5) |
-| Leftover resolver, captions, `new_tag` items | Phase 5 | They need the language model server |
+| Captions, `new_tag` items | Phase 5 | They need the language model server; the resolver writes no `new_tag` item: a name it maps nowhere stays a new name |
 | Undo, the export, saved views, collections, the update path | Phase 3b | Split by the owner |
 | Searching inside Japanese and Chinese text | Phase 4e (section 8) | Overlapping pairs of characters in the index; until then mapped site tags found those files |
+
+**The leftover resolver** (phase 5, [0012](0012-evidence-and-merge-pipeline.md) step 3), built:
+
+- **Leftovers** are a file's new names: its `unresolved` review items, by key. A file with one the description model in use has not answered gets a resolve job in the describe lane: from a cursor over the library, like the models' backlog, and again when the merge leaves it a new name not asked about (`Merge.Leftovers`). It runs with the description model, held and paused with it, waits for the server with its codes, and fails a file alone on `cut`, `unreadable` or `refused`.
+- **The candidates** of a name (`merge.Alike`, `c.MaxLeftoverCandidates` = 8) are the known tags sharing a word with its key or one of its aliases' (a word of three letters or more, or not ASCII, and not a common English word), ranked by the share of words in common; a key equal once spaces and marks are taken out ranks first. A tag of a stated kind of another family is left out (`MayBe`). A name with no candidate is answered "none" without asking.
+- **The question** is text alone: the names, each with its candidates by name and kind, and the file's description as context. The answer's JSON schema is an enum per name of its candidates and "none" (`ServerResolver`, prompt version 1), so it cannot invent a name; an answer outside the list fails the file as `unreadable`.
+- **The evidence** is one row per file and model, kind `resolved`: the names answered with the tag each was mapped to, 0 for none, kept across runs so a name is asked once. The merge counts a mapping only while the key is still a new name of the file, as trust (0.75) × that name's own confidence, so a sidecar's name mapped gives 0.6, a suggestion, and a file name's 0.5 mapped gives 0.375, unsure. The new name stays for the owner beside it.
 
 ### Done when
 
