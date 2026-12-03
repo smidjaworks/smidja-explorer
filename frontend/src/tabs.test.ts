@@ -246,3 +246,26 @@ describe("parentPath", () => {
     expect(s.parentPath("C:\\")).toBe("C:\\");
   });
 });
+
+describe("a file opened from a tool", () => {
+  it("opens the full viewer over its folder", async () => {
+    const { tabs } = await started();
+    await tabs.showFile(401);
+    const v = await import("./viewer");
+    expect(tabs.activeTab()?.path).toBe(pathOf(8));
+    expect(v.file()).toBe(401);
+    expect(v.looking()).toBe(false);
+  });
+
+  it("opens a file its folder's kind filter leaves out alone, look only", async () => {
+    const { api, s, tabs } = await started();
+    await api.setShows(7, "image"); // file 301 is a text file
+    await tabs.showFile(301);
+    const v = await import("./viewer");
+    expect(tabs.activeTab()?.path).toBe(pathOf(7));
+    expect(s.ids.value).not.toContain(301);
+    expect(v.file()).toBe(301);
+    expect(v.looking()).toBe(true);
+    expect(v.ids()).toEqual([301]);
+  });
+});

@@ -113,11 +113,11 @@ function lastPart(path: string): string {
   return parts[parts.length - 1] ?? path;
 }
 
-/** Opens a file in the viewer, in a new tab on its folder (board 95, rule 6). */
+/** Opens a file in the viewer, in a new tab on its folder (board 95, rule 6); look only when the folder does not show it. */
 export async function openFile(f: api.LaneFile | api.WorkDone): Promise<void> {
   if (f.dirPath === "") return;
   await tabs.openFolder(f.dirPath, lastPart(f.dirPath));
-  if (s.ids.value.includes(f.file)) v.open(f.file);
+  v.openInItsFolder(f.file);
 }
 
 /** Puts a row's work back first in its model's line. */

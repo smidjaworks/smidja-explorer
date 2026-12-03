@@ -135,8 +135,9 @@ export function positionText(index: number): string {
   return name === "" ? t("viewer.position", position) : t("viewer.position.in", { ...position, list: name });
 }
 
-/** The name of the screen a look-only viewer goes back to. */
-export const fromName = (from: v.ViewerFrom): string => t(`viewer.from.${from}`);
+/** The name of the screen a look-only viewer goes back to: the open folder's for a file its folder does not show. */
+export const fromName = (from: v.ViewerFrom): string =>
+  from === "folder" ? (s.location.value?.dir.name ?? "") : t(`viewer.from.${from}`);
 
 /** The bar over the stage: the full viewer's, or the look-only one's. */
 export function ViewerBar({ id, index }: OpenViewerProps): JSX.Element {
@@ -170,9 +171,11 @@ function LookBar({ id, index, from }: LookBarProps): JSX.Element {
         <Button variant="quiet" onClick={() => void s.revealFile(id)}>
           {t("action.reveal")}
         </Button>
-        <Button variant="quiet" icon="folder" onClick={v.openInFolder}>
-          {t("viewer.openInFolder")}
-        </Button>
+        {from === "folder" ? null : (
+          <Button variant="quiet" icon="folder" onClick={v.openInFolder}>
+            {t("viewer.openInFolder")}
+          </Button>
+        )}
       </div>
     </div>
   );

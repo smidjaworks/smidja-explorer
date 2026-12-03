@@ -73,6 +73,31 @@ describe("Now (board 95)", () => {
     fireEvent.dblClick(tile);
     await vi.waitFor(() => expect(tabs.activeTab()?.kind).toBe("folder"));
     expect(tabs.activeTab()?.path).toBe(ART);
+    const v = await import("../viewer");
+    await vi.waitFor(() => expect(v.file()).toBe(203));
+    expect(v.looking()).toBe(false); // the full viewer, over the folder's files
+  });
+
+  it("opens a picture its folder does not show alone, look only, over the folder", async () => {
+    const { api, fake, s, tabs } = await opened();
+    const DOWNLOADS = "C:\\Users\\me\\Downloads";
+    await api.setShows(7, "image"); // file 301 is a text file: the folder's kind filter leaves it out
+    fake.sendWork([
+      laneOf({
+        key: "thumbnail",
+        doing: "thumbnail",
+        files: [{ file: 301, name: "file_301.txt", dir: 7, dirPath: DOWNLOADS, sentMs: 1, endMs: 0 }],
+      }),
+    ]);
+    const now = await screen.findByRole("region", { name: "Now" });
+    fireEvent.dblClick(within(now).getByTitle("file_301.txt"));
+    await vi.waitFor(() => expect(tabs.activeTab()?.path).toBe(DOWNLOADS));
+    const v = await import("../viewer");
+    await vi.waitFor(() => expect(v.file()).toBe(301));
+    expect(s.ids.value).not.toContain(301);
+    expect(v.looking()).toBe(true);
+    expect(v.list.value.from).toBe("folder");
+    expect(v.ids()).toEqual([301]);
   });
 });
 

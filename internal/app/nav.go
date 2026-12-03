@@ -83,10 +83,16 @@ func (s *NavService) OpenDir(ctx context.Context, dir int64) (api.Location, erro
 	if err != nil {
 		return api.Location{}, err
 	}
+	return s.openRow(ctx, d)
+}
+
+// openRow opens a folder that has a row: from the row when the library
+// keeps it current and it can be reached, else from a listing of the disk.
+func (s *NavService) openRow(ctx context.Context, d c.Dir) (api.Location, error) {
 	if keptCurrent(d) && reach(ctx, s.core.Files, d.Path) == "" {
 		return s.openStored(ctx, d)
 	}
-	return s.open(ctx, d.Path)
+	return s.list(ctx, d.Path)
 }
 
 // keptCurrent says a folder's rows are kept in step with the disk while the
@@ -134,7 +140,18 @@ func (s *NavService) check(ctx context.Context, d c.Dir) {
 	s.core.Scans.changed([]c.DirID{d.ID}, false)
 }
 
+// open opens a folder by its path. A library folder already listed opens
+// from its rows, as by its ID: opening a picture's folder from the Queue
+// must not wait behind the work's writes for a listing of its own.
 func (s *NavService) open(ctx context.Context, path string) (api.Location, error) {
+	if d, err := s.core.Lib.DirByPath(ctx, path); err == nil {
+		return s.openRow(ctx, d)
+	}
+	return s.list(ctx, path)
+}
+
+// list opens a folder from a listing of the disk, written to the store first.
+func (s *NavService) list(ctx context.Context, path string) (api.Location, error) {
 	d, err := s.core.Scan.ScanDir(ctx, path)
 	if err != nil {
 		if loc, away, err := s.core.awayLocation(ctx, path); away {
