@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -233,14 +234,18 @@ const LlamaLoading = 200 * time.Millisecond
 // LlamaMain runs the fake llama-server and reports true when LlamaEnv is
 // set; a TestMain calls it first and returns when it does. It listens
 // where --host and --port say; POST /test/exit ends it with code 3, as a
-// crash.
+// crash. Like llama-server, it takes its API key from LLAMA_API_KEY and
+// then answers 401 to any request but /health without it.
 func LlamaMain() bool {
 	mode := os.Getenv(LlamaEnv)
 	if mode == "" {
 		return false
 	}
+	key := os.Getenv("LLAMA_API_KEY")
 	if p := os.Getenv(LlamaArgsEnv); p != "" {
 		_ = os.WriteFile(p, []byte(strings.Join(os.Args[1:], "\n")), 0o600)
+		env := "PATH=" + os.Getenv("PATH") + "\nKEY=" + strconv.FormatBool(key != "")
+		_ = os.WriteFile(p+EnvSuffix, []byte(env), 0o600)
 	}
 	if mode == LlamaDies {
 		os.Exit(3)
@@ -251,6 +256,10 @@ func LlamaMain() bool {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /test/exit", func(http.ResponseWriter, *http.Request) { os.Exit(3) })
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if key != "" && r.URL.Path != "/health" && r.Header.Get("Authorization") != "Bearer "+key {
+			http.Error(w, `{"error":"Invalid API Key"}`, http.StatusUnauthorized)
+			return
+		}
 		if r.URL.Path == "/health" && (mode == LlamaLoads || time.Since(start) < LlamaLoading) {
 			http.Error(w, `{"error":"Loading model"}`, http.StatusServiceUnavailable)
 			return
@@ -271,6 +280,10 @@ func argOf(name string) string {
 	}
 	return os.Args[i+1]
 }
+
+// EnvSuffix names the file beside the arguments' where the fake writes
+// its PATH and whether it was given an API key, a line each.
+const EnvSuffix = ".env"
 
 // LlamaExe is the test binary as a fake llama-server in mode; with args
 // set, its arguments are written to a file of the test's, whose path it

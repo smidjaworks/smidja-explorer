@@ -26,6 +26,7 @@ A place to type or pick a value.
 | `ground` | `'panel'` | Use on a `raised` surface, so the well stays visible. |
 | `icon` | `IconName` | Icon at the left edge. |
 | `spellcheck` | `boolean` | Off for paths and other text that is not prose. |
+| `secret` | `boolean` | A key or another secret: its characters hidden as typed. |
 | `children` | `ReactNode` | Chips shown inside the well before the text, for active filters. |
 | `onChange` | `(value: string) => void` |  |
 

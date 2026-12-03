@@ -13,8 +13,8 @@ import (
 
 // A model llama-server runs (ADR 0008, 0059 §2): its catalogue entry says
 // everything particular to it, so a new model of a kind the app reads is
-// a new entry, never new code. Such an entry is not offered yet: the
-// description job and its rows in the manager come after the spike.
+// a new entry, never new code. It is offered for download like a model the
+// worker runs, with llama-server's own download (ServerPack).
 
 // RunsInLlama is the RunsIn of a model llama-server runs.
 const RunsInLlama = "llama-server"
@@ -52,9 +52,7 @@ const CaptionField = "description"
 var serverRoles = []c.ModelRole{c.RoleCaptionerImage, c.RoleEmbedderText}
 
 // served says whether the app runs the entry's model on a server: one
-// llama-server runs, of images, its server part whole. Such an entry runs
-// once installed; it is not offered for download until llama-server's own
-// download and the entries come (ADR 0059, after the spike).
+// llama-server runs, of images, its server part whole.
 func (e CatalogueEntry) served() bool {
 	return e.RunsIn == RunsInLlama && e.Server != nil && e.serverValid() == nil &&
 		slices.Equal(e.FileKinds, []c.MediaKind{c.KindImage}) && len(e.Inputs) > 0
@@ -132,15 +130,34 @@ func (e CatalogueEntry) hasFile(name string) bool {
 	return name != "" && slices.ContainsFunc(e.Files, func(f File) bool { return f.Name == name })
 }
 
+// lockedDown are the arguments every server the app runs gets, whatever
+// its model (the spike of phase 5, section 5): one slot, as the app sends
+// one request at a time; no prompt cache in the host's memory, as every
+// picture differs and saving the slot stalled requests for seconds; no
+// built-in chat page; and cross-origin requests refused, so a web page in
+// the owner's browser cannot post to the port. The API key, random at each
+// start, goes in the environment (LLAMA_API_KEY), never on the command
+// line.
+var lockedDown = []string{
+	"--parallel", "1", "--cache-ram", "0",
+	"--no-webui", "--cors-origins", "localhost", "--no-cors-credentials",
+}
+
 // LlamaArgs are llama-server's arguments for the entry's model in dir,
 // listening on host and port: its files, context and layers on the card,
-// and the embeddings endpoint for an embedder.
+// the arguments of lockedDown, thinking off for a captioner (it thought
+// before its answer, and the schema held only after), and the embeddings
+// endpoint for an embedder.
 func (e CatalogueEntry) LlamaArgs(dir, host string, port int) []string {
 	s := e.Server
 	args := []string{
 		"--model", filepath.Join(dir, filepath.FromSlash(s.Model)),
 		"--host", host, "--port", strconv.Itoa(port),
 		"--ctx-size", strconv.Itoa(s.Context), "--n-gpu-layers", strconv.Itoa(s.GPULayers),
+	}
+	args = append(args, lockedDown...)
+	if e.Producer() == c.ProducerCaptioner {
+		args = append(args, "--reasoning", "off")
 	}
 	if s.MMProj != "" {
 		args = append(args, "--mmproj", filepath.Join(dir, filepath.FromSlash(s.MMProj)))

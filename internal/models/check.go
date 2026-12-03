@@ -37,6 +37,7 @@ const (
 	DetailUnreferenced   = "unreferenced"    // passed a sanity check only: there are no known answers for it yet
 	DetailWaitingWorker  = "waiting_worker"  // no worker runs yet
 	DetailWaitingRuntime = "waiting_runtime" // no runtime pack is ready
+	DetailWaitingServer  = "waiting_server"  // a model llama-server runs: llama-server is not ready
 )
 
 // knownAnswers is expected.json: the phrases and, per image, each
@@ -80,6 +81,9 @@ func (m *Manager) check(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
+	if e.RunsIn == RunsInLlama {
+		return m.checkOnServer(ctx, id, e)
+	}
 	rt, wait := m.checkReady(ctx, e)
 	if wait != "" {
 		m.setState(ctx, id, c.ModelChecking, wait)
@@ -87,6 +91,13 @@ func (m *Manager) check(ctx context.Context, id string) error {
 	}
 	dir := modelDir(m.rootPath(ctx), id)
 	detail, err := runCheck(ctx, rt, e, e.Runner(dir, row.Labels), dir, filepath.Join(dir, "check"))
+	return m.checked(ctx, id, detail, err)
+}
+
+// checked stores a check's outcome: ready (with unreferenced when it was
+// a sanity check), failed_check with what differed, or failed when the
+// model could not be run.
+func (m *Manager) checked(ctx context.Context, id, detail string, err error) error {
 	switch {
 	case errors.Is(err, context.Canceled):
 		return err // checked again at the next start

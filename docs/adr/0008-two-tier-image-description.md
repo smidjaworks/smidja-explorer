@@ -1,6 +1,6 @@
 # 0008: Two tiers of image description
 
-Status: Accepted. The owner chose the captioning models on 2026-12-01; the contracts and how the server runs are in [0059](0059-model-contracts-and-search-by-meaning.md); the owner chose the text embedding model on 2026-12-03; the UI (boards 83 to 87) is agreed and built on 2026-12-03. The spike of 2026-12-03 ([phase5-spike.md](../phase5-spike.md)) measured both description models and the text model on the owner's card; on its result the owner made Qwen3.5-2B the default description model and MiniCPM-V 4.6 the second (2026-12-03).
+Status: Accepted. The owner chose the captioning models on 2026-12-01; the contracts and how the server runs are in [0059](0059-model-contracts-and-search-by-meaning.md); the owner chose the text embedding model on 2026-12-03; the UI (boards 83 to 87) is agreed and built on 2026-12-03. The spike of 2026-12-03 ([phase5-spike.md](../phase5-spike.md)) measured both description models and the text model on the owner's card; on its result the owner made Qwen3.5-2B the default description model and MiniCPM-V 4.6 the second (2026-12-03). Both, the text model and `llama-server` b12774 are in the catalogue and offered for download (built).
 
 ## Context
 
@@ -20,11 +20,11 @@ The owner wants images described automatically, and the descriptions searchable 
 
   | Model | Size | Licence | Role |
   |---|---|---|---|
-  | Qwen3.5-2B | 2B | Apache 2.0 (official card) | The default (proposed by the spike, awaiting the owner): the more accurate and specific descriptions, people counted and text read correctly, its JSON always clean; 0.62 s a picture and about 3.4 GB of the card; Q8_0 GGUF from Unsloth, since Qwen publishes none |
+  | Qwen3.5-2B | 2B | Apache 2.0 (official card) | The default: the more accurate and specific descriptions, people counted and text read correctly, its JSON always clean; 0.62 s a picture and about 3.4 GB of the card; Q8_0 GGUF from Unsloth, since Qwen publishes none |
   | MiniCPM-V 4.6 (OpenBMB, May 2026) | 1.3B | Apache 2.0 | The second: about 2.5 GB of the card, 0.70 s a picture, less precise; built on SigLIP 2 and Qwen3.5-0.8B; official Q8_0 GGUF |
 
   Each is a catalogue entry like the other models ([0047](0047-phase-4-fast-models.md) §15), its licence shown before download and checked on its model card when the entry is written.
-- **They run in llama.cpp's `llama-server`** (MIT), not in the worker: GGUF vision models with their projector file are what llama.cpp runs, and the worker stays ONNX Runtime only. The app downloads `llama-server` for CUDA as it downloads the GPU pack, starts it on a loopback address with the chosen model, and stops it when the work is held or done. A server the owner runs, reached by an OpenAI-style address, stays possible as a setting. Both are a `ModelServer` (`LlamaServer`, `OwnServer`), and the description model a `Captioner` answered over it; the contracts and their implementations are in [0059](0059-model-contracts-and-search-by-meaning.md). A server on this machine is local ([0016](0016-privacy-local-and-remote-producers.md)): nothing is sent.
+- **They run in llama.cpp's `llama-server`** (MIT), not in the worker: GGUF vision models with their projector file are what llama.cpp runs, and the worker stays ONNX Runtime only. The app downloads `llama-server` for CUDA as it downloads the GPU pack (release b12774, the CUDA 13.5 build, using the pack's cuBLAS; offered with the first model it runs), starts it on a loopback address with the chosen model, locked down (no web page, no other origin, a new API key at each start), and stops it when the work is held or done; the Models tab shows its state, port, process, memory and why it stopped, with Stop, Start and the log folder. A server the owner runs, reached by an OpenAI-style address, stays possible as a setting. Both are a `ModelServer` (`LlamaServer`, `OwnServer`), and the description model a `Captioner` answered over it; the contracts and their implementations are in [0059](0059-model-contracts-and-search-by-meaning.md). A server on this machine is local ([0016](0016-privacy-local-and-remote-producers.md)): nothing is sent.
 - **The image sent** is downscaled to 768 pixels on the long side, with a fixed prompt per model in its catalogue entry (one text for both models, its version 1 in [phase5-spike.md](../phase5-spike.md#8-the-prompt-and-the-schema)), thinking turned off and the answer held to a JSON schema; the output is English, two to four sentences, with subject, setting, style, text in the picture and number of people, its evidence keyed by the model and the prompt's version ([0059](0059-model-contracts-and-search-by-meaning.md) §2).
 - **The governor holds it** like the taggers: on a game, on battery, in set hours. It runs while the taggers are idle, since both need the card.
 
@@ -44,5 +44,5 @@ The description model in the worker through ONNX Runtime (vision-language models
 ## Consequences
 
 - The collection is searchable by meaning after the embeddings, long before descriptions finish.
-- `llama-server` and the GGUF files join the downloads, the licences page and `THIRD-PARTY-NOTICES.md`.
+- `llama-server` and the GGUF files join the downloads, the licences page and `THIRD-PARTY-NOTICES.md` (done: llama.cpp MIT, nlohmann/json MIT and LLVM's OpenMP, Apache-2.0 WITH LLVM-exception, their texts kept with the program).
 - The spike measured seconds per image for both models on the owner's card and compared their descriptions on synthetic images ([phase5-spike.md](../phase5-spike.md)); a comparison on real images waits for a sample the owner allows.

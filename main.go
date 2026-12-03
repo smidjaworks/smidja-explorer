@@ -75,6 +75,7 @@ func init() {
 	application.RegisterEvent[api.CountsChanged](api.EvCountsChanged)
 	application.RegisterEvent[api.SearchIndex](api.EvSearchIndex)
 	application.RegisterEvent[api.ModelsChanged](api.EvModelsChanged)
+	application.RegisterEvent[api.ServerStatus](api.EvServerChanged)
 	// Find similar and the look-alike groups (WP11c)
 	application.RegisterEvent[api.Rev](api.EvLookalikesChanged)
 	application.RegisterEvent[api.OutsideDrop](api.EvOutsideImage)

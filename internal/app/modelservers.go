@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -24,30 +25,27 @@ import (
 // this computer kept in the settings, takes every such model: the app
 // never starts or stops it, and its requests wait while heavy work is held.
 
-// settingServerAddress is the owner's server's address; empty or missing
-// runs the app's own.
-const settingServerAddress = "models.serverAddress"
+// The settings of the owner's server: its address (empty or missing runs
+// the app's own) and the API key its requests carry (empty sends none).
+// The key is stored like the other settings and never logged.
+const (
+	settingServerAddress = "models.serverAddress"
+	settingServerKey     = "models.serverKey"
+)
 
 // serverIdle is how long the app's server is left after it was last asked
 // to start before the end of the work stops it: a sentence searched a
 // moment ago is not stopped under its answer.
 const serverIdle = time.Minute
 
-// The errors of a server the app runs before it starts.
-var (
-	// errNoProgram: llama-server is not in the models folder.
-	errNoProgram = errors.New("llama-server is not in the models folder")
-	// errServerMemory: the card has too little memory free for the model.
-	errServerMemory = errors.New("the graphics card has too little memory free for the model")
-)
-
 // ModelServers makes and keeps the servers the models in roles run on.
 // The zero value is not usable; call NewModelServers.
 type ModelServers struct {
 	lib c.SettingsStore
-	// Exe is where llama-server.exe is now: in the models folder. nil, or
-	// a file that is not there, starts none.
-	Exe func() string
+	// Program is llama-server's program as installed and ready, and the
+	// folders its libraries are loaded from (the GPU pack's): the models
+	// folder's. nil, or a program that is not there, starts none.
+	Program func() (exe string, libs []string)
 	// Logs takes the servers' output a line at a time; nil drops it.
 	Logs io.Writer
 	// Prepare is given each server's command before it starts: the
@@ -61,12 +59,16 @@ type ModelServers struct {
 	CanLoad func(needMB int) (bool, string)
 	// Imager makes the image a captioner is sent: the worker's thumbnail.
 	Imager models.Imager
-	// Changed is told the owner's address changed: the registry is built
+	// Changed is told the owner's server changed: the registry is built
 	// again with the server in use. nil tells no one.
 	Changed func()
+	// OnChange is told when one of the app's servers starts, gets ready,
+	// ends or is stopped: the server.changed event. nil tells no one.
+	OnChange func()
 
 	mu    sync.Mutex
 	own   *models.OwnServer     // the owner's server, while an address is set
+	key   string                // the owner's server's API key
 	app   map[string]*appServer // the app's servers, by model ID
 	clock func() time.Time
 	stops group // the servers stopped on their own goroutine; StopAll waits for them
@@ -77,14 +79,25 @@ func NewModelServers(lib c.SettingsStore) *ModelServers {
 	return &ModelServers{lib: lib, app: map[string]*appServer{}, clock: time.Now}
 }
 
-// Load reads the owner's address from the settings. An address that is no
-// longer taken (not on this computer) is left unused and logged.
+// Load reads the owner's address and key from the settings. An address
+// that is no longer taken (not on this computer) is left unused and
+// logged.
 func (s *ModelServers) Load(ctx context.Context) error {
-	addr, err := readSetting[string](ctx, s.lib, settingServerAddress)
-	if err != nil || addr == "" {
+	key, err := readSetting[string](ctx, s.lib, settingServerKey)
+	if err != nil {
 		return err
 	}
-	own, err := models.NewOwnServer(addr)
+	addr, err := readSetting[string](ctx, s.lib, settingServerAddress)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.key = key
+	s.mu.Unlock()
+	if addr == "" {
+		return nil
+	}
+	own, err := models.NewOwnServer(addr, key)
 	if err != nil {
 		log.Printf("the model server: the address in the settings: %v", err)
 		return nil
@@ -105,6 +118,13 @@ func (s *ModelServers) Address() string {
 	return s.own.BaseURL()
 }
 
+// KeySet says whether the owner gave an API key for their server.
+func (s *ModelServers) KeySet() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.key != ""
+}
+
 // SetAddress makes the owner's server at addr the one every model a
 // server runs uses, or the app's own again for "". An address not on this
 // computer is refused (models.ErrRemoteServer). The app's servers stop,
@@ -113,7 +133,7 @@ func (s *ModelServers) SetAddress(ctx context.Context, addr string) error {
 	var own *models.OwnServer
 	if addr != "" {
 		var err error
-		if own, err = models.NewOwnServer(addr); err != nil {
+		if own, err = models.NewOwnServer(addr, s.ownKey()); err != nil {
 			return err
 		}
 		addr = own.BaseURL()
@@ -125,10 +145,41 @@ func (s *ModelServers) SetAddress(ctx context.Context, addr string) error {
 	s.own = own
 	s.mu.Unlock()
 	s.StopAll(ctx)
+	s.tellChanged()
+	return nil
+}
+
+// SetKey keeps the API key the owner's server takes, "" for none; the
+// owner's server in use carries it from now on.
+func (s *ModelServers) SetKey(ctx context.Context, key string) error {
+	if err := writeSetting(ctx, s.lib, settingServerKey, key); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.key = key
+	var err error
+	if s.own != nil {
+		s.own, err = models.NewOwnServer(s.own.BaseURL(), key)
+	}
+	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	s.tellChanged()
+	return nil
+}
+
+func (s *ModelServers) ownKey() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.key
+}
+
+// tellChanged has the registry built again with the server in use.
+func (s *ModelServers) tellChanged() {
 	if s.Changed != nil {
 		s.Changed()
 	}
-	return nil
 }
 
 // Own is the owner's server while an address is set.
@@ -176,18 +227,57 @@ func (s *ModelServers) serverOf(m models.ServerModel) c.ModelServer {
 
 // newAppServer is the app's server of a model, not started. s.mu is held.
 func (s *ModelServers) newAppServer(m models.ServerModel) *appServer {
-	exe := ""
-	if s.Exe != nil {
-		exe = s.Exe()
+	return &appServer{
+		model: m.Entry.ID, dir: m.Dir, vramMB: m.Entry.VRAMMB, program: s.Program, canLoad: s.CanLoad, clock: s.clock,
+		cfg: s.llamaConfig(m.Entry, m.Dir),
 	}
+}
+
+// llamaConfig is how the app runs llama-server for the entry's model in
+// dir; its program and libraries are filled in when it starts.
+func (s *ModelServers) llamaConfig(e models.CatalogueEntry, dir string) models.LlamaConfig {
 	logs := s.Logs
 	if logs == nil {
 		logs = io.Discard
 	}
-	return &appServer{
-		model: m.Entry.ID, dir: m.Dir, vramMB: m.Entry.VRAMMB, exe: exe, canLoad: s.CanLoad, clock: s.clock,
-		srv: models.NewLlamaServer(models.LlamaConfig{Exe: exe, Entry: m.Entry, Dir: m.Dir, Logs: logs, Prepare: s.Prepare, Bind: s.Bind}),
+	return models.LlamaConfig{
+		Entry: e, Dir: dir, Logs: logs, Prepare: s.Prepare, Bind: s.Bind,
+		OnChange: func() {
+			if s.OnChange != nil {
+				s.OnChange()
+			}
+		},
 	}
+}
+
+// ForCheck is the server the check of a model llama-server runs is made
+// on at install (models.Manager.ServerFor): the owner's, or a server of the
+// app's made for the check alone, which the check stops; or the detail it
+// waits with: llama-server not ready, or the card's memory.
+func (s *ModelServers) ForCheck(e models.CatalogueEntry, dir string) (c.ModelServer, string) {
+	if own, ok := s.Own(); ok {
+		return own, ""
+	}
+	exe, libs := s.program()
+	if !models.ProgramThere(exe) {
+		return nil, models.DetailWaitingServer
+	}
+	if s.CanLoad != nil {
+		if ok, why := s.CanLoad(e.VRAMMB); !ok {
+			return nil, "waiting:" + why
+		}
+	}
+	cfg := s.llamaConfig(e, dir)
+	cfg.Exe, cfg.Libs = exe, libs
+	return models.NewLlamaServer(cfg), ""
+}
+
+// program is llama-server's program and libraries now; "" for none.
+func (s *ModelServers) program() (string, []string) {
+	if s.Program == nil {
+		return "", nil
+	}
+	return s.Program()
 }
 
 // Keep stops the app's servers of models the registry no longer has, and
@@ -211,29 +301,62 @@ func (s *ModelServers) Keep(reg *models.Registry) {
 // stopLater stops a on a goroutine StopAll waits for; after StopAll, on
 // the caller's.
 func (s *ModelServers) stopLater(a *appServer) {
-	if !s.stops.Go(func(context.Context) { stopServer(a) }) {
-		stopServer(a)
+	if !s.stops.Go(func(context.Context) { stopServer(a, "") }) {
+		stopServer(a, "")
 	}
 }
 
 // Stop ends every server the app runs: the governor's hold of heavy work
-// (through models.HoldServer), and the app's end. The owner's is left
-// alone. It is a contracts.ModelServer only for HoldServer.
+// (through models.HoldServer). The owner's is left alone. It is a
+// contracts.ModelServer only for HoldServer.
 func (s *ModelServers) Stop(ctx context.Context) error {
+	return s.stopEvery(ctx, api.ServerStopHeld)
+}
+
+// StopNow is Stop on the owner's word (board 84): each server starts again
+// with the next batch.
+func (s *ModelServers) StopNow(ctx context.Context) error {
+	return s.stopEvery(ctx, api.ServerStopByYou)
+}
+
+// stopEvery stops each of the app's servers, saying why.
+func (s *ModelServers) stopEvery(ctx context.Context, why string) error {
 	var errs []error
 	for _, a := range s.appServers() {
-		errs = append(errs, a.Stop(ctx))
+		errs = append(errs, a.stopFor(ctx, why))
 	}
 	return errors.Join(errs...)
+}
+
+// StartNow starts each of the app's servers of the models in roles, on
+// goroutines of their own (board 84's Start): a start takes up to two
+// minutes, and the server.changed events say how it goes. A start that
+// fails is logged; the state says why.
+func (s *ModelServers) StartNow() {
+	for _, a := range s.appServers() {
+		s.stops.Go(func(ctx context.Context) {
+			if err := a.Start(ctx); err != nil {
+				log.Printf("the model server of %s: %v", a.model, err)
+			}
+		})
+	}
 }
 
 // StopAll is Stop with its error logged, at the app's end: it also waits
 // for the servers being stopped on their own goroutines.
 func (s *ModelServers) StopAll(ctx context.Context) {
-	if err := s.Stop(ctx); err != nil {
+	if err := s.stopEvery(ctx, ""); err != nil {
 		log.Printf("the model servers: %v", err)
 	}
 	s.stops.Stop()
+}
+
+// Reset stops each of the app's servers, which forgets a server's two
+// ends: "Start again".
+func (s *ModelServers) Reset(ctx context.Context) {
+	if err := s.stopEvery(ctx, ""); err != nil {
+		log.Printf("the model servers: %v", err)
+	}
 }
 
 // StopIdle stops the app's servers not asked to start for serverIdle:
@@ -241,7 +364,7 @@ func (s *ModelServers) StopAll(ctx context.Context) {
 func (s *ModelServers) StopIdle() {
 	for _, a := range s.appServers() {
 		if a.idleFor() >= serverIdle {
-			stopServer(a)
+			stopServer(a, api.ServerStopIdle)
 		}
 	}
 }
@@ -257,11 +380,25 @@ func (s *ModelServers) appServers() []*appServer {
 	return out
 }
 
-// Start, Health and BaseURL make the set a contracts.ModelServer for
-// HoldServer, which only stops it.
+// PIDs are the processes of the app's servers that run now: the
+// governor leaves them out of the card's other users at once, before its
+// look at the app's children finds them (ADR 0047 §12).
+func (s *ModelServers) PIDs() []int {
+	var pids []int
+	for _, a := range s.appServers() {
+		if pid := a.facts().PID; pid != 0 {
+			pids = append(pids, pid)
+		}
+	}
+	return pids
+}
+
+// Start, Health, BaseURL and APIKey make the set a contracts.ModelServer
+// for HoldServer, which only stops it.
 func (s *ModelServers) Start(context.Context) error  { return nil }
 func (s *ModelServers) Health(context.Context) error { return nil }
 func (s *ModelServers) BaseURL() string              { return "" }
+func (s *ModelServers) APIKey() string               { return "" }
 
 var _ c.ModelServer = (*ModelServers)(nil)
 
@@ -274,9 +411,10 @@ func (s *ModelServers) UseGovernor(g c.Governor) {
 // UseServers has the models a server runs use servers: the governor
 // stops the app's when heavy work becomes held and says whether the card
 // has the memory to start one, a change of roles stops those no longer in
-// one, a new address of the owner's builds the registry again, and the
-// end of the describe work stops them (board 84). Call it before
-// UseModels, which builds the registry.
+// one, a new address of the owner's builds the registry again, the end of
+// the describe work stops them (board 84), and each change of one of the
+// app's servers is sent to the UI. Call it before UseModels, which builds
+// the registry.
 func (k *Core) UseServers(roles *ModelRoles, s *ModelServers) {
 	k.Servers = s
 	if k.Governor != nil {
@@ -289,58 +427,14 @@ func (k *Core) UseServers(roles *ModelRoles, s *ModelServers) {
 			log.Print("the models in their roles: ", err)
 		}
 	}
+	s.OnChange = k.sendServer
 }
 
-// stopServer stops a's server, its error logged.
-func stopServer(a *appServer) {
+// stopServer stops a's server, saying why, its error logged.
+func stopServer(a *appServer, why string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	if err := a.Stop(ctx); err != nil {
+	if err := a.stopFor(ctx, why); err != nil {
 		log.Printf("the model server of %s: %v", a.model, err)
 	}
-}
-
-// appServer is the app's llama-server of one model, with the checks
-// before it starts: the program in place and the card's memory.
-type appServer struct {
-	model, dir, exe string
-	vramMB          int
-	canLoad         func(needMB int) (bool, string)
-	srv             *models.LlamaServer
-	clock           func() time.Time
-
-	mu   sync.Mutex
-	used time.Time // the last Start
-}
-
-// Start starts the server unless it runs, after its checks.
-func (a *appServer) Start(ctx context.Context) error {
-	a.mu.Lock()
-	a.used = a.clock()
-	a.mu.Unlock()
-	if a.srv.BaseURL() != "" {
-		return a.srv.Start(ctx)
-	}
-	if !models.ProgramThere(a.exe) {
-		return errNoProgram
-	}
-	if a.canLoad != nil && a.srv.Failed() == nil {
-		if ok, _ := a.canLoad(a.vramMB); !ok {
-			return errServerMemory
-		}
-	}
-	return a.srv.Start(ctx)
-}
-
-func (a *appServer) Stop(ctx context.Context) error   { return a.srv.Stop(ctx) }
-func (a *appServer) Health(ctx context.Context) error { return a.srv.Health(ctx) }
-func (a *appServer) BaseURL() string                  { return a.srv.BaseURL() }
-
-var _ c.ModelServer = (*appServer)(nil)
-
-// idleFor is how long since the server was last asked to start.
-func (a *appServer) idleFor() time.Duration {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.clock().Sub(a.used)
 }

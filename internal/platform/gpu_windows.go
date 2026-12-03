@@ -33,7 +33,7 @@ func (native) GPUUsage(own []int) (contracts.GPUUsage, error) {
 	perProcess := gpuState.nvml.read(&u, own)
 	c := gpuState.counters.read(own)
 	if c.memOK {
-		u.OthersMemMB = c.memMB
+		u.OthersMemMB, u.ProcMemMB = c.memMB, c.procMemMB
 	}
 	switch {
 	case perProcess:

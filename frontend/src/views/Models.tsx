@@ -6,6 +6,7 @@
 // at all. The only markup written here is layout.
 
 import type { JSX } from "preact";
+import type * as api from "../api";
 import type { ModelsState } from "../api";
 import { errorText, formatNumber, formatShortDateTime, formatSize, inside, t, textFor } from "../i18n";
 import { featureLook, packBusy, packOf } from "../gpupack";
@@ -23,12 +24,13 @@ import {
 } from "../modelrows";
 import * as models from "../models";
 import * as folder from "../modelsfolder";
+import * as server from "../modelserver";
 import { closeModelTool, modelsShown } from "../tabs";
 import { Banner, Button, EmptyState, Heading, Progress, Status, TabState } from "../ui";
 import { FeatureBanner, FolderBanner, FolderNotes, MoveDialog } from "./ModelBanners";
 import { ModelDialogs } from "./ModelDialogs";
 import { ModelRow } from "./ModelRow";
-import { ModelServer } from "./ModelServer";
+import { ModelServer, servedLook } from "./ModelServer";
 import { RefusedBanner } from "./RefusedBanner";
 import { roleText, sectionStatus, sectionText } from "./modelText";
 import { escapeCloses } from "./takesKeys";
@@ -155,10 +157,11 @@ function PackBanner(): JSX.Element | null {
   );
 }
 
-/** The graphics card, the GPU pack and the models folder. */
+/** The graphics card, the GPU pack, the model server and the models folder. */
 function Cards({ st }: BodyProps): JSX.Element {
   const pack = packOf(st.models);
   const f = st.folder;
+  const held = server.memoryMB();
   return (
     <div class="models__cards">
       <div class="models__card">
@@ -167,6 +170,11 @@ function Cards({ st }: BodyProps): JSX.Element {
         <span class="models__mono-mute">
           {st.features.driver ? t("models.card.driver", { driver: st.features.driver }) : ""}
         </span>
+        {held > 0 ? (
+          <span class="models__mono-mute">
+            {t("models.card.serverMemory", { size: formatSize(held * 1024 * 1024) })}
+          </span>
+        ) : null}
       </div>
       <div class="models__card">
         <Heading
@@ -178,6 +186,7 @@ function Cards({ st }: BodyProps): JSX.Element {
         <span>{pack?.name ?? t("about.unknown")}</span>
         <span class="models__mono-mute">{pack ? formatSize(pack.sizeBytes) : ""}</span>
       </div>
+      <ServerCard />
       <div class="models__card">
         <Heading
           level={3}
@@ -191,6 +200,35 @@ function Cards({ st }: BodyProps): JSX.Element {
       </div>
     </div>
   );
+}
+
+/** The model server's card (board 84): its state, what runs it, where it answers and its memory; the block below has the rest. */
+function ServerCard(): JSX.Element {
+  const st = server.status.value;
+  const first = st?.kind === "app" ? (st.models.find((m) => m.state !== "stopped") ?? st.models[0]) : undefined;
+  const look = first ? servedLook(first) : null;
+  const end = look ? <Status tone={look.tone}>{look.word}</Status> : null;
+  return (
+    <div class="models__card">
+      <Heading level={3} flush title={t("models.card.server")} end={end} />
+      <span>{serverLine(st)}</span>
+      <span class="models__mono-mute">{first ? serverFacts(first) : ""}</span>
+    </div>
+  );
+}
+
+/** Who runs the server: llama-server and its version, by the app; or the owner's own at its address. */
+function serverLine(st: api.ServerStatus | null): string {
+  if (st?.kind === "own") return t("models.card.server.own", { address: st.address });
+  if (!st?.program) return t("models.card.server.none");
+  return t("models.card.server.app", { version: st.program });
+}
+
+/** Where the first server answers and its memory, while it runs. */
+function serverFacts(m: api.ServedModelState): string {
+  if (m.state !== "running") return "";
+  if (m.memoryMb < 0) return m.address;
+  return t("models.card.server.facts", { address: m.address, size: formatSize(m.memoryMb * 1024 * 1024) });
 }
 
 /** "5.7 GB used · 212 GB free". */

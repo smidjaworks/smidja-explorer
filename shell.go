@@ -262,6 +262,9 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
 		return err
 	}
 	sh.servers = sh.modelServers(plat)
+	sh.manager.ServerFor = sh.servers.ForCheck // a model llama-server runs is checked through it
+	sh.manager.Imager = sh.host
+	sh.manager.StopServers = func(ctx context.Context) error { sh.servers.Reset(ctx); return nil }
 	run := app.WorkerRunners(sh.host)
 	run.Server = sh.servers.Run
 	sh.roles = app.NewModelRoles(sh.lib, sh.manager.Reader(), run)
@@ -290,12 +293,13 @@ func (sh *shell) useTexts(core *app.Core, isText func(context.Context, string) b
 }
 
 // modelServers makes the servers the description model runs on (ADR 0059
-// §2): llama-server from the models folder, its output in the app's log,
+// §2): llama-server from the models folder, its libraries from the GPU
+// pack's, its output in the app's log,
 // with no console, sent the worker's thumbnails; or the owner's server at
 // the address in the settings.
 func (sh *shell) modelServers(plat contracts.Platform) *app.ModelServers {
 	s := app.NewModelServers(sh.lib)
-	s.Exe = func() string { return sh.manager.LlamaExe(context.Background()) }
+	s.Program = func() (string, []string) { return sh.manager.LlamaProgram(context.Background()) }
 	s.Logs = log.Writer()
 	s.Prepare = plat.HideConsole
 	s.Bind = plat.BindLifetime
@@ -485,9 +489,10 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 	}
 }
 
-// ownPIDs are the app's processes: this one, the worker, and the processes
-// they started, the web view's among them (ADR 0047 §12).
-func (sh *shell) ownPIDs() []int { return sh.own.PIDs() }
+// ownPIDs are the app's processes the governor leaves out: this one, the
+// worker, the processes they started as last looked up (the web view's
+// among them), and the model servers that run now (ADR 0047 §12).
+func (sh *shell) ownPIDs() []int { return append(sh.own.PIDs(), sh.servers.PIDs()...) }
 
 // start runs the worker, the backlog and its governor, and walks every
 // library folder again, as at each start.

@@ -273,11 +273,23 @@ const (
 	ServerOwn = "own" // the owner's own server
 )
 
+// EvServerChanged is sent when one of the app's model servers starts, gets
+// ready, ends or is stopped: ServerStatus, the block now.
+const EvServerChanged = "server.changed"
+
 // The states of a model's server (ServedModel.State).
 const (
-	ServerStopped = "stopped" // not running: started when there is work
-	ServerRunning = "running" // answers
-	ServerFailed  = "failed"  // stays down until StartServerAgain; Reason says why
+	ServerStopped  = "stopped"  // not running: started when there is work
+	ServerStarting = "starting" // the app's server loads its model; up to two minutes
+	ServerRunning  = "running"  // answers
+	ServerFailed   = "failed"   // stays down until StartServerAgain; Reason says why
+)
+
+// Why the app's server last stopped (ServedModel.Stopped).
+const (
+	ServerStopIdle  = "idle"   // the work was done a minute ago, which frees the card
+	ServerStopHeld  = "held"   // the governor held heavy work: a game, the battery, set hours
+	ServerStopByYou = "by_you" // Stop on the Models tab
 )
 
 // The reasons of the model server: the codes of ServerStatus.Reason and
@@ -297,8 +309,15 @@ const (
 // ServerStatus is the model server's block (board 84): who runs it, the
 // owner's address, and each model in a role on it.
 type ServerStatus struct {
+	Rev
 	Kind    string `json:"kind"`    // ServerApp or ServerOwn
 	Address string `json:"address"` // the owner's server's address; "" for the app's
+	// KeySet says the owner gave an API key for their server; the key
+	// itself is never sent back.
+	KeySet bool `json:"keySet"`
+	// Program is the version of llama-server installed and ready,
+	// "b12774"; "" while there is none.
+	Program string `json:"program"`
 	// Listed are the models the owner's server lists, after CheckServer.
 	Listed []string `json:"listed"`
 	// Reason is the last check's code (ReasonNoAnswer, ReasonNoModel), ""
@@ -319,6 +338,18 @@ type ServedModel struct {
 	// Restarts is how many times the app's server of it ended by itself
 	// since the app started.
 	Restarts int `json:"restarts"`
+	// The app's server only. PID is its process while it runs, 0 when
+	// not; SinceMs when it got ready (running) or started (starting).
+	PID     int   `json:"pid"`
+	SinceMs int64 `json:"sinceMs"`
+	// MemoryMB is its memory on the card, as the system's counters read
+	// it, -1 when not known; NeedMB is the catalogue's estimate.
+	MemoryMB int `json:"memoryMb"`
+	NeedMB   int `json:"needMb"`
+	// Stopped is why it last stopped, a ServerStop constant, "" when it
+	// has not stopped since the app started; StoppedMs when.
+	Stopped   string `json:"stopped"`
+	StoppedMs int64  `json:"stoppedMs"`
 }
 
 // EndpointAPI is the model server's call surface (board 84).
@@ -335,4 +366,13 @@ type EndpointAPI interface {
 	// StartServerAgain lets a server that ended twice start again, and the
 	// descriptions go on ("Start again").
 	StartServerAgain() error
+	// SetServerKey keeps the API key the owner's server takes, "" for
+	// none. It is stored with the settings and never logged or sent back.
+	SetServerKey(key string) (ServerStatus, error)
+	// StopServer stops the app's servers now (board 84's Stop); each
+	// starts again with the next batch.
+	StopServer() (ServerStatus, error)
+	// StartServer starts the app's servers of the models in roles (board
+	// 84's Start); it answers at once, and server.changed says how it goes.
+	StartServer() (ServerStatus, error)
 }

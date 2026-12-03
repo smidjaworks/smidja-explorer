@@ -120,6 +120,8 @@ export interface FieldProps {
   icon?: IconName;
   /** Off for paths and other text that is not prose. */
   spellcheck?: boolean;
+  /** A key or another secret: its characters hidden as typed. */
+  secret?: boolean;
   /** Chips shown inside the well before the text, for active filters. */
   children?: ReactNode;
   onChange?: (value: string) => void;

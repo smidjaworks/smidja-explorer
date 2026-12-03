@@ -160,6 +160,8 @@ export interface Controls {
   descriptions: DescribeData;
   /** Sends descriptions.changed for these files. */
   descriptionsChanged: (files: number[], all?: boolean) => void;
+  /** Sends server.changed with the model server's block as it is now. */
+  serverChanged: () => void;
   /** Records a step of undo, as a part of the Go side does after a change. */
   made: (m: Made) => void;
   /** The next undo or redo answers this: refused, or done in part. */
@@ -1933,6 +1935,7 @@ export function fakeApi() {
     storageMeasured: storageParts.measured,
     descriptions: describing.data,
     descriptionsChanged: describing.changed,
+    serverChanged: describing.serverChanged,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());

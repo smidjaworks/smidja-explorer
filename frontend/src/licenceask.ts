@@ -1,14 +1,15 @@
 // The question before a download (boards 9, 46 and 87): the entry's
 // licences, each with its plain line and its text on request, accepted
 // together by "Accept and download", or by "Accept" when its files are in
-// place. The first model asks for the GPU pack first, then for itself;
-// nothing downloads without its own acceptance. An installed model's
+// place. The first model asks for the GPU pack first, and the first model
+// llama-server runs for llama-server too, then for itself; nothing
+// downloads without its own acceptance. An installed model's
 // licence is read on its page, from its row, and in About › Licences.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { LicenceText, Model } from "./api";
-import { packNeeded, packOf } from "./gpupack";
+import { packNeeded, packOf, serverNeeded, serverOf } from "./gpupack";
 import * as models from "./models";
 
 /** What the dialog asks: the entries still to accept, first shown first. */
@@ -38,15 +39,22 @@ function start(ids: readonly string[]): void {
   asking.value = { ids };
 }
 
-/** Asks before an entry downloads; the first model asks for the pack before itself. */
+/** Asks before an entry downloads; the first model asks for the pack before itself, and the first served one for llama-server. */
 export function ask(id: string): void {
   const all = models.list();
+  const m = models.byId(id);
+  if (m?.kind !== "model") {
+    start([id]);
+    return;
+  }
   const pack = packOf(all);
-  const first = pack && pack.id !== id && byKind(id) === "model" && packNeeded(all) && !models.isWaiting(pack.id);
-  start(first ? [pack.id, id] : [id]);
+  const llama = serverOf(all);
+  const before = [
+    pack && packNeeded(all) && !models.isWaiting(pack.id) ? pack.id : "",
+    llama && m.served && serverNeeded(all) && !models.isWaiting(llama.id) ? llama.id : "",
+  ].filter((x) => x !== "");
+  start([...before, id]);
 }
-
-const byKind = (id: string): string => models.byId(id)?.kind ?? "";
 
 /** Opens or closes a part's text, reading it the first time. */
 export async function toggle(id: string, part: string): Promise<void> {

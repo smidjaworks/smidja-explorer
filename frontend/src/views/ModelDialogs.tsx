@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import type { LicenceDTO, Model } from "../api";
+import { SERVER_ROLE } from "../gpupack";
 import { allowDelete } from "../settings";
 import { errorText, formatSize, t } from "../i18n";
 import * as ask from "../licenceask";
@@ -56,7 +57,8 @@ const inPlace = (m: Model): boolean => m.state === "" && m.inPlace === "all" && 
 
 function titleOf(m: Model): string {
   if (inPlace(m)) return t("models.ask.inPlaceTitle", { name: m.name });
-  return m.kind === "runtime" ? t("models.ask.packTitle") : t("models.ask.title", { name: m.name });
+  if (m.kind !== "runtime") return t("models.ask.title", { name: m.name });
+  return m.roles.includes(SERVER_ROLE) ? t("models.ask.serverTitle") : t("models.ask.packTitle");
 }
 
 /** What the download takes and where it goes; for files in place, where they are. */

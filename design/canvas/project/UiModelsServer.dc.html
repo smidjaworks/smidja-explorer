@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- Agreed with the owner and built 2026-12-03 (board 87's section), phase 5: the Models tab's rows for the description model, the text model and the server they run in (ADR 0059 §1, §2; boards 9, 46) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built in the Models tab's Describing pictures (ModelServer.tsx, modelserver.ts) and the Queue (QueueServer.tsx); internal/app ServerService (Server, SetServer, CheckServer, StartServerAgain)" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built in the Models tab's Describing pictures (ModelServer.tsx, modelserver.ts) and the Queue (QueueServer.tsx); internal/app ServerService (Server, SetServer, SetServerKey, CheckServer, StopServer, StartServer, StartServerAgain) and the event server.changed; llama-server b12774 and the models in the catalogue, offered" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Models" value="Models" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
@@ -32,7 +32,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
 <div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Graphics card" style="display: block"></x-import><span>NVIDIA GeForce RTX 3080 Ti</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">12 GB · 1.2 GB free now · driver 581.29</span></div>
 <div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="GPU pack" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></span><span>ONNX Runtime 1.32 with cuBLAS 13.1 and cuDNN 9.28</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1.35 GB · board 46</span></div>
-<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px; box-shadow: inset 0 0 0 2px var(--text)"><span style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Model server" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Running</x-import></span><span>llama-server b6120 for CUDA, run by the app</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">127.0.0.1:52184 · 6.1 GB of GPU memory · below</span></div>
+<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px; box-shadow: inset 0 0 0 2px var(--text)"><span style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Model server" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Running</x-import></span><span>llama-server b12774, run by the app</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">127.0.0.1:52184 · 3.3 GB of GPU memory</span></div>
 <div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Models folder" style="display: block"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">13.4 GB used · 204 GB free on D: · board 45</span></div>
 </div>
 
@@ -47,11 +47,11 @@ body{margin:0}
 
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; margin: -10px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--text)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Description model" note="Describes each image in a few sentences · runs in the model server"></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="MiniCPM-V 4.6" detail="5.4 GB · about 6 GB of GPU memory" state="done" status="Active"><span style="display: flex; flex-direction: column; gap: 4px"><span>The default. Two to four sentences and five fields per image, about 1.2 seconds each on this card.</span><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">[licence from its card]</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Read the licence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Model card</x-import></span></span></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="Qwen3.5-2B" detail="2.1 GB · about 3 GB of GPU memory" state="downloading" status="Downloading" value="38" progress="800 MB of 2.1 GB · about 1 min left" pause-label="Pause"><span style="display: flex; flex-direction: column; gap: 4px"><span>The lighter choice, for a busy card: shorter descriptions, about twice as fast.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">[licence from its card]</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="Qwen3.5-2B, Q8_0" detail="2.5 GB · about 3.4 GB of GPU memory" state="done" status="Active"><span style="display: flex; flex-direction: column; gap: 4px"><span>The default. Two to four sentences and five fields per image, about 0.6 seconds each on this card.</span><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">[licence from its card]</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Read the licence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Model card</x-import></span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="MiniCPM-V 4.6, Q8_0" detail="1.8 GB · about 2.5 GB of GPU memory" state="downloading" status="Downloading" value="38" progress="700 MB of 1.8 GB · about 1 min left" pause-label="Pause"><span style="display: flex; flex-direction: column; gap: 4px"><span>The lighter choice, for a busy card: the same description and fields with about 1 GB less of the card.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">[licence from its card]</span></span></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Text model" note="Reads the descriptions for search by meaning · runs in the model server"></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="EmbeddingGemma 2" detail="0.6 GB · about 0.8 GB of GPU memory" state="done" status="Active"><span style="display: flex; flex-direction: column; gap: 4px"><span>Turns each description into numbers, so a sentence finds images by what their descriptions say.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">[licence from its card]</span></span></x-import>
-<span style="font-size: 12px; color: var(--mute)">The names and licences are samples until the spike settles them; each licence is shown before download, as on board 9.</span>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="Qwen3 Embedding 0.6B, Q8_0" detail="0.6 GB · about 1.3 GB of GPU memory" state="done" status="Active"><span style="display: flex; flex-direction: column; gap: 4px"><span>Turns each description into numbers, so a sentence finds images by what their descriptions say.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">[licence from its card]</span></span></x-import>
+<span style="font-size: 12px; color: var(--mute)">The catalogue's models since the spike (phase5-spike.md); each licence is shown before download, as on board 9.</span>
 </div>
 
 <!-- The server -->
@@ -60,8 +60,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Run by the app,Your own server" value="Run by the app" fill="{{yes}}" aria-label="Which server"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{appFacts}}"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Stop</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open the log folder</x-import></div>
-<span style="color: var(--mute)">The app starts llama-server when there is work and stops it when the descriptions are done or the work is held: the card's memory is free again. Stop ends it now; it starts again with the next batch, unless the models are paused.</span>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="llama-server for CUDA" detail="b6120 · 41 MB · MIT" state="done" status="Ready"></x-import>
+<span style="color: var(--mute)">The app starts llama-server when there is work and stops it a minute after, or while the work is held: the card's memory is free again. Stop ends it now; it starts again with the next batch. Its output is in the app's log.</span>
 </div>
 </div>
 </div>
@@ -87,6 +86,7 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Model server" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Answers</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Run by the app,Your own server" value="Your own server" fill="{{yes}}" aria-label="Which server"></x-import>
 <div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Address" value="http://127.0.0.1:8080/v1" hint="On this computer only: 127.0.0.1, ::1 or localhost" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Button">Check</x-import></div>
+<div style="display: flex; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="API key" secret="{{yes}}" placeholder="A key is kept; type another to change it" hint="Only if your server asks for one. Kept with the settings, never shown again or written to the log; save an empty field to forget it." style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Button">Save key</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="Description model" value="minicpm-v-4.6-q4_k_m" fill="{{yes}}" mono="{{yes}}" aria-label="Description model on your server"></x-import>
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="Text model" value="embeddinggemma-2" fill="{{yes}}" mono="{{yes}}" aria-label="Text model on your server"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{ownFacts}}"></x-import>
@@ -105,19 +105,19 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">llama-server: downloaded like the GPU pack</span>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="llama-server for CUDA" detail="b6120 · 41 MB · MIT" state="waiting" status="Not installed" action="Download"></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="llama-server for CUDA" detail="b6120 · 41 MB" state="downloading" status="Downloading" value="60" progress="25 MB of 41 MB · about 3 s left" pause-label="Pause"></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="llama-server for CUDA" detail="b6120 · 41 MB" state="failed" status="Failed check" action="Download again">llama-server.exe is not the file the catalogue names. It was not used.</x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="llama-server b12774 for CUDA" detail="b12774 · 216 MB · MIT" state="waiting" status="Not installed" action="Download"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="llama-server b12774 for CUDA" detail="b12774 · 216 MB" state="downloading" status="Downloading" value="60" progress="130 MB of 216 MB · about 9 s left" pause-label="Pause"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="llama-server b12774 for CUDA" detail="b12774 · 216 MB" state="failed" status="Failed check" action="Download again">llama-server.exe is not the file the catalogue names. It was not used.</x-import>
 <span style="color: var(--mute)">Offered with the first description or text model, in the same dialog, its licence (MIT) beside the model's; its row lives in the Model server block. In the notices with the other shipped parts.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Before a download</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Download MiniCPM-V 4.6?" confirm="Accept and download" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><span>5.4 GB, and llama-server for CUDA (41 MB), into D:\Apps\reflib\models. 204 GB is free.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="MiniCPM-V 4.6" licence="[from its card]" summary="[The licence's terms in one line, as checked on the model's card.]" read-label="Read the licence" card-label="Model card" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="llama-server" licence="MIT" summary="Use, change and share it for anything, keeping its notice." read-label="Read the licence" style="display: block"></x-import></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Download llama-server?" confirm="Accept and download" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><span>216 MB to download into D:\Apps\reflib\models. 3 parts, each under its own licence. Read them before you accept; they stay in About › Licences.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="MiniCPM-V 4.6" licence="[from its card]" summary="[The licence's terms in one line, as checked on the model's card.]" read-label="Read the licence" card-label="Model card" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="llama-server" licence="MIT" summary="Use, change and share it for anything, keeping its notice." read-label="Read the licence" style="display: block"></x-import></span></x-import>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Memory beside the worker's models</span>
-<x-import component-from-global-scope="AtelierPaper.Progress" value="10.9" max="12" label="10.9 GB of 12 GB in use: SigLIP 2 1.8, PixAI 4.0, model server 6.1 (MiniCPM-V 4.6 and EmbeddingGemma 2)" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Not enough GPU memory for the description model." style="display: block">It needs about 6 GB and 1.2 GB is free. Descriptions wait until the taggers are done; Qwen3.5-2B needs half.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="10.9" max="12" label="10.9 GB of 12 GB in use: SigLIP 2 1.8, PixAI 4.0, model server 4.7 (Qwen3.5-2B and Qwen3 Embedding)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Not enough GPU memory for the description model." style="display: block">It needs about 3.4 GB and 1.2 GB is free. Descriptions wait until the taggers are done; MiniCPM-V 4.6 needs 2.5 GB.</x-import>
 <span style="color: var(--mute)">The server's memory is counted in the Graphics card card and the Queue's worker facts. Before it starts, the governor checks the free memory, as for a model in the worker (board 61's "Waiting for GPU memory").</span>
 </div>
 </div>
@@ -147,11 +147,11 @@ body{margin:0}
 class Component extends DCLogic {
 renderVals() {
 const appFacts = [
-  { label: 'Address', value: '127.0.0.1:52184, on this computer only', mono: true },
-  { label: 'Loaded', value: 'MiniCPM-V 4.6, EmbeddingGemma 2' },
-  { label: 'GPU memory', value: '6.1 GB' },
-  { label: 'Started', value: '20:02, for the descriptions' },
-  { label: 'Restarted', value: '0 times' },
+  { label: 'Model', value: 'Qwen3.5-2B, Q8_0' },
+  { label: 'Address', value: '127.0.0.1:52184, on this computer only' },
+  { label: 'Process ID', value: '18244', mono: true },
+  { label: 'GPU memory', value: '3.3 GB' },
+  { label: 'Restarted', value: '0 times since the app started' },
 ];
 const ownFacts = [
   { label: 'Checked', value: '20:41: answers, 2 models' },
@@ -160,8 +160,10 @@ const ownFacts = [
 const S = (status, tone, note, o) => Object.assign({ status, tone, note, icon: '', detail: '', action: '' }, o || {});
 const appStates = [
   S('Running', 'ok', 'Answering on its loopback address; the facts list its port, models and memory. Button: Stop.', { detail: 'since 20:02' }),
-  S('Starting', 'idle', 'Loading the model; Start waits up to two minutes for /health.', { detail: 'loading MiniCPM-V 4.6' }),
-  S('Stopped', 'idle', 'Nothing to describe, or stopped by you: it starts with the next batch. Button: Start.', { detail: 'starts when there is work', action: 'Start' }),
+  S('Starting', 'idle', 'Loading the model; Start waits up to two minutes for /health. Button: Stop.', { detail: 'loading Qwen3.5-2B, Q8_0' }),
+  S('Stopped: the work is done', 'idle', 'Stopped a minute after the last batch: it starts with the next one. Button: Start.', { detail: 'at 20:40; starts again when there is work', action: 'Start' }),
+  S('Stopped by you', 'idle', 'Stop pressed: it starts with the next batch, or at once with Start.', { detail: 'at 20:41; starts again when there is work', action: 'Start' }),
+  S('Held: the graphics card is needed', 'warn', 'As built: the governor stopped it (HoldServer) for a hold; the block says one word for every hold, the Queue says which. It starts again with the next batch after the hold.', { detail: 'at 20:14; starts again when there is work' }),
   S('Held: a full-screen program is in front', 'warn', 'The governor stopped it (HoldServer) to free the card; it starts again 2 minutes after the program closes. No button: Run now in the Queue overrides it.', { detail: 'since 20:14' }),
   S('Held: another program is using the graphics card', 'warn', 'The same hold as the taggers\', in the Queue\'s words.', { detail: 'since 20:31' }),
   S('Paused by you', 'warn', 'The models\' one pause, on the Queue\'s Models heading, pauses the server\'s work too.', { icon: 'pause', action: 'Resume now' }),
@@ -182,8 +184,8 @@ const rules = [
 ];
 const goSide = [
   { n: '1', text: 'Built against fakes: ModelServer (Start, Stop, Health, BaseURL), LlamaServer, OwnServer (loopback only), ServerCaptioner, ServerEmbedder, models.HoldServer.' },
-  { n: '2', text: 'To come: ServerStatus {Kind app|own, State, Address, Models, MemoryMB, Restarts, Reason} with the models\' status; EndpointAPI (Get, Set, Check) registered with this board.' },
-  { n: '3', text: 'llama-server in deps.lock.json\'s download list like the GPU pack, its licence in the notices.' },
+  { n: '2', text: 'Built: ServerStatus {Rev, Kind, Address, KeySet, Program, Listed, Reason, Models} and per model {State, Address, PID, SinceMs, MemoryMB (the PDH GPU Process Memory counter), NeedMB, Stopped (idle, held, by_you), StoppedMs, Restarts, Reason}; the event server.changed; EndpointAPI with SetServerKey, StopServer and StartServer.' },
+  { n: '3', text: 'Built: llama-server b12774 (CUDA 13.5) is the catalogue\'s runtime entry llama-server-b12774, downloaded and checked like the GPU pack, using the pack\'s cuBLAS; its three licences (llama.cpp MIT, nlohmann/json MIT, LLVM OpenMP) in THIRD-PARTY-NOTICES and About › Licences. Locked down: --no-webui, CORS to its own origin, a new API key at each start.' },
   { n: '4', text: 'Reasons are codes: not_loopback, no_answer, no_model, ended_twice, gpu_memory.' },
 ];
 const questions = [
@@ -194,10 +196,10 @@ const questions = [
 ];
 const built = [
   { n: '1', text: 'The block sits in Describing pictures beside the description model (board 87), not as a card at the top: a level 4 heading, the SegmentedControl, then its state.' },
-  { n: '2', text: 'Run by the app: each model on the server with its Status (Running, Stopped, Stopped: it ended by itself twice with Start again) and its facts (model, address, restarts). Not installed, with no Download, while no model is on it: the catalogue has no llama-server or description model entry yet.' },
-  { n: '3', text: 'Your own server: the address with Check; an address not on this computer is refused under the field; the check says Answers with the models it lists, Does not answer, or lists no model.' },
-  { n: '4', text: 'Not built yet: the two model pickers for your own server (the API has no model per role there), Stop and Start of the app\'s server, Open the log folder, and the server\'s memory in the Graphics card card.' },
-  { n: '5', text: 'A model that runs in the server and is in the catalogue before the description model (the text model) reads Not offered yet.' },
+  { n: '2', text: 'Run by the app: llama-server\'s own row while it is not ready; each model on the server with its Status (Running since, Starting, Stopped and why, Held, Stopped: it ended by itself twice with Start again) and its facts (model, address, process ID, GPU memory, restarts); then Stop or Start and Open the log folder. One process per model, so one Status per model rather than one for the block. The model server\'s card sits at the top beside the GPU pack, and the Graphics card card says what the server holds.' },
+  { n: '3', text: 'Your own server: the address with Check, and an API key field (Field secret, a new variant) with Save key; an address not on this computer is refused under the field; the check says Answers with the models it lists, Does not answer, or lists no model.' },
+  { n: '4', text: 'Not built yet: the two model pickers for your own server (the API has no model per role there), and the exact hold in the block (the Queue says it).' },
+  { n: '5', text: 'llama-server is offered in the same licence question as the first model it runs, after the GPU pack: Download llama-server?, then the model.' },
 ];
 return { yes: true, appFacts, ownFacts, appStates, rules, goSide, questions, built };
 }

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -71,7 +72,7 @@ func fakeServer(t *testing.T) (*modeltest.FakeServer, *OwnServer) {
 	fake := modeltest.NewFakeServer(16)
 	hs := httptest.NewServer(fake)
 	t.Cleanup(hs.Close)
-	own, err := NewOwnServer(hs.URL + "/v1")
+	own, err := NewOwnServer(hs.URL+"/v1", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +142,7 @@ func (e *edgeImager) Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.Thum
 func TestAServerThatCannotBeReachedFailsTheWholeBatch(t *testing.T) {
 	hs := httptest.NewServer(http.NotFoundHandler())
 	hs.Close()
-	own, err := NewOwnServer(hs.URL + "/v1")
+	own, err := NewOwnServer(hs.URL+"/v1", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,16 +183,16 @@ func TestTheOwnServerConforms(t *testing.T) {
 
 func TestTheOwnServerIsOnThisMachineOnly(t *testing.T) {
 	for _, addr := range []string{"http://localhost:8080/v1", "http://127.0.0.1:1234/v1", "http://[::1]:80/v1"} {
-		if _, err := NewOwnServer(addr); err != nil {
+		if _, err := NewOwnServer(addr, ""); err != nil {
 			t.Errorf("%s: %v", addr, err)
 		}
 	}
 	for _, addr := range []string{"http://192.168.1.5:8080/v1", "https://api.example.com/v1"} {
-		if _, err := NewOwnServer(addr); !errors.Is(err, ErrRemoteServer) {
+		if _, err := NewOwnServer(addr, ""); !errors.Is(err, ErrRemoteServer) {
 			t.Errorf("%s: %v, want ErrRemoteServer", addr, err)
 		}
 	}
-	if _, err := NewOwnServer("ftp://localhost/v1"); err == nil {
+	if _, err := NewOwnServer("ftp://localhost/v1", ""); err == nil {
 		t.Error("an ftp address taken")
 	}
 }
@@ -234,6 +235,55 @@ func TestTheLlamaServerGetsTheEntrysFilesOnALoopbackPort(t *testing.T) {
 	}
 	if strings.Contains(args, "--embeddings") || !strings.HasPrefix(s.BaseURL(), "http://127.0.0.1:") {
 		t.Errorf("args %q at %s", args, s.BaseURL())
+	}
+}
+
+// Every server the app runs is locked down and given a new API key in its
+// environment, never on its command line; a captioner does not think
+// first; the GPU pack's folder comes first on its PATH (the spike of
+// phase 5, sections 2 and 5).
+func TestTheLlamaServerIsLockedDownWithANewKey(t *testing.T) {
+	exe, argsFile := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	lib := t.TempDir()
+	s := NewLlamaServer(LlamaConfig{Exe: exe, Entry: serverTestEntry(t, "test-captioner-v1"), Dir: `C:\models\cap`, Logs: io.Discard, Libs: []string{lib}})
+	s.poll = 20 * time.Millisecond
+	t.Cleanup(func() { _ = s.Stop(context.Background()) })
+	if err := s.Start(ctxFor(t)); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(argsFile)
+	args := strings.Join(strings.Split(string(b), "\n"), " ")
+	for _, want := range []string{
+		"--parallel 1", "--cache-ram 0", "--no-webui", "--cors-origins localhost", "--no-cors-credentials", "--reasoning off",
+	} {
+		if !strings.Contains(args, want) {
+			t.Errorf("no %q in %q", want, args)
+		}
+	}
+	key := s.APIKey()
+	env, _ := os.ReadFile(argsFile + modeltest.EnvSuffix)
+	if len(key) < 32 || strings.Contains(args, key) || !strings.Contains(string(env), "KEY=true") ||
+		!strings.Contains(string(env), "PATH="+lib+string(os.PathListSeparator)) {
+		t.Errorf("key %q, args %q, env %q", key, args, env)
+	}
+	if err := getOK(ctxFor(t), http.DefaultClient, s.BaseURL()+"/models", ""); err == nil {
+		t.Error("answered without the key")
+	}
+	if err := getOK(ctxFor(t), http.DefaultClient, s.BaseURL()+"/models", key); err != nil {
+		t.Errorf("with the key: %v", err)
+	}
+	f := s.Facts()
+	if !f.Ready || f.PID == 0 || f.Since.IsZero() {
+		t.Errorf("facts once ready: %+v", f)
+	}
+	must(t, s.Stop(ctxFor(t)))
+	must(t, s.Start(ctxFor(t)))
+	if again := s.APIKey(); again == key || again == "" {
+		t.Error("the same key after a new start")
+	}
+	emb := serverTestEntry(t, "test-text-embedder-v1")
+	if slices.Contains(emb.LlamaArgs("", "127.0.0.1", 1), "--reasoning") {
+		t.Error("an embedder told not to think")
 	}
 }
 
@@ -369,8 +419,8 @@ func TestAServerEntryIsValidatedWhole(t *testing.T) {
 			t.Errorf("%s: valid", name)
 		}
 	}
-	if good.Supported() {
-		t.Error("a server's model offered before the description job is built")
+	if !good.Supported() {
+		t.Error("a server's model whole is not offered")
 	}
 }
 
@@ -478,7 +528,7 @@ func TestATasksAnswerThatDoesNotReadFailsItsFile(t *testing.T) {
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{"choices": []map[string]any{{"message": map[string]string{"content": content}, "finish_reason": finish}}})
 		}))
-		own, err := NewOwnServer(hs.URL + "/v1")
+		own, err := NewOwnServer(hs.URL+"/v1", "")
 		if err != nil {
 			t.Fatal(err)
 		}

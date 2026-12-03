@@ -157,7 +157,7 @@ func NewRegistry(models []c.InstalledModel, roles []c.RoleSlot, read Reader, run
 	r := &Registry{infos: map[string]c.ModelInfo{}, scales: map[string]Scale{}, held: map[string]bool{}}
 	entries := map[string]Installed{}
 	for _, m := range models {
-		if m.Role == c.RoleRuntime {
+		if c.IsRuntime(m.Role) {
 			continue
 		}
 		in, err := read(m)

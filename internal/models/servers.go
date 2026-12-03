@@ -2,6 +2,8 @@ package models
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -9,7 +11,9 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -54,6 +58,12 @@ type LlamaConfig struct {
 	// Ready is how long it may take to load the model and say it is
 	// healthy; 0 is two minutes.
 	Ready time.Duration
+	// Libs are folders put first on its PATH: the GPU pack's, whose cuBLAS
+	// llama-server's CUDA backend loads (the spike of phase 5, section 2).
+	Libs []string
+	// OnChange is told, on a goroutine of its own, when the server starts,
+	// gets ready, ends by itself or is stopped. nil tells no one.
+	OnChange func()
 }
 
 // LlamaServer is llama-server, run by the app on a loopback address with a
@@ -68,10 +78,13 @@ type LlamaServer struct {
 
 	mu      sync.Mutex
 	proc    *worker.Process
-	base    string // "http://127.0.0.1:port", while proc runs
-	crashes int    // since Start: one is restarted, two stop it
-	ended   int    // every time it went away by itself, for its facts
-	failed  error  // why it stays down until Stop
+	base    string    // "http://127.0.0.1:port", while proc runs
+	key     string    // the API key proc was started with
+	since   time.Time // when proc started, then when it got ready
+	ready   bool      // proc answered its health
+	crashes int       // since Start: one is restarted, two stop it
+	ended   int       // every time it went away by itself, for its facts
+	failed  error     // why it stays down until Stop
 }
 
 var _ c.ModelServer = (*LlamaServer)(nil)
@@ -109,7 +122,31 @@ func (s *LlamaServer) Start(ctx context.Context) error {
 		s.end(p)
 		return fmt.Errorf("%w: %w", ErrServerStopped, err)
 	}
+	if err == nil {
+		s.gotReady(p)
+	}
 	return err
+}
+
+// gotReady marks p ready, the first time it answered.
+func (s *LlamaServer) gotReady(p *worker.Process) {
+	s.mu.Lock()
+	first := s.proc == p && !s.ready
+	if first {
+		s.ready, s.since = true, time.Now()
+	}
+	s.mu.Unlock()
+	if first {
+		s.changed()
+	}
+}
+
+// changed tells OnChange, on its own goroutine, so it may read the
+// server's facts.
+func (s *LlamaServer) changed() {
+	if s.cfg.OnChange != nil {
+		go s.cfg.OnChange()
+	}
 }
 
 // end kills p, unless it is no longer the server's process, as one that
@@ -118,11 +155,12 @@ func (s *LlamaServer) end(p *worker.Process) {
 	s.mu.Lock()
 	mine := p != nil && s.proc == p
 	if mine {
-		s.proc, s.base = nil, ""
+		s.proc, s.base, s.key, s.ready = nil, "", "", false
 	}
 	s.mu.Unlock()
 	if mine {
 		p.Kill()
+		s.changed()
 	}
 }
 
@@ -132,8 +170,12 @@ func (s *LlamaServer) launch() error {
 	if err != nil {
 		return err
 	}
+	key, err := newKey()
+	if err != nil {
+		return err
+	}
 	args := s.cfg.Entry.LlamaArgs(s.cfg.Dir, loopbackHost, port)
-	p, err := worker.StartProcess("llama-server", s.cfg.Exe, args, s.cfg.Logs, s.cfg.Prepare)
+	p, err := worker.StartProcess("llama-server", s.cfg.Exe, args, s.cfg.Logs, s.prepare(key))
 	if err != nil {
 		return err
 	}
@@ -142,9 +184,41 @@ func (s *LlamaServer) launch() error {
 			log.Printf("llama-server %d: binding it to the app: %v", p.PID(), err)
 		}
 	}
-	s.proc, s.base = p, "http://"+net.JoinHostPort(loopbackHost, strconv.Itoa(port))
+	s.proc, s.base, s.key = p, "http://"+net.JoinHostPort(loopbackHost, strconv.Itoa(port)), key
+	s.since, s.ready = time.Now(), false
 	go s.watch(p)
+	s.changed()
 	return nil
+}
+
+// prepare is the command's preparation: the platform's, then the
+// environment with the API key and the folders of Libs first on PATH.
+// Each key is new, so a page that learned an old one learns nothing.
+func (s *LlamaServer) prepare(key string) func(*exec.Cmd) {
+	return func(cmd *exec.Cmd) {
+		if s.cfg.Prepare != nil {
+			s.cfg.Prepare(cmd)
+		}
+		env := append(cmd.Environ(), apiKeyVar+"="+key)
+		if len(s.cfg.Libs) > 0 {
+			path := append(slices.Clone(s.cfg.Libs), os.Getenv("PATH"))
+			env = append(env, "PATH="+strings.Join(path, string(os.PathListSeparator)))
+		}
+		cmd.Env = env
+	}
+}
+
+// apiKeyVar is the variable llama-server reads its API key from, so the key
+// is never on its command line.
+const apiKeyVar = "LLAMA_API_KEY"
+
+// newKey is a random API key.
+func newKey() (string, error) {
+	b := make([]byte, 24)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
 }
 
 // watch waits for p to exit: by Stop, which has let go of it already, or
@@ -156,9 +230,10 @@ func (s *LlamaServer) watch(p *worker.Process) {
 	if s.proc != p {
 		return
 	}
-	s.proc, s.base = nil, ""
+	s.proc, s.base, s.key, s.ready = nil, "", "", false
 	s.crashes++
 	s.ended++
+	defer s.changed()
 	if s.crashes > 1 {
 		s.failed = errors.Join(ErrServerCrashed, p.Err())
 		return
@@ -199,7 +274,7 @@ func (s *LlamaServer) Health(ctx context.Context) error {
 	case base == "":
 		return ErrServerStopped
 	}
-	return getOK(ctx, s.client, base+"/health")
+	return getOK(ctx, s.client, base+"/health", "")
 }
 
 // Stop ends the server and waits for it to exit; it may be started again,
@@ -207,11 +282,12 @@ func (s *LlamaServer) Health(ctx context.Context) error {
 func (s *LlamaServer) Stop(ctx context.Context) error {
 	s.mu.Lock()
 	p := s.proc
-	s.proc, s.base, s.crashes, s.failed = nil, "", 0, nil
+	s.proc, s.base, s.key, s.ready, s.crashes, s.failed = nil, "", "", false, 0, nil
 	s.mu.Unlock()
 	if p == nil {
 		return nil
 	}
+	defer s.changed()
 	// llama-server has no request to end it, and Windows no signal a
 	// console program without a console gets: it is killed, which loses
 	// nothing, as it keeps nothing but the model it read.
@@ -232,6 +308,35 @@ func (s *LlamaServer) BaseURL() string {
 		return ""
 	}
 	return s.base + "/v1"
+}
+
+// APIKey is the key the running server was started with; "" when stopped.
+func (s *LlamaServer) APIKey() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.key
+}
+
+// ServerFacts is what the app's server shows of itself (board 84).
+type ServerFacts struct {
+	PID   int       // 0 when it is not running
+	Base  string    // "http://127.0.0.1:port" while it runs
+	Ready bool      // it answered its health: running, else starting
+	Since time.Time // when it got ready, or when it started while not yet
+	Ended int       // the times it went away by itself
+	// Failed is why it stays down until Stop, nil otherwise.
+	Failed error
+}
+
+// Facts is the server now.
+func (s *LlamaServer) Facts() ServerFacts {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f := ServerFacts{Base: s.base, Ready: s.ready, Ended: s.ended, Failed: s.failed}
+	if s.proc != nil {
+		f.PID, f.Since = s.proc.PID(), s.since
+	}
+	return f
 }
 
 // Ended is how many times the server went away by itself since it was
@@ -279,15 +384,16 @@ func freePort() (int, error) {
 // list of models.
 type OwnServer struct {
 	base   string
+	key    string // the owner's API key for it; "" sends none
 	client *http.Client
 }
 
 var _ c.ModelServer = (*OwnServer)(nil)
 
 // NewOwnServer is the owner's server at base, its OpenAI-style API
-// ("http://localhost:8080/v1"). An address not on this machine is
-// ErrRemoteServer (ADR 0016).
-func NewOwnServer(base string) (*OwnServer, error) {
+// ("http://localhost:8080/v1"), its requests carrying key when it is set.
+// An address not on this machine is ErrRemoteServer (ADR 0016).
+func NewOwnServer(base, key string) (*OwnServer, error) {
 	u, err := url.Parse(base)
 	if err != nil || (u.Scheme != "http" && u.Scheme != schemeHTTPS) || u.Host == "" {
 		return nil, fmt.Errorf("models: %q is not a server's address", base)
@@ -295,7 +401,7 @@ func NewOwnServer(base string) (*OwnServer, error) {
 	if !Loopback(u.Hostname()) {
 		return nil, fmt.Errorf("%w: %s", ErrRemoteServer, u.Hostname())
 	}
-	return &OwnServer{base: strings.TrimSuffix(base, "/"), client: &http.Client{Timeout: 10 * time.Second}}, nil
+	return &OwnServer{base: strings.TrimSuffix(base, "/"), key: key, client: &http.Client{Timeout: 10 * time.Second}}, nil
 }
 
 // Start checks that the server answers.
@@ -310,9 +416,13 @@ func (s *OwnServer) Start(ctx context.Context) error {
 func (s *OwnServer) Stop(context.Context) error { return nil }
 
 // Health asks its list of models, which every OpenAI-style server has.
-func (s *OwnServer) Health(ctx context.Context) error { return getOK(ctx, s.client, s.base+"/models") }
+func (s *OwnServer) Health(ctx context.Context) error {
+	return getOK(ctx, s.client, s.base+"/models", s.key)
+}
 
 func (s *OwnServer) BaseURL() string { return s.base }
+
+func (s *OwnServer) APIKey() string { return s.key }
 
 // Loopback says whether host is this machine: "localhost" or a loopback
 // address. Anything else is remote (ADR 0016).

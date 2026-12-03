@@ -175,7 +175,10 @@ const (
 // schemeHTTPS is the only scheme a download or a catalogue comes over.
 const schemeHTTPS = "https"
 
-var allowedHosts = []string{"huggingface.co", "api.nuget.org", "developer.download.nvidia.com"}
+var allowedHosts = []string{
+	"huggingface.co", "api.nuget.org", "developer.download.nvidia.com",
+	"github.com", "raw.githubusercontent.com", // llama.cpp's release and its licence texts
+}
 
 var sha256Text = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
@@ -207,10 +210,16 @@ func (cat Catalogue) Entry(id string) (CatalogueEntry, bool) {
 	return CatalogueEntry{}, false
 }
 
-// Pack is the runtime pack the catalogue offers.
-func (cat Catalogue) Pack() (CatalogueEntry, bool) {
+// Pack is the runtime pack the catalogue offers: the GPU pack.
+func (cat Catalogue) Pack() (CatalogueEntry, bool) { return cat.runtime(c.RoleRuntime) }
+
+// ServerPack is llama-server's download the catalogue offers (ADR 0059 §2).
+func (cat Catalogue) ServerPack() (CatalogueEntry, bool) { return cat.runtime(c.RoleServerRuntime) }
+
+// runtime is the runtime entry of the role.
+func (cat Catalogue) runtime(role c.ModelRole) (CatalogueEntry, bool) {
 	for _, e := range cat.Entries {
-		if e.Kind == KindRuntime {
+		if e.Kind == KindRuntime && slices.Equal(e.Roles, []c.ModelRole{role}) {
 			return e, true
 		}
 	}
@@ -260,10 +269,11 @@ func (e CatalogueEntry) filesValid() error {
 }
 
 // rolesValid says what is wrong with the entry's roles, or nil: a runtime
-// has the one role runtime, a model at least one role, each a producer's.
+// has one runtime role (the GPU pack's or llama-server's) and a version, a
+// model at least one role, each a producer's.
 func (e CatalogueEntry) rolesValid() error {
 	if e.Kind == KindRuntime {
-		if !slices.Equal(e.Roles, []c.ModelRole{c.RoleRuntime}) {
+		if len(e.Roles) != 1 || !c.IsRuntime(e.Roles[0]) || !local(e.Version) {
 			return fmt.Errorf("a runtime with the roles %v", e.Roles)
 		}
 		return nil
@@ -307,14 +317,15 @@ func local(name string) bool {
 var families = []string{"siglip", "danbooru-tagger"}
 
 // Supported says whether this app can run the entry: a model of a family
-// the worker runs, of images, reading images and text, with nothing in its
-// entry the app does not know. Any other is shown as needing a newer
-// version of the app, and not offered (ADR 0047 §15, §16).
+// the worker runs, of images, reading images and text, or one llama-server
+// runs with its server part whole (ADR 0059 §2), with nothing in its entry
+// the app does not know. Any other is shown as needing a newer version of
+// the app, and not offered (ADR 0047 §15, §16).
 func (e CatalogueEntry) Supported() bool {
 	if e.needsNewer {
 		return false
 	}
-	if e.Kind == KindRuntime {
+	if e.Kind == KindRuntime || e.served() {
 		return true
 	}
 	if e.RunsIn != "worker" || !slices.Contains(families, e.Family) || !slices.Equal(e.FileKinds, []c.MediaKind{c.KindImage}) {

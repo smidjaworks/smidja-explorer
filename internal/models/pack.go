@@ -91,14 +91,20 @@ func (m *Manager) RuntimeParams(ctx context.Context) (c.LoadRuntimeParams, bool)
 	return c.LoadRuntimeParams{Dir: packDir(m.rootPath(ctx), e.Version)}, true
 }
 
-// readyPack is the pack's row and entry, when one is ready.
+// readyPack is the GPU pack's row and entry, when one is ready.
 func (m *Manager) readyPack(ctx context.Context) (c.InstalledModel, CatalogueEntry, bool) {
+	return m.readyRuntime(ctx, c.RoleRuntime)
+}
+
+// readyRuntime is the row and entry of the runtime of the role, when one
+// is ready.
+func (m *Manager) readyRuntime(ctx context.Context, role c.ModelRole) (c.InstalledModel, CatalogueEntry, bool) {
 	rows, err := m.store.Models(ctx)
 	if err != nil {
 		return c.InstalledModel{}, CatalogueEntry{}, false
 	}
 	for _, row := range rows {
-		if row.Role == c.RoleRuntime && row.State == c.ModelReady {
+		if row.Role == role && row.State == c.ModelReady {
 			if _, e, err := m.installed(ctx, row.ID); err == nil {
 				return row, e, true
 			}
@@ -252,6 +258,52 @@ func fetchArchive(ctx context.Context, d *fetcher, f File, dir string) error {
 	}
 	p.Abandon()
 	return nil
+}
+
+// fetchCopied fetches a runtime's plain file, a licence's text, into the
+// folder its archives come into, where a file got by hand is put too, and
+// copies it to its place in the runtime's folder.
+func fetchCopied(ctx context.Context, d *fetcher, f File, dir string) error {
+	target := filepath.Join(dir, filepath.FromSlash(f.Name))
+	if ok, err := whole(f, target); ok || err != nil {
+		return err
+	}
+	got := filepath.Join(dir, archiveDir, filepath.FromSlash(f.Name))
+	if err := os.MkdirAll(filepath.Dir(got), 0o755); err != nil {
+		return err
+	}
+	if err := d.fetch(ctx, f, got); err != nil {
+		return err
+	}
+	return copyChecked(got, File{Name: f.Name, Size: f.Size, SHA256: f.SHA256}, target)
+}
+
+// copyChecked copies the file at from to target through its part,
+// checked against f.
+func copyChecked(from string, f File, target string) error {
+	src, err := os.Open(from)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	p, err := newPart(target)
+	if err != nil {
+		return err
+	}
+	h := sha256.New()
+	n, err := io.Copy(io.MultiWriter(p.File(), h), src)
+	if err != nil {
+		p.Abandon()
+		return err
+	}
+	if sum := hex.EncodeToString(h.Sum(nil)); n != f.Size || sum != f.SHA256 {
+		p.Abandon()
+		return &hashError{name: f.Name, want: f.SHA256, got: sum}
+	}
+	return p.Finish()
 }
 
 func extractFrom(path string, f File, dir string) error {

@@ -154,7 +154,7 @@
 
   function Field(p) {
     var input = { className: 'ap-field__input', placeholder: p.placeholder, spellCheck: p.spellcheck, 'aria-label': p.label ? undefined : (p['aria-label'] || p.placeholder), 'aria-invalid': p.error ? true : undefined };
-    if (!p.multiline) input.type = p.type || 'text';
+    if (!p.multiline) input.type = p.secret ? 'password' : (p.type || 'text');
     if (p.onChange) { input.value = p.value || ''; input.onChange = function (e) { p.onChange(e.target.value); }; }
     else input.defaultValue = p.value !== undefined ? p.value : p.defaultValue;
     var icon = p.icon || (p.search ? 'search' : null);

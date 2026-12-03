@@ -7,8 +7,10 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 
 	"reflib/internal/api"
+	c "reflib/internal/contracts"
 )
 
 // The models folder (ADR 0047 §4): models in the program folder by
@@ -176,38 +178,59 @@ func entryDir(root string, e CatalogueEntry) string {
 }
 
 // Folder is the entry's folder in the models folder, with forward
-// slashes: models/<ID> for a model, runtime/<version> for a pack.
+// slashes: models/<ID> for a model, runtime/<version> for the GPU pack,
+// llama-server/<version> for llama-server's download.
 func (e CatalogueEntry) Folder() string {
-	if e.Kind == KindRuntime {
-		return path.Join(runtimeDir, e.Version)
+	switch {
+	case e.Kind != KindRuntime:
+		return path.Join(modelsDir, e.ID)
+	case slices.Contains(e.Roles, c.RoleServerRuntime):
+		return path.Join(llamaDir, e.Version)
 	}
-	return path.Join(modelsDir, e.ID)
+	return path.Join(runtimeDir, e.Version)
 }
 
 // Place is where a download is put in the models folder, with forward
 // slashes, for it to be found whole instead of fetched: a model's file
-// under its name in the entry's folder, an archive of the pack whole in
-// the folder its parts come into, from which the app takes its files.
+// under its name in the entry's folder; every download of a runtime (an
+// archive, a licence's text) whole in the folder its parts come into, from
+// which the app takes its files.
 func (e CatalogueEntry) Place(f File) string {
-	if len(f.Extract) > 0 {
+	if e.Kind == KindRuntime {
 		return path.Join(e.Folder(), archiveDir, f.Name)
 	}
 	return path.Join(e.Folder(), f.Name)
 }
 
-// Where llama-server is kept: in its own folder of the models folder
-// (ADR 0059 §2). Its download comes with the description models' entries,
-// after the spike; until then it is put there by hand, or the owner's own
-// server is used.
+// Where llama-server is kept: its download's folder in the models folder,
+// llama-server\<version>\ (ADR 0059 §2).
 const (
 	llamaDir  = "llama-server"
 	llamaFile = "llama-server.exe" // the CUDA build for Windows
 )
 
-// LlamaExe is where llama-server's program is in the models folder now,
-// whether it is there or not.
-func (m *Manager) LlamaExe(ctx context.Context) string {
-	return filepath.Join(m.rootPath(ctx), llamaDir, llamaFile)
+// LlamaProgram is llama-server's program as installed and ready, and the
+// folders it loads its libraries from: the GPU pack's, for cuBLAS. exe is
+// "" while either is not ready, or a file of llama-server's download is
+// not the one its entry names (it is then failed: Download again).
+func (m *Manager) LlamaProgram(ctx context.Context) (exe string, libs []string) {
+	gpu, ok := m.RuntimeParams(ctx)
+	if !ok {
+		return "", nil
+	}
+	row, e, ok := m.readyRuntime(ctx, c.RoleServerRuntime)
+	if !ok {
+		return "", nil
+	}
+	dir := entryDir(m.rootPath(ctx), e)
+	m.packMu.Lock()
+	bad, err := verifyPackFiles(e, dir)
+	m.packMu.Unlock()
+	if err != nil {
+		m.setState(ctx, row.ID, c.ModelFailed, detailPackFile+bad)
+		return "", nil
+	}
+	return filepath.Join(dir, llamaFile), []string{gpu.Dir}
 }
 
 // ProgramThere says a program is at path, a file: llama-server before the

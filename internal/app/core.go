@@ -107,6 +107,8 @@ type Core struct {
 	// Servers are the model servers the description model runs on (ADR
 	// 0059 §2). nil means none: set it with UseServers.
 	Servers *ModelServers
+	// serverRevs orders the server.changed events.
+	serverRevs sequence
 	// Comparison compares the active tagger with another on the owner's
 	// answers (ADR 0047 §3); nil until UseComparison.
 	Comparison *Comparison

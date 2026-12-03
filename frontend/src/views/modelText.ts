@@ -29,6 +29,7 @@ const STATUS = {
   checkWorker: "models.status.checking",
   checkPack: "models.status.checking",
   checkCard: "models.status.checking",
+  checkServer: "models.status.checking",
   trying: "models.status.checking",
   ready: "models.status.ready",
   active: "models.status.active",
@@ -104,6 +105,7 @@ const CHECKING = {
   checkWorker: "models.progress.checkWorker",
   checkPack: "models.progress.checkPack",
   checkCard: "models.progress.checkCard",
+  checkServer: "models.progress.checkServer",
   trying: "models.progress.trying",
 } as const;
 

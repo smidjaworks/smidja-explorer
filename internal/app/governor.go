@@ -371,6 +371,17 @@ func (g *Governor) Reading() api.GPUReading {
 	}
 }
 
+// MemoryOf is a process's dedicated memory on the card at the last
+// reading, in MB: a model server's (board 84); -1 when not known.
+func (g *Governor) MemoryOf(pid int) int {
+	g.state.Lock()
+	defer g.state.Unlock()
+	if mb, ok := g.card.ProcMemMB[pid]; ok && g.readable && pid != 0 {
+		return mb
+	}
+	return -1
+}
+
 // CanLoad says whether a model needing needMB of the card's memory may
 // load: only with the headroom limit more free. Memory not known lets it
 // load.

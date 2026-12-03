@@ -6,7 +6,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import type { Model, ModelsState } from "../api";
+import type { Model, ModelsState, ServedModelState } from "../api";
 import { openSettingsAt, startedApp } from "../test/app";
 import { modelOf, modelsStateOf, packOf } from "../test/fakeModels";
 
@@ -284,7 +284,7 @@ describe("the Model server block (board 84)", () => {
     expect(describing.getByText("Model server")).toBeTruthy();
     expect(describing.getByRole("button", { name: "Run by the app" }).getAttribute("aria-pressed")).toBe("true");
     expect(describing.getByText("Not installed")).toBeTruthy();
-    expect(describing.getByText("llama-server comes with the first description model")).toBeTruthy();
+    expect(describing.getByText("llama-server comes with the first description or text model")).toBeTruthy();
   });
 
   it("refuses an address not on this computer where it is typed, and checks one that is", async () => {
@@ -308,7 +308,12 @@ describe("the Model server block (board 84)", () => {
 
   it("goes back to the app's server on Run by the app", async () => {
     const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
-    fake.descriptions.server = { kind: "own", address: "127.0.0.1:8080", listed: [], reason: "no_answer", models: [] };
+    fake.descriptions.server = {
+      ...fake.descriptions.server,
+      kind: "own",
+      address: "127.0.0.1:8080",
+      reason: "no_answer",
+    };
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
     expect(await describing.findByText("Does not answer at 127.0.0.1:8080")).toBeTruthy();
     fireEvent.click(describing.getByRole("button", { name: "Run by the app" }));
@@ -318,15 +323,7 @@ describe("the Model server block (board 84)", () => {
 
   it("offers Start again on a model whose server ended by itself twice", async () => {
     const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
-    fake.descriptions.server = {
-      kind: "app",
-      address: "",
-      listed: [],
-      reason: "",
-      models: [
-        { model: "minicpm", role: "captioner:image", state: "failed", address: "", reason: "ended_twice", restarts: 2 },
-      ],
-    };
+    fake.descriptions.server = { ...fake.descriptions.server, models: [servedModel({})] };
     const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
     expect(await describing.findByText("Stopped: it ended by itself twice")).toBeTruthy();
     expect(describing.getByText("2 times since the app started")).toBeTruthy();
@@ -334,4 +331,72 @@ describe("the Model server block (board 84)", () => {
     await vi.waitFor(() => expect(api.startServerAgain).toHaveBeenCalled());
     expect(await describing.findByText("Stopped")).toBeTruthy();
   });
+
+  it("shows the app's server running, its memory on the cards, and stops it", async () => {
+    const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    const since = new Date(2026, 11, 3, 20, 2).getTime();
+    fake.descriptions.server = {
+      ...fake.descriptions.server,
+      program: "b12774",
+      models: [
+        servedModel({
+          state: "running",
+          reason: "",
+          restarts: 0,
+          address: "127.0.0.1:52184",
+          pid: 4242,
+          sinceMs: since,
+          memoryMb: 3072,
+        }),
+      ],
+    };
+    fake.serverChanged();
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    expect(await describing.findByText("127.0.0.1:52184, on this computer only")).toBeTruthy();
+    expect(describing.getByText("4242")).toBeTruthy();
+    expect(panel.getByText("llama-server b12774, run by the app")).toBeTruthy();
+    expect(panel.getByText(/^The model server holds 3/)).toBeTruthy();
+    fireEvent.click(describing.getByRole("button", { name: "Stop" }));
+    await vi.waitFor(() => expect(api.stopServer).toHaveBeenCalled());
+    expect(await describing.findByText("Stopped by you")).toBeTruthy();
+    fireEvent.click(describing.getByRole("button", { name: "Start" }));
+    await vi.waitFor(() => expect(api.startServer).toHaveBeenCalled());
+    expect(await describing.findAllByText("Starting")).toBeTruthy();
+    fireEvent.click(describing.getByRole("button", { name: "Open the log folder" }));
+    await vi.waitFor(() => expect(api.showLog).toHaveBeenCalled());
+  });
+
+  it("keeps the owner's API key without showing it again", async () => {
+    const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    fake.descriptions.server = { ...fake.descriptions.server, kind: "own", address: "127.0.0.1:8080" };
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    const key = await describing.findByLabelText("API key");
+    expect(key.getAttribute("type")).toBe("password");
+    fireEvent.input(key, { target: { value: "secret" } });
+    fireEvent.click(describing.getByRole("button", { name: "Save key" }));
+    await vi.waitFor(() => expect(api.setServerKey).toHaveBeenCalledWith("secret"));
+    await vi.waitFor(() => expect(key.getAttribute("placeholder")).toBe("A key is kept; type another to change it"));
+    expect(key instanceof HTMLInputElement && key.value).toBe("");
+  });
 });
+
+/** A model on the app's server, ended twice unless told otherwise. */
+function servedModel(o: Partial<ServedModelState>): ServedModelState {
+  return {
+    ...{
+      model: "minicpm",
+      role: "captioner:image",
+      state: "failed",
+      address: "",
+      reason: "ended_twice",
+      restarts: 2,
+      pid: 0,
+      sinceMs: 0,
+      memoryMb: -1,
+      needMb: 2500,
+      stopped: "",
+      stoppedMs: 0,
+    },
+    ...o,
+  };
+}
