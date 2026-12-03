@@ -16,8 +16,9 @@ type Raw struct{}
 
 func (Raw) Name() string { return "raw" }
 
-// Version 2 reads the raw's own EXIF.
-func (Raw) Version() int { return 2 }
+// Version 2 reads the raw's own EXIF; 3 a CR3's full-size JPEG whose size
+// is in stsz's table.
+func (Raw) Version() int { return 3 }
 
 func (Raw) Extensions() []string {
 	return []string{

@@ -142,14 +142,25 @@ func openTIFF(s *source, base int64) (w tiffWalk, first int64, ok bool) {
 // readTIFF walks the TIFF at base into facts; it finds nothing, and
 // returns false, when base holds no TIFF.
 func readTIFF(s *source, base int64, facts *tiffFacts) bool {
-	w, first, ok := openTIFF(s, base)
+	w, first, ok := newWalk(s, base, facts)
 	if !ok {
 		return false
 	}
-	read := 0
-	w.seen, w.read, w.facts = map[int64]bool{}, &read, facts
 	w.chain(first, 0, ifdMain)
 	return true
+}
+
+// newWalk is a walk of the TIFF at base into facts, with its own count of
+// entries read and IFDs seen, and its first IFD's offset; ok is false when
+// base holds no TIFF.
+func newWalk(s *source, base int64, facts *tiffFacts) (tiffWalk, int64, bool) {
+	w, first, ok := openTIFF(s, base)
+	if !ok {
+		return w, 0, false
+	}
+	read := 0
+	w.seen, w.read, w.facts = map[int64]bool{}, &read, facts
+	return w, first, true
 }
 
 // chain reads an IFD and the ones its next offsets name.

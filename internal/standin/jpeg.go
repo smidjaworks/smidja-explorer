@@ -23,7 +23,8 @@ const maxPreviews = 32
 
 // measure reads a candidate's frame header. Only a baseline or progressive
 // JPEG is taken: a raw file's lossless JPEG (SOF3) holds sensor data, not a
-// picture, and image/jpeg refuses it.
+// picture, and image/jpeg refuses it. Its size must be sane, as a .clip's
+// preview's (pictureSize).
 func (s *source) measure(p *preview) bool {
 	if p.n > MaxPreview {
 		return false
@@ -33,7 +34,7 @@ func (s *source) measure(p *preview) bool {
 		return false
 	}
 	cfg, err := jpeg.DecodeConfig(sec)
-	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 {
+	if err != nil || !sane(int64(cfg.Width), int64(cfg.Height)) {
 		return false
 	}
 	p.w, p.h = cfg.Width, cfg.Height

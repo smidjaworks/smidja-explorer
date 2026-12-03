@@ -244,7 +244,11 @@ func isoBox(typ string, parts ...[]byte) []byte {
 
 // cr3Like is a CR3-like file: CMT1 turned by orient 6 and naming the
 // make, CMT2 the ISO, CMT4 the latitude's side, THMB 16x12, PRVW 32x24 and the first track's sample 56x40, placed by co64.
-func cr3Like(t testing.TB) []byte {
+func cr3Like(t testing.TB) []byte { return cr3Of(t, false) }
+
+// cr3Of is cr3Like, its first track's size in stsz's table of sizes, with
+// stsz's one size 0, when tabled.
+func cr3Of(t testing.TB, tabled bool) []byte {
 	cmt1 := newTIFF(binary.LittleEndian, 42)
 	cmt1Data := cmt1.first(cmt1.ifd(0, short(tagWidth, 5600), short(tagHeight, 4000), short(tagOrientation, 6),
 		cmt1.text(0x010F, "Canon")))
@@ -259,7 +263,11 @@ func cr3Like(t testing.TB) []byte {
 	prvw := isoBox("uuid", uuidPRVW, make([]byte, 8), isoBox("PRVW", make([]byte, 16), tinyJPEG(t, 32, 24)))
 	ftyp := isoBox("ftyp", []byte("crx "), make([]byte, 4))
 	sample := func(at uint64) []byte {
-		stsz := isoBox("stsz", make([]byte, 4), binary.BigEndian.AppendUint32(nil, uint32(len(full))), []byte{0, 0, 0, 1})
+		size := binary.BigEndian.AppendUint32(nil, uint32(len(full)))
+		stsz := isoBox("stsz", make([]byte, 4), size, []byte{0, 0, 0, 1})
+		if tabled {
+			stsz = isoBox("stsz", make([]byte, 4), make([]byte, 4), []byte{0, 0, 0, 1}, size)
+		}
 		co64 := isoBox("co64", make([]byte, 4), []byte{0, 0, 0, 1}, binary.BigEndian.AppendUint64(nil, at))
 		return isoBox("trak", isoBox("mdia", isoBox("minf", isoBox("stbl", stsz, co64))))
 	}
