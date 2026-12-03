@@ -4,6 +4,7 @@ Where a suggestion came from, beside it: the source in words, the model or the f
 - Not a tag: it is never filled or dashed, so it never reads as one. It follows the suggestion it explains.
 - One chip per source; a suggestion found three ways has three. The words come from the evidence: the image model is named with the embedding model's name, and says whether it matched the tag's description or the owner's examples.
 - The same words split the Found from filter in Review.
+- The book also stands for the description model in Review: `Description model (Qwen3.5-2B)` with `checked` when it looked at the picture with a tag's description, or `new name read` when it read a new name as a tag (board 92).
 - The words are the screen's: the chip writes no text of its own.
 
 ## Props

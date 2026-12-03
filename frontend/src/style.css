@@ -2763,6 +2763,41 @@ textarea {
   gap: var(--space-2);
 }
 
+/* Find images for this tag: the description model's check, on the raised ground (board 91, 6 to 8). */
+.tagcheck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.tagcheck--column {
+  flex-direction: column;
+  align-self: stretch;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.tagcheck__text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.tagcheck__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tagcheck__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
 /* Settings › Background work › Limits (board 61): after a line, four groups of fields, three to a row. */
 .limits {
   display: flex;

@@ -116,6 +116,9 @@ export const fileIds = (): number[] => (files.value ?? []).map((f) => f.file);
 /** How many of these files carry each tag: for an artist name, the characters its files show. */
 export const tagCountsOf = (ids: readonly number[]): Promise<api.TagCount[]> => api.tagCounts(ids);
 
+/** What the description model read a new name as, on the most of its files (board 92, Q4). */
+export const nameReadOf = (key: string): Promise<api.NameRead> => api.nameRead(key);
+
 /** Whether a group's files each have a tick: a tag's do, a conflict's and a new name's do not. */
 export const ticksFiles = (g: api.ReviewGroup): boolean =>
   g.kind === "suggested" || g.kind === "unsure" || g.kind === "recheck";
@@ -643,7 +646,7 @@ export function narrowed(): boolean {
 }
 
 /** The models Found from names (board 60); read when the screen opens. */
-export const sources = signal<api.ReviewSources>({ taggers: [], embedder: "" });
+export const sources = signal<api.ReviewSources>({ taggers: [], embedder: "", describer: "" });
 
 /** Reads the models for Found from; a failure leaves the lines it had. */
 async function readSources(): Promise<void> {

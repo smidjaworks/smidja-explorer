@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1560px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- Phase 5, ADR 0036 step 2: the wording of board 27's dialog and pill with the description model, and its check in "Find images for this tag" -->
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, phase 5: the description model's check (ADR 0036 step 2) in board 27's dialog and pill, and in Find images for this tag. The Go side is built (SuggestAPI); the UI waits for the owner" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer; built 2026-12-03 (suggesting.ts, tagcheck.ts, SuggestAsk.tsx, CheckPill.tsx, TagCheck.tsx)" style="display: flex">Agreed</x-import></div>
 
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
 
@@ -97,8 +97,17 @@ body{margin:0}
 <sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
-<sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Agreed:</span> {{q.rec}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-03</span>
+<span style="color: var(--mute)">Suggest tags is in the files' context menu, after Add to a collection, while an image similarity model is in use; the selection bar does not carry it.</span>
+<span style="color: var(--mute)">The strip's muted words are one sentence: "It takes about 15 minutes and runs in the background."</span>
+<span style="color: var(--mute)">The pill writes no detail: the system's pill shape has none. Held says the hold with Run now, paused says Paused by you with Resume, waiting has no button.</span>
+<span style="color: var(--mute)">The pill of the checks sits beside the models' pill; it does not take its place.</span>
+<span style="color: var(--mute)">With checks queued, the toast says how many come next: "Tags suggested for 24 files. The description model looks at 18 of them next."</span>
+<span style="color: var(--mute)">The Banner after the check counts the pictures the check put first.</span>
 </div>
 </div>
 </div>

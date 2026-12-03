@@ -89,22 +89,29 @@ type Describe struct {
 	// Checks are the described tags each matcher job asks about (ADR 0036
 	// step 1's shortlist), by job; nil checks nothing. Set by UseSuggest.
 	Checks func(ctx context.Context, jobs []c.Job) (map[c.JobID][]c.TagCheck, error)
+	// Planned are the files among these with a described tag to check:
+	// what the whole-library switch checks. nil checks none. Set by
+	// UseSuggest.
+	Planned func(ctx context.Context, files []c.FileID) ([]c.FileID, error)
 
 	jobLoop
-	busy atomic.Int32 // batches with a model now
-	sent throttle
-	revs sequence
+	busy    atomic.Int32 // batches with a model now
+	library atomic.Bool  // the whole-library switch of the checks (settingLibrary)
+	sent    throttle
+	revs    sequence
 
-	mu      sync.Mutex
-	caught  map[string]bool   // models whose cursor reached the end since the last kick
-	recheck []c.FileID        // files whose conditions changed, to look at again
-	done    map[string]int    // files described per model in this run
-	waits   map[string]string // per model on a server, why its jobs wait for it (api.ReasonServerDown, ...)
-	picked  picked            // the files of "Describe now"
-	checked checkRun          // the matcher's checks since they last ran out
-	pace    pace              // seconds per input of the server tasks, as seen
-	cancel  context.CancelFunc
-	sugRevs sequence
+	mu       sync.Mutex
+	caught   map[string]bool   // models whose cursor reached the end since the last kick
+	recheck  []c.FileID        // files whose conditions changed, to look at again
+	done     map[string]int    // files described per model in this run
+	waits    map[string]string // per model on a server, why its jobs wait for it (api.ReasonServerDown, ...)
+	picked   picked            // the files of "Describe now"
+	checked  checkRun          // the matcher's checks since they last ran out
+	checkNow api.JobNow        // what asked for the checks under way, for their line
+	walked   time.Time         // when the library's walk of the checks last reached the end
+	pace     pace              // seconds per input of the server tasks, as seen
+	cancel   context.CancelFunc
+	sugRevs  sequence
 }
 
 // NewDescribe runs the models of roles over lib's files, storing
@@ -228,7 +235,7 @@ func (d *Describe) loop(ctx context.Context) {
 }
 
 // drained is the end of a turn that found no job: the drained hook, the
-// switches and passes done, then a wait for a kick or describePoll, after
+// switches and passes done, the picked work asked for ended, then a wait for a kick or describePoll, after
 // which the loop looks again.
 func (d *Describe) drained(ctx context.Context, running []models.Role) {
 	if d.Drained != nil {
@@ -236,6 +243,7 @@ func (d *Describe) drained(ctx context.Context, running []models.Role) {
 	}
 	d.endSwitches(ctx, running)
 	d.endPasses()
+	d.asked(api.JobNow{})
 	if d.await(ctx, describePoll) == wokeTime {
 		d.Kick()
 	}

@@ -57,7 +57,30 @@ type SuggestProgress struct {
 	Done   int    `json:"done"`
 	Total  int    `json:"total"`
 	Failed int    `json:"failed"`
+	// Seconds is about how long the checks left take, at the pace seen.
+	Seconds int `json:"seconds"`
 }
+
+// SuggestLibrary is the whole-library switch of the checks (ADR 0036,
+// board 93): off by default; while on, the description model checks every
+// library picture against the described tags step 1 finds plausible, after
+// the descriptions, then new pictures as they arrive.
+type SuggestLibrary struct {
+	On bool `json:"on"`
+	// Checks are the library's pictures with a described tag to check
+	// that the model has not checked against the same description;
+	// Seconds about how long they take at the pace seen. Both 0 while it
+	// cannot run.
+	Checks  int `json:"checks"`
+	Seconds int `json:"seconds"`
+	// Reason says why it cannot run: ReasonNoDescriptionModel,
+	// ReasonNoDescribedTag; "" when it can.
+	Reason string `json:"reason"`
+}
+
+// ReasonNoDescribedTag says no tag has a description: the whole-library
+// check has nothing to check.
+const ReasonNoDescribedTag = "no_described_tag"
 
 // SuggestAPI is "Suggest tags" and the check of "Find images for this
 // tag". Without an image similarity model they are refused with
@@ -80,6 +103,11 @@ type SuggestAPI interface {
 	RunForTag(tag int64) (SuggestRun, error)
 	// Status is how far the checks are.
 	Status() (SuggestProgress, error)
+	// PlanLibrary is the whole-library switch: on or off, and what the
+	// library's checks would take, for the time beside it.
+	PlanLibrary() (SuggestLibrary, error)
+	// SetLibrary switches the whole-library check on or off.
+	SetLibrary(on bool) error
 }
 
 // SuggestTagFiles is how many of a tag's best matches its check covers:

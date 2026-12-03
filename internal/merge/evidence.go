@@ -47,6 +47,9 @@ type Piece struct {
 	// Held says why P is held under the suggestion threshold (HeldTwoKinds,
 	// HeldSuspect); empty when it is not.
 	Held string
+	// Source is, for the resolver's piece, the producer of the new name it
+	// read (Text), with that source's Format: where the name came from.
+	Source string
 }
 
 // observation is a piece with how to look it up: the kind its namespace

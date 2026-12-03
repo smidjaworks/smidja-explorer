@@ -173,7 +173,7 @@ func TestATagsCheckBecomesSuggestions(t *testing.T) {
 	rim := r.describedTag(t, "rim light", rimDescription)
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	role, _ := r.core.matcherRole()
-	must(t, r.core.queueChecks(tctx, role, r.files, strconv.FormatInt(int64(rim), 10)))
+	must(t, r.core.queueChecks(tctx, role, r.files, strconv.FormatInt(int64(rim), 10), api.JobNow{}))
 	r.drain(t)
 	r.mergeAll(t)
 	for _, f := range r.files {
@@ -199,7 +199,7 @@ func TestACheckAnsweredNoWritesNothingAgainstTheTag(t *testing.T) {
 	r.install(t, captionerInfo(), c.RoleCaptionerImage)
 	r.matcher.No[rim] = true
 	role, _ := r.core.matcherRole()
-	must(t, r.core.queueChecks(tctx, role, r.files, strconv.FormatInt(int64(rim), 10)))
+	must(t, r.core.queueChecks(tctx, role, r.files, strconv.FormatInt(int64(rim), 10), api.JobNow{}))
 	r.drain(t)
 	r.mergeAll(t)
 	if _, ok := r.states(t, r.files[0])[rim]; ok || r.unsureOf(t, r.files[0], rim) {

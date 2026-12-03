@@ -151,9 +151,9 @@ describe("reading again on events", () => {
 
   it("reads the models Found from names when the tab opens, and reads the groups by a tagger or a rule (board 60)", async () => {
     const { review, fake, api } = await started();
-    fake.review.sources = { taggers: ["pixai-v0.9"], embedder: "siglip2-v1" };
+    fake.review.sources = { taggers: ["pixai-v0.9"], embedder: "siglip2-v1", describer: "" };
     await review.open();
-    expect(review.sources.value).toEqual({ taggers: ["pixai-v0.9"], embedder: "siglip2-v1" });
+    expect(review.sources.value).toEqual({ taggers: ["pixai-v0.9"], embedder: "siglip2-v1", describer: "" });
     await review.setFilter("from", "tagger:pixai-v0.9");
     expect(api.reviewGroups).toHaveBeenLastCalledWith(
       "suggested",

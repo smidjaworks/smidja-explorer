@@ -23,3 +23,17 @@ export const roleWork = (role: Role): string => t(`work.role.${role}`);
 
 /** A role's work with its count, for the pill: "Tags 31,960 of 150,000". */
 export const roleCount = (role: Role, done: number, total: number): string => t(`work.count.${role}`, { done, total });
+
+/** About how long something takes, in words (board 91, rule 3): under a minute, about N minutes, about H hours M minutes; never seconds. */
+export function aboutText(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 1) return t("time.about.under");
+  if (minutes < 60) return t("time.about.minutes", { count: minutes });
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (rest === 0) return t("time.about.hours", { count: hours });
+  return t("time.about.hoursMinutes", {
+    hours: t("time.about.hoursPart", { count: hours }),
+    minutes: t("time.about.minutesPart", { count: rest }),
+  });
+}

@@ -71,6 +71,9 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 // taskBatch runs a batch of the description model's tasks, or of jobs
 // no running role has.
 func (d *Describe) taskBatch(ctx context.Context, b modelBatch) error {
+	if b.role.Captioner != nil {
+		d.taskStarts(b)
+	}
 	switch {
 	case b.kind == c.JobResolve && b.role.Resolver != nil:
 		return d.resolveBatch(ctx, b)
@@ -245,7 +248,7 @@ func (d *Describe) failed(ctx context.Context, j c.Job, err error) {
 	case d.away(ctx, j.File):
 		rerr = d.lib.Postpone(w, j.ID, time.Now().Add(backlogRetry), c.JobErrAway)
 	case errors.As(err, &werr) && permanent(err):
-		d.line(j.Model).Failed(1)
+		d.Jobs.Line(string(j.Kind), j.Model).Failed(1)
 		d.unpick(j.File)
 		rerr = d.lib.Fail(w, j.ID, werr.Code)
 	default:

@@ -219,9 +219,27 @@ export interface DescriptionCopied {
   kind: "descriptionCopied";
 }
 
+/** "Suggest tags" ran (board 91): files scored by the rules, and whether the description model looks at them next, has looked at them all, or is not in use. */
+export interface Suggested {
+  kind: "suggested";
+  end: "noModel" | "allChecked" | "checking";
+  count: number;
+  /** The pictures the description model looks at next. */
+  checks: number;
+}
+
+/** The description model's checks ran out (board 91, 5): how many it looked at, and how many could not be read. */
+export interface Checked {
+  kind: "checked";
+  count: number;
+  failed: number;
+}
+
 export type Notice =
   | ColourCopied
   | DescriptionCopied
+  | Suggested
+  | Checked
   | AddressesCopied
   | ImageRefused
   | ImageSaved

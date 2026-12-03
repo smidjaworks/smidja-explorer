@@ -118,7 +118,7 @@ function SuggestedItem({ entry }: SuggestedChipProps): JSX.Element {
     <span class="viewer__suggest-item">
       <SuggestedChip entry={entry} />
       <SourceChips
-        items={evidenceSources(entry.candidates[0]?.evidence ?? [])}
+        items={evidenceSources(entry.candidates[0]?.evidence ?? [], entry.candidates[0]?.tag ?? 0)}
         onWhy={() => sugg.explain(tag)}
         aria-label={t("source.of", { name: tagName(tag) })}
       />
