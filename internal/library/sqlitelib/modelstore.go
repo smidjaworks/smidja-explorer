@@ -304,6 +304,7 @@ func (l *Library) DescribeDue(ctx context.Context, s c.DescribeScan) ([]c.FileID
 		Where("f.kind IN (?)", bun.List(s.Kinds)).Where("f.ext IN (?)", bun.List(s.Exts)).Where(claimSettled).
 		Where("f.dir_id IN "+inLibraries).
 		Where("NOT EXISTS (SELECT 1 FROM evidence AS e WHERE e.file_id = f.id AND e.model = ? AND e.producer = ?)", s.Model, s.Producer).
+		Where("? = '' OR EXISTS (SELECT 1 FROM evidence AS n WHERE n.file_id = f.id AND n.producer = ?)", s.Needs, s.Needs).
 		Order("f.id").Limit(int64(s.Limit)).Scan(ctx, &ids)
 	return conv.Map(ids, func(id int64) c.FileID { return c.FileID(id) }), err
 }

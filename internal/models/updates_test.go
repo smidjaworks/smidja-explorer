@@ -377,7 +377,7 @@ func TestTheBuiltInModelsPassTheFetchedRules(t *testing.T) {
 		t.Fatalf("only the pack is refused: %v", refused)
 	}
 	for _, e := range cat.Entries {
-		if !e.Supported() {
+		if e.needsNewer || (!e.Supported() && !e.served()) {
 			t.Errorf("%s needs a newer version", e.ID)
 		}
 	}

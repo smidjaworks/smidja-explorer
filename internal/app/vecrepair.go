@@ -42,6 +42,10 @@ type VectorRepair struct {
 	marks EmbeddingMarkers
 	store c.VectorStore
 	held  func() bool
+	// Takes says the store is where the model's vectors go: vectors.db
+	// takes the image models', textvectors.db the text model's, each
+	// leaving the other's markers alone. nil takes every model.
+	Takes func(ctx context.Context, model string) bool
 
 	life    group
 	started atomic.Bool
@@ -96,7 +100,11 @@ func (r *VectorRepair) models(ctx context.Context) ([]string, error) {
 	}
 	all := slices.Concat(marked, stored)
 	slices.Sort(all)
-	return slices.Compact(all), nil
+	all = slices.Compact(all)
+	if r.Takes != nil {
+		all = slices.DeleteFunc(all, func(m string) bool { return !r.Takes(ctx, m) })
+	}
+	return all, nil
 }
 
 // repair compares one model's markers with its vectors, and walks both
@@ -259,3 +267,13 @@ func (u *idCursor) peek(ctx context.Context) (id c.FileID, ok bool, err error) {
 
 // pop takes the ID peek returned.
 func (u *idCursor) pop() { u.buf = u.buf[1:] }
+
+// TextModel says the model is a text model, its vectors in
+// textvectors.db: its installed row is in the role embedder:text. A model
+// no longer installed is not one.
+func TextModel(lib c.ModelStore) func(ctx context.Context, model string) bool {
+	return func(ctx context.Context, model string) bool {
+		m, err := lib.Model(ctx, model)
+		return err == nil && m.Role == c.RoleEmbedderText
+	}
+}

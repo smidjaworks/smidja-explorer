@@ -156,8 +156,8 @@ func MergeModels(reg *models.Registry) []merge.ModelTrust {
 	var out []merge.ModelTrust
 	for _, info := range reg.CountedModels() {
 		out = append(out, merge.ModelTrust{Producer: info.Producer, Model: info.ID, Trust: info.Trust, Vocabulary: info.Vocabulary})
-		if info.Producer != c.ProducerEmbedder {
-			continue
+		if info.Producer != c.ProducerEmbedder || !info.Reads(c.ViewImage) {
+			continue // the classifier's rules are on an image embedder only
 		}
 		out = append(out, classify.Trusts(info.ID)...)
 	}
@@ -172,6 +172,7 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 	k.Models, k.Describe, k.Census = roles, d, census
 	if d != nil {
 		d.Emit = k.emit
+		d.Described = func(files []c.FileID) { k.Described.Add(conv.Plain(files)...) }
 	}
 	if x, ok := d.extractor(); ok {
 		x.standIns = k.standIns()

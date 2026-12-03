@@ -28,13 +28,18 @@ func readInstalled(row c.InstalledModel, root string) (Installed, error) {
 	if err := json.Unmarshal(row.Manifest, &e); err != nil {
 		return Installed{}, err
 	}
-	if e.Kind != KindModel || !e.Supported() {
+	if e.Kind != KindModel || (!e.Supported() && !e.served()) {
 		return Installed{}, fmt.Errorf("it runs in %q, which this version does not run", e.RunsIn)
 	}
 	if producerOf(row.Role) == "" {
 		return Installed{}, errNoInfo(row.ID)
 	}
-	return Installed{Entry: e.Runner(modelDir(root, row.ID), row.Labels), When: e.When, Scale: e.Scale()}, nil
+	dir := modelDir(root, row.ID)
+	in := Installed{Entry: e.Runner(dir, row.Labels), When: e.When, Scale: e.Scale()}
+	if e.RunsIn == RunsInLlama {
+		in.Server = &ServerModel{Entry: e, Dir: dir}
+	}
+	return in, nil
 }
 
 // producerOf is the producer of a role's models, by the role's name.
@@ -44,6 +49,8 @@ func producerOf(role c.ModelRole) string {
 		return c.ProducerTagger
 	case strings.HasPrefix(string(role), "embedder:"):
 		return c.ProducerEmbedder
+	case strings.HasPrefix(string(role), "captioner:"):
+		return c.ProducerCaptioner
 	}
 	return ""
 }
