@@ -139,9 +139,7 @@ const nowSays: Readonly<Record<string, (l: api.JobStatus, now: Now) => string>> 
   fitting: (_, { count }) => t("lines.now.fitting", { count }),
   batch: (_, { count }) => t("lines.now.batch", { count }),
   picked: (l, { count, done }) =>
-    l.kind === "match"
-      ? t("lines.now.match.picked", { count })
-      : t("lines.now.picked", { count, done: done ?? 0 }),
+    l.kind === "match" ? t("lines.now.match.picked", { count }) : t("lines.now.picked", { count, done: done ?? 0 }),
   tag: (_, { path, count }) => t("lines.now.tag", { path, count }),
   library: (_, { count }) => t("lines.now.library", { count }),
   compare: (_, { path, count }) =>
