@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info';
 
 /** The one shape of an action handed to a component (Toast, JobCard). */
 export interface UiAction {
@@ -362,7 +362,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -913,3 +913,21 @@ export interface PaletteStripProps {
   'aria-label'?: string;
 }
 export declare function PaletteStrip(props: PaletteStripProps): JSX.Element;
+
+export interface PaletteProps {
+  /** The palette, largest share first, at most five. share sizes the band (any unit, the API's thousandths); shareText is the share as the screen formatted it (34%), shown beside the code; title is the band's and the swatch's tooltip. */
+  colors?: {hex, share, shareText?, title?}[];
+  /** md (default): the 24px strip and the codes under it, where the palette is the subject: the viewer's Colours, the head of Like this palette's tab. sm: the 8px strip alone, where it explains a result: under a tile. */
+  size?: 'sm' | 'md';
+  /** The hex of the colour searched by: its band marked, as PaletteStrip's selected. */
+  selected?: string;
+  /** Makes each band and each code a button: search by that colour. */
+  onPick?: (hex: string) => void;
+  /** A right click, the menu key or Shift+F10 on a code: the colour's menu (search by it, copy its code). */
+  onMenu?: (hex: string, event: MouseEvent) => void;
+  /** No colours: the sentence under the dashed strip, such as why there are none. md only. */
+  empty?: string;
+  /** What the palette is: Palette of dusk_patrol.png. */
+  'aria-label'?: string;
+}
+export declare function Palette(props: PaletteProps): JSX.Element;

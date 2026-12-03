@@ -54,6 +54,9 @@ const NAMES: readonly IconName[] = [
   "alert",
   "file",
   "find-similar",
+  "mask",
+  "target",
+  "info",
 ];
 
 describe("Icon", () => {

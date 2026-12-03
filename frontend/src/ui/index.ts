@@ -37,6 +37,7 @@ export { Marked, markParts, markRanges, type MarkedPart, type MarkedProps, type 
 export { MediumBadge, type MediumBadgeProps, type MediumState } from "./MediumBadge";
 export { Menu, type MenuEntry, type MenuItem, type MenuProps, type MenuSubmenu } from "./Menu";
 export { MenuButton, type MenuButtonProps } from "./MenuButton";
+export { Palette, type PaletteColour, type PaletteProps } from "./Palette";
 export { PaletteStrip, type PaletteStripProps, type StripColour } from "./PaletteStrip";
 export { Picker, pickerClass, type PickerLook, type PickerProps } from "./Picker";
 export { middleOf, sideOfMiddle, placeInside, pointOf, type Box, type Point, type Size } from "./place";

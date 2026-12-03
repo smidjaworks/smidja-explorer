@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import a folder with tags: where to find it</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's feedback of 2026-12-03, item 4: "folder import, import files in folder and add tag to them: it is difficult to find this functionality" -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: the import with tags (board 54) is only in a subfolder's menu and in Settings. Proposed: six ways in, one name. Waits for the owner" style="display: flex">Proposed</x-import></div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<!-- 1 the toolbar -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. The toolbar of a library folder: Import beside New folder</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" value="Grid" aria-label="View"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" value="50" aria-label="Size of the tiles"></x-import>
+<span style="margin-left: auto; display: flex; gap: 8px; border-radius: 6px; box-shadow: 0 0 0 2px var(--text)"><x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New folder</x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="download" title="Import a folder here, with tags (Ctrl+I)">Import…</x-import></span>
+</div>
+<span style="color: var(--mute)">In a library folder the toolbar's end has New folder, then Import… (download icon): Into is the open folder, From opens the system's folder picker, then board 54's dialog. Outside the library the button is not shown, as the menu line is not. Outlined here only.</span>
+</div>
+
+<!-- 2 the folder's menus -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Every folder menu of the library, and the open folder's empty part</span>
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Characters"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{emptyMenu}}" aria-label="The open folder"></x-import>
+</div>
+<span style="color: var(--mute)">One name everywhere: "Import a folder here, with tags…", Ctrl+I. Today it is "Import a folder here…" on a subfolder only; it joins the right click on the open folder's empty part and on the library folder's own row in the sidebar.</span>
+</div>
+
+<!-- 3 sidebar -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. The sidebar's Library folders: its menu</span>
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<div style="flex: 0 0 240px; display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Library folders" default-open="{{yes}}" end="{{libMenu}}" style="display: block"><sc-for list="{{lib}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" current="{{r.current}}" style="display: block"></x-import></sc-for></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{libItems}}" aria-label="Library folders"></x-import>
+</div>
+<span style="color: var(--mute)">The section's small menu (as Tags in this view has, board 89): Import a folder, with tags…, then Add a library folder… and Library folders in Settings. Into starts as the open library folder, or empty when none is open.</span>
+</div>
+
+<!-- 4 drop -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. A folder dropped from Windows Explorer</span>
+<div style="height: 200px"><x-import component-from-global-scope="AtelierPaper.DropTarget" over="{{yes}}" veil="Import gallery-dl into Artists, with tags" how="The files are copied; you choose the tags first" as="div"><div style="height: 200px; border-radius: 8px; background: var(--raised)"></div></x-import></div>
+<span style="color: var(--mute)">A folder from outside the library dropped on a library folder (the open folder, its tile, its row in the sidebar) opens board 54's dialog with From and Into filled. Files dropped, not a folder, keep today's copy (board 23). The drop is DropTarget's veil, as every drop.</span>
+</div>
+
+<!-- 5 empty -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. An empty library folder</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" title="This folder is empty" action="Import a folder here, with tags…" style="display: block">Files you add here appear by themselves. Or copy in a folder of pictures, with tags you choose.</x-import>
+<span style="color: var(--mute)">The empty state of a library folder offers the import as its one button. Outside the library it stays as today, without a button.</span>
+</div>
+
+<!-- 6 keys -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. The key help and Settings</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{keys}}"></x-import>
+<span style="color: var(--mute)">Ctrl+I is free in the browser's keys (keymap.ts). The key help (board 13) lists it under Files. Settings › Data keeps its button (board 54, 2), named the same.</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
+const folderMenu = [
+  { label: 'Open', hint: 'Enter' },
+  { label: 'Open in a new tab' },
+  { label: 'Show in Explorer' },
+  '-',
+  { label: 'New folder', hint: 'Ctrl Shift N' },
+  { label: 'Import a folder here, with tags…', hint: 'Ctrl I', active: true },
+  { label: 'Copy files from subfolders here…' },
+  '-',
+  { label: 'Rename', hint: 'F2' },
+];
+const emptyMenu = [
+  { label: 'Paste', hint: 'Ctrl V', disabled: true },
+  '-',
+  { label: 'New folder', hint: 'Ctrl Shift N' },
+  { label: 'Import a folder here, with tags…', hint: 'Ctrl I', active: true },
+  '-',
+  { label: 'Look for changes now', hint: 'F5' },
+];
+const libItems = [
+  { label: 'Import a folder, with tags…', hint: 'Ctrl I', active: true },
+  '-',
+  { label: 'Add a library folder…' },
+  { label: 'Library folders in Settings' },
+];
+const libMenu = mk('MenuButton', { icon: 'chevron-down', iconOnly: true, variant: 'plain', size: 'xs', align: 'end', 'aria-label': 'More for library folders', items: libItems });
+const lib = [
+  { icon: 'folder', label: 'Refs', count: '148,212', level: 0, current: false },
+  { icon: '', label: 'Artists', count: '9,412', level: 1, current: true },
+  { icon: '', label: 'Characters', count: '61,880', level: 1, current: false },
+  { icon: '', label: 'Studies', count: '2,515', level: 1, current: false },
+];
+const keys = [
+  { label: 'Ctrl I', value: 'Import a folder here, with tags', mono: false },
+  { label: 'Settings › Data', value: 'Import a folder, with tags…' },
+];
+const rules = [
+  { n: '1', text: 'One name in every place: "Import a folder here, with tags…" where Into is known, "Import a folder, with tags…" where it is not; the dialog (board 54) is titled "Import a folder, with tags".' },
+  { n: '2', text: 'Six ways in: the toolbar\'s Import… in a library folder, every folder menu of the library and the open folder\'s empty part, the sidebar\'s Library folders menu, a folder dropped from Windows Explorer, the empty folder\'s button, Ctrl+I; Settings › Data as today.' },
+  { n: '3', text: 'Only in the library: outside it none of them shows, as today, since files imported elsewhere could not be tagged.' },
+  { n: '4', text: 'Each opens the same dialog; From is filled by a drop, else the system\'s folder picker opens first; Into is the folder the way in belongs to.' },
+  { n: '5', text: 'No new component: Button, Menu, MenuButton, Disclosure, DropTarget and EmptyState as they are.' },
+];
+const goSide = [
+  { n: '1', text: 'No new call: FolderImportAPI as built (board 54). A dropped folder\'s path comes from the Wails file drop, as the image search reads it (board 72); a dropped path that is not a folder keeps the copy of board 23.' },
+  { n: '2', text: 'Ctrl+I joins the browser\'s keys in keymap.ts as "importHere".' },
+];
+const decide = [
+  { n: 'D1', text: 'Import… as a button in the toolbar of a library folder (drawn, recommended: the one place always in sight), or only in the menus?' },
+  { n: 'D2', text: 'A folder dropped from Explorer opens the import with tags (drawn, recommended), or copies it as files are copied today?' },
+  { n: 'D3', text: 'Ctrl+I for it (recommended), or no key?' },
+  { n: 'D4', text: 'The name "Import a folder here, with tags…" (recommended: says what it does), or keep "Import a folder here…"?' },
+];
+return { yes: true, folderMenu, emptyMenu, libItems, libMenu, lib, keys, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

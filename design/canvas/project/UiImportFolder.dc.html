@@ -38,7 +38,7 @@ body{margin:0}
 
 <!-- 2 Where it starts -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Where it starts (Q1)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Where it starts (Q1; more ways in proposed on board 90, 2026-12-03)</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Actions for this folder"></x-import></div>
 <span style="color: var(--mute)">On a folder in a library folder: its tile, its row in the tree, the open folder's empty part. Into is then that folder; From opens the system's folder picker first.</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Import from a folder</span>
@@ -186,7 +186,7 @@ const folderMenu = [
   { label: "Show in Explorer" },
   { label: "Copy path of this folder", hint: "Ctrl Shift C" },
   { label: "New folder", hint: "Ctrl Shift N" },
-  { label: "Import a folder here…", active: true },
+  { label: "Import a folder here, with tags…", hint: "Ctrl I", active: true },
   "-",
   { label: "Look for changes now", hint: "F5" },
 ];

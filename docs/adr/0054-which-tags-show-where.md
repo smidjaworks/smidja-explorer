@@ -37,6 +37,16 @@ The tags pinned to the top of "Tags in this view", by ID, in the owner's order. 
 
 `internal/app/tagdisplay.go`; the keys `tagDisplay` and `sidebarTags` in `library.db`'s settings, as JSON. No migration; the old switch is read as above. The tiles read a file's tags from its row: the confirmed ones in `FileRow.Tags`, the suggested ones in `FileRow.Suggested` (`Library.SuggestedTagsOf`). The UI works out what each place shows in `frontend/src/tagdisplay.ts`.
 
+### 5. Proposed, not agreed yet: one flat list (board 89)
+
+The owner's feedback of 2026-12-03: "Tags in this view" without the kinds' headings, each tag with its kind's icon, the tags the owner picks first.
+
+- One flat list: the tags in `sidebarTags` first, in the owner's order, whenever a file here has them, whatever their kind's setting; then, unless the owner chose "Only my tags" (a new setting, `sidebarTagsFill`: `top` or `none`, default `top`), the most used tags here up to 10 rows in all, from the kinds that are on. "Show all" lists every tag here.
+- `tagDisplay[kind].sidebar` becomes whether the kind is among the most used: `all` reads as on, `pinned` and `off` as off. Meta is off by default.
+- One count per tag: the files here a press shows (confirmed or suggested); the tooltip names the kind and splits the count.
+- The medium kind is never listed: the Medium section is its place.
+- Choose tags and Manage tags move into the section's menu.
+
 ## Consequences
 
 - The boards of round A can draw the choices against settings that exist and are tested.

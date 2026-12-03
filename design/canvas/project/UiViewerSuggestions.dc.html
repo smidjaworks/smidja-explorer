@@ -204,7 +204,7 @@ body{margin:0}
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Taggers on this file</span>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Taggers on this file" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{p4ran}}"></x-import></x-import>
-<span style="color: var(--mute)">A fold of the panel, under Why, closed at first; opened, it says which taggers read the file and why one did not (board 48). Opening or folding it is kept, like the panel's other folds. "The photo tagger is not installed" shows outside the fold.</span>
+<span style="color: var(--mute)">A fold of the panel, under Why, closed at first; opened, it says which taggers read the file and why one did not (board 48). Opening or folding it is kept, like the panel's other folds. Proposed 2026-12-03 (board 88): the card "The photo tagger is not installed" leaves the panel; a photo says so only in its row inside this fold (Photo tagger: not installed), and the notice is said once in the tag manager (board 48). The fold becomes a level 3 group inside Tags.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The note</span>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" value="" style="display: block"></x-import></x-import>
@@ -351,7 +351,7 @@ const rules = [
   { n: '10', text: 'Only files in the library folders get suggestions (ADR 0043). Outside them, and in an excluded folder, the part says so in one line; tags by hand still work.' },
 ];
 const questions = [
-  { n: 'Q1', text: '"Taggers on this file" is closed at first; the owner's choice is kept (2026-12-02).' },
+  { n: 'Q1', text: '"Taggers on this file" is closed at first; the owner\'s choice is kept (2026-12-02).' },
   { n: 'Q2', text: 'A new name from the tagger shows as a banner in the panel, as in review.' },
 ];
 const p4why = [
@@ -378,7 +378,7 @@ const p4rules = [
   { n: '6', text: 'Find similar is in the viewer\'s menu and on S (board 25).' },
 ];
 const p4questions = [
-  { n: 'Q1', text: '"Taggers on this file" is closed at first, and the owner's choice is kept (agreed 2026-12-02).' },
+  { n: 'Q1', text: '"Taggers on this file" is closed at first, and the owner\'s choice is kept (agreed 2026-12-02).' },
   { n: 'Q2', text: 'A new name from the tagger as a banner in the panel (as drawn), or only in review?' },
 ];
 const idNames = [
