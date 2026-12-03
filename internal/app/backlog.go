@@ -83,6 +83,9 @@ type Backlog struct {
 	// background.state: the governor's Fill. nil adds nothing. Set it
 	// before Start.
 	Heavy func(*api.BackgroundState)
+	// Keep is told the owner's pause each time it changes, to keep it
+	// across a restart (ownerpause.go). nil keeps nothing.
+	Keep func(OwnerPause)
 
 	jobLoop
 	stateRevs sequence // of background.state
@@ -183,6 +186,7 @@ func (b *Backlog) changed() {
 // the same.
 func (b *Backlog) Pause(on bool) {
 	if swap(&b.mu, &b.paused, on) {
+		b.kept()
 		b.changed()
 	}
 }
