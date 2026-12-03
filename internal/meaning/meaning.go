@@ -36,12 +36,22 @@ type Source interface {
 // adds 1 / (FusionK + r).
 const FusionK = 60
 
-// Fused is a file of the joined ranking: its fused score, and its best
-// estimate among the sources, which the badge shows.
+// Fused is a file of the joined ranking: its fused score, its best
+// estimate among the sources, which the badge shows, and each ranking that
+// found it with that source's own estimate, in the order of the rankings
+// (board 86's source chips).
 type Fused struct {
 	File     c.FileID
 	Fused    float64
 	Estimate float64
+	By       []Ranked
+}
+
+// Ranked is one ranking's estimate of a file: the ranking by its index
+// among those joined, and its score.
+type Ranked struct {
+	Ranking int
+	Score   float64
 }
 
 // Join joins rankings, each best first, into one by reciprocal rank
@@ -49,7 +59,7 @@ type Fused struct {
 // higher estimate, then by file. A file counts in every ranking it is in.
 func Join(rankings [][]Scored, limit int) []Fused {
 	by := map[c.FileID]*Fused{}
-	for _, ranking := range rankings {
+	for r, ranking := range rankings {
 		for i, s := range ranking {
 			f, ok := by[s.File]
 			if !ok {
@@ -58,6 +68,7 @@ func Join(rankings [][]Scored, limit int) []Fused {
 			}
 			f.Fused += 1 / float64(FusionK+i+1)
 			f.Estimate = max(f.Estimate, s.Score)
+			f.By = append(f.By, Ranked{Ranking: r, Score: s.Score})
 		}
 	}
 	out := make([]Fused, 0, len(by))

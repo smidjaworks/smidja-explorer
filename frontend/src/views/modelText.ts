@@ -7,12 +7,13 @@
 
 import type { Model } from "../api";
 import { bytesPerSecond, secondsLeft, type Sample } from "../downloadrate";
-import { formatList, formatSize, t, textFor } from "../i18n";
-import { detailValue, type Look, type RowAction, type Section, type SectionLook } from "../modelrows";
+import { formatList, formatSize, t, textFor, type MessageKey } from "../i18n";
+import { detailValue, ROLES, type Look, type Role, type RowAction, type Section, type SectionLook } from "../modelrows";
 import type { Tone } from "../ui";
 
 const STATUS = {
   unsupported: "models.status.unsupported",
+  notOffered: "models.status.notOffered",
   notInstalled: "models.status.notInstalled",
   filesInPlace: "models.status.filesInPlace",
   someInPlace: "models.status.notInstalled",
@@ -124,6 +125,8 @@ export function bodyText(look: Look, m: Model, before: string): string | undefin
   switch (look) {
     case "unsupported":
       return t("models.body.unsupported");
+    case "notOffered":
+      return t("models.body.notOffered");
     case "filesInPlace":
       return t("models.body.filesInPlace");
     case "someInPlace":
@@ -165,17 +168,10 @@ export const aboutText = (m: Model): string => textFor(`models.about.${m.id}`) ?
 
 /** A section's name, what it gives, and what waits without it. */
 export function sectionText(s: Section): { title: string; lead: string; waits: string } {
-  if (s.id === "finding") {
-    return {
-      title: t("models.section.finding.title"),
-      lead: t("models.section.finding.lead"),
-      waits: t("models.section.finding.waits"),
-    };
-  }
   return {
-    title: t("models.section.tagging.title"),
-    lead: t("models.section.tagging.lead"),
-    waits: t("models.section.tagging.waits"),
+    title: t(`models.section.${s.id}.title`),
+    lead: t(`models.section.${s.id}.lead`),
+    waits: t(`models.section.${s.id}.waits`),
   };
 }
 
@@ -203,11 +199,19 @@ export function sectionStatus(look: SectionLook): { tone: Tone; word: string; de
   }
 }
 
+/** A role's name and note in the catalogue; the art tagger's for any other. */
+const ROLE_TEXT = {
+  "embedder:image": ["models.role.embedder", "models.role.embedder.note"],
+  "embedder:text": ["models.role.text", "models.role.text.note"],
+  "tagger:image:photo": ["models.role.photo", "models.role.photo.note"],
+  "captioner:image": ["models.role.captioner", "models.role.captioner.note"],
+  "tagger:image": ["models.role.tagger", "models.role.tagger.note"],
+} as const satisfies Record<Role, readonly [MessageKey, MessageKey]>;
+
 /** A role's name and what it is used for. */
 export function roleText(role: string): { name: string; note: string } {
-  if (role === "embedder:image") return { name: t("models.role.embedder"), note: t("models.role.embedder.note") };
-  if (role === "tagger:image:photo") return { name: t("models.role.photo"), note: t("models.role.photo.note") };
-  return { name: t("models.role.tagger"), note: t("models.role.tagger.note") };
+  const [name, note] = ROLE_TEXT[ROLES.find((r) => r === role) ?? "tagger:image"];
+  return { name: t(name), note: t(note) };
 }
 
 /** A licence's name: the SPDX ID, or the catalogue's name for one of NVIDIA's. */

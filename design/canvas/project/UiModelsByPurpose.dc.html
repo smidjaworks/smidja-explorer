@@ -17,11 +17,11 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Proposed 2026-12-02, phase 5: the Models tab by purpose (docs/plan.md, Phase 5). Replaces board 9's roles side by side and folds in board 84's rows and model server. Catalogue texts from internal/models/catalogue.json, verbatim. -->
+<!-- Agreed 2026-12-02 and built 2026-12-03 with phase 5's parts: the Models tab by purpose (docs/plan.md, Phase 5). Replaces board 9's roles side by side and folds in board 84's rows and model server. Catalogue texts from internal/models/catalogue.json, verbatim. -->
 
 <!-- The tab, mid-use -->
 <div style="flex: 0 0 1440px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-02: agreed with the owner with the recommended answers, and built for the roles of phase 4 (Models.tsx, ModelRow.tsx, ModelFiles.tsx; internal/models/byhand.go); the text model, Describing pictures and the model server come with phase 5" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-02: agreed with the owner with the recommended answers, and built for the roles of phase 4 (Models.tsx, ModelRow.tsx, ModelFiles.tsx; internal/models/byhand.go); 2026-12-03: the text model in Finding pictures, Describing pictures and the Model server block built (modelrows.ts SECTIONS, modelText.ts, ModelServer.tsx; board 84)" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Models" value="Models" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
@@ -183,8 +183,8 @@ body{margin:0}
 <sc-for list="{{rules}}" as="q" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Phase 5 on this board" style="display: block"></x-import>
-<span>The Text model row, the Description model rows and the Model server block are phase 5 (ADR 0059): their names, sizes and licences are board 84's samples until the spike settles them, and their about texts will come from their catalogue entries. The UI says nothing of phases. As built until then: Finding pictures has Image similarity alone and its line of what waits ends at search by a sentence; Describing pictures is not drawn (the sections are SECTIONS in frontend/src/modelrows.ts, where phase 5 adds its roles).</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Phase 5 on this board, as built 2026-12-03" style="display: block"></x-import>
+<span>The Text model role is in Finding pictures, with the catalogue's text model (Qwen3 Embedding 0.6B), which runs in the model server and reads Not offered yet until a description model is in the catalogue. Describing pictures is always drawn: with no description model in the catalogue its Status is Off and the Description model role says none is offered yet, with no download. The Model server block sits beside it (board 84): Run by the app says Not installed, with no Download, until llama-server has a catalogue entry; Your own server takes an address on this computer and Check. The drawn rows' names, sizes and licences stay board 84's samples until the spike settles them. The UI says nothing of phases.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>

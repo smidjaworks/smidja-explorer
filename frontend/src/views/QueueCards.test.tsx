@@ -249,3 +249,47 @@ describe("the Queue's cards", () => {
     expect(within(fact("Your override")).getByText("None")).toBeTruthy();
   });
 });
+
+describe("the descriptions' cards (board 85)", () => {
+  const captioner = { kind: "describe", model: "minicpm-v-4.6", role: "captioner:image" } as const;
+  const text = { kind: "describe", model: "qwen3-embedding-0.6b-q8-v1", role: "embedder:text" } as const;
+
+  it("draws Descriptions and Descriptions for search by meaning after Tags, each with its own state", async () => {
+    const { fake } = await drawn();
+    fake.lines(2, [
+      ...sent,
+      { ...captioner, state: "waiting", reason: "server_starts", total: 9 },
+      { ...text, state: "idle", lastMs: 1 },
+    ]);
+    const described = await screen.findByRole("region", { name: "Descriptions" });
+    expect(within(described).getByText("Waiting for the model server to start")).toBeTruthy();
+    expect(card("Descriptions for search by meaning")).toBeTruthy();
+    const names = [...document.querySelectorAll("section.ap-job")].map((c) => c.getAttribute("aria-label"));
+    expect(names.indexOf("Descriptions")).toBeLessThan(names.indexOf("Descriptions for search by meaning"));
+  });
+
+  it("says the pictures picked go first, and how many are done", async () => {
+    const { fake } = await drawn();
+    fake.lines(2, [
+      ...sent,
+      {
+        ...captioner,
+        state: "working",
+        done: 3,
+        total: 12,
+        now: { code: "picked", path: "", count: 12, done: 3, model: "" },
+      },
+    ]);
+    const described = await screen.findByRole("region", { name: "Descriptions" });
+    expect(within(described).getByText("Describing the 12 pictures you picked, 3 done; then the backlog")).toBeTruthy();
+  });
+
+  it("stops the card when the model server ended by itself twice, with Start again", async () => {
+    const { api, fake } = await drawn();
+    fake.lines(2, [...sent, { ...captioner, state: "waiting", reason: "ended_twice", total: 9 }]);
+    const described = await screen.findByRole("region", { name: "Descriptions" });
+    expect(within(described).getByText("Stopped: the model server ended by itself twice")).toBeTruthy();
+    fireEvent.click(within(described).getByRole("button", { name: "Start again" }));
+    await vi.waitFor(() => expect(api.startServerAgain).toHaveBeenCalled());
+  });
+});

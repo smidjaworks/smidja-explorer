@@ -109,9 +109,15 @@ export function stopOf(l: api.JobStatus, workerState: string | undefined): jobs.
   return l.reason === stop ? stop : null;
 }
 
+/** The model server's codes that stop a model's card until the owner acts (board 85): it ended by itself twice, or llama-server is not there. */
+const SERVER_STOPS: readonly string[] = [api.REASON_ENDED_TWICE, api.REASON_NO_PROGRAM];
+
+/** Whether a model's card is stopped by its server. */
+export const serverStopped = (l: api.JobStatus): boolean => l.kind === "describe" && SERVER_STOPS.includes(l.reason);
+
 /** A card's one state: stopped, paused by you, held by the machine, or the line's own. */
 export function cardState(l: api.JobStatus, workerState?: string): CardState {
-  if (stopOf(l, workerState)) return "failed";
+  if (stopOf(l, workerState) || serverStopped(l)) return "failed";
   if (l.state === "paused" || pausedByYou(l)) return "paused";
   return api.LINE_STATES.find((s) => s === l.state) ?? "idle";
 }

@@ -7,6 +7,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/classify"
+	"reflib/internal/conv"
 	"reflib/internal/meaning"
 	"reflib/internal/search"
 	"reflib/internal/vectors"
@@ -106,6 +107,7 @@ func (k *Core) applySentence(sentence string, st *api.SentenceState) {
 	}
 	for _, src := range srcs {
 		st.TooLong = st.TooLong || !src.fits(sentence)
+		st.Sources = append(st.Sources, src.Name())
 	}
 }
 
@@ -116,7 +118,7 @@ func (k *Core) applySentence(sentence string, st *api.SentenceState) {
 func (k *Core) listedLike(ctx context.Context, q c.Query, sentence string, st *api.SentenceState) (api.QueryResult, error) {
 	srcs := k.meaningSources()
 	if len(srcs) == 0 {
-		return api.QueryResult{IDs: []int64{}, Times: []int64{}, Fit: []float64{}}, nil
+		return api.QueryResult{IDs: []int64{}, Times: []int64{}, Fit: []float64{}, FitBy: [][]api.SourceFit{}}, nil
 	}
 	best := len(q.Order) > 0 && q.Order[0].Key == c.SortMatch
 	if best {
@@ -131,7 +133,7 @@ func (k *Core) listedLike(ctx context.Context, q c.Query, sentence string, st *a
 		pos[c.FileID(id)] = i
 	}
 	keep := func(f c.FileID) bool { _, ok := pos[f]; return ok }
-	if err := k.sentenceCounts(ctx, q, srcs[0], keep, st); err != nil {
+	if err := k.sentenceCounts(ctx, q, srcs, keep, st); err != nil {
 		return api.QueryResult{}, err
 	}
 	sources := make([]meaning.Source, len(srcs))
@@ -143,12 +145,15 @@ func (k *Core) listedLike(ctx context.Context, q c.Query, sentence string, st *a
 		return api.QueryResult{}, err
 	}
 	sortByFit(found, pos, best)
-	return sentenceResult(all, pos, found), nil
+	names := conv.Map(srcs, func(src sentenceSource) string { return src.Name() })
+	return sentenceResult(all, pos, found, names), nil
 }
 
 // sentenceCounts puts in the state how many images the query allows and
-// how many of them the first source's model has read.
-func (k *Core) sentenceCounts(ctx context.Context, q c.Query, src sentenceSource, keep meaning.Scope, st *api.SentenceState) error {
+// how many of them each source's model has read: the image similarity
+// model's in Read, the text model's in Described (Read too without the
+// first).
+func (k *Core) sentenceCounts(ctx context.Context, q c.Query, srcs []sentenceSource, keep meaning.Scope, st *api.SentenceState) error {
 	images := q
 	images.Order = nil
 	if images.Kinds = kindsWithin(q.Kinds, []c.MediaKind{c.KindImage}); len(images.Kinds) == 0 {
@@ -158,11 +163,20 @@ func (k *Core) sentenceCounts(ctx context.Context, q c.Query, src sentenceSource
 	if err != nil {
 		return err
 	}
-	held, err := src.vectors(ctx, src.model)
-	if err != nil {
-		return err
+	st.Images = len(in)
+	for i, src := range srcs {
+		held, err := src.vectors(ctx, src.model)
+		if err != nil {
+			return err
+		}
+		n := readIn(held, keep)
+		if src.Name() == api.FitCaption {
+			st.Described = n
+		}
+		if i == 0 {
+			st.Read = n
+		}
 	}
-	st.Images, st.Read = len(in), readIn(held, keep)
 	return nil
 }
 
@@ -180,12 +194,19 @@ func sortByFit(found []meaning.Fused, pos map[c.FileID]int, best bool) {
 }
 
 // sentenceResult is the files found as the UI gets them: their IDs, their
-// dates when the view's first key is one, and their fit.
-func sentenceResult(all api.QueryResult, pos map[c.FileID]int, found []meaning.Fused) api.QueryResult {
-	out := api.QueryResult{IDs: make([]int64, len(found)), Times: []int64{}, Fit: make([]float64, len(found))}
+// dates when the view's first key is one, their fit, and each source's
+// that found them, named as names gives the sources by their rankings.
+func sentenceResult(all api.QueryResult, pos map[c.FileID]int, found []meaning.Fused, names []string) api.QueryResult {
+	out := api.QueryResult{
+		IDs: make([]int64, len(found)), Times: []int64{}, Fit: make([]float64, len(found)),
+		FitBy: make([][]api.SourceFit, len(found)),
+	}
 	dated := len(all.Times) == len(all.IDs) && len(all.Times) > 0
 	for i, f := range found {
 		out.IDs[i], out.Fit[i] = int64(f.File), f.Estimate
+		out.FitBy[i] = conv.Map(f.By, func(r meaning.Ranked) api.SourceFit {
+			return api.SourceFit{Source: names[r.Ranking], Estimate: r.Score}
+		})
 		if dated {
 			out.Times = append(out.Times, all.Times[pos[f.File]])
 		}

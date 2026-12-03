@@ -26,6 +26,7 @@ const sentences = {
   removed: "toast.missingRemoved",
   back: "toast.missingBack",
   duplicates: "toast.duplicates",
+  describing: "toast.describing",
 } as const satisfies Record<Counted["kind"], string>;
 
 /** The toasts of undo (board 42) and of adding to a collection (board 41). */
@@ -80,6 +81,7 @@ function sentence(told: Told): string {
   if (told.kind === "imageSearch") return t(refusalKeys[told.refusal]);
   if (told.kind === "imageSaved") return t("outside.saved", { name: told.name, folder: told.folder });
   if (told.kind === "colourCopied") return t("toast.colourCopied", { hex: told.hex });
+  if (told.kind === "descriptionCopied") return t("toast.descriptionCopied");
   if (told.kind === "addressesCopied") return t("toast.addressesCopied", { count: told.count });
 
   if (isUndo(told)) return undoSentence(told);

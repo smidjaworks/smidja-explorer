@@ -3,6 +3,7 @@
 // filled, and the empty state when nothing matches.
 
 import type { JSX } from "preact";
+import type { Sentence } from "../api";
 import { listsCollection } from "../filter";
 import { t } from "../i18n";
 import * as views from "../savedviews";
@@ -82,7 +83,16 @@ export function IndexBanner(): JSX.Element | null {
   return text === null ? null : <Banner>{text}</Banner>;
 }
 
-/** Above the results of a sentence (board 73): the way to Models while no model reads it, or how many images the model has not read yet. */
+/** What the sources of a sentence leave out (board 86): searched by one alone, or the images not described yet; null when both read every image. */
+function sourcesText(sentence: Sentence): string | null {
+  const [only, other] = sentence.sources;
+  if (other === undefined)
+    return only === "caption" ? t("search.sentence.captionOnly") : t("search.sentence.imageOnly");
+  if (sentence.described >= sentence.images) return null;
+  return t("search.sentence.described", { described: sentence.described, count: sentence.images });
+}
+
+/** Above the results of a sentence (boards 73, 86): the way to Models while no model reads it, how many images the model has not read yet, or what the sources leave out. */
 export function SentenceBanner(): JSX.Element | null {
   const { sentence } = s.searched.value.search;
   if (!sentence.asked) return null;
@@ -93,8 +103,11 @@ export function SentenceBanner(): JSX.Element | null {
       </Banner>
     );
   }
-  if (sentence.read >= sentence.images) return null;
-  return <Banner tone="warn">{t("search.sentence.unread", { read: sentence.read, count: sentence.images })}</Banner>;
+  const pictures = sentence.sources.length === 0 || sentence.sources.includes("image");
+  if (pictures && sentence.read < sentence.images)
+    return <Banner tone="warn">{t("search.sentence.unread", { read: sentence.read, count: sentence.images })}</Banner>;
+  const text = sentence.sources.length > 0 ? sourcesText(sentence) : null;
+  return text === null ? null : <Banner>{text}</Banner>;
 }
 
 /** Above the results of a colour search while the palette job has images left (board 78). */

@@ -6,7 +6,21 @@ import type { RowMatch as RowMatchDTO, SearchIndex, SentenceState } from "../../
 import * as LibraryService from "../../bindings/reflib/internal/app/libraryservice";
 import { on } from "./internal";
 
-export type { SearchIndex, SentenceState };
+export type { SearchIndex };
+
+/** A source of a sentence's estimates: the pictures, by the image similarity model, or their descriptions, by the text model (board 86). */
+export type FitSource = "image" | "caption";
+
+/** One source's estimate that a sentence describes a file. */
+export interface SourceFit {
+  source: FitSource;
+  estimate: number;
+}
+
+/** What a search by a sentence did (board 73), with the sources it was searched by (board 86). */
+export interface Sentence extends Omit<SentenceState, "sources"> {
+  sources: FitSource[];
+}
 /** What the text of a filter searched for: a search at all, words (best match is offered), the scope used, the names the library lacks, and a sentence (ADR 0059, board 73). */
 export interface SearchState {
   active: boolean;
@@ -20,10 +34,19 @@ export interface SearchState {
   unknownKinds: string[];
   /** color: values that are not hex codes, as typed. */
   unknownColours: string[];
-  sentence: SentenceState;
+  sentence: Sentence;
 }
 /** No sentence asked for, and none can be. */
-const noSentence: SentenceState = { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0 };
+const noSentence: Sentence = {
+  ready: false,
+  asked: false,
+  reason: "",
+  tooLong: false,
+  images: 0,
+  read: 0,
+  sources: [],
+  described: 0,
+};
 /** Nothing searched. */
 export const notSearched: SearchState = {
   active: false,

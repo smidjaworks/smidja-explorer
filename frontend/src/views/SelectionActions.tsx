@@ -1,15 +1,17 @@
 // The bar at the bottom of the folder panel while something is selected:
-// with files among it, Tags, Add to favourites and Add to a collection (board 41).
+// with files among it, Tags, Add to favourites and Add to a collection
+// (board 41), and Describe now while a description model is in use (board 83).
 
 import type { JSX } from "preact";
 import * as act from "../actions";
+import * as describing from "../describing";
 import { t } from "../i18n";
 import { size } from "../selection";
 import * as s from "../state";
 import { Button, SelectionBar } from "../ui";
 import { PickerButton } from "./CollectionPicker";
 
-/** Find similar or Find images like these (board 25), Tags, Add to favourites (or take out, when every one is in) and Add to a collection. */
+/** Find similar or Find images like these (board 25), Tags, Add to favourites (or take out, when every one is in), Add to a collection, and Describe now (board 83). */
 function FileButtons(): JSX.Element {
   const several = act.selectedFiles().length > 1;
   return (
@@ -24,6 +26,11 @@ function FileButtons(): JSX.Element {
         {act.allFavourite() ? t("action.unfavourite") : t("action.favourite")}
       </Button>
       <PickerButton label={t("action.addToCollection")} files={act.selectedFiles} />
+      {describing.inUse() ? (
+        <Button size="sm" onClick={() => void describing.describeNow(act.selectedFiles())}>
+          {t("action.describeNow")}
+        </Button>
+      ) : null}
     </>
   );
 }

@@ -82,9 +82,18 @@ export interface Searched {
   listing: api.Listing | null;
   /** With a sentence: how well each file found fits it, 0 to 1, by ID (board 73); empty otherwise. */
   fit: ReadonlyMap<number, number>;
+  /** With a sentence: each source that found a file, with its own estimate, by ID (board 86); empty otherwise. */
+  fitBy: ReadonlyMap<number, readonly api.SourceFit[]>;
 }
 /** What the list on screen searched for; nothing while no search is typed. */
-export const searched = signal<Searched>({ search: api.notSearched, text: "", dir: 0, listing: null, fit: new Map() });
+export const searched = signal<Searched>({
+  search: api.notSearched,
+  text: "",
+  dir: 0,
+  listing: null,
+  fit: new Map(),
+  fitBy: new Map(),
+});
 
 /** Counts the asks to put the cursor into the address field (Ctrl+L). */
 export const addressFocus = signal(0);
@@ -237,7 +246,8 @@ async function listFiles(
 /** Keeps what the list on screen searched for; "Best match" stays picked only while words or a sentence are searched. */
 function keepSearched(list: Listed): void {
   const fit = new Map(list.fit.map((v, i): [number, number] => [list.ids[i] ?? 0, v]));
-  searched.value = { search: list.search, text: list.listing.text, dir: list.dir, listing: list.listing, fit };
+  const fitBy = new Map(list.fitBy.map((by, i): [number, readonly api.SourceFit[]] => [list.ids[i] ?? 0, by]));
+  searched.value = { search: list.search, text: list.listing.text, dir: list.dir, listing: list.listing, fit, fitBy };
   const f = filter.value;
   if (f.bestMatch && !ord.keepsBestMatch(f.bestMatch, ord.ranked(list.search)))
     filter.value = { ...f, bestMatch: false };

@@ -19,8 +19,13 @@ export interface Shown {
 export type PanelPart = "file" | "view" | "metadata" | "collections" | "why" | "mergeHelp" | "taggers" | "note";
 
 /** The parts open at first (board 88), kept as folded so that a panel stored before them reads as open. */
-const FOLDED = { source: "sourceFolded", tags: "tagsFolded", colours: "coloursFolded" } as const;
-/** A part of the viewer's panel open at first: Source, Tags, Colours. */
+const FOLDED = {
+  source: "sourceFolded",
+  description: "descriptionFolded",
+  tags: "tagsFolded",
+  colours: "coloursFolded",
+} as const;
+/** A part of the viewer's panel open at first: Source, Description (board 83), Tags, Colours. */
 export type OpenPart = keyof typeof FOLDED;
 
 /** The metadata of the file shown; null until it has been read. */
@@ -34,6 +39,7 @@ export const panel = signal<api.Panel>({
   tagsFolded: false,
   collections: false,
   coloursFolded: false,
+  descriptionFolded: false,
   navigatorOff: false,
   why: false,
   mergeHelp: false,
@@ -104,10 +110,10 @@ export function setNavigatorOff(off: boolean): void {
   keep({ ...panel.value, navigatorOff: off });
 }
 
-/** Whether a part open at first is open: Source, Tags or Colours (board 88). */
+/** Whether a part open at first is open: Source, Description, Tags or Colours (boards 83, 88). */
 export const partOpen = (part: OpenPart): boolean => !panel.value[FOLDED[part]];
 
-/** Folds Source, Tags or Colours, or opens it; kept with the folds. */
+/** Folds Source, Description, Tags or Colours, or opens it; kept with the folds. */
 export function setPartOpen(part: OpenPart, open: boolean): void {
   keep({ ...panel.value, [FOLDED[part]]: !open });
 }

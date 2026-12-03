@@ -72,6 +72,8 @@ import type {
 } from "../api";
 import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
+import { describeConstants, fakeDescribe, type DescribeData } from "./fakeDescribe";
+import type { DescriptionDTO } from "../api";
 import { fakeCollections, fakeViews } from "./fakeCollections";
 import { fakeExchange, type ExchangeData } from "./fakeExchange";
 import { fakeFileWork, type FileWorkData } from "./fakeFileWork";
@@ -154,6 +156,10 @@ export interface Controls {
   limits: LimitsData;
   /** Sends describe.progress to whoever listens. */
   describe: (now: DescribeProgress) => void;
+  /** Each file's description, what Describe now asks first, and the model server's block (boards 83, 84). */
+  descriptions: DescribeData;
+  /** Sends descriptions.changed for these files. */
+  descriptionsChanged: (files: number[], all?: boolean) => void;
   /** Records a step of undo, as a part of the Go side does after a change. */
   made: (m: Made) => void;
   /** The next undo or redo answers this: refused, or done in part. */
@@ -1536,6 +1542,7 @@ function fakeFiles(
   tags: ReturnType<typeof fakeTags>,
   inCollection: (id: number) => readonly number[] | undefined,
   searchData: SearchData,
+  describeOf: (id: number) => DescriptionDTO,
 ) {
   const notes = new Map<number, string>();
   const turns = new Map<number, number>();
@@ -1547,11 +1554,11 @@ function fakeFiles(
       const nothing = search.unknownTags.length > 0 || search.sentence.reason !== "";
       const found = nothing ? [] : await filesIn(dir, listing, inCollection);
       const carried = found.filter((id) => tags.carriesAll(id, listing));
-      const { ids, fit } = search.sentence.asked
+      const { ids, fit, fitBy } = search.sentence.asked
         ? sentenceFound(carried, listing, searchData)
-        : { ids: carried, fit: [] };
+        : { ids: carried, fit: [], fitBy: [] };
       const first = listing.order[0]?.key ?? "created";
-      return { ids, times: datesOf(ids, first), search, fit };
+      return { ids, times: datesOf(ids, first), search, fit, fitBy };
     }),
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
     folderFiles: vi.fn(async (dir: number): Promise<number[]> => subtree(dir).flatMap(filesOf)),
@@ -1565,16 +1572,7 @@ function fakeFiles(
       tags: tags.on(id),
       batch: 0,
       standIn: standIns.get(id) ?? { source: "", width: 0, height: 0 },
-      description: {
-        text: "",
-        fields: [],
-        model: "",
-        prompt: 0,
-        madeMs: 0,
-        current: false,
-        state: "no_model",
-        reason: "",
-      },
+      description: describeOf(id),
     })),
     setVisible: vi.fn((_ids: readonly number[]): Promise<void> => Promise.resolve()),
     setNote: vi.fn(async (id: number, note: string): Promise<void> => {
@@ -1777,7 +1775,8 @@ export function fakeApi() {
   const collections = fakeCollections(hooks);
   const views = fakeViews(hooks);
   const search = fakeSearch();
-  const files = fakeFiles(refused, tags, collections.filesOf, search.data);
+  const describing = fakeDescribe((reason, values) => rejection("invalid", reason, values));
+  const files = fakeFiles(refused, tags, collections.filesOf, search.data, describing.of);
   const settings = fakeSettings(refused);
   const library = fakeLibrary(refused);
   const events = fakeEvents();
@@ -1799,6 +1798,7 @@ export function fakeApi() {
   const queueParts = fakeQueue(rejection, events.patchBackground);
   const storageParts = fakeStorage();
   const parts = [
+    describing,
     storageParts,
     queueParts,
     modelParts,
@@ -1845,6 +1845,7 @@ export function fakeApi() {
     ...lookalikes.spies,
     ...outside.spies,
     ...palettes.spies,
+    ...describing.spies,
     ...search.spies,
     ...review.spies,
     ...undo.spies,
@@ -1930,6 +1931,8 @@ export function fakeApi() {
     limits: queueParts.data,
     compared: compareParts.send,
     storageMeasured: storageParts.measured,
+    descriptions: describing.data,
+    descriptionsChanged: describing.changed,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());
@@ -1937,6 +1940,7 @@ export function fakeApi() {
   };
   return {
     ...spies,
+    ...describeConstants,
     SITE_UNKNOWN: "-",
     FAVOURITES: "favourites",
     REASON_BATCH_UNKNOWN: "batch_unknown",
@@ -1949,7 +1953,16 @@ export function fakeApi() {
       unknownBatches: [],
       unknownKinds: [],
       unknownColours: [],
-      sentence: { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0 },
+      sentence: {
+        ready: false,
+        asked: false,
+        reason: "",
+        tooLong: false,
+        images: 0,
+        read: 0,
+        sources: [],
+        described: 0,
+      },
     },
     REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved", "recheck"],
     PAIR_REASONS: ["alike", "kind", "alias"],

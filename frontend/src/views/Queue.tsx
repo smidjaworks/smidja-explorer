@@ -30,6 +30,7 @@ import { cardName, lastText, lineName, stateText, stepText } from "./linesText";
 import { Problem } from "./Problem";
 import { QueueActivity } from "./QueueActivity";
 import { QueueLines } from "./QueueLines";
+import { QueueServer } from "./QueueServer";
 import { QueueFacts } from "./QueueFacts";
 import {
   HeadingText,
@@ -66,6 +67,7 @@ function OpenQueue(): JSX.Element {
         <div class="queue__side">
           <QueueActivity />
           <Worker />
+          <QueueServer />
         </div>
       </div>
     </div>
