@@ -231,7 +231,6 @@ function Files({ group, ticks }: FilesProps): JSX.Element | null {
         onMove={(i) => void review.moveTo(i)}
         onRange={onRange(list)}
         aria-label={t("review.grid", { name: review.groupName(group) })}
-        ring
         renderItem={(f, i) => <FileTile file={f} index={i} ticks={ticks} />}
       />
     </div>

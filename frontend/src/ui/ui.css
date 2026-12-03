@@ -24,6 +24,18 @@
   position: relative;
 }
 
+/* With ring, the item under the cursor shows where the keys are while the grid has the focus: the ring
+   drawn inside its cell, where the edge of the grid cannot cut it off. The grid's own box is never
+   ringed. */
+.ap-vgrid__cell {
+  border-radius: var(--radius-sm);
+}
+
+.ap-vgrid--ring:focus-within .ap-vgrid__cell.is-cursor {
+  outline: var(--ring-inset);
+  outline-offset: calc(-1 * var(--stroke-strong));
+}
+
 .ap-vgrid__section {
   position: absolute;
   right: 0;

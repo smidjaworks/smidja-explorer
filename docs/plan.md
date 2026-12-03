@@ -290,7 +290,7 @@ In this order: the owner's list of 2026-12-03, then phases 7 and 8. Every item o
 Bugs (branch `fix/stop-and-select`):
 
 - [ ] Quitting while a batch runs takes too long.
-- [ ] Shift-selecting draws the outline of the container.
+- [x] Shift-selecting draws the outline of the container: a grid never rings its own box; while it has the focus the item under the cursor is ringed inside its cell (`ring-inset`), the same in the file grid, find similar, the palette and look-alike results; Review's cursor tile keeps its focus state.
 - [ ] Selecting several items: what each screen does, listed and made alike.
 
 Work and descriptions (boards 94 to 97, agreed 2026-12-03, branch `design/work-and-descriptions`):

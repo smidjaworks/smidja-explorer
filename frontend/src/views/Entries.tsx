@@ -38,8 +38,6 @@ export interface EntryProps {
   index: number;
   /** The folder it is, which takes what is dropped on it; undefined for a file. */
   folder: DirNode | undefined;
-  /** The keyboard is on it. */
-  cursor: boolean;
   /** It was cut: dimmed until pasted. */
   cut: boolean;
   children: ComponentChildren;
@@ -187,14 +185,14 @@ function endDrag(): void {
 }
 
 /** One entry: what takes the clicks and the drags, and shows where the keyboard is. A folder takes drops; in "Your order" a file does. */
-function Entry({ index, folder, cursor, cut, children }: EntryProps): JSX.Element {
+function Entry({ index, folder, cut, children }: EntryProps): JSX.Element {
   const drop = useDrop<HTMLDivElement>(dropsOf(index, folder));
   return (
     <div
       ref={drop.ref}
       {...drop.attributes}
       {...drop.handlers}
-      class={cx("entry", cursor && "is-cursor", cut && "is-cut", drop.classes) + dropLineClass(index)}
+      class={cx("entry", cut && "is-cut", drop.classes) + dropLineClass(index)}
       data-index={index}
       draggable
       onClick={(e) => act.click(index, e)}
@@ -227,12 +225,7 @@ export function Entries(): JSX.Element {
   const away = Boolean(s.location.value?.dir.unreachable);
   const dim = (item: Item): boolean => isCut(item) || (away && typeof item !== "number");
   const renderItem = (item: Item, index: number): JSX.Element => (
-    <Entry
-      index={index}
-      folder={typeof item === "number" ? undefined : item}
-      cursor={index === selection.cursor}
-      cut={dim(item)}
-    >
+    <Entry index={index} folder={typeof item === "number" ? undefined : item} cut={dim(item)}>
       {cellFor(mode, { item, selected: has(selection, index), editing: editing(item), cut: dim(item), gone: away })}
     </Entry>
   );
@@ -260,6 +253,7 @@ export function Entries(): JSX.Element {
         cursor={selection.cursor}
         onMove={(index, event) => act.move(index, event.shiftKey)}
         role={table ? "rowgroup" : "list"}
+        ring
         {...(table ? {} : { "aria-label": t("files.label") })}
       />
     </div>

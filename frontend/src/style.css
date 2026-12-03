@@ -420,15 +420,9 @@ textarea {
   margin: 0 0 var(--space-2);
 }
 
-/* One entry. The ring shows where the keyboard is while the list has the focus; it is drawn inside
-   the entry, where the edge of the list cannot cut it off. */
+/* One entry. Where the keyboard is, the grid draws (VirtualGrid's ring), inside the entry's cell. */
 .entry {
   border-radius: var(--radius-sm);
-}
-
-.files:focus-within .entry.is-cursor {
-  outline: var(--ring-inset);
-  outline-offset: calc(-1 * var(--stroke-strong));
 }
 
 /* The drop line while files of a collection are dragged in "Your order" (board 40): the accent at the
