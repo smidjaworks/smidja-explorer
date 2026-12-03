@@ -289,9 +289,9 @@ In this order: the owner's list of 2026-12-03, then phases 7 and 8. Every item o
 
 Bugs (branch `fix/stop-and-select`):
 
-- [ ] Quitting while a batch runs takes too long.
-- [ ] Shift-selecting draws the outline of the container.
-- [ ] Selecting several items: what each screen does, listed and made alike.
+- [x] Quitting while a batch runs takes too long: every background part is halted at once, the backlog's thumbnail in hand ends with it, the worker and `llama-server` stop together ([wails.md](wails.md#shutdown-order), [failure paths](failure-paths.md)).
+- [x] Shift-selecting draws the outline of the container: a grid never rings its own box; while it has the focus the item under the cursor is ringed inside its cell (`ring-inset`), the same in the file grid, find similar, the palette and look-alike results; Review's cursor tile keeps its focus state.
+- [x] Selecting several items: what each screen does, listed and made alike ([0060](adr/0060-selecting-several-items.md), branch `feat/multi-select`).
 
 Work and descriptions (boards 94 to 97, agreed 2026-12-03, branch `design/work-and-descriptions`):
 
@@ -314,11 +314,11 @@ The design canvas:
 
 - [x] Easier to navigate, by flow: pages by flow, a Start here board, replaced boards on Earlier versions (branch `design/canvas-flows`).
 
-Selecting several items, more boards (the owner, 2026-12-03; not Batches nor the file log; boards 107 to 109, to be agreed, branch `design/multi-select`):
+Selecting several items (the owner, 2026-12-03; not Batches nor the file log; boards 107 to 109, agreed 2026-12-03 with every recommendation, branch `feat/multi-select`; [0060](adr/0060-selecting-several-items.md)):
 
-- [ ] Duplicates: ticking several copies at once to keep or move to the recycle bin (board 107).
-- [ ] The Queue's files that could not be processed: ticking several, to retry or show them (board 108).
-- [ ] Review's files: Shift+click ticks the range, as in the browser (board 109).
+- [x] Duplicates: picking several copies at once (board 107): copies picked as in the browse grid, the ring meaning picked (the marked copy loses it, board 51); from two picked the selection bar's Keep these, Keep only these, These to the bin and Not duplicates, each one step of undo with one toast, the moves asked first and only to the recycle bin (`KeepCopies`, `NotDuplicates`, `KeepOnlyCopies`; [0043](adr/0043-sources-batches-and-file-identity.md)).
+- [x] The Queue's files that could not be processed, and Processed files: picking several, to try again, show or open them (board 108): the Table's picking, the selection bar from two rows, the row and picked menus, Enter opens the file, "Try all again" (`JobService.RetryFiles`, `WorkService.Retry`).
+- [x] Review's files: Shift+click and Shift with the keys give a run the anchor's tick, the rest keeping theirs; Ctrl+click and Ctrl+A tick; Esc unticks nothing (board 109); Images for a tag follows the same run rule (D7).
 
 The Queue and the loadings (the owner's ideas; board 110, agreed 2026-12-03, branch `design/status-bar`):
 

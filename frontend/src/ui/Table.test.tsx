@@ -362,6 +362,35 @@ describe("Table", () => {
     expect(window).not.toHaveBeenCalled();
   });
 
+  it("unpicks with Escape where the table picks several, and lets Escape through when nothing was picked", () => {
+    let picked = true;
+    const clear = vi.fn((): boolean => {
+      const was = picked;
+      picked = false;
+      return was;
+    });
+    const pick = vi.fn<(rows: readonly Tag[]) => void>();
+    render(
+      <Table
+        aria-label="Tags"
+        columns={columns}
+        rows={tags}
+        draw={draw}
+        chosen="aemeath"
+        onPick={pick}
+        onClear={clear}
+      />,
+    );
+    const window = vi.fn<(e: KeyboardEvent) => void>();
+    document.addEventListener("keydown", window);
+    fireEvent.keyDown(row(0), { key: "Escape" });
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(window.mock.calls[0]?.[0].defaultPrevented).toBe(true);
+    fireEvent.keyDown(row(0), { key: "Escape" });
+    document.removeEventListener("keydown", window);
+    expect(window.mock.calls[1]?.[0].defaultPrevented).toBe(false);
+  });
+
   it("moves and chooses as usual with Shift where the table picks only one, and leaves Ctrl+A to the window", () => {
     const choose = vi.fn<(t: Tag, extend: boolean) => void>();
     render(<Table aria-label="Tags" columns={columns} rows={tags} draw={draw} chosen="aemeath" onChoose={choose} />);

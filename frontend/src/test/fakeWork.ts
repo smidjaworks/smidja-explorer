@@ -3,7 +3,7 @@
 // sent by the test, as Go would, only while watched.
 
 import { vi } from "vitest";
-import type { Lane, WorkDone, WorkNow, WorkPage, WorkQuery } from "../api";
+import type { Lane, WorkAgain, WorkDone, WorkNow, WorkPage, WorkQuery } from "../api";
 
 /** What the fake answers, set by a test. */
 export interface WorkData {
@@ -85,6 +85,7 @@ export function fakeWork() {
       data.watched = on;
     }),
     tryWorkAgain: vi.fn(async (_file: number, _kind: string, _model: string): Promise<void> => undefined),
+    retryWork: vi.fn(async (_files: readonly WorkAgain[]): Promise<void> => undefined),
     onWorkNow: vi.fn((fn: (now: WorkNow) => void): (() => void) => {
       listeners.add(fn);
       return () => listeners.delete(fn);

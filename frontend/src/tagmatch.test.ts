@@ -46,7 +46,7 @@ describe("images for a tag", () => {
     expect(tm.pickedFiles()).toEqual([rows[1]?.id]);
   });
 
-  it("picks every image from the one clicked last with Shift, adding to the pick", async () => {
+  it("gives every image from the one clicked last the state it has with Shift, the rest kept (board 109, D7)", async () => {
     const { api, fake } = await freshApi();
     const rows = [301, 302, 303, 304, 305, 306].map(fileRow);
     const made = await api.addNewTag([], "rim light");
@@ -60,6 +60,12 @@ describe("images for a tag", () => {
     await tm.find(made.id); // a new list: Shift has nothing to stretch from
     tm.click(2, { shiftKey: true });
     expect(tm.pickedFiles()).toEqual([303]);
+    tm.click(5, { shiftKey: false }); // picked: 303, 306
+    tm.click(2, { shiftKey: false }); // 303 unpicked: the anchor
+    tm.click(5, { shiftKey: true }); // the run unpicks 303 to 306
+    expect(tm.pickedFiles()).toEqual([]);
+    tm.click(0, { shiftKey: true }); // the anchor stays at 303: 301 to 303 unpicked too
+    expect(tm.pickedFiles()).toEqual([]);
   });
 
   it("says why it cannot: no description, no image similarity model", async () => {

@@ -45,6 +45,7 @@ import type {
   Lane,
   WorkDone,
   JobFailure,
+  RetryFile,
   JobStatus,
   LibraryDir,
   Listing,
@@ -1478,6 +1479,10 @@ function fakeEvents() {
     ),
     retryFailedOf: vi.fn(async (kind: string) => {
       failed = failed.filter((f) => !(kind === "all" || f.kind === (kind === "" ? "thumbnail" : kind)));
+    }),
+    /** The failures picked leave the list (board 108). */
+    retryFiles: vi.fn(async (files: readonly RetryFile[]) => {
+      failed = failed.filter((f) => !files.some((r) => r.file === f.file && r.kind === f.kind));
     }),
     activity: vi.fn(async (): Promise<Activity[]> => [...ended]),
     onJobsActivity: vi.fn(passes.on),

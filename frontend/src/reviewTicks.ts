@@ -5,6 +5,11 @@
 // group is read again, and one new to it starts unticked: the owner has not
 // seen it. After "Show them" the owner asked for what arrived: a file new to
 // the group starts as in a fresh list of its kind.
+//
+// A run (board 109): Shift and a click gives every item from the anchor to
+// the one clicked, in the list's order, the state the anchor has; the items
+// outside it keep theirs, since ticks are an answer being made and some
+// start on. Images for a tag picks the same way.
 
 import type { ReviewKind } from "./api";
 
@@ -47,3 +52,23 @@ export function allState<T>(ticks: Ticks<T>, items: readonly T[]): boolean | "mi
 
 /** The items ticked, in their order. */
 export const tickedOf = <T>(ticks: Ticks<T>, items: readonly T[]): T[] => items.filter((i) => ticks.has(i));
+
+/** The items from place `from` to place `to`, both in and in either order, ticked (`on`) or not; the rest keep theirs. */
+export function given<T>(ticks: Ticks<T>, items: readonly T[], from: number, to: number, on: boolean): Ticks<T> {
+  const next = new Set(ticks);
+  const last = Math.min(Math.max(from, to), items.length - 1);
+  for (let i = Math.max(0, Math.min(from, to)); i <= last; i++) {
+    const item = items[i];
+    if (item === undefined) continue;
+    if (on) next.add(item);
+    else next.delete(item);
+  }
+  return next;
+}
+
+/** A run: the items from the anchor's place to `to` take the anchor's state, ticked or not; the rest keep theirs. Nothing changes without an anchor in the list. */
+export function run<T>(ticks: Ticks<T>, items: readonly T[], anchor: number, to: number): Ticks<T> {
+  const item = items[anchor];
+  if (item === undefined || to < 0 || to >= items.length) return ticks;
+  return given(ticks, items, anchor, to, ticks.has(item));
+}

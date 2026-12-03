@@ -208,22 +208,11 @@ func (s *LibraryService) RemoveDuplicates(keep int64, remove []int64) (api.Remov
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, storeError(err, errFileUnknown())
 	}
-	files, err := s.core.Lib.Files(ctx, conv.Typed[c.FileID](remove))
-	if err != nil {
-		return api.RemoveDuplicatesResult{}, storeError(err, errFileUnknown())
-	}
 	step, err := s.core.Lib.NewStep(ctx, stepOf(stepDupesRemove, len(remove), "name", kept.Name))
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, storeError(err, errNotBuilt())
 	}
-	byID := keyed(files, func(f c.File) c.FileID { return f.ID })
-	rm := &removal{kept: kept, group: group, step: step, at: time.Now()}
-	out := api.RemoveDuplicatesResult{Files: make([]api.DuplicateRemoval, 0, len(remove))}
-	for _, id := range remove {
-		out.Files = append(out.Files, s.core.removeCopy(ctx, rm, byID[c.FileID(id)], id))
-	}
-	s.core.removed(ctx, rm)
-	return out, nil
+	return s.core.removeAll(ctx, &removal{kept: kept, group: group, step: step, at: time.Now()}, remove)
 }
 
 // stepDupesRemove is the action of a step of copies moved to the recycle

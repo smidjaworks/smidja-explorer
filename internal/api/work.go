@@ -150,4 +150,14 @@ type WorkAPI interface {
 	// first where the line has a first: a description is asked for again
 	// as "Describe now" asks.
 	TryAgain(file int64, kind, model string) error
+	// Retry is TryAgain for every file picked (board 108).
+	Retry(files []WorkAgain) error
+}
+
+// WorkAgain is a file of Processed files picked to try again: the file and
+// the work of its row.
+type WorkAgain struct {
+	File  int64  `json:"file"`
+	Kind  string `json:"kind"`
+	Model string `json:"model"`
 }

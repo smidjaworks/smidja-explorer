@@ -109,6 +109,9 @@ func (u *Cleanup) Start() { u.looks.Start(cleanupFirstWait, cleanupLookEvery, u.
 // Stop ends a run at its next step and waits for it.
 func (u *Cleanup) Stop() { u.looks.Stop() }
 
+// Halt ends a sweep running without waiting for it; Stop waits.
+func (u *Cleanup) Halt() { u.looks.Halt() }
+
 // RunNow asks for a run whatever the schedule says.
 func (u *Cleanup) RunNow() {
 	u.force.Store(true)

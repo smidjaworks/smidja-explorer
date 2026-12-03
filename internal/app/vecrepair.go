@@ -74,6 +74,9 @@ func (r *VectorRepair) Start() {
 // before Start and more than once.
 func (r *VectorRepair) Stop() { r.life.Stop() }
 
+// Halt ends a repair running without waiting for it; Stop waits.
+func (r *VectorRepair) Halt() { r.life.Halt() }
+
 // Run repairs every model that has markers or vectors.
 func (r *VectorRepair) Run(ctx context.Context) error {
 	models, err := r.models(ctx)

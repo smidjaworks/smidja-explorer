@@ -343,8 +343,12 @@ describe("the keys of the tool tabs", () => {
   it("the duplicates: a key alone, or Shift+S; nothing with another key held or the Windows key", () => {
     expect(dupesCommandFor(press("ArrowLeft"))).toBe("previousCopy");
     expect(dupesCommandFor(press("ArrowRight"))).toBe("nextCopy");
-    expect(dupesCommandFor(press("ArrowUp"))).toBe("previousGroup");
-    expect(dupesCommandFor(press("ArrowDown"))).toBe("nextGroup");
+    expect(dupesCommandFor(press("ArrowUp"))).toBe("copyAbove");
+    expect(dupesCommandFor(press("ArrowDown", shift))).toBe("copyBelow");
+    expect(dupesCommandFor(press("ArrowLeft", ctrl))).toBe("previousCopy");
+    expect(dupesCommandFor(press("a", ctrl))).toBe("pickAll");
+    expect(dupesCommandFor(press(" ", ctrl))).toBe("togglePick");
+    expect(dupesCommandFor(press(" "))).toBe("togglePick");
     expect(dupesCommandFor(press("K"))).toBe("keep");
     expect(dupesCommandFor(press("Delete"))).toBe("bin");
     expect(dupesCommandFor(press("n"))).toBe("notDuplicate");

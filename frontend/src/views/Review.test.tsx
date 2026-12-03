@@ -111,6 +111,28 @@ describe("the review screen", () => {
     expect(screen.getByText("1 unticked stays suggested")).toBeTruthy();
   });
 
+  it("unticks a run with a click on a box and Shift and a click on a tile, Ctrl ticks one, Ctrl+A in the files ticks all (board 109)", async () => {
+    await started(6);
+    await open(6);
+    const grid = screen.getByRole("list", { name: /portrait/ });
+    const tiles = grid.querySelectorAll<HTMLElement>(".review__tile");
+    const box = tiles[1]?.querySelector<HTMLElement>(".review__over input");
+    if (!box || !tiles[4] || !tiles[2]) throw new Error("no tiles");
+    fireEvent.click(box); // the 2nd unticked: the anchor
+    await screen.findByRole("button", { name: "Confirm 5 ticked" });
+    fireEvent.click(tiles[4], { shiftKey: true }); // the 2nd to the 5th take its state
+    await screen.findByRole("button", { name: "Confirm 2 ticked" });
+    fireEvent.click(tiles[2], { ctrlKey: true });
+    await screen.findByRole("button", { name: "Confirm 3 ticked" });
+    fireEvent.keyDown(grid, { key: "a", ctrlKey: true });
+    await screen.findByRole("button", { name: "Confirm 6 ticked" });
+    const boxOf = (i: number): HTMLElement | null | undefined =>
+      tiles[i]?.querySelector<HTMLElement>(".review__over input");
+    fireEvent.click(boxOf(0) ?? grid); // the 1st unticked: the anchor
+    fireEvent.click(boxOf(2) ?? grid, { shiftKey: true }); // a run from its box, its own tick not flipped
+    await screen.findByRole("button", { name: "Confirm 3 ticked" });
+  });
+
   it("confirms the ticked files with A and says so in a toast", async () => {
     const { api } = await started(5);
     await open(5);

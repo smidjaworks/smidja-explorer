@@ -50,11 +50,11 @@ body{margin:0}
 </div>
 
 <div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 16px; color: var(--mute)">
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Left</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Right</x-import> Choose a copy</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">K</x-import> Keep</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Del</x-import> To the bin</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Arrows</x-import> Choose a copy; with Shift, pick a run (board 107)</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">K</x-import> Keep the picked</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Del</x-import> The picked to the bin</span>
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">N</x-import> Not a duplicate</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Up</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Down</x-import> Another group, in the list</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Up</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Down</x-import> Another group, in the list of groups</span>
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl Z</x-import> Undo</span>
 </div>
 
@@ -177,9 +177,9 @@ const notDup = { label: 'Not a duplicate', variant: 'plain' };
 const instead = { label: 'Keep this one instead', variant: 'plain' };
 const off = (a) => Object.assign({}, a, { disabled: true });
 const copies = [
-  { tone: '#6b7f93', state: 'selected', name: 'aemeath_fullbody_03.jpg', tone2: 'ok', status: 'Keep · suggested: the largest file',
+  { tone: '#6b7f93', state: 'default', name: 'aemeath_fullbody_03.jpg', tone2: 'ok', status: 'Keep · suggested: the largest file',
     props: fact('D:\\Refs\\References', '2.4 MB', '1920 × 2716', '5'), actions: [keep(true), off(bin), off(notDup)],
-    note: 'Gets the tags of the copies moved. To move it or take it out, mark another copy first.' },
+    note: 'Gets the tags of the copies moved. To move it or take it out, mark another copy first. Its mark is its Status and its place first; no ring: the ring means picked (board 107, D2).' },
   { tone: '#6b7f93', state: 'default', name: '8841_p0_master1200.jpg', tone2: 'ok', status: 'Kept · your answer',
     props: fact('D:\\Refs\\Unsorted', '0.4 MB', '848 × 1200', '2'), actions: [keep(true), bin, notDup, instead],
     note: 'Stays beside the one kept; gives and gets nothing.' },

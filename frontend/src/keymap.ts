@@ -314,15 +314,46 @@ export const tagManagerCommandFor = (press: KeyPress): "newTag" | undefined =>
 
 const tagManagerKeys: Readonly<Record<string, "newTag">> = { "ctrl+n": "newTag" };
 
-/** What a key asks of the duplicates (board 51): a copy of the group shown, another group, or find similar (board 71). */
+/**
+ * What a key asks of the duplicates (boards 51 and 107): the keys move
+ * through the copies of the group shown as in the browse grid (alone they
+ * pick the copy, with Shift they stretch the run, with Ctrl they move the
+ * keys only), Ctrl+A and Ctrl+Space pick, K, Delete and N answer the copies
+ * picked, Enter opens, Shift+S finds similar (board 71).
+ */
 export type DupesCommand =
-  "previousCopy" | "nextCopy" | "previousGroup" | "nextGroup" | "keep" | "bin" | "notDuplicate" | "open" | "similar";
+  | "previousCopy"
+  | "nextCopy"
+  | "copyAbove"
+  | "copyBelow"
+  | "pickAll"
+  | "togglePick"
+  | "keep"
+  | "bin"
+  | "notDuplicate"
+  | "open"
+  | "similar";
+
+/** The four arrows, alone, with Shift and with Ctrl. */
+function dupesMoves(): Record<string, DupesCommand> {
+  const arrows: Readonly<Record<string, DupesCommand>> = {
+    ArrowLeft: "previousCopy",
+    ArrowRight: "nextCopy",
+    ArrowUp: "copyAbove",
+    ArrowDown: "copyBelow",
+  };
+  const out: Record<string, DupesCommand> = {};
+  for (const [key, command] of Object.entries(arrows)) {
+    for (const name of [key, `shift+${key}`, `ctrl+${key}`]) out[name] = command;
+  }
+  return out;
+}
 
 const dupesKeys: Readonly<Record<string, DupesCommand>> = {
-  ArrowLeft: "previousCopy",
-  ArrowRight: "nextCopy",
-  ArrowUp: "previousGroup",
-  ArrowDown: "nextGroup",
+  ...dupesMoves(),
+  "ctrl+a": "pickAll",
+  " ": "togglePick",
+  "ctrl+ ": "togglePick",
   k: "keep",
   Delete: "bin",
   n: "notDuplicate",

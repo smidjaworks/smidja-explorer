@@ -231,14 +231,32 @@ func (s *JobService) RetryFailed(kind string) error {
 		return storeError(err, errNotBuilt())
 	}
 	log.Printf("jobs: %d failed %s jobs put back by the owner", n, kind)
-	if s.core.Backlog != nil {
-		s.core.Backlog.Kick()
-	}
-	if s.core.Describe != nil {
-		s.core.Describe.Kick()
-	}
-	s.core.Jobs.Changed()
+	s.core.jobsPutBack()
 	return nil
+}
+
+// RetryFiles puts the failed jobs of the files picked first in their
+// lines, their tries counted again from none, in one write. No undo: it
+// changes no file and no tag (board 108, D8).
+func (s *JobService) RetryFiles(files []api.RetryFile) error {
+	n, err := s.core.retryFiles(context.Background(), files)
+	if err != nil {
+		return storeError(err, errNotBuilt())
+	}
+	log.Printf("jobs: %d failed jobs picked and put back by the owner", n)
+	s.core.jobsPutBack()
+	return nil
+}
+
+// jobsPutBack wakes the lines after failed jobs were put back.
+func (k *Core) jobsPutBack() {
+	if k.Backlog != nil {
+		k.Backlog.Kick()
+	}
+	if k.Describe != nil {
+		k.Describe.Kick()
+	}
+	k.Jobs.Changed()
 }
 
 // jobKind is the kind the UI names; "" is the thumbnails, all phase 1a has.

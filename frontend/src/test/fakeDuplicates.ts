@@ -99,16 +99,37 @@ export function fakeDuplicates(act: () => Promise<void>) {
         copies: g.copies.map((c) => (c.id === id ? { ...c, kept: false } : c)),
       }));
     }),
+    keepCopies: vi.fn(async (ids: readonly number[]): Promise<void> => {
+      await act();
+      data.groups = data.groups.map((g) => ({
+        ...g,
+        copies: g.copies.map((c) => (ids.includes(c.id) ? { ...c, kept: true } : c)),
+      }));
+    }),
+    notDuplicateCopies: vi.fn(async (ids: readonly number[]): Promise<void> => {
+      await act();
+      data.groups = without(data.groups, new Set(ids)); // the copies answered leave
+    }),
     removeDuplicates: vi.fn(async (_keep: number, remove: readonly number[]): Promise<DuplicateRemoval[]> => {
       await act();
-      const out = remove.map((id) => {
-        const reason = data.refusals.get(id) ?? "";
-        return { id, recycled: reason === "" || reason === "fold_failed", reason };
-      });
-      data.groups = without(data.groups, new Set(out.filter((r) => r.recycled).map((r) => r.id)));
-      return out;
+      return removeAll(remove);
+    }),
+    keepOnlyCopies: vi.fn(async (mark: number, keep: readonly number[]): Promise<DuplicateRemoval[]> => {
+      await act();
+      const g = data.groups.find((x) => x.copies.some((c) => c.id === mark));
+      const going = (g?.copies ?? []).filter((c) => !keep.includes(c.id) && !c.kept && c.pairs.includes(mark));
+      return removeAll(going.map((c) => c.id));
     }),
   };
+  /** Moves the copies, as the bin answers for each, and takes those that went out of their group. */
+  function removeAll(remove: readonly number[]): DuplicateRemoval[] {
+    const out = remove.map((id) => {
+      const reason = data.refusals.get(id) ?? "";
+      return { id, recycled: reason === "" || reason === "fold_failed", reason };
+    });
+    data.groups = without(data.groups, new Set(out.filter((r) => r.recycled).map((r) => r.id)));
+    return out;
+  }
   const reset = (): void => {
     Object.assign(data, empty());
   };

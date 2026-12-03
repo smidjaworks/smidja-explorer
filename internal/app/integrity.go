@@ -81,6 +81,9 @@ func (g *Integrity) Start() {
 // Stop ends a check that runs and waits for it.
 func (g *Integrity) Stop() { g.life.Stop() }
 
+// Halt ends a check that runs without waiting for it; Stop waits.
+func (g *Integrity) Halt() { g.life.Halt() }
+
 // ThumbsRemade says the start set a damaged thumbs.db aside, for the toast.
 func (g *Integrity) ThumbsRemade() {
 	g.set(func(h *api.LibraryHealth) { h.ThumbsRemade = true })

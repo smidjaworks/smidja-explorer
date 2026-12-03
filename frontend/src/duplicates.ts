@@ -18,6 +18,7 @@ import * as api from "./api";
 import { listState, type ListState } from "./listview";
 import { pagedGroups } from "./pagedgroups";
 import { allowDelete } from "./settings";
+import * as sel from "./selection";
 import * as s from "./state";
 import * as undo from "./undo";
 
@@ -135,6 +136,7 @@ function took(page: api.DuplicatePage): void {
     chosen.value = follow(before, Math.max(at, 0), page.groups);
     wanted = 0;
     if (!sameGroup(before, current())) leftGroup();
+    else if (!sameCopies(before, current())) picks.value = sel.none; // the positions point at other copies
     if (!current()?.copies.some((c) => c.id === keepChoice.value)) keepChoice.value = 0;
   });
 }
@@ -195,9 +197,10 @@ export function keepInstead(id: number): void {
 
 // ---- answers ----
 
-/** Runs an answer, then reads the list again; a refusal shows as the problem. */
+/** Runs an answer, then reads the list again; a refusal shows as the problem. Nothing stays picked (board 107, D10). */
 function answer(call: () => Promise<unknown>): Promise<boolean> {
   results.value = null;
+  picks.value = sel.none;
   return paged.answer(call);
 }
 
@@ -233,6 +236,7 @@ export async function confirm(): Promise<void> {
   if (!g) return;
   const kept = keptOf(g);
   const going = goes(g, kept);
+  picks.value = sel.none;
   try {
     tell(
       await api.removeDuplicates(
@@ -324,11 +328,19 @@ function sameGroup(a: api.DuplicateGroup | undefined, b: api.DuplicateGroup | un
   return b !== undefined && b.copies.some((c) => ids.has(c.id));
 }
 
-/** The group shown changed: the copies binned and the cursor are dropped. */
+/** The group shown changed: the copies binned, the cursor and the picks are dropped (board 107, D10). */
 function leftGroup(): void {
   binned.value = [];
   cursor.value = 0;
   binning.value = 0;
+  picks.value = sel.none;
+  askingPicked.value = "";
+}
+
+/** Whether two reads of a group hold the same copies in the same order. */
+function sameCopies(a: api.DuplicateGroup | undefined, b: api.DuplicateGroup | undefined): boolean {
+  const ids = (g: api.DuplicateGroup | undefined): string => (g?.copies ?? []).map((c) => c.id).join(",");
+  return ids(a) === ids(b);
 }
 
 /** The cards of a group: its copies, then those binned from it while it is shown. */
@@ -396,10 +408,202 @@ export async function confirmBin(): Promise<void> {
   binning.value = 0;
   if (!g || !copy) return;
   results.value = null;
+  picks.value = sel.none;
   try {
     const done = await api.removeDuplicates(keptOf(g), [copy.id]);
     if (done.some((r) => r.id === copy.id && r.recycled)) binned.value = [...binned.value, copy];
     tell(done, [copy]);
+  } catch (err) {
+    s.complain(err);
+  }
+  await load();
+}
+
+// ---- several copies picked (board 107) ----
+
+/** The copies picked in the group shown, as positions in its copies, in the order of the cards (selection.ts). */
+export const picks = signal<sel.Selection>(sel.none);
+/** The question asked about the copies picked: to the bin, keep only these, or none. */
+export const askingPicked = signal<"" | "bin" | "only">("");
+
+/** A copy's position in its group; -1 when it is not there (a copy binned). */
+const placeOf = (g: api.DuplicateGroup, id: number): number => g.copies.findIndex((c) => c.id === id);
+
+/** The copies picked, in the group's order. */
+export const pickedCopies = (g: api.DuplicateGroup): api.DuplicateCopy[] =>
+  g.copies.filter((_, i) => sel.has(picks.value, i));
+
+/** Whether a copy is picked. */
+export const isPicked = (g: api.DuplicateGroup, id: number): boolean => sel.has(picks.value, placeOf(g, id));
+
+/** The copies the keys and the menu act on: those picked, else the one under the keys. */
+export function acting(g: api.DuplicateGroup): api.DuplicateCopy[] {
+  const picked = pickedCopies(g);
+  if (picked.length > 0) return picked;
+  const under = g.copies.find((c) => c.id === cursorCopy(g));
+  return under ? [under] : [];
+}
+
+/** The picks with their anchor on the copy under the keys when nothing was picked yet. */
+function anchored(g: api.DuplicateGroup): sel.Selection {
+  const now = picks.value;
+  return now.anchor < 0 ? { ...now, anchor: placeOf(g, cursorCopy(g)) } : now;
+}
+
+/** What a click on a copy held: Ctrl, Shift, or neither. */
+export interface Held {
+  readonly ctrlKey: boolean;
+  readonly shiftKey: boolean;
+}
+
+/** A click on a copy: it alone; with Ctrl it joins or leaves the picked; with Shift the run from the last one clicked. The keys go to it. */
+export function clickCopy(id: number, held: Held): void {
+  const g = current();
+  const at = g ? placeOf(g, id) : -1;
+  if (!g || at < 0) return;
+  const now = anchored(g);
+  picks.value = held.shiftKey ? sel.extendTo(now, at) : held.ctrlKey ? sel.toggle(now, at) : sel.only(at);
+  cursor.value = id;
+}
+
+/** How a movement key acts: picks the copy alone, stretches the run, or moves the keys only (with Ctrl). */
+export type CopyMove = "pick" | "stretch" | "keys";
+
+/** Moves the keys `by` copies (a row of cards is `by` of the columns); the ends stop it. */
+export function stepCopy(by: number, how: CopyMove): void {
+  const g = current();
+  if (!g || by === 0) return;
+  const to = placeOf(g, cursorCopy(g)) + by;
+  const next = g.copies[to];
+  if (!next) return;
+  if (how === "pick") picks.value = sel.only(to);
+  else if (how === "stretch") picks.value = sel.extendTo(anchored(g), to);
+  else picks.value = { ...picks.value, cursor: to };
+  cursor.value = next.id;
+}
+
+/** Ctrl+Space: the copy under the keys joins or leaves the picked. */
+export function toggleUnder(): void {
+  const g = current();
+  if (g) picks.value = sel.toggle(picks.value, placeOf(g, cursorCopy(g)));
+}
+
+/** Ctrl+A: every copy of the group shown. */
+export function pickAll(): void {
+  const g = current();
+  if (g) picks.value = sel.all(anchored(g), g.copies.length);
+}
+
+/** Escape: nothing picked, the keys where they are; false when nothing was. */
+export function clearPicks(): boolean {
+  if (sel.size(picks.value) === 0) return false;
+  picks.value = sel.clear(picks.value);
+  return true;
+}
+
+/** Why an answer on the copies picked cannot act: "" when it can. */
+export type PickedWhy = "" | "kept" | "off" | "marked" | "every" | "noneGo";
+
+/** Why each answer of the bar is greyed, "" when it acts; notDuplicates null for the same file, where it is left out. */
+export interface PickedAnswers {
+  keep: PickedWhy;
+  only: PickedWhy;
+  bin: PickedWhy;
+  notDuplicates: PickedWhy | null;
+}
+
+/** The copy that keeps the tags with "Keep only these": the one marked when picked, else the first picked. */
+export function onlyMark(g: api.DuplicateGroup, picked: readonly api.DuplicateCopy[] = pickedCopies(g)): number {
+  const kept = keptOf(g);
+  return picked.some((c) => c.id === kept) ? kept : (picked[0]?.id ?? kept);
+}
+
+/** The copies "Keep only these" moves: not picked, not kept before, a pair of the copy that keeps the tags. */
+export function onlyGoes(
+  g: api.DuplicateGroup,
+  picked: readonly api.DuplicateCopy[] = pickedCopies(g),
+): api.DuplicateCopy[] {
+  const mark = onlyMark(g, picked);
+  const ids = new Set(picked.map((c) => c.id));
+  return g.copies.filter((c) => !ids.has(c.id) && !c.kept && c.pairs.includes(mark));
+}
+
+/** Which answers act on the copies picked (board 107, rules 2 to 5, D6). */
+export function pickedAnswers(
+  g: api.DuplicateGroup,
+  picked: readonly api.DuplicateCopy[] = pickedCopies(g),
+): PickedAnswers {
+  const every = picked.length >= g.copies.length;
+  const marked = picked.some((c) => c.id === keptOf(g));
+  const off = !allowDelete();
+  const keeps = picked.some((c) => c.id !== keptOf(g) && !c.kept);
+  return {
+    keep: every || keeps ? "" : "kept",
+    only: off ? "off" : every ? "every" : onlyGoes(g, picked).length === 0 ? "noneGo" : "",
+    bin: off ? "off" : every ? "every" : marked ? "marked" : "",
+    notDuplicates: g.exact ? null : marked ? "marked" : "",
+  };
+}
+
+/** K, or Keep these: each copy kept beside the others; every copy picked is Keep all; one copy alone as its Keep. One step of undo. */
+export function keepPicked(): Promise<boolean> {
+  const g = current();
+  if (!g) return Promise.resolve(false);
+  const list = acting(g);
+  if (list.length >= g.copies.length) return keepAll();
+  const one = list.length === 1 ? list[0] : undefined;
+  if (one) return keep(one.id);
+  const ids = list.filter((c) => c.id !== keptOf(g) && !c.kept).map((c) => c.id);
+  return ids.length === 0 ? Promise.resolve(false) : answer(() => api.keepCopies(ids));
+}
+
+/** N, or Not duplicates: each copy taken out of the group; one copy alone as its Not a duplicate. One step of undo. */
+export function notDuplicatesPicked(): Promise<boolean> {
+  const g = current();
+  if (!g) return Promise.resolve(false);
+  const list = acting(g);
+  const one = list.length === 1 ? list[0] : undefined;
+  if (one) return notDuplicate(one.id);
+  if (pickedAnswers(g, list).notDuplicates !== "") return Promise.resolve(false);
+  return answer(() => api.notDuplicateCopies(list.map((c) => c.id)));
+}
+
+/** Delete, or These to the bin: asks first; one copy alone as its To the bin. */
+export function binPicked(): void {
+  const g = current();
+  if (!g) return;
+  const list = acting(g);
+  const one = list.length === 1 ? list[0] : undefined;
+  if (one) return askBin(one.id);
+  if (pickedAnswers(g, list).bin === "") askingPicked.value = "bin";
+}
+
+/** Keep only these: asks first. */
+export function keepOnlyPicked(): void {
+  const g = current();
+  if (g && pickedAnswers(g).only === "") askingPicked.value = "only";
+}
+
+/** The question about the copies picked was answered no. */
+export function cancelPicked(): void {
+  askingPicked.value = "";
+}
+
+/** The question was answered yes: the copies go, one at a time, and the list is read again. One step of undo. */
+export async function confirmPicked(): Promise<void> {
+  const g = current();
+  const which = askingPicked.value;
+  askingPicked.value = "";
+  if (!g || which === "") return;
+  const picked = pickedCopies(g);
+  const going = which === "bin" ? picked : onlyGoes(g, picked);
+  results.value = null;
+  picks.value = sel.none;
+  try {
+    const ids = picked.map((c) => c.id);
+    const done =
+      which === "bin" ? await api.removeDuplicates(keptOf(g), ids) : await api.keepOnlyCopies(onlyMark(g, picked), ids);
+    tell(done, going);
   } catch (err) {
     s.complain(err);
   }
