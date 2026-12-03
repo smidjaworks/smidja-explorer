@@ -148,13 +148,17 @@ func captionMatch(words []c.SearchWord) (has, hasNot string) {
 	return has, hasNot
 }
 
-// describedOrder orders the scan's files: by the words' rank, best first,
-// with Best; else by when the description was made, or for the failed and
+// describedOrder orders the scan's files: by the words' rank, best first;
+// by name; else by when the description was made, or for the failed and
 // the not described by the file, newest first.
 func describedOrder(q *bun.SelectQuery, s c.DescriptionScan) *bun.SelectQuery {
-	if has, _ := captionMatch(s.Words); s.Best && has != "" {
+	has, _ := captionMatch(s.Words)
+	switch {
+	case s.Order == c.OrderBest && has != "":
 		q = q.Join(captionRank, has).OrderExpr("cr.score")
-	} else if s.State == c.DescribedNow || s.State == c.DescribedEarlier {
+	case s.Order == c.OrderName:
+		q = q.OrderExpr("f.name COLLATE NOCASE")
+	case s.State == c.DescribedNow || s.State == c.DescribedEarlier:
 		q = q.OrderExpr(madeAt+" DESC", s.Model)
 	}
 	return q.OrderExpr("f.id DESC")

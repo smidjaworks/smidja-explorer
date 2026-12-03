@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"slices"
+	"strings"
 	"time"
 
 	"reflib/internal/search"
@@ -163,6 +164,7 @@ func (l *Library) Descriptions(_ context.Context, s c.DescriptionScan) (c.Descri
 // keptFile is a file the scan keeps, with what it is ordered by.
 type keptFile struct {
 	id   c.FileID
+	name string // folded, as SQLite's NOCASE
 	made time.Time
 	rank float64
 }
@@ -178,7 +180,7 @@ func (l *Library) describedScan(s c.DescriptionScan) []keptFile {
 			d = &described{models: map[string]bool{}}
 		}
 		if l.counted(id) && l.scanKeeps(l.files[id], d, s, dirs) {
-			out = append(out, keptFile{id: id, made: d.made})
+			out = append(out, keptFile{id: id, name: strings.ToLower(l.files[id].Name), made: d.made})
 		}
 	}
 	return out
@@ -186,7 +188,8 @@ func (l *Library) describedScan(s c.DescriptionScan) []keptFile {
 
 // orderDescribed orders as sqlitelib's describedOrder. The lock is held.
 func (l *Library) orderDescribed(kept []keptFile, s c.DescriptionScan) {
-	best := s.Best && slices.ContainsFunc(s.Words, func(w c.SearchWord) bool { return !w.Negated && w.Match() != "" })
+	best := s.Order == c.OrderBest && slices.ContainsFunc(s.Words, func(w c.SearchWord) bool { return !w.Negated && w.Match() != "" })
+	byName := s.Order == c.OrderName
 	if best {
 		scores := l.rankScores(s.Words)
 		for i := range kept {
@@ -198,7 +201,9 @@ func (l *Library) orderDescribed(kept []keptFile, s c.DescriptionScan) {
 		switch {
 		case best && a.rank != b.rank:
 			return cmp.Compare(b.rank, a.rank)
-		case !best && byMade && !a.made.Equal(b.made):
+		case byName && a.name != b.name:
+			return cmp.Compare(a.name, b.name)
+		case !best && !byName && byMade && !a.made.Equal(b.made):
 			return b.made.Compare(a.made)
 		}
 		return cmp.Compare(b.id, a.id)

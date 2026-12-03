@@ -8,6 +8,7 @@ import { useState } from "preact/hooks";
 import type { Tag, TagMedia } from "../api";
 import { t } from "../i18n";
 import * as s from "../state";
+import * as ask from "../describeask";
 import { findImagesFor, openTags } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
@@ -16,10 +17,15 @@ import { Dialog, Field, pointOf, type MenuEntry } from "../ui";
 import { MenuAt } from "./MenuAt";
 import { isUndoCommand, runUndo, undoItems, type UndoCommand } from "./menuParts";
 
-type TagCommand = "filter" | "find" | "describe" | "manage" | "pin" | "out" | `media:${TagMedia}` | UndoCommand;
+type TagCommand =
+  "filter" | "find" | "describe" | "describePictures" | "manage" | "pin" | "out" | `media:${TagMedia}` | UndoCommand;
 
 /** "Find images for this tag" (board 27), while an image similarity model is in use. */
 const findItem = (): MenuEntry<TagCommand>[] => (scoring.shown() ? [{ value: "find", label: t("tagmatch.find") }] : []);
+
+/** "Describe its pictures…" (board 97), while a description model is in use. */
+const describePicturesItem = (): MenuEntry<TagCommand>[] =>
+  ask.inUse() ? [{ value: "describePictures", label: t("describeAsk.menu.tag") }] : [];
 
 /** "Applies to" (board 59): any, images or videos, the current one marked. */
 function mediaMenu(tag: number): MenuEntry<TagCommand> {
@@ -42,6 +48,7 @@ function items(tag: number): MenuEntry<TagCommand>[] {
     ...undoItems(),
     { value: "filter", label: t(filtered ? "tags.menu.unfilter" : "tags.menu.filter"), active: true },
     ...findItem(),
+    ...describePicturesItem(),
     "-",
     { value: "describe", label: t("tags.menu.describe") },
     { value: "manage", label: t("tags.menu.manage") },
@@ -63,6 +70,7 @@ function choose(tag: number, command: TagCommand): void {
   else if (command === "filter") s.toggleTagFilter(tag, true);
   else if (command === "manage") openTags(tag);
   else if (command === "find") findImagesFor(tag);
+  else if (command === "describePictures") ask.askTag(tag);
   else {
     const known = tagging.tagById(tag);
     if (known) tagging.describe(known);

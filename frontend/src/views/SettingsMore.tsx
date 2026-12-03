@@ -12,6 +12,7 @@ import * as set from "../settings";
 import { Checkbox, SegmentedControl, Heading } from "../ui";
 import { GpuPart } from "./BackgroundGpu";
 import { LimitsPart } from "./LimitsSettings";
+import { DescribeLibrary } from "./DescribeLibrary";
 import { LibraryChecks } from "./LibraryChecks";
 import { KeyGroups, KeySearch } from "./KeysHelp";
 
@@ -33,6 +34,7 @@ export function BackgroundSection(): JSX.Element {
         onChange={(on) => void set.setPauses({ battery: on })}
       />
       <p class="hint">{t("settings.background.resume")}</p>
+      <DescribeLibrary />
       <LibraryChecks />
       <div class="settings__row settings__row--plain">
         <span class="settings__label">{t("settings.background.close")}</span>

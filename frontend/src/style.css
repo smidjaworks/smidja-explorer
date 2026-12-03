@@ -2711,6 +2711,88 @@ textarea {
   display: block;
 }
 
+/* ---- the Descriptions tab (board 96): laid out as the Batches tab, the side at panel-side width ---- */
+
+.descriptions__top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-2);
+}
+
+.descriptions__lead,
+.descriptions__count,
+.descriptions__made {
+  color: var(--mute);
+}
+
+.descriptions__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.descriptions__find {
+  flex: 1 1 var(--column-md);
+  min-width: 0;
+}
+
+.descriptions__count {
+  margin-left: auto;
+}
+
+.descriptions__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4);
+}
+
+.descriptions__body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) var(--panel-side);
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.descriptions__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+
+.descriptions__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+}
+
+.descriptions__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The boxes of the question before an ask (board 97), one under another. */
+.describe-ask__boxes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 /* ---- Sorting and finding in every list (board 50) ---- */
 
 .list-find {

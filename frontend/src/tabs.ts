@@ -9,6 +9,7 @@
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import * as batchlist from "./batchlist";
+import * as dv from "./descriptionsview";
 import * as dupes from "./duplicates";
 import type { Filter } from "./filter";
 import * as fv from "./filelogview";
@@ -37,6 +38,7 @@ export type ToolKind =
   | "lookalikes"
   | "tagmatch"
   | "batches"
+  | "descriptions"
   | ModelTool;
 /** The model tools (boards 9 and 47). */
 export type ModelTool = "models" | "compare";
@@ -48,7 +50,7 @@ export interface KeptTab {
   path: string;
   /** The folder's name, for the tab's label before it is shown. */
   name: string;
-  /** The Batches tab's sort and filters (board 52); absent for any other tab. */
+  /** The Batches tab's sort and filters (board 52), the Descriptions tab's choices (board 96); absent for any other tab. */
   list?: string;
 }
 
@@ -116,6 +118,9 @@ export const lookalikesShown = (): boolean => activeTab()?.kind === "lookalikes"
 /** The Batches tab is on screen (board 52). */
 export const batchesShown = (): boolean => activeTab()?.kind === "batches";
 
+/** The Descriptions tab is on screen (board 96). */
+export const descriptionsShown = (): boolean => activeTab()?.kind === "descriptions";
+
 /** A find similar tab is on screen (board 25): its ID, or undefined. */
 export function similarShown(): number | undefined {
   const tab = activeTab();
@@ -161,6 +166,7 @@ function show(t: Tab): Promise<void> {
   if (t.kind === "filelog") void fv.load();
   if (t.kind === "models" || t.kind === "compare") void models.load();
   if (t.kind === "batches") void batchlist.load();
+  if (t.kind === "descriptions") void dv.open();
   if (t.kind === "lookalikes") void lookalikes.open();
   else lookalikes.hide();
   if (t.kind !== "folder") return Promise.resolve();
@@ -330,6 +336,20 @@ export function openBatches(): void {
   const from = activeTab();
   if (from?.kind === "folder") batchesFrom = from.id;
   openTool("batches");
+}
+
+/** Shows every description in its own tab (board 96): from the viewer's "All descriptions", the Queue's "Show them", or the search field's "Search in the descriptions" with its text. */
+export function openDescriptions(text?: string): void {
+  const already = descriptionsShown();
+  dv.begin(text);
+  openTool("descriptions");
+  if (already && text !== undefined) void dv.load();
+}
+
+/** Closes the Descriptions tab. */
+export function closeDescriptions(): void {
+  const open = tabs.value.find((t) => t.kind === "descriptions");
+  if (open) close(open.id);
 }
 
 /** Closes the Batches tab. */
@@ -514,8 +534,18 @@ const tabKinds: readonly TabKind[] = [
   "compare",
   "lookalikes",
   "batches",
+  "descriptions",
 ];
 const isTabKind = (kind: unknown): kind is TabKind => tabKinds.some((k) => k === kind);
+
+/** The tabs that keep their choices between runs. */
+const keepsList = (kind: TabKind): boolean => kind === "batches" || kind === "descriptions";
+
+/** What a tab keeps of its list; none for most. */
+function listOf(kind: TabKind): string | undefined {
+  if (kind === "batches") return batchlist.kept();
+  return kind === "descriptions" ? dv.kept() : undefined;
+}
 
 function keptTab(v: unknown): KeptTab | null {
   if (typeof v !== "object" || v === null) return null;
@@ -526,7 +556,7 @@ function keptTab(v: unknown): KeptTab | null {
   if (!isTabKind(kind)) return null;
   if (typeof path !== "string" || typeof name !== "string") return null;
   if (kind === "folder" && path === "") return null;
-  return kind === "batches" && typeof list === "string" ? { kind, path, name, list } : { kind, path, name };
+  return keepsList(kind) && typeof list === "string" ? { kind, path, name, list } : { kind, path, name };
 }
 
 /** Reads a stored record; null when there is none or it does not parse. A tab that does not read is left out. */
@@ -550,9 +580,10 @@ export function parse(text: string): Stored | null {
 /** What is stored: every tab's folder and order, and which one is shown. */
 export function record(): string {
   const list = tabs.value.filter((t) => t.kind !== "similar").map(described);
-  const kept: KeptTab[] = list.map(({ kind, path, name }) =>
-    kind === "batches" ? { kind, path, name, list: batchlist.kept() } : { kind, path, name },
-  );
+  const kept: KeptTab[] = list.map(({ kind, path, name }) => {
+    const kept = listOf(kind);
+    return kept === undefined ? { kind, path, name } : { kind, path, name, list: kept };
+  });
   const out: Stored = {
     active: Math.max(
       0,
@@ -581,8 +612,11 @@ export function start(boot: api.BootInfo | null): void {
   const stored = boot?.settings?.tabs ?? "";
   const kept = parse(stored);
   const list: Tab[] = kept ? kept.tabs.map((k) => ({ ...k, id: nextId++, state: null })) : [folderTab("", "")];
-  const batches = kept?.tabs.find((k) => k.list !== undefined);
-  if (batches?.list !== undefined) batchlist.restore(batches.list);
+  for (const k of kept?.tabs ?? []) {
+    if (k.list === undefined) continue;
+    if (k.kind === "batches") batchlist.restore(k.list);
+    else if (k.kind === "descriptions") dv.restore(k.list);
+  }
   const first = list[kept?.active ?? 0] ?? list[0];
   if (!first) return;
   tabs.value = list;

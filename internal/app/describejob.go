@@ -250,6 +250,9 @@ func (d *Describe) failed(ctx context.Context, j c.Job, err error) {
 	case errors.As(err, &werr) && permanent(err):
 		d.Jobs.Line(string(j.Kind), j.Model).Failed(1)
 		d.unpick(j.File)
+		if j.Producer == c.ProducerCaptioner && j.Kind == c.JobDescribe {
+			d.asksDescribed([]c.FileID{j.File}, true)
+		}
 		rerr = d.lib.Fail(w, j.ID, werr.Code)
 	default:
 		rerr = d.lib.Retry(w, j.ID, time.Now().Add(backlogRetry), retryReason(err))

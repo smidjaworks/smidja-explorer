@@ -235,7 +235,16 @@ export interface Checked {
   failed: number;
 }
 
+/** Pictures asked to be described (board 97): how many go in the line, how many were described already, and the folder or tag; "" for picked ones. */
+export interface Asked {
+  kind: "asked";
+  count: number;
+  already: number;
+  name: string;
+}
+
 export type Notice =
+  | Asked
   | ColourCopied
   | DescriptionCopied
   | Suggested

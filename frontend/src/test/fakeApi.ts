@@ -73,7 +73,7 @@ import type {
 } from "../api";
 import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
-import { describeConstants, fakeDescribe, type DescribeData } from "./fakeDescribe";
+import { describeConstants, descriptionsConstants, fakeDescribe, type DescribeData } from "./fakeDescribe";
 import { fakeSuggest, suggestConstants, type SuggestData } from "./fakeSuggest";
 import type { DescriptionDTO } from "../api";
 import { fakeCollections, fakeViews } from "./fakeCollections";
@@ -1955,6 +1955,7 @@ export function fakeApi() {
   return {
     ...spies,
     ...describeConstants,
+    ...descriptionsConstants,
     ...suggestConstants,
     SITE_UNKNOWN: "-",
     FAVOURITES: "favourites",

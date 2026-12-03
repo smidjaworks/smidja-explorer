@@ -77,6 +77,7 @@ func (d *Describe) evidenceOf(ctx context.Context, info c.ModelInfo, files []bat
 // takes them off "Describe now"'s picked files.
 func (d *Describe) descriptionsWritten(files []c.FileID) {
 	d.unpick(files...)
+	d.asksDescribed(files, false)
 	d.describeAgain(context.Background(), files)
 	if d.Described != nil {
 		d.Described(files)

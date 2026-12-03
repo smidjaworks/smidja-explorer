@@ -35,7 +35,7 @@ func captionRow(file c.FileID, model, text string, at time.Time) c.Evidence {
 
 func ownRow(file c.FileID, text string, at time.Time) c.Evidence {
 	return c.Evidence{
-		File: file, Producer: c.ProducerManual, Kind: c.EvidenceOwnCaption,
+		File: file, Producer: c.ProducerManual, Model: c.OwnCaptionModel, Kind: c.EvidenceOwnCaption,
 		Payload: []byte(`{"text":"` + text + `"}`), CreatedAt: at,
 	}
 }
@@ -144,15 +144,17 @@ func testDescriptionsAreSearchedByTheirWords(t *testing.T, l Store) {
 	same(t, "a negated word", all("-cover", c.DescribedNow), []c.FileID{f[0]})
 	same(t, "the caption column only: not the name", all("a.png", c.DescribedNow), []c.FileID{})
 	same(t, "an earlier description", all("wolf", c.DescribedEarlier), []c.FileID{f[1]})
-	best := c.DescriptionScan{State: c.DescribedNow, Model: capNow, Words: words("fox"), Best: true}
+	best := c.DescriptionScan{State: c.DescribedNow, Model: capNow, Words: words("fox"), Order: c.OrderBest}
 	same(t, "best match", listed(t, l, best), []c.FileID{f[0]})
+	byName := c.DescriptionScan{State: c.DescribedNow, Model: capNow, Order: c.OrderName}
+	same(t, "by name", listed(t, l, byName), []c.FileID{f[0], f[2]})
 }
 
 func testAnOwnDescriptionIsSearchedInPlace(t *testing.T, l Store) {
 	f := describedLibrary(t, l)
 	same(t, "the owner's words are searched", found(t, l, "cover"), []c.FileID{f[2]})
 	same(t, "the model's are not", found(t, l, "asleep"), nil)
-	must(t, l.DeleteEvidence(ctx, f[2], c.ProducerManual, ""))
+	must(t, l.DeleteEvidence(ctx, f[2], c.ProducerManual, c.OwnCaptionModel))
 	same(t, "taken away, the file is due", due(t, l), []c.FileID{f[2]})
 	indexAll(t, l)
 	same(t, "and the model's words are searched again", found(t, l, "asleep"), []c.FileID{f[2]})

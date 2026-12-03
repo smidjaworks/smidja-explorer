@@ -1,10 +1,26 @@
 // The descriptions and the model server of the fake API (ADR 0008, 0059;
 // boards 83, 84, 85): each file's description as a test sets it, what
 // Describe now answers, the server's block, and descriptions.changed sent
-// as the Go side does.
+// as the Go side does; the Descriptions tab's rows and counts, the asks and
+// the whole-library switch (boards 96, 97).
 
 import { vi } from "vitest";
-import type { DescribeNow, Description, DescriptionDTO, DescriptionState, ServerStatus } from "../api";
+import type {
+  DescribeAsk,
+  DescribeAsked,
+  DescribeLibrary,
+  DescribePlan,
+  DescribeScope,
+  DescribeNow,
+  Description,
+  DescriptionCounts,
+  DescriptionDTO,
+  DescriptionQuery,
+  DescriptionRow,
+  DescriptionState,
+  ServerStatus,
+} from "../api";
+import * as descriptionsApi from "../api/descriptions";
 
 /** What the fake answers, set by a test. */
 export interface DescribeData {
@@ -12,6 +28,16 @@ export interface DescribeData {
   descriptions: Map<number, DescriptionDTO>;
   /** What Describe now asks first, "" for nothing: "game" or "battery". */
   ask: string;
+  /** The Descriptions tab's rows, as every query finds them (the fake filters only by Show). */
+  rows: DescriptionRow[];
+  /** The tab's counts. */
+  counts: DescriptionCounts;
+  /** What Plan answers. */
+  plan: DescribePlan;
+  /** The asks. */
+  asks: DescribeAsk[];
+  /** The whole-library switch. */
+  library: DescribeLibrary;
   /** The model server's block. */
   server: ServerStatus;
   /** What the owner's server's check finds: its models, or why it could not tell. */
@@ -28,11 +54,30 @@ export const noDescription = (): DescriptionDTO => ({
   current: false,
   state: "no_model",
   reason: "",
+  edited: false,
+  earlier: { text: "", fields: [], model: "", prompt: 0, madeMs: 0, current: false },
+});
+
+const noCounts = (): DescriptionCounts => ({
+  images: 0,
+  described: 0,
+  earlier: 0,
+  failed: 0,
+  none: 0,
+  edited: 0,
+  models: [],
+  model: "",
+  meaning: false,
 });
 
 const empty = (): DescribeData => ({
   descriptions: new Map(),
   ask: "",
+  rows: [],
+  counts: noCounts(),
+  plan: { pictures: 0, described: 0, seconds: 0, name: "" },
+  asks: [],
+  library: { on: false, described: 0, images: 0, seconds: 0, reason: "" },
   server: { rev: 0, kind: "app", address: "", keySet: false, program: "", listed: [], reason: "", models: [] },
   check: { listed: [], reason: "" },
 });
@@ -101,6 +146,7 @@ export function fakeDescribe(reject: (reason: string, values?: Record<string, st
       serverListeners.add(fn);
       return () => serverListeners.delete(fn);
     }),
+    ...tabSpies(data, changed),
   };
   return {
     spies,
@@ -113,6 +159,77 @@ export function fakeDescribe(reject: (reason: string, values?: Record<string, st
   };
 }
 
+/** The Descriptions tab's calls and the asks' (boards 96, 97). */
+function tabSpies(data: DescribeData, changed: (files: number[]) => void) {
+  const rowsOf = (q: DescriptionQuery): DescriptionRow[] =>
+    data.rows.filter((r) => r.state === (q.state || "described") && r.text.includes(q.meaning ? "" : q.text));
+  return {
+    descriptionList: vi.fn(async (q: DescriptionQuery, offset: number, limit: number) => {
+      await Promise.resolve();
+      const all = rowsOf(q);
+      return { rows: all.slice(offset, offset + limit), total: all.length };
+    }),
+    descriptionCounts: vi.fn(async (): Promise<DescriptionCounts> => {
+      await Promise.resolve();
+      return data.counts;
+    }),
+    readDescription: vi.fn(async (file: number): Promise<Description> => {
+      await Promise.resolve();
+      return describeConstants.descriptionOf(data.descriptions.get(file) ?? noDescription());
+    }),
+    editDescription: vi.fn(async (file: number, text: string): Promise<void> => {
+      await Promise.resolve();
+      const was = data.descriptions.get(file) ?? noDescription();
+      const earlier = { ...was, fields: was.fields ?? [] };
+      data.descriptions.set(file, { ...was, text, edited: true, earlier, madeMs: Date.now() });
+      changed([file]);
+    }),
+    removeDescription: vi.fn(async (file: number): Promise<void> => {
+      await Promise.resolve();
+      const was = data.descriptions.get(file);
+      if (was?.edited) data.descriptions.set(file, { ...was, ...was.earlier, edited: false });
+      changed([file]);
+    }),
+    describePlan: vi.fn(async (_scope: DescribeScope): Promise<DescribePlan> => {
+      await Promise.resolve();
+      return data.plan;
+    }),
+    describeAsk: vi.fn(async (scope: DescribeScope): Promise<DescribeAsked> => {
+      await Promise.resolve();
+      if (data.ask !== "" && !scope.pastHolds && scope.kind === "files")
+        return { id: 0, queued: 0, already: 0, name: "", ask: data.ask };
+      const queued = scope.again ? data.plan.pictures : data.plan.pictures - data.plan.described;
+      return { id: 1, queued, already: data.plan.described, name: data.plan.name, ask: "" };
+    }),
+    describeAsks: vi.fn(async (): Promise<DescribeAsk[]> => {
+      await Promise.resolve();
+      return data.asks;
+    }),
+    cancelAsk: vi.fn(async (id: number): Promise<void> => {
+      await Promise.resolve();
+      data.asks = data.asks.filter((a) => a.id !== id);
+    }),
+    describeLibrary: vi.fn(async (): Promise<DescribeLibrary> => {
+      await Promise.resolve();
+      return data.library;
+    }),
+    setDescribeLibrary: vi.fn(async (on: boolean): Promise<void> => {
+      await Promise.resolve();
+      data.library = { ...data.library, on };
+    }),
+  };
+}
+
+/** The pure helpers of api/descriptions.ts, as they are. */
+export const descriptionsConstants = {
+  SHOWS: descriptionsApi.SHOWS,
+  DESCRIPTION_SORTS: descriptionsApi.DESCRIPTION_SORTS,
+  MODEL_BY_YOU: descriptionsApi.MODEL_BY_YOU,
+  REASON_ASK_UNKNOWN: descriptionsApi.REASON_ASK_UNKNOWN,
+  scopeOf: descriptionsApi.scopeOf,
+  descriptionPageOf: (p: { rows: DescriptionRow[] | null; total: number }) => ({ rows: p.rows ?? [], total: p.total }),
+};
+
 const STATES: readonly DescriptionState[] = [
   "none",
   "pending",
@@ -123,6 +240,7 @@ const STATES: readonly DescriptionState[] = [
   "failed",
   "done",
   "no_model",
+  "not_asked",
 ];
 
 /** The constants and pure helpers of the descriptions, as api/describe.ts has them. */
@@ -132,6 +250,7 @@ export const describeConstants = {
     ...d,
     fields: d.fields ?? [],
     state: STATES.find((s) => s === d.state) ?? "none",
+    earlier: { ...d.earlier, fields: d.earlier.fields ?? [] },
   }),
   REASON_NO_DESCRIPTION_MODEL: "no_description_model",
   REASON_NOT_LOOPBACK: "not_loopback",

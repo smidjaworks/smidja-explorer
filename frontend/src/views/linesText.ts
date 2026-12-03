@@ -130,6 +130,12 @@ export function barOf(l: api.JobStatus): { value: number; max: number } | null {
 
 type Now = api.JobStatus["now"];
 
+/** What the description model describes for the asks (board 97): the first, and how many more wait. */
+function askedWords(first: string, count: number): string {
+  const what = first === "" ? t("lines.now.asked.picked") : first;
+  return count > 1 ? t("lines.now.asked.more", { what, count: count - 1 }) : t("lines.now.asked", { what });
+}
+
 /** What each code Go sends says of the line's work now (rule 6). */
 const nowSays: Readonly<Record<string, (l: api.JobStatus, now: Now) => string>> = {
   listing: (_, { path, count }) => t("lines.now.listing", { path, count }),
@@ -141,6 +147,7 @@ const nowSays: Readonly<Record<string, (l: api.JobStatus, now: Now) => string>> 
   picked: (l, { count, done }) =>
     l.kind === "match" ? t("lines.now.match.picked", { count }) : t("lines.now.picked", { count, done: done ?? 0 }),
   tag: (_, { path, count }) => t("lines.now.tag", { path, count }),
+  asked: (_, { path, count }) => askedWords(path, count),
   library: (_, { count }) => t("lines.now.library", { count }),
   compare: (_, { path, count }) =>
     count === 0 ? t("lines.now.compare.active") : t("lines.now.compare.candidate", { model: nameOf(path) }),

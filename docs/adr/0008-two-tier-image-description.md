@@ -1,6 +1,6 @@
 # 0008: Two tiers of image description
 
-Status: Accepted. The owner chose the captioning models on 2026-12-01; the contracts and how the server runs are in [0059](0059-model-contracts-and-search-by-meaning.md); the owner chose the text embedding model on 2026-12-03; the UI (boards 83 to 87) is agreed and built on 2026-12-03. The spike of 2026-12-03 ([phase5-spike.md](../phase5-spike.md)) measured both description models and the text model on the owner's card; on its result the owner made Qwen3.5-2B the default description model and MiniCPM-V 4.6 the second (2026-12-03). Both, the text model and `llama-server` b12774 are in the catalogue and offered for download (built).
+Status: Accepted. The owner chose the captioning models on 2026-12-01; the contracts and how the server runs are in [0059](0059-model-contracts-and-search-by-meaning.md); the owner chose the text embedding model on 2026-12-03; the UI (boards 83 to 87) is agreed and built on 2026-12-03; describing on demand and the Descriptions tab (boards 96 and 97) are agreed and built. The spike of 2026-12-03 ([phase5-spike.md](../phase5-spike.md)) measured both description models and the text model on the owner's card; on its result the owner made Qwen3.5-2B the default description model and MiniCPM-V 4.6 the second (2026-12-03). Both, the text model and `llama-server` b12774 are in the catalogue and offered for download (built).
 
 ## Context
 
@@ -14,7 +14,7 @@ The owner wants images described automatically, and the descriptions searchable 
 - Taggers (PixAI, WD, JoyTag): tags from a fixed vocabulary, including known characters and series.
 - Perceptual hash: exact and near-duplicate detection.
 
-**Tier 2, descriptions:** a vision-language model writes a description of each image, as a resumable, pausable, newest-first background job, and on demand for a selection.
+**Tier 2, descriptions:** a vision-language model writes a description of the images the owner asks for: the pictures picked, a folder (and, when asked, its new pictures later) or a tag, in the order asked, kept across a restart. The whole library is described, as a resumable, pausable, newest-first background job, only while the owner's switch "Describe the whole library in the background" is on; it is off at first (board 97, [0059](0059-model-contracts-and-search-by-meaning.md) §5).
 
 - **The models, chosen by the owner, Qwen3.5-2B the default and MiniCPM-V 4.6 the second, on the spike's result (2026-12-03):**
 
@@ -31,6 +31,8 @@ The owner wants images described automatically, and the descriptions searchable 
 **Descriptions are searchable:**
 
 - The text goes into `library.db` and the `caption` column of the search index ([0045](0045-phase-3-merge-review-and-search.md)), so words in it are found by search.
+- **The owner may edit a description** (board 96): their words replace the model's in the viewer, the Descriptions tab and search (the `caption` column and the text model read them), stored as evidence of the owner; the model's description is kept under them as Earlier, and describing again over them asks first.
+- **The Descriptions tab** lists the described pictures with their text, searched by its words or a sentence by its meaning, filtered by model, date, folder and state (board 96).
 - A text embedding model (role `embedder:text`) turns each description into a vector in `textvectors.db` ([0027](0027-embeddings-in-their-own-file.md)). A search by a sentence ranks the image vectors and the description vectors, each a meaning source, and joins the two rankings by reciprocal rank fusion ([0059](0059-model-contracts-and-search-by-meaning.md) §4). The model, chosen by the owner on 2026-12-03: **Qwen3-Embedding-0.6B** (Apache 2.0), its Q8_0 GGUF run in `llama-server` beside the description model, 1,024 numbers a vector, last-token pooling, a context of 2,048 tokens (a longer text is cut by the app, since the server refuses it), a sentence searched given the model's instruction while a description is embedded as it is; confirmed by the spike (about 1.3 GB of the card, 17 ms a description). EmbeddingGemma 2 (Apache 2.0) may come later as a second entry.
 
 All model output is stored as evidence with its origin (model name and version) and scores, separate from manual tags, and turned into tags by the merge step ([0012](0012-evidence-and-merge-pipeline.md)). A better model later replaces that model's output without touching manual work.

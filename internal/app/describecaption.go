@@ -98,9 +98,10 @@ func (k *Core) description(ctx context.Context, file c.FileID) (api.Description,
 	}
 	if !inUse {
 		out.State = api.DescriptionNoModel
-		return out, nil
+	} else if err := k.describedState(ctx, file, model, &out); err != nil {
+		return out, err
 	}
-	return out, k.describedState(ctx, file, model, &out)
+	return k.ownDescription(ctx, file, out)
 }
 
 // describedState says how far the description model is with the file: its
@@ -114,6 +115,8 @@ func (k *Core) describedState(ctx context.Context, file c.FileID, model string, 
 	switch {
 	case i < 0 && out.Current:
 		out.State = api.DescriptionDone
+	case i < 0 && k.Describe != nil && !k.Describe.describeAll.Load():
+		out.State = api.DescriptionNotAsked
 	case i < 0:
 		out.State = api.DescriptionNone
 	default:
@@ -144,8 +147,8 @@ func (k *Core) jobDescribed(j c.Job) (state, reason string) {
 }
 
 // descriptionTexts are the texts the text model embeds of the files (ADR
-// 0059 §4): each file's description shown, its text then its fields in
-// fieldOrder, one a line; "" for a file without one. nil for any other
+// 0059 §4): each file's description shown, the owner's words, else its
+// text then its fields in fieldOrder, one a line; "" for a file without one. nil for any other
 // role.
 func (d *Describe) descriptionTexts(ctx context.Context, reader models.Role, files []c.FileID) (map[c.FileID]string, error) {
 	if !reader.ReadsDescriptions() {
@@ -159,9 +162,15 @@ func (d *Describe) descriptionTexts(ctx context.Context, reader models.Role, fil
 	if err != nil {
 		return nil, err
 	}
+	own, err := d.lib.EvidenceOf(ctx, c.ProducerManual, files)
+	if err != nil {
+		return nil, err
+	}
 	out := make(map[c.FileID]string, len(files))
 	for _, f := range files {
-		if e, ok := currentCaption(rows[f], model); ok {
+		if e, ok := ownCaptionOf(own[f]); ok {
+			out[f] = embeddedText(editedOver(e, api.Description{}))
+		} else if e, ok := currentCaption(rows[f], model); ok {
 			out[f] = embeddedText(descriptionOf(e, model))
 		}
 	}

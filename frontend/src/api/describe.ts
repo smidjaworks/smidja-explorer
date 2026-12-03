@@ -30,13 +30,20 @@ export const DESCRIPTION_STATES = [
   "failed",
   "done",
   "no_model",
+  "not_asked",
 ] as const;
 export type DescriptionState = (typeof DESCRIPTION_STATES)[number];
 
-/** A file's description: the text, its fields under it, who made it and when, whether the model in use made it, and how far the description model is with the file. */
-export interface Description extends Omit<DescriptionDTO, "fields" | "state"> {
+/** The model's description kept under your words (board 96): its text empty when there is none. */
+export interface EarlierDescription extends Omit<DescriptionDTO["earlier"], "fields"> {
+  fields: DescriptionField[];
+}
+
+/** A file's description: the text, its fields under it, who made it and when, whether the model in use made it, how far the description model is with the file; your words when you edited it, the model's then under earlier. */
+export interface Description extends Omit<DescriptionDTO, "fields" | "state" | "earlier"> {
   fields: DescriptionField[];
   state: DescriptionState;
+  earlier: EarlierDescription;
 }
 
 /** A state Go sent as one of the known; "none" for one this UI does not know. */
@@ -47,6 +54,7 @@ export const descriptionOf = (d: DescriptionDTO): Description => ({
   ...d,
   fields: d.fields ?? [],
   state: stateOf(d.state),
+  earlier: { ...d.earlier, fields: d.earlier.fields ?? [] },
 });
 
 /** Go refuses "Describe now" with this while no description model is in use. */

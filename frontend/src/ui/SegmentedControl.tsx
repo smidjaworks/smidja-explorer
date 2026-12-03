@@ -5,6 +5,10 @@ import { cx } from "./cx";
 export interface SegmentOption<V extends string> {
   value: V;
   label: string;
+  /** A choice that cannot be made now: greyed, not pressed. */
+  disabled?: boolean;
+  /** The tooltip: why a disabled choice cannot be made. */
+  title?: string;
 }
 
 export interface SegmentedControlProps<V extends string> {
@@ -37,7 +41,14 @@ export function SegmentedControl<V extends string>({
   return (
     <div class={cx("ap-seg", fill && "ap-seg--fill")} role="group" aria-label={ariaLabel}>
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={o.value === chosen} onClick={() => press(o.value)}>
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={o.value === chosen}
+          disabled={o.disabled}
+          title={o.title}
+          onClick={() => press(o.value)}
+        >
           {o.label}
         </button>
       ))}

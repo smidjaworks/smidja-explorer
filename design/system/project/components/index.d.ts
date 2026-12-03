@@ -46,7 +46,7 @@ export declare function Button(props: ButtonProps): JSX.Element;
 
 export interface SegmentedControlProps {
   /** Two to four choices. A comma-separated string also works. */
-  options?: string[] | {value, label}[];
+  options?: string[] | {value, label, disabled?, title?}[];
   /** Chosen value. Leave out to let it keep its own state. */
   value?: string;
   /** First option if left out. */

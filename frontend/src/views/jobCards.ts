@@ -14,10 +14,14 @@ import * as queue from "../queue";
 import * as lines from "../queuelines";
 import * as resume from "../resumenow";
 import * as s from "../state";
-import { openCompare, openModels } from "../tabs";
+import { openCompare, openDescriptions, openModels } from "../tabs";
 import * as transfers from "../transfers";
 import type { UiAction, JobCardProps } from "../ui";
 import { barOf, cardDetail, cardName, countText, nowText, sinceText, stateText } from "./linesText";
+
+/** The description model's card shows what it wrote (board 96): "Show them" opens the Descriptions tab. */
+const showThem = (l: api.JobStatus): UiAction | null =>
+  l.role === "captioner:image" ? { label: t("toast.showThem"), onClick: () => openDescriptions() } : null;
 
 /** The screen of work started elsewhere, for Open (rule 10 of board 6). */
 function openerOf(kind: string): (() => void) | null {
@@ -96,7 +100,7 @@ export function actionsOf(l: api.JobStatus, state: lines.CardState): UiAction[] 
       : null;
   const open = openerOf(l.kind);
   const opens: UiAction | null = open ? { label: t("lines.open"), onClick: open } : null;
-  return [own, failed, opens].filter((a): a is UiAction => a !== null);
+  return [own, failed, opens ?? showThem(l)].filter((a): a is UiAction => a !== null);
 }
 
 /** Everything one card shows. */

@@ -15,6 +15,11 @@ import (
 // stay, as earlier, under it.
 const EvidenceOwnCaption EvidenceKind = "owner_caption"
 
+// OwnCaptionModel is the Model of an EvidenceOwnCaption row: it keeps the
+// row apart from the owner's other evidence, so DeleteEvidence takes it
+// alone.
+const OwnCaptionModel = "own"
+
 // DescribedState is where a library picture stands in the descriptions'
 // list.
 type DescribedState string
@@ -63,13 +68,24 @@ type DescriptionScan struct {
 	// Only keeps, when not nil, only these files: those a search by
 	// meaning found.
 	Only []FileID
-	// Best orders by how well the words match (bm25 over the caption
-	// column), best first; otherwise the newest description first (for
-	// DescribedFailed the latest failure, for DescribedNone the newest
-	// file), then the highest ID.
-	Best          bool
+	// Order is the list's order, then the highest ID first.
+	Order         DescribedOrder
 	Offset, Limit int
 }
+
+// DescribedOrder is the order of the descriptions' list.
+type DescribedOrder string
+
+const (
+	// OrderNewest: the newest description first; for DescribedFailed and
+	// DescribedNone, the newest file. The default.
+	OrderNewest DescribedOrder = ""
+	// OrderBest: how well the words match (bm25 over the caption column),
+	// best first; newest first without words.
+	OrderBest DescribedOrder = "best"
+	// OrderName: by the file's name, A to Z, without regard to case.
+	OrderName DescribedOrder = "name"
+)
 
 // DescriptionPage is one page of the list and how many files the scan
 // matches in all.

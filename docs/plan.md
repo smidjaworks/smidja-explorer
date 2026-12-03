@@ -297,8 +297,8 @@ Work and descriptions (boards 94 to 97, branch `design/work-and-descriptions`):
 
 - [ ] Upkeep and the Queue steady: the cause of their flicker found and fixed.
 - [ ] The worker's activity: the file it works on now and a history of what it processed.
-- [ ] A Descriptions view, with search over the descriptions.
-- [ ] Descriptions on demand, for files, folders and tags; describing the whole library off by default.
+- [x] A Descriptions view, with search over the descriptions (board 96): a tool tab, Words or Meaning, filters by model, date, folder and state, the description at the side with Open, Edit and Describe again; your own words in place of the model's, the model's kept under Earlier ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §5, [0008](adr/0008-two-tier-image-description.md)).
+- [x] Descriptions on demand, for files, folders and tags; describing the whole library off by default (board 97): asks in order, kept across a restart, "Asked for" in the Queue with Cancel, the switch in Settings › Background work ([0047](adr/0047-phase-4-fast-models.md) §17).
 
 Settings and layout (boards 98, 99 and 102 to 104, branch `design/settings-and-layout`):
 
