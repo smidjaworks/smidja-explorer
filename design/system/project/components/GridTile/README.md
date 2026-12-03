@@ -38,5 +38,6 @@ One image or file in the grid.
 | `corner` | `ReactNode` | One control in the bottom-right corner of the image box, such as the favourites heart: a small plain icon Button with `pressed`. Shown while the pointer is over the tile or the focus is in it; presses, clicks, double clicks and Enter or Space on it stay in it, so they neither select nor open the file. |
 | `cornerShown` | `boolean` | Keep the corner control shown without the pointer, such as the filled heart of a favourite. |
 | `action` | `ReactNode` | The tile's own action, left of the corner control in the same corner: Find similar, the smallest plain icon Button with the `find-similar` icon. Shown only while the pointer is over the tile or the focus is in it, never by `cornerShown`; its presses stay in it, as the corner's do. |
+| `turn` | `0 \| 90 \| 180 \| 270` | The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn fitted to the tile's box; the thumbnail itself is not made again. |
 
 Mount it as `AtelierPaper.GridTile`.

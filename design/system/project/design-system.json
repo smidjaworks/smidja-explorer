@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-03T09:00:00Z",
+    "at": "2026-12-03T18:00:00Z",
     "via": "Claude Code",
-    "note": "The owner's feedback of 2026-12-03 (boards 79, 80, 88, 89): Palette, a picture's palette as one component (the strip and the codes at md, the strip alone at sm, no action of its own); the icons mask, target and info, so every kind of tag has its icon beside its name."
+    "note": "Review round 4 (boards 100 and 101): InlineError, KeyHints, ReorderList, Card and Facts, the patterns the views drew by hand; Table virtual for long lists; variants in place of the stylesheet's overrides (Tabs fit shrink, Chip truncate, ListRow and Table wrap, a ListRow cell's press, GridTile turn, FolderTile cut, Checkbox onPicture, Heading oneLine and the level 3 heading's space); the layout tokens (space-heading, control-xs, stroke, bar, tree-indent, thumb-*, tab-*, caption-*, field-narrow, label-col, column-*, panel-side, measure, measure-wide, opacity-cut, the breakpoints)."
   }
 }
