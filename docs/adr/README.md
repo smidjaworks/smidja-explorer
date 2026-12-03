@@ -13,7 +13,7 @@ Status: **Accepted** (the owner chose or agreed to it), **Accepted in principle*
 | [0005](0005-worker-process.md) | Native work in a separate worker process, written in Zig | Accepted |
 | [0006](0006-worker-protocol.md) | JSON lines over stdin/stdout | Accepted |
 | [0007](0007-ml-runtime-without-python.md) | ML through ONNX Runtime (CUDA) and an HTTP model server, no Python | Accepted |
-| [0008](0008-two-tier-image-description.md) | Two tiers of image description: embeddings, tags and hashes for every image; descriptions by MiniCPM-V 4.6 (default) or Qwen3.5-2B in a local `llama-server`, searchable by words and by their own vectors | Accepted; built, the screens included |
+| [0008](0008-two-tier-image-description.md) | Two tiers of image description: embeddings, tags and hashes for every image; descriptions by Qwen3.5-2B (the default the spike proposes) or MiniCPM-V 4.6 in a local `llama-server`, searchable by words and by their own vectors | Accepted; built, the screens included |
 | [0009](0009-source-capture.md) | Sources from local records: the download record, file names, sidecar files; no downloader | Accepted |
 | [0010](0010-typed-tags-and-character-identification.md) | Typed tags and character identification: eight kinds in two families (character, series, person, artist; medium, subject, general, meta), a character in several series, other names of one thing and one kind | Accepted |
 | [0011](0011-windows-first-portable.md) | Windows first, Linux in the release (phase 8), no macOS; CUDA only | Accepted |
