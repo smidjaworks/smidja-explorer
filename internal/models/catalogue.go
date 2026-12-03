@@ -245,10 +245,33 @@ func (e CatalogueEntry) Valid() error {
 			return fmt.Errorf("%s: the licence of %s is not whole", e.ID, l.Part)
 		}
 	}
+	if err := e.rolesValid(); err != nil {
+		return fmt.Errorf("%s: %w", e.ID, err)
+	}
 	if err := e.describedValid(); err != nil {
 		return fmt.Errorf("%s: %w", e.ID, err)
 	}
 	return e.serverValid()
+}
+
+// rolesValid says what is wrong with the entry's roles, or nil: a runtime
+// has the one role runtime, a model at least one role, each a producer's.
+func (e CatalogueEntry) rolesValid() error {
+	if e.Kind == KindRuntime {
+		if !slices.Equal(e.Roles, []c.ModelRole{c.RoleRuntime}) {
+			return fmt.Errorf("a runtime with the roles %v", e.Roles)
+		}
+		return nil
+	}
+	if len(e.Roles) == 0 {
+		return errors.New("a model with no role")
+	}
+	for _, r := range e.Roles {
+		if producerOf(r) == "" {
+			return fmt.Errorf("a role this app does not know: %q", r)
+		}
+	}
+	return nil
 }
 
 // valid says what is wrong with a download, or nil.

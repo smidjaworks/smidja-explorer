@@ -400,3 +400,36 @@ func TestTheLlamaServerIsBoundToTheApp(t *testing.T) {
 		t.Errorf("bound %v, the server is %d", bound, s.PID())
 	}
 }
+
+// An entry's roles are checked: a model with none, or with one the app
+// does not know, and a runtime with other roles are refused, so Download
+// never reads a role that is not there (review MW-1).
+func TestAnEntrysRolesAreValidated(t *testing.T) {
+	cat, err := BuiltIn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var model, runtime CatalogueEntry
+	for _, e := range cat.Entries {
+		switch {
+		case e.Kind == KindRuntime:
+			runtime = e
+		case model.ID == "":
+			model = e
+		}
+	}
+	if model.Valid() != nil || runtime.Valid() != nil {
+		t.Fatalf("the built-in entries: %v, %v", model.Valid(), runtime.Valid())
+	}
+	for name, roles := range map[string][]c.ModelRole{"none": nil, "unknown": {"painter:image"}, "runtime": {c.RoleRuntime}} {
+		e := model
+		e.Roles = roles
+		if e.Valid() == nil {
+			t.Errorf("a model with roles %s: valid", name)
+		}
+	}
+	runtime.Roles = []c.ModelRole{c.RoleTaggerImage}
+	if runtime.Valid() == nil {
+		t.Error("a runtime with a tagger's role: valid")
+	}
+}

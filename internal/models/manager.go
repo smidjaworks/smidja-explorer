@@ -71,6 +71,7 @@ type Manager struct {
 	saveEvery    time.Duration          // how often a download's progress is stored
 	emitEvery    time.Duration          // and sent
 	stallAfter   time.Duration          // a download's wait for its next bytes; zero for stallAfter
+	catalogueFor time.Duration          // the longest a fetch of the catalogue takes; zero for catalogueTime
 	mu           sync.Mutex
 	jobs         map[string]*job // downloads and checks running, by model ID
 	fetching     string          // the download from the queue that runs; "" for none
