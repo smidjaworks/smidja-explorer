@@ -43,7 +43,7 @@ type modelState struct {
 	retired   *Client       // a worker the app asked to restart: its exit is not counted
 	// check verifies the pack's files before each load_runtime; nil
 	// trusts them.
-	check func(c.LoadRuntimeParams) error
+	check func(context.Context, c.LoadRuntimeParams) error
 	// source names the pack installed now, for the first load of a model
 	// when no runtime was loaded yet; nil names none.
 	source func() (c.LoadRuntimeParams, bool)
@@ -153,8 +153,8 @@ func (s *Supervisor) replay(cl *Client) error {
 	if pack == nil {
 		return nil
 	}
-	ctx := context.Background()
-	if err := s.checkPack(*pack); err != nil {
+	ctx := context.Background() // bounded by each request's deadline
+	if err := s.checkPack(ctx, *pack); err != nil {
 		return s.replayFailed(err, func() { s.models.drop() })
 	}
 	if _, err := cl.LoadRuntime(ctx, *pack); err != nil {
@@ -201,7 +201,7 @@ func (s *Supervisor) LoadRuntime(ctx context.Context, p c.LoadRuntimeParams) (c.
 		return c.LoadRuntimeResult{}, err
 	}
 	defer unlock()
-	if err := s.checkPack(p); err != nil {
+	if err := s.checkPack(ctx, p); err != nil {
 		return c.LoadRuntimeResult{}, err
 	}
 	return onModels(ctx, s, "", func(cl *Client) (c.LoadRuntimeResult, error) {
@@ -275,7 +275,7 @@ func (s *Supervisor) ensureRuntime(ctx context.Context, cl *Client) error {
 	if pack == nil {
 		return &c.WorkerError{Code: c.ErrNoRuntime, Message: "no model runtime has been loaded"}
 	}
-	if err := s.checkPack(*pack); err != nil {
+	if err := s.checkPack(ctx, *pack); err != nil {
 		return err
 	}
 	if _, err := cl.LoadRuntime(ctx, *pack); err != nil {
@@ -442,7 +442,7 @@ func (s *Supervisor) RetryRuntime() {
 // replay alike, and after a worker went away during a load_runtime or a
 // load_model: a pack found broken then counts the exit against nothing
 // (ADR 0047 §16). nil trusts the files.
-func (s *Supervisor) SetPackCheck(check func(c.LoadRuntimeParams) error) {
+func (s *Supervisor) SetPackCheck(check func(context.Context, c.LoadRuntimeParams) error) {
 	s.mu.Lock()
 	s.models.check = check
 	s.mu.Unlock()
@@ -471,14 +471,14 @@ func (s *Supervisor) SetPack(p c.LoadRuntimeParams) {
 
 // checkPack verifies the pack's files, as ErrPackBroken when they are
 // wrong. Called without mu: a check may hash a file.
-func (s *Supervisor) checkPack(p c.LoadRuntimeParams) error {
+func (s *Supervisor) checkPack(ctx context.Context, p c.LoadRuntimeParams) error {
 	s.mu.Lock()
 	check := s.models.check
 	s.mu.Unlock()
 	if check == nil {
 		return nil
 	}
-	if err := check(p); err != nil {
+	if err := check(ctx, p); err != nil {
 		return fmt.Errorf("%w: %w", ErrPackBroken, err)
 	}
 	return nil
@@ -498,5 +498,5 @@ func (s *Supervisor) packBroken(cl *Client) bool {
 	s.mu.Lock()
 	pack := s.models.pack
 	s.mu.Unlock()
-	return pack != nil && s.checkPack(*pack) != nil
+	return pack != nil && s.checkPack(context.Background(), *pack) != nil
 }

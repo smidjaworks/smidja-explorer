@@ -281,7 +281,7 @@ func TestAModelLoadsThePackInstalledWhenNoRuntimeCameFirst(t *testing.T) {
 	w := supervise(t, scripted)
 	ctx := ctxFor(t)
 	var checked atomic.Int32
-	w.SetPackCheck(func(c.LoadRuntimeParams) error { checked.Add(1); return nil })
+	w.SetPackCheck(func(context.Context, c.LoadRuntimeParams) error { checked.Add(1); return nil })
 	w.SetPackSource(func() (c.LoadRuntimeParams, bool) { return c.LoadRuntimeParams{Dir: `C:\installed`}, true })
 	if err := w.LoadModel(ctx, model("a")); err != nil {
 		t.Fatal(err)
@@ -341,7 +341,7 @@ func TestABrokenPackIsNotLoaded(t *testing.T) {
 	w := supervise(t, scripted)
 	ctx := ctxFor(t)
 	missing := errors.New("cudnn_graph64_9.dll is missing")
-	w.SetPackCheck(func(c.LoadRuntimeParams) error { return missing })
+	w.SetPackCheck(func(context.Context, c.LoadRuntimeParams) error { return missing })
 	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack`}); !errors.Is(err, ErrPackBroken) || !errors.Is(err, missing) {
 		t.Fatalf("got %v, want the pack refused", err)
 	}
@@ -358,7 +358,7 @@ func TestAnExitWhileLoadingWithABrokenPackCountsAgainstNoModel(t *testing.T) {
 	ctx := ctxFor(t)
 	var broken sync.Mutex
 	bad := false
-	w.SetPackCheck(func(c.LoadRuntimeParams) error {
+	w.SetPackCheck(func(context.Context, c.LoadRuntimeParams) error {
 		broken.Lock()
 		defer broken.Unlock()
 		if bad {

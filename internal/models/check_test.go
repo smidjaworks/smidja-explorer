@@ -277,7 +277,7 @@ func TestAPackOfAnotherOnnxRuntimeIsNotLoaded(t *testing.T) {
 	a.ort = "1.99.0"
 	d.m.Runtime = func() Runtime { return a }
 	d.e.OrtVersion = "1.32.0"
-	if err := d.m.VerifyPack(p); err != nil {
+	if err := d.m.VerifyPack(context.Background(), p); err != nil {
 		t.Fatalf("a pack without its version named: %v", err)
 	}
 	pack := d.e
@@ -288,7 +288,7 @@ func TestAPackOfAnotherOnnxRuntimeIsNotLoaded(t *testing.T) {
 	if err := d.lib.PutModel(context.Background(), row); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.m.VerifyPack(p); err == nil {
+	if err := d.m.VerifyPack(context.Background(), p); err == nil {
 		t.Fatal("a pack of another ONNX Runtime passed")
 	}
 	if row := rowOf(t, d.lib, pack.ID); row.State != c.ModelFailed || row.StateDetail != "ort_version:1.99.0" {

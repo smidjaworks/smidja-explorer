@@ -116,10 +116,9 @@ func (m *Manager) readyRuntime(ctx context.Context, role c.ModelRole) (c.Install
 // that changed since it was checked and now hashes differently, makes the
 // pack failed ("Download again"), and load_runtime is not sent. The
 // supervisor calls it (worker.Supervisor.SetPackCheck).
-func (m *Manager) VerifyPack(p c.LoadRuntimeParams) error {
+func (m *Manager) VerifyPack(ctx context.Context, p c.LoadRuntimeParams) error {
 	m.packMu.Lock()
 	defer m.packMu.Unlock()
-	ctx := context.Background()
 	row, e, ok := m.readyPack(ctx)
 	if !ok {
 		return errors.New("no runtime pack is installed and ready")

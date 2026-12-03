@@ -82,7 +82,7 @@ func TestThePacksFilesAreTakenOutAndItsArchiveAbandoned(t *testing.T) {
 			t.Errorf("%s was kept", name)
 		}
 	}
-	if err := d.m.VerifyPack(p); err != nil {
+	if err := d.m.VerifyPack(context.Background(), p); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -95,7 +95,7 @@ func TestAChangedPackFileFailsThePackBeforeItLoads(t *testing.T) {
 	}
 	later := time.Now().Add(time.Minute)
 	_ = os.Chtimes(dll, later, later)
-	if err := d.m.VerifyPack(p); err == nil {
+	if err := d.m.VerifyPack(context.Background(), p); err == nil {
 		t.Fatal("a changed DLL passed")
 	}
 	row := rowOf(t, d.lib, d.e.ID)
@@ -112,7 +112,7 @@ func TestAMissingPackFileFailsThePack(t *testing.T) {
 	if err := d.plat.Rename(c.Acting(context.Background(), "test", ""), filepath.Join(p.Dir, "x.dll"), filepath.Join(t.TempDir(), "x.dll")); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.m.VerifyPack(p); err == nil || rowOf(t, d.lib, d.e.ID).State != c.ModelFailed {
+	if err := d.m.VerifyPack(context.Background(), p); err == nil || rowOf(t, d.lib, d.e.ID).State != c.ModelFailed {
 		t.Fatal("a pack without its DLL passed")
 	}
 }
