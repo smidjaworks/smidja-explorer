@@ -40,7 +40,7 @@ describe("the panel behind More", () => {
     fireEvent.click(screen.getByRole("button", { name: "More" }));
     expect(screen.queryByRole("button", { name: "Use the default order" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: /Added/ }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "File type" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "File type" }));
     expect(s.order.value).toEqual([{ key: "ext", ascending: true }]);
     fireEvent.click(await screen.findByRole("button", { name: "Z to A" }));
     expect(s.order.value).toEqual([{ key: "ext", ascending: false }]);

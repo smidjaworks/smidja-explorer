@@ -33,7 +33,7 @@ describe("the tags of the open folder", () => {
     await vi.waitFor(() => expect(s.ids.value).toEqual([103, 102]));
     expect(s.filter.value.withSuggested).toEqual([1]);
     await vi.waitFor(() =>
-      expect(side.getByRole("button", { name: /^dusk/ }).getAttribute("aria-current")).toBe("page"),
+      expect(side.getByRole("button", { name: /^dusk/ }).getAttribute("aria-pressed")).toBe("true"),
     );
     expect(await screen.findByText("dusk, confirmed or suggested")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: 'Stop filtering by "dusk"' }));
@@ -48,7 +48,7 @@ describe("the tags of the open folder", () => {
     await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
     expect(vi.mocked(api.filesIn).mock.lastCall?.[1]).toMatchObject({ allTags: [], suggestedTags: [2] });
     fireEvent.click(await screen.findByRole("button", { name: "More for pose" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Confirmed only" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Confirmed only" }));
     await vi.waitFor(() => expect(s.filter.value.withSuggested).toEqual([]));
     await vi.waitFor(() =>
       expect(vi.mocked(api.filesIn).mock.lastCall?.[1]).toMatchObject({ allTags: [2], suggestedTags: [] }),

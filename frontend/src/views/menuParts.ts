@@ -93,7 +93,7 @@ export function photoSubmenu<V extends string>(paths: readonly string[]): MenuEn
   const now = photo.modeOf(paths);
   return {
     label: t("photo.menu"),
-    items: photoPicks.map((p) => ({ value: p, label: t(`photo.menu.${p}`), active: modeOf(p) === now })),
+    items: photoPicks.map((p) => ({ value: p, label: t(`photo.menu.${p}`), checked: modeOf(p) === now })),
   };
 }
 

@@ -54,7 +54,7 @@ export function WindowStrip(): JSX.Element {
         value={tabs.active.value}
         onChange={tabs.activate}
         onClose={tabs.close}
-        closeLabel={t("tabs.close")}
+        closeLabel={(name) => t("tabs.close", { name })}
         onNew={tabs.newTab}
         newLabel={t("tabs.new")}
         aria-label={t("tabs.label")}

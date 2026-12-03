@@ -64,9 +64,10 @@ describe("TreeMenu, the photo tagger (board 48)", () => {
   it("ticks the rule in force on a library folder, and sets another", async () => {
     const { api } = await opened(node({}));
     fireEvent.click(screen.getByRole("menuitem", { name: "Photo tagger" }));
-    const found = await screen.findByRole("menuitem", { name: "As found: by the photo score" });
-    expect(found.getAttribute("aria-checked") ?? found.className).toMatch(/true|active/);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Always" }));
+    const found = await screen.findByRole("menuitemradio", { name: "As found: by the photo score" });
+    expect(found.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("menuitemradio", { name: "Always" }).getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Always" }));
     await vi.waitFor(() => expect(api.setRoleRule).toHaveBeenCalledWith([7], "tagger:image:photo", "always"));
   });
 

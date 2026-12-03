@@ -30,20 +30,40 @@ describe("Tabs", () => {
       { value: 3, label: "Review" },
     ];
 
-    it("gives every tab its close button, named, right after its name in the Tab order", () => {
-      render(<Tabs items={items} value={1} onClose={vi.fn()} closeLabel="Close tab" />);
-      const closes = screen.getAllByRole("button", { name: "Close tab" });
-      expect(closes.length).toBe(3);
+    it("gives every tab its close button, named by the tab, right after its name in the Tab order", () => {
+      render(<Tabs items={items} value={1} onClose={vi.fn()} closeLabel={(name) => `Close ${name}`} />);
+      const closes = screen.getAllByRole("button", { name: /^Close / });
+      expect(closes.map((x) => x.getAttribute("aria-label"))).toEqual(["Close Refs", "Close Poses", "Close Review"]);
       const [refs, poses] = screen.getAllByRole("tab");
       expect(refs?.nextElementSibling).toBe(closes[0]);
       expect(poses?.nextElementSibling).toBe(closes[1]);
-      expect(closes.every((x) => x.tabIndex === 0 && x.title === "Close tab")).toBe(true);
+      expect(closes.every((x) => x.tabIndex === 0 && x.title === x.getAttribute("aria-label"))).toBe(true);
+    });
+
+    it("keeps the close and plus buttons out of the tab list, which owns the tabs alone", () => {
+      const { container } = render(
+        <Tabs
+          items={items}
+          value={1}
+          onClose={vi.fn()}
+          closeLabel={(name) => `Close ${name}`}
+          onNew={vi.fn()}
+          newLabel="New tab"
+          aria-label="Open folders"
+        />,
+      );
+      const list = screen.getByRole("tablist", { name: "Open folders" });
+      expect(list.children.length).toBe(0);
+      const owned = (list.getAttribute("aria-owns") ?? "").split(" ").map((id) => document.getElementById(id));
+      expect(owned).toEqual(screen.getAllByRole("tab"));
+      expect(container.querySelector('[role="tablist"] button')).toBeNull();
+      expect(screen.getByRole("button", { name: "New tab" }).closest('[role="tablist"]')).toBeNull();
     });
 
     it("closes the tab whose button is clicked, the active one or another", () => {
       const onClose = vi.fn<(value: number) => void>();
-      render(<Tabs items={items} value={1} onClose={onClose} closeLabel="Close tab" />);
-      const closes = screen.getAllByRole("button", { name: "Close tab" });
+      render(<Tabs items={items} value={1} onClose={onClose} closeLabel={(name) => `Close ${name}`} />);
+      const closes = screen.getAllByRole("button", { name: /^Close / });
       fireEvent.click(closes[2] ?? document.body);
       fireEvent.click(closes[0] ?? document.body);
       expect(onClose.mock.calls).toEqual([[3], [1]]);
@@ -52,7 +72,9 @@ describe("Tabs", () => {
     it("closes any tab on a middle click, the active one too, without the scroll", () => {
       const onClose = vi.fn<(value: number) => void>();
       const onChange = vi.fn<(value: number) => void>();
-      render(<Tabs items={items} value={1} onChange={onChange} onClose={onClose} closeLabel="Close tab" />);
+      render(
+        <Tabs items={items} value={1} onChange={onChange} onClose={onClose} closeLabel={(name) => `Close ${name}`} />,
+      );
       const [refs, poses] = screen.getAllByRole("tab");
       const press = new MouseEvent("mousedown", { button: 1, bubbles: true, cancelable: true });
       poses?.dispatchEvent(press);
@@ -67,7 +89,7 @@ describe("Tabs", () => {
 
     it("leaves the right button and the left press alone", () => {
       const onClose = vi.fn<(value: number) => void>();
-      render(<Tabs items={items} value={1} onClose={onClose} closeLabel="Close tab" />);
+      render(<Tabs items={items} value={1} onClose={onClose} closeLabel={(name) => `Close ${name}`} />);
       const [, poses] = screen.getAllByRole("tab");
       const press = new MouseEvent("mousedown", { button: 0, bubbles: true, cancelable: true });
       poses?.dispatchEvent(press);
@@ -78,7 +100,7 @@ describe("Tabs", () => {
 
     it("has no close button and closes nothing without onClose", () => {
       render(<Tabs items={items} value={1} />);
-      expect(screen.queryAllByRole("button", { name: "Close tab" }).length).toBe(0);
+      expect(screen.queryAllByRole("button", { name: /^Close / }).length).toBe(0);
       const [refs] = screen.getAllByRole("tab");
       const click = new MouseEvent("auxclick", { button: 1, bubbles: true, cancelable: true });
       refs?.dispatchEvent(click);

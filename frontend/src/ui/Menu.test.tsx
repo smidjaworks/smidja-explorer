@@ -36,6 +36,35 @@ describe("Menu", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("says a choice among values as menuitemradio with aria-checked, starts on the current one, and arrows reach it", () => {
+    const sizes: readonly MenuEntry<string>[] = [
+      { value: "s", label: "Small", checked: false },
+      { value: "m", label: "Medium", checked: true },
+      { value: "l", label: "Large", checked: false },
+    ];
+    render(<Menu autoFocus items={sizes} />);
+    const medium = screen.getByRole("menuitemradio", { name: "Medium" });
+    expect(medium.getAttribute("aria-checked")).toBe("true");
+    expect(medium.classList.contains("is-active")).toBe(true);
+    expect(screen.getByRole("menuitemradio", { name: "Small" }).getAttribute("aria-checked")).toBe("false");
+    expect(document.activeElement).toBe(medium);
+    fireEvent.keyDown(medium, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(screen.getByRole("menuitemradio", { name: "Large" }));
+  });
+
+  it("says an on/off item as menuitemcheckbox, and a command as menuitem without aria-checked", () => {
+    render(
+      <Menu
+        items={[
+          { value: "open", label: "Open", active: true },
+          { value: "pin", label: "Show first", checked: true, toggle: true },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("menuitemcheckbox", { name: "Show first" }).getAttribute("aria-checked")).toBe("true");
+    expect(item("Open").hasAttribute("aria-checked")).toBe(false);
+  });
+
   it("gives the focus back to what had it when it goes", () => {
     const view = render(<button type="button">More</button>);
     const opener = screen.getByRole("button", { name: "More" });

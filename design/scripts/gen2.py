@@ -145,6 +145,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-crumbs__badge{margin-left:auto;margin-right:4px;padding:1px 8px;border-radius:$pill;background:$chip;color:$text;font-size:11px;font-weight:500;white-space:nowrap}
 
 .ap-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.ap-tabs__list{position:absolute;width:0;height:0}
 .ap-tab{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 8px 0 12px;border-radius:$rmd $rmd 0 0;color:$mute}
 .ap-tab:hover,.ap-tab.is-hover{color:$text}
 .ap-tab.is-active{background:$panel;color:$text;font-weight:500}
@@ -535,6 +536,7 @@ add("Checkbox", "Actions", 90, [
     ("checked", "boolean | 'mixed'", "`mixed` when it stands for several items and only some are ticked. Leave out to let it keep its own state."),
     ("defaultChecked", "boolean | 'mixed'", ""),
     ("label", "string", ""),
+    ("children", "ReactNode", "In place of `label`, such as a kind's icon and name in Choose tags (board 89)."),
     ("aria-label", "string", "Names the box when it has no label."),
     ("disabled", "boolean", ""),
     ("onChange", "(checked: boolean) => void", "Called with the state a click asks for: a mixed box asks for `true`."),
@@ -608,7 +610,7 @@ add("Tabs", "Navigation", 80, [
     ("value", "string", "The value of the active tab. Leave out to let it keep its own state."),
     ("onChange", "(value: string) => void", ""),
     ("onClose", "(value: string) => void", "The close button of a tab, and a middle click on it."),
-    ("closeLabel", "string", "Names the close button. Default `Close tab`."),
+    ("closeLabel", "string | ((label: string) => string)", "Names a tab's close button by the tab: a function of its label (`Close Refs`), or one text with `{name}` in it. Default `Close {name}`."),
     ("onNew", "() => void", "The plus button at the end."),
     ("newLabel", "string", "Names the plus button. Default `New tab`."),
     ("aria-label", "string", "What the tabs are."),
@@ -618,7 +620,8 @@ add("SidebarRow", "Navigation", 170, [
     ("label", "string", ""),
     ("icon", "IconName", "Left of the label; dropped on nested rows."),
     ("count", "string", "Shown right in `count` type, as text the screen formatted (`2,104`)."),
-    ("current", "boolean", "The place the user is in."),
+    ("current", "boolean", "The place the user is in: `aria-current=\"page\"`."),
+    ("pressed", "boolean", "Makes the row a toggle, such as a tag or a medium that filters the view: `aria-pressed`, drawn as `current` while `true`. Leave out for a place."),
     ("level", "number", "Depth in the folder tree: 0, 1, 2. Each level indents 16px."),
     ("alert", "boolean", "Show the count as something that needs attention."),
     ("note", "string", "Short word at the right, such as `offline`."),
@@ -630,7 +633,7 @@ add("SidebarRow", "Navigation", 170, [
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
 
 add("Menu", "Navigation", 250, [
-    ("items", "(string | {label, value?, hint?, danger?, disabled?, active?, swatch?, items?, open?} | '-')[]", "`'-'` is a divider. Put destructive items last. An item with `items` opens a submenu of them; `open` draws its submenu open, for a still board. `swatch`, a colour as `#rrggbb`, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text."),
+    ("items", "(string | {label, value?, hint?, danger?, disabled?, active?, checked?, toggle?, swatch?, items?, open?} | '-')[]", "`'-'` is a divider. Put destructive items last. `active` highlights the command Enter would run (Open). `checked` makes the item one choice among values, `menuitemradio` with `aria-checked`, the current one (`true`) highlighted; with `toggle` it is an on/off setting, `menuitemcheckbox`. An item with `items` opens a submenu of them; `open` draws its submenu open, for a still board. `swatch`, a colour as `#rrggbb`, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text."),
     ("onSelect", "(value: string) => void", "Gets the `value` of the item, or its label when it has none."),
     ("onClose", "() => void", "Called on Escape."),
     ("autoFocus", "boolean", "Move keyboard focus into the menu when it appears."),

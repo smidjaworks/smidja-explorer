@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DescribeProgress } from "./api";
 import { freshApi } from "./test/app";
+import { rejection } from "./test/fakeApi";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -61,6 +62,14 @@ describe("the pill in phase 4", () => {
     expect(p?.kind).toBe("pausedUntil");
     await jobs.endPause();
     expect(jobs.pill()?.kind).toBe("models");
+  });
+
+  it("shows a refused action as the window's problem, since no event follows it", async () => {
+    const { api, jobs } = await started();
+    const s = await import("./state");
+    api.pauseKind.mockRejectedValueOnce(rejection("invalid", "kind_unknown"));
+    await jobs.pauseKind("nonsense");
+    expect(s.problem.value?.reason).toBe("kind_unknown");
   });
 
   it("puts a pause for an hour before the thumbnails, and the thumbnails before the models", async () => {

@@ -104,7 +104,7 @@ describe("the Batches tab", () => {
     const { api } = await started();
     await open();
     fireEvent.click(screen.getByRole("button", { name: "When All" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "This month" }));
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "This month" }));
     await vi.waitFor(() =>
       expect(api.batchSummary).toHaveBeenLastCalledWith(expect.objectContaining({ when: "month" })),
     );

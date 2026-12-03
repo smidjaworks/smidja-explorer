@@ -37,7 +37,7 @@ function fetchFor(id: number): void {
     if (wanted === id) shown.value = { file: id, data };
   };
   const fail = (err: unknown): void => {
-    if (wanted === id) s.report(err);
+    if (wanted === id) s.complain(err);
   };
   void reads.read(() => api.fileSource(id), take, fail);
 }

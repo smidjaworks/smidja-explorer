@@ -23,9 +23,9 @@ const percentText = (value: number): string => t("viewer.zoom.percent", { value:
 function choices(): MenuEntry<Choice>[] {
   const mode = vz.mode.value;
   return [
-    { value: "fit", label: t("viewer.zoom.fit"), hint: t("viewer.zoom.fit.key"), active: mode === "fit" },
-    { value: "fill", label: t("viewer.zoom.fill"), hint: t("viewer.zoom.fill.key"), active: mode === "fill" },
-    { value: "full", label: t("viewer.zoom.full"), hint: t("viewer.zoom.full.key"), active: mode === "full" },
+    { value: "fit", label: t("viewer.zoom.fit"), hint: t("viewer.zoom.fit.key"), checked: mode === "fit" },
+    { value: "fill", label: t("viewer.zoom.fill"), hint: t("viewer.zoom.fill.key"), checked: mode === "fill" },
+    { value: "full", label: t("viewer.zoom.full"), hint: t("viewer.zoom.full.key"), checked: mode === "full" },
     "-",
     ...LISTED.map((p): MenuEntry<Choice> => ({ value: `${p}`, label: percentText(p) })),
   ];

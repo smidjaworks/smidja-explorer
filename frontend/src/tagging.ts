@@ -51,6 +51,16 @@ export function named(text: string, tags: readonly api.Tag[]): api.Tag | undefin
 
 const vocabularyReads = latest();
 
+/** Go's completion of the typed text, for Enter in a tag field; a refusal shows as the window's problem and gives null. */
+export async function completeNow(text: string): Promise<api.TagCompletion | null> {
+  try {
+    return await api.completeTag(text);
+  } catch (err) {
+    s.complain(err);
+    return null;
+  }
+}
+
 /** Gives a character just made the series its tagger proposed: the library's tag of that name, else a new series (board 4, Q2). */
 export async function withSeries(made: readonly api.Tag[], series: string): Promise<void> {
   const character = made[0];
