@@ -290,8 +290,10 @@ func (s *SettingsService) SaveTabs(tabs string) error {
 	return s.core.put(context.Background(), keyTabs, tabs)
 }
 
-// defaultPanel is the viewer's panel until the owner folds or opens a part.
-var defaultPanel = api.PanelDTO{File: false, Metadata: true}
+// defaultPanel is the viewer's panel until the owner folds or opens a part
+// (board 88): File open, and Source, Tags and Colours, open as their
+// zero value says.
+var defaultPanel = api.PanelDTO{File: true}
 
 // storedPanel is which parts of the viewer's panel are open.
 func storedPanel(ctx context.Context, store c.SettingsStore) (api.PanelDTO, error) {

@@ -74,11 +74,11 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without JoyTag: said once, in the tag manager (proposed 2026-12-03)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without JoyTag: said once, in the tag manager (agreed and built 2026-12-03)</span>
 <div style="padding: 8px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 1px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Taggers" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="sparkle" label="PixAI tagger" note="In use" title="The main tagger. Opens Models" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="camera" label="Photo tagger" note="Not installed" alert="{{yes}}" title="Photos are tagged by the main tagger alone, which knows drawings far better. Opens Models" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="camera" label="Photo tagger" note="Not installed" title="Photos are tagged by the main tagger alone, which knows drawings far better. Opens Models" style="display: block"></x-import>
 </div>
 <span style="color: var(--mute)">The tag manager's left column (board 38) gains a group Taggers, after Needs attention: one row per tagging role, its model and its state; a press opens Models at that role. The missing photo tagger is said there once, with the whole sentence in its tooltip, not on every photo. In the file's panel only its row in the closed fold Taggers on this file says so (board 88). The folder menu still offers the rule; it waits for the model.</span>
 </div>
@@ -95,7 +95,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide (the owner's feedback, 2026-12-03: the notice "pollutes" the panel)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03 and built (the owner's feedback: the notice "pollutes" the panel; TagManagerTaggers.tsx, ViewerTaggers.tsx)</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 8px">Agreed with the owner</span>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
@@ -128,7 +128,7 @@ const ran = [
   { label: 'JoyTag', value: 'Read 30 Nov, 14:02 · 18 tags · the folder cosplay says always' },
 ];
 const others = [
-  { label: 'Without JoyTag', value: 'Photo tagger: not installed; this photo has only the tags of the main tagger (the one line, proposed 2026-12-03)' },
+  { label: 'Without JoyTag', value: 'Photo tagger: not installed; this photo has only the tags of the main tagger (the one line, built 2026-12-03)' },
   { label: 'A score of 84 %', value: 'JoyTag reads it: photo is scored 84 % (from 50 %)' },
   { label: 'A score of 12 %', value: 'JoyTag did not read it: not a photo (12 %)' },
   { label: 'Rejected', value: 'JoyTag did not read it: you said it is not a photo' },
@@ -159,8 +159,8 @@ const rules = [
   { n: '8', text: 'The menu names the role, "Photo tagger", not the model.' },
 ];
 const decide = [
-  { n: 'D1', text: 'The missing photo tagger said once, as a row of a Taggers group in the tag manager (drawn, recommended), or as a Banner at the top of the tag manager that can be put away for good? Recommended: the row; it is always true, needs no dismissing, and shows the other taggers too.' },
-  { n: 'D2', text: 'Should Review (board 4) say it as well, above the suggestions of a photo? Recommended: no; once is enough, and Review is about answering.' },
+  { n: 'D1', text: 'The missing photo tagger is said once, as a row of a Taggers group in the tag manager (drawn): it is always true, needs no dismissing, and shows the other taggers too.' },
+  { n: 'D2', text: 'Review (board 4) does not say it: once is enough, and Review is about answering.' },
 ];
 const questions = [
   { n: 'Q1', text: 'A folder\'s photo rule is a step of undo, with Undo in the toast.' },

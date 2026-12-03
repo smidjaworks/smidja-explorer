@@ -1,6 +1,8 @@
-// The panel beside the stage: what the file is, what can be done with it,
-// the metadata it carries, where it came from, its tags and its note
-// (boards 5, 31 and 36).
+// The panel beside the stage (boards 5, 31, 36 and 88): every part a
+// Disclosure with its summary while folded and at most one small control at
+// its end, in order: File, View (images), Metadata, Source, Tags,
+// Collections, Colours (images), Note; the keys hint at its foot. File,
+// Source, Tags and Colours are open at first; the owner's folds are kept.
 
 import type { JSX } from "preact";
 import { copyFile } from "../actions";
@@ -8,7 +10,8 @@ import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
 import * as meta from "../metadata";
 import * as s from "../state";
-import { Badge, Button, Disclosure, Field, PropertyList, type PropertyItem, Heading } from "../ui";
+import { Badge, Banner, Button, Disclosure, Field, PropertyList, type PropertyItem } from "../ui";
+import * as si from "../standin";
 import * as v from "../viewer";
 import { changes } from "../transform";
 import { kindText } from "./kind";
@@ -16,9 +19,7 @@ import { changesText } from "./look";
 import { ViewerMetadata } from "./ViewerMetadata";
 import { ViewerSource } from "./ViewerSource";
 import { ViewerColours } from "./ViewerColours";
-import { ViewerSuggestions } from "./ViewerSuggestions";
-
-import { ViewerTags } from "./TagEditor";
+import { ViewerTags } from "./ViewerTags";
 import { ViewerCollections } from "./ViewerCollections";
 import { fromName } from "./ViewerBar";
 import { ViewerReview } from "./ViewerReview";
@@ -38,13 +39,17 @@ export interface FactsProps {
 }
 
 export interface FilePartProps {
+  /** The file shown. */
+  id: number;
   /** The file's row; the part is empty until it has come. */
   row: FileRow | undefined;
+  /** Copy path and Open with the default program at the foot of the part: the full viewer's. */
+  actions?: boolean;
 }
 
-/** The size of the picture in pixels, once it has loaded. */
-function dimensions(): string {
-  const size = v.natural.value;
+/** The size of the picture in pixels, once it has loaded; a stand-in's is the original's, never the preview's (board 81). */
+function dimensions(row: FileRow): string {
+  const size = standInOf(row.id) && row.width > 0 ? { width: row.width, height: row.height } : v.natural.value;
   if (!size || size.width === 0) return "";
   return t("viewer.dimensions", { width: formatNumber(size.width), height: formatNumber(size.height) });
 }
@@ -58,7 +63,13 @@ function folderOf(id: number): string | undefined {
 
 const time = (ms: number): string => (ms > 0 ? formatDateTime(ms) : "");
 
-/** The rows of the facts: what is known of the file. */
+/** The picture shown in place of the file, once its detail is read; none for a file the worker reads itself (board 81). */
+function standInOf(id: number): si.StandIn | undefined {
+  const now = v.standIn.value;
+  return now?.file === id && si.isStandIn(now.shown) ? now.shown : undefined;
+}
+
+/** The rows of the facts: what is known of the file, and for a stand-in what is shown (board 81). */
 function facts(row: FileRow): PropertyItem[] {
   const items: PropertyItem[] = [
     { label: t("viewer.fact.name"), value: row.name },
@@ -66,24 +77,69 @@ function facts(row: FileRow): PropertyItem[] {
     { label: t("details.kind"), value: kindText(row) },
     { label: t("details.size"), value: formatSize(row.size) },
   ];
-  if (row.kind === "image") items.push({ label: t("viewer.fact.dimensions"), value: dimensions() });
+  if (row.kind === "image") items.push({ label: t("viewer.fact.dimensions"), value: dimensions(row) });
+  const shown = standInOf(row.id);
+  if (shown) items.push({ label: t("standin.shown.label"), value: si.shownText(shown) });
   items.push({ label: t("viewer.fact.created"), value: time(row.createdMs) });
   items.push({ label: t("details.changed"), value: time(row.modifiedMs) });
   return items;
 }
 
-/** What is known of the file. */
+export interface SmallPreviewProps {
+  shown: si.StandIn;
+}
+
+/** A preview under 512 pixels on its long side: why, and what helps (board 81). */
+function SmallPreview({ shown }: SmallPreviewProps): JSX.Element {
+  return (
+    <Banner tone="warn" title={t("standin.small.title")}>
+      {si.smallText(shown)}
+    </Banner>
+  );
+}
+
+/** What is known of the file; a small preview says so. */
 function Facts({ row }: FactsProps): JSX.Element {
-  return <PropertyList items={facts(row)} />;
+  const shown = standInOf(row.id);
+  return (
+    <>
+      <PropertyList items={facts(row)} />
+      {shown && si.isSmall(shown) ? <SmallPreview shown={shown} /> : null}
+    </>
+  );
 }
 
-/** The folded file part on one line: kind, size and, for a picture, its dimensions. */
+/** The folded file part on one line: kind, size and, for a picture, its dimensions; "preview" last for a stand-in. */
 function summary(row: FileRow): string {
-  return meta.joined([kindText(row), formatSize(row.size), row.kind === "image" ? dimensions() : ""]);
+  const shown = standInOf(row.id);
+  return meta.joined([
+    kindText(row),
+    formatSize(row.size),
+    row.kind === "image" ? dimensions(row) : "",
+    shown ? si.summaryWord(shown) : "",
+  ]);
 }
 
-/** The file's part of the panel, which folds to its summary. */
-function FilePart({ row }: FilePartProps): JSX.Element {
+export interface FileActionsProps {
+  id: number;
+}
+
+/** Copy path and Open with the default program, inside the File part. */
+function FileActions({ id }: FileActionsProps): JSX.Element {
+  return (
+    <div class="viewer__actions">
+      <Button size="sm" onClick={() => void copyFile(id)}>
+        {t("action.copyPath")}
+      </Button>
+      <Button size="sm" onClick={() => void s.openFile(id)}>
+        {t("viewer.openExternal")}
+      </Button>
+    </div>
+  );
+}
+
+/** The file's part of the panel, open at first, which folds to its summary. */
+function FilePart({ id, row, actions = false }: FilePartProps): JSX.Element {
   return (
     <Disclosure
       title={t("viewer.file")}
@@ -92,16 +148,21 @@ function FilePart({ row }: FilePartProps): JSX.Element {
       summary={row ? summary(row) : ""}
     >
       {row ? <Facts row={row} /> : null}
+      {actions ? <FileActions id={id} /> : null}
     </Disclosure>
   );
 }
 
-/** What the view does that the file does not: the turn kept for it and the flips of the moment, with Reset (board 35). */
+/** What the view does that the file does not: the turn kept for it and the flips of the moment, with Reset; folded at first to "As the file is" or the changes (boards 35 and 88). */
 function ViewPart(): JSX.Element {
   const made = changes(v.look());
   return (
-    <section class="viewer__view" aria-label={t("viewer.view")}>
-      <Heading level={3} flush title={t("viewer.view")} />
+    <Disclosure
+      title={t("viewer.view")}
+      open={meta.panel.value.view}
+      onToggle={(open) => meta.setOpen("view", open)}
+      summary={made.length > 0 ? changesText(made) : t("viewer.view.summary")}
+    >
       <span>{made.length > 0 ? t("viewer.view.changed", { changes: changesText(made) }) : t("viewer.view.plain")}</span>
       <div class="viewer__actions">
         <Button size="sm" disabled={made.length === 0} onClick={v.resetLook}>
@@ -109,7 +170,7 @@ function ViewPart(): JSX.Element {
         </Button>
       </div>
       <span class="viewer__view-hint">{t("viewer.view.hint")}</span>
-    </section>
+    </Disclosure>
   );
 }
 
@@ -138,7 +199,7 @@ export interface LookInfoProps extends ViewerInfoProps {
 function LookInfo({ id, row, from }: LookInfoProps): JSX.Element {
   return (
     <aside class="panel viewer__info">
-      <FilePart row={row} />
+      <FilePart id={id} row={row} />
       {row ? <ViewerMetadata id={id} kind={row.kind} /> : null}
       <ViewerSource id={id} />
       {from === "review" ? <ViewerReview id={id} /> : null}
@@ -151,11 +212,10 @@ export interface LookKeysProps {
   from: v.ViewerFrom;
 }
 
-/** The keys of the look-only viewer: step, tick in Review, and back to the screen. */
+/** The keys of the look-only viewer at the panel's foot, no heading: step, tick in Review, and back to the screen. */
 function LookKeys({ from }: LookKeysProps): JSX.Element {
   return (
     <div class="viewer__keys">
-      <Heading level={3} flush title={t("viewer.keys")} />
       <div class="viewer__look-keys">
         <span>
           <Badge variant="key">{t("viewer.key.left")}</Badge> <Badge variant="key">{t("viewer.key.right")}</Badge>{" "}
@@ -182,27 +242,15 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
   if (from !== undefined) return <LookInfo id={id} row={row} from={from} />;
   return (
     <aside class="panel viewer__info">
-      <FilePart row={row} />
-      <div class="viewer__actions">
-        <Button size="sm" onClick={() => void copyFile(id)}>
-          {t("action.copyPath")}
-        </Button>
-        <Button size="sm" onClick={() => void s.openFile(id)}>
-          {t("viewer.openExternal")}
-        </Button>
-      </div>
+      <FilePart id={id} row={row} actions />
       {row?.kind === "image" ? <ViewPart /> : null}
       {row ? <ViewerMetadata id={id} kind={row.kind} /> : null}
       <ViewerSource id={id} />
-      <ViewerTags />
+      <ViewerTags id={id} />
       <ViewerCollections id={id} />
-      <ViewerSuggestions id={id} />
       {row?.kind === "image" ? <ViewerColours id={id} name={row.name} /> : null}
       <NoteField id={id} />
-      <div class="viewer__keys">
-        <Heading level={3} flush title={t("viewer.keys")} />
-        <span>{t("viewer.keys.hint")}</span>
-      </div>
+      <span class="viewer__keys">{t("viewer.keys.hint")}</span>
     </aside>
   );
 }

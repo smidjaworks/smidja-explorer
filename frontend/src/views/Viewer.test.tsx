@@ -1,15 +1,16 @@
 // The viewer drawn over a fake API, with Art open: the files 260 down to 201.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "../test/app";
 import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-/** The viewer drawn on file 260, the first of Art. */
-async function opened() {
-  const { api } = await freshApi();
+/** The viewer drawn on file 260, the first of Art; `before` sets the fake up first. */
+async function opened(before?: (fake: Awaited<ReturnType<typeof freshApi>>["fake"]) => void) {
+  const { api, fake } = await freshApi();
+  before?.(fake);
   const s = await import("../state");
   const v = await import("../viewer");
   const { Viewer } = await import("./Viewer");
@@ -47,26 +48,43 @@ describe("Viewer", () => {
     await vi.waitFor(() => expect(view.container.firstChild).toBeNull());
   });
 
-  it("shows the file, where it is in the folder, and its facts once its part is opened", async () => {
+  it("shows the file, where it is in the folder, and its facts in its part, open at first; folded, its summary", async () => {
     const { api, view } = await opened();
     expect(screen.getByText("1 of 60")).toBeTruthy();
-    expect(screen.getByText(/^PNG image · /)).toBeTruthy();
-    expect(screen.queryByText("C:\\Users\\me\\Pictures\\Art")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "File" }));
-    expect(await screen.findByText("C:\\Users\\me\\Pictures\\Art")).toBeTruthy();
-    expect(screen.getByText("PNG image")).toBeTruthy();
-    expect(api.savePanel).toHaveBeenCalledWith({
-      file: true,
-      metadata: true,
-      navigatorOff: false,
-      why: false,
-      mergeHelp: false,
-      taggers: false,
-      note: false,
-      coloursFolded: false,
-    });
+    const part = screen.getByRole("region", { name: "File" });
+    expect(await within(part).findByText("C:\\Users\\me\\Pictures\\Art")).toBeTruthy();
+    expect(within(part).getByText("PNG image")).toBeTruthy();
+    expect(within(part).getByRole("button", { name: "Copy path" })).toBeTruthy();
+    fireEvent.click(within(part).getByRole("button", { name: "File" }));
+    expect(await within(part).findByText(/^PNG image · /)).toBeTruthy();
+    expect(within(part).queryByRole("button", { name: "Copy path" })).toBeNull();
+    expect(api.savePanel).toHaveBeenCalledWith(expect.objectContaining({ file: false }));
     const picture = view.container.querySelector(".viewer__picture");
     expect(picture?.getAttribute("src")).toBe("/file/260");
+  });
+
+  it("draws every part of the panel as one fold, open at first only File, Source, Tags and Colours (board 88)", async () => {
+    await opened();
+    const parts = await vi.waitFor(() => {
+      const found = [...document.querySelectorAll(".viewer__info > .ap-disclosure")];
+      expect(found.length).toBeGreaterThanOrEqual(6);
+      return found;
+    });
+    const open = parts.filter((p) => p.classList.contains("is-open")).map((p) => p.getAttribute("aria-label"));
+    expect(open).toEqual(["File", "Tags", "Colours"]); // Source only in a library folder
+    expect(document.querySelector(".viewer__info .ap-heading--l4")).toBeNull();
+    expect(screen.queryByText("Keys")).toBeNull();
+  });
+
+  it("says in the File part that a picture is the file's embedded preview, and when it is small (board 81)", async () => {
+    await opened((fake) => fake.standIns.set(260, { source: "embedded-thumbnail", width: 113, height: 160 }));
+    const part = screen.getByRole("region", { name: "File" });
+    expect(await within(part).findByText("The file's thumbnail, 113 × 160")).toBeTruthy();
+    expect(within(part).getByText("Only a small preview.")).toBeTruthy();
+    expect(document.querySelector(".viewer__stage")?.textContent ?? "").not.toContain("preview");
+    expect(document.querySelector(".viewer__zoom")?.getAttribute("title")).toMatch(/ of the embedded preview$/);
+    fireEvent.click(within(part).getByRole("button", { name: "File" }));
+    expect(await within(part).findByText(/ · small preview$/)).toBeTruthy();
   });
 
   it("walks with the arrow keys and the round buttons, and stops at the first file", async () => {
@@ -174,7 +192,10 @@ describe("Viewer", () => {
     await vi.waitFor(() => expect(transform()).toContain("rotate(90deg)"));
     expect(api.setTurn).toHaveBeenCalledWith(260, 1);
     expect(screen.getByText("Turned 90° right", { selector: ".viewer__changes > span" })).toBeTruthy();
-    expect(screen.getByText("Turned 90° right in this app. The file is not changed.")).toBeTruthy();
+    const part = screen.getByRole("region", { name: "View" });
+    expect(within(part).getByText("Turned 90° right", { selector: ".ap-heading__summary" })).toBeTruthy();
+    fireEvent.click(within(part).getByRole("button", { name: "View" }));
+    expect(await within(part).findByText("Turned 90° right in this app. The file is not changed.")).toBeTruthy();
     press("h");
     await screen.findByText("Turned 90° right · Flipped left to right", { selector: ".viewer__changes > span" });
     fireEvent.click(screen.getByRole("button", { name: "Reset the view" }));
@@ -200,7 +221,7 @@ describe("Viewer", () => {
   it("shows the size of the picture once it has loaded", async () => {
     const { v } = await opened();
     v.measured({ width: 2480, height: 3508 });
-    await screen.findByText(/^PNG image · .* · 2,480 × 3,508$/);
+    await screen.findByText("2,480 × 3,508");
   });
 
   it("shows the type of a file whose picture fails", async () => {

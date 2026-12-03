@@ -1,11 +1,13 @@
-// The bar of the viewer (boards 5, 35 and 41): back to the folder, which file
-// this is, the zoom, the turn and flips, grey and full screen, the heart of
-// favourites and "Add to a collection".
+// The bar of the viewer (boards 5, 35, 41 and 79): back to the folder, which
+// file this is, the zoom, the turn and flips, grey and full screen, the
+// heart of favourites and "Add to a collection", Find similar and Like this
+// palette after it.
 
 import type { JSX } from "preact";
 import * as coll from "../collections";
 import * as fs from "../findsimilar";
 import { formatNumber, t } from "../i18n";
+import * as palettes from "../palettes";
 import { allowDelete } from "../settings";
 import * as s from "../state";
 import { Button, SegmentedControl, Status, Switch, type IconName, type SegmentOption } from "../ui";
@@ -29,6 +31,23 @@ function FindButton({ id }: FindButtonProps): JSX.Element {
   return (
     <Button title={why || t("viewer.findSimilar")} disabled={why !== ""} onClick={v.findSimilar}>
       {t("action.findSimilar")}
+    </Button>
+  );
+}
+
+/** Like this palette, right after Find similar (board 79); for images only, disabled until the colours are read. */
+function LikeButton({ id }: FindButtonProps): JSX.Element | null {
+  if (v.row(id)?.kind !== "image") return null;
+  const now = palettes.shown.value;
+  const ready = now?.file === id && now.palette?.made === true && now.palette.swatches.length > 0;
+  return (
+    <Button
+      icon="palette"
+      disabled={!ready}
+      title={ready ? t("palette.like.title") : t("palette.like.off")}
+      onClick={v.likePalette}
+    >
+      {t("action.likePalette")}
     </Button>
   );
 }
@@ -181,7 +200,7 @@ function FullBar({ id, index }: OpenViewerProps): JSX.Element {
         <span class="viewer__rule" />
         <Tool icon="full-screen" label={t("viewer.fullScreen")} command="fullScreen" />
         <FindButton id={id} />
-
+        <LikeButton id={id} />
         <Button onClick={() => void s.revealFile(id)}>{t("action.reveal")}</Button>
         {allowDelete() ? <Button onClick={v.askDelete}>{t("viewer.delete")}</Button> : null}
       </div>

@@ -277,6 +277,8 @@ describe("the heart in the viewer (board 41)", () => {
       "Take it out of favourites (S)",
     );
     const part = screen.getByRole("region", { name: "Collections" });
+    await within(part).findByText("In 1 collection"); // folded at first (board 88)
+    fireEvent.click(within(part).getByRole("button", { name: "Collections" }));
     await within(part).findByText("Favourites");
     fireEvent.click(within(part).getByRole("button", { name: "Take it out of Favourites" }));
     await vi.waitFor(() => expect(coll.favourites.value.has(260)).toBe(false));

@@ -97,6 +97,8 @@ export const note = signal<Note | null>(null);
 export const noteFolded = signal<number | null>(null);
 /** The path of the file shown, from its detail: a batch or a site lists files of other folders than the open one. */
 export const filePath = signal<{ file: number; path: string } | null>(null);
+/** The picture shown in place of the file shown, for a format the worker does not decode (board 81); its source is empty for any other file. Null until the detail has been read. */
+export const standIn = signal<{ file: number; shown: api.FileDetail["standIn"] } | null>(null);
 /** The tags the owner put on the file shown; null until they have been read. */
 export const fileTags = signal<FileTags | null>(null);
 /** The size of the picture shown, known once it has loaded. */
@@ -157,6 +159,7 @@ function readDetail(id: number): void {
     if (file() !== id) return;
     fileTags.value = { file: id, tags: d.tags ?? [] };
     filePath.value = { file: id, path: d.path };
+    standIn.value = { file: id, shown: d.standIn };
     if (note.value?.file !== id) note.value = { file: id, text: d.note };
   };
   const fail = (err: unknown): void => {
@@ -196,6 +199,7 @@ function show(index: number): void {
     note.value = null;
     noteFolded.value = null;
     fileTags.value = null;
+    standIn.value = null;
     natural.value = null;
   });
   needRows(idsIn(stripAround(index, ids().length)));
@@ -492,9 +496,14 @@ export function resetLook(): void {
   setTurn(0);
 }
 
-/** T: the cursor goes to the field that adds a tag. */
+/** T: the cursor goes to the field that adds a tag; a folded Tags part opens first, and the field takes it once drawn. */
 function fieldWanted(): void {
-  tagging.fieldWanted.value++;
+  if (meta.partOpen("tags")) {
+    tagging.fieldWanted.value++;
+    return;
+  }
+  meta.setPartOpen("tags", true);
+  setTimeout(() => tagging.fieldWanted.value++, 0);
 }
 
 /** Puts a tag on the file shown, or a new one by its name, and reads its tags again. */

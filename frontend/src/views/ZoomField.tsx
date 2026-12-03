@@ -1,11 +1,13 @@
 // The zoom field of the viewer's bar (board 35): it says the zoom, takes a
 // typed percentage, and while it has the focus offers Fit, Fill, 100% and
-// some steps in a list under it.
+// some steps in a list under it. For a picture shown from the file's
+// embedded preview, its tooltip says the zoom is of the preview (board 81).
 
 import type { JSX } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { t } from "../i18n";
 import { Field, Floating, Menu, type MenuEntry } from "../ui";
+import { isStandIn } from "../standin";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import { percentOf } from "../zoom";
@@ -33,6 +35,13 @@ function choices(): MenuEntry<Choice>[] {
 function current(): string {
   const picture = v.picture();
   return picture ? percentText(percentOf(vz.scale(picture))) : "";
+}
+
+/** The tooltip of the zoom for a stand-in: 100% is the preview's own pixels; none for any other picture. */
+function previewTitle(): { title?: string } {
+  const now = v.standIn.value;
+  if (!now || now.file !== v.file() || !isStandIn(now.shown)) return {};
+  return { title: t("viewer.zoom.ofPreview", { value: current() }) };
 }
 
 /** A choice of the list: a mode, or a step. */
@@ -104,6 +113,7 @@ export function ZoomField(): JSX.Element {
       onFocusIn={onFocusIn}
       onFocusOut={(e) => leftAll(e) && leave()}
       onMouseDown={keepFocus}
+      {...previewTitle()}
     >
       <Field
         aria-label={t("viewer.zoom.field")}

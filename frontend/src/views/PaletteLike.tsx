@@ -1,6 +1,6 @@
 // Like this palette (design board 80): the parts of find similar's tab that
-// differ when it looks by the palettes. The picture's own palette as a strip
-// under the heading; the files found, each with its palette under its name
+// differ when it looks by the palettes. The picture's own palette under the
+// heading, the one Palette at md as in the viewer's Colours (board 79); the files found, each with its palette under its name
 // and how close it is in the tooltip, no number; the banner while the
 // palette job has images left; and its states: loading, nothing alike, the
 // picture's colours not read yet, could not load.
@@ -10,26 +10,27 @@ import { useEffect } from "preact/hooks";
 import type { Closeness, FileRow, SimilarFolder } from "../api";
 import { t } from "../i18n";
 import { lookInSimilar } from "../looks";
-import { readCoverage, readSoFar, stripOf } from "../palettes";
+import { readCoverage, readSoFar, shareText, stripOf } from "../palettes";
 import * as similar from "../similar";
 import { openQueue } from "../tabs";
-import { Banner, PaletteStrip, TabState } from "../ui";
+import { Banner, Palette, TabState } from "../ui";
 import { FoundTiles, type TileCaption } from "./FoundTiles";
 import { TabFailed } from "./ToolTab";
 
-export interface PaletteStripOfProps {
+export interface OwnPaletteProps {
   /** The picture's name, for the strip's label. */
   name: string;
   look: similar.PaletteLook;
 }
 
-/** The picture's own palette, 24px, under the heading; nothing until read. */
-export function PaletteStripOf({ name, look }: PaletteStripOfProps): JSX.Element | null {
+/** The picture's own palette under the heading, the strip and its codes; nothing until read. */
+export function OwnPalette({ name, look }: OwnPaletteProps): JSX.Element | null {
   const own = look.own;
   if (!own?.made) return null;
+  const colors = stripOf(own.swatches).map((c) => ({ ...c, shareText: shareText(c.share) }));
   return (
     <div class="palette-like__own">
-      <PaletteStrip colors={stripOf(own.swatches)} aria-label={t("palette.of", { name })} />
+      <Palette colors={colors} aria-label={t("palette.of", { name })} />
     </div>
   );
 }
@@ -40,7 +41,7 @@ function captionOf(row: FileRow, closeness: Closeness | undefined, look: similar
   return {
     label: (
       <span class="tile-strip">
-        <PaletteStrip size="sm" colors={stripOf(swatches)} aria-label={t("palette.of", { name: row.name })} />
+        <Palette size="sm" colors={stripOf(swatches)} aria-label={t("palette.of", { name: row.name })} />
       </span>
     ),
     title: t(`palette.close.${closeness ?? "somewhat"}`, { name: row.name }),

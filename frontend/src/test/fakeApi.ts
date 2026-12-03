@@ -207,6 +207,8 @@ export interface Controls {
   offered: Set<number>;
   /** Files whose thumbnail failed for good, each with the job's code. */
   thumbFailed: Map<number, string>;
+  /** Files shown from a stand-in (board 81), each with what the viewer is told of it. */
+  standIns: Map<number, FileDetail["standIn"]>;
   /** Sends a thumbs.ready event: these files' thumbnails were stored, or all when too many to name. */
   thumbsReady: (files: number[], all?: boolean) => void;
   /** Sends a tags.changed event: these files' tags changed, or all when too many to name. */
@@ -324,6 +326,7 @@ const gone = new Set<number>();
 const away = new Map<number, string>();
 const offered = new Set<number>();
 const thumbFailed = new Map<number, string>();
+const standIns = new Map<number, FileDetail["standIn"]>();
 /** Folders a test made library folders. */
 const libraryRoots = new Set<number>();
 /** Folders a test left unlisted. */
@@ -420,6 +423,7 @@ export function fileRow(id: number): FileRow {
     hasSource: false,
     review: 0,
     previewed: false,
+    standIn: standIns.get(id)?.source ?? "",
     tags: [],
     suggested: [],
     turn: 0,
@@ -609,6 +613,7 @@ function fakeFolders({ act }: Refusals) {
     away.clear();
     offered.clear();
     thumbFailed.clear();
+    standIns.clear();
     listings.reset();
     walks.reset();
     libraryRoots.clear();
@@ -1548,7 +1553,7 @@ function fakeFiles(
       tags: tags.on(id),
       caption: "",
       batch: 0,
-      standIn: { source: "", width: 0, height: 0 },
+      standIn: standIns.get(id) ?? { source: "", width: 0, height: 0 },
     })),
     setVisible: vi.fn((_ids: readonly number[]): Promise<void> => Promise.resolve()),
     setNote: vi.fn(async (id: number, note: string): Promise<void> => {
@@ -1855,6 +1860,7 @@ export function fakeApi() {
     away,
     offered,
     thumbFailed,
+    standIns,
     listing: dirs.listing,
     walked: dirs.walked,
     thumbsReady: events.thumbsReady,
@@ -1961,6 +1967,7 @@ export function fakeApi() {
     RUN_NOW_MINUTES: 120,
     PAUSE_MINUTES: 60,
     BACKGROUND_MODES: ["auto", "scheduled", "manual"],
+    ROLE_TAGGER: "tagger:image",
     ROLE_PHOTO: "tagger:image:photo",
     LINE_KINDS: [
       "scan",
