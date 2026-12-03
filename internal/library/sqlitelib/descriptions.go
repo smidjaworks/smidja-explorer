@@ -222,3 +222,14 @@ func (l *Library) CancelJobs(ctx context.Context, kind c.JobKind, producer, mode
 	})
 	return n, err
 }
+
+func (l *Library) CancelJobsBelow(ctx context.Context, kind c.JobKind, producer string, below c.Priority) (int, error) {
+	res, err := l.db.NewDelete().Model((*jobRow)(nil)).
+		Where("kind = ?", kind).Where("producer = ?", producer).
+		Where("priority < ?", int(below)).Where("state = ?", c.JobPending).Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+	n, err := res.RowsAffected()
+	return int(n), err
+}

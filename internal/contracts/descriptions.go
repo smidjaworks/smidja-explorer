@@ -118,4 +118,9 @@ type DescriptionStore interface {
 	// these files, never one running or failed, and says how many it
 	// deleted: what an ask that is cancelled had left (board 97).
 	CancelJobs(ctx context.Context, kind JobKind, producer, model string, files []FileID) (int, error)
+	// CancelJobsBelow deletes the pending jobs of a kind and producer, of
+	// any model, whose priority is below below, never one running or
+	// failed, and says how many it deleted: the description model's jobs
+	// of the whole library while its switch is off (board 97).
+	CancelJobsBelow(ctx context.Context, kind JobKind, producer string, below Priority) (int, error)
 }

@@ -18,6 +18,7 @@ var descriptionTests = map[string]func(*testing.T, Store){
 	"DescriptionsAreSearchedByTheirWords":  testDescriptionsAreSearchedByTheirWords,
 	"AnOwnDescriptionIsSearchedInPlace":    testAnOwnDescriptionIsSearchedInPlace,
 	"CancelJobsDropsOnlyThePendingOnes":    testCancelJobsDropsOnlyThePendingOnes,
+	"CancelJobsBelowKeepsWhatWasAsked":     testCancelJobsBelowKeepsWhatWasAsked,
 	"DescriptionsOfFilesOutsideAreLeftOut": testDescriptionsOfFilesOutsideAreLeftOut,
 }
 
@@ -184,6 +185,33 @@ func testCancelJobsDropsOnlyThePendingOnes(t *testing.T, l Store) {
 	}
 	if old, _ := l.CountModelJobs(ctx, c.ProducerCaptioner, capOld); old.Pending+old.Running != 1 {
 		t.Errorf("another model's job: %+v", old)
+	}
+}
+
+func testCancelJobsBelowKeepsWhatWasAsked(t *testing.T, l Store) {
+	f := settledFiles(t, l, 5)
+	at := func(file c.FileID, model string, p c.Priority) c.Job {
+		j := describe(file, c.ProducerCaptioner, model, 0)
+		j.Priority = p
+		return j
+	}
+	must(t, l.Ensure(ctx, []c.Job{
+		at(f[0], capNow, c.PriorityBacklog), at(f[1], capOld, c.PriorityNew), at(f[2], capNow, c.PriorityAsked),
+		at(f[3], capNow, c.PrioritySelection), describe(f[4], c.ProducerTagger, "tagger", 0),
+	}, false))
+	n, err := l.CancelJobsBelow(ctx, c.JobDescribe, c.ProducerCaptioner, c.PriorityAsked)
+	must(t, err)
+	if n != 2 {
+		t.Errorf("%d cancelled; want the backlog's and the new file's", n)
+	}
+	now, err := l.CountModelJobs(ctx, c.ProducerCaptioner, capNow)
+	must(t, err)
+	old, err := l.CountModelJobs(ctx, c.ProducerCaptioner, capOld)
+	must(t, err)
+	tagger, err := l.CountModelJobs(ctx, c.ProducerTagger, "tagger")
+	must(t, err)
+	if now.Pending != 2 || old.Pending != 0 || tagger.Pending != 1 {
+		t.Errorf("left %+v, %+v, the tagger's %+v; want the asked two and the tagger's", now, old, tagger)
 	}
 }
 

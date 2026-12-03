@@ -249,3 +249,16 @@ func (l *Library) CancelJobs(_ context.Context, kind c.JobKind, producer, model 
 	}
 	return n, nil
 }
+
+func (l *Library) CancelJobsBelow(_ context.Context, kind c.JobKind, producer string, below c.Priority) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := 0
+	for id, j := range l.jobs {
+		if j.Kind == kind && j.Producer == producer && j.Priority < below && j.State == c.JobPending {
+			delete(l.jobs, id)
+			n++
+		}
+	}
+	return n, nil
+}
