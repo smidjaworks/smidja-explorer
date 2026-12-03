@@ -64,8 +64,9 @@ func pausesOut(s *api.Settings, p Pauses) {
 	s.PauseFullScreen, s.PauseOnBattery, s.PauseGPU = p.FullScreen, p.Battery, p.GPU
 }
 
-// LoadPauses hands the stored switches, rules and limits to the governor.
-// Call it at start, once Governor is set.
+// LoadPauses hands the stored switches, rules and limits to the governor,
+// and the owner's pause kept from the last run to the backlog. Call it at
+// start, once Governor is set and before any job starts.
 func (k *Core) LoadPauses(ctx context.Context) error {
 	p, err := storedPauses(ctx, k.Lib)
 	r, rerr := storedBackgroundRules(ctx, k.Lib)
@@ -73,7 +74,7 @@ func (k *Core) LoadPauses(ctx context.Context) error {
 		k.Governor.SetPauses(p)
 		k.Governor.SetRules(r)
 	}
-	return errors.Join(err, rerr, k.loadLimits(ctx))
+	return errors.Join(err, rerr, k.loadLimits(ctx), k.loadOwnerPause(ctx))
 }
 
 // putPauses stores the switches and hands them to the governor, which

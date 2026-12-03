@@ -16,7 +16,10 @@ import (
 // the description model describes only what the owner asks for; on, its
 // backlog describes every library picture, newest first, after the asks,
 // and new pictures as they arrive. The other models' backlogs, and the
-// text model's reading of every description written, do not change.
+// text model's reading of every description written, do not change. Off,
+// the description model's jobs below PriorityAsked, made by an earlier
+// run or while the switch was on, are dropped: at the start, when it is
+// switched off, and any such job a turn takes.
 
 // settingDescribeAll keeps the switch; a library that never set it has it
 // off.
@@ -32,6 +35,41 @@ func (d *Describe) loadDescribeAll(ctx context.Context) {
 	if err := d.loadAsks(ctx); err != nil {
 		log.Printf("describe: the asks kept: %v", err)
 	}
+	if err := d.dropUnasked(ctx); err != nil {
+		log.Printf("describe: the whole library's jobs: %v", err)
+	}
+}
+
+// dropUnasked deletes, with the switch off, the description model's
+// pending jobs nobody asked for: those below PriorityAsked.
+func (d *Describe) dropUnasked(ctx context.Context) error {
+	if d.describeAll.Load() {
+		return nil
+	}
+	n, err := d.lib.CancelJobsBelow(ctx, c.JobDescribe, c.ProducerCaptioner, c.PriorityAsked)
+	if n > 0 {
+		log.Printf("describe: the whole-library switch is off: %d descriptions nobody asked for taken out of the line", n)
+	}
+	return err
+}
+
+// unasked are the jobs a turn took that run: with the switch off, the
+// description model's nobody asked for are ended instead.
+func (d *Describe) unasked(ctx context.Context, jobs []c.Job) []c.Job {
+	if d.describeAll.Load() {
+		return jobs
+	}
+	out := jobs[:0:0]
+	for _, j := range jobs {
+		if j.Kind == c.JobDescribe && j.Producer == c.ProducerCaptioner && j.Priority < c.PriorityAsked {
+			if err := d.lib.Complete(ctx, j.ID); err != nil {
+				log.Printf("describe: a description nobody asked for: %v", err)
+			}
+			continue
+		}
+		out = append(out, j)
+	}
+	return out
 }
 
 // SetDescribeAll switches describing the whole library on or off.
@@ -40,6 +78,9 @@ func (d *Describe) SetDescribeAll(ctx context.Context, on bool) error {
 		return err
 	}
 	d.describeAll.Store(on)
+	if err := d.dropUnasked(ctx); err != nil {
+		return err
+	}
 	d.Kick()
 	d.Jobs.Changed()
 	return nil

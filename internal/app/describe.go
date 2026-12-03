@@ -272,7 +272,7 @@ func (d *Describe) turn(ctx context.Context, running []models.Role) (int, error)
 	if err != nil || len(jobs) == 0 {
 		return 0, err
 	}
-	batches := batchesOf(jobs, running)
+	batches := batchesOf(d.unasked(ctx, jobs), running)
 	ctx = c.Acting(ctx, c.ByDescribe, api.JobDescribe) // a turn is a pass of the job
 	for i, b := range batches {
 		if turn.Err() != nil || !d.mayRun() {

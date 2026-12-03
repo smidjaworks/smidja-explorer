@@ -93,7 +93,7 @@ func (d *Describe) RulesChanged(ctx context.Context, name c.ModelRole, files []c
 	running := d.running()
 	cond := conditionModel(running)
 	for _, role := range running {
-		if role.Name != name || role.When == nil {
+		if role.Name != name || role.When == nil || !d.backlogOf(role) {
 			continue
 		}
 		for start := 0; start < len(files); start += recheckChunk {

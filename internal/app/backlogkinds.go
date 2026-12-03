@@ -59,6 +59,7 @@ func (b *Backlog) PauseKind(kind string, on bool) {
 	b.mu.Unlock()
 	if changed {
 		log.Printf("backlog: %s paused %v by the owner", kind, on)
+		b.kept()
 		b.changed()
 	}
 }
@@ -78,6 +79,7 @@ func (b *Backlog) ResumeKind(kind string) {
 	}
 	b.mu.Unlock()
 	if all {
+		b.kept()
 		b.changed()
 	}
 	b.PauseKind(kind, false)
@@ -91,6 +93,7 @@ func (b *Backlog) ResumeAll() {
 	b.paused, b.kinds = false, nil
 	b.mu.Unlock()
 	if changed {
+		b.kept()
 		b.changed()
 	}
 }

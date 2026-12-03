@@ -26,6 +26,7 @@ var searchTests = map[string]func(*testing.T, Store){
 	"SearchWordsPrefixesPhrasesAndMinus": testSearchWordsPrefixesPhrasesAndMinus,
 	"SearchTagSetsAndBestMatch":          testSearchTagSetsAndBestMatch,
 	"SearchFindsJapaneseAndChinese":      testSearchFindsJapaneseAndChinese,
+	"PunctuationIsSearchedAsText":        testPunctuationIsSearchedAsText,
 }
 
 // words is the words of a search as the field's syntax reads them.
