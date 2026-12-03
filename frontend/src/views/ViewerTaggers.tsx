@@ -19,6 +19,7 @@ import * as sugg from "../suggestions";
 import { Banner, Heading, PropertyList } from "../ui";
 import { evidenceLabel, fromModel } from "./reviewText";
 import { heldText } from "../holds";
+import { kindA } from "./kindText";
 import { roleWork } from "./workText";
 import { SourceChips } from "./SourceChips";
 import { evidenceSources } from "./sourceText";
@@ -110,24 +111,6 @@ function waitingText(m: api.ModelOnFile): string {
 
 // ---- a tagger's new name ----
 
-/** The kind as it reads inside a sentence: "a character", "a general tag". */
-function kindPhrase(type: string): string {
-  switch (type) {
-    case "character":
-      return t("viewer.taggers.name.a.character");
-    case "series":
-      return t("viewer.taggers.name.a.series");
-    case "artist":
-      return t("viewer.taggers.name.a.artist");
-    case "medium":
-      return t("viewer.taggers.name.a.medium");
-    case "subject":
-      return t("viewer.taggers.name.a.subject");
-    default:
-      return t("viewer.taggers.name.a.general");
-  }
-}
-
 export interface TaggerNameProps {
   entry: api.ReviewEntry;
 }
@@ -137,9 +120,7 @@ export function TaggerName({ entry }: TaggerNameProps): JSX.Element | null {
   const piece = entry.candidates[0]?.evidence.find(fromModel);
   if (!piece) return null;
   const series = entry.series?.[0] ?? "";
-  const what = series
-    ? t("viewer.taggers.name.series", { kind: kindPhrase(entry.type), series })
-    : kindPhrase(entry.type);
+  const what = series ? t("viewer.taggers.name.series", { kind: kindA(entry.type), series }) : kindA(entry.type);
   return (
     <Banner
       title={t("viewer.taggers.name.title", { name: entry.name })}

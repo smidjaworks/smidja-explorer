@@ -1,4 +1,5 @@
 import type { JSX } from "preact";
+import { useId } from "preact/hooks";
 import { cx } from "./cx";
 import { useDrop } from "./drop";
 import { Icon } from "./Icon";
@@ -32,8 +33,8 @@ export interface TabsProps<V extends string | number> {
   onChange?: (value: V) => void;
   /** Adds the close button to every tab, and closes a tab on a middle click. Without it no tab can be closed. */
   onClose?: (value: V) => void;
-  /** Names the close button. Pass it with onClose. */
-  closeLabel?: string;
+  /** Names a tab's close button by the tab's label, such as "Close Refs". Pass it with onClose. */
+  closeLabel?: (label: string) => string;
   /** Adds the plus button at the end. */
   onNew?: () => void;
   /** Names the plus button. Pass it with onNew. */
@@ -43,6 +44,8 @@ export interface TabsProps<V extends string | number> {
 }
 
 export interface TabProps {
+  /** The tab's id, which the tab list owns it by. */
+  id: string;
   label: string;
   drop: TabDrop | undefined;
   active: boolean;
@@ -80,7 +83,7 @@ function middleClose(onClose: (() => void) | undefined): (event: MouseEvent) => 
  * room unless the tab is active, under the pointer or holds the focus (CSS), so no tab moves; a middle click closes
  * the tab too, the active one as well.
  */
-function Tab({ label, drop, active, reachable, closeLabel, onSelect, onClose }: TabProps): JSX.Element {
+function Tab({ id, label, drop, active, reachable, closeLabel, onSelect, onClose }: TabProps): JSX.Element {
   const target = useDrop<HTMLDivElement>(drop ? { ...drop, files: drop.attributes } : undefined);
   return (
     <div
@@ -93,6 +96,7 @@ function Tab({ label, drop, active, reachable, closeLabel, onSelect, onClose }: 
       {...target.handlers}
     >
       <button
+        id={id}
         type="button"
         role="tab"
         class="ap-tab__label"
@@ -111,7 +115,10 @@ function Tab({ label, drop, active, reachable, closeLabel, onSelect, onClose }: 
   );
 }
 
-/** The strip of open folders and tools. Arrow keys, Home and End move between tabs. */
+/**
+ * The strip of open folders and tools. Arrow keys, Home and End move between tabs. The tab list owns the tabs alone
+ * (aria-owns): the close buttons and the plus button are in the strip, not in the list, which may hold only tabs.
+ */
 export function Tabs<V extends string | number>({
   items,
   value,
@@ -123,16 +130,25 @@ export function Tabs<V extends string | number>({
   "aria-label": ariaLabel,
 }: TabsProps<V>): JSX.Element {
   const reachable = items.some((item) => item.value === value) ? value : items[0]?.value;
+  const base = useId();
+  const idOf = (i: number): string => `${base}-tab${i}`;
   return (
-    <div class="ap-tabs" role="tablist" aria-label={ariaLabel} onKeyDown={(e) => moveFocus(e, TAB, LEFT_RIGHT)}>
-      {items.map((item) => (
+    <div class="ap-tabs" onKeyDown={(e) => moveFocus(e, TAB, LEFT_RIGHT)}>
+      <div
+        class="ap-tabs__list"
+        role="tablist"
+        aria-label={ariaLabel}
+        aria-owns={items.map((_, i) => idOf(i)).join(" ")}
+      />
+      {items.map((item, i) => (
         <Tab
           key={item.value}
+          id={idOf(i)}
           label={item.label}
           drop={item.drop}
           active={item.value === value}
           reachable={item.value === reachable}
-          closeLabel={closeLabel}
+          closeLabel={closeLabel?.(item.label)}
           onSelect={() => onChange?.(item.value)}
           onClose={onClose ? () => onClose(item.value) : undefined}
         />

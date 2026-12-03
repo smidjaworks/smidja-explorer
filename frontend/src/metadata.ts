@@ -57,7 +57,7 @@ function fetchFor(id: number): void {
     if (wanted === id) shown.value = { file: id, data };
   };
   const fail = (err: unknown): void => {
-    if (wanted === id) s.report(err);
+    if (wanted === id) s.complain(err);
   };
   void reads.read(() => api.fileMetadata(id), take, fail);
 }
@@ -114,7 +114,7 @@ export function setPartOpen(part: OpenPart, open: boolean): void {
 
 function keep(next: api.Panel): void {
   panel.value = next;
-  api.savePanel(next).catch(s.report);
+  api.savePanel(next).catch(s.complain);
 }
 
 // ---- text ----
@@ -192,7 +192,7 @@ export function copyAllText(m: api.FileMetadata): string {
 
 /** Puts a text on the clipboard. */
 export function copy(text: string): void {
-  api.copyText(text).catch(s.report);
+  api.copyText(text).catch(s.complain);
 }
 
 /** Copy all: every field of the file shown. */

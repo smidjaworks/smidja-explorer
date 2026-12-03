@@ -7,6 +7,7 @@ import * as api from "./api";
 import { holdOf, stopOf, type Hold, type Stop } from "./holds";
 import { load as loadLimits, runNowMinutes } from "./limits";
 import * as modelwork from "./modelwork";
+import * as s from "./state";
 
 /** The thumbnail backlog; null until it is known. */
 export const thumbnails = signal<api.JobStatus | null>(null);
@@ -151,67 +152,72 @@ export function start(): void {
     .catch(() => undefined);
 }
 
+/** Runs an owner's action on the background work: the event that follows says it worked; a refusal, which no event follows, shows as the window's problem. */
+async function act(call: () => Promise<unknown>): Promise<void> {
+  await s.attempt(call);
+}
+
 /** Holds the backlog. The event that follows changes the pill. */
 export async function pause(): Promise<void> {
-  await api.pauseBackground().catch(() => undefined);
+  await act(() => api.pauseBackground());
 }
 
 export async function resume(): Promise<void> {
-  await api.resumeBackground().catch(() => undefined);
+  await act(() => api.resumeBackground());
 }
 
 /** Writes once more after a write failed; the event that follows says whether it worked. */
 export async function tryAgain(): Promise<void> {
-  await api.tryWritesAgain().catch(() => undefined);
+  await act(() => api.tryWritesAgain());
 }
 
 /** Starts the worker again; its worker.state events follow. */
 export async function restartWorker(): Promise<void> {
-  await api.restartWorker().catch(() => undefined);
+  await act(() => api.restartWorker());
 }
 
 // ---- the overrides of phase 4 (ADR 0047 §12, boards 6 and 7) ----
 
 /** "Run now": the models run up to the run-now limit whatever the card, the list and the hours say. */
 export async function runNow(): Promise<void> {
-  await api.runNow(runNowMinutes()).catch(() => undefined);
+  await act(() => api.runNow(runNowMinutes()));
 }
 
 /** "Run now" with all work also past the battery and a full-screen program until the run-now limit; the UI asks first. */
 export async function runNowPastHolds(): Promise<void> {
-  await api.runNowPastHolds().catch(() => undefined);
+  await act(() => api.runNowPastHolds());
 }
 
 // ---- the owner's pause of one kind (board 61, ADR 0021) ----
 
 /** Pauses one kind; the event that follows marks its card. */
 export async function pauseKind(kind: string): Promise<void> {
-  await api.pauseKind(kind).catch(() => undefined);
+  await act(() => api.pauseKind(kind));
 }
 
 /** Lets one kind go on; while all work is paused the other kinds stay paused. */
 export async function resumeKind(kind: string): Promise<void> {
-  await api.resumeKind(kind).catch(() => undefined);
+  await act(() => api.resumeKind(kind));
 }
 
 /** "Resume now" on a kind ("" all): ends its pause and a timed pause, nothing more; with overrideHolds, which the UI asks about first, all work also runs past the battery and a full-screen program until the run-now limit. */
 export async function resumeNow(kind: string, overrideHolds: boolean): Promise<void> {
-  await api.resumeNow(kind, overrideHolds).catch(() => undefined);
+  await act(() => api.resumeNow(kind, overrideHolds));
 }
 
 /** Ends "Run now". */
 export async function stopRunNow(): Promise<void> {
-  await api.endRunNow().catch(() => undefined);
+  await act(() => api.endRunNow());
 }
 
 /** "Pause for an hour": all background work waits an hour. */
 export async function pauseForAnHour(): Promise<void> {
-  await api.pauseFor().catch(() => undefined);
+  await act(() => api.pauseFor());
 }
 
 /** Ends "Pause for an hour" early. */
 export async function endPause(): Promise<void> {
-  await api.endPause().catch(() => undefined);
+  await act(() => api.endPause());
 }
 
 /** The time the pill counts an override's minutes from; it moves every half minute. */

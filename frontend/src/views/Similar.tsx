@@ -176,7 +176,7 @@ function ScopeLine({ tab, search }: ScopeLineProps): JSX.Element {
   const items: MenuEntry<api.SimilarScope>[] = similar.scopesOf(search).map((scope) => ({
     value: scope,
     label: scopeName(scope, search.dirName),
-    active: scope === search.scope,
+    checked: scope === search.scope,
   }));
   return (
     <div class="similar__scope">

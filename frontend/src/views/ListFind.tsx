@@ -104,7 +104,7 @@ function FilterChip({ filter }: FilterProps): JSX.Element | null {
 /** A filter's picker: its label and choice, and the menu of its choices under it. */
 function FilterPicker({ filter }: FilterProps): JSX.Element {
   const items = filter.options.flatMap((o): MenuEntry<string>[] => {
-    const item: MenuEntry<string> = { value: o.value, label: o.label, active: o.value === filter.value };
+    const item: MenuEntry<string> = { value: o.value, label: o.label, checked: o.value === filter.value };
     return o.divided === true ? ["-", item] : [item];
   });
   return (

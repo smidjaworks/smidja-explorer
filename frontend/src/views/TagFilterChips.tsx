@@ -21,8 +21,8 @@ export interface TagFilterChipProps {
 
 /** The menu's two choices, the one in use marked. */
 const choices = (both: boolean): MenuEntry<Takes>[] => [
-  { value: "both", label: t("tags.filter.both"), active: both },
-  { value: "confirmed", label: t("tags.filter.confirmed"), active: !both },
+  { value: "both", label: t("tags.filter.both"), checked: both },
+  { value: "confirmed", label: t("tags.filter.confirmed"), checked: !both },
 ];
 
 /** One tag of the filter: its name, or "name, confirmed or suggested"; its menu, and its cross. */

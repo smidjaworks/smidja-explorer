@@ -118,6 +118,12 @@ function useOffer(text: string, on: ReadonlySet<number>, props: TagFieldProps): 
     : { tags: [], others: 0, newTag: null, first: undefined };
 }
 
+/** Go's offer for the text at Enter; null when Go refused, which the window's problem line says. */
+async function completedOffer(typed: string, on: ReadonlySet<number>): Promise<Offer | null> {
+  const got = await tagging.completeNow(typed);
+  return got ? fromCompletion(got, tagging.vocabulary.value, on) : null;
+}
+
 /** The field and, while something is typed, its list. */
 export function TagField(props: TagFieldProps): JSX.Element {
   const { on, onAdd, onEmptyBackspace, autoFocus = false, placeholder, label, allowNew = true } = props;
@@ -145,8 +151,8 @@ export function TagField(props: TagFieldProps): JSX.Element {
       return;
     }
     const typed = text;
-    const fresh = fromCompletion(await api.completeTag(typed), tagging.vocabulary.value, on);
-    if (fresh.first !== undefined) choose(fresh.first, fresh, typed);
+    const fresh = await completedOffer(typed, on);
+    if (fresh?.first !== undefined) choose(fresh.first, fresh, typed);
   };
   const onKey = (event: KeyboardEvent): void => {
     if (!(event.target instanceof HTMLInputElement)) return;

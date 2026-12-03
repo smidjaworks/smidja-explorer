@@ -287,7 +287,7 @@ export function start(first: (boot: api.BootInfo | null) => void = () => openSta
       return b;
     },
     (err: unknown) => {
-      report(err);
+      complain(err);
       return null;
     },
   );
@@ -297,7 +297,7 @@ export function start(first: (boot: api.BootInfo | null) => void = () => openSta
       places.value = r;
       first(await booted);
     })
-    .catch(report);
+    .catch(complain);
   return booted;
 }
 
@@ -323,8 +323,12 @@ export function complain(err: unknown): void {
 /** Runs a call; a failure shows as the window's problem. Resolves to whether it worked. */
 export const attempt = (call: () => Promise<unknown>): Promise<boolean> => api.failInto(problem, call);
 
-/** Shows a failure: in place of the folder when it is why the folder cannot be shown, else as the window's problem. */
-export function report(err: unknown): void {
+/**
+ * Shows why opening a folder failed: in place of the folder when it is why the folder cannot be shown, else as the
+ * window's problem. Only for opening a folder; any other failure goes through complain, so a reason that names a
+ * folder elsewhere never replaces the folder open in the tab.
+ */
+function reportOpen(err: unknown): void {
   const e = api.toApiError(err);
   if (e.reason !== undefined && FOLDER_REASONS.includes(e.reason)) failure.value = e;
   else problem.value = e;
@@ -504,7 +508,7 @@ async function show(request: Request): Promise<void> {
   } catch (err) {
     if (mine !== opening) return;
     failed = request;
-    report(err);
+    reportOpen(err);
   } finally {
     if (mine === opening) end();
   }
@@ -666,7 +670,7 @@ export function pickOrder(next: readonly api.SortBy[]): void {
       filter.value = { ...filter.value, bestMatch: false, yourOrder: false };
   });
   if (inCollection) collectionOrders.set(filter.value.collection, { yourOrder: false, order: next });
-  else if (dir !== undefined) api.setOrder(dir, next).catch(report);
+  else if (dir !== undefined) api.setOrder(dir, next).catch(complain);
   resort();
 }
 
@@ -711,7 +715,7 @@ export function useDefaultOrder(): void {
     order.value = defaultOrder();
     ownOrder.value = false;
   });
-  if (dir !== undefined) api.setOrder(dir, []).catch(report);
+  if (dir !== undefined) api.setOrder(dir, []).catch(complain);
   resort();
 }
 
@@ -764,7 +768,7 @@ export function setFilterKind(kind: flt.KindFilter): void {
   filter.value = { ...filter.value, kind };
   relist();
   const dir = location.value?.dir.id;
-  if (dir !== undefined) api.setShows(dir, flt.showsOf(kind)).catch(report);
+  if (dir !== undefined) api.setShows(dir, flt.showsOf(kind)).catch(complain);
 }
 
 /** Shows only the files with this tag, as well as those of the filter already; or takes the tag out of it. With suggested, files with the tag suggested or Not sure come in too (board 53). */
@@ -1006,7 +1010,7 @@ export function reread(changed: readonly number[]): void {
       for (const r of got) rowCache.set(r.id, r);
       rowsVersion.value++;
     })
-    .catch(report);
+    .catch(complain);
 }
 
 /** Reads every row held or asked for again: too much changed on them to name. */
@@ -1064,6 +1068,6 @@ export function need(wanted: readonly number[]): void {
     .catch((err: unknown) => {
       if (mine !== generation.value) return;
       for (const id of missing) asked.delete(id);
-      report(err);
+      complain(err);
     });
 }

@@ -49,7 +49,7 @@ describe("the active language", () => {
 
   it("an error with an unknown code keeps its own message", () => {
     const message = "Something the catalogue has no words for";
-    expect(errorText({ code: "not_found", message })).toBe(message);
+    expect(errorText({ code: "brand_new", message })).toBe(message);
   });
 
   it("an error with a reason gets that reason's sentence with its values", () => {
@@ -57,8 +57,14 @@ describe("the active language", () => {
     expect(errorText(err)).toBe("This folder does not exist: C:\\x");
   });
 
-  it("a reason whose values are missing falls back to the message", () => {
-    expect(errorText({ code: "not_found", reason: "folder_missing", message: "as sent" })).toBe("as sent");
+  it("a reason whose values are missing falls back to the code", () => {
+    expect(errorText({ code: "not_found", reason: "folder_missing", message: "as sent" })).toBe(en["error.not_found"]);
+  });
+
+  it("an error with no reason gets its code's sentence, never Go's English", () => {
+    for (const code of ["internal", "invalid", "unavailable", "not_found", "file_system", "denied", "busy"]) {
+      expect(errorText({ code, message: "internal error; see the log" })).not.toBe("internal error; see the log");
+    }
   });
 
   it("an unknown reason falls back to the code", () => {
@@ -70,6 +76,15 @@ describe("the active language", () => {
       errorText({ code: "invalid", reason: "compare_few", message: "x", values: { count, needed: "20" } });
     expect(few("1")).toBe("Confirm or reject tags on at least 20 files first; 1 file has answers.");
     expect(few("1500")).toBe("Confirm or reject tags on at least 20 files first; 1,500 files have answers.");
+  });
+
+  it("says one file and one entry in the singular", () => {
+    const stated = (count: string) =>
+      errorText({ code: "invalid", reason: "alias_kind_stated", message: "x", values: { alias: "def", count } });
+    expect(stated("1")).toBe('The sources name "def" as another kind of tag, on 1 file');
+    expect(stated("9")).toBe('The sources name "def" as another kind of tag, on 9 files');
+    expect(translate(en, "en", "filelog.page.newest", { count: 1 })).toBe("The newest 1 entry that matches.");
+    expect(translate(en, "en", "filelog.page.newest", { count: 200 })).toBe("The newest 200 entries that match.");
   });
 });
 

@@ -152,4 +152,6 @@ export function readShownAgain(): void {
   void tagscoring.load();
   void models.load();
   findsimilar.forget();
+  lookalikes.changed();
+  if (tabs.batchesShown()) void batchlist.load();
 }

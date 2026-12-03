@@ -410,8 +410,8 @@ export async function recount(): Promise<void> {
   }
 }
 
-/** The groups were made again: the list is read again while it is shown, and counted always. */
-function changed(): void {
+/** The groups were made again, or that news was missed: the list is read again while it is shown, and counted always. */
+export function changed(): void {
   if (shown) void load();
   else void recount();
 }

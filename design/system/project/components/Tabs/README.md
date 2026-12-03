@@ -5,6 +5,7 @@ The strip of open folders and tools at the top of the window.
 - A middle click anywhere on a tab closes it, the active one or another, as the close button does; its press does not start the browser's scroll.
 - A tab under the pointer takes `text` for its name; it gets no fill, so only the active tab is a block.
 - Keyboard: Tab moves from a tab's name to its close button; the focus ring is the system's.
+- Each close button is named by its tab (`Close Refs`), so a screen reader tells them apart. The tab list owns the tabs alone (`aria-owns`): the close buttons and the "+" sit in the strip, outside the list, which may hold only tabs.
 - A tab centres what it holds: a tab given a minimum width keeps its name, with the close button, in the middle.
 - Folders and tools (Review, Tags, Queue, Settings, Models, Groups, Duplicates) open as tabs alike.
 - A folder's tab takes files dragged in from Explorer: while they are over it, it gets a 2px dashed `text` outline inside its edge, like a folder tile or a folder in the tree (board 23).
@@ -17,7 +18,7 @@ The strip of open folders and tools at the top of the window.
 | `value` | `string` | The value of the active tab. Leave out to let it keep its own state. |
 | `onChange` | `(value: string) => void` |  |
 | `onClose` | `(value: string) => void` | The close button of a tab, and a middle click on it. |
-| `closeLabel` | `string` | Names the close button. Default `Close tab`. |
+| `closeLabel` | `string \| ((label: string) => string)` | Names a tab's close button by the tab: a function of its label (`Close Refs`), or one text with `{name}` in it. Default `Close {name}`. |
 | `onNew` | `() => void` | The plus button at the end. |
 | `newLabel` | `string` | Names the plus button. Default `New tab`. |
 | `aria-label` | `string` | What the tabs are. |

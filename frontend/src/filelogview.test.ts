@@ -160,6 +160,20 @@ describe("reading", () => {
     }
   });
 
+  it("keeps the bar while a newer read goes on after an older one ended", async () => {
+    const { api, fv } = await fresh(3);
+    let second: (p: Awaited<ReturnType<typeof api.fileLogEntries>>) => void = () => undefined;
+    api.fileLogEntries.mockImplementationOnce(async () => ({ entries: [], next: 0 }));
+    api.fileLogEntries.mockImplementationOnce(() => new Promise((resolve) => (second = resolve)));
+    const older = fv.load();
+    const newer = fv.load();
+    await older;
+    expect(fv.reading.value).toBe(true);
+    second({ entries: [], next: 0 });
+    await newer;
+    expect(fv.reading.value).toBe(false);
+  });
+
   it("shows the file of an entry in Explorer through Go", async () => {
     const { api, fv } = await fresh(1);
     fv.reveal(fileLogEntryOf({ seq: 41 }));
