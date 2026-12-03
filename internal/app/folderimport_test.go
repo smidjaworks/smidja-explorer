@@ -27,7 +27,7 @@ func newImportRig(t *testing.T) *importRig {
 	r, wait := newTransferRig(t)
 	must(t, NewSettingsService(r.core).AddLibraryDir(r.root))
 	r.core.Scans.Wait()
-	files, err := r.core.Lib.Unhashed(tctx, nil, 0, c.HashCursor{}, 0)
+	files, err := r.core.Lib.Unhashed(tctx, nil, 0, c.HashCursor{}, -1)
 	must(t, err)
 	for _, f := range files {
 		path, err := r.core.filePath(tctx, int64(f.ID))

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"slices"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -117,10 +119,7 @@ func (l *Library) FilesToEnrich(ctx context.Context, limit int) ([]c.FileID, err
 	q := l.db.NewSelect().Model((*originRow)(nil)).Column("o.file_id").
 		Where("referrer_url <> ''").
 		Where("NOT EXISTS (SELECT 1 FROM file_sources AS fs WHERE fs.file_id = o.file_id)").
-		Order("file_id")
-	if limit > 0 {
-		q = q.Limit(int64(limit))
-	}
+		Order("file_id").Apply(sqlitedb.Limit(limit))
 	ids := []int64{}
 	if err := q.Scan(ctx, &ids); err != nil {
 		return nil, err

@@ -4,6 +4,8 @@ import (
 	"context"
 	"slices"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -152,7 +154,7 @@ func takenMarks(ctx context.Context, tx bun.Tx, limit int) ([]takenMark, error) 
 	err := tx.NewSelect().Model((*mergeDueRow)(nil)).Column("md.seq", "md.file_id").
 		ColumnExpr("(NOT f.missing AND f.deleted_at = 0 AND f.dir_id IN "+inLibraries+") AS merged").
 		Join("JOIN files AS f ON f.id = md.file_id").
-		OrderExpr("md.front DESC, md.seq").Limit(int64(limit)).Scan(ctx, &rows)
+		OrderExpr("md.front DESC, md.seq").Apply(sqlitedb.Limit(limit)).Scan(ctx, &rows)
 	return rows, err
 }
 

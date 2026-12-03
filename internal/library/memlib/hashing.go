@@ -5,6 +5,8 @@ import (
 	"context"
 	"slices"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -38,14 +40,12 @@ func (l *Library) Unhashed(ctx context.Context, skip []string, maxSize int64, af
 		}
 	}
 	slices.SortFunc(out, compareHashOrder)
-	if limit > 0 && len(out) > limit {
-		out = out[:limit]
-	}
+	out = conv.First(out, limit)
 	return out, nil
 }
 
 func (l *Library) CountUnhashed(ctx context.Context, skip []string, maxSize int64) (int, error) {
-	files, err := l.Unhashed(ctx, skip, maxSize, c.HashCursor{}, 0)
+	files, err := l.Unhashed(ctx, skip, maxSize, c.HashCursor{}, -1)
 	return len(files), err
 }
 

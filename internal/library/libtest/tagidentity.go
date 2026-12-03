@@ -204,7 +204,7 @@ func testANewNameKeepsItsKindSource(t *testing.T, l Store) {
 		Proposed: &c.Tag{Type: c.TagCharacter, Name: "Saber", Series: []c.TagID{4, 9}},
 	}
 	must(t, l.ReplaceSuggestions(ctx, ids[0], c.MergeResult{Review: []c.ReviewItem{item}}))
-	got, err := l.ReviewItems(ctx, c.ReviewUnresolved, 0)
+	got, err := l.ReviewItems(ctx, c.ReviewUnresolved, -1)
 	must(t, err)
 	if len(got) != 1 || got[0].KindSource != c.KindStated || !slices.Equal(got[0].Proposed.Series, []c.TagID{4, 9}) {
 		t.Errorf("review items %+v", got)

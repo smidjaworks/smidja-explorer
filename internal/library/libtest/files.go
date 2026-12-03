@@ -289,7 +289,7 @@ func testSuggestionsNeverTouchTheOwnersDecisions(t *testing.T, l Store) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("assignments: got %v, want %v", got, want)
 	}
-	items, _ := l.ReviewItems(ctx, "", 0)
+	items, _ := l.ReviewItems(ctx, "", -1)
 	if len(items) != 1 || items[0].File != a {
 		t.Fatalf("review items: %+v", items)
 	}

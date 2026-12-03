@@ -338,4 +338,3 @@ func (native) DriveKind(path string) (string, error) {
 		return "removable", nil
 	}
 }
-

@@ -3,6 +3,8 @@ package sqlitelib
 import (
 	"context"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -72,10 +74,7 @@ func unhashedQuery(sel *bun.SelectQuery, skip []string, maxSize int64, after c.H
 	if after != (c.HashCursor{}) {
 		sel = sel.Where("(f.size, f.id) > (?, ?)", after.Size, int64(after.ID))
 	}
-	if limit > 0 {
-		sel = sel.Limit(int64(limit))
-	}
-	return sel.Order("f.size", "f.id")
+	return sel.Apply(sqlitedb.Limit(limit)).Order("f.size", "f.id")
 }
 
 // unhashedLibrary keeps the library's files with no MD5 up to maxSize. The
