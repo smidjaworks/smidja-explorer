@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- The owner's question of 2026-12-03: "is it possible to add drag and drop to the application, or is it impossible?" The answer from Wails v3.1.0's source and the app's code, and the drops still to build. Waits for the owner -->
+<!-- The owner's question of 2026-12-03: "is it possible to add drag and drop to the application, or is it impossible?" The answer from Wails v3.1.0's source and the app's code, and the new drops. Agreed 2026-12-03 and built (branch feat/drop-on-tags) -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer; not built yet" style="display: flex">Agreed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer, and built (D1, D3, D4; D2 later): tagdrop.ts, SidebarTags.tsx, SidebarMedium.tsx, TagManager.tsx, DragHint.tsx (the system's DragHint), filedrag.ts, keyhelp.ts, States.tsx; filedrop.go, internal/app/tagdrop.go" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.75fr); gap: 8px; align-items: start">
 
@@ -46,8 +46,8 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Genshin Impact" icon="book" count="2,311" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.DropTarget" over="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Yae Miko" icon="user" count="1,947" style="display: block"></x-import></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="long hair" icon="tag" count="804" style="display: block"></x-import></x-import>
 </nav>
 <div style="display: flex; flex-direction: column; gap: 12px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The label by the pointer (DragHint, board 23), in each case</span>
-<sc-for list="{{hints}}" as="h" hint-placeholder-count="6"><div style="display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; align-items: center"><span style="color: var(--mute)">{{h.when}}</span><span style="justify-self: start; display: flex; flex-direction: column; padding: 6px 10px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(0, 0, 0, 0.14)"><span style="font-weight: 600">{{h.what}}</span><span style="color: var(--mute)">{{h.how}}</span></span></div></sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The label by the pointer (DragHint), in each case</span>
+<sc-for list="{{hints}}" as="h" hint-placeholder-count="8"><div style="display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; align-items: center"><span style="color: var(--mute)">{{h.when}}</span><x-import component-from-global-scope="AtelierPaper.DragHint" what="{{h.what}}" how="{{h.how}}" style="display: block; justify-self: start"></x-import></div></sc-for>
 </div>
 </div>
 </div>
@@ -85,10 +85,10 @@ const col = (key, label, o) => Object.assign({ key, label }, o || {});
 const tone = (text, t) => ({ text, tone: t });
 const feasCols = [col('what', 'What', { width: 'minmax(0, 0.8fr)' }), col('how', 'How, in Wails v3.1.0 and Windows', { width: 'minmax(0, 1.7fr)' }), col('answer', 'Answer', { width: 'minmax(0, 0.8fr)' })];
 const feas = [
-  ['Files from Explorer into the window', 'EnableFileDrop is on (window.go). WebView2 hands the page the paths of what is dropped; Wails sends WindowFilesDropped with DroppedFiles and DropTargetDetails, the attributes of the element it landed on (data-file-drop-target, data-drop-dir, data-drop-path, data-drop-move, data-drop-pin, data-drop-similar).', tone('Built', 'ok')],
+  ['Files from Explorer into the window', 'The web view hosted by composition takes no drop, so the window registers its own drop target (platform.TakeFileDrops, filedrop.go) and tells the page each step, which it replays on the element under the pointer (filedrag.ts). On the drop Wails sends WindowFilesDropped with DroppedFiles and DropTargetDetails, the attributes of the element it landed on (data-file-drop-target, data-drop-dir, data-drop-path, data-drop-move, data-drop-pin, data-drop-similar, data-drop-tag, data-drop-medium).', tone('Built', 'ok')],
   ['Dragging inside the window', 'The page\'s own HTML drag and drop. With EnableFileDrop on, WebView2 keeps it working (Wails\' note: AllowExternalDrop governs both).', tone('Built', 'ok')],
-  ['The app\'s files onto a tag or a medium', 'The page\'s drag, as onto a collection today, and one Go call that tags the files: a step of undo, no file on disk touched.', tone('Possible, small', 'ok')],
-  ['Explorer\'s files onto a tag', 'Wails gives the paths; Go finds which are in the library by path. A file outside the library cannot carry a tag.', tone('Possible, small', 'ok')],
+  ['The app\'s files onto a tag or a medium', 'The page\'s drag, as onto a collection, and one Go call that tags the files (TagService.Add) or sets their medium in place of the old one (TagService.SetMedium): a step of undo, no file on disk touched.', tone('Built', 'ok')],
+  ['Explorer\'s files onto a tag', 'Go names the library\'s files among the paths as the drag enters (FileDrag.files) and, on the drop, tags them from data-drop-tag and data-drop-medium. A file outside the library cannot carry a tag.', tone('Built', 'ok')],
   ['Dragging files out to Explorer and other programs', 'Wails v3.1.0 has no drag source; it would need OLE DoDragDrop from Go. The owner ruled it out on 2026-12-03 (docs/plan.md: Not doing).', tone('Not doing: the owner ruled it out', 'warn')],
   ['A picture dragged from a web browser', 'It carries a link or a file with no path (FileContents); Wails passes paths only, so nothing arrives today. Later: read its bytes in the page and save them through Go as a new file.', tone('Not today', 'warn')],
   ['Into or from a program run as administrator', 'Windows blocks drag and drop between a normal program and an elevated one (UIPI).', tone('Not possible', 'danger')],
@@ -105,6 +105,8 @@ const built = [
   ['A collection in Your order', 'Put in order', 'Not taken'],
   ['The search field and its button', 'Not taken', 'Searched with, not added (board 72)'],
   ['A library folder, one folder from outside', 'As any folder', 'Imported with tags (board 90)'],
+  ['A tag in Tags in this view or the tag manager', 'Tagged, one step of undo', 'Those in the library tagged; the rest left'],
+  ['A medium in the sidebar\'s Medium', 'Marked as that medium, in place of the old one', 'Those in the library marked; the rest left'],
 ];
 const builtRows = built.map((cells, i) => ({ key: i, cells }));
 const hints = [
@@ -113,14 +115,16 @@ const hints = [
   { when: 'Explorer\'s files, some in the library', what: 'Tag 3 of 5 files Yae Miko', how: '2 are not in the library and are left as they are' },
   { when: 'Explorer\'s files, none in the library', what: 'These files are not in the library', how: 'Copy them into a library folder first' },
   { when: 'The app\'s 14 files on a medium', what: 'Mark 14 files as Photo', how: 'In place of what they were; Ctrl+Z undoes it' },
-  { when: 'Files on a suggested-only kind', what: 'Tag 14 files Yae Miko', how: 'Confirmed, as a tag you add' },
+  { when: 'A tag only suggested here', what: 'Tag 14 files Yae Miko', how: 'Confirmed, as a tag you add' },
+  { when: 'All have it already: not taken', what: 'These files have Yae Miko already', how: '' },
+  { when: 'On Art, a group of several kinds: not taken', what: 'Art has several kinds', how: 'Drop them on one of the kinds under it' },
 ];
 const mouse = [
   { keys: ['Drag'], text: 'Move to a folder' },
   { keys: ['Ctrl', 'Drag'], text: 'Copy to a folder' },
   { keys: ['Drag from Explorer'], text: 'Copy in' },
   { keys: ['Shift', 'Drag from Explorer'], text: 'Move in' },
-  { keys: ['Drag onto a tag'], text: 'Tag the files' },
+  { keys: ['Drag onto a tag'], text: 'Tag the files, or set their medium' },
 ];
 const rules = [
   { n: '1', text: 'One look for every drop: DropTarget (board 77): the dashed outline in text inside a row, a tile, a tab, a section; the veil on the open folder; the drop line in an ordered list.' },

@@ -27,6 +27,9 @@ type FileDrag struct {
 	// Types are their media types, as a browser gives them: image/png for an
 	// image the app reads, empty for a folder or a type it does not know.
 	Types []string `json:"types"`
+	// Files are the library's files among Paths, by ID, on entering: a drop
+	// on a tag tags only these (board 104). Empty on the other steps.
+	Files []int64 `json:"files"`
 	// X and Y are where the pointer is in the window, in the window's pixels
 	// (the page divides by its device pixel ratio).
 	X     int  `json:"x"`

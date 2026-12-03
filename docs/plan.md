@@ -306,7 +306,8 @@ Settings and layout (boards 98, 99 and 102 to 104, agreed 2026-12-03, branch `de
 - [x] The Models page's sections (board 99): the purposes at a glance, each a card with its status, each role's active model first and the other choices folded (the fold kept per role), an installed model's about and licence folded.
 - [x] The viewer panel's parts (board 102): Source and Colours folded at first, folded once in the settings kept before (the panel's version 2); Settings › Viewer orders, folds and hides the parts and turns the navigator.
 - [x] The sidebar's order (board 103): Settings › Sidebar and each heading's menu move, hide and show the sections, kept by `SaveSidebarOrder` and `SaveSidebarHidden`.
-- [ ] Drag and drop: what Wails and the webview allow, then its design.
+- [x] Drag and drop: what Wails and the webview allow, then its design (board 104). Built, branch `feat/drop-on-tags`: the app's files dropped onto a tag in Tags in this view or the tag manager get it, onto a medium in the sidebar's Medium it becomes their medium in place of the old one (`TagService.SetMedium`), one step of undo, no file on disk changed; Explorer's files only where the library has them (Go names them as the drag enters, `FileDrag.files`, and tags them on the drop from `data-drop-tag` and `data-drop-medium`), the label by the pointer saying how many are left out (`tagdrop.ts`, `internal/app/tagdrop.go`). The label by the pointer is the design system's DragHint, for every drop; ListRow and Table rows take a drop. An empty folder says files can be dropped there, and the keyboard help has a Mouse group (board 13).
+- [ ] Pictures dragged from a web browser: their bytes saved as a new file in the open folder, through the gateway (board 104, D2, later).
 
 The design canvas:
 

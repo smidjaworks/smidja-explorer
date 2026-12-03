@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { cx } from "./cx";
+import { useDrop, type DropProps } from "./drop";
 import { Icon } from "./Icon";
 
 export interface ListCell {
@@ -51,6 +52,8 @@ export interface ListRowProps {
   onDblClick?: () => void;
   /** In a Table: a right click on the row, for its menu. */
   onContextMenu?: (event: MouseEvent) => void;
+  /** Makes a body row a drop target, edge inside: the tag manager's rows take files dropped on a tag (board 104). */
+  drop?: DropProps;
 }
 
 export interface HeaderCellProps {
@@ -150,6 +153,26 @@ function BodyCell({ cell }: BodyCellProps): JSX.Element {
   );
 }
 
+/** What a row's look follows. */
+interface RowLook {
+  header: boolean;
+  selected: boolean;
+  muted: boolean;
+  tone: ListRowProps["tone"] | undefined;
+  wrap: boolean;
+}
+
+/** The classes of a row's look: the header, chosen, muted, its tone's bar, its cells that wrap. */
+const rowClasses = ({ header, selected, muted, tone, wrap }: RowLook): string =>
+  cx(
+    "ap-lrow",
+    header && "is-header",
+    selected && "is-selected",
+    muted && "is-muted",
+    !header && tone && `ap-lrow--${tone}`,
+    !header && wrap && "ap-lrow--wrap",
+  );
+
 /** One row of a table. Rows with columns go in a Table; a ListRow alone is for one row in a panel. */
 export function ListRow({
   cells,
@@ -166,17 +189,15 @@ export function ListRow({
   onClick,
   onDblClick,
   onContextMenu,
+  drop,
 }: ListRowProps): JSX.Element {
-  const classes = cx(
-    "ap-lrow",
-    header && "is-header",
-    selected && "is-selected",
-    muted && "is-muted",
-    !header && tone && `ap-lrow--${tone}`,
-    !header && wrap && "ap-lrow--wrap",
-  );
+  const dropping = useDrop<HTMLDivElement>(header ? undefined : drop);
+  const classes = cx(rowClasses({ header, selected, muted, tone, wrap }), dropping.classes);
   return (
     <div
+      {...dropping.attributes}
+      {...dropping.handlers}
+      ref={dropping.ref}
       class={classes}
       style={{ gridTemplateColumns: columns }}
       role="row"

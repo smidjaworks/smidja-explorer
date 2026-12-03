@@ -41,9 +41,11 @@ export const onAppRequest = (fn: (kind: string) => void): (() => void) => on(App
 // ---- files dragged in from Explorer (board 23, board 72) ----
 
 /** One step of a drag of files from Explorer over the window: where the pointer is, in the window's pixels, the keys, and on entering and dropping the paths, with their types on entering. */
-export interface FileDragStep extends Omit<FileDrag, "paths" | "types"> {
+export interface FileDragStep extends Omit<FileDrag, "paths" | "types" | "files"> {
   paths: string[];
   types: string[];
+  /** On entering: the library's files among the paths, by ID (board 104). */
+  files: number[];
 }
 /** The steps of a drag from Explorer (FileDrag.phase). */
 export const DRAG_ENTER = "enter";
@@ -52,7 +54,7 @@ export const DRAG_LEAVE = "leave";
 export const DRAG_DROP = "drop";
 /** Calls back with each step of a drag of files from Explorer over the window, which Go takes for the web view (ADR 0022). */
 export const onFileDrag = (fn: (d: FileDragStep) => void): (() => void) =>
-  on(FileDragEvent, (d) => fn({ ...d, paths: d.paths ?? [], types: d.types ?? [] }));
+  on(FileDragEvent, (d) => fn({ ...d, paths: d.paths ?? [], types: d.types ?? [], files: d.files ?? [] }));
 /** Tells Go whether the place under the pointer takes the files dragged: where it does not, Explorer shows "no drop". */
 export const fileDragTaken = (taken: boolean): Promise<void> => AppService.FileDragTaken(taken);
 

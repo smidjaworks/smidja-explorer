@@ -156,6 +156,14 @@ export async function add(files: readonly number[], tag: api.Tag | string): Prom
   return true;
 }
 
+/** Makes a medium the files' medium by hand, in place of what it was (board 104): one step of undo. */
+export async function setMedium(files: readonly number[], tag: number): Promise<boolean> {
+  if (files.length === 0) return false;
+  if (!(await s.attempt(() => api.setMedium(files, tag)))) return false;
+  await changed(files);
+  return true;
+}
+
 /** Takes a tag off files by hand. */
 export async function takeOff(files: readonly number[], tag: number): Promise<boolean> {
   if (files.length === 0) return false;
