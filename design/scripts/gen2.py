@@ -18,13 +18,17 @@ T = {
     "sfloat": "var(--shadow-float, 0 0 0 1px var(--line, #c4c4c4), 0 8px 24px rgba(0, 0, 0, 0.14))",
     "sdialog": "var(--shadow-dialog, 0 0 0 1px var(--line, #c4c4c4), 0 16px 40px rgba(0, 0, 0, 0.18))",
     "stoast": "var(--shadow-toast, 0 6px 20px rgba(0, 0, 0, 0.18))",
+    "shalf": "var(--space-half, 2px)", "sone": "var(--space-1, 4px)", "stwo": "var(--space-2, 8px)", "sthree": "var(--space-3, 12px)",
+    "sfour": "var(--space-4, 16px)", "shead": "var(--space-heading, 16px)", "ctlxs": "var(--control-xs, 24px)",
+    "tabmin": "var(--tab-min, 72px)", "tabmax": "var(--tab-max, 220px)", "colxs": "var(--column-xs, 160px)",
+    "cut": "var(--opacity-cut, 0.45)",
     "lraised": "var(--layer-raised, 1)", "ldrop": "var(--layer-drop, 4)", "lfloat": "var(--layer-float, 10)", "ltoast": "var(--layer-toast, 20)",
 }
 
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:$mono;font-size:12px}
-.ap-focus,.ap-ring:focus-visible,.ap-ring.is-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:$ring}
+.ap-focus,.ap-ring:focus-visible,.ap-ring.is-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-tab.is-focus .ap-tab__label,.ap-tab__x:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible,.ap-lrow__press:focus-visible,.ap-reorder__press:focus-visible{outline:0;box-shadow:$ring}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
@@ -70,7 +74,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 
 .ap-field,.ap-field__main{display:flex;flex-direction:column;gap:4px}
 .ap-field__label{color:$mute}
-.ap-field__well{display:flex;align-items:center;gap:8px;height:$ctl;padding:0 10px;border-radius:$rsm;background:$raised;color:$mute}
+.ap-field__well{display:flex;align-items:center;gap:8px;height:$ctl;padding:0 10px;border-radius:$rsm;background:$raised;color:$mute;overflow:hidden}
+.ap-field__well .ap-chip{flex:none}
 .ap-field__well--search{border-radius:$rmd}
 .ap-field__well--lg{height:40px;padding:0 12px}
 .ap-field__well--multi{align-items:flex-start;height:auto;min-height:72px;padding:8px 10px}
@@ -114,7 +119,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 
 .ap-badge{font-family:$mono;font-size:12px;color:$mute}
 .ap-badge--alert{padding:1px 6px;border-radius:$pill;background:$accent;color:$on;font-size:11px}
-.ap-badge--key{padding:1px 6px;border-radius:4px;background:$chip;color:$text;font-size:11px;font-weight:500}
+.ap-badge--key{flex:none;padding:1px 6px;border-radius:4px;background:$chip;color:$text;font-size:11px;font-weight:500;white-space:nowrap}
 
 .ap-status{display:inline-flex;align-items:center;gap:6px}
 .ap-status i{width:8px;height:8px;border-radius:4px;background:$mute}
@@ -188,7 +193,10 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile--focus .ap-tile__img{box-shadow:$ring}
 .ap-tile--loading .ap-tile__img{background:$raised}
 .ap-tile--error .ap-tile__img{background:$raised;box-shadow:inset 0 0 0 1px $line}
-.ap-tile--cut .ap-tile__img{opacity:.45}
+.ap-tile--cut .ap-tile__img{opacity:$cut}
+.ap-tile--turn .ap-tile__img>img:not(.ap-tile__icon){transform:rotate(var(--tile-turn))}
+.ap-tile--side .ap-tile__img{container-type:size}
+.ap-tile--side .ap-tile__img>img:not(.ap-tile__icon){inset:auto;top:50%;left:50%;width:100cqh;height:100cqw;transform:translate(-50%, -50%) rotate(var(--tile-turn))}
 .ap-tile--gone .ap-tile__img{filter:grayscale(1)}
 .ap-tile--gone .ap-tile__img::before{content:"";position:absolute;inset:0;z-index:$lraised;border:1px dashed $mute;border-radius:inherit;pointer-events:none}
 .ap-tile--gone .ap-tile__img::after{content:"";position:absolute;inset:0;background:$panel;opacity:.6;pointer-events:none}
@@ -211,6 +219,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .ap-folder{display:flex;align-items:center;gap:10px;width:100%;height:56px;padding:0 12px;border:0;border-radius:$rmd;background:$raised;color:$mute;font:inherit;text-align:left;box-sizing:border-box;cursor:pointer}
+.ap-folder.is-cut{opacity:$cut}
 .ap-folder>svg{flex:none}
 .ap-folder:hover{background:$chip}
 .ap-folder.is-selected{box-shadow:0 0 0 2px $accent}
@@ -255,6 +264,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-dialog{display:flex;flex-direction:column;gap:12px;max-width:440px;padding:20px;border-radius:$rlg;background:$panel;color:$text;box-shadow:$sdialog;box-sizing:border-box}
 .ap-dialog__title{font-size:15px;line-height:22px;font-weight:600}
 .ap-dialog__body{color:$mute}
+.ap-dialog__body p{margin:0 0 $stwo}
+.ap-dialog__body p:last-child{margin-bottom:0}
 .ap-dialog__actions{display:flex;justify-content:flex-end;gap:8px}
 
 .ap-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px;border-radius:$rmd;background:$raised;color:$text;text-align:center}
@@ -471,6 +482,51 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-drop-line{height:2px;margin:0 8px;border-radius:1px;background:$accent}
 .ap-tabstate{display:flex;flex-direction:column;align-items:center;min-width:0;padding:48px 24px}
 .ap-tabstate .ap-empty{max-width:440px;padding:0}
+.ap-tabs--shrink{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
+.ap-tabs--shrink .ap-tab{flex:0 1 auto;min-width:$tabmin;max-width:$tabmax}
+.ap-tabs--shrink .ap-tab__label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-tabs--shrink .ap-tabs__new{flex:none}
+.ap-chip--truncate{max-width:100%}
+.ap-chip--truncate .ap-chip__press{min-width:0}
+.ap-chip__name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ap-check--picture .ap-check__box{background:$panel}
+.ap-lrow--wrap{height:auto;min-height:$rowh;align-items:start;padding-block:$sone}
+.ap-lrow--wrap span{white-space:normal;overflow-wrap:anywhere}
+.ap-lrow__press{padding:0;border:0;border-radius:4px;background:transparent;color:$text;font:inherit;cursor:pointer}
+.ap-lrow__press:hover{text-decoration:underline}
+.ap-table--virtual{flex:1;min-height:0;overflow:auto}
+.ap-table--virtual .ap-lrow.is-header{position:sticky;top:0;z-index:$lraised;background:$panel}
+.ap-table__body--virtual{box-sizing:border-box}
+.ap-heading--l3:not(:first-child){margin-top:$shead}
+.ap-heading--oneline .ap-heading__line{flex-wrap:nowrap}
+.ap-heading--oneline .ap-heading__title{flex-shrink:0}
+.ap-inline-error{display:flex;align-items:flex-start;gap:$stwo;margin:0;color:$danger}
+.ap-inline-error .ap-icon{margin-top:2px}
+.ap-inline-error__text{flex:1;min-width:0;color:$text}
+.ap-keys{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo $sfour;margin:0;padding:0;list-style:none;color:$mute}
+.ap-keys--column{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:$sone}
+.ap-keys__item{display:flex;align-items:center;gap:$stwo;min-width:0}
+.ap-keys__keys{display:inline-flex;flex:none;gap:$sone}
+.ap-reorder{display:flex;flex-direction:column;gap:$sone;min-width:0}
+.ap-reorder__list{display:flex;flex-direction:column;gap:1px;margin:0;padding:0;list-style:none}
+.ap-reorder__row{display:flex;align-items:center;gap:$sone;min-width:0;border-radius:$rsm;cursor:grab}
+.ap-reorder__row:hover{background:$raised}
+.ap-reorder__row.is-dragged{opacity:$cut}
+.ap-reorder__press{display:flex;flex:1;align-items:center;gap:$stwo;min-width:0;height:$rowh;padding:0 10px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:inherit}
+.ap-reorder__press .ap-icon{color:$mute}
+.ap-reorder__label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-reorder__count{color:$mute}
+.ap-reorder__hint,.ap-reorder__empty{padding:0 10px;color:$mute}
+.ap-card{display:flex;flex-direction:column;gap:$stwo;min-width:0;padding:$sthree;border-radius:$rmd;background:$raised}
+.ap-card__actions{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo}
+.ap-facts{display:grid;grid-template-columns:repeat(auto-fit, minmax($colxs, 1fr));gap:$stwo;margin:0}
+.ap-fact{display:flex;flex-direction:column;gap:$shalf;min-width:0;padding:$stwo $sthree;border-radius:$rmd;background:$raised}
+.ap-fact dt{font-size:12px;line-height:16px;font-weight:600;color:$mute}
+.ap-fact dd{min-width:0;margin:0;overflow-wrap:anywhere}
+.ap-fact__value--ok{color:$ok}
+.ap-fact__value--warn{color:$warn}
+.ap-fact__value--danger{color:$danger;font-weight:600}
+.ap-fact__note{color:$mute}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -540,12 +596,14 @@ add("Checkbox", "Actions", 90, [
     ("aria-label", "string", "Names the box when it has no label."),
     ("disabled", "boolean", ""),
     ("onChange", "(checked: boolean) => void", "Called with the state a click asks for: a mixed box asks for `true`."),
-], """col(h(A.Checkbox,{defaultChecked:true,label:'Keep tags from removed copies'}),h(A.Checkbox,{label:'Also search file names'}),h(A.Checkbox,{defaultChecked:'mixed',label:'All 38'}))""",
+    ("onPicture", "boolean", "The box sits on a picture (Review's tick on a tile): an unticked box gets the `panel` fill, so it shows on any picture."),
+], """col(h(A.Checkbox,{defaultChecked:true,label:'Keep tags from removed copies'}),h(A.Checkbox,{label:'Also search file names'}),h(A.Checkbox,{defaultChecked:'mixed',label:'All 38'}),h('div',{style:{padding:8,borderRadius:6,background:'var(--thumb-cool)'}},h(A.Checkbox,{onPicture:true,'aria-label':'Pick this file'})))""",
     "A choice that applies when a button is pressed, or one of several selected items.",
     ["16px box, 4px corners. Checked is `accent` with an `on-accent` tick; unchecked is a 1.5px `mute` outline.",
      "Mixed is `accent` with an `on-accent` dash, for a box that stands for several items when some are ticked and some not, such as \"All 38\". It says `aria-checked=\"mixed\"`.",
      "A click on a mixed box ticks it, and so all it stands for; the next click unticks them all. Space does the same.",
-     "The label sits to the right and is part of the click target."])
+     "The label sits to the right and is part of the click target.",
+     "On a picture (`onPicture`) an unticked box has the `panel` fill; a screen never fills it in its own stylesheet."])
 
 add("Field", "Inputs", 250, [
     ("label", "string", "Shown above in `mute`. Without one, pass `aria-label`."),
@@ -585,8 +643,9 @@ add("Chip", "Inputs", 150, [
     ("onMenu", "() => void", "Adds a menu button (a small chevron) after the name; the screen opens its Menu under it. On a pressable chip the menu is also Shift+F10 or the menu key on the press."),
     ("menuLabel", "string", "Names the menu button, such as `More for 申鶴`. Default `More`."),
     ("menuOpen", "boolean", "The menu is open: `aria-expanded` on the button."),
+    ("truncate", "boolean", "Cut the name with an ellipsis to the width the chip is given, as on a tile's tags; give the full name as `title`."),
     ("children", "ReactNode", "The tag name."),
-], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded'),h(A.Chip,{variant:'filter',swatch:'#b3402a',removable:true},'#b3402a'),h(A.Chip,{variant:'excluded',swatch:'#2f6f8f',removable:true},'#2f6f8f')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')),row(h(A.Chip,{kind:'artist'},'xyz'),h(A.Chip,{kind:'person',variant:'suggested',confidence:72},'mira cos'),h(A.Chip,{title:'Answered in Review',onMenu:function(){},menuLabel:'More for 申鶴'},'申鶴'),h(A.Chip,{warning:true,warningLabel:'Named as an artist on 34 files',title:'Made before 30 Nov 2026',onMenu:function(){},menuLabel:'More for xyz',onRemove:function(){},removeLabel:'Remove xyz'},'xyz')))""",
+], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded'),h(A.Chip,{variant:'filter',swatch:'#b3402a',removable:true},'#b3402a'),h(A.Chip,{variant:'excluded',swatch:'#2f6f8f',removable:true},'#2f6f8f')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')),row(h(A.Chip,{kind:'artist'},'xyz'),h(A.Chip,{kind:'person',variant:'suggested',confidence:72},'mira cos'),h(A.Chip,{title:'Answered in Review',onMenu:function(){},menuLabel:'More for 申鶴'},'申鶴'),h(A.Chip,{warning:true,warningLabel:'Named as an artist on 34 files',title:'Made before 30 Nov 2026',onMenu:function(){},menuLabel:'More for xyz',onRemove:function(){},removeLabel:'Remove xyz'},'xyz')),h('div',{style:{width:120}},h(A.Chip,{truncate:true,title:'Jean (Genshin Impact)'},'Jean (Genshin Impact)')))""",
     None, None)
 add("RelationList", "Content", 210, [
     ("title", "string", "The relation, as a label: `Drawn by`, `Cosplayed by`, `Appears with`."),
@@ -613,8 +672,9 @@ add("Tabs", "Navigation", 80, [
     ("closeLabel", "string | ((label: string) => string)", "Names a tab's close button by the tab: a function of its label (`Close Refs`), or one text with `{name}` in it. Default `Close {name}`."),
     ("onNew", "() => void", "The plus button at the end."),
     ("newLabel", "string", "Names the plus button. Default `New tab`."),
+    ("fit", "'wrap' | 'shrink'", "Past the width of the strip: `wrap` (default) puts the tabs on a second line; `shrink` narrows them to `tab-min` (each at most `tab-max`), cuts their labels with an ellipsis and the full label as the tooltip, then scrolls the strip; the plus button never shrinks. The window's strip is `shrink` (ADR 0022)."),
     ("aria-label", "string", "What the tabs are."),
-], """h('div',{style:{padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{items:[{value:'characters',label:'characters'},{value:'environments',label:'environments'},{value:'poses',label:'poses',hovered:true},{value:'review',label:'Review',focused:true},{value:'queue',label:'Queue'}],defaultValue:'environments'}))""")
+], """col(h('div',{style:{padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{items:[{value:'characters',label:'characters'},{value:'environments',label:'environments'},{value:'poses',label:'poses',hovered:true},{value:'review',label:'Review',focused:true},{value:'queue',label:'Queue'}],defaultValue:'environments'})),h('div',{style:{width:420,padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{fit:'shrink',items:['characters','environments (all of them)','poses for the knight','Review','Queue'],defaultValue:'Review'})))""")
 
 add("SidebarRow", "Navigation", 170, [
     ("label", "string", ""),
@@ -665,16 +725,18 @@ add("GridTile", "Content", 800, [
     ("corner", "ReactNode", "One control in the bottom-right corner of the image box, such as the favourites heart: a small plain icon Button with `pressed`. Shown while the pointer is over the tile or the focus is in it; presses, clicks, double clicks and Enter or Space on it stay in it, so they neither select nor open the file."),
     ("cornerShown", "boolean", "Keep the corner control shown without the pointer, such as the filled heart of a favourite."),
     ("action", "ReactNode", "The tile's own action, left of the corner control in the same corner: Find similar, the smallest plain icon Button with the `find-similar` icon. Shown only while the pointer is over the tile or the focus is in it, never by `cornerShown`; its presses stay in it, as the corner's do."),
-], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{tone:'var(--thumb-cool)',label:'Heart, hidden',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Heart under the pointer',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'A favourite',cornerShown:true,corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-cool)',label:'Find similar beside the heart',action:h(A.Button,{variant:'plain',size:'xs',icon:'find-similar',iconOnly:true,'aria-label':'Find similar'}),corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-warm)',label:'A favourite at rest: the heart alone',cornerShown:true,action:h(A.Button,{variant:'plain',size:'xs',icon:'find-similar',iconOnly:true,'aria-label':'Find similar'}),corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-warm)',reason:'In the recycle bin',label:'Gone'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-cool)',label:'Gone, no words: a smaller tile'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
+    ("turn", "0 | 90 | 180 | 270", "The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn fitted to the tile's box; the thumbnail itself is not made again."),
+], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{tone:'var(--thumb-cool)',label:'Heart, hidden',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Heart under the pointer',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'A favourite',cornerShown:true,corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-cool)',label:'Find similar beside the heart',action:h(A.Button,{variant:'plain',size:'xs',icon:'find-similar',iconOnly:true,'aria-label':'Find similar'}),corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-warm)',label:'A favourite at rest: the heart alone',cornerShown:true,action:h(A.Button,{variant:'plain',size:'xs',icon:'find-similar',iconOnly:true,'aria-label':'Find similar'}),corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-warm)',reason:'In the recycle bin',label:'Gone'}),h(A.GridTile,{state:'gone',tone:'var(--thumb-cool)',label:'Gone, no words: a smaller tile'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}),h(A.GridTile,{tone:'var(--thumb-cool)',turn:90,label:'Turned a quarter'}))""")
 
 add("ListRow", "Content", 170, [
-    ("cells", "(string | {text, mono?, tone?, align?, onClick?, sort?})[]", "First cell is the name; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type; `tone` (`ok`, `warn`, `danger`) colours a cell that says a result in words; `align: 'end'` sets a number at the right edge of its column. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end."),
+    ("cells", "(string | {text, mono?, tone?, align?, onClick?, pressLabel?, sort?})[]", "First cell is the name; in a body row `onClick` makes the cell's words a press of their own, such as a count that opens Review on that tag (the tag manager), named by `pressLabel`, its digits where the column's others are; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type; `tone` (`ok`, `warn`, `danger`) colours a cell that says a result in words; `align: 'end'` sets a number at the right edge of its column. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end."),
     ("columns", "string", "CSS grid columns shared by every row of the table."),
     ("header", "boolean", "The header row."),
     ("selected", "boolean", ""),
     ("muted", "boolean", "For files the library does not manage."),
     ("tone", "'warn' | 'danger'", "A row that must stand out, such as a failed or unfinished entry of a log: a 3px bar at the left in the tone. Its words still say why."),
-], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:[{text:'Name',sort:'ascending',onClick:function(){}},{text:'Size',align:'end',onClick:function(){}},{text:'Changed',onClick:function(){}}]}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true,align:'end'},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true,align:'end'},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true,align:'end'},'12 Oct 2026']}),h(A.ListRow,{tone:'danger',cells:['scan_0412.psd',{text:'Failed',tone:'danger'},'Today']}))""")
+    ("wrap", "boolean", "Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top (the look-alikes' comparison). Default: one line, cut with an ellipsis."),
+], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:[{text:'Name',sort:'ascending',onClick:function(){}},{text:'Size',align:'end',onClick:function(){}},{text:'Changed',onClick:function(){}}]}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true,align:'end'},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true,align:'end'},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true,align:'end'},'12 Oct 2026']}),h(A.ListRow,{tone:'danger',cells:['scan_0412.psd',{text:'Failed',tone:'danger'},'Today']}),h(A.ListRow,{cells:['hatsune miku',{text:'38',mono:true,align:'end',onClick:function(){},pressLabel:'Review 38 suggestions of hatsune miku'},'Character']}),h(A.ListRow,{wrap:true,columns:'120px minmax(0,1fr) minmax(0,1fr)',cells:['Colours','Both mostly teal and grey, the same three hues in the same order','One warm accent the other lacks']}))""")
 
 add("Marked", "Content", 130, [
     ("text", "string", "The line of text, shown as it is."),
@@ -703,8 +765,11 @@ add("Table", "Content", 520, [
     ("hovered", "string | number", "The key of the row under the pointer, for a still board."),
     ("focused", "string | number", "The key of the row holding the keyboard focus, for a still board."),
     ("focusedColumn", "string", "The key of the header holding the keyboard focus, for a still board."),
+    ("virtual", "boolean", "A long list (Batches, the file log, Missing, the details view): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or `maxHeight`) and scrolls in itself, its header on top; `aria-rowcount` and `aria-rowindex` say where a row is. Not with `group`."),
+    ("rowHeight", "number", "With `virtual`: the height of every row, default the `row` token (32px). Rows that wrap are not virtual."),
+    ("wrap", "boolean", "Rows as ListRow `wrap`: cells that are sentences wrap and the row grows. Not with `virtual`."),
     ("aria-label", "string", "Names the table."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:16,maxWidth:640}},h(A.Table,{'aria-label':'Could not be processed',columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step',sortable:true},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true,sortable:true,first:'descending'}],sort:{key:'tries',dir:'descending'},chosen:'b',hovered:'c',sticky:true,maxHeight:200,rows:[{key:'a',cells:['scan_0412.psd','Thumbnails',3]},{key:'b',cells:['armor_sheet.tif','Thumbnails',2]},{key:'c',cells:['dusk_knight.jpg','Tags',1]},{key:'d',cells:['clip_0031.mp4','Fingerprints',1]},{key:'e',cells:['notes.heic','Thumbnails',1]},{key:'f',cells:['pose_ref_12.webp','Image similarity',1]}]}),h(A.Table,{columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step'},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true}],rows:[],empty:{title:'Every file was processed.'}}))""",
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:16,maxWidth:640}},h(A.Table,{'aria-label':'All batches',virtual:true,maxHeight:160,chosen:3,columns:[{key:'when',label:'When',sortable:true},{key:'site',label:'Site'},{key:'files',label:'Files',width:'64px',align:'end',mono:true,sortable:true,first:'descending'}],sort:{key:'when',dir:'descending'},rows:Array.from({length:6000},function(_,i){return {key:i,cells:['Batch '+(6000-i),i%3?'pixiv':'danbooru',String(12+i%40)]}})}),h(A.Table,{'aria-label':'Could not be processed',columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step',sortable:true},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true,sortable:true,first:'descending'}],sort:{key:'tries',dir:'descending'},chosen:'b',hovered:'c',sticky:true,maxHeight:200,rows:[{key:'a',cells:['scan_0412.psd','Thumbnails',3]},{key:'b',cells:['armor_sheet.tif','Thumbnails',2]},{key:'c',cells:['dusk_knight.jpg','Tags',1]},{key:'d',cells:['clip_0031.mp4','Fingerprints',1]},{key:'e',cells:['notes.heic','Thumbnails',1]},{key:'f',cells:['pose_ref_12.webp','Image similarity',1]}]}),h(A.Table,{columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step'},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true}],rows:[],empty:{title:'Every file was processed.'}}))""",
     "One table: a header whose columns sort, rows to choose and open from the keyboard, numbers at the right, an empty state, and a header that stays on top. Its rows are ListRows.",
     ["Every list of rows with columns is a Table: the Queue's lists, the tag manager, Review's names, Duplicates, the file log, Batches, the settings' lists of folders. A view never lays out a header and rows by hand.",
      "A sortable header is a button in the tab order; the column the rows are in is in the strong weight with an arrow (up ascending, down descending) and carries `aria-sort`. A first press sorts names A to Z and counts most first; a second press turns it (board 50). The screen sorts; the table draws.",
@@ -714,7 +779,8 @@ add("Table", "Content", 520, [
      "Picked rows look as the chosen row (`chip`, the `accent` bar). The focus is the inset ring (`ring-inset`) on its own, so a focused row that is not picked shows the ring and no fill.",
      "Rows in groups (the tag manager's possible duplicates by why, Review's tags by kind): one header over all, a level 4 Heading with its count before each group's rows, staying on top while they scroll.",
      "With no rows the header stays and a plain EmptyState under it says why; a find that matched nothing offers to clear it.",
-     "`sticky` keeps the header on top while the rows scroll, in the panel or in the table's own box (`maxHeight`). A long list is drawn a window at a time by the screen, with the same rows.",
+     "`sticky` keeps the header on top while the rows scroll, in the panel or in the table's own box (`maxHeight`).",
+     "A long list is `virtual` (board 100): the table draws only the rows that show and keeps the room of the others, with the same keys, roles and sorting; a view never builds a long table from a grid of its own. Every row is one `row` tall.",
      "A cell may hold what acts on its row: a small plain Button (Remove, Include again) in the last column, a Status, or in a table of settings the row's SegmentedControl. Tab reaches those controls after the row.",
      "The words are the screen's: the table writes no text of its own."])
 
@@ -824,10 +890,11 @@ add("FolderTile", "Content", 100, [
     ("selected", "boolean", ""),
     ("title", "string", "Tooltip, such as the full name."),
     ("onClick", "() => void", "Makes the tile a button of its own."),
-], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,200px)',gap:8}},h(A.FolderTile,{name:'environments',count:'640 images'}),h(A.FolderTile,{name:'sketches',count:'88 images',selected:true}),h(A.FolderTile,{name:'Empty folder',count:'0 items'}))""",
+    ("cut", "boolean", "On the clipboard, waiting for paste: the `opacity-cut` token, as an image tile's `cut`."),
+], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,200px)',gap:8}},h(A.FolderTile,{name:'environments',count:'640 images'}),h(A.FolderTile,{name:'sketches',count:'88 images',selected:true}),h(A.FolderTile,{name:'Empty folder',count:'0 items'}),h(A.FolderTile,{name:'old poses',count:'12 images',cut:true}))""",
     "A folder in the grid view.",
     ["56px tall, `raised`, with the name and what is inside. Folders come before files.",
-     "Selected is a 2px `accent` ring, the same as an image tile.",
+     "Selected is a 2px `accent` ring, the same as an image tile. Cut is the `opacity-cut` token, as an image tile's.",
      "With `onClick` it is a button. Without, it is a plain element, like an image tile: in a grid that takes the clicks and the arrow keys itself, the tab key does not stop on every folder."])
 
 add("SelectionBar", "Feedback", 90, [
@@ -918,6 +985,7 @@ add("Heading", "Content", 420, [
     ("flush", "boolean", "Level 3 only: the label without its 4px by 8px padding, its words in line with the content under it, for a group inside a panel, a card or a box of facts (the viewer's panel, Models' cards, the Queue's worker). In a sidebar it keeps the padding, in line with the rows' icons."),
     ("onClick", "() => void", "Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold."),
     ("tooltip", "string", "Tooltip of the heading."),
+    ("oneLine", "boolean", "The title kept whole on one line; the meta, the note and the summary give way, cut with an ellipsis (a role's name on Models)."),
     ("children", "ReactNode", "One or two lines under the title, in `mute`: what it is, or what to do. Levels 1 and 2."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:14,maxWidth:560}},h(A.Heading,{level:1,title:'Tags'},'Which tags show in the sidebar, on the tiles and in the viewer.'),h(A.Heading,{title:'hatsune miku',meta:'Character · vocaloid',count:'38 files'},'Suggested for 38 files, 80% to 94%.'),h(A.Heading,{level:3,title:'Library folders'}),h('div',{style:{padding:12,borderRadius:8,background:'var(--raised)'}},h(A.Heading,{level:3,flush:true,title:'Worker'}),h('span',null,'Ready')),h(A.Heading,{level:3,title:'Sites',defaultOpen:true,action:'Choose'}),h(A.Heading,{level:4,title:'November 2026',count:'212',note:'Newest first'}),h(A.Heading,{level:2,title:'File',defaultOpen:false,summary:'JPEG · 2.4 MB · 2480 × 3508'}))""",
     "One heading, four levels: the title of a page, of a panel, of a group in a sidebar, of a group of items. Any level can fold.",
@@ -925,6 +993,7 @@ add("Heading", "Content", 420, [
      "Level 2 is what a panel shows (a group of duplicates, a batch, a tag): the `title` type, with a few words in `mute` and a count beside it, and one or two lines under it. One per panel, at its top.",
      "Level 3 is the label over a group of a sidebar or a panel: the `label` type in `mute`, sentence case, no letter spacing. The raw `section-label` spans are gone.",
      "Round 4: `flush` takes the level 3 label's padding away, for a group inside a panel, a card or a box of facts, where its words line up with what is under them. In a sidebar it keeps the padding. A screen never takes the padding away in its own stylesheet.",
+     "A level 3 heading after something in a page or a panel stands `space-heading` (16px) below it; in a sidebar section (Disclosure level 3) `space-2`; at the top of a Card none. A screen never adds its own margin or padding to a heading (board 101).",
      "Level 4 is the header over a group of items in a grid or a list: the strong body weight, a count Badge, the `line` divider under it; `sticky` keeps it at the top while its group scrolls, `onClick` makes it a button.",
      "Folding is the same at every level: the chevron (right when folded, down when open) and the title are one button with `aria-expanded`. The heading folds nothing itself; the screen draws the group only while it is open, or uses Disclosure, which does that.",
      "At the right, at most: a note, the summary while folded, and one small button or control.",
@@ -1111,7 +1180,7 @@ add("MediumBadge", "Content", 190, [
 
 add("SourceChip", "Content", 200, [
     ("source", "'filename' | 'metadata' | 'sidecar' | 'origin' | 'tagger' | 'description' | 'examples' | 'image' | 'caption' | 'hand' | 'other'", "Where it came from; sets the icon. `image` and `caption` are the two sources of a search by meaning: the picture itself and its description."),
-    ("label", "string", "The source in words: `File name`, `Metadata`, `Sidecar .txt`, `Download record`, `Tagger`, `Image model (SigLIP)`."),
+    ("label", "string", "The source in words: `File name`, `Metadata`, `Sidecar .txt`, `Download record`, `Tagger`, `Image model (SigLIP)`. Left out on a tile of a search by meaning: the icon and the score stand alone, and `title` says the words (board 86)."),
     ("detail", "string", "What more it says, in `mute`: the model's name, `description`, `your examples`, the site."),
     ("score", "string", "Its own score, such as `92%`."),
     ("title", "string", "Tooltip: the whole evidence in a line."),
@@ -1225,6 +1294,73 @@ add("Palette", "Content", 230, [
      "No colours: the dashed strip and, at `md`, the `empty` sentence in `mute` under it.",
      "It carries no action of its own: Like this palette sits with Find similar (the viewer's bar, every picture's menu, Shift+C), never on a Palette or its heading."])
 
+add("InlineError", "Feedback", 130, [
+    ("children", "ReactNode", "What failed and, when it helps, what still works, as the screen's text (`errorText`). Nothing is drawn without it."),
+    ("action", "string", "Label of one small plain button after the words, such as `Try again`."),
+    ("onAction", "() => void", ""),
+], """col(h('div',{style:{display:'flex',flexDirection:'column',gap:8,width:420,padding:16,borderRadius:10,boxShadow:'0 0 0 1px var(--line)'}},h('span',{style:{fontWeight:600}},'Import from a folder'),h('span',{style:{color:'var(--mute)'}},'D:\\\\refs\\\\poses'),h(A.InlineError,null,'The folder could not be read: access is denied.')),h(A.InlineError,{action:'Try again'},'The licence could not be saved. Nothing was downloaded.'))""",
+    "A failure of a form or a dialog as a whole, said under it where its buttons are.",
+    ["The `alert` icon in `danger` and the words in `text`, one line or a few, with `role=\"alert\"` so they are read at once.",
+     "Where a failure goes: one field's is that Field's `error`; a form's or a dialog's (Import from a folder, the import, a model's licence, the start-up) is an InlineError above its buttons; a whole panel's or tab's is a `danger` Banner or LoadFailed. Never a `warn` line: a failure is `danger` (LoadFailed).",
+     "Say what failed and what still works, as a sentence from the catalogue; the words are the screen's.",
+     "It goes when the owner acts again; a screen never keeps an old failure beside a new answer.",
+     "Replaces `folder-import__error`, `exchange__error`, `models__danger` and the failures drawn as `startup__note` (board 100)."])
+
+add("KeyHints", "Content", 150, [
+    ("items", "{keys: string[], text: string}[]", "The keys, each with what it does. `keys` are the key names as the screen writes them (`Ctrl`, `Shift`, `Up`): one Badge each, side by side, for a chord or a choice of keys."),
+    ("layout", "'row' | 'column'", "`row` (default): one wrapping line under a list or a review, `space-4` between hints. `column`: one hint under another, at the foot of a panel (the viewer's)."),
+    ("aria-label", "string", "Names the list, such as `Keys`."),
+], """col(h(A.KeyHints,{'aria-label':'Keys',items:[{keys:['Y'],text:'Accept'},{keys:['N'],text:'Reject'},{keys:['Space'],text:'Pick or unpick'},{keys:['Up','Down'],text:'Another group'}]}),h(A.KeyHints,{layout:'column','aria-label':'Keys',items:[{keys:['Left','Right'],text:'Previous or next file'},{keys:['Space'],text:'Full screen'},{keys:['Esc'],text:'Back to the folder'}]}))""",
+    "The keys a screen answers to, each a key Badge and what it does.",
+    ["Each hint: the key Badges (one per key of a chord or of a choice, `space-1` apart), then the words in `mute`, `space-2` after them.",
+     "A row wraps, `space-4` between hints; a column stacks them `space-1` apart. No other spacing: a screen places the whole strip, never a hint.",
+     "Key names come from one family of the catalogue (`key.name.*`), so `Enter`, `Space`, `Up` are written once.",
+     "Replaces `KeyHint` in ReviewGroup, the inline Badge-and-text of Batches and the viewer's panel, and their containers `review__keys`, `batches__keys`, `viewer__keys` (board 100)."])
+
+add("ReorderList", "Content", 240, [
+    ("items", "{key, label, icon?, count?, title?}[]", "The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind), a count after it, a tooltip."),
+    ("onMove", "(key, to: number) => void", "A drop or Ctrl+Shift+Up or Down: the row `key` goes to position `to`. The screen stores the order; the list draws it."),
+    ("onPress", "(key) => void", "A click, Enter or Space on a row, such as opening a pin."),
+    ("onRemove", "(key) => void", "Adds a small cross at the end of each row, such as Stop showing first."),
+    ("removeLabel", "string", "Names a row's cross, with `{name}` in it. Default `Remove {name}`."),
+    ("moveHint", "string", "How to move a row from the keyboard, in `mute` under the list and as each row's description, such as `Drag, or Ctrl+Shift+Up and Down, to order`."),
+    ("empty", "string", "One line in `mute` when there are no rows."),
+    ("dropAt", "number", "Where the drop line is, for a still board: before the row at that position; the length for after the last."),
+    ("dragging", "string | number", "The key of the row being dragged, for a still board: drawn at `opacity-cut`."),
+    ("aria-label", "string", "Names the list."),
+], """row(h('div',{style:{width:260}},h(A.ReorderList,{'aria-label':'Shown first',items:[{key:1,icon:'mask',label:'Yae Miko',count:'1,947'},{key:2,icon:'pencil',label:'zeronis',count:'83'},{key:3,icon:'pencil',label:'cutesexyrobutts',count:'79'},{key:4,icon:'target',label:'cosplay',count:'460'}],dropAt:1,dragging:3,onRemove:function(){},removeLabel:'Stop showing {name} first',moveHint:'Drag, or Ctrl+Shift+Up and Down, to order'})),h('div',{style:{width:260}},h(A.ReorderList,{'aria-label':'Pinned',items:[],empty:'Nothing chosen yet.'})))""",
+    "A list the owner puts in order, by dragging or from the keyboard.",
+    ["Rows `row` tall, 1px apart as a rail's; `raised` under the pointer. Each row is one press: the Icon in `mute`, the label, the count in `count` type; the cross, when the row can go, a small plain icon Button at its end.",
+     "Drag a row: it stays in place at `opacity-cut` and the drop line (`ap-drop-line`, 2px `accent`) shows between the rows where it would go. Drop puts it there.",
+     "From the keyboard: Ctrl+Shift+Up and Down move the focused row one place and the focus goes with it, as on the pins (board 34). `moveHint` says so under the list and is each row's description.",
+     "One component for every ordered list: the pins, Choose tags' chosen tags and Settings › Tags' tags shown first (boards 34, 89, 59). A list with ticks beside it (Choose tags) puts the ReorderList of the chosen above the checkboxes of the rest.",
+     "The words are the screen's."])
+
+add("Card", "Content", 230, [
+    ("title", "string | ReactNode", "A level 3 Heading, flush, at the top: what the card is about."),
+    ("note", "string", "Short text at the right of the title, in `mute`."),
+    ("end", "ReactNode", "One control at the right of the title, such as a MenuButton."),
+    ("actions", "ReactNode", "Buttons at the foot, `space-2` apart: what can be done with this one thing."),
+    ("aria-label", "string", "Names the card when it has no title."),
+    ("children", "ReactNode", "What the card holds: a picture and its facts, a few settings, a check's result."),
+], """row(h('div',{style:{width:300}},h(A.Card,{title:'Copy 1 of 3',note:'Suggested to keep',actions:[h(A.Button,{key:1,size:'sm'},'Keep only this'),h(A.Button,{key:2,size:'sm',variant:'plain'},'Show in folder')]},h(A.GridTile,{tone:'var(--thumb-cool)',ratio:'4 / 3'}),h(A.PropertyList,{items:[{label:'Size',value:'2.4 MB'},{label:'Folder',value:'D:\\\\refs\\\\poses'}]}))),h('div',{style:{width:300}},h(A.Card,{title:'Graphics card'},h('span',null,'NVIDIA GeForce RTX 4070, 12 GB'),h(A.Switch,{defaultChecked:true,label:'Use it for background work'}))))""",
+    "A raised box inside a panel that holds one thing: a copy among duplicates, a part of the settings, a check in About.",
+    ["`raised` fill, `radius-md`, `space-3` padding, `space-2` between what it holds. No border, no shadow: it does not float.",
+     "A title is a level 3 Heading, flush, at the top.",
+     "Actions at the foot, quiet or plain, at most one primary in the view.",
+     "Cards side by side are laid out by the screen (a grid of `column-*` tracks); a card never sets its own width.",
+     "Replaces `dupes__card`, `bg-card` and `about__card` (board 100)."])
+
+add("Facts", "Content", 150, [
+    ("items", "{label, value, note?, mono?, tone?}[]", "The facts, in order: a label in the `label` style over the value; `note` a line under it in `mute`; `mono` for a number; `tone` (`ok`, `warn`, `danger`) for a value that is a result in words."),
+    ("columns", "number", "A fixed number of columns, such as the Queue's four. Default: as many as fit at `column-xs` (160px) each."),
+], """col(h('div',{style:{width:680}},h(A.Facts,{columns:4,items:[{label:'Waiting',value:'12,480',mono:true},{label:'Done today',value:'3,212',mono:true},{label:'Could not be processed',value:'6',mono:true,tone:'danger'},{label:'Worker',value:'Ready',tone:'ok',note:'CUDA, 12 GB'}]})),h('div',{style:{width:520}},h(A.Facts,{items:[{label:'Files',value:'14',mono:true},{label:'Looks alike at',value:'0.91 and more'},{label:'Named after',value:'dusk_knight_04.jpg'}]})))""",
+    "Facts side by side, each in a raised box: a label over its value.",
+    ["Each fact: `raised` fill, `radius-md`, `space-2` by `space-3` padding, the label over the value `space-half` apart, an optional note under it in `mute`.",
+     "Laid out as a grid with `space-2` between the boxes: a fixed number of `columns`, or as many as fit at `column-xs`.",
+     "It is a description list (`dl`): each label a `dt`, its value a `dd`.",
+     "Replaces `queue__fact` and `lookalikes__fact`, which drew the same box twice, once with a flush heading and once without (board 100)."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -1290,15 +1426,15 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Forty-five coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Fifty coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, Progress, Icon |
-| Feedback | SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DownloadRow, JobCard |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, Progress, Icon |
+| Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
 
@@ -1314,7 +1450,8 @@ Rules that hold across all of them:
 - What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
 - A drop is one look, DropTarget: the dashed outline in `text`.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip). A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side. A view never draws its own copy.
+- Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """
 s = s[:a] + new + s[b:]
