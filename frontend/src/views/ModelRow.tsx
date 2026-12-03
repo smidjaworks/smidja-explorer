@@ -1,18 +1,21 @@
-// One model in a role on the Models tab (boards 9 and 87): its name, the
-// Recommended mark and its sizes, its state in words, a bar while it
-// downloads or is checked, pause and resume, its one button; under it what
-// failed or what it waits for, what the model is, its licence with its page
-// and the model card, Remove or "Compare taggers" where they apply, and
-// "Get the files by hand".
+// One model in a role on Settings › Models (boards 9, 87 and 99): its
+// name, the Recommended mark and its sizes, its state in words, a bar while
+// it downloads or is checked, pause and resume, its one button; under it
+// what failed or what it waits for, Remove or "Compare taggers" where they
+// apply, and what the model is, its licence with its page and the model
+// card and "Get the files by hand": shown while it is not installed, since
+// they are what one reads before accepting, and folded into "About and
+// licence" once it is (board 99, D4).
 
 import type { JSX } from "preact";
+import { useState } from "preact/hooks";
 import type { LicenceDTO, Model } from "../api";
 import { t } from "../i18n";
 import { openPage, run, webPage } from "../modelactions";
-import { actionOf, lookOf, percentOf, primaryOf, removable, stateOf, TAGGER, type Look } from "../modelrows";
+import { actionOf, installed, lookOf, percentOf, primaryOf, removable, stateOf, TAGGER, type Look } from "../modelrows";
 import * as models from "../models";
 import { openCompare } from "../tabs";
-import { Button, DownloadRow, LicenceBlock } from "../ui";
+import { Button, DownloadRow, Heading, LicenceBlock } from "../ui";
 import { ModelFiles } from "./ModelFiles";
 import {
   aboutText,
@@ -31,10 +34,12 @@ export interface ModelRowProps {
   model: Model;
   /** The role it is listed under; null for the GPU pack. */
   role: string | null;
+  /** On a purpose's raised Card: the row on the panel's ground (board 99). Default raised. */
+  ground?: "raised" | "panel";
 }
 
 /** A model's row with its state, progress and button. */
-export function ModelRow({ model, role }: ModelRowProps): JSX.Element {
+export function ModelRow({ model, role, ground = "raised" }: ModelRowProps): JSX.Element {
   const look = lookOf(model, role);
   const action = actionOf(look, model);
   return (
@@ -53,6 +58,7 @@ export function ModelRow({ model, role }: ModelRowProps): JSX.Element {
       action={action ? actionText(action) : ""}
       primary={primaryOf(action, model, role, models.list())}
       onAction={() => action && run(action, model, role ?? "", t("models.folder.pick"))}
+      ground={ground}
     >
       <RowBody model={model} role={role} look={look} />
     </DownloadRow>
@@ -63,21 +69,52 @@ export interface RowBodyProps extends ModelRowProps {
   look: Look;
 }
 
-/** Under the row: a sentence when there is one, what the model is, its licence, its plain buttons and the files by hand. */
+/** Under the row: a sentence when there is one, its plain buttons, then what it is and its licence, folded once it is installed. */
 function RowBody({ model, role, look }: RowBodyProps): JSX.Element {
   const sentence = bodyText(look, model, models.running()?.name ?? "");
   return (
     <span class="models__row-body">
       {sentence ? <span class={look === "filesInPlace" ? "models__lead" : undefined}>{sentence}</span> : null}
       <span class="models__row-more">
-        <span>{aboutText(model)}</span>
-        {model.licences.map((l) => (
-          <Licence key={l.part} model={model} licence={l} />
-        ))}
         <Buttons model={model} role={role} look={look} />
-        <ModelFiles model={model} />
+        {installed(model) ? <AboutFold model={model} /> : <About model={model} />}
       </span>
     </span>
+  );
+}
+
+export interface AboutProps {
+  model: Model;
+}
+
+/** What the model is, its licences and the files by hand. */
+function About({ model }: AboutProps): JSX.Element {
+  return (
+    <>
+      <span>{aboutText(model)}</span>
+      {model.licences.map((l) => (
+        <Licence key={l.part} model={model} licence={l} />
+      ))}
+      <ModelFiles model={model} />
+    </>
+  );
+}
+
+/** "About and licence", folded at first, for a model installed: they were read before it was accepted. */
+function AboutFold({ model }: AboutProps): JSX.Element {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Heading
+        level={3}
+        flush
+        title={t("models.about.fold")}
+        open={open}
+        onToggle={setOpen}
+        toggleLabel={t(open ? "models.about.fold.hide" : "models.about.fold.show")}
+      />
+      {open ? <About model={model} /> : null}
+    </>
   );
 }
 

@@ -1,12 +1,15 @@
-// The settings (design boards 7, 19 and UiAbout), as far as they are built:
-// the library folders and what is excluded from them, the section "Files"
-// with the switch that allows deleting, which tags show where (board 59),
-// the data folder and thumbnails, what the library takes on disk (board 70),
-// background work, appearance, keyboard, and "About and diagnostics". They
-// are a tab of their own (ADR 0022); Back and Escape close it. The only
-// markup written here is layout.
+// The settings (design boards 7, 19, 98 and UiAbout), one tab drawn as
+// every tool tab (board 98): over the browser, closed by its cross, Escape
+// or Ctrl+W, no Back bar of its own. At the left the section list in
+// groups (Library, Models and work, Data, App), at the right the section:
+// the library folders and what is excluded from them, Files, Tags, the
+// sidebar (board 103), the viewer (board 102), Models whole (board 99) with
+// Compare the taggers as its sub-page, background work, the data folder
+// and thumbnails, storage (board 70), appearance, keyboard, and "About and
+// diagnostics". The only markup written here is layout.
 
 import type { JSX } from "preact";
+import { useEffect } from "preact/hooks";
 import type { LibraryDir } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as ex from "../exclusions";
@@ -20,82 +23,104 @@ import type { TableColumn, TableRow } from "../ui";
 import { AboutPage } from "./About";
 import { FileLogSettings } from "./FileLogSettings";
 import { DataSection } from "./DataFolder";
-import { ModelsSection } from "./ModelsSettings";
+import { ModelsPage } from "./Models";
 import { StorageSection } from "./SettingsStorage";
 import { Exclusions } from "./Exclusions";
 import { RefusedBanner } from "./RefusedBanner";
 import { BackgroundSection, KeyboardSection } from "./SettingsMore";
+import { SidebarSettings } from "./SettingsSidebar";
+import { ViewerSettings } from "./SettingsViewer";
 import { OrderRows } from "./SortOrder";
 import { TagsSection } from "./TagSettings";
-import { escapeCloses, useTakesKeys } from "./takesKeys";
+import { ComparePage } from "./TaggerCompare";
+import { toolKeys } from "./takesKeys";
+import { ToolTab } from "./ToolTab";
 
-/** Escape goes back to the folder. */
-const onKey = escapeCloses(closeSettings);
+/** Alt+Left or Backspace: back from a sub-page to its section, as in a folder. */
+function backKey(event: KeyboardEvent): void {
+  const back = (event.altKey && event.key === "ArrowLeft") || (event.key === "Backspace" && !event.altKey);
+  if (back && set.back()) event.preventDefault();
+}
+
+/** Escape closes the tab; Alt+Left and Backspace go back from a sub-page. */
+const onKey = toolKeys({ close: closeSettings, act: backKey });
 
 /** The settings over the browser, or nothing while they are closed. */
 export function Settings(): JSX.Element | null {
   return set.open.value ? <OpenSettings /> : null;
 }
 
-/** The open screen. It takes the keyboard while it is open and gives it back after. */
+/** The open tab: the section list and the section. It takes the keyboard while it is open and gives it back after. */
 function OpenSettings(): JSX.Element {
-  const root = useTakesKeys(onKey, () => void Promise.all([lib.load(), ex.load()]));
+  useEffect(() => void Promise.all([lib.load(), ex.load()]), []);
   return (
-    <div class="settings" ref={root} tabIndex={-1}>
-      <div class="panel settings__bar">
-        <Button icon="chevron-left" onClick={closeSettings}>
-          {t("settings.back")}
-        </Button>
-        <Heading title={t("settings.title")} />
-      </div>
+    <ToolTab name="settings" onKey={onKey}>
       <div class="settings__body">
-        <nav class="panel settings__sections" aria-label={t("settings.sections")}>
-          {set.sections.map((id) => (
-            <SidebarRow
-              key={id}
-              label={t(`settings.section.${id}`)}
-              current={set.section.value === id}
-              onClick={() => (set.section.value = id)}
-            />
-          ))}
-        </nav>
+        <SectionList />
         <div class="panel settings__content">
           <SectionContent />
         </div>
       </div>
-    </div>
+    </ToolTab>
   );
 }
 
+/** The section list in the sidebar's look (board 98): a level 3 heading per group over its sections, the current one marked. */
+function SectionList(): JSX.Element {
+  return (
+    <nav class="panel settings__sections" aria-label={t("settings.sections")}>
+      {set.groups.map((g) => (
+        <div key={g.id} class="settings__group">
+          <Heading level={3} title={t(`settings.group.${g.id}`)} />
+          {g.sections.map((id) => (
+            <SidebarRow
+              key={id}
+              label={t(`settings.section.${id}`)}
+              current={set.section.value === id}
+              onClick={() => set.goTo(id)}
+            />
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+/** The library folders and what is excluded from them. */
+function FoldersPage(): JSX.Element {
+  return (
+    <>
+      <Folders />
+      <Exclusions />
+    </>
+  );
+}
+
+/** Settings › Models (board 99), or its sub-page, Compare the taggers (board 47). */
+function ModelsSection(): JSX.Element {
+  return set.subpage.value === "compare" ? <ComparePage /> : <ModelsPage />;
+}
+
+/** Each section's page; a new section adds its entry here. */
+const PAGES: Readonly<Record<set.Section, () => JSX.Element>> = {
+  folders: FoldersPage,
+  files: Files,
+  tags: TagsSection,
+  sidebar: SidebarSettings,
+  viewer: ViewerSettings,
+  models: ModelsSection,
+  background: BackgroundSection,
+  data: DataSection,
+  storage: StorageSection,
+  appearance: Appearance,
+  keyboard: KeyboardSection,
+  about: AboutPage,
+};
+
 /** The section chosen in the list. */
 function SectionContent(): JSX.Element {
-  switch (set.section.value) {
-    case "folders":
-      return (
-        <>
-          <Folders />
-          <Exclusions />
-        </>
-      );
-    case "tags":
-      return <TagsSection />;
-    case "data":
-      return <DataSection />;
-    case "storage":
-      return <StorageSection />;
-    case "models":
-      return <ModelsSection />;
-    case "background":
-      return <BackgroundSection />;
-    case "appearance":
-      return <Appearance />;
-    case "keyboard":
-      return <KeyboardSection />;
-    case "about":
-      return <AboutPage />;
-    default:
-      return <Files />;
-  }
+  const Page = PAGES[set.section.value];
+  return <Page />;
 }
 
 /** The theme: Paper, Graphite, or the one Windows uses. */

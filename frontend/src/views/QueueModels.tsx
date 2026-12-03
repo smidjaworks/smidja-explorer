@@ -12,9 +12,8 @@ import * as jobs from "../jobs";
 import { runNowMinutes } from "../limits";
 import { nameOf } from "../modelnames";
 import * as resume from "../resumenow";
-import { section } from "../settings";
 import * as s from "../state";
-import { openSettings } from "../tabs";
+import { openSettingsAt } from "../tabs";
 import { heldText, pastText } from "../holds";
 import { Button, Heading, MenuButton, type PropertyItem } from "../ui";
 import { hourText, leftText } from "./workText";
@@ -37,8 +36,7 @@ export function HeadingText({ title, text }: HeadingTextProps): JSX.Element {
 
 /** Settings › Background work. */
 function openBackground(): void {
-  section.value = "background";
-  openSettings();
+  openSettingsAt("background");
 }
 
 /** The choices of Pause all (board 61, rule 8). */

@@ -10,23 +10,45 @@ import { applyTheme, asTheme, type Theme } from "./theme";
 /** The settings screen lies over the browser. */
 export const open = signal(false);
 
-/** The sections of the screen, in the order of their list. */
-export const sections = [
-  "folders",
-  "files",
-  "tags",
-  "data",
-  "storage",
-  "models",
-  "background",
-  "appearance",
-  "keyboard",
-  "about",
+/**
+ * The groups of the section list and their sections, in the order of the
+ * list (board 98). A new section is one entry here, its label
+ * `settings.section.<id>` in the catalogue, and its page in the views'
+ * `PAGES`, which the type check asks for.
+ */
+export const groups = [
+  { id: "library", sections: ["folders", "files", "tags", "sidebar", "viewer"] },
+  { id: "work", sections: ["models", "background"] },
+  { id: "data", sections: ["data", "storage"] },
+  { id: "app", sections: ["appearance", "keyboard", "about"] },
 ] as const;
-export type Section = (typeof sections)[number];
+export type Section = (typeof groups)[number]["sections"][number];
+export type Group = (typeof groups)[number]["id"];
+
+/** Every section, in the order of the list. */
+export const sections: readonly Section[] = groups.flatMap((g) => g.sections);
+
+/** A part of a section too big for it, opened in its place with Breadcrumbs (board 98): Compare the taggers in Models. */
+export type Subpage = "compare";
 
 /** The section that is shown. */
 export const section = signal<Section>("folders");
+
+/** The sub-page shown in the section; null for the section itself. */
+export const subpage = signal<Subpage | null>(null);
+
+/** Shows a section, or a sub-page of it; the tab is opened by tabs.openSettingsAt. */
+export function goTo(next: Section, sub: Subpage | null = null): void {
+  section.value = next;
+  subpage.value = sub;
+}
+
+/** Back from a sub-page to its section (a crumb, Alt+Left, Backspace); false when none is shown. */
+export function back(): boolean {
+  if (subpage.value === null) return false;
+  subpage.value = null;
+  return true;
+}
 
 export function show(): void {
   open.value = true;

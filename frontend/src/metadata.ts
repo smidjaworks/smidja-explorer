@@ -12,25 +12,30 @@ import * as s from "./state";
 /** The metadata of one file, as it was read. */
 export type Shown = OfFile<api.FileMetadata>;
 
-/** A part of the viewer's panel that folds, remembered between starts (board 88): "file", "source", "description" (board 83), "tags" and "colours" open at first; "view", "metadata" and "collections" closed; "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49), "taggers" is "Taggers on this file" in Tags (boards 39, 48 and 88), "note" is the note's fold for a file without a note (board 20), all three closed at first. */
-export type PanelPart = Exclude<keyof api.Panel, "navigator">;
+/** A part of the viewer's panel that folds, remembered between starts (boards 88 and 102): "file", "description" (board 83) and "tags" open at first; "view", "metadata", "source", "collections" and "colours" closed; "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49), "taggers" is "Taggers on this file" in Tags (boards 39, 48 and 88), "note" is the note's fold for a file without a note (board 20), all three closed at first. */
+export type PanelPart = Exclude<keyof api.Panel, "navigator" | "order" | "hidden">;
 
-/** Which parts of the panel are open, and whether the navigator may show. Until the owner changes them (board 88): File, Source, Description, Tags and Colours open; View, Metadata, Collections, Why, "Merge or other name?", the taggers and the note closed. */
-export const panel = signal<api.Panel>({
+/** The panel's folds until the owner changes them (board 102): File, Description and Tags open; the rest closed; the navigator shown; the parts in board 88's order, none hidden. */
+export const defaultPanel = (): api.Panel => ({
   file: true,
   view: false,
   metadata: false,
-  source: true,
+  source: false,
   tags: true,
   collections: false,
-  colours: true,
+  colours: false,
   description: true,
   navigator: true,
   why: false,
   mergeHelp: false,
   taggers: false,
   note: false,
+  order: [],
+  hidden: [],
 });
+
+/** Which parts of the panel are open, in which order and which are hidden, and whether the navigator may show. */
+export const panel = signal<api.Panel>(defaultPanel());
 /** Whether "Other fields" is open. It is not kept. */
 export const otherOpen = signal(false);
 
@@ -70,11 +75,16 @@ export function startPanel(boot: api.BootInfo | null): void {
 
 /** Takes the folds kept by the last run; none kept leaves the defaults. */
 export function takePanel(kept: api.Panel | undefined): void {
-  if (kept) panel.value = { ...kept };
+  if (kept) panel.value = { ...kept, order: kept.order ?? [], hidden: kept.hidden ?? [] };
 }
 
 /** Whether a part of the panel is open. */
 export const isOpen = (part: PanelPart): boolean => panel.value[part];
+
+/** Changes the panel and keeps it: the order, the hidden parts, several folds at once. */
+export function change(patch: Partial<api.Panel>): void {
+  keep({ ...panel.value, ...patch });
+}
 
 /** Opens or folds a part, and keeps it. */
 export function setOpen(part: PanelPart, open: boolean): void {
