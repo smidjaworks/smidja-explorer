@@ -1,0 +1,130 @@
+package main
+
+import (
+	"context"
+	"log"
+	"sync"
+
+	"reflib/internal/api"
+	"reflib/internal/app"
+	"reflib/internal/platform"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
+)
+
+// Files dragged in from Explorer. The web view is hosted by composition
+// (ADR 0022), and a web view hosted so takes no drop itself: the window
+// registers its own drop target (platform.TakeFileDrops) and tells the page
+// each step (api.EvFileDrag). The page shows what a drop would do as for a
+// drag it saw, and on the drop names the place through Wails' drop, which
+// comes back as WindowFilesDropped (dropped).
+
+// dragSteps is how many steps of a drag may wait for the page.
+const dragSteps = 64
+
+// takeFileDrops registers the window's drop target once its page runs.
+func (sh *shell) takeFileDrops(win *appWindow) {
+	var once sync.Once
+	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+		once.Do(func() {
+			hwnd := uintptr(win.NativeWindow())
+			drag := sh.fileDrag()
+			application.InvokeSync(func() {
+				if _, err := platform.TakeFileDrops(hwnd, drag); err != nil {
+					log.Print("the window takes no files from Explorer: ", err)
+				}
+			})
+		})
+	})
+}
+
+// fileDrag tells the page each step of a drag, in order, off the window's
+// thread, which the system holds while the drag lasts; a move to where the
+// pointer already was is not told again.
+func (sh *shell) fileDrag() platform.FileDrag {
+	steps := make(chan api.FileDrag, dragSteps)
+	go func() {
+		for s := range steps {
+			sh.send(api.EvFileDrag, s)
+		}
+	}()
+	var last api.FileDrag
+	tell := func(s api.FileDrag) {
+		if s.Phase == api.DragOver && sameMove(s, last) {
+			return
+		}
+		last = s
+		if s.Phase != api.DragOver {
+			steps <- s
+			return
+		}
+		select {
+		case steps <- s:
+		default: // the page is behind: this move is left out, the next one says where
+		}
+	}
+	return platform.FileDrag{
+		Enter: func(paths []string, at platform.DragPoint) {
+			sh.dragTaken(false)
+			tell(dragStep(api.DragEnter, paths, app.DraggedTypes(paths), at))
+		},
+		Over:  func(at platform.DragPoint) { tell(dragStep(api.DragOver, nil, nil, at)) },
+		Leave: func() { tell(dragStep(api.DragLeave, nil, nil, platform.DragPoint{})) },
+		Drop: func(paths []string, at platform.DragPoint) {
+			tell(dragStep(api.DragDrop, paths, nil, at))
+		},
+		Taken: func() bool { return sh.core != nil && sh.core.DragTaken.Load() },
+	}
+}
+
+// dragTaken keeps whether the place under the pointer takes the files.
+func (sh *shell) dragTaken(taken bool) {
+	if sh.core != nil {
+		sh.core.DragTaken.Store(taken)
+	}
+}
+
+// sameMove says whether a step is a move to where the last one was, with the same keys.
+func sameMove(s, last api.FileDrag) bool {
+	return s.Phase == last.Phase && s.X == last.X && s.Y == last.Y && s.Shift == last.Shift && s.Ctrl == last.Ctrl
+}
+
+func dragStep(phase string, paths, types []string, at platform.DragPoint) api.FileDrag {
+	return api.FileDrag{Phase: phase, Paths: paths, Types: types, X: at.X, Y: at.Y, Shift: at.Shift, Ctrl: at.Ctrl}
+}
+
+// dropped starts the copy, or the move, of files dragged in from Explorer
+// onto a folder the page marked with data-drop-dir or data-drop-path, or
+// pins them where the page marked the pins with data-drop-pin, or searches
+// with them where it marked the search with data-drop-similar (board 72).
+func (sh *shell) dropped(e *application.WindowEvent) {
+	files := e.Context().DroppedFiles()
+	target := e.Context().DropTargetDetails()
+	if target == nil || len(files) == 0 || sh.core == nil {
+		return
+	}
+	if target.Attributes["data-drop-similar"] == "1" {
+		sh.searchWith(files)
+		return
+	}
+	at := app.DropTarget{
+		Dir:  target.Attributes["data-drop-dir"],
+		Path: target.Attributes["data-drop-path"],
+		Move: target.Attributes["data-drop-move"] == "1",
+		Pin:  target.Attributes["data-drop-pin"],
+	}
+	if _, err := sh.core.Dropped(context.Background(), files, at); err != nil {
+		log.Printf("drop: %v", err)
+	}
+}
+
+// searchWith searches with the files dropped on the search field or its
+// button; without the models to hold them the page is told why.
+func (sh *shell) searchWith(files []string) {
+	if sh.core.Outside == nil {
+		sh.emit(api.EvOutsideImage, app.RefusedOutside(api.ReasonNoEmbedder))
+		return
+	}
+	sh.core.Outside.Dropped(context.Background(), files)
+}

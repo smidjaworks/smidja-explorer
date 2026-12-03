@@ -40,6 +40,30 @@ var ownerWindow atomic.Uintptr
 // exists; 0 when it is closed. A system that does not use it ignores it.
 func SetOwnerWindow(handle uintptr) { ownerWindow.Store(handle) }
 
+// FileDrag is told of files dragged from the file manager over the app's
+// window, where the system does not hand them to the web view itself
+// (TakeFileDrops). Each part may be nil.
+type FileDrag struct {
+	// Enter: files came over the window, with their paths.
+	Enter func(paths []string, at DragPoint)
+	// Over: the pointer moved, or the keys changed.
+	Over func(at DragPoint)
+	// Leave: they left the window, not dropped.
+	Leave func()
+	// Drop: they were let go there.
+	Drop func(paths []string, at DragPoint)
+	// Taken says whether the place under the pointer takes them, as the page
+	// last said; the pointer shows "no drop" where it does not.
+	Taken func() bool
+}
+
+// DragPoint is where the pointer is in the window, in the window's pixels,
+// and whether Shift or Ctrl is held.
+type DragPoint struct {
+	X, Y        int
+	Shift, Ctrl bool
+}
+
 // renameChecked renames from to to unless to names another file or folder.
 // A change of case alone is the same file, and goes ahead.
 func renameChecked(from, to string) error {
