@@ -412,4 +412,19 @@ describe("VirtualGrid with the keyboard", () => {
     rerender(<VirtualGrid {...props(4)} onMove={() => undefined} ring />);
     expect(container.querySelector(".ap-vgrid")?.className).toBe("ap-vgrid ap-ring");
   });
+
+  it("frames no box after a press on an item, Shift held, until a key moves again", () => {
+    const { container } = render(
+      <VirtualGrid {...props(100)} onMove={vi.fn<OnMove>()} renderItem={(n) => <button>item {n}</button>} ring />,
+    );
+    const cls = (): string | undefined => container.querySelector(".ap-vgrid")?.className;
+    press("Shift", { shiftKey: true });
+    fireEvent.mouseDown(screen.getByText("item 3"), { shiftKey: true });
+    expect(cls()).toBe("ap-vgrid");
+    press("Shift", { shiftKey: true });
+    press("Control", { ctrlKey: true });
+    expect(cls()).toBe("ap-vgrid");
+    press("ArrowRight", { shiftKey: true });
+    expect(cls()).toBe("ap-vgrid ap-ring");
+  });
 });

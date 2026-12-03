@@ -137,7 +137,7 @@ function Images({ files, scores }: ImagesProps): JSX.Element {
         listKey={tm.tag.value}
         itemKey={(r) => r.file.id}
         aria-label={t("tagmatch.grid", { name: tagName(tm.tag.value) })}
-        renderItem={(r) => <Tile file={r.file} score={r.score} />}
+        renderItem={(r, i) => <Tile file={r.file} score={r.score} at={i} />}
       />
     </div>
   );
@@ -146,6 +146,8 @@ function Images({ files, scores }: ImagesProps): JSX.Element {
 export interface TileProps {
   file: FileRow;
   score: number;
+  /** Its place in the list. */
+  at: number;
 }
 
 /** The menu of a picture found (board 71): the first three lines, then Add the tag; on a picked file, for all picked. */
@@ -157,15 +159,18 @@ function openMenu(e: MouseEvent, file: FileRow): void {
   showMenu({ at: pointOf(e), rows, open: () => void showFile(file.id), own, onOwn });
 }
 
-/** One image: a click picks it or takes it out of the pick; a double click opens it in the viewer; Find similar on its tile. */
-function Tile({ file, score }: TileProps): JSX.Element {
+/**
+ * One image: a click picks it or takes it out of the pick, with Shift every image from the one clicked
+ * last; a double click opens it in the viewer; Find similar on its tile.
+ */
+function Tile({ file, score, at }: TileProps): JSX.Element {
   const picture = pictureProps(file);
   const picked = tm.picked.value.has(file.id);
   return (
     <div
       class="review__tile"
       data-file={file.id}
-      onClick={() => tm.toggle(file.id)}
+      onClick={(e) => tm.click(at, e)}
       onContextMenu={(e) => openMenu(e, file)}
     >
       <GridTile
