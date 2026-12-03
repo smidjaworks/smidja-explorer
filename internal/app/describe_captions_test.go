@@ -343,8 +343,9 @@ func TestDescribeNowPutsThePickedFirstAndCountsThem(t *testing.T) {
 	}
 	lines, err := r.describe.Lines(tctx)
 	must(t, err)
-	if now := lines[0].Now; now.Code != api.NowPicked || now.Count != 2 || now.Done != 0 {
-		t.Errorf("the line says %+v", now)
+	// the picked pictures are one ask (board 97): the line counts the asks, Done of Total their pictures
+	if now := lines[0].Now; now.Code != api.NowAsked || now.Count != 1 || now.Done != 0 || lines[0].Total != 2 {
+		t.Errorf("the line says %+v of %d", now, lines[0].Total)
 	}
 	ended := false
 	r.describe.WhenPicked(func() { ended = true })
@@ -439,5 +440,26 @@ func describeLines(t *testing.T, r *modelRig) []api.JobStatus {
 	t.Helper()
 	lines, err := r.describe.Lines(tctx)
 	must(t, err)
-	return slices.DeleteFunc(lines, func(l api.JobStatus) bool { return l.Kind != api.JobDescribe })
+	return slices.DeleteFunc(lines, func(l api.JobStatus) bool { return l.Kind != api.JobDescribe || l.Model == "" })
+}
+
+// A role no model holds keeps an idle line, "Not in use" (board 94).
+func TestARoleWithoutAModelHasALineNotInUse(t *testing.T) {
+	r := newModelRig(t, 1)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	lines, err := r.describe.Lines(tctx)
+	must(t, err)
+	var unused []string
+	for _, l := range lines {
+		if l.Reason == api.JobNotInUse {
+			if l.Model != "" || l.State != api.JobIdle {
+				t.Errorf("a role not in use: %+v", l)
+			}
+			unused = append(unused, l.Role)
+		}
+	}
+	want := []string{string(c.RoleEmbedderImage), string(c.RoleTaggerImage), string(c.RoleTaggerImagePhoto), string(c.RoleEmbedderText)}
+	if !slices.Equal(unused, want) {
+		t.Errorf("roles not in use: %v, want %v", unused, want)
+	}
 }

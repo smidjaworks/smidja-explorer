@@ -5,19 +5,24 @@
 // Queue's words while there is none; a menu at the end of the heading:
 // Copy, Search with this description, Describe again. Opened from a search,
 // the words that matched are marked, and a sentence's two estimates stand
-// under it. The model's, not the owner's: nothing here edits it.
+// under it. Edit puts your words in place of the model's (board 96), the
+// model's then kept under Earlier; All descriptions opens their tab.
 
 import type { JSX } from "preact";
 import type * as api from "../api";
+import * as ask from "../describeask";
 import * as describing from "../describing";
 import { formatPercent, t } from "../i18n";
 import * as meta from "../metadata";
 import { bothSources, matchOf } from "../searching";
 import * as src from "../sources";
 import * as s from "../state";
-import { openModels, openQueue } from "../tabs";
+import { openDescriptions, openModels, openQueue } from "../tabs";
 import {
+  Button,
+  Dialog,
   Disclosure,
+  Field,
   Marked,
   MenuButton,
   PropertyList,
@@ -58,11 +63,18 @@ export interface DescriptionMenuProps {
   description: api.Description;
 }
 
-/** What a state's button does. */
+/** What a state's button does: Describe this folder… asks about the folder the viewer's file is in. */
 function act(action: LineAction, id: number): void {
   if (action === "queue") openQueue();
   else if (action === "models") openModels();
+  else if (action === "folder") askFolderOf();
   else void describing.describeNow([id]);
+}
+
+/** "Describe this folder…" from the viewer: the open folder, when it is a library folder. */
+function askFolderOf(): void {
+  const dir = s.location.value?.dir;
+  if (dir?.library) ask.askFolder(dir.id);
 }
 
 /** A state of the part: its Status with its button, and the line under it. */
@@ -79,7 +91,24 @@ function StateLine({ id, line }: StateLineProps): JSX.Element {
         {line.status}
       </Status>
       {line.body ? <span class="viewer__view-hint">{line.body}</span> : null}
+      {line.second ? <SecondAction id={id} action={line.second} /> : null}
     </>
+  );
+}
+
+export interface SecondActionProps {
+  id: number;
+  action: LineAction;
+}
+
+/** A state's second button, under its line. */
+function SecondAction({ id, action }: SecondActionProps): JSX.Element {
+  return (
+    <span>
+      <Button size="sm" variant="plain" onClick={() => act(action, id)}>
+        {actionText(action)}
+      </Button>
+    </span>
   );
 }
 
@@ -120,8 +149,23 @@ function Written({ id, description: d }: DescriptionBodyProps): JSX.Element {
       </span>
       {fields.length > 0 ? <PropertyList items={fields} /> : null}
       <span class="viewer__view-hint">{madeBy(d)}</span>
-      {d.current ? null : <StateLine id={id} line={earlierLine()} />}
+      {d.current || d.edited ? null : <StateLine id={id} line={earlierLine()} />}
+      {d.edited && d.earlier.text !== "" ? <EarlierPart earlier={d.earlier} /> : null}
     </>
+  );
+}
+
+export interface EarlierPartProps {
+  earlier: api.EarlierDescription;
+}
+
+/** The model's description under your words (board 96), folded. */
+function EarlierPart({ earlier }: EarlierPartProps): JSX.Element {
+  return (
+    <Disclosure level={3} title={t("descriptions.earlier")} defaultOpen={false} summary={earlier.text}>
+      <span>{earlier.text}</span>
+      <span class="viewer__view-hint">{madeBy(earlier)}</span>
+    </Disclosure>
   );
 }
 
@@ -138,7 +182,7 @@ function DescriptionBody({ id, description: d }: DescriptionBodyProps): JSX.Elem
 }
 
 /** What the part's menu does. */
-type MenuChoice = "copy" | "search" | "again";
+type MenuChoice = "copy" | "search" | "all" | "edit" | "again";
 
 /** The menu at the end of the heading: Copy and Search with a description; Describe again while a description model is in use. */
 function DescriptionMenu({ id, description: d }: DescriptionMenuProps): JSX.Element | null {
@@ -147,16 +191,20 @@ function DescriptionMenu({ id, description: d }: DescriptionMenuProps): JSX.Elem
     ? [
         { value: "copy", label: t("description.menu.copy") },
         { value: "search", label: t("description.menu.search") },
+        { value: "all", label: t("description.menu.all"), active: true },
+        "-",
+        { value: "edit", label: t("descriptions.edit") },
       ]
     : [];
   if (describing.inUse()) {
-    if (written) items.push("-");
     items.push({ value: "again", label: t(written ? "description.menu.again" : "description.menu.now") });
   }
   if (items.length === 0) return null;
   const onSelect = (c: MenuChoice): void => {
     if (c === "copy") void describing.copy(d.text);
     else if (c === "search") void describing.searchWith(id, d.text);
+    else if (c === "all") openDescriptions();
+    else if (c === "edit") describing.startEdit(id, d.text);
     else void describing.describeNow([id]);
   };
   return (
@@ -185,6 +233,31 @@ export function ViewerDescription({ id }: ViewerDescriptionProps): JSX.Element |
       end={<DescriptionMenu id={id} description={d} />}
     >
       <DescriptionBody id={id} description={d} />
+      <EditDialog />
     </Disclosure>
+  );
+}
+
+/** "Edit the description" from the viewer's menu (board 96): your words in place of the model's. */
+function EditDialog(): JSX.Element | null {
+  const now = describing.editing.value;
+  if (!now) return null;
+  return (
+    <Dialog
+      title={t("descriptions.edit.title")}
+      confirm={t("descriptions.edit.save")}
+      confirmDisabled={now.text.trim() === ""}
+      cancel={t("descriptions.edit.cancel")}
+      onConfirm={() => void describing.saveEdit()}
+      onCancel={describing.cancelEdit}
+    >
+      <Field
+        multiline
+        aria-label={t("descriptions.edit.label")}
+        hint={t("descriptions.edit.hint")}
+        value={now.text}
+        onChange={(text) => (describing.editing.value = { ...now, text })}
+      />
+    </Dialog>
   );
 }

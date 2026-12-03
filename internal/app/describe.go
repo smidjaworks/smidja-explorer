@@ -64,6 +64,9 @@ type Describe struct {
 	// Held says whether background work is held: the owner's pause, the
 	// light hold, a failed write. nil holds never. Set it before Start.
 	Held func() bool
+	// Work is told of each file handed to a model and what came of it
+	// (board 95). nil tells no one.
+	Work *WorkLog
 	// Governor holds heavy work; nil never does. Set it with UseGovernor.
 	Governor c.Governor
 	// Emit sends describe.progress. nil sends nothing.
@@ -97,8 +100,13 @@ type Describe struct {
 	jobLoop
 	busy    atomic.Int32 // batches with a model now
 	library atomic.Bool  // the whole-library switch of the checks (settingLibrary)
-	sent    throttle
-	revs    sequence
+	// describeAll is the whole-library switch of the descriptions
+	// (settingDescribeAll): off, the description model describes only
+	// what is asked (board 97).
+	describeAll atomic.Bool
+	asks        askList // what the owner asked to have described
+	sent        throttle
+	revs        sequence
 
 	mu       sync.Mutex
 	caught   map[string]bool   // models whose cursor reached the end since the last kick
@@ -220,6 +228,7 @@ func (d *Describe) loop(ctx context.Context) {
 			d.wait(ctx, 0)
 			continue
 		}
+		d.feedAsks(ctx)
 		if err := d.fill(ctx, running); err != nil && ctx.Err() == nil {
 			log.Printf("describe: making the jobs: %v", err)
 		}
@@ -243,6 +252,7 @@ func (d *Describe) drained(ctx context.Context, running []models.Role) {
 	}
 	d.endSwitches(ctx, running)
 	d.endPasses()
+	d.settleAsks(ctx)
 	d.asked(api.JobNow{})
 	if d.await(ctx, describePoll) == wokeTime {
 		d.Kick()

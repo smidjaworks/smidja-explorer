@@ -127,4 +127,21 @@ describe("ListRow", () => {
     const button = screen.getByRole("button", { name: "Name" });
     expect(button.lastElementChild?.getAttribute("class")).toBe("ap-icon ap-lrow__dir");
   });
+
+  it("takes a drop given drop: the outline while over, Explorer's attributes, the drag's handlers; a header never", () => {
+    const onDragOver = vi.fn<(event: DragEvent) => void>();
+    const files = { "data-file-drop-target": "", "data-drop-tag": "12" };
+    const { rerender } = render(<ListRow cells={["Yae Miko"]} drop={{ files, onDragOver }} />);
+    const row = screen.getByRole("row");
+    expect(row.className).toContain("ap-drop");
+    expect(row.className).not.toContain("is-over");
+    expect(row.getAttribute("data-drop-tag")).toBe("12");
+    fireEvent.dragOver(row);
+    expect(onDragOver).toHaveBeenCalledOnce();
+    rerender(<ListRow cells={["Yae Miko"]} drop={{ over: true }} />);
+    expect(screen.getByRole("row").className).toContain("is-over");
+    rerender(<ListRow header cells={["Tag"]} drop={{ over: true, files }} />);
+    expect(screen.getByRole("row").className).not.toContain("ap-drop");
+    expect(screen.getByRole("row").hasAttribute("data-drop-tag")).toBe(false);
+  });
 });

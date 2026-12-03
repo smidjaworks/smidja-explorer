@@ -226,6 +226,11 @@ type TagAPI interface {
 	Complete(text string) (TagCompletion, error)
 	// TakeOff takes a tag off files by hand. It is not suggested for them again.
 	TakeOff(files []int64, tag int64) error
+	// SetMedium makes a tag of the medium kind the files' medium by hand,
+	// in place of what it was (board 104): confirmed on them, every other
+	// medium rejected, as one step of undo. A tag of another kind is
+	// ReasonTagNotMedium.
+	SetMedium(files []int64, tag int64) error
 	// InView counts the tags of the files a filter matches, its own tag
 	// filters left out: the sidebar's "Tags in this view", confirmed and
 	// suggested (board 53), by kind in the kind order, then the most files

@@ -45,8 +45,8 @@ export interface ButtonProps {
 export declare function Button(props: ButtonProps): JSX.Element;
 
 export interface SegmentedControlProps {
-  /** Two to four choices. A comma-separated string also works. */
-  options?: string[] | {value, label}[];
+  /** Two to four choices. A comma-separated string also works. A choice that cannot be made now is disabled, greyed, with why in its title (Meaning without the text model, board 96). */
+  options?: string[] | {value, label, disabled?, title?}[];
   /** Chosen value. Leave out to let it keep its own state. */
   value?: string;
   /** First option if left out. */
@@ -316,6 +316,8 @@ export interface ListRowProps {
   tone?: 'warn' | 'danger';
   /** Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top (the look-alikes' comparison). Default: one line, cut with an ellipsis. */
   wrap?: boolean;
+  /** Makes a body row a DropTarget (edge inside), with DropTarget's props: the dashed outline while over. The tag manager's rows take files dropped on a tag this way (board 104). */
+  drop?: {over, onDragEnter?, onDragOver?, onDragLeave?, onDrop?};
 }
 export declare function ListRow(props: ListRowProps): JSX.Element;
 
@@ -330,7 +332,7 @@ export declare function Marked(props: MarkedProps): JSX.Element;
 export interface TableProps {
   /** The columns, in order. width is a CSS grid track (120px, minmax(0, 2fr)); without it the first column takes minmax(0, 2fr) and the others minmax(0, 1fr). align: 'end' with mono for a number: at the right, in count type, its header at the right too. sortable makes the header a button; first is the order its first press gives: ascending for names and dates, descending for counts and sizes. Default ascending. */
   columns?: {key, label, width?, align?, mono?, sortable?, first?}[];
-  /** The rows. cells as ListRow takes them, one per column; key names the row for chosen, onChoose and onOpen. selected marks a row picked beside the one chosen, as Ctrl and a click pick. muted and tone as ListRow. group ({key, title, count?, note?}) puts a level 4 Heading with its count or its note before the first row of each run of rows with one group; it stays on top while its rows scroll, and the keys move across the groups. */
+  /** The rows. cells as ListRow takes them, one per column; key names the row for chosen, onChoose and onOpen. selected marks a row picked beside the one chosen, as Ctrl and a click pick. muted, tone and drop as ListRow. group ({key, title, count?, note?}) puts a level 4 Heading with its count or its note before the first row of each run of rows with one group; it stays on top while its rows scroll, and the keys move across the groups. */
   rows?: {key, cells, selected?, muted?, tone?, group?}[];
   /** The column the rows are in the order of, and which way (ascending or descending): its header in the strong weight with the arrow, and aria-sort on it. The table never sorts rows itself: the screen does, in Go or in its state. */
   sort?: {key, dir};
@@ -883,6 +885,17 @@ export interface DropTargetProps {
   children?: ReactNode;
 }
 export declare function DropTarget(props: DropTargetProps): JSX.Element;
+
+export interface DragHintProps {
+  /** What the drop there does, in a whole sentence with the count: Tag 14 files Yae Miko, Copy 3 items to Characters; over a place that will not take the drag, why: These files are not in the library. */
+  what?: string;
+  /** A line under it in mute: the key that changes the drop (Hold Shift to move them instead), what is left out and why (2 are not in the library and are left as they are), or what to do (Copy them into a library folder first). */
+  how?: string;
+  /** Where the pointer is, in the window's pixels: the label follows it, 16px right of and below it, fixed over everything (layer-drag). Leave out with y for a still board: drawn in place. */
+  x?: number;
+  y?: number;
+}
+export declare function DragHint(props: DragHintProps): JSX.Element;
 
 export interface TabStateProps {
   /** loading: the content is on its way. empty: there is nothing to show yet, and why. needs: the tab needs something first, a model, a supported graphics card or a switch in Settings. Default loading. */

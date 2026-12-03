@@ -124,6 +124,7 @@ func TestJobsProgressIsSentAtMostOnceASecondAndEndsWithTheLast(t *testing.T) {
 
 func TestRecentActivityKeepsTheLastTwentyPassesNewestFirst(t *testing.T) {
 	b := NewJobBoard(memlib.New())
+	b.join = 0 // every pass a row of its own
 	ev := &events{}
 	b.UseEmit(ev.add)
 	l := b.Line(api.JobHash, "")

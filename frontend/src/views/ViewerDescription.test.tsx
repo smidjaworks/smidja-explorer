@@ -27,6 +27,8 @@ const DESCRIBED: DescriptionDTO = {
   current: true,
   state: "done",
   reason: "",
+  edited: false,
+  earlier: noDescription().earlier,
 };
 
 /** A description model in use: Describe now is offered. */

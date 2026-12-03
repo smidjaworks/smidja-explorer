@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-03T22:00:00Z",
+    "at": "2026-12-03T23:00:00Z",
     "via": "Claude Code",
-    "note": "Picking several items, boards 107 to 109: Table onPick (Shift and Ctrl+A where a table picks several, as built); SelectionBar where it sits and from how many picked it shows; Checkbox ticks on pictures: Shift gives a run the state of the last tick, Ctrl+A ticks all, Esc never unticks."
+    "note": "Board 104, drops onto a tag: DragHint, the label by the pointer while something is dragged (what the drop does, the key that changes it or why some are left out); ListRow and Table rows take a drop."
   }
 }

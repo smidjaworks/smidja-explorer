@@ -18,5 +18,6 @@ One file in the list and details views, and one row of any table.
 | `muted` | `boolean` | For files the library does not manage. |
 | `tone` | `'warn' \| 'danger'` | A row that must stand out, such as a failed or unfinished entry of a log: a 3px bar at the left in the tone. Its words still say why. |
 | `wrap` | `boolean` | Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top (the look-alikes' comparison). Default: one line, cut with an ellipsis. |
+| `drop` | `{over, onDragEnter?, onDragOver?, onDragLeave?, onDrop?}` | Makes a body row a DropTarget (edge inside), with DropTarget's props: the dashed outline while `over`. The tag manager's rows take files dropped on a tag this way (board 104). |
 
 Mount it as `AtelierPaper.ListRow`.

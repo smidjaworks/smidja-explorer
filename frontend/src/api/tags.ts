@@ -41,6 +41,9 @@ export interface TagCompletion extends Omit<TagCompletionDTO, "tags" | "choose">
 export const completeTag = (text: string): Promise<TagCompletion> =>
   TagService.Complete(text).then((c) => ({ ...c, tags: c.tags ?? [], choose: c.choose ?? [] }));
 export const takeOffTag = (files: readonly number[], tag: number): Promise<void> => TagService.TakeOff([...files], tag);
+/** Makes a medium the files' medium, in place of what it was (board 104). */
+export const setMedium = (files: readonly number[], tag: number): Promise<void> =>
+  TagService.SetMedium([...files], tag);
 /** The tags of the files a folder's listing shows, its tag filters left out (board 53): confirmed and suggested, by kind in the kind order, then the most files first. */
 export const tagsInView = (dir: number, listing: Listing): Promise<TagInView[]> =>
   TagService.InView(inFolder(dir, listing)).then((c) => c ?? []);

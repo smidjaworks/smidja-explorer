@@ -5,6 +5,7 @@
 
 import * as api from "./api";
 import * as colours from "./colours";
+import { folderPath } from "./folderpath";
 import { say } from "./notice";
 import { colourTerm } from "./searchterms";
 import * as s from "./state";
@@ -30,12 +31,7 @@ export async function likePaletteOf(rows: readonly api.FileRow[], folder?: api.S
   openPalette({ files: [row.id], name: row.name, dir: dir.dir, dirName: dir.name, rows: [row] });
 }
 
-/** The folder of a path: "D:\Refs" of "D:\Refs\a.jpg", "D:\" of a file at the top of a drive; "" for none. */
-export function folderPath(path: string): string {
-  const cut = path.lastIndexOf("\\");
-  if (cut < 0) return "";
-  return cut === 2 ? path.slice(0, 3) : path.slice(0, cut);
-}
+export { folderPath };
 
 /** A colour of a picture searched (board 79): a new browser tab in the picture's folder, the whole library searched by the colour, best match first. */
 export async function searchColourFrom(file: number, hex: string): Promise<void> {

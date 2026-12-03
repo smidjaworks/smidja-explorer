@@ -295,10 +295,10 @@ Bugs (branch `fix/stop-and-select`):
 
 Work and descriptions (boards 94 to 97, agreed 2026-12-03, branch `design/work-and-descriptions`):
 
-- [ ] Upkeep and the Queue steady: the cause of their flicker found and fixed.
-- [ ] The worker's activity: the file it works on now and a history of what it processed.
-- [ ] A Descriptions view, with search over the descriptions.
-- [ ] Descriptions on demand, for files, folders and tags; describing the whole library off by default.
+- [x] Upkeep and the Queue steady (board 94): a card shows Working once its pass has run 2 s and goes idle 5 s after its last, settled in Go (`internal/app/jobsettle.go`); Upkeep never folds; Recent activity joins passes of one line under a minute apart; the heading never names Upkeep; a role without a model keeps a Not in use card.
+- [x] The worker's activity (board 95): Now, a card per process with the files in hand, and Processed files, the last 200 per process in this run (`internal/app/worklog.go`, `WorkService`).
+- [x] A Descriptions view, with search over the descriptions (board 96): a tool tab, Words or Meaning, filters by model, date, folder and state, the description at the side with Open, Edit and Describe again; your own words in place of the model's, the model's kept under Earlier ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §5, [0008](adr/0008-two-tier-image-description.md)).
+- [x] Descriptions on demand, for files, folders and tags; describing the whole library off by default (board 97): asks in order, kept across a restart, "Asked for" in the Queue with Cancel, the switch in Settings › Background work ([0047](adr/0047-phase-4-fast-models.md) §17).
 
 Settings and layout (boards 98, 99 and 102 to 104, agreed 2026-12-03, branch `design/settings-and-layout`):
 
@@ -306,7 +306,8 @@ Settings and layout (boards 98, 99 and 102 to 104, agreed 2026-12-03, branch `de
 - [x] The Models page's sections (board 99): the purposes at a glance, each a card with its status, each role's active model first and the other choices folded (the fold kept per role), an installed model's about and licence folded.
 - [x] The viewer panel's parts (board 102): Source and Colours folded at first, folded once in the settings kept before (the panel's version 2); Settings › Viewer orders, folds and hides the parts and turns the navigator.
 - [x] The sidebar's order (board 103): Settings › Sidebar and each heading's menu move, hide and show the sections, kept by `SaveSidebarOrder` and `SaveSidebarHidden`.
-- [ ] Drag and drop: what Wails and the webview allow, then its design.
+- [x] Drag and drop: what Wails and the webview allow, then its design (board 104). Built, branch `feat/drop-on-tags`: the app's files dropped onto a tag in Tags in this view or the tag manager get it, onto a medium in the sidebar's Medium it becomes their medium in place of the old one (`TagService.SetMedium`), one step of undo, no file on disk changed; Explorer's files only where the library has them (Go names them as the drag enters, `FileDrag.files`, and tags them on the drop from `data-drop-tag` and `data-drop-medium`), the label by the pointer saying how many are left out (`tagdrop.ts`, `internal/app/tagdrop.go`). The label by the pointer is the design system's DragHint, for every drop; ListRow and Table rows take a drop. An empty folder says files can be dropped there, and the keyboard help has a Mouse group (board 13).
+- [ ] Pictures dragged from a web browser: their bytes saved as a new file in the open folder, through the gateway (board 104, D2, later).
 
 The design canvas:
 

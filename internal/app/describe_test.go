@@ -101,6 +101,7 @@ func newModelRig(t *testing.T, n int) *modelRig {
 	r.describe.UseTexts(r.texts)
 	r.core.UseModels(r.roles, r.describe, NewCensus(r.lib, r.roles.Registry))
 	r.core.UseSuggest()
+	r.describe.describeAll.Store(true) // the rig describes the whole library, as with the switch on (board 97)
 	r.library(t, n)
 	return r
 }

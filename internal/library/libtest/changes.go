@@ -71,7 +71,7 @@ var writeAreas = map[string]c.Area{
 	"SetPending": 0, "SetProbe": 0, "SetRoleRule": 0, "SetSeries": 0, "SetStepState": 0,
 	"SetTagDescription": 0, "SetTagMedia": 0, "SetTurn": 0, "SetVisible": 0, "Take": 0, "UpdatePin": 0, "UpdateView": 0,
 	"VisitDir": 0, "CheckAlias": 0, "PutImportResult": 0, "PutImportTaggings": 0, "DropImportTaggings": 0,
-	"SetPalette": 0, "RetryFailedByExtension": 0, "DropDescribedByExtension": 0,
+	"SetPalette": 0, "RetryFailedByExtension": 0, "DropDescribedByExtension": 0, "CancelJobs": 0,
 	// MergeDue lists the files due and drops the marks of files the merge
 	// does not read: a write, though no count reads merge_due
 	"MergeDue": 0,
@@ -93,7 +93,7 @@ var reads = []string{
 	"ReviewCounts", "ReviewGroupFiles", "ReviewGroups", "ReviewItems", "ReviewOf", "RoleRules", "Roles",
 	"SearchCoverage", "SearchDue", "SentFor", "SentSummary", "Series", "Setting", "SiteCounts", "SiteOf", "SitesOf", "SourceAuthors",
 	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "SuggestedTagsOf", "TableSpace", "Tags", "TagsOf",
-	"Unhashed",
+	"Unhashed", "Descriptions", "CountDescriptions",
 	"UnhashedTwins", "Views", "Palettes", "Unpaletted", "CountUnpaletted", "PalettesLike",
 }
 

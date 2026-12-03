@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -117,7 +117,7 @@
     var st = useValue(p.value, p.defaultValue !== undefined ? p.defaultValue : (opts[0] && opts[0].value), p.onChange);
     return h('div', { className: cx('ap-seg', p.fill && 'ap-seg--fill', p.className), role: 'group', 'aria-label': p['aria-label'] },
       opts.map(function (o) {
-        return h('button', { key: o.value, type: 'button', 'aria-pressed': o.value === st[0], onClick: function () { st[1](o.value); } }, o.label);
+        return h('button', { key: o.value, type: 'button', 'aria-pressed': o.value === st[0], disabled: o.disabled, title: o.title, onClick: function () { st[1](o.value); } }, o.label);
       }));
   }
 
@@ -560,12 +560,14 @@
   }
 
   // One row of a table, as ListRow and Table draw it; cols, when given, are the Table's columns.
+  // Given drop, a body row is a DropTarget (edge inside): the tag manager's rows take files dropped on a tag (board 104).
   function rowOf(p, cols, attrs) {
     var cells = list(p.cells);
+    var drop = !p.header && p.drop;
     return h('div', Object.assign({
-      className: cx('ap-lrow', p.header && 'is-header', p.selected && 'is-selected', p.muted && 'is-muted', !p.header && p.tone && 'ap-lrow--' + p.tone, !p.header && p.wrap && 'ap-lrow--wrap', p.className),
+      className: cx('ap-lrow', p.header && 'is-header', p.selected && 'is-selected', p.muted && 'is-muted', !p.header && p.tone && 'ap-lrow--' + p.tone, !p.header && p.wrap && 'ap-lrow--wrap', drop && 'ap-drop', drop && drop.over && 'is-over', p.className),
       style: { gridTemplateColumns: p.columns || 'minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)' }, role: 'row'
-    }, attrs), cells.map(function (c, i) {
+    }, drop ? dropHandlers(drop) : null, attrs), cells.map(function (c, i) {
       var o = typeof c === 'string' || typeof c === 'number' ? { text: c } : (c || { text: '' });
       var col = (cols && cols[i]) || {};
       var end = (o.align || col.align) === 'end';
@@ -659,7 +661,7 @@
     }
     var drawn = rows.slice(win.first, win.last).map(function (r, j) {
       var i = win.first + j, key = keys[i], chosen = i === at;
-      return rowOf({ cells: r.cells, columns: tracks, selected: chosen || r.selected, muted: r.muted, tone: r.tone, wrap: p.wrap && !win.on,
+      return rowOf({ cells: r.cells, columns: tracks, selected: chosen || r.selected, muted: r.muted, tone: r.tone, drop: r.drop, wrap: p.wrap && !win.on,
         className: cx(p.hovered !== undefined && p.hovered === key && 'is-hover', p.focused !== undefined && p.focused === key && 'is-focus') }, cols, {
         key: String(key), 'data-row': i, tabIndex: (cur < 0 ? i === 0 : i === cur) ? 0 : -1,
         'aria-selected': grid ? !!(chosen || r.selected) : undefined,
@@ -962,6 +964,17 @@
         has(p.how) ? h('span', { className: 'ap-drop__how' }, p.how) : null) : null);
   }
 
+  // The label by the pointer while something is dragged: what the drop there does, in a whole sentence with the
+  // count, and under it in mute the key that changes it or why some are left out; over a place that will not take
+  // the drag, why. Given x and y it follows the pointer, 16px right of and below it, over everything; without, it is
+  // drawn in place, for a still board.
+  function DragHint(p) {
+    var at = typeof p.x === 'number' && typeof p.y === 'number';
+    return h('div', { className: cx('ap-draghint', at && 'ap-draghint--at', p.className), role: 'status', style: at ? { left: p.x + 16, top: p.y + 16 } : undefined },
+      h('span', { className: 'ap-draghint__what' }, p.what),
+      has(p.how) ? h('span', { className: 'ap-draghint__how' }, p.how) : null);
+  }
+
   // What a tool tab shows in place of its content: loading, nothing to show yet, or what it needs first (a model, a
   // supported graphics card, a switch in Settings). One look and one place in every tab.
   var TAB_STATES = { loading: 1, empty: 1, needs: 1 };
@@ -1139,7 +1152,7 @@
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, PropertyList: PropertyList,
     Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
     ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard,
-    DropTarget: DropTarget, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
+    DropTarget: DropTarget, DragHint: DragHint, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
     InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet
   };
 })();

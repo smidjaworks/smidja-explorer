@@ -54,6 +54,7 @@ const at = (phase: string, x: number, y: number, more: Partial<FileDragStep> = {
   phase,
   paths: [],
   types: [],
+  files: [],
   x,
   y,
   shift: false,

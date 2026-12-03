@@ -2,6 +2,7 @@
 // settings. The kinds and what needs attention at the left, the table of
 // tags (or the pairs, or the ignored names) in the middle, the chosen tag
 // (or the pair, or what the line is) at the right; Back and Escape close it.
+// Files dragged in from Explorer onto a tag's row get the tag (board 104).
 // The only markup written here is layout.
 
 import type { JSX, RefObject } from "preact";
@@ -16,6 +17,7 @@ import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
 import * as picks from "../tagpicks";
 import * as scoring from "../tagscoring";
+import * as tagdrop from "../tagdrop";
 import * as tagging from "../tagging";
 import { useKeepChosen } from "../listview";
 import {
@@ -284,6 +286,7 @@ const tagRow = (tag: Tag, scored: boolean): TableRow => ({
     ...(scored ? [scoredText(scoring.scoredOf(tag))] : []),
   ],
   ...(tag.count === 0 ? { muted: true } : {}),
+  drop: tagdrop.tagDrop({ key: `manager:${tag.id}`, tag: tag.id, name: tag.name, medium: tag.type === "medium" }),
 });
 
 /**

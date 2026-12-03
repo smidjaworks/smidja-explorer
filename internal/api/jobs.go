@@ -39,7 +39,11 @@ type JobStatus struct {
 	// again when either changes. 0 while working or idle, or not known.
 	// Kept in memory: after a restart it counts from the first read.
 	SinceMs int64 `json:"sinceMs"`
-	Paused  bool  `json:"paused"`
+	// FromMs is when the run of passes a working line's Done adds up
+	// began ("212 files written since 21:50", board 94): the passes of a
+	// line less than five seconds apart are one run. 0 when not known.
+	FromMs int64 `json:"fromMs"`
+	Paused bool  `json:"paused"`
 	// Pausable says the kind has a pause of its own (ADR 0021); JobAPI.Pause
 	// refuses the others with ReasonKindNotPausable.
 	Pausable bool `json:"pausable"`
@@ -113,6 +117,9 @@ const (
 	// JobNotAsked says an idle "Tag checks" line has checked only what
 	// was asked: the whole-library switch is off (board 93, Q7).
 	JobNotAsked = "not_asked"
+	// JobNotInUse says an idle model's line stands for a role no model
+	// holds: its Model is empty, its Role the role (board 94, rule 4).
+	JobNotInUse = "not_in_use"
 )
 
 // The codes of JobNow.
@@ -124,12 +131,14 @@ const (
 	NowFitting   = "fitting"   // the classifier fits Count tags again
 	NowBatch     = "batch"     // a model reads a batch of Count files
 	NowPicked    = "picked"    // the description model describes the Count files picked by "Describe now", Done of them so far, then the backlog; or checks the tags of the Count files "Suggest tags" was asked for
+	NowAsked     = "asked"     // the description model describes what was asked (board 97): Count asks open, the first named by Path (a folder's path, a tag's name, or "" for picked pictures), Done of their pictures so far
 	NowTag       = "tag"       // the description model checks the tag Path on its best Count matches ("Find images for this tag")
 	NowLibrary   = "library"   // the description model checks the whole library against its Count described tags (the switch on)
 	NowCompare   = "compare"   // the comparison reads with tagger Count (0 the active one), the candidate Path
 	NowFile      = "file"      // an export or import writes or reads the file Path
 	NowCopying   = "copying"   // a transfer copies Count files to the folder Path
 	NowMoving    = "moving"    // a transfer moves Count files to the folder Path
+	NowRemade    = "remade"    // the search index is made again for a new search version
 )
 
 // JobsProgress is the jobs.progress event: every line, at most once a
@@ -154,6 +163,12 @@ type Activity struct {
 	Later   int    `json:"later"`
 	Made    int    `json:"made"` // what it made: suggestions, groups, tags fitted, names that reached 20
 	Path    string `json:"path"` // the folder of a scan
+	// Passes is how many passes of the line the row joins: those that
+	// ended less than a minute apart, all done, are one row from the
+	// first's StartMs to the last's EndMs with their counts added (board
+	// 94). jobs.activity sends the row again as each joins it, with the
+	// same StartMs.
+	Passes int `json:"passes"`
 }
 
 // The results of a pass.

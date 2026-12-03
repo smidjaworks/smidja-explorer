@@ -86,8 +86,8 @@ export interface LineProps {
   onAction: () => void;
 }
 
-/** A muted line with one plain button. */
-function Line({ text, action, onAction }: LineProps): JSX.Element {
+/** A muted line with one plain button; also the line of Descriptions' switch (board 97). */
+export function Line({ text, action, onAction }: LineProps): JSX.Element {
   return (
     <div class="tagcheck__line">
       <span class="tagcheck__text hint">{text}</span>

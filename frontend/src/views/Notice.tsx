@@ -14,7 +14,7 @@ import * as outside from "../outside";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import * as suggesting from "../suggesting";
-import { openHistory, openModels } from "../tabs";
+import { openHistory, openModels, openQueue } from "../tabs";
 import { Toast, type UiAction } from "../ui";
 import * as undo from "../undo";
 import { partlyText, refusedText, stepText } from "./stepText";
@@ -168,8 +168,16 @@ function dataSentence(told: DataTold): string {
   return t(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
 }
 
+/** What the toast says after an ask (board 97): what goes in the line, or that all were described already. */
+function askedSentence(told: Extract<Told, { kind: "asked" }>): string {
+  if (told.count === 0) return t("toast.asked.nothing", { count: told.already });
+  if (told.name === "") return t("toast.asked.picked", { count: told.count });
+  return t("toast.asked", { count: told.count, name: told.name });
+}
+
 /** What any other toast says. */
 function otherSentence(told: OtherTold): string {
+  if (told.kind === "asked") return askedSentence(told);
   if (told.kind === "similarOff") return offText(told.block);
   if (told.kind === "photoRule") return photoRuleSentence(told);
   if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
@@ -236,6 +244,7 @@ export function actionsOf(told: Told): readonly UiAction[] {
   if (undoable.has(told.kind)) return [undoAction()];
   if (told.kind === "undone") return [{ label: t("toast.redo"), onClick: () => void undo.redo() }];
   if (told.kind === "runningNow") return [{ label: t("work.stop"), onClick: () => void jobs.stopRunNow() }];
+  if (told.kind === "asked") return [{ label: t("toast.openQueue"), onClick: openQueue }];
   if (told.kind === "partly") return [{ label: t("toast.showThem"), onClick: openHistory }];
   if (told.kind === "refused" || told.kind === "restored") {
     return [{ label: t("toast.showHistory"), onClick: openHistory }];

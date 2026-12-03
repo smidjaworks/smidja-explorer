@@ -3,13 +3,15 @@
 // takes the drag for it and sends each step (window.filedrag). Here each
 // step becomes the drag events the page would have had, on the element
 // under the pointer, carrying files of the names and types dragged: every
-// drop target (a folder, the pins, the search field and its button) says
+// drop target (a folder, the pins, the search field and its button, a tag
+// or a medium, which reads the library's files Go named on entering) says
 // what a drop there would do, as for any drag, and whether the place takes
 // the files goes back to Go for the pointer. On the drop the label by the
 // pointer goes, and Wails names the place, as for a drop it saw.
 
 import * as api from "./api";
 import * as drag from "./dragging";
+import * as tagdrop from "./tagdrop";
 
 /** The drag from Explorer under way: the files it carries, the element the pointer is over, and the last answer sent to Go. */
 interface Under {
@@ -91,13 +93,17 @@ function dropped(under: Under, d: api.FileDragStep): void {
 
 /** One step of a drag from Explorer, as Go sends it. */
 export function step(d: api.FileDragStep): void {
-  if (d.phase === api.DRAG_ENTER) now = { files: filesOf(d.paths, d.types), at: null, taken: false };
+  if (d.phase === api.DRAG_ENTER) {
+    now = { files: filesOf(d.paths, d.types), at: null, taken: false };
+    tagdrop.fromExplorer(d.files);
+  }
   const under = now;
   if (!under) return;
   if (d.phase === api.DRAG_LEAVE || d.phase === api.DRAG_DROP) {
     now = null;
     if (d.phase === api.DRAG_LEAVE) leave(under);
     else dropped(under, d);
+    tagdrop.fromExplorer(null);
     return;
   }
   move(under, d);
@@ -116,4 +122,5 @@ export function reset(): void {
   stop?.();
   stop = null;
   now = null;
+  tagdrop.fromExplorer(null);
 }

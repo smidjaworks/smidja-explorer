@@ -46,7 +46,7 @@ func conditionModel(running []models.Role) string {
 // first file at the next kick.
 func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) error {
 	info := role.Info()
-	if d.isCaught(info.ID) || (role.Embedder != nil && d.vectorsOf(info) == nil) {
+	if d.isCaught(info.ID) || (role.Embedder != nil && d.vectorsOf(info) == nil) || !d.backlogOf(role) {
 		return nil
 	}
 	counts, err := d.lib.CountModelJobs(ctx, info.Producer, info.ID)
@@ -155,9 +155,15 @@ func (d *Describe) EnsureFiles(ctx context.Context, files []c.FileID) error {
 	if err != nil {
 		return err
 	}
+	if err := d.followNew(ctx, files); err != nil {
+		return err
+	}
 	cond := conditionModel(running)
 	for _, role := range running {
 		info := role.Info()
+		if !d.backlogOf(role) {
+			continue
+		}
 		var due []c.FileID
 		for _, f := range files {
 			if !have[f][info.Producer+"\x00"+info.ID] {

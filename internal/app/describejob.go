@@ -53,11 +53,14 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 	d.busy.Add(1)
 	line := d.batchStarts(b.role, len(files))
 	d.serverStarts(b.role)
+	ids := conv.Map(files, func(f batchFile) c.FileID { return f.job.File })
+	asking, task := d.handed(ctx, b.role, c.JobDescribe, ids, func(i int) c.FileID { return inputs[i].File })
 	start := time.Now()
-	answers, err := d.ask(ctx, b.role, inputs)
+	answers, err := d.ask(asking, b.role, inputs)
 	line.Doing("", "", 0)
 	d.busy.Add(-1)
 	if err != nil {
+		d.batchLost(ctx, task.lane, ids, err)
 		d.batchFailed(ctx, b.role, files, err)
 		return nil
 	}
@@ -250,6 +253,9 @@ func (d *Describe) failed(ctx context.Context, j c.Job, err error) {
 	case errors.As(err, &werr) && permanent(err):
 		d.Jobs.Line(string(j.Kind), j.Model).Failed(1)
 		d.unpick(j.File)
+		if j.Producer == c.ProducerCaptioner && j.Kind == c.JobDescribe {
+			d.asksDescribed([]c.FileID{j.File}, true)
+		}
 		rerr = d.lib.Fail(w, j.ID, werr.Code)
 	default:
 		rerr = d.lib.Retry(w, j.ID, time.Now().Add(backlogRetry), retryReason(err))

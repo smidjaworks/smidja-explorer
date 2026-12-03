@@ -146,8 +146,12 @@ func sourceParts(s c.Source) Document {
 
 // captionParts is what the description model wrote of the picture (ADR
 // 0008, 0059): the description and its fields, in the caption column.
-// Every model's description counts while its evidence is kept.
+// Every model's description counts while its evidence is kept; the
+// owner's own description (board 96) stands alone in place of them.
 func captionParts(evidence []c.Evidence) Document {
+	if own, ok := ownCaption(evidence); ok {
+		return Document{}.add(ColCaption, FieldDescribed, own.Text)
+	}
 	d := Document{}
 	for _, e := range evidence {
 		if e.Producer != c.ProducerCaptioner || e.Kind != c.EvidenceCaption {
@@ -168,6 +172,20 @@ func captionParts(evidence []c.Evidence) Document {
 		}
 	}
 	return d
+}
+
+// ownCaption is the owner's description of the file, if it has one.
+func ownCaption(evidence []c.Evidence) (c.Caption, bool) {
+	for _, e := range evidence {
+		if e.Producer != c.ProducerManual || e.Kind != c.EvidenceOwnCaption {
+			continue
+		}
+		var cp c.Caption
+		if json.Unmarshal(e.Payload, &cp) == nil && cp.Text != "" {
+			return cp, true
+		}
+	}
+	return c.Caption{}, false
 }
 
 // sidecarParts is what the sidecar files say: their raw tags and the

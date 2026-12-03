@@ -194,6 +194,9 @@ func (k *Core) wireDescribe(d *Describe) {
 	k.useHold(api.JobDescribe, &d.Held, false) // the governor is read apart, for its reason
 	d.Jobs = k.Jobs
 	k.Jobs.Models = d.Lines
+	d.loadDescribeAll(context.Background())
+	d.Work = k.Work
+	k.Work.Roles = func() []models.Role { return d.roles().Roles() }
 	if x, ok := d.extractor(); ok {
 		x.standIns = k.standIns()
 		d.extract = x

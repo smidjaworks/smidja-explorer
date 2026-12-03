@@ -5,7 +5,9 @@
 // outside the library dropped on a library folder opens the import with
 // tags instead (board 90), which Go decides once it has the paths. Those
 // reach Go by the window's drop, with the attributes of the place they land
-// on: this module keeps data-drop-move on it in step with Shift.
+// on: this module keeps data-drop-move on it in step with Shift. A tag or
+// a medium takes the files too, tagging them (board 104, tagdrop.ts); the
+// label by the pointer (Hint) says what any of these drops would do.
 
 import { signal } from "@preact/signals";
 import * as transfers from "./transfers";
@@ -26,6 +28,26 @@ export interface Hint {
   import?: boolean;
   /** Over the search field or the button after it (board 72): the files are searched with, not copied; or why not. */
   search?: SearchDrop;
+  /** Over a tag or a medium (board 104): the files are tagged, not copied; or why not. */
+  tag?: TagHint;
+}
+
+/** What a drop on a tag or a medium would do (board 104), or why it would not. */
+export interface TagHint {
+  /** The tag's name, or the medium's as the sidebar shows it. */
+  name: string;
+  /** A medium: it takes the place of the files' medium. */
+  medium: boolean;
+  /** A tag only suggested on the files of the view: the drop confirms it. */
+  suggested: boolean;
+  /** The files that would get it. */
+  count: number;
+  /** Of the app's files, those that have it already, once counted. */
+  already: number;
+  /** Of Explorer's files, those the library does not have: they are left as they are. */
+  left: number;
+  /** Why it is not taken: no file of Explorer's in the library, every file has it already, or a medium group of several kinds. */
+  refused?: "notInLibrary" | "allHave" | "group";
 }
 
 /** What a drop on the search field would do: search with an image, or several; or why it would not. */
@@ -98,7 +120,7 @@ const takes = (dest: Target): dest is Target & { id: number } =>
   carried !== null && dest.id !== undefined && !carried.dirs.includes(dest.id) && carried.from !== dest.id;
 
 /** Whether files are dragged in from Explorer, not items of the app. */
-const fromOutside = (event: DragPress): boolean =>
+export const fromOutside = (event: DragPress): boolean =>
   carried === null && (event.dataTransfer?.types.includes("Files") ?? false);
 
 /** The pointer is over a folder: allow the drop there and say what it would do. An inner folder answers first. */

@@ -23,6 +23,7 @@
 .ap-seg--fill{display:flex}
 .ap-seg--fill button{flex:1;padding:0 8px}
 .ap-seg button[aria-pressed=true]{background:var(--chip, #e6e6e6);color:var(--text, #151515);font-weight:600}
+.ap-seg button:disabled{color:var(--line, #c4c4c4);cursor:default}
 
 .ap-switch,.ap-check{display:inline-flex;align-items:center;gap:10px;padding:0;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);font:inherit;text-align:left;cursor:pointer}
 .ap-switch__track{display:inline-flex;width:34px;height:20px;padding:2px;border-radius:10px;background:var(--mute, #5a5a5a);box-sizing:border-box}
@@ -454,8 +455,17 @@
 .ap-drop__what{font-size:15px;line-height:22px;font-weight:600}
 .ap-drop__how{color:var(--mute, #5a5a5a)}
 .ap-drop-line{height:2px;margin:0 8px;border-radius:1px;background:var(--accent, #151515)}
+.ap-draghint{display:inline-flex;flex-direction:column;gap:var(--space-half, 2px);max-width:360px;padding:6px 10px;border-radius:var(--radius-md, 8px);background:var(--panel, #ffffff);box-shadow:var(--shadow-float, 0 0 0 1px var(--line, #c4c4c4), 0 8px 24px rgba(0, 0, 0, 0.14));color:var(--text, #151515);pointer-events:none}
+.ap-draghint--at{position:fixed;z-index:var(--layer-drag, 30)}
+.ap-draghint__what{font-weight:600}
+.ap-draghint__how{color:var(--mute, #5a5a5a)}
 .ap-tabstate{display:flex;flex-direction:column;align-items:center;min-width:0;padding:48px 24px}
 .ap-tabstate .ap-empty{max-width:440px;padding:0}
+.ap-snippet{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ap-snippet__label{font-size:12px;line-height:16px;font-weight:600;color:var(--mute, #5a5a5a)}
+.ap-snippet__well{display:flex;align-items:flex-start;gap:8px;padding:8px 8px 8px 12px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2)}
+.ap-snippet__text{flex:1;min-width:0;max-height:240px;margin:0;padding:2px 0;overflow:auto;font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text, #151515)}
+.ap-snippet__copy{flex:none}
 .ap-tabs--shrink{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
 .ap-tabs--shrink .ap-tab{flex:0 1 auto;min-width:var(--tab-min, 72px);max-width:var(--tab-max, 220px)}
 .ap-tabs--shrink .ap-tab__label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

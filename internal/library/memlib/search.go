@@ -22,7 +22,8 @@ import (
 // whole words through search.Count, bm25 over the rows.
 
 // indexedProducers are the producers whose evidence the index reads, as
-// the triggers of sqlitelib list them.
+// the triggers of sqlitelib list them, besides the owner's own
+// descriptions (c.EvidenceOwnCaption).
 var indexedProducers = []string{c.ProducerSidecar, c.ProducerMetadata, c.ProducerCaptioner}
 
 // searchIndex is the index's rows and what each was written from.
@@ -131,7 +132,7 @@ func (l *Library) SearchCoverage(context.Context) (c.SearchCoverage, error) {
 func (l *Library) fingerprints() map[c.FileID]int64 {
 	evidence := map[c.FileID][]c.Evidence{}
 	for _, e := range l.evidence {
-		if slices.Contains(indexedProducers, e.Producer) {
+		if slices.Contains(indexedProducers, e.Producer) || (e.Producer == c.ProducerManual && e.Kind == c.EvidenceOwnCaption) {
 			evidence[e.File] = append(evidence[e.File], e)
 		}
 	}

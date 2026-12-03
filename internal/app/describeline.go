@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 
 	"reflib/internal/api"
 	"reflib/internal/models"
@@ -57,8 +58,29 @@ func (d *Describe) Lines(ctx context.Context) ([]api.JobStatus, error) {
 		out = append(out, st)
 	}
 	waitForEmbedder(out, roles)
+	out = append(out, unusedLines(d.roles().Roles())...)
 	tasks, err := d.taskLines(ctx)
 	return append(out, tasks...), err
+}
+
+// queueRoles are the roles the Queue has a card for, model or not, in the
+// order of the roles (board 94, rule 4).
+var queueRoles = []c.ModelRole{
+	c.RoleEmbedderImage, c.RoleTaggerImage, c.RoleTaggerImagePhoto, c.RoleCaptionerImage, c.RoleEmbedderText,
+}
+
+// unusedLines are an idle line for each role no model holds: "Not in use",
+// so the Queue's cards never come and go with a setting.
+func unusedLines(held []models.Role) []api.JobStatus {
+	var out []api.JobStatus
+	for _, name := range queueRoles {
+		if !slices.ContainsFunc(held, func(r models.Role) bool { return r.Name == name }) {
+			out = append(out, api.JobStatus{
+				Kind: api.JobDescribe, Role: string(name), State: api.JobIdle, Reason: api.JobNotInUse,
+			})
+		}
+	}
+	return out
 }
 
 // lineOf is one role's line: done since its jobs last ran out, of that
@@ -80,8 +102,8 @@ func (d *Describe) lineOf(ctx context.Context, role models.Role) (api.JobStatus,
 	if wait := d.waitOf(info.ID); wait != "" && st.State == api.JobWorking {
 		st.State, st.Reason = api.JobWaiting, wait // its server (board 85)
 	}
-	if now, ok := d.pickedNow(); ok && role.Captioner != nil && !role.Pending {
-		st.Now = now
+	if role.Captioner != nil && !role.Pending {
+		d.captionerNow(&st)
 	}
 	return st, nil
 }

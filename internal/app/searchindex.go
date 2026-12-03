@@ -42,6 +42,7 @@ type SearchIndexer struct {
 
 	revs     sequence // of search.index
 	reported throttle
+	remade   bool // the index is made again for a new search.Version; only the loop reads it
 }
 
 func NewSearchIndexer(lib c.Library) *SearchIndexer {
@@ -69,6 +70,7 @@ func (x *SearchIndexer) ensureVersion(ctx context.Context) error {
 		return err
 	}
 	log.Printf("search index: made again for version %s", search.Version)
+	x.remade = true
 	return writeSetting(ctx, x.lib, settingIndexed, search.Version)
 }
 
@@ -85,12 +87,18 @@ func (x *SearchIndexer) pass(ctx context.Context) error {
 			break
 		}
 		x.Line.Start(0)
+		if x.remade {
+			x.Line.Doing(api.NowRemade, "", 0)
+		}
 		x.Line.Add(n)
 		wrote = true
 		x.report(ctx, false)
 	}
 	if wrote {
 		x.report(ctx, true)
+	}
+	if ctx.Err() == nil {
+		x.remade = false
 	}
 	return ctx.Err()
 }
@@ -108,9 +116,20 @@ func (x *SearchIndexer) report(ctx context.Context, last bool) {
 			log.Printf("search index: %v", err)
 			return nil, false
 		}
-		x.Line.Remaining(max(status.Files-status.Indexed, 0))
+		x.due(max(status.Files-status.Indexed, 0))
 		return status, true
 	})
+}
+
+// due says what is left to index: with a total for a long pass, none for
+// the short passes that keep up with the writes of other work, which
+// count only what they wrote (board 94).
+func (x *SearchIndexer) due(n int) {
+	if n > 0 {
+		x.Line.Remaining(n)
+		return
+	}
+	x.Line.Set(func(st *api.JobStatus) { st.Pending, st.Total = 0, 0 })
 }
 
 // Status is how much of the library the index covers, with the revision
