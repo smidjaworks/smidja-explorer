@@ -10,13 +10,13 @@ What a tool tab shows in place of its content: loading, nothing yet, or what it 
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `state` | `'loading' \| 'empty' \| 'needs'` | `loading`: the content is on its way. `empty`: there is nothing to show yet, and why. `needs`: the tab needs something first, a model, a supported graphics card or a switch in Settings. Default `loading`. |
-| `title` | `string` | One sentence: `Loading the duplicate groups…`, `No duplicates found`, `Look-alike groups need the image similarity model`. |
-| `children` | `ReactNode` | Empty and needs: what to do about it, in `mute`. |
-| `icon` | `IconName` | Empty: the tab's own icon (`images`, `layers`, `tag`). Needs: `lock`, always; leave it out. |
-| `action` | `string` | The one button: `Open Models`, `Open Settings`, `Clear the filter`. |
-| `onAction` | `() => void` |  |
+| Prop       | Type                              | Notes                                                                                                                                                                                                        |
+|------------|-----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `state`    | `'loading' \| 'empty' \| 'needs'` | `loading`: the content is on its way. `empty`: there is nothing to show yet, and why. `needs`: the tab needs something first, a model, a supported graphics card or a switch in Settings. Default `loading`. |
+| `title`    | `string`                          | One sentence: `Loading the duplicate groups…`, `No duplicates found`, `Look-alike groups need the image similarity model`.                                                                                   |
+| `children` | `ReactNode`                       | Empty and needs: what to do about it, in `mute`.                                                                                                                                                             |
+| `icon`     | `IconName`                        | Empty: the tab's own icon (`images`, `layers`, `tag`). Needs: `lock`, always; leave it out.                                                                                                                  |
+| `action`   | `string`                          | The one button: `Open Models`, `Open Settings`, `Clear the filter`.                                                                                                                                          |
+| `onAction` | `() => void`                      |                                                                                                                                                                                                              |
 
 Mount it as `AtelierPaper.TabState`.

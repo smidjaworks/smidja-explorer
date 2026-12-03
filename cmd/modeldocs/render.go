@@ -62,7 +62,7 @@ func render(cat models.Catalogue, summaries map[string]string) []byte {
 	for _, pu := range purposes {
 		p.section(pu, inPurpose(cat, pu))
 	}
-	return append(bytes.TrimRight(p.Bytes(), "\n"), '\n')
+	return append(bytes.TrimRight(alignTables(p.Bytes()), "\n"), '\n')
 }
 
 // inPurpose are the entries whose first role is one of the purpose's.

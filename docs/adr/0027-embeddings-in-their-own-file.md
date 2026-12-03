@@ -10,12 +10,12 @@ Embeddings of 150,000 images take 110 to 230 MB and are rewritten when the model
 
 The images' embeddings live in a third SQLite file, `vectors.db`, in the data folder; the descriptions' (phase 5, [0059](0059-model-contracts-and-search-by-meaning.md) §4) in a fourth, `textvectors.db`, of the same schema and store.
 
-| File | Holds | Can be made again | Backed up |
-|---|---|---|---|
-| `library.db` | Files, tags, evidence, notes, sources, jobs, settings | Partly | Yes |
-| `thumbs.db` | Thumbnail bytes | Yes | No |
-| `vectors.db` | The images' embeddings, the look-alike groups | Yes, with GPU time | No |
-| `textvectors.db` | The descriptions' embeddings by the text model | Yes, from the descriptions in `library.db` | No |
+| File             | Holds                                                 | Can be made again                          | Backed up |
+|------------------|-------------------------------------------------------|--------------------------------------------|-----------|
+| `library.db`     | Files, tags, evidence, notes, sources, jobs, settings | Partly                                     | Yes       |
+| `thumbs.db`      | Thumbnail bytes                                       | Yes                                        | No        |
+| `vectors.db`     | The images' embeddings, the look-alike groups         | Yes, with GPU time                         | No        |
+| `textvectors.db` | The descriptions' embeddings by the text model        | Yes, from the descriptions in `library.db` | No        |
 
 - **One table**: model ID, file ID, view, and the vector as a blob at reduced precision, keyed by model, file and view.
 - **Its own `VectorStore`**, opened apart from the `Library` ([0031](0031-stores-for-thumbnails-and-vectors.md)).

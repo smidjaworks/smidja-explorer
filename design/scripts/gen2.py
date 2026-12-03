@@ -1,5 +1,7 @@
 import os, re, sys, shutil
 
+from mdtables import align
+
 root = sys.argv[1]
 comp = os.path.join(root, "project", "components")
 
@@ -1472,7 +1474,7 @@ for name, c in P.items():
     for n, t, note in c["props"]:
         md += "| `%s` | `%s` | %s |\n" % (n, t.replace("|", "\\|"), note)
     md += "\nMount it as `AtelierPaper.%s`.\n" % name
-    open(rp, "w", encoding="utf-8", newline="\n").write(md)
+    open(rp, "w", encoding="utf-8", newline="\n").write(align(md))
     dts.append("export interface %sProps {" % name)
     for n, t, note in c["props"]:
         key = "'%s'" % n if "-" in n else n
@@ -1520,5 +1522,5 @@ Rules that hold across all of them:
 """
 s = s[:a] + new + s[b:]
 s = s.replace("Inline stroke icons, 16px, 1.5px stroke, in the text colour.", "Use the `Icon` component: stroke icons, 16px, 1.5px stroke, in the text colour.")
-open(p, "w", encoding="utf-8", newline="\n").write(s)
+open(p, "w", encoding="utf-8", newline="\n").write(align(s))
 print(len(P), "components;", len(css), "bytes css")

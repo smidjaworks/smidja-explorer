@@ -17,9 +17,9 @@ Describing text and PDF files means reading their content, a possible leak unles
 - **The UI shows it**: a marker whenever a remote producer is enabled, and a per-file log of what was sent where.
 - **Downloads are not producers.** Fetching a model or the GPU pack sends nothing about the library and works with remote producers off.
 
-| Remote producer | Sends |
-|---|---|
-| Description or resolver model on a non-local address | The image or text |
+| Remote producer                                             | Sends                                                                                                                                                |
+|-------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Description or resolver model on a non-local address        | The image or text                                                                                                                                    |
 | An MCP client ([0028](0028-command-line-and-mcp-server.md)) | What its tools answer about library files: facts, tags, suggestions, descriptions, palettes, metadata, sources, notes, thumbnails; never an original |
 
 ## Alternatives considered

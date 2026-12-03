@@ -7,16 +7,16 @@ The one way to show a state: a coloured dot (or an icon) and a word, for a job, 
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `tone` | `'ok' \| 'warn' \| 'danger' \| 'idle'` | Default `idle`. |
-| `icon` | `IconName` | Replaces the dot, such as `pause` or `lock`, in the tone's colour. |
-| `detail` | `string` | A few words after the state, in `mute`: why, or since when. |
-| `action` | `string` | Label of one small plain button after it, such as `Resume`. |
-| `onAction` | `() => void` |  |
-| `shape` | `'pill'` | The window's summary of the background work: a 30px pill at the right of the tab strip, `panel` ground, one per window. |
-| `ground` | `'raised'` | Pill only: on a `panel` surface. |
-| `onOpen` | `() => void` | Pill only: makes the words a button that opens the details. |
-| `children` | `ReactNode` | The state in a word or two. Required: colour never stands alone. |
+| Prop       | Type                                   | Notes                                                                                                                   |
+|------------|----------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| `tone`     | `'ok' \| 'warn' \| 'danger' \| 'idle'` | Default `idle`.                                                                                                         |
+| `icon`     | `IconName`                             | Replaces the dot, such as `pause` or `lock`, in the tone's colour.                                                      |
+| `detail`   | `string`                               | A few words after the state, in `mute`: why, or since when.                                                             |
+| `action`   | `string`                               | Label of one small plain button after it, such as `Resume`.                                                             |
+| `onAction` | `() => void`                           |                                                                                                                         |
+| `shape`    | `'pill'`                               | The window's summary of the background work: a 30px pill at the right of the tab strip, `panel` ground, one per window. |
+| `ground`   | `'raised'`                             | Pill only: on a `panel` surface.                                                                                        |
+| `onOpen`   | `() => void`                           | Pill only: makes the words a button that opens the details.                                                             |
+| `children` | `ReactNode`                            | The state in a word or two. Required: colour never stands alone.                                                        |
 
 Mount it as `AtelierPaper.Status`.

@@ -10,12 +10,12 @@ Library folders are walked when added and at every start ([0025](0025-library-fo
 
 **The system's own change notices, behind `contracts.Files` ([0050](0050-one-gateway-for-file-operations.md)).** `Files.Watch(ctx, root, tree, changed)` follows a folder and everything below it; with a flag it follows the folder's own entries only. Each system has its file in `internal/platform`:
 
-| File | System | How |
-|---|---|---|
-| `watch_windows.go` | Windows | `ReadDirectoryChangesW` with the subtree flag (or without, for the flag), one handle per folder, overlapped reads, a 64 KB buffer |
-| `watch_linux.go` | Linux, later | `inotify`, one watch per folder, added as folders appear; the watch limit may need raising (`fanotify` is the alternative) |
-| `other.go` | Every other system | `ErrWatchNotSupported`: the app relies on its walks |
-| `fake.go` | Tests | Changes are played by hand |
+| File               | System             | How                                                                                                                               |
+|--------------------|--------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `watch_windows.go` | Windows            | `ReadDirectoryChangesW` with the subtree flag (or without, for the flag), one handle per folder, overlapped reads, a 64 KB buffer |
+| `watch_linux.go`   | Linux, later       | `inotify`, one watch per folder, added as folders appear; the watch limit may need raising (`fanotify` is the alternative)        |
+| `other.go`         | Every other system | `ErrWatchNotSupported`: the app relies on its walks                                                                               |
+| `fake.go`          | Tests              | Changes are played by hand                                                                                                        |
 
 **A watch reports which folder changed, not what happened to which file.** `FolderChange` names a folder whose entries changed, a folder that appeared (`New`: walk it whole), dropped changes (`Lost`: walk the root again), or the end of the watch (`Ended`: the root went away). The app lists the folder again with the existing scanner, so renames, moves and overwrites need no logic of their own.
 
@@ -31,11 +31,11 @@ Library folders are walked when added and at every start ([0025](0025-library-fo
 
 150,000 small files in a temporary folder, Windows watcher and `library.db` (`TestWatchALargeLibrary`, run by `wails3 task test:full`); times include the test's own walk of the disk:
 
-| Step | Time |
-|---|---|
-| Walk of the library when added | 2.5 s |
+| Step                                                                                                                                                                | Time        |
+|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------|
+| Walk of the library when added                                                                                                                                      | 2.5 s       |
 | A burst of about 10,700 changes (5,000 new files in 50 folders, 4,500 removed, a folder of 500 renamed, a folder of 200 moved in), until the store matched the disk | under 4.0 s |
-| One new file, until stored | under 2.5 s |
+| One new file, until stored                                                                                                                                          | under 2.5 s |
 
 No overflow; a separate test holds the watch while 3,000 files are written and checks it reports `Lost`.
 

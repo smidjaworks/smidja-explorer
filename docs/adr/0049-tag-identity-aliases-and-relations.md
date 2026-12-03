@@ -25,21 +25,21 @@ A tag is one entity, of one kind, with one name to show, other names for the sam
 
 **Identity kinds**: each tag is a particular named thing; two of them are never the same thing because they co-occur.
 
-| Kind | A tag is | On a file | Examples |
-|---|---|---|---|
-| Character | A fictional (or mascot) person or creature; in any number of series | Any number | Shenhe; Raiden Shogun; Hatsune Miku; an original character the owner names |
-| Series | A work or franchise (Danbooru's *copyright*) | Any number | Genshin Impact; Vocaloid; Fate/Grand Order |
-| Person | A real person **shown** in the image: a cosplayer, a model, a performer | Any number | the cosplayer on a cosplay photo; a model on a pose reference |
-| Artist | A person or circle who **made** the image: illustrator, photographer, 3D artist | Any number (collaborations, a circle and its member) | `xyz` on pixiv; the photographer of a cosplay photo |
+| Kind      | A tag is                                                                        | On a file                                            | Examples                                                                   |
+|-----------|---------------------------------------------------------------------------------|------------------------------------------------------|----------------------------------------------------------------------------|
+| Character | A fictional (or mascot) person or creature; in any number of series             | Any number                                           | Shenhe; Raiden Shogun; Hatsune Miku; an original character the owner names |
+| Series    | A work or franchise (Danbooru's *copyright*)                                    | Any number                                           | Genshin Impact; Vocaloid; Fate/Grand Order                                 |
+| Person    | A real person **shown** in the image: a cosplayer, a model, a performer         | Any number                                           | the cosplayer on a cosplay photo; a model on a pose reference              |
+| Artist    | A person or circle who **made** the image: illustrator, photographer, 3D artist | Any number (collaborations, a circle and its member) | `xyz` on pixiv; the photographer of a cosplay photo                        |
 
 **Descriptive kinds**: what the image shows or is; the same word can be stated by different sources as any of them.
 
-| Kind | A tag is | On a file | Examples |
-|---|---|---|---|
-| Medium | What the image is (ADR 0013) | **One** | photo; illustration; sketch; 3D render |
-| Subject | What the image is about (ADR 0013) | Any number | cosplay; portrait; landscape |
-| General | Something visible | Any number | long hair; snow; spear; smile |
-| Meta | About the file, not its content | Any number | official art; comic; scan; AI-generated |
+| Kind    | A tag is                           | On a file  | Examples                                |
+|---------|------------------------------------|------------|-----------------------------------------|
+| Medium  | What the image is (ADR 0013)       | **One**    | photo; illustration; sketch; 3D render  |
+| Subject | What the image is about (ADR 0013) | Any number | cosplay; portrait; landscape            |
+| General | Something visible                  | Any number | long hair; snow; spear; smile           |
+| Meta    | About the file, not its content    | Any number | official art; comic; scan; AI-generated |
 
 This is also the **kind order** everywhere kinds are listed: the viewer's tags and suggestions, Review's groups, the tag manager's kinds, the kind picker.
 
@@ -66,13 +66,13 @@ This is also the **kind order** everywhere kinds are listed: the viewer's tags a
 - **One text, one tag.** An other name belongs to one tag in the whole library, whatever the kinds (`aliases.text` stays the key); the refusal names the tag that has it.
 - **Only the owner makes one, and always by an answer that says so.** The paths:
 
-| Path | Rule |
-|---|---|
-| Tag manager, "Add a name" | As now; refused when the text is the name of a tag of another kind (`alias_is_tag`, "That is the name of the artist xyz"), or when the library's sources state the text as another kind on files (`alias_kind_stated`, with the count: "Named as an artist on 34 files"); "Add it anyway" is the explicit override for the second |
-| Review, "Another name for…" (was "Same as an existing tag") | Refused when the name's kind is stated and differs (`alias_kind_mismatch`), with the answers "Create xyz as an artist" and "Not a tag"; a guessed kind is no obstacle, but the panel says "xyz becomes another name of Shenhe (character)" before the button |
-| Review, "Create the tag" | **Never takes an existing tag.** A name a tag of that kind has is refused (`tag_name_taken`, naming it); the panel shows this before the click, the button turning into "Another name for Shenhe (character)?" as its own answer. A new tag keeps the raw key as its other name only when the key differs, the kind is the stated one or a guess, and the line "Keep “shenhe (genshin impact)” as another name" is ticked (ticked by default only then) |
-| Tag manager, Merge | Only tags of one kind (`tag_merge_kind`): two, or several picked together as one step (board 74, `TagAPI.MergeMany`, whose button is disabled with the reason for two kinds); "Change the kind first" is offered for a pair. A merge stays the one place where a tag's name becomes another's other name |
-| Import | An alias of the export goes on only when its tag here has the export's kind and the text is no tag's name in another kind here; the import's summary counts the others as "other names skipped" |
+| Path                                                        | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+|-------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Tag manager, "Add a name"                                   | As now; refused when the text is the name of a tag of another kind (`alias_is_tag`, "That is the name of the artist xyz"), or when the library's sources state the text as another kind on files (`alias_kind_stated`, with the count: "Named as an artist on 34 files"); "Add it anyway" is the explicit override for the second                                                                                                                       |
+| Review, "Another name for…" (was "Same as an existing tag") | Refused when the name's kind is stated and differs (`alias_kind_mismatch`), with the answers "Create xyz as an artist" and "Not a tag"; a guessed kind is no obstacle, but the panel says "xyz becomes another name of Shenhe (character)" before the button                                                                                                                                                                                            |
+| Review, "Create the tag"                                    | **Never takes an existing tag.** A name a tag of that kind has is refused (`tag_name_taken`, naming it); the panel shows this before the click, the button turning into "Another name for Shenhe (character)?" as its own answer. A new tag keeps the raw key as its other name only when the key differs, the kind is the stated one or a guess, and the line "Keep “shenhe (genshin impact)” as another name" is ticked (ticked by default only then) |
+| Tag manager, Merge                                          | Only tags of one kind (`tag_merge_kind`): two, or several picked together as one step (board 74, `TagAPI.MergeMany`, whose button is disabled with the reason for two kinds); "Change the kind first" is offered for a pair. A merge stays the one place where a tag's name becomes another's other name                                                                                                                                                |
+| Import                                                      | An alias of the export goes on only when its tag here has the export's kind and the text is no tag's name in another kind here; the import's summary counts the others as "other names skipped"                                                                                                                                                                                                                                                         |
 
 - **Romanisations and scripts**: kept as other names; `tagkey` never folds one script into another (hiragana and katakana stay apart). The owner maps each once; the most common come through pixiv's translated tags.
 - **Pixiv's translated tags**: a pixiv sidecar that gives a tag with its translation (gallery-dl's `tags` as objects `{name, translated_name}`, or `translated-tags`) gives both as bare names (§5), linked as a pair. When the owner answers one of them in Review, the other is offered on the same panel: "申鶴 came with it on 41 files: another name for Shenhe too?" One click, shown, never silent.
@@ -83,12 +83,12 @@ This is also the **kind order** everywhere kinds are listed: the viewer's tags a
 - **Character ↔ series is stored, many to many**: a character belongs to any number of series (a crossover, a franchise of several games), set by the owner in the tag manager, proposed with the character in Review from its sources (PixAI's series map gives several, a Danbooru name's copyright part, a `name (series)` form). It is a fact of the fiction, not of the files, so it does not change with them. A series lists its characters from the same rows. It replaces `Tag.Parent`.
 - **Every other relation is derived** from the files' confirmed tags, at the moment it is shown, and never stored:
 
-| Tag | Relations shown |
-|---|---|
+| Tag       | Relations shown                                                                                         |
+|-----------|---------------------------------------------------------------------------------------------------------|
 | Character | Series (stored); **Drawn by** (artists); **Cosplayed by** (people); **Appears with** (other characters) |
-| Series | Characters (stored); **Drawn by** (artists) |
-| Artist | **Draws** (characters, then series) |
-| Person | **Cosplays** (characters); **Photographed by** (artists) |
+| Series    | Characters (stored); **Drawn by** (artists)                                                             |
+| Artist    | **Draws** (characters, then series)                                                                     |
+| Person    | **Cosplays** (characters); **Photographed by** (artists)                                                |
 
   Each lists the other tags confirmed on the files that have this one confirmed, most files first: "Drawn by: xyz 34, abc 12, def 9, and 14 more". A row opens the files with both tags (the search line `character:"Shenhe" artist:xyz`).
 - **Why the derived ones are not stored**: co-occurrence changes with every confirmation, so a stored copy would go stale and need its own upkeep and undo; it is one indexed self-join of `file_tags` (`file_tags_tag (tag_id, state)` exists) over at most a few thousand rows for one tag; and a stored link would invite treating it as identity again.
@@ -105,18 +105,18 @@ Any of these would be a table of its own with a named relation and its own undo,
 
 Every name the merge reads has a kind that is **stated** by its source, or **guessed**, with the reason.
 
-| Source | Kind | Stated or guessed |
-|---|---|---|
-| Sidecar tag with a namespace (`tag_string_artist`, `artist:`, `character`, `copyright`, `series`, `general`, `meta`; `cosplayer:`, `model:`, `person:`) | That kind; `copyright` is series; `cosplayer`, `model` and `person` are person | Stated |
-| Sidecar `artist`, `author`, `creator`, `user` field (gallery-dl's pixiv `user` object: `name`, and `account` and `id` as its other names proposed with it) | Artist | Stated; `uploader` and `owner` are **not** read as the artist (they are the person who uploaded to a booru) |
-| Sidecar `cosplayer`, `model`, `person`, `people`, `performer` field | Person | Stated |
-| Danbooru name `drawn_by_<artist>` | Artist; `a_and_b` is two artists when both are known artist keys, else one name | Stated |
-| DeviantArt name `_by_<artist>` | Artist | Stated |
-| A site's account in the page address or the record (`sites.json` gives each site an account role) | `artist` on pixiv, Fanbox, ArtStation, DeviantArt and 35photo (a photographer); Twitter/X too, shown in Review as "the account that posted it"; `person` on a cosplay site whose member is the cosplayer, when one is added to the list; none on Reddit, Pinterest and Civitai, where the account is whoever posted | Stated at the site's trust; Twitter/X at **0.7**, so the account alone is Not sure; a site with no role gives a bare name |
-| XMP/IPTC/EXIF creator | Artist | Stated |
-| IPTC Extension "person shown" (`Iptc4xmpExt:PersonInImage`) | Person | Stated |
-| Tagger namespaces in the catalogue (`character`, `copyright`) and PixAI's series map | That kind; the map can give several series | Stated; a namespace the catalogue does not map stays bare |
-| Pixiv and other plain tag lists, XMP subjects, IPTC keywords, a Zerochan name, a Danbooru name's tag part, a Reddit or Pinterest account | None | Bare: guessed below |
+| Source                                                                                                                                                     | Kind                                                                                                                                                                                                                                                                                                                | Stated or guessed                                                                                                         |
+|------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
+| Sidecar tag with a namespace (`tag_string_artist`, `artist:`, `character`, `copyright`, `series`, `general`, `meta`; `cosplayer:`, `model:`, `person:`)    | That kind; `copyright` is series; `cosplayer`, `model` and `person` are person                                                                                                                                                                                                                                      | Stated                                                                                                                    |
+| Sidecar `artist`, `author`, `creator`, `user` field (gallery-dl's pixiv `user` object: `name`, and `account` and `id` as its other names proposed with it) | Artist                                                                                                                                                                                                                                                                                                              | Stated; `uploader` and `owner` are **not** read as the artist (they are the person who uploaded to a booru)               |
+| Sidecar `cosplayer`, `model`, `person`, `people`, `performer` field                                                                                        | Person                                                                                                                                                                                                                                                                                                              | Stated                                                                                                                    |
+| Danbooru name `drawn_by_<artist>`                                                                                                                          | Artist; `a_and_b` is two artists when both are known artist keys, else one name                                                                                                                                                                                                                                     | Stated                                                                                                                    |
+| DeviantArt name `_by_<artist>`                                                                                                                             | Artist                                                                                                                                                                                                                                                                                                              | Stated                                                                                                                    |
+| A site's account in the page address or the record (`sites.json` gives each site an account role)                                                          | `artist` on pixiv, Fanbox, ArtStation, DeviantArt and 35photo (a photographer); Twitter/X too, shown in Review as "the account that posted it"; `person` on a cosplay site whose member is the cosplayer, when one is added to the list; none on Reddit, Pinterest and Civitai, where the account is whoever posted | Stated at the site's trust; Twitter/X at **0.7**, so the account alone is Not sure; a site with no role gives a bare name |
+| XMP/IPTC/EXIF creator                                                                                                                                      | Artist                                                                                                                                                                                                                                                                                                              | Stated                                                                                                                    |
+| IPTC Extension "person shown" (`Iptc4xmpExt:PersonInImage`)                                                                                                | Person                                                                                                                                                                                                                                                                                                              | Stated                                                                                                                    |
+| Tagger namespaces in the catalogue (`character`, `copyright`) and PixAI's series map                                                                       | That kind; the map can give several series                                                                                                                                                                                                                                                                          | Stated; a namespace the catalogue does not map stays bare                                                                 |
+| Pixiv and other plain tag lists, XMP subjects, IPTC keywords, a Zerochan name, a Danbooru name's tag part, a Reddit or Pinterest account                   | None                                                                                                                                                                                                                                                                                                                | Bare: guessed below                                                                                                       |
 
 **Guessing a bare name**, in this order, the first rule that holds:
 
@@ -134,16 +134,16 @@ A guess decides only the kind Review proposes and the reason it gives (`contract
 
 The tag field (the viewer's panel, the selection's tag editor of board 24) takes a kind as a prefix, the same keys search takes:
 
-| Prefix | Kind |
-|---|---|
-| `character:` | Character |
-| `series:`, `copyright:` | Series (`copyright:` is the booru word the sidecars use) |
+| Prefix                            | Kind                                                               |
+|-----------------------------------|--------------------------------------------------------------------|
+| `character:`                      | Character                                                          |
+| `series:`, `copyright:`           | Series (`copyright:` is the booru word the sidecars use)           |
 | `person:`, `cosplayer:`, `model:` | Person (`cosplayer:` and `model:` are namespaces the sidecars use) |
-| `artist:` | Artist |
-| `medium:` | Medium |
-| `subject:` | Subject |
-| `general:` | General |
-| `meta:` | Meta |
+| `artist:`                         | Artist                                                             |
+| `medium:`                         | Medium                                                             |
+| `subject:`                        | Subject                                                            |
+| `general:`                        | General                                                            |
+| `meta:`                           | Meta                                                               |
 
 - **One table, in Go**: the namespaces a tag carries are one table in `internal/tagkey` (`tagkey.NamespaceKind`, `tagkey.SplitNamespace`), read by the read of sources, the merge and search; `internal/search` adds the kinds no namespace states, `medium:` and `subject:` (`search.TagKind(key) (TagType, bool)`). Search's `tag:` (any kind) and the kind keys read it, so search gains `person:`, `cosplayer:`, `model:`, `medium:`, `subject:`, `general:`, `meta:` and `copyright:`. The UI never has its own copy: the tag field's list asks Go (`TagAPI.Complete(text)`), which answers the kind the prefix names with the tags found.
 - **Case and space**: the key is read without regard to case, before the first `:`; the name after it is trimmed and may be quoted (`artist:"xyz art"`), as in search.
@@ -221,28 +221,28 @@ Every board is drawn and agreed with the owner before UI code ([design rules](..
 
 **API** (`internal/api`, all codes and data, no sentences):
 
-| Call | Change |
-|---|---|
-| `ReviewAPI.CreateTags([]NewTag)` | `NewTag.KeepKey bool`, `NewTag.Series []TagID`; a taken name is refused with `tag_name_taken`; never takes an existing tag |
-| `ReviewAPI.MapName(key, tag)` | Refuses `alias_kind_mismatch` (values: key, stated kind, tag, its kind) |
-| `ReviewAPI.MapToNewTag(key, kind, name) (Tag, error)` | "Another name for…" a new tag (board 49): makes the tag and maps the name, one step (`review.aliasNew`); a taken name is refused with `tag_name_taken` |
-| `TagAPI.Create(kind, text) (Tag, error)` | "New tag" (board 49): reads the prefix of §6, else the kind given; refuses `tag_name_taken` and `tag_name_is_alias` (values: alias, tag, name, kind); one step (`tag.new`) |
-| `TagAPI.RenameKeeping(tag, name)` | "Merge into" a name no tag has (board 49): the rename and the old name kept as an other name, one step (`tag.renameKeep`); checked before anything changes |
-| `ReviewAPI.Groups` / `ReviewGroup` | `kindSource`, `kindReason`, `from` (where the name came from: the first piece of evidence behind it on the group's first file), `pair` (the translated name it came with), `series` (proposed); the group kind `recheck`, whose `name` is the other name split off; `ReviewCount.recheck` |
-| `ReviewAPI.Recheck(files, tag, keep bool)` | Answers Check again: keep leaves the tag confirmed, otherwise it is taken off; the items go either way |
-| `TagAPI.AddAlias(tag, alias, anyway bool)` | Refusals `alias_is_tag`, `alias_kind_stated`; `anyway` overrides the second only |
-| `TagAPI.Merge(from, into)` | Refuses `tag_merge_kind`; two characters keep the series of both |
-| `TagAPI.ChangeKindAndMerge(from, into)` | "Change the kind and merge" of Possible duplicates, one step |
-| `TagAPI.SetSeries(tag, []TagID)` | Replaces `SetSeries(tag, TagID)`; a character only |
-| `TagAPI.SplitAlias(tag, alias, kind, name) (Tag, error)` | "This is a different tag"; `alias_unknown` when the tag no longer has the alias |
-| `TagAPI.AliasesToCheck() ([]AliasCheck, error)` | Text, tag, reason code, count, the kind to preset, the tag of another kind so named |
-| `TagAPI.KeepAlias(tag, alias)` | "It is the same"; the reason's count at that moment is kept in the setting `tags.aliasChecks`, against which "doubles" is measured |
-| `TagAPI.Related(tag) ([]Relation, error)` | One row per relation of §4 (`series`, `characters`, `drawn_by`, `cosplayed_by`, `appears_with`, `draws`, `cosplays`, `photographed_by`), each with its kind: tag ID and files, the most first, at most 50, and how many more |
-| `TagAPI.Complete(text)` / `TagAPI.AddNew(files, text)` | Read the kind prefix of §6; `Complete` answers the kind it names (or none) with the tags found |
-| `Tag.Aliases` | Stays the texts, which the UI's matching reads; `OtherNames []Alias{text, origin, site, suspect}` beside it, `suspect` filled in `Managed` |
-| `Tag.Parent` | Becomes `Series []TagID`; a series' `Characters` count |
-| `TagPair` | `Across` when the two are of two kinds |
-| `ImportResult` | `AliasesSkipped` and the list `[]SkippedAlias{text, tag, kind, reason}`; the reasons `alias_is_tag` and `alias_taken` |
+| Call                                                     | Change                                                                                                                                                                                                                                                                                    |
+|----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `ReviewAPI.CreateTags([]NewTag)`                         | `NewTag.KeepKey bool`, `NewTag.Series []TagID`; a taken name is refused with `tag_name_taken`; never takes an existing tag                                                                                                                                                                |
+| `ReviewAPI.MapName(key, tag)`                            | Refuses `alias_kind_mismatch` (values: key, stated kind, tag, its kind)                                                                                                                                                                                                                   |
+| `ReviewAPI.MapToNewTag(key, kind, name) (Tag, error)`    | "Another name for…" a new tag (board 49): makes the tag and maps the name, one step (`review.aliasNew`); a taken name is refused with `tag_name_taken`                                                                                                                                    |
+| `TagAPI.Create(kind, text) (Tag, error)`                 | "New tag" (board 49): reads the prefix of §6, else the kind given; refuses `tag_name_taken` and `tag_name_is_alias` (values: alias, tag, name, kind); one step (`tag.new`)                                                                                                                |
+| `TagAPI.RenameKeeping(tag, name)`                        | "Merge into" a name no tag has (board 49): the rename and the old name kept as an other name, one step (`tag.renameKeep`); checked before anything changes                                                                                                                                |
+| `ReviewAPI.Groups` / `ReviewGroup`                       | `kindSource`, `kindReason`, `from` (where the name came from: the first piece of evidence behind it on the group's first file), `pair` (the translated name it came with), `series` (proposed); the group kind `recheck`, whose `name` is the other name split off; `ReviewCount.recheck` |
+| `ReviewAPI.Recheck(files, tag, keep bool)`               | Answers Check again: keep leaves the tag confirmed, otherwise it is taken off; the items go either way                                                                                                                                                                                    |
+| `TagAPI.AddAlias(tag, alias, anyway bool)`               | Refusals `alias_is_tag`, `alias_kind_stated`; `anyway` overrides the second only                                                                                                                                                                                                          |
+| `TagAPI.Merge(from, into)`                               | Refuses `tag_merge_kind`; two characters keep the series of both                                                                                                                                                                                                                          |
+| `TagAPI.ChangeKindAndMerge(from, into)`                  | "Change the kind and merge" of Possible duplicates, one step                                                                                                                                                                                                                              |
+| `TagAPI.SetSeries(tag, []TagID)`                         | Replaces `SetSeries(tag, TagID)`; a character only                                                                                                                                                                                                                                        |
+| `TagAPI.SplitAlias(tag, alias, kind, name) (Tag, error)` | "This is a different tag"; `alias_unknown` when the tag no longer has the alias                                                                                                                                                                                                           |
+| `TagAPI.AliasesToCheck() ([]AliasCheck, error)`          | Text, tag, reason code, count, the kind to preset, the tag of another kind so named                                                                                                                                                                                                       |
+| `TagAPI.KeepAlias(tag, alias)`                           | "It is the same"; the reason's count at that moment is kept in the setting `tags.aliasChecks`, against which "doubles" is measured                                                                                                                                                        |
+| `TagAPI.Related(tag) ([]Relation, error)`                | One row per relation of §4 (`series`, `characters`, `drawn_by`, `cosplayed_by`, `appears_with`, `draws`, `cosplays`, `photographed_by`), each with its kind: tag ID and files, the most first, at most 50, and how many more                                                              |
+| `TagAPI.Complete(text)` / `TagAPI.AddNew(files, text)`   | Read the kind prefix of §6; `Complete` answers the kind it names (or none) with the tags found                                                                                                                                                                                            |
+| `Tag.Aliases`                                            | Stays the texts, which the UI's matching reads; `OtherNames []Alias{text, origin, site, suspect}` beside it, `suspect` filled in `Managed`                                                                                                                                                |
+| `Tag.Parent`                                             | Becomes `Series []TagID`; a series' `Characters` count                                                                                                                                                                                                                                    |
+| `TagPair`                                                | `Across` when the two are of two kinds                                                                                                                                                                                                                                                    |
+| `ImportResult`                                           | `AliasesSkipped` and the list `[]SkippedAlias{text, tag, kind, reason}`; the reasons `alias_is_tag` and `alias_taken`                                                                                                                                                                     |
 
 **Contracts**: `TagPerson` and `TagMeta` beside the six kinds; `Tag.Parent` becomes `Tag.Series []TagID`.
 

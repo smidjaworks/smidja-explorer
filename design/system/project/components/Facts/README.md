@@ -7,9 +7,9 @@ Facts side by side, each in a raised box: a label over its value.
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `items` | `{label, value, note?, mono?, tone?}[]` | The facts, in order: a label in the `label` style over the value; `note` a line under it in `mute`; `mono` for a number; `tone` (`ok`, `warn`, `danger`) for a value that is a result in words. |
-| `columns` | `number` | At most this many columns, such as the Queue's four: as many when they fit, fewer where a column would be narrower than `column-xs`, so a narrow window needs no rule of its own. Default: as many as fit at `column-xs` (160px) each. |
+| Prop      | Type                                    | Notes                                                                                                                                                                                                                                  |
+|-----------|-----------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `items`   | `{label, value, note?, mono?, tone?}[]` | The facts, in order: a label in the `label` style over the value; `note` a line under it in `mute`; `mono` for a number; `tone` (`ok`, `warn`, `danger`) for a value that is a result in words.                                        |
+| `columns` | `number`                                | At most this many columns, such as the Queue's four: as many when they fit, fewer where a column would be narrower than `column-xs`, so a narrow window needs no rule of its own. Default: as many as fit at `column-xs` (160px) each. |
 
 Mount it as `AtelierPaper.Facts`.

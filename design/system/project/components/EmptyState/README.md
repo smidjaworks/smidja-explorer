@@ -5,13 +5,13 @@ What a panel shows when it has nothing to list.
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `title` | `string` | What is the case. |
-| `children` | `ReactNode` | What to do about it. |
-| `action` | `string` | Label of the one button. |
-| `icon` | `IconName` | Optional icon above the title. |
-| `plain` | `boolean` | No fill, when it already sits on a panel. |
-| `onAction` | `() => void` |  |
+| Prop       | Type         | Notes                                     |
+|------------|--------------|-------------------------------------------|
+| `title`    | `string`     | What is the case.                         |
+| `children` | `ReactNode`  | What to do about it.                      |
+| `action`   | `string`     | Label of the one button.                  |
+| `icon`     | `IconName`   | Optional icon above the title.            |
+| `plain`    | `boolean`    | No fill, when it already sits on a panel. |
+| `onAction` | `() => void` |                                           |
 
 Mount it as `AtelierPaper.EmptyState`.

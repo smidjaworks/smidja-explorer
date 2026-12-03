@@ -8,16 +8,16 @@ A question that must be answered before going on.
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `title` | `string` | The question. |
-| `children` | `ReactNode` | One line on what is kept or lost. |
-| `confirm` | `string` | Label of the primary button, named after what it does. |
-| `confirmDisabled` | `boolean` | Greys the primary button while what it does cannot be done yet, such as while a question waits for an answer. |
-| `cancel` | `string \| 'none'` | Default `Cancel`; `none` hides it. |
-| `onConfirm` | `() => void` |  |
-| `onCancel` | `() => void` |  |
-| `onClose` | `() => void` | Called on Escape. |
-| `width` | `number` | Width in px, for a dialog that holds a reference rather than a question, such as the keyboard help: it may pass 440px, and its body takes `text`. |
+| Prop              | Type               | Notes                                                                                                                                             |
+|-------------------|--------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
+| `title`           | `string`           | The question.                                                                                                                                     |
+| `children`        | `ReactNode`        | One line on what is kept or lost.                                                                                                                 |
+| `confirm`         | `string`           | Label of the primary button, named after what it does.                                                                                            |
+| `confirmDisabled` | `boolean`          | Greys the primary button while what it does cannot be done yet, such as while a question waits for an answer.                                     |
+| `cancel`          | `string \| 'none'` | Default `Cancel`; `none` hides it.                                                                                                                |
+| `onConfirm`       | `() => void`       |                                                                                                                                                   |
+| `onCancel`        | `() => void`       |                                                                                                                                                   |
+| `onClose`         | `() => void`       | Called on Escape.                                                                                                                                 |
+| `width`           | `number`           | Width in px, for a dialog that holds a reference rather than a question, such as the keyboard help: it may pass 440px, and its body takes `text`. |
 
 Mount it as `AtelierPaper.Dialog`.

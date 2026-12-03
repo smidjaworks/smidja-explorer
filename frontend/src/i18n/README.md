@@ -2,15 +2,15 @@
 
 Every string the app writes, in one place ([ADR 0030](../../../docs/adr/0030-interface-languages.md)). English is the only language; there is no setting to choose one and the language of Windows is not read.
 
-| File | Holds |
-|---|---|
-| `en.ts` | The English catalogue. Its keys and values are the type of every other language |
-| `message.ts` | What a message is, the types that read the values out of its text, and the pure `render`, `interpolate`, `chooseText`, `pluralForm`, `namesOf` |
-| `catalogue.ts` | `MessageKey`, `MessageValues`, `Catalogue`, `defineLanguage`, and the pure lookups `translate` and `textIn` |
-| `language.ts` | The active language (a signal), `setLanguage`, `languages` |
-| `format.ts` | Dates, numbers and sizes through `Intl`: `numberIn(locale, n)` is pure, `formatNumber(n)` uses the active language |
-| `index.ts` | What views import: `t`, `textFor`, `errorText`, `namesAndMore`, the formats and the language |
-| `unused.test.ts` | Fails on a key of `en.ts` that no code reads; a family built in a way it cannot see goes in its commented list |
+| File             | Holds                                                                                                                                          |
+|------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| `en.ts`          | The English catalogue. Its keys and values are the type of every other language                                                                |
+| `message.ts`     | What a message is, the types that read the values out of its text, and the pure `render`, `interpolate`, `chooseText`, `pluralForm`, `namesOf` |
+| `catalogue.ts`   | `MessageKey`, `MessageValues`, `Catalogue`, `defineLanguage`, and the pure lookups `translate` and `textIn`                                    |
+| `language.ts`    | The active language (a signal), `setLanguage`, `languages`                                                                                     |
+| `format.ts`      | Dates, numbers and sizes through `Intl`: `numberIn(locale, n)` is pure, `formatNumber(n)` uses the active language                             |
+| `index.ts`       | What views import: `t`, `textFor`, `errorText`, `namesAndMore`, the formats and the language                                                   |
+| `unused.test.ts` | Fails on a key of `en.ts` that no code reads; a family built in a way it cannot see goes in its commented list                                 |
 
 ## Rules
 

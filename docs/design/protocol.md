@@ -4,10 +4,10 @@ The wire format between the app (`reflib.exe`, Go) and the worker (`rlworker.exe
 
 ## Transport
 
-| Stream | Direction | Carries |
-|---|---|---|
-| Worker stdin | App to worker | Requests |
-| Worker stdout | Worker to app | Responses, and nothing else |
+| Stream        | Direction     | Carries                             |
+|---------------|---------------|-------------------------------------|
+| Worker stdin  | App to worker | Requests                            |
+| Worker stdout | Worker to app | Responses, and nothing else         |
 | Worker stderr | Worker to app | Log lines, never parsed as protocol |
 
 The app owns all three pipes. The worker never sends a request or a notification: every stdout line answers exactly one stdin line.
@@ -23,19 +23,19 @@ The app owns all three pipes. The worker never sends a request or a notification
 
 Request:
 
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `id` | integer, 1 to 2^53 - 1 | Yes | Chosen by the app; unique among requests still waiting for a response |
-| `method` | string | Yes | One of the methods below |
-| `params` | object | Yes, for every method in version 2 | Method parameters |
+| Field    | Type                   | Required                           | Meaning                                                               |
+|----------|------------------------|------------------------------------|-----------------------------------------------------------------------|
+| `id`     | integer, 1 to 2^53 - 1 | Yes                                | Chosen by the app; unique among requests still waiting for a response |
+| `method` | string                 | Yes                                | One of the methods below                                              |
+| `params` | object                 | Yes, for every method in version 2 | Method parameters                                                     |
 
 Response:
 
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `id` | integer | Yes | The request's `id`, or `0` when the request line could not be parsed far enough to read one |
-| `result` | object | One of the two | Present on success; `{}` when a method returns nothing |
-| `error` | object | One of the two | Present on failure: `code` (string) and `message` (string) |
+| Field    | Type    | Required       | Meaning                                                                                     |
+|----------|---------|----------------|---------------------------------------------------------------------------------------------|
+| `id`     | integer | Yes            | The request's `id`, or `0` when the request line could not be parsed far enough to read one |
+| `result` | object  | One of the two | Present on success; `{}` when a method returns nothing                                      |
+| `error`  | object  | One of the two | Present on failure: `code` (string) and `message` (string)                                  |
 
 Exactly one of `result` and `error` is present.
 
@@ -69,19 +69,19 @@ After a restart the app repeats steps 1 and 2 for what was loaded. To free the g
 
 Params:
 
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `protocol` | integer | Yes | The protocol version the app speaks. This document is version 2 |
+| Field         | Type               | Required        | Meaning                                                                                                                                              |
+|---------------|--------------------|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `protocol`    | integer            | Yes             | The protocol version the app speaks. This document is version 2                                                                                      |
 | `max_file_mb` | integer, 1 to 4096 | No, default 256 | Files larger than this are refused with `unsupported`. It bounds the worker's memory: the peak is about this size times the number of decode threads |
 
 Result:
 
-| Field | Type | Meaning |
-|---|---|---|
-| `protocol` | integer | The protocol version the worker speaks |
-| `version` | string | The worker's own build version |
-| `formats` | array of strings | File formats the worker can decode, lower-case: `jpeg`, `png`, `webp`, `gif`, `avif`, `tiff` and so on |
-| `ort_version` | string | The ONNX Runtime version the worker was compiled against |
+| Field         | Type             | Meaning                                                                                                |
+|---------------|------------------|--------------------------------------------------------------------------------------------------------|
+| `protocol`    | integer          | The protocol version the worker speaks                                                                 |
+| `version`     | string           | The worker's own build version                                                                         |
+| `formats`     | array of strings | File formats the worker can decode, lower-case: `jpeg`, `png`, `webp`, `gif`, `avif`, `tiff` and so on |
+| `ort_version` | string           | The ONNX Runtime version the worker was compiled against                                               |
 
 Errors: `bad_request`.
 
@@ -91,24 +91,24 @@ Reads the file once and returns a downscaled image and the original's size. With
 
 Params:
 
-| Field | Type | Required | Default | Meaning |
-|---|---|---|---|---|
-| `path` | string | Yes | | The file |
-| `size` | integer, 16 to 4096 | Yes | | Longest side of the result in pixels. An image smaller than this is not enlarged |
-| `quality` | integer, 1 to 100 | Yes | | Encoder quality |
-| `format` | `"webp"` or `"jpeg"` | No | `"webp"` | Output format |
-| `probe` | boolean | No | `false` | Also return `md5`, `grey`, `source_format` and `metadata` |
+| Field     | Type                 | Required | Default  | Meaning                                                                          |
+|-----------|----------------------|----------|----------|----------------------------------------------------------------------------------|
+| `path`    | string               | Yes      |          | The file                                                                         |
+| `size`    | integer, 16 to 4096  | Yes      |          | Longest side of the result in pixels. An image smaller than this is not enlarged |
+| `quality` | integer, 1 to 100    | Yes      |          | Encoder quality                                                                  |
+| `format`  | `"webp"` or `"jpeg"` | No       | `"webp"` | Output format                                                                    |
+| `probe`   | boolean              | No       | `false`  | Also return `md5`, `grey`, `source_format` and `metadata`                        |
 
 Result:
 
-| Field | Type | When | Meaning |
-|---|---|---|---|
-| `width`, `height` | integer | Always | Size of the original in pixels, after applying its orientation tag |
-| `data` | base64 string | Always | The encoded image |
-| `md5` | 32 hex characters | `probe` | MD5 of the file's bytes |
-| `grey` | base64 of 1,024 bytes | `probe` | The image reduced to 32 by 32 grey pixels, row by row. The app computes the perceptual hash from it; the hash itself is Go code |
-| `source_format` | string | `probe` | The format the file really is, from its content, not its extension |
-| `metadata` | object of string to string | `probe` | Embedded metadata, as the file holds it. Keys are prefixed by origin: `exif.` and the tag's name for each EXIF field of the image (`exif.Make`, `exif.DateTimeOriginal`; not those of the embedded thumbnail), `xmp.packet` for the whole XMP packet, `iptc.data` for the IPTC block in base64, and `png.` and the keyword for each PNG text chunk (`png.parameters`). Parsing XMP and IPTC is the app's work. Values are valid UTF-8: bytes that are not become U+FFFD. That includes a letter beyond ASCII in a PNG `tEXt` chunk written in Latin-1, which libvips does not convert; `iTXt` chunks, and `tEXt` chunks holding UTF-8, arrive whole. A value longer than 64 KiB is cut at a character. An empty object when there is none |
+| Field             | Type                       | When    | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+|-------------------|----------------------------|---------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `width`, `height` | integer                    | Always  | Size of the original in pixels, after applying its orientation tag                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `data`            | base64 string              | Always  | The encoded image                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `md5`             | 32 hex characters          | `probe` | MD5 of the file's bytes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `grey`            | base64 of 1,024 bytes      | `probe` | The image reduced to 32 by 32 grey pixels, row by row. The app computes the perceptual hash from it; the hash itself is Go code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `source_format`   | string                     | `probe` | The format the file really is, from its content, not its extension                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `metadata`        | object of string to string | `probe` | Embedded metadata, as the file holds it. Keys are prefixed by origin: `exif.` and the tag's name for each EXIF field of the image (`exif.Make`, `exif.DateTimeOriginal`; not those of the embedded thumbnail), `xmp.packet` for the whole XMP packet, `iptc.data` for the IPTC block in base64, and `png.` and the keyword for each PNG text chunk (`png.parameters`). Parsing XMP and IPTC is the app's work. Values are valid UTF-8: bytes that are not become U+FFFD. That includes a letter beyond ASCII in a PNG `tEXt` chunk written in Latin-1, which libvips does not convert; `iTXt` chunks, and `tEXt` chunks holding UTF-8, arrive whole. A value longer than 64 KiB is cut at a character. An empty object when there is none |
 
 For an animated image the result is the first frame.
 
@@ -120,16 +120,16 @@ Opens ONNX Runtime from the GPU pack folder. Until it succeeds, model methods fa
 
 Params:
 
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `dir` | string | Yes | The folder holding `onnxruntime.dll` and the CUDA and cuDNN libraries |
+| Field | Type   | Required | Meaning                                                               |
+|-------|--------|----------|-----------------------------------------------------------------------|
+| `dir` | string | Yes      | The folder holding `onnxruntime.dll` and the CUDA and cuDNN libraries |
 
 Result:
 
-| Field | Type | Meaning |
-|---|---|---|
-| `ort_version` | string | Version of the library that was loaded |
-| `providers` | array of strings | What inference can run on, best first: `"cuda"`, `"cpu"` |
+| Field         | Type             | Meaning                                                  |
+|---------------|------------------|----------------------------------------------------------|
+| `ort_version` | string           | Version of the library that was loaded                   |
+| `providers`   | array of strings | What inference can run on, best first: `"cuda"`, `"cpu"` |
 
 Sending it again with the same `dir` succeeds and changes nothing. Sending a different `dir` after a success is `bad_request`: a process can load the runtime once, so the app restarts the worker to change it.
 
@@ -141,36 +141,36 @@ Opens one model: its ONNX files, as sessions of ONNX Runtime. The params are the
 
 Params:
 
-| Field | Type | Required | Default | Meaning |
-|---|---|---|---|---|
-| `model` | string | Yes | | The model ID; later requests name it |
-| `family` | string | Yes | | Selects worker code: `"siglip"`, `"danbooru-tagger"` (`"wd-tagger"` is the same) |
-| `dir` | string | Yes | | Folder with the model's files |
-| `inputs` | array of input kinds | Yes | | The kinds of input the model reads: `"image"`, `"tokens"` |
-| `image_file` | string | With an `image` input | | The ONNX file for image input, relative to `dir` |
-| `text_file` | string | With a `tokens` input | | The ONNX file for token input. It is opened on the first `tokens` request, not by `load_model`, so a model used for images only never holds its text half in memory |
-| `labels_file` | string | Taggers | | Tag names and namespaces, one per output: a CSV with `name` and `category` columns, or a plain list, one name a line, all `general` |
-| `image_output`, `text_output` | string | No | The first output | The output tensor to read, `pooler_output` for SigLIP 2 |
-| `activation` | `"none"` or `"sigmoid"` | No | `"none"` | Applied to a tagger's output, for a file that gives logits |
-| `dim` | integer | Embedders | | Length of the embedding |
-| `preprocess` | object | With an `image` input | | One object per input kind that needs one; `image` is described below |
-| `max_batch` | integer, 1 to 256 | No | `16` | The most requests run as one batch; `1` runs one at a time |
-| `batch_wait_ms` | integer, 0 to 1000 | No | `10` | How long the oldest waiting request may wait for a batch to fill |
-| `device` | `"cuda"` or `"cpu"` | No | `"cuda"` | `"cpu"` exists for the worker's own tests with a tiny model; the app never sends it. `"cuda"` when the provider is missing is `unsupported`, never a fallback |
-| `gpu_mem_limit_mb` | integer | No | `0` | Cap on GPU memory for this model; 0 means no cap |
+| Field                         | Type                    | Required              | Default          | Meaning                                                                                                                                                             |
+|-------------------------------|-------------------------|-----------------------|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `model`                       | string                  | Yes                   |                  | The model ID; later requests name it                                                                                                                                |
+| `family`                      | string                  | Yes                   |                  | Selects worker code: `"siglip"`, `"danbooru-tagger"` (`"wd-tagger"` is the same)                                                                                    |
+| `dir`                         | string                  | Yes                   |                  | Folder with the model's files                                                                                                                                       |
+| `inputs`                      | array of input kinds    | Yes                   |                  | The kinds of input the model reads: `"image"`, `"tokens"`                                                                                                           |
+| `image_file`                  | string                  | With an `image` input |                  | The ONNX file for image input, relative to `dir`                                                                                                                    |
+| `text_file`                   | string                  | With a `tokens` input |                  | The ONNX file for token input. It is opened on the first `tokens` request, not by `load_model`, so a model used for images only never holds its text half in memory |
+| `labels_file`                 | string                  | Taggers               |                  | Tag names and namespaces, one per output: a CSV with `name` and `category` columns, or a plain list, one name a line, all `general`                                 |
+| `image_output`, `text_output` | string                  | No                    | The first output | The output tensor to read, `pooler_output` for SigLIP 2                                                                                                             |
+| `activation`                  | `"none"` or `"sigmoid"` | No                    | `"none"`         | Applied to a tagger's output, for a file that gives logits                                                                                                          |
+| `dim`                         | integer                 | Embedders             |                  | Length of the embedding                                                                                                                                             |
+| `preprocess`                  | object                  | With an `image` input |                  | One object per input kind that needs one; `image` is described below                                                                                                |
+| `max_batch`                   | integer, 1 to 256       | No                    | `16`             | The most requests run as one batch; `1` runs one at a time                                                                                                          |
+| `batch_wait_ms`               | integer, 0 to 1000      | No                    | `10`             | How long the oldest waiting request may wait for a batch to fill                                                                                                    |
+| `device`                      | `"cuda"` or `"cpu"`     | No                    | `"cuda"`         | `"cpu"` exists for the worker's own tests with a tiny model; the app never sends it. `"cuda"` when the provider is missing is `unsupported`, never a fallback       |
+| `gpu_mem_limit_mb`            | integer                 | No                    | `0`              | Cap on GPU memory for this model; 0 means no cap                                                                                                                    |
 
 `preprocess.image`:
 
-| Field | Type | Required | Default | Meaning |
-|---|---|---|---|---|
-| `size` | integer, 16 to 4096 | Yes | | Square input edge in pixels. A model file whose input has a fixed other size is `unsupported` |
-| `resize` | `"squash"`, `"crop"` or `"pad"` | Yes | | How a non-square image is fitted |
-| `interp` | `"bilinear"` or `"bicubic"` | No | `"bilinear"` | The resampling |
-| `pad_rgb` | array of 3 integers, 0 to 255 | No | `[255, 255, 255]` | The colour of the padding and of transparent pixels |
-| `scale` | number | No | `1/255` | Pixel values are multiplied by it before `mean` and `std`; `1` keeps 0 to 255 |
-| `mean`, `std` | array of 3 numbers | Yes | | Per-channel normalisation |
-| `bgr` | boolean | No | `false` | Channel order is blue, green, red |
-| `nhwc` | boolean | No | `false` | Channel-last input |
+| Field         | Type                            | Required | Default           | Meaning                                                                                       |
+|---------------|---------------------------------|----------|-------------------|-----------------------------------------------------------------------------------------------|
+| `size`        | integer, 16 to 4096             | Yes      |                   | Square input edge in pixels. A model file whose input has a fixed other size is `unsupported` |
+| `resize`      | `"squash"`, `"crop"` or `"pad"` | Yes      |                   | How a non-square image is fitted                                                              |
+| `interp`      | `"bilinear"` or `"bicubic"`     | No       | `"bilinear"`      | The resampling                                                                                |
+| `pad_rgb`     | array of 3 integers, 0 to 255   | No       | `[255, 255, 255]` | The colour of the padding and of transparent pixels                                           |
+| `scale`       | number                          | No       | `1/255`           | Pixel values are multiplied by it before `mean` and `std`; `1` keeps 0 to 255                 |
+| `mean`, `std` | array of 3 numbers              | Yes      |                   | Per-channel normalisation                                                                     |
+| `bgr`         | boolean                         | No       | `false`           | Channel order is blue, green, red                                                             |
+| `nhwc`        | boolean                         | No       | `false`           | Channel-last input                                                                            |
 
 **What the worker reads from the model file**: each input's element type (`float` or `float16`; the worker converts to it, so an fp16 export needs no flag) and whether its batch dimension can vary. A fixed batch of 1 runs requests one at a time whatever `max_batch` says; another fixed size, or an element type the worker cannot write (`int8`), is `unsupported` with the input's name in the message.
 
@@ -188,28 +188,28 @@ Result: `{}`. Errors: `bad_request`, `internal`.
 
 Params:
 
-| Field | Type | Required | Default | Meaning |
-|---|---|---|---|---|
-| `model` | string | Yes | | A loaded embedder |
-| `input` | object | Yes | | The input, with its `kind` and that kind's fields (below) |
-| `encoding` | `"f32"` or `"f16"` | No | `"f32"` | How the vector comes back |
+| Field      | Type               | Required | Default | Meaning                                                   |
+|------------|--------------------|----------|---------|-----------------------------------------------------------|
+| `model`    | string             | Yes      |         | A loaded embedder                                         |
+| `input`    | object             | Yes      |         | The input, with its `kind` and that kind's fields (below) |
+| `encoding` | `"f32"` or `"f16"` | No       | `"f32"` | How the vector comes back                                 |
 
 `input`:
 
-| `kind` | Fields | Meaning |
-|---|---|---|
-| `"image"` | `path` (string) | An image file, decoded and pre-processed by the worker |
+| `kind`     | Fields                                           | Meaning                                                                                               |
+|------------|--------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| `"image"`  | `path` (string)                                  | An image file, decoded and pre-processed by the worker                                                |
 | `"tokens"` | `ids` (array of 1 to 4096 non-negative integers) | Token numbers: the app turns text into tokens, in Go, and cuts or pads them to what the model expects |
 
 A later kind is a new `kind` value with its own fields (an audio clip: `path`, `start_ms`, `end_ms`), which a worker without its pre-processing answers with `unsupported`.
 
 Result:
 
-| Field | Type | When | Meaning |
-|---|---|---|---|
-| `model` | string | Always | The model ID |
-| `vector` | array of numbers | `encoding` `f32` | The embedding, L2-normalised, `dim` long |
-| `vector_f16` | base64 string | `encoding` `f16` | The same at half precision, `2 × dim` bytes, exactly as `vectors.db` stores it (`internal/vectors.Encode`) |
+| Field        | Type             | When             | Meaning                                                                                                    |
+|--------------|------------------|------------------|------------------------------------------------------------------------------------------------------------|
+| `model`      | string           | Always           | The model ID                                                                                               |
+| `vector`     | array of numbers | `encoding` `f32` | The embedding, L2-normalised, `dim` long                                                                   |
+| `vector_f16` | base64 string    | `encoding` `f16` | The same at half precision, `2 × dim` bytes, exactly as `vectors.db` stores it (`internal/vectors.Encode`) |
 
 A `tokens` vector is in the same space as the model's image vectors.
 
@@ -219,19 +219,19 @@ Errors: `not_found`, `decode_failed`, `unsupported` (the model does not read thi
 
 Params:
 
-| Field | Type | Required | Meaning |
-|---|---|---|---|
-| `model` | string | Yes | A loaded tagger |
-| `input` | object | Yes | As for `embed`; taggers read `image` |
-| `threshold` | number, 0 to 1 | Yes | Tags scoring below this are left out, in any namespace not named in `thresholds` |
-| `thresholds` | object of namespace to number, 0 to 1 | No | A floor per namespace (`{"general": 0.25, "character": 0.5}`) |
+| Field        | Type                                  | Required | Meaning                                                                          |
+|--------------|---------------------------------------|----------|----------------------------------------------------------------------------------|
+| `model`      | string                                | Yes      | A loaded tagger                                                                  |
+| `input`      | object                                | Yes      | As for `embed`; taggers read `image`                                             |
+| `threshold`  | number, 0 to 1                        | Yes      | Tags scoring below this are left out, in any namespace not named in `thresholds` |
+| `thresholds` | object of namespace to number, 0 to 1 | No       | A floor per namespace (`{"general": 0.25, "character": 0.5}`)                    |
 
 Result:
 
-| Field | Type | Meaning |
-|---|---|---|
-| `model` | string | The model ID |
-| `tags` | array | One object per tag, highest score first: `text` (string), `ns` (string: the namespace as the labels file gives it, such as `general`, `character`, `rating`) and `score` (number, 0 to 1) |
+| Field   | Type   | Meaning                                                                                                                                                                                   |
+|---------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `model` | string | The model ID                                                                                                                                                                              |
+| `tags`  | array  | One object per tag, highest score first: `text` (string), `ns` (string: the namespace as the labels file gives it, such as `general`, `character`, `rating`) and `score` (number, 0 to 1) |
 
 Errors: as `embed`.
 
@@ -245,16 +245,16 @@ Each loaded model has a queue on one inference thread. The thread runs a batch w
 
 ## Errors
 
-| Code | Meaning | What the app does |
-|---|---|---|
-| `bad_request` | The request is malformed: not JSON, unknown method, a missing or invalid field, or sent in the wrong state | A bug in one side. Log it, fail the job permanently |
-| `not_found` | A file is not there | Mark the file missing |
-| `decode_failed` | The file is corrupt | Fail the job permanently |
-| `unsupported` | A format, model family or operation the worker cannot handle | Fail the job permanently |
-| `runtime_missing` | ONNX Runtime is not loaded, absent, or the wrong version | Offer the GPU pack download |
-| `model_not_ready` | The named model is not loaded | Load it, retry |
-| `out_of_memory` | GPU or system memory ran out | Retry later |
-| `internal` | Anything else | Retry, then fail |
+| Code              | Meaning                                                                                                    | What the app does                                   |
+|-------------------|------------------------------------------------------------------------------------------------------------|-----------------------------------------------------|
+| `bad_request`     | The request is malformed: not JSON, unknown method, a missing or invalid field, or sent in the wrong state | A bug in one side. Log it, fail the job permanently |
+| `not_found`       | A file is not there                                                                                        | Mark the file missing                               |
+| `decode_failed`   | The file is corrupt                                                                                        | Fail the job permanently                            |
+| `unsupported`     | A format, model family or operation the worker cannot handle                                               | Fail the job permanently                            |
+| `runtime_missing` | ONNX Runtime is not loaded, absent, or the wrong version                                                   | Offer the GPU pack download                         |
+| `model_not_ready` | The named model is not loaded                                                                              | Load it, retry                                      |
+| `out_of_memory`   | GPU or system memory ran out                                                                               | Retry later                                         |
+| `internal`        | Anything else                                                                                              | Retry, then fail                                    |
 
 `message` is text for the log and the queue screen, at most 400 bytes of it, valid UTF-8 like every line. The app never branches on it.
 
@@ -283,12 +283,12 @@ Version 2 (phase 4) replaced `embed_image` and `embed_text` with `embed`, moved 
 
 [schema.json](protocol/schema.json) is JSON Schema (draft 2020-12), used only in tests; it generates no code and neither program loads it. A golden transcript is a `.jsonl` file of real wire lines, request then response; the set and its rules are in the [golden folder's README](protocol/golden/README.md).
 
-| Check | Test | Built |
-|---|---|---|
-| Every line validates against the schema, pairs follow the manifest, every method and error code is covered | `internal/worker/schema_test.go` | Yes |
-| The worker gives the same `id` and error code, or a result, for the replay transcripts | `internal/worker/golden_test.go` | Yes |
-| The Go client encodes each request to the same JSON and decodes each response without loss (an input kind Go has no fields for, which only the worker is tested with, aside) | `internal/worker/golden_client_test.go`, against the fake of `internal/worker/workertest` | Yes |
-| The worker parses every request | | No |
-| The app validates what the real worker sends, in test builds | | No |
+| Check                                                                                                                                                                        | Test                                                                                      | Built |
+|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|-------|
+| Every line validates against the schema, pairs follow the manifest, every method and error code is covered                                                                   | `internal/worker/schema_test.go`                                                          | Yes   |
+| The worker gives the same `id` and error code, or a result, for the replay transcripts                                                                                       | `internal/worker/golden_test.go`                                                          | Yes   |
+| The Go client encodes each request to the same JSON and decodes each response without loss (an input kind Go has no fields for, which only the worker is tested with, aside) | `internal/worker/golden_client_test.go`, against the fake of `internal/worker/workertest` | Yes   |
+| The worker parses every request                                                                                                                                              |                                                                                           | No    |
+| The app validates what the real worker sends, in test builds                                                                                                                 |                                                                                           | No    |
 
 All of these run in `wails3 task test`. Thumbnail bytes and embedding values depend on files and library versions, so they are checked against the test corpus of real files ([plan](../plan.md#phases)), not byte for byte.

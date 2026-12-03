@@ -7,10 +7,10 @@ The keys a screen answers to, each a key Badge and what it does.
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `items` | `{keys: string[], text: string}[]` | The keys, each with what it does. `keys` are the key names as the screen writes them (`Ctrl`, `Shift`, `Up`): one Badge each, side by side, for a chord or a choice of keys. |
-| `layout` | `'row' \| 'column'` | `row` (default): one wrapping line under a list or a review, `space-4` between hints. `column`: one hint under another, at the foot of a panel (the viewer's). |
-| `aria-label` | `string` | Names the list, such as `Keys`. |
+| Prop         | Type                               | Notes                                                                                                                                                                        |
+|--------------|------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `items`      | `{keys: string[], text: string}[]` | The keys, each with what it does. `keys` are the key names as the screen writes them (`Ctrl`, `Shift`, `Up`): one Badge each, side by side, for a chord or a choice of keys. |
+| `layout`     | `'row' \| 'column'`                | `row` (default): one wrapping line under a list or a review, `space-4` between hints. `column`: one hint under another, at the foot of a panel (the viewer's).               |
+| `aria-label` | `string`                           | Names the list, such as `Keys`.                                                                                                                                              |
 
 Mount it as `AtelierPaper.KeyHints`.

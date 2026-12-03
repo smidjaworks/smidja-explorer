@@ -10,14 +10,14 @@ The owner works on Windows 11. Most of the stack is portable; a few pieces are t
 
 Build and test on Windows. A Linux build is later, after the release and outside any phase, with CUDA as on Windows; its estimate is on the branch `docs/linux-port-plan`, kept for it, and its work list under "Not doing, or later" in the [plan](../plan.md#not-doing-or-later). **macOS is not planned**: it has no CUDA, and the owner chose to keep CUDA only rather than add another GPU path. Windows-specific pieces sit behind small interfaces, one file per operating system, so Linux means adding files:
 
-| Piece | Windows | Linux |
-|---|---|---|
-| Download origin | `Zone.Identifier` stream | Extended attributes, written inconsistently |
-| Creation time | Always available | May fall back to modified time |
-| Worker dies with the app | Job Object | Parent-death signal |
-| Reveal in file manager | Explorer | Desktop-specific |
-| Installer | Signed installer (phase 8) | Package (later) |
-| Native libraries | Prebuilt DLLs | System packages, release archive |
+| Piece                    | Windows                    | Linux                                       |
+|--------------------------|----------------------------|---------------------------------------------|
+| Download origin          | `Zone.Identifier` stream   | Extended attributes, written inconsistently |
+| Creation time            | Always available           | May fall back to modified time              |
+| Worker dies with the app | Job Object                 | Parent-death signal                         |
+| Reveal in file manager   | Explorer                   | Desktop-specific                            |
+| Installer                | Signed installer (phase 8) | Package (later)                             |
+| Native libraries         | Prebuilt DLLs              | System packages, release archive            |
 
 CUDA is the only GPU backend ([0007](0007-ml-runtime-without-python.md)); Zig cross-compiles the worker ([0018](0018-build-and-dependencies.md)).
 

@@ -19,11 +19,11 @@ Status: Accepted.
 
 ### Three ways to leave something out
 
-| Way | Where | Meaning |
-|---|---|---|
-| Excluded folders | Settings, per library folder | These subfolders are not part of the library |
-| Name patterns | Settings, one list for all library folders | A folder or file whose own name matches is skipped |
-| A `.ignore` file | Inside a folder | The folder holding it, and everything below, is skipped. Its content is not read |
+| Way              | Where                                      | Meaning                                                                          |
+|------------------|--------------------------------------------|----------------------------------------------------------------------------------|
+| Excluded folders | Settings, per library folder               | These subfolders are not part of the library                                     |
+| Name patterns    | Settings, one list for all library folders | A folder or file whose own name matches is skipped                               |
+| A `.ignore` file | Inside a folder                            | The folder holding it, and everything below, is skipped. Its content is not read |
 
 - **The mark** is the column `dirs.excluded`: `setting`, `pattern` or `ignore`, empty when not excluded. The listing of the parent sets it by the rules, only inside a library folder. A folder is in the library when a library folder is above it and no marked folder comes first on the way up; a library folder itself is never excluded.
 - **The walk** does not enter a marked folder, so nothing below it is listed, probed or queued. The folder keeps its row, shows in the tree, and opening it lists it as any folder outside the library. Rows that become excluded keep their notes; nothing is deleted from disk.

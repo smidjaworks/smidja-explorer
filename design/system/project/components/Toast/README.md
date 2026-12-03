@@ -9,16 +9,16 @@ What just happened, in one line, with at most two actions. Always inside the one
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `children` | `ReactNode` | What just happened, in one line. |
-| `actions` | `UiAction[]` | At most two, each `{label, onClick, variant?, icon?, pressed?, title?}` (UiAction, as JobCard's): `Undo` where the app can undo it, and one more such as `Show the result`. A toast draws them all alike, so it reads only `label` and `onClick`. |
-| `action` | `string` | For a board only: one action by its label. In the app `actions` is the one way. |
-| `onAction` | `() => void` |  |
-| `tone` | `'danger'` | Something failed: a `danger` bar at the left. The words say what failed. |
-| `onClose` | `() => void` | Adds the close button. |
-| `onTimeout` | `() => void` | Called when it leaves by itself: after 6 s, or 10 s with an action, counted again once the pointer leaves it. Never for a `danger` toast. |
-| `closable` | `boolean` | For a board only: draws the close button without `onClose`. |
-| `closeLabel` | `string` | Names the close button. Default `Close`. |
+| Prop         | Type         | Notes                                                                                                                                                                                                                                             |
+|--------------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `children`   | `ReactNode`  | What just happened, in one line.                                                                                                                                                                                                                  |
+| `actions`    | `UiAction[]` | At most two, each `{label, onClick, variant?, icon?, pressed?, title?}` (UiAction, as JobCard's): `Undo` where the app can undo it, and one more such as `Show the result`. A toast draws them all alike, so it reads only `label` and `onClick`. |
+| `action`     | `string`     | For a board only: one action by its label. In the app `actions` is the one way.                                                                                                                                                                   |
+| `onAction`   | `() => void` |                                                                                                                                                                                                                                                   |
+| `tone`       | `'danger'`   | Something failed: a `danger` bar at the left. The words say what failed.                                                                                                                                                                          |
+| `onClose`    | `() => void` | Adds the close button.                                                                                                                                                                                                                            |
+| `onTimeout`  | `() => void` | Called when it leaves by itself: after 6 s, or 10 s with an action, counted again once the pointer leaves it. Never for a `danger` toast.                                                                                                         |
+| `closable`   | `boolean`    | For a board only: draws the close button without `onClose`.                                                                                                                                                                                       |
+| `closeLabel` | `string`     | Names the close button. Default `Close`.                                                                                                                                                                                                          |
 
 Mount it as `AtelierPaper.Toast`.

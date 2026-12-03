@@ -10,10 +10,10 @@ With a size slider and high-density screens, one thumbnail size is blurry at lar
 
 ### Two stored sizes
 
-| Size | Longest side | Made |
-|---|---|---|
+| Size   | Longest side                                    | Made                                             |
+|--------|-------------------------------------------------|--------------------------------------------------|
 | Normal | The thumbnail size setting (default 384 pixels) | For every file, in the first pass with the probe |
-| Large | Twice the normal size | Only when a cell needs it |
+| Large  | Twice the normal size                           | Only when a cell needs it                        |
 
 - `thumbs.db` holds one row per file and size, keyed by file ID and size.
 - The route carries the size: `/thumb/<id>?v=<version>&s=n` or `&s=l`. The version covers the file and the settings, so a URL never changes its content.

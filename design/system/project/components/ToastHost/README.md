@@ -7,9 +7,9 @@ The one place toasts appear: bottom centre of the window, above the selection ba
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `children` | `ReactNode` | The Toasts, oldest first; the last three are shown. |
-| `inline` | `boolean` | Draw in place, for a board; in the app it sits at the bottom centre of the window. |
+| Prop       | Type        | Notes                                                                              |
+|------------|-------------|------------------------------------------------------------------------------------|
+| `children` | `ReactNode` | The Toasts, oldest first; the last three are shown.                                |
+| `inline`   | `boolean`   | Draw in place, for a board; in the app it sits at the bottom centre of the window. |
 
 Mount it as `AtelierPaper.ToastHost`.

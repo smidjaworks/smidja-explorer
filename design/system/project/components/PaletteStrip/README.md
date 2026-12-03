@@ -8,12 +8,12 @@ A palette as one bar: each colour as wide as the share of the image it covers. A
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `colors` | `{hex, share, title?}[]` | The palette, largest share first. `share` in any unit (the API's thousandths); each band is as wide as its share, 4px at least. Empty: a dashed bar, no colour. |
-| `size` | `'sm' \| 'md'` | 8 or 24px tall. `sm` under a tile, `md` in a panel or a heading. Default `md`. |
-| `selected` | `string` | The hex of the band picked: a `panel` and `accent` edge inside it. |
-| `onPick` | `(hex: string) => void` | Makes each band a button: search by that colour. |
-| `aria-label` | `string` | What the palette is: `Palette of dusk_patrol.png`. |
+| Prop         | Type                     | Notes                                                                                                                                                           |
+|--------------|--------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `colors`     | `{hex, share, title?}[]` | The palette, largest share first. `share` in any unit (the API's thousandths); each band is as wide as its share, 4px at least. Empty: a dashed bar, no colour. |
+| `size`       | `'sm' \| 'md'`           | 8 or 24px tall. `sm` under a tile, `md` in a panel or a heading. Default `md`.                                                                                  |
+| `selected`   | `string`                 | The hex of the band picked: a `panel` and `accent` edge inside it.                                                                                              |
+| `onPick`     | `(hex: string) => void`  | Makes each band a button: search by that colour.                                                                                                                |
+| `aria-label` | `string`                 | What the palette is: `Palette of dusk_patrol.png`.                                                                                                              |
 
 Mount it as `AtelierPaper.PaletteStrip`.

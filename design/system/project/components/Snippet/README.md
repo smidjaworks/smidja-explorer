@@ -8,14 +8,14 @@ Text to copy as it is: a path, a command, the settings another program needs. Mo
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `children` | `string` | The text, exactly as it is copied: a path, a command, a client's settings. |
-| `label` | `string` | Above the well in `label` type: `Claude Desktop`, `Claude Code`. |
-| `aria-label` | `string` | Names the text when it has no label. |
-| `copyLabel` | `string` | Default `Copy`. |
-| `copiedLabel` | `string` | Shown for two seconds after a copy, with the check icon. Default `Copied`. |
-| `copied` | `boolean` | The copied state, for a still board; leave out to let it keep its own. |
-| `onCopy` | `() => void` | The screen copies the text (Go writes the clipboard) and the button says Copied. |
+| Prop          | Type         | Notes                                                                            |
+|---------------|--------------|----------------------------------------------------------------------------------|
+| `children`    | `string`     | The text, exactly as it is copied: a path, a command, a client's settings.       |
+| `label`       | `string`     | Above the well in `label` type: `Claude Desktop`, `Claude Code`.                 |
+| `aria-label`  | `string`     | Names the text when it has no label.                                             |
+| `copyLabel`   | `string`     | Default `Copy`.                                                                  |
+| `copiedLabel` | `string`     | Shown for two seconds after a copy, with the check icon. Default `Copied`.       |
+| `copied`      | `boolean`    | The copied state, for a still board; leave out to let it keep its own.           |
+| `onCopy`      | `() => void` | The screen copies the text (Go writes the clipboard) and the button says Copied. |
 
 Mount it as `AtelierPaper.Snippet`.

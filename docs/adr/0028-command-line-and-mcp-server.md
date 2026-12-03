@@ -16,15 +16,15 @@ What MCP must reach is the app's own data: tags and their kinds, suggestions, re
 
 ### Commands, first set
 
-| Command | Does |
-|---|---|
-| `rl ls [folder]` | Lists a library folder: name, kind, size, date, tags. `-r`, `--tags`, `--long`, `--sort`. A folder outside the library is refused, for now |
-| `rl find <query>` | Search with the search bar's filter syntax |
-| `rl info <file>` | Facts, tags with origin, description, palette, sources, note |
-| `rl tags [name]` | Tags with counts; with a name, the files carrying it |
-| `rl similar <file>` | The closest images |
-| `rl tag add`, `rl tag rm` | Adds or removes a tag on files |
-| `rl status` | Background work: what runs, what is paused and why |
+| Command                   | Does                                                                                                                                       |
+|---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
+| `rl ls [folder]`          | Lists a library folder: name, kind, size, date, tags. `-r`, `--tags`, `--long`, `--sort`. A folder outside the library is refused, for now |
+| `rl find <query>`         | Search with the search bar's filter syntax                                                                                                 |
+| `rl info <file>`          | Facts, tags with origin, description, palette, sources, note                                                                               |
+| `rl tags [name]`          | Tags with counts; with a name, the files carrying it                                                                                       |
+| `rl similar <file>`       | The closest images                                                                                                                         |
+| `rl tag add`, `rl tag rm` | Adds or removes a tag on files                                                                                                             |
+| `rl status`               | Background work: what runs, what is paused and why                                                                                         |
 
 Every command takes `--json` and prints the same DTOs the UI gets, a stable, documented shape. Plain output is one full path per line. Files are named by path; IDs are internal.
 
@@ -42,27 +42,27 @@ This is held by construction, not by care:
 
 Each takes the library's search line where it filters, and pages of at most 100 files.
 
-| Tool | Answers | Service under it |
-|---|---|---|
-| `library_info` | The library folders by name with their counts; what is ready (vectors, descriptions, palettes, as shares of the files); the tag kinds; the MCP access level and the limits below; the app's version and the JSON shape's version | `LibraryAPI.Query`, `JobAPI.Describe`, counts |
-| `search` | Files matching a search line: words, phrases, `arm*`, `tag:` and the kind keys, `site:`, `batch:`, `kind:`, `color:`, `like:"…"` (by meaning), minus ([0045](0045-phase-3-merge-review-and-search.md), [0057](0057-colour-palette-and-search-by-colour.md), [0059](0059-model-contracts-and-search-by-meaning.md)); optional folder; sort; offset and limit. Each file: its reference, name, folder, kind, size, dates, width and height, confirmed tags | `LibraryAPI.Query`, `Rows`, `Matches` |
-| `get_file` | One file, with the parts asked for: `tags` (confirmed, with kind and whether by hand or accepted), `suggestions` (pending, with confidence and producer), `description`, `palette` (hex codes and shares), `metadata` (the viewer panel's parts), `sources` (site, post, artist, batch, sidecar), `note` | `LibraryAPI.Detail`, `FileMetadata`, `ReviewAPI.FileReview`, the palette and source reads |
-| `get_thumbnail` | The stored thumbnail as an image, 256 or 512 px on the long side; never the original, never a bigger one | the thumbnail store |
-| `list_tags` | The vocabulary: name, kind, aliases, description, uses; filtered by kind, by a prefix, or by the files of a search line; paged | `TagAPI.Tags`, `Complete`, `InView` |
-| `get_tag` | One tag: kind, aliases, description, series and relations, uses, pending suggestions of it | `TagAPI.Related`, counts |
-| `find_similar` | The files closest to a file, `by: "look"` (image vectors) or `by: "palette"` | `LookalikeAPI.FindSimilar`, the palette's "like this image's palette" |
-| `list_suggestions` | Pending suggestions: for one tag, or for the files of a search line, with confidence; paged | `ReviewAPI.Groups`, `GroupFiles` |
+| Tool               | Answers                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Service under it                                                                          |
+|--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| `library_info`     | The library folders by name with their counts; what is ready (vectors, descriptions, palettes, as shares of the files); the tag kinds; the MCP access level and the limits below; the app's version and the JSON shape's version                                                                                                                                                                                                                         | `LibraryAPI.Query`, `JobAPI.Describe`, counts                                             |
+| `search`           | Files matching a search line: words, phrases, `arm*`, `tag:` and the kind keys, `site:`, `batch:`, `kind:`, `color:`, `like:"…"` (by meaning), minus ([0045](0045-phase-3-merge-review-and-search.md), [0057](0057-colour-palette-and-search-by-colour.md), [0059](0059-model-contracts-and-search-by-meaning.md)); optional folder; sort; offset and limit. Each file: its reference, name, folder, kind, size, dates, width and height, confirmed tags | `LibraryAPI.Query`, `Rows`, `Matches`                                                     |
+| `get_file`         | One file, with the parts asked for: `tags` (confirmed, with kind and whether by hand or accepted), `suggestions` (pending, with confidence and producer), `description`, `palette` (hex codes and shares), `metadata` (the viewer panel's parts), `sources` (site, post, artist, batch, sidecar), `note`                                                                                                                                                 | `LibraryAPI.Detail`, `FileMetadata`, `ReviewAPI.FileReview`, the palette and source reads |
+| `get_thumbnail`    | The stored thumbnail as an image, 256 or 512 px on the long side; never the original, never a bigger one                                                                                                                                                                                                                                                                                                                                                 | the thumbnail store                                                                       |
+| `list_tags`        | The vocabulary: name, kind, aliases, description, uses; filtered by kind, by a prefix, or by the files of a search line; paged                                                                                                                                                                                                                                                                                                                           | `TagAPI.Tags`, `Complete`, `InView`                                                       |
+| `get_tag`          | One tag: kind, aliases, description, series and relations, uses, pending suggestions of it                                                                                                                                                                                                                                                                                                                                                               | `TagAPI.Related`, counts                                                                  |
+| `find_similar`     | The files closest to a file, `by: "look"` (image vectors) or `by: "palette"`                                                                                                                                                                                                                                                                                                                                                                             | `LookalikeAPI.FindSimilar`, the palette's "like this image's palette"                     |
+| `list_suggestions` | Pending suggestions: for one tag, or for the files of a search line, with confidence; paged                                                                                                                                                                                                                                                                                                                                                              | `ReviewAPI.Groups`, `GroupFiles`                                                          |
 
 #### Write tools
 
 Every write is one undo step in the app's history ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §3), named for MCP and the client, and marks its areas as any write does ([0051](0051-keep-the-last-count-recount-in-the-background.md)), so the window and the counts follow at once.
 
-| Tool | Does | Service under it |
-|---|---|---|
-| `add_tags` | Puts existing tags, by name or alias, on files. A name the library does not have is refused, with the closest names | `TagAPI.AddMany` |
-| `remove_tags` | Takes confirmed tags off files; taking a tag off is not a delete | `TagAPI.TakeOff` |
-| `answer_suggestions` | Accepts or rejects a suggested tag on files | `ReviewAPI.Confirm`, `Reject` |
-| `request_description` | Puts files first in the local describe line ([0008](0008-two-tier-image-description.md)); the description appears in `get_file` once made. Only while the describe line is switched on; nothing is sent anywhere | the describe backlog |
+| Tool                  | Does                                                                                                                                                                                                             | Service under it              |
+|-----------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------|
+| `add_tags`            | Puts existing tags, by name or alias, on files. A name the library does not have is refused, with the closest names                                                                                              | `TagAPI.AddMany`              |
+| `remove_tags`         | Takes confirmed tags off files; taking a tag off is not a delete                                                                                                                                                 | `TagAPI.TakeOff`              |
+| `answer_suggestions`  | Accepts or rejects a suggested tag on files                                                                                                                                                                      | `ReviewAPI.Confirm`, `Reject` |
+| `request_description` | Puts files first in the local describe line ([0008](0008-two-tier-image-description.md)); the description appears in `get_file` once made. Only while the describe line is switched on; nothing is sent anywhere | the describe backlog          |
 
 #### Not offered
 
@@ -80,15 +80,15 @@ Moving, copying, renaming, deleting, trashing or restoring files; new folders, i
 
 Why not read `library.db` directly from `rl`, read-only, as WAL allows:
 
-| | Through the app | `rl` opens the databases |
-|---|---|---|
-| Writes | One writer; the step, the marks and the events are in-process | A second writer, or writes relayed anyway |
-| Counts after a write | Marked and recounted ([0051](0051-keep-the-last-count-recount-in-the-background.md)) | Not marked: the window's counts go stale |
-| Find similar | The vectors already in memory | `rl` loads 150,000 vectors per start |
-| Search by meaning | The worker's text encoder | Unavailable |
-| Describe request | The governor's describe line | Unavailable |
-| Privacy rules, sent list | One filter, one writer of `sent_log` | Copied into `rl`; `sent_log` needs a write |
-| Version | The app's own migrations | `rl` must refuse a newer database |
+|                          | Through the app                                                                      | `rl` opens the databases                   |
+|--------------------------|--------------------------------------------------------------------------------------|--------------------------------------------|
+| Writes                   | One writer; the step, the marks and the events are in-process                        | A second writer, or writes relayed anyway  |
+| Counts after a write     | Marked and recounted ([0051](0051-keep-the-last-count-recount-in-the-background.md)) | Not marked: the window's counts go stale   |
+| Find similar             | The vectors already in memory                                                        | `rl` loads 150,000 vectors per start       |
+| Search by meaning        | The worker's text encoder                                                            | Unavailable                                |
+| Describe request         | The governor's describe line                                                         | Unavailable                                |
+| Privacy rules, sent list | One filter, one writer of `sent_log`                                                 | Copied into `rl`; `sent_log` needs a write |
+| Version                  | The app's own migrations                                                             | `rl` must refuse a newer database          |
 
 ### Privacy
 

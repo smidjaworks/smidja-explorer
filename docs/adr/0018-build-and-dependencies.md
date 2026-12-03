@@ -12,13 +12,13 @@ The native libraries (libvips, ONNX Runtime, CUDA, cuDNN) are hard to build on W
 
 **Native libraries are fetched prebuilt.** The only C compiled here is the two shims.
 
-| Library | From | When | Use |
-|---|---|---|---|
-| libvips and decoders | libvips' Windows build on GitHub, `web` variant, static archive | Build | Linked into the worker; shipped as one replaceable DLL (`libvips-42.dll`) |
-| ONNX Runtime headers | ONNX Runtime NuGet package | Build | The shim only |
-| ONNX Runtime DLLs with CUDA provider | Same package | Run time, by the app | Opened dynamically by the worker |
-| CUDA and cuDNN DLLs | NVIDIA | Run time, by the app | Loaded by ONNX Runtime |
-| Models | Hugging Face | Run time, by the app | Loaded by the worker |
+| Library                              | From                                                            | When                 | Use                                                                       |
+|--------------------------------------|-----------------------------------------------------------------|----------------------|---------------------------------------------------------------------------|
+| libvips and decoders                 | libvips' Windows build on GitHub, `web` variant, static archive | Build                | Linked into the worker; shipped as one replaceable DLL (`libvips-42.dll`) |
+| ONNX Runtime headers                 | ONNX Runtime NuGet package                                      | Build                | The shim only                                                             |
+| ONNX Runtime DLLs with CUDA provider | Same package                                                    | Run time, by the app | Opened dynamically by the worker                                          |
+| CUDA and cuDNN DLLs                  | NVIDIA                                                          | Run time, by the app | Loaded by ONNX Runtime                                                    |
+| Models                               | Hugging Face                                                    | Run time, by the app | Loaded by the worker                                                      |
 
 **One lock file, fetched by Go.** `deps.lock.json` pins every fetched binary by version, URL, size and SHA-256, and the Zig version (`"zig": "0.17.1"`, checked by `fetchdeps -check-zig`). `cmd/fetchdeps` downloads what is missing, refuses a size or SHA-256 mismatch, and unpacks into `worker/deps/`; `wails3 build` runs it when the folder is missing (`wails3 task worker:deps`). `build.zig` links what is there; there is no `build.zig.zon`, so Zig needs no network. ONNX Runtime and the GPU pack follow in phase 4: headers through the lock file, DLLs downloaded by the app against a catalogue made from it. The model catalogue is separate.
 

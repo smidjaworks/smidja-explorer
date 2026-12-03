@@ -8,10 +8,10 @@ A failure of a form or a dialog as a whole, said under it where its buttons are.
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `children` | `ReactNode` | What failed and, when it helps, what still works, as the screen's text (`errorText`). Nothing is drawn without it. |
-| `action` | `string` | Label of one small plain button after the words, such as `Try again`. |
-| `onAction` | `() => void` |  |
+| Prop       | Type         | Notes                                                                                                              |
+|------------|--------------|--------------------------------------------------------------------------------------------------------------------|
+| `children` | `ReactNode`  | What failed and, when it helps, what still works, as the screen's text (`errorText`). Nothing is drawn without it. |
+| `action`   | `string`     | Label of one small plain button after the words, such as `Try again`.                                              |
+| `onAction` | `() => void` |                                                                                                                    |
 
 Mount it as `AtelierPaper.InlineError`.

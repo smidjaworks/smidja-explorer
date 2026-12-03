@@ -49,7 +49,7 @@ func TestThePageHasEveryEntryWhole(t *testing.T) {
 			}
 		}
 		for _, l := range e.Licences {
-			if strings.Contains(page, "| "+l.Summary+" |") {
+			if strings.Contains(page, "| "+l.Summary+" ") {
 				t.Errorf("%s: %s has no plain line in en.ts", e.ID, l.Summary)
 			}
 		}

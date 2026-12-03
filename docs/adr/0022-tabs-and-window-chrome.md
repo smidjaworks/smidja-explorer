@@ -10,11 +10,11 @@ The design ([plan](../plan.md#ui-design)) has no menu bar or title bar, only a s
 
 ### A tab is a view, and views are UI state
 
-| Kind of tab | Holds |
-|---|---|
-| Folder | Its own back and forward history, current folder, folder or expanded view, sort, filter, scroll position, selection |
-| Search (phase 3) | A query and its results; otherwise like a folder tab |
-| Tool | One tool screen (Clusters is titled "Groups"). At most one tab per tool: opening Settings again goes to the open one |
+| Kind of tab      | Holds                                                                                                                |
+|------------------|----------------------------------------------------------------------------------------------------------------------|
+| Folder           | Its own back and forward history, current folder, folder or expanded view, sort, filter, scroll position, selection  |
+| Search (phase 3) | A query and its results; otherwise like a folder tab                                                                 |
+| Tool             | One tool screen (Clusters is titled "Groups"). At most one tab per tool: opening Settings again goes to the open one |
 
 The viewer is not a tab; it opens over its tab and returns to it. Opening a tab closes the viewer.
 
@@ -34,11 +34,11 @@ Each tab's folder path, name and order, and which tab is shown, as JSON in the s
 
 The window is created with `Frameless` and `Windows.WebView2CompositionHosting`. Wails then reads the CSS property `--wails-non-client-region` and answers Windows' hit test from it:
 
-| Part of the strip | Mark | Windows sees |
-|---|---|---|
-| Empty part | `caption` | The title bar: drag, double-click to maximise, system menu |
-| Minimise, maximise, close | `minimize`, `maximize`, `close` | Its own buttons, so maximise shows the snap layouts |
-| Tabs, the pill | none | The page |
+| Part of the strip         | Mark                            | Windows sees                                               |
+|---------------------------|---------------------------------|------------------------------------------------------------|
+| Empty part                | `caption`                       | The title bar: drag, double-click to maximise, system menu |
+| Minimise, maximise, close | `minimize`, `maximize`, `close` | Its own buttons, so maximise shows the snap layouts        |
+| Tabs, the pill            | none                            | The page                                                   |
 
 Edges resize; a maximised window fills the work area. The buttons are 46 by 36 pixels, flush top right. Composition hosting must stay on: without it the drag area and edges fail.
 

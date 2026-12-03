@@ -23,25 +23,25 @@ The app and the worker ([0005](0005-worker-process.md)) exchange requests carryi
 - Stdout carries protocol only; logs go to stderr, read by the app into a log file.
 - Requests have app-side deadlines and no cancel message: an overrun means a hung worker, killed and restarted.
 
-| Method | Purpose |
-|---|---|
-| `hello` | Worker version, formats, the ONNX Runtime version it was built against |
-| `thumbnail` | Read the file once; a thumbnail and the original's size; with `probe`, MD5, grey image and metadata. In phase 5 also downscales an image for the description model. |
-| `load_runtime` | Open the GPU pack in a folder; returns version and providers |
-| `load_model`, `unload_model` | ONNX sessions and GPU memory |
-| `embed` | An embedding of one input with its kind: an image file, or token numbers made in Go |
-| `tag` | Raw tags with scores for one input |
+| Method                       | Purpose                                                                                                                                                             |
+|------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `hello`                      | Worker version, formats, the ONNX Runtime version it was built against                                                                                              |
+| `thumbnail`                  | Read the file once; a thumbnail and the original's size; with `probe`, MD5, grey image and metadata. In phase 5 also downscales an image for the description model. |
+| `load_runtime`               | Open the GPU pack in a folder; returns version and providers                                                                                                        |
+| `load_model`, `unload_model` | ONNX sessions and GPU memory                                                                                                                                        |
+| `embed`                      | An embedding of one input with its kind: an image file, or token numbers made in Go                                                                                 |
+| `tag`                        | Raw tags with scores for one input                                                                                                                                  |
 
-| Code | Meaning | App action |
-|---|---|---|
-| `bad_request` | Malformed or wrong state | A bug: log, fail permanently |
-| `decode_failed` | Corrupt file | Fail permanently |
-| `unsupported` | Unreadable format | Fail permanently |
-| `not_found` | File gone | Mark missing |
-| `runtime_missing` | No `load_runtime` yet | Offer the GPU pack |
-| `model_not_ready` | Model not loaded | Load, retry |
-| `out_of_memory` | GPU memory | Retry later |
-| `internal` | Anything else | Retry, then fail |
+| Code              | Meaning                  | App action                   |
+|-------------------|--------------------------|------------------------------|
+| `bad_request`     | Malformed or wrong state | A bug: log, fail permanently |
+| `decode_failed`   | Corrupt file             | Fail permanently             |
+| `unsupported`     | Unreadable format        | Fail permanently             |
+| `not_found`       | File gone                | Mark missing                 |
+| `runtime_missing` | No `load_runtime` yet    | Offer the GPU pack           |
+| `model_not_ready` | Model not loaded         | Load, retry                  |
+| `out_of_memory`   | GPU memory               | Retry later                  |
+| `internal`        | Anything else            | Retry, then fail             |
 
 Go types: [internal/contracts](../../internal/contracts/protocol.go).
 

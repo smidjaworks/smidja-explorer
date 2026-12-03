@@ -8,12 +8,12 @@ What a file is, in one word, on its tile or in its panel: Photo, Art, AI-generat
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `children` | `ReactNode` | The medium's group in a word: `Photo`, `Art`, `AI-generated`, `Screenshot`. |
-| `state` | `'confirmed' \| 'suggested'` | Confirmed by a person (filled) or only suggested by a model (dashed). Default `confirmed`. |
-| `confidence` | `number` | 0 to 100; shown on a suggested one. |
-| `stateLabel` | `string` | The state in words, for the tooltip and screen readers: `confirmed`, `suggested`. |
-| `title` | `string` | Tooltip; default the medium and the state. |
+| Prop         | Type                         | Notes                                                                                      |
+|--------------|------------------------------|--------------------------------------------------------------------------------------------|
+| `children`   | `ReactNode`                  | The medium's group in a word: `Photo`, `Art`, `AI-generated`, `Screenshot`.                |
+| `state`      | `'confirmed' \| 'suggested'` | Confirmed by a person (filled) or only suggested by a model (dashed). Default `confirmed`. |
+| `confidence` | `number`                     | 0 to 100; shown on a suggested one.                                                        |
+| `stateLabel` | `string`                     | The state in words, for the tooltip and screen readers: `confirmed`, `suggested`.          |
+| `title`      | `string`                     | Tooltip; default the medium and the state.                                                 |
 
 Mount it as `AtelierPaper.MediumBadge`.

@@ -10,14 +10,14 @@ One key cannot sort "by kind, newest first inside each" or "by file type, then n
 
 **The order of a folder is a list of up to three keys, each with its own direction.** One key stays the default and one click away.
 
-| Part | Rule |
-|---|---|
-| Keys | Added, Changed, Name, Size, Kind, File type |
-| Levels | One to three; a key is used once |
-| Direction | Per key, named after what it sorts: A to Z, newest first, largest first |
-| Ties | After the last key, the file's ID, so the order is stable |
-| Scope | One default order for all folders; an order picked in a folder belongs to that folder |
-| Folders | Subfolders are listed apart from files, by name |
+| Part      | Rule                                                                                  |
+|-----------|---------------------------------------------------------------------------------------|
+| Keys      | Added, Changed, Name, Size, Kind, File type                                           |
+| Levels    | One to three; a key is used once                                                      |
+| Direction | Per key, named after what it sorts: A to Z, newest first, largest first               |
+| Ties      | After the last key, the file's ID, so the order is stable                             |
+| Scope     | One default order for all folders; an order picked in a folder belongs to that folder |
+| Folders   | Subfolders are listed apart from files, by name                                       |
 
 - **Kind** sorts by its code A to Z (image, other, video). **File type** is the lower-case text after the last dot, stored in `files.ext`; a name without a dot comes first.
 - **The default** is the setting `defaultOrder` ("Added, newest first"), edited in Settings, section Files.

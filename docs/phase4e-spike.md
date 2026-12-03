@@ -6,13 +6,13 @@ The spike's Go programs stayed in a scratch folder and are not in git; section 1
 
 ## 1. In short
 
-| Format | The stand-in | Read by | New dependency |
-|---|---|---|---|
-| PSD, PSB | The merged composite (image data section), decoded in Go and sampled down to `PreviewSize`; the 160-pixel thumbnail resource when the composite is blank | About 400 lines of Go | None |
-| `.clip` | The `CanvasPreview` PNG inside the file's SQLite database | About 120 lines of Go and `modernc.org/sqlite`, already in the app | None |
-| CR2, NEF, ARW, DNG | The largest baseline JPEG among the TIFF IFDs (IFD0, SubIFDs, Nikon's maker note) | About 300 lines of Go, one TIFF walker for all | None |
-| CR3 | The full-size JPEG of track 1, else the `PRVW` JPEG (1620×1080) | About 120 lines of Go over the ISO box tree | None |
-| RAF | The JPEG named by the header at bytes 84 and 88 | About 30 lines | None |
+| Format             | The stand-in                                                                                                                                             | Read by                                                            | New dependency |
+|--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------|----------------|
+| PSD, PSB           | The merged composite (image data section), decoded in Go and sampled down to `PreviewSize`; the 160-pixel thumbnail resource when the composite is blank | About 400 lines of Go                                              | None           |
+| `.clip`            | The `CanvasPreview` PNG inside the file's SQLite database                                                                                                | About 120 lines of Go and `modernc.org/sqlite`, already in the app | None           |
+| CR2, NEF, ARW, DNG | The largest baseline JPEG among the TIFF IFDs (IFD0, SubIFDs, Nikon's maker note)                                                                        | About 300 lines of Go, one TIFF walker for all                     | None           |
+| CR3                | The full-size JPEG of track 1, else the `PRVW` JPEG (1620×1080)                                                                                          | About 120 lines of Go over the ISO box tree                        | None           |
+| RAF                | The JPEG named by the header at bytes 84 and 88                                                                                                          | About 30 lines                                                     | None           |
 
 Every adapter is pure Go over an `io.ReaderAt`, with no decoder in the worker and no new library. libvips stays the `web` build. Every raw and `.clip` sample, and every PSD composite the spike decoded, gave a stand-in that the worker's libvips opens (section 2).
 
@@ -22,14 +22,14 @@ The worker's libvips is the `web` build of `build-win64-mxe` 8.18.7 (`deps.lock.
 
 `vipsheader` from that build, on the samples:
 
-| File | libvips' answer |
-|---|---|
-| PSD, `.clip`, CR3, ARW, RAF | "is not a known file format" |
-| NEF (Nikon D3200) | 160×120 RGB: `tiffload` takes IFD0, the tiny thumbnail |
-| DNG (Adobe converter, 5D Mark III) | 256×171: IFD0's thumbnail, with warnings |
-| DNG (iPhone 12 Pro) | 4032×3024: IFD0 there is the preview JPEG |
-| CR2 (EOS 450D) | 2256×1504 with **4 bands**, after "Photometric tag is missing, assuming data is YCbCr": a misreading of IFD0's JPEG |
-| Every stand-in the spike extracted (JPEG, PNG) | Opened at its full size by `jpegload`, `pngload` or `uhdrload` (the iPhone preview carries a gain map) |
+| File                                           | libvips' answer                                                                                                     |
+|------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|
+| PSD, `.clip`, CR3, ARW, RAF                    | "is not a known file format"                                                                                        |
+| NEF (Nikon D3200)                              | 160×120 RGB: `tiffload` takes IFD0, the tiny thumbnail                                                              |
+| DNG (Adobe converter, 5D Mark III)             | 256×171: IFD0's thumbnail, with warnings                                                                            |
+| DNG (iPhone 12 Pro)                            | 4032×3024: IFD0 there is the preview JPEG                                                                           |
+| CR2 (EOS 450D)                                 | 2256×1504 with **4 bands**, after "Photometric tag is missing, assuming data is YCbCr": a misreading of IFD0's JPEG |
+| Every stand-in the spike extracted (JPEG, PNG) | Opened at its full size by `jpegload`, `pngload` or `uhdrload` (the iPhone preview carries a gain map)              |
 
 **A latent fault found on the way.** `thumbFormats` (`internal/app/thumbs.go`) keeps thumbnails to the formats the worker reads, but the describe jobs do not: `DescribeDue` picks every file of kind image, and `imageExtractor` hands the original's path to the worker. A NEF or DNG whose IFD0 is a thumbnail is then embedded and tagged from a 160 or 256-pixel picture, a CR2 from a misread one, and the evidence is stored, so `DescribeDue` never offers the file again. PSD, CR3, ARW and RAF fail as `unsupported`. The adapters' first change must send these formats through the stand-in and redo the describe evidence and vectors of the files of the adapters' extensions once (section 9). Until then, the describe jobs are kept to `thumbFormats` as the thumbnails are (`DescribeScan.Exts`, from `probedExts`); evidence already stored for the other formats stays until that one-time drop.
 
@@ -74,15 +74,15 @@ The worker's libvips is the `web` build of `build-win64-mxe` 8.18.7 (`deps.lock.
 
 Samples from [raw.pixls.us](https://raw.pixls.us/) (CC0), one per make; every JPEG found was read by Go's `image/jpeg` for its size and frame type:
 
-| File | Previews found | Largest | Orientation | Colour |
-|---|---|---|---|---|
-| CR2, EOS 450D (2008) | IFD0: JPEG 2256×1504; IFD1: 160×120; IFD2: uncompressed RGB 539×356; IFD3 is the raw data (lossless JPEG, SOF3, which `image/jpeg` refuses: the filter that tells it apart) | 2256×1504, 0.96 MB | IFD0: 1; none in the JPEG | EXIF ColorSpace 65535 (uncalibrated), file name `_MG_`: Adobe RGB, no profile in the JPEG |
-| CR3, EOS M50 (2018) | `THMB` in Canon's `uuid` box in `moov`: 160×120; `PRVW` `uuid` box: 1620×1080; track 1's one sample: 6000×4000 | 6000×4000, 1.7 MB | `CMT1` (IFD0): 1; none in the JPEG | ColorSpace 1 (sRGB) |
-| NEF, D3200 (2012) | IFD0: uncompressed RGB 160×120; SubIFD 0: JPEG 6016×4000; SubIFD 2: 1632×1080; the maker note's PreviewIFD: 570×375 | 6016×4000, 2.3 MB | IFD0: 1; none in the JPEG | none recorded |
-| ARW, a6000 (2014) | IFD0: JPEG 1616×1080; IFD1: 160×120 | 1616×1080, 1.1 MB | IFD0 and IFD1: 1; none in the JPEG | ColorSpace 1 |
-| RAF, X-T1 (2014) | The header's JPEG: 1920×1280 | 1920×1280, 0.87 MB | 1, in the JPEG's own EXIF | none in the JPEG |
-| DNG, Adobe DNG Converter (5D Mark III) | IFD0: JPEG 256×171; SubIFD 1: 1024×683; SubIFD 2: 5760×3840 (the converter's "full size" preview option) | 5760×3840, 1.2 MB | IFD0: 1 | `PreviewColorSpace` 2 (sRGB) on each |
-| DNG, iPhone 12 Pro | IFD0: JPEG 4032×3024 | 4032×3024, 5.4 MB | IFD0: **6**, and 6 in the JPEG | Display P3 profile (548 bytes) in the JPEG, and a gain map |
+| File                                   | Previews found                                                                                                                                                              | Largest            | Orientation                        | Colour                                                                                    |
+|----------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------|------------------------------------|-------------------------------------------------------------------------------------------|
+| CR2, EOS 450D (2008)                   | IFD0: JPEG 2256×1504; IFD1: 160×120; IFD2: uncompressed RGB 539×356; IFD3 is the raw data (lossless JPEG, SOF3, which `image/jpeg` refuses: the filter that tells it apart) | 2256×1504, 0.96 MB | IFD0: 1; none in the JPEG          | EXIF ColorSpace 65535 (uncalibrated), file name `_MG_`: Adobe RGB, no profile in the JPEG |
+| CR3, EOS M50 (2018)                    | `THMB` in Canon's `uuid` box in `moov`: 160×120; `PRVW` `uuid` box: 1620×1080; track 1's one sample: 6000×4000                                                              | 6000×4000, 1.7 MB  | `CMT1` (IFD0): 1; none in the JPEG | ColorSpace 1 (sRGB)                                                                       |
+| NEF, D3200 (2012)                      | IFD0: uncompressed RGB 160×120; SubIFD 0: JPEG 6016×4000; SubIFD 2: 1632×1080; the maker note's PreviewIFD: 570×375                                                         | 6016×4000, 2.3 MB  | IFD0: 1; none in the JPEG          | none recorded                                                                             |
+| ARW, a6000 (2014)                      | IFD0: JPEG 1616×1080; IFD1: 160×120                                                                                                                                         | 1616×1080, 1.1 MB  | IFD0 and IFD1: 1; none in the JPEG | ColorSpace 1                                                                              |
+| RAF, X-T1 (2014)                       | The header's JPEG: 1920×1280                                                                                                                                                | 1920×1280, 0.87 MB | 1, in the JPEG's own EXIF          | none in the JPEG                                                                          |
+| DNG, Adobe DNG Converter (5D Mark III) | IFD0: JPEG 256×171; SubIFD 1: 1024×683; SubIFD 2: 5760×3840 (the converter's "full size" preview option)                                                                    | 5760×3840, 1.2 MB  | IFD0: 1                            | `PreviewColorSpace` 2 (sRGB) on each                                                      |
+| DNG, iPhone 12 Pro                     | IFD0: JPEG 4032×3024                                                                                                                                                        | 4032×3024, 5.4 MB  | IFD0: **6**, and 6 in the JPEG     | Display P3 profile (548 bytes) in the JPEG, and a gain map                                |
 
 **How reliably a preview is there.** In every sample, and by design: cameras write a JPEG preview so that their own screen and other programs can show the file. Its size varies by make and age: full size in recent Canon and Nikon files, about 1600×1080 in Sony's and in CR3's `PRVW`, 1920 pixels in Fujifilm's, and for DNG whatever the writer chose (Adobe's converter offers none, medium (1024) or full size; a DNG may hold only a 256-pixel one). A file whose largest preview is under 1024 pixels gets the stand-in anyway, and its source and size are recorded (section 8).
 
@@ -107,16 +107,16 @@ The libraries: [`evanoberholster/imagemeta`](https://github.com/evanoberholster/
 
 ## 7. Dependencies and licences
 
-| Candidate | Licence | Verdict |
-|---|---|---|
-| Hand-written PSD, `.clip`, TIFF, CR3 and RAF readers | MIT (ours) | **Use** |
-| `modernc.org/sqlite` (for `.clip`) | BSD-3-Clause, already shipped | **Use**, no new dependency |
-| Compact ICC profile `AdobeCompat-v2.icc` | CC0-1.0 | Use, embedded as bytes; a row in `THIRD-PARTY-NOTICES.md` and `docs/build.md` |
-| `github.com/oov/psd` | MIT | Not used: decodes whole, no Lab |
-| `evanoberholster/imagemeta`, `rwcarlsen/goexif`, `dsoprea/go-exif` | MIT, BSD-2, MIT | Not used: no preview API for most makes, or unmaintained |
-| libvips `all` build | Includes poppler (GPL-2.0) | **No** |
-| libvips with LibRaw, built by us | LibRaw LGPL-2.1 or CDDL-1.0, in the separate DLL | Allowed, not needed |
-| ImageMagick | ImageMagick licence (Apache-2.0-style) | Not needed |
+| Candidate                                                          | Licence                                          | Verdict                                                                       |
+|--------------------------------------------------------------------|--------------------------------------------------|-------------------------------------------------------------------------------|
+| Hand-written PSD, `.clip`, TIFF, CR3 and RAF readers               | MIT (ours)                                       | **Use**                                                                       |
+| `modernc.org/sqlite` (for `.clip`)                                 | BSD-3-Clause, already shipped                    | **Use**, no new dependency                                                    |
+| Compact ICC profile `AdobeCompat-v2.icc`                           | CC0-1.0                                          | Use, embedded as bytes; a row in `THIRD-PARTY-NOTICES.md` and `docs/build.md` |
+| `github.com/oov/psd`                                               | MIT                                              | Not used: decodes whole, no Lab                                               |
+| `evanoberholster/imagemeta`, `rwcarlsen/goexif`, `dsoprea/go-exif` | MIT, BSD-2, MIT                                  | Not used: no preview API for most makes, or unmaintained                      |
+| libvips `all` build                                                | Includes poppler (GPL-2.0)                       | **No**                                                                        |
+| libvips with LibRaw, built by us                                   | LibRaw LGPL-2.1 or CDDL-1.0, in the separate DLL | Allowed, not needed                                                           |
+| ImageMagick                                                        | ImageMagick licence (Apache-2.0-style)           | Not needed                                                                    |
 
 ## 8. The proposed design
 
@@ -156,13 +156,13 @@ The worker reads files, never bytes ([protocol](design/protocol.md); `scratch.go
 
 The app corrects what the worker learned from the stand-in before it is stored:
 
-| Probe field | From |
-|---|---|
-| MD5 | **The original's**, computed in Go in one pass over the file (the stand-in's would break exact duplicates and the match of a hash-named file) |
-| Width, height | The adapter's: the canvas or the camera's image size, not the preview's |
-| Format | The adapter's name |
-| Grey 32×32, perceptual hash, colour palette | The stand-in's, unchanged |
-| Metadata | Empty for raw stand-ins (their JPEGs carry no EXIF); the raw's own EXIF for the metadata panel is a later step through the same TIFF walker |
+| Probe field                                 | From                                                                                                                                          |
+|---------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| MD5                                         | **The original's**, computed in Go in one pass over the file (the stand-in's would break exact duplicates and the match of a hash-named file) |
+| Width, height                               | The adapter's: the canvas or the camera's image size, not the preview's                                                                       |
+| Format                                      | The adapter's name                                                                                                                            |
+| Grey 32×32, perceptual hash, colour palette | The stand-in's, unchanged                                                                                                                     |
+| Metadata                                    | Empty for raw stand-ins (their JPEGs carry no EXIF); the raw's own EXIF for the metadata panel is a later step through the same TIFF walker   |
 
 The stand-in's source and preview size are stored with the probe, so the viewer can say "embedded preview" (a board first, as the plan says) and the adapters' later versions can find the files to redo.
 
@@ -219,9 +219,9 @@ Risks:
 
 Everything is in the session's scratch folder, `C:\Users\ppincak\AppData\Local\Temp\claude\faee27281c87b8ca\0e7d1c1a-623d-4f9b-86c6-0a5c00898a52\scratchpad\spike-4e`, which a cleanup may remove:
 
-| Folder | What |
-|---|---|
-| `prog` | The spike's Go module: `tiff.go` (the TIFF walker), `raw.go` (CR3, RAF and the report), `psd.go` (the PSD writer and reader), `clip.go` (the chunk walk and the in-memory SQLite), `orient.go` (the EXIF splice), `main.go`; scripts that list the libraries' repositories and fetch psd-tools' files |
-| `samples`, `samples-psd`, `samples-clip` | The downloaded samples (raw.pixls.us, CC0; psd-tools' tests, MIT; clip_to_psd's test, MIT), kept apart and never run |
-| `gen` | The PSD and PSB files the spike wrote |
-| `out`, `out-psd`, `out2` | The extracted stand-ins and the libvips thumbnails of the orientation check |
+| Folder                                   | What                                                                                                                                                                                                                                                                                                  |
+|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `prog`                                   | The spike's Go module: `tiff.go` (the TIFF walker), `raw.go` (CR3, RAF and the report), `psd.go` (the PSD writer and reader), `clip.go` (the chunk walk and the in-memory SQLite), `orient.go` (the EXIF splice), `main.go`; scripts that list the libraries' repositories and fetch psd-tools' files |
+| `samples`, `samples-psd`, `samples-clip` | The downloaded samples (raw.pixls.us, CC0; psd-tools' tests, MIT; clip_to_psd's test, MIT), kept apart and never run                                                                                                                                                                                  |
+| `gen`                                    | The PSD and PSB files the spike wrote                                                                                                                                                                                                                                                                 |
+| `out`, `out-psd`, `out2`                 | The extracted stand-ins and the libvips thumbnails of the orientation check                                                                                                                                                                                                                           |

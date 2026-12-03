@@ -10,10 +10,10 @@ The owner wants broad categories such as photo versus art, AI-generated images t
 
 **Two independent facets, stored as tag kinds**, two of the descriptive kinds beside general and meta ([0049](0049-tag-identity-aliases-and-relations.md) §1); a name a source states as general may find a subject or a medium of that name:
 
-| Facet | Example values | Rule |
-|---|---|---|
-| Medium | photo, illustration, sketch, 3D render, screenshot, pixel art, AI-generated | Exactly one per file: the only kind of which a file has one, so the only kind with conflicts in review |
-| Subject | cosplay, portrait, nature, architecture, character art, environment, creature, prop | Several allowed |
+| Facet   | Example values                                                                      | Rule                                                                                                   |
+|---------|-------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| Medium  | photo, illustration, sketch, 3D render, screenshot, pixel art, AI-generated         | Exactly one per file: the only kind of which a file has one, so the only kind with conflicts in review |
+| Subject | cosplay, portrait, nature, architecture, character art, environment, creature, prop | Several allowed                                                                                        |
 
 "Photo, then cosplay" is medium = photo and subject = cosplay. AI-generated is a medium of its own, the owner's choice: an AI-generated image is neither a photo nor an illustration in this facet, whatever it imitates; its subject says what it shows. The sidebar can still show it as a tree, and subjects can be limited to certain media.
 
