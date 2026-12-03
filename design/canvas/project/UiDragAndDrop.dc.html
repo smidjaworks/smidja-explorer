@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drag and drop: what is built, what is new, what is not done</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's question of 2026-12-03: "is it possible to add drag and drop to the application, or is it impossible?" The answer from Wails v3.1.0's source and the app's code, and the drops still to build. Waits for the owner -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's question: is drag and drop possible? Waits for the owner" style="display: flex">Proposed</x-import></div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.75fr); gap: 8px; align-items: start">
+
+<!-- The answer -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The answer: drops into the app are built; drops onto tags are small to add" style="display: block">Read from Wails v3.1.0 (pkg/application/webview_window_windows.go, context_window_event.go, pkg/w32/ole32.go) and the app (window.go, dragging.ts, internal/app/transfers.go).</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="What drag and drop can do" columns="{{feasCols}}" rows="{{feasRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Built today, as boards 23, 34, 41, 72 and 90 drew it" style="display: block">Every place that takes a drop is a DropTarget; the label by the pointer says what the drop does and the key that changes it.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="The drops built today" columns="{{builtCols}}" rows="{{builtRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">Every copy and move goes through the transfer with its clash question (board 23) and the audited Files gateway (ADR 0050); nothing here changes that.</span>
+</div>
+</div>
+
+<!-- The new drops -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="New: drop onto a tag or a medium" style="display: block">The selection dragged onto a tag in Tags in this view or in the tag manager tags the files; onto a medium sets it. A step of undo, as tagging from the field is. No file on disk changes.</x-import>
+<div style="display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start">
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 12px" aria-label="Part of the sidebar">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Medium" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Art" icon="brush" count="96,410" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Photo" icon="camera" count="31,022" style="display: block"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Genshin Impact" icon="book" count="2,311" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.DropTarget" over="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Yae Miko" icon="user" count="1,947" style="display: block"></x-import></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="long hair" icon="tag" count="804" style="display: block"></x-import></x-import>
+</nav>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The label by the pointer (DragHint, board 23), in each case</span>
+<sc-for list="{{hints}}" as="h" hint-placeholder-count="6"><div style="display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; align-items: center"><span style="color: var(--mute)">{{h.when}}</span><span style="justify-self: start; display: flex; flex-direction: column; padding: 6px 10px; border-radius: 8px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(0, 0, 0, 0.14)"><span style="font-weight: 600">{{h.what}}</span><span style="color: var(--mute)">{{h.how}}</span></span></div></sc-for>
+</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Found without being told: an empty folder says it</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="folder" title="This folder is empty" style="display: block">Drop files here from Explorer to copy them in; hold Shift to move them.</x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">And the keyboard help (board 13) gains a group, Mouse</span>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{mouse}}" aria-label="Mouse" style="display: block"></x-import>
+</div>
+</div>
+</div>
+
+<!-- Rules and decisions -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const tone = (text, t) => ({ text, tone: t });
+const feasCols = [col('what', 'What', { width: 'minmax(0, 0.8fr)' }), col('how', 'How, in Wails v3.1.0 and Windows', { width: 'minmax(0, 1.7fr)' }), col('answer', 'Answer', { width: 'minmax(0, 0.8fr)' })];
+const feas = [
+  ['Files from Explorer into the window', 'EnableFileDrop is on (window.go). WebView2 hands the page the paths of what is dropped; Wails sends WindowFilesDropped with DroppedFiles and DropTargetDetails, the attributes of the element it landed on (data-file-drop-target, data-drop-dir, data-drop-path, data-drop-move, data-drop-pin, data-drop-similar).', tone('Built', 'ok')],
+  ['Dragging inside the window', 'The page\'s own HTML drag and drop. With EnableFileDrop on, WebView2 keeps it working (Wails\' note: AllowExternalDrop governs both).', tone('Built', 'ok')],
+  ['The app\'s files onto a tag or a medium', 'The page\'s drag, as onto a collection today, and one Go call that tags the files: a step of undo, no file on disk touched.', tone('Possible, small', 'ok')],
+  ['Explorer\'s files onto a tag', 'Wails gives the paths; Go finds which are in the library by path. A file outside the library cannot carry a tag.', tone('Possible, small', 'ok')],
+  ['Dragging files out to Explorer and other programs', 'Wails v3.1.0 has no drag source; it would need OLE DoDragDrop from Go. The owner ruled it out on 2026-12-03 (docs/plan.md: Not doing).', tone('Not doing: the owner ruled it out', 'warn')],
+  ['A picture dragged from a web browser', 'It carries a link or a file with no path (FileContents); Wails passes paths only, so nothing arrives today. Later: read its bytes in the page and save them through Go as a new file.', tone('Not today', 'warn')],
+  ['Into or from a program run as administrator', 'Windows blocks drag and drop between a normal program and an elevated one (UIPI).', tone('Not possible', 'danger')],
+  ['Over the app\'s taskbar button', 'Windows brings the window to the front after a moment of hovering; the drop then lands in the app.', tone('Works, nothing to build', 'ok')],
+];
+const feasRows = feas.map((cells, i) => ({ key: i, cells }));
+const builtCols = [col('target', 'Onto', { width: 'minmax(0, 1fr)' }), col('app', 'The app\'s files and folders', { width: 'minmax(0, 1fr)' }), col('outside', 'Explorer\'s files and folders', { width: 'minmax(0, 1fr)' })];
+const built = [
+  ['The open folder', 'Not taken (they are there)', 'Copied in; Shift moves; a veil says so'],
+  ['A folder tile, a folder row, a folder in the tree', 'Moved; Ctrl copies', 'Copied in; Shift moves'],
+  ['A folder\'s tab', 'Not taken', 'Copied in; Shift moves'],
+  ['Pinned', 'Pinned where the line is', 'Pinned where the line is'],
+  ['A collection, Favourites', 'Added at its end', 'Not taken'],
+  ['A collection in Your order', 'Put in order', 'Not taken'],
+  ['The search field and its button', 'Not taken', 'Searched with, not added (board 72)'],
+  ['A library folder, one folder from outside', 'As any folder', 'Imported with tags (board 90)'],
+];
+const builtRows = built.map((cells, i) => ({ key: i, cells }));
+const hints = [
+  { when: 'The app\'s 14 files on a tag', what: 'Tag 14 files Yae Miko', how: 'Ctrl+Z undoes it' },
+  { when: 'Some have it already', what: 'Tag 9 more files Yae Miko', how: '5 have it already' },
+  { when: 'Explorer\'s files, some in the library', what: 'Tag 3 of 5 files Yae Miko', how: '2 are not in the library and are left as they are' },
+  { when: 'Explorer\'s files, none in the library', what: 'These files are not in the library', how: 'Copy them into a library folder first' },
+  { when: 'The app\'s 14 files on a medium', what: 'Mark 14 files as Photo', how: 'In place of what they were; Ctrl+Z undoes it' },
+  { when: 'Files on a suggested-only kind', what: 'Tag 14 files Yae Miko', how: 'Confirmed, as a tag you add' },
+];
+const mouse = [
+  { keys: ['Drag'], text: 'Move to a folder' },
+  { keys: ['Ctrl', 'Drag'], text: 'Copy to a folder' },
+  { keys: ['Drag from Explorer'], text: 'Copy in' },
+  { keys: ['Shift', 'Drag from Explorer'], text: 'Move in' },
+  { keys: ['Drag onto a tag'], text: 'Tag the files' },
+];
+const rules = [
+  { n: '1', text: 'One look for every drop: DropTarget (board 77): the dashed outline in text inside a row, a tile, a tab, a section; the veil on the open folder; the drop line in an ordered list.' },
+  { n: '2', text: 'The label by the pointer says what the drop does, in a whole sentence with the count, and the key that changes it or why some are left out; over a place that will not take the drag it says why, and nothing is outlined.' },
+  { n: '3', text: 'Inside the app a drag moves and Ctrl copies, as Explorer does on one drive; from Explorer a drag copies and Shift moves, so the owner\'s files never leave a folder by surprise.' },
+  { n: '4', text: 'Every copy or move of files goes through the transfer (board 23) and the audited Files gateway; a name already there asks the clash question.' },
+  { n: '5', text: 'A drop that tags, sets a medium, adds to a collection or pins is a step of undo and changes no file.' },
+  { n: '6', text: 'Tags take a drop where they are listed: Tags in this view, the tag manager\'s list, the medium rows. A tag chip in the viewer\'s panel does not: the panel is about one file.' },
+  { n: '7', text: 'Dragging a section heading of the sidebar moves nothing (board 103): drags in the sidebar are for files.' },
+];
+const decide = [
+  { n: 'D1', text: 'Build drop onto a tag and onto a medium, from the app and from Explorer, as drawn. Recommended: small, and it is the tagging the library is for.' },
+  { n: 'D2', text: 'Pictures dragged from a web browser: later, as its own change (the bytes saved as a new file in the open folder, through the gateway). Recommended: later.' },
+  { n: 'D3', text: 'The label by the pointer becomes a design system component, DragHint, before the new drops are built. Recommended: it is drawn by one view today and every new drop uses it.' },
+  { n: 'D4', text: 'The empty folder\'s line and the Mouse group in the keyboard help, so the drops are found. Recommended.' },
+];
+return { yes: true, feasCols, feasRows, builtCols, builtRows, hints, mouse, rules, decide };
+}
+}
+</script>
+</body>
+</html>

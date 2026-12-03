@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: one place, one pattern</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2000px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's feedback of 2026-12-03: "the settings UIs are inconsistent, some are full screen, some are not". Inventory of every place a choice is made today, and one pattern for all of them. Waits for the owner -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: some settings are full screen, some are not. Waits for the owner" style="display: flex">Proposed</x-import></div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.25fr) minmax(0, 0.8fr); gap: 8px; align-items: start">
+
+<!-- Today: the inventory -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Today: every place a choice is made" style="display: block">Read from the code on main (Settings.tsx, tabs.ts, App.tsx, ToolTab.tsx and the dialogs). Seventeen places in four looks: a tab with its own Back bar and section list, tool tabs without either, popovers, dialogs, and folds kept in place.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Where choices are made today" columns="{{invCols}}" rows="{{invRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="What reads as inconsistent" style="display: block"></x-import>
+<sc-for list="{{findings}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<!-- Proposed -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Proposed: Settings is one tab with one section list" style="display: block">Every lasting choice lives in a section of Settings. The tab is drawn as every tool tab: over the browser, closed with its cross, Escape or Ctrl+W, no Back bar of its own. A big part of a section, Models, opens in the same place, and a part of that part as a sub-page with Breadcrumbs.</x-import>
+<div style="display: flex; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Settings" fit="shrink" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok">Tagging: 41%</x-import>
+</div>
+<div style="display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 8px; padding: 8px; border-radius: 10px; background: var(--bg)">
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="Sections of the settings">
+<sc-for list="{{rail}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" current="{{r.current}}" note="{{r.note}}" style="display: block"></x-import></sc-for></div></sc-for>
+</nav>
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Models" count="3 of 9 installed" style="flex: 1 1 360px; display: block">Downloaded only when you ask, each after you accept its licence, and checked against the catalogue before it is used. One model is active for each role.</x-import>
+<span style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Check for new models</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Compare the taggers</x-import></span>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Facts" columns="3" items="{{glance}}" style="display: block"></x-import>
+<span style="color: var(--mute)">The rest of the page is board 99: the top as it is today, each purpose a card.</span>
+</div>
+</div>
+<span style="color: var(--mute)">The section list is the sidebar's look: level 3 headings over SidebarRows, so it reads as the window's own sidebar. Two new sections, Sidebar (board 103) and Viewer (board 102). Models is no longer a tab: it is the section, whole.</span>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A sub-page: a big part of a section, in the same place</span>
+<div style="padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="{{crumbs}}" aria-label="Where in the settings" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Compare the taggers" style="display: block">The taggers on your answers: what each would have suggested (board 47).</x-import>
+</div>
+<span style="color: var(--mute)">The section list stays at the left with Models current. A crumb goes back; so do Alt+Left and Backspace, as in a folder. Escape closes the tab, as on every tab.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A choice near at hand: a popover, with the way to its section</span>
+<x-import component-from-global-scope="AtelierPaper.Popover" title="Choose tags" closable="{{yes}}" width="{{popW}}" footer="{{popFoot}}" style="display: block"><span style="color: var(--mute)">The tags shown first, what follows them and the kinds among the most used (board 89).</span></x-import>
+<span style="color: var(--mute)">Kept: it saves a trip for the choice made most often. Its foot always names the section that holds the same choices, as Choose tags does today.</span>
+</div>
+</div>
+</div>
+
+<!-- Rules and decisions -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The pattern" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The boards this touches" style="display: block"></x-import>
+<span style="color: var(--mute)">Board 7 (Settings) gains the groups and loses nothing; board 9, 87 and 84 (Models) become Settings › Models (board 99); board 47 (Compare the taggers) a sub-page; board 45 (Settings › Models: the folder) folds into the Models card of the top; board 61's Settings button and board 89's foot open their sections; boards 102 and 103 add Viewer and Sidebar.</span>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2000}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
+const tone = (text, t) => ({ text, tone: t });
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const invCols = [
+  col('place', 'Place', { width: 'minmax(0, 0.9fr)' }),
+  col('opens', 'Opens as', { width: 'minmax(0, 0.9fr)' }),
+  col('holds', 'Holds', { width: 'minmax(0, 1.3fr)' }),
+  col('then', 'In the proposal', { width: 'minmax(0, 1.2fr)' }),
+];
+const KEEP = 'ok', MOVE = 'warn';
+const inv = [
+  ['Settings', 'A tab, full over the browser, with its own bar (Back and the title) and a section list', 'Folders, Files, Tags, Data and thumbnails, Storage, Models (the folder only), Background work, Appearance, Keyboard, About and diagnostics', tone('The one place. Drawn as every tab: no Back bar; the list in groups', KEEP)],
+  ['Models', 'A tool tab, full, no section list, no Back', 'The graphics card, the GPU pack, the model server, the models folder, the models by purpose', tone('Becomes Settings › Models, whole (board 99)', MOVE)],
+  ['Compare the taggers', 'A tool tab, full', 'The taggers scored on your answers', tone('A sub-page of Settings › Models, with Breadcrumbs', MOVE)],
+  ['Settings › Models', 'A section of Settings', 'The models folder again, and Open Models', tone('Is the Models section', MOVE)],
+  ['Queue', 'A tool tab, opened from the pill', 'The work, Pause all, Run now, and a Settings button', tone('Stays a tab (work). Settings opens Settings › Background work', KEEP)],
+  ['Tag manager', 'A tool tab, with a rail of its own', 'The tags; Taggers (opens Models); ignored names', tone('Stays a tab (work). Taggers opens Settings › Models', KEEP)],
+  ['File log', 'A tool tab', 'The log; its settings are in Settings › Files', tone('Stays a tab (work), as now', KEEP)],
+  ['Choose tags', 'A popover from the menu of Tags in this view', 'The same choices as Settings › Tags, nearer at hand', tone('Stays, its foot naming Settings › Tags', KEEP)],
+  ['Keyboard help', 'A dialog (?)', 'Every key, with a find field', tone('Stays a dialog: help, not a choice', KEEP)],
+  ['Moving the data or models folder', 'A dialog', 'The question before the move', tone('Stays: a dialog asks, it holds no settings', KEEP)],
+  ['Export and import', 'Settings › Data, then dialogs for each step', 'What to export; the import\'s questions', tone('Stays', KEEP)],
+  ['Import a folder with tags', 'A dialog, from Library folders\' menu or a drop', 'The folder, its tags, its subfolders\' tags', tone('Stays: an action, not a setting', KEEP)],
+  ['Tile size', 'In place, in the toolbar', 'One size for every grid (board 66)', tone('Stays in place; kept as now', KEEP)],
+  ['Sort order', 'In place, in the toolbar; the default in Settings › Files', 'A folder\'s order; the order of every other folder', tone('Stays: in place, with its default in Settings', KEEP)],
+  ['Look-alikes: Tighter, Looser', 'In place, in the tab', 'How alike a group must be', tone('Stays in place', KEEP)],
+  ['The sidebar\'s folds', 'In place, kept', 'Which sections are open', tone('Also Settings › Sidebar, with the order and what is shown (board 103)', MOVE)],
+  ['The viewer panel\'s folds', 'In place, kept', 'Which parts are open', tone('Also Settings › Viewer, with the order and what is shown (board 102)', MOVE)],
+];
+const invRows = inv.map((cells, i) => ({ key: i, cells }));
+const findings = [
+  { n: '1', text: 'Settings has a Back button and a title bar; the tool tabs, Models among them, have neither. Both are tabs and both lie over the browser, so the difference is only in the look.' },
+  { n: '2', text: 'Models is in two places: Settings › Models shows the folder and a button to the Models tab, which shows the folder again with everything else.' },
+  { n: '3', text: 'The ten sections are one flat list; with Sidebar and Viewer there would be twelve with nothing to group them.' },
+  { n: '4', text: 'Some tool tabs have settings buttons (Queue), some open Models (Tag manager), some say nothing; a lasting choice made in a popover (Choose tags) also lives in a section.' },
+  { n: '5', text: 'Dialogs are used for questions only, as they should be; no setting lives in a dialog today. That stays a rule.' },
+];
+const tabs = ['References', 'Queue', 'Settings'];
+const rail = [
+  { title: 'Library', rows: [{ label: 'Folders' }, { label: 'Files' }, { label: 'Tags' }, { label: 'Sidebar', note: 'new' }, { label: 'Viewer', note: 'new' }] },
+  { title: 'Models and work', rows: [{ label: 'Models', current: true }, { label: 'Background work' }] },
+  { title: 'Data', rows: [{ label: 'Data and thumbnails' }, { label: 'Storage' }] },
+  { title: 'App', rows: [{ label: 'Appearance' }, { label: 'Keyboard' }, { label: 'About and diagnostics' }] },
+];
+const glance = [
+  { label: 'Finding pictures', value: 'On', tone: 'ok', note: 'SigLIP 2 so400m is active' },
+  { label: 'Tagging', value: 'Downloading', note: 'JoyTag, 41%' },
+  { label: 'Describing pictures', value: 'Off', note: 'No description model yet' },
+];
+const crumbs = ['Settings', 'Models', 'Compare the taggers'];
+const popW = 320;
+const popFoot = mk('Button', { size: 'sm', variant: 'plain' }, 'All tag settings');
+const rules = [
+  { n: '1', text: 'Three kinds of place, no fourth. Settings: every choice that lasts. In place: how this view looks now (a fold, the tile size, a folder\'s order, Tighter); a lasting one of these also has its row in Settings. A dialog: a question or help, never a setting.' },
+  { n: '2', text: 'A tab is for work on the library (Queue, Tag manager, Review, Duplicates, Look-alikes, Batches, File log, History). Choices about the app are not a tab of their own: they are a section of Settings.' },
+  { n: '3', text: 'Settings is a tab drawn as every tab: over the browser, closed by its cross, Escape or Ctrl+W, reopened at the section it was left on. It has no Back bar of its own.' },
+  { n: '4', text: 'The section list is the sidebar\'s look: level 3 Headings for the groups (Library, Models and work, Data, App), SidebarRows for the sections, the current one marked.' },
+  { n: '5', text: 'A section is a page: a level 1 Heading with its lead, then its groups, each a level 2 Heading (board 7). A thing among others is a Card (a folder, a check, a purpose on Models).' },
+  { n: '6', text: 'A part too big for its section opens as a sub-page in the same place, with Breadcrumbs from Settings; the list keeps its section current. Back by a crumb, Alt+Left or Backspace.' },
+  { n: '7', text: 'Every way in names its section: a tool tab\'s Settings button, a banner\'s Open Models, a popover\'s foot, a menu\'s Sidebar settings. Each opens the Settings tab at that section, or brings it to the front there.' },
+  { n: '8', text: 'A popover may hold a copy of a section\'s most used choices (Choose tags); each choice saves at once, as in the section.' },
+];
+const decide = [
+  { n: 'D1', text: 'Models becomes Settings › Models, whole, and the Models tab goes; every Open Models opens that section. Recommended: one place for the models, no copy of the folder. (Else: Models stays a tab and Settings › Models goes, with the folder only on the tab.)' },
+  { n: 'D2', text: 'Settings loses its Back bar and closes as every tab does. Recommended.' },
+  { n: 'D3', text: 'The section list in four groups (Library, Models and work, Data, App), drawn. Recommended; Sidebar and Viewer join Library.' },
+  { n: 'D4', text: 'Compare the taggers becomes a sub-page of Settings › Models with Breadcrumbs. Recommended: it is about choosing a model; it opens from Models and from the tag manager\'s Taggers.' },
+  { n: 'D5', text: 'Queue, Tag manager and File log stay tabs, each with a plain Settings button that opens its section (Background work, Models, Files). Recommended.' },
+  { n: 'D6', text: 'Choose tags stays as the popover near at hand, its foot naming Settings › Tags. Recommended.' },
+];
+return { yes: true, invCols, invRows, findings, tabs, rail, glance, crumbs, popW, popFoot, rules, decide };
+}
+}
+</script>
+</body>
+</html>

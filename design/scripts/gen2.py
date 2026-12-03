@@ -316,6 +316,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-download__actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .ap-download__body{color:$mute;overflow-wrap:anywhere}
 .ap-download--failed .ap-download__body{color:$danger}
+.ap-download--panel{background:$panel}
 
 .ap-licence{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 12px;border-radius:$rmd;background:$raised}
 .ap-licence--plain{padding:0;background:transparent}
@@ -522,7 +523,9 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-reorder__press--cool .ap-icon{color:var(--thumb-cool, #6b7f93)}
 .ap-reorder__press--warm .ap-icon{color:var(--thumb-warm, #8c7767)}
 .ap-reorder__note{color:$mute;font-weight:400;white-space:nowrap}
+.ap-reorder__end{display:flex;flex:none;align-items:center}
 .ap-card{display:flex;flex-direction:column;gap:$stwo;min-width:0;padding:$sthree;border-radius:$rmd;background:$raised}
+.ap-card--l2{gap:$sthree;padding:$sfour}
 .ap-card__actions{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo}
 .ap-facts{display:grid;grid-template-columns:repeat(auto-fit, minmax($colxs, 1fr));gap:$stwo;margin:0}
 .ap-fact{display:flex;flex-direction:column;gap:$shalf;min-width:0;padding:$stwo $sthree;border-radius:$rmd;background:$raised}
@@ -627,6 +630,7 @@ add("Field", "Inputs", 250, [
     ("ground", "'panel'", "Use on a `raised` surface, so the well stays visible."),
     ("icon", "IconName", "Icon at the left edge."),
     ("spellcheck", "boolean", "Off for paths and other text that is not prose."),
+    ("secret", "boolean", "A key or another secret: its characters hidden as typed."),
     ("children", "ReactNode", "Chips shown inside the well before the text, for active filters."),
     ("onChange", "(value: string) => void", ""),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'Note',multiline:true,value:'',hint:'Kept with the file. Saved as you type.'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}))""")
@@ -938,6 +942,7 @@ add("DownloadRow", "Feedback", 300, [
     ("action", "string", "Label of one more button, such as `Try again` or `Remove`."),
     ("primary", "boolean", "Make that button primary, when it is the one thing to do."),
     ("onAction", "() => void", ""),
+    ("ground", "'panel'", "Use on a `raised` surface, such as a purpose's Card on Models (board 99): the `panel` fill, so the row still stands out."),
     ("children", "ReactNode", "A line under it: what failed, what happens next."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:620}},h(A.DownloadRow,{name:'PixAI tagger v0.9',detail:'1.27 GB',state:'downloading',status:'Downloading',value:41,progress:'520 MB of 1.27 GB · about 1 min left',pauseLabel:'Pause'}),h(A.DownloadRow,{name:'JoyTag',detail:'366 MB',state:'paused',status:'Paused',value:63,progress:'231 MB of 366 MB · paused by you',resumeLabel:'Resume'}),h(A.DownloadRow,{name:'SigLIP 2 so400m',detail:'2.28 GB',state:'checking',status:'Checking',value:80,progress:'Checking the files'}),h(A.DownloadRow,{name:'WD EVA02-Large v3',detail:'1.26 GB',state:'failed',status:'Failed check',action:'Try again'},'model.onnx is not the file the catalogue names. It was not used.'),h(A.DownloadRow,{name:'GPU pack',detail:'1.9 GB',state:'done',status:'Ready'}),h(A.DownloadRow,{name:'SigLIP 2 so400m/16, 384 px',mark:'Recommended',detail:'2.28 GB · about 1.8 GB of GPU memory',state:'waiting',status:'Not installed',action:'Accept and download',primary:true}))""",
     "One download in a list: its name and sizes, its state in words, a bar while it runs, and pause and resume.",
@@ -946,6 +951,7 @@ add("DownloadRow", "Feedback", 300, [
      "While it downloads the row has Pause; while paused, Resume. One more button may follow, such as `Try again` on a failed check.",
      "A line under the row says what failed or what comes next; on a failed row it is in `danger`. On the Models tab the body holds the model's description, its licence as a plain LicenceBlock and a level 3 Disclosure for getting the files by hand.",
      "A mark beside the name, such as `Recommended`, outlined in `line`: what sets the row apart, never its state.",
+     "Inside a raised Card (a purpose on Models, board 99) the row takes `ground: 'panel'`: the `panel` fill on the `raised` card, as a Field's well does.",
      "The words are the screen's: the row writes no text of its own."])
 
 add("LicenceBlock", "Content", 300, [
@@ -1197,6 +1203,7 @@ add("SourceChip", "Content", 200, [
      "Not a tag: it is never filled or dashed, so it never reads as one. It follows the suggestion it explains.",
      "One chip per source; a suggestion found three ways has three. The words come from the evidence: the image model is named with the embedding model's name, and says whether it matched the tag's description or the owner's examples.",
      "The same words split the Found from filter in Review.",
+     "The book also stands for the description model in Review: `Description model (Qwen3.5-2B)` with `checked` when it looked at the picture with a tag's description, or `new name read` when it read a new name as a tag (board 92).",
      "The words are the screen's: the chip writes no text of its own."])
 
 add("DropTarget", "Feedback", 330, [
@@ -1324,7 +1331,7 @@ add("KeyHints", "Content", 150, [
      "Replaces `KeyHint` in ReviewGroup, the inline Badge-and-text of Batches and the viewer's panel, and their containers `review__keys`, `batches__keys`, `viewer__keys` (board 100)."])
 
 add("ReorderList", "Content", 240, [
-    ("items", "{key, label, icon?, tint?, count?, note?, title?, current?, muted?}[]", "The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind) in `mute`, or in the slate or clay the owner gave a pin (`tint`: `cool`, `warm`), a count after it, a short `note` at the right (Not found), a tooltip. `current`: the place the owner is in, drawn as a sidebar's current row with `aria-current`; `muted`: cannot be opened now."),
+    ("items", "{key, label, icon?, tint?, count?, note?, title?, current?, muted?, end?}[]", "The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind) in `mute`, or in the slate or clay the owner gave a pin (`tint`: `cool`, `warm`), a count after it, a short `note` at the right (Not found), a tooltip. `current`: the place the owner is in, drawn as a sidebar's current row with `aria-current`; `muted`: cannot be opened now. `end`: one small control of the row's own after the press and before the cross, such as a MenuButton (`xs`, `plain`) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103)."),
     ("onMove", "(key, to: number) => void", "A drop or Ctrl+Shift+Up or Down: the row `key` goes to position `to`. The screen stores the order; the list draws it."),
     ("onPress", "(key, event) => void", "A click, Enter or Space on a row, such as opening a pin."),
     ("onContextMenu", "(key, event) => void", "A right click on a row, for its menu (a pin's)."),
@@ -1336,25 +1343,28 @@ add("ReorderList", "Content", 240, [
     ("dropAt", "number", "Where the drop line is when the screen says, for a drag from outside the list (the app's items or Explorer's files over the pins) or a still board: before the row at that position; the length for after the last. A drag of a row within the list draws its own."),
     ("dragging", "string | number", "The key of the row being dragged, for a still board: drawn at `opacity-cut`."),
     ("aria-label", "string", "Names the list."),
-], """row(h('div',{style:{width:260}},h(A.ReorderList,{'aria-label':'Shown first',items:[{key:1,icon:'mask',label:'Yae Miko',count:'1,947'},{key:2,icon:'pencil',label:'zeronis',count:'83'},{key:3,icon:'pencil',label:'cutesexyrobutts',count:'79'},{key:4,icon:'target',label:'cosplay',count:'460'}],dropAt:1,dragging:3,onRemove:function(){},removeLabel:'Stop showing {name} first',moveHint:'Drag, or Ctrl+Shift+Up and Down, to order'})),h('div',{style:{width:260}},h(A.ReorderList,{'aria-label':'Pinned',items:[],empty:'Nothing chosen yet.'})))""",
+], """row(h('div',{style:{width:260}},h(A.ReorderList,{'aria-label':'Shown first',items:[{key:1,icon:'mask',label:'Yae Miko',count:'1,947'},{key:2,icon:'pencil',label:'zeronis',count:'83'},{key:3,icon:'pencil',label:'cutesexyrobutts',count:'79'},{key:4,icon:'target',label:'cosplay',count:'460'}],dropAt:1,dragging:3,onRemove:function(){},removeLabel:'Stop showing {name} first',moveHint:'Drag, or Ctrl+Shift+Up and Down, to order'})),h('div',{style:{width:300}},h(A.ReorderList,{'aria-label':'Parts of the panel',items:[{key:'file',label:'File',end:h(A.MenuButton,{size:'xs',variant:'plain',label:'Open',items:[{label:'Open at first',value:'open'},{label:'Folded at first',value:'folded'}]})},{key:'source',label:'Source',end:h(A.MenuButton,{size:'xs',variant:'plain',label:'Folded',items:[{label:'Open at first',value:'open'},{label:'Folded at first',value:'folded'}]})}],onRemove:function(){},removeLabel:'Hide {name}',moveHint:'Drag, or Ctrl+Shift+Up and Down, to order'})),h('div',{style:{width:260}},h(A.ReorderList,{'aria-label':'Pinned',items:[],empty:'Nothing chosen yet.'})))""",
     "A list the owner puts in order, by dragging or from the keyboard.",
     ["Rows `row` tall, 1px apart as a rail's; `raised` under the pointer. Each row is one press: the Icon in `mute` (or the pin's tint), the label, a note, the count in `count` type; the cross, when the row can go, a small plain icon Button at its end. The current row as a sidebar's: `chip`, the `accent` bar, the strong weight.",
      "Drag a row: it stays in place at `opacity-cut` and the drop line (`ap-drop-line`, 2px `accent`) shows between the rows where it would go. Drop puts it there.",
      "From the keyboard: Ctrl+Shift+Up and Down move the focused row one place and the focus goes with it, as on the pins (board 34). `moveHint` says so under the list and is each row's description.",
-     "One component for every ordered list: the pins, Choose tags' chosen tags and Settings › Tags' tags shown first (boards 34, 89, 59). A list with ticks beside it (Choose tags) puts the ReorderList of the chosen above the checkboxes of the rest.",
+     "One component for every ordered list: the pins, Choose tags' chosen tags, Settings › Tags' tags shown first, the sidebar's sections and the viewer panel's parts (boards 34, 89, 59, 103, 102). A list with ticks beside it (Choose tags) puts the ReorderList of the chosen above the checkboxes of the rest; a list whose rows can be hidden (the sidebar's sections, the panel's parts) puts the hidden ones under it the same way.",
+     "A row's own control (`end`) is a small plain MenuButton or Button after the press, never inside it: the press stays one stop for Tab, the control the next.",
      "The words are the screen's."])
 
 add("Card", "Content", 230, [
     ("title", "string | ReactNode", "A level 3 Heading, flush, at the top: what the card is about."),
+    ("level", "2 | 3", "The title's Heading level. 3 (default) for a card among others in a section; 2 for a card that is itself a part of a page, with its own lead and state, such as a purpose on Models (board 99): the title in the panel type, `space-4` padding."),
+    ("lead", "ReactNode", "Level 2: one or two lines under the title, in `mute`: what the part gives, what waits without it."),
     ("note", "string", "Short text at the right of the title, in `mute`."),
     ("end", "ReactNode", "One control at the right of the title, such as a MenuButton."),
     ("actions", "ReactNode", "Buttons at the foot, `space-2` apart: what can be done with this one thing."),
     ("aria-label", "string", "Names the card when it has no title."),
     ("children", "ReactNode", "What the card holds: a picture and its facts, a few settings, a check's result."),
-], """row(h('div',{style:{width:300}},h(A.Card,{title:'Copy 1 of 3',note:'Suggested to keep',actions:[h(A.Button,{key:1,size:'sm'},'Keep only this'),h(A.Button,{key:2,size:'sm',variant:'plain'},'Show in folder')]},h(A.GridTile,{tone:'var(--thumb-cool)',ratio:'4 / 3'}),h(A.PropertyList,{items:[{label:'Size',value:'2.4 MB'},{label:'Folder',value:'D:\\\\refs\\\\poses'}]}))),h('div',{style:{width:300}},h(A.Card,{title:'Graphics card'},h('span',null,'NVIDIA GeForce RTX 4070, 12 GB'),h(A.Switch,{defaultChecked:true,label:'Use it for background work'}))))""",
+], """row(h('div',{style:{width:300}},h(A.Card,{title:'Copy 1 of 3',note:'Suggested to keep',actions:[h(A.Button,{key:1,size:'sm'},'Keep only this'),h(A.Button,{key:2,size:'sm',variant:'plain'},'Show in folder')]},h(A.GridTile,{tone:'var(--thumb-cool)',ratio:'4 / 3'}),h(A.PropertyList,{items:[{label:'Size',value:'2.4 MB'},{label:'Folder',value:'D:\\\\refs\\\\poses'}]}))),h('div',{style:{width:300}},h(A.Card,{title:'Graphics card'},h('span',null,'NVIDIA GeForce RTX 4070, 12 GB'),h(A.Switch,{defaultChecked:true,label:'Use it for background work'}))),h('div',{style:{width:440}},h(A.Card,{level:2,title:'Tagging',lead:'Suggests tags for each picture, for you to accept or reject in Review.',end:h(A.Status,{tone:'ok',detail:'PixAI tagger is active'},'On')},h(A.DownloadRow,{ground:'panel',name:'PixAI tagger v0.9',mark:'Recommended',detail:'1.27 GB',state:'done',status:'Active'}))))""",
     "A raised box inside a panel that holds one thing: a copy among duplicates, a part of the settings, a check in About.",
     ["`raised` fill, `radius-md`, `space-3` padding, `space-2` between what it holds. No border, no shadow: it does not float.",
-     "A title is a level 3 Heading, flush, at the top.",
+     "A title is a level 3 Heading, flush, at the top. A card that is a part of a page (a purpose on Models, board 99) takes `level` 2: the title as a level 2 Heading with its `lead` under it and its state (a Status) as `end`, `space-4` padding, `space-3` between what it holds. Rows that are raised themselves (a DownloadRow) take the `panel` ground inside it.",
      "Actions at the foot, quiet or plain, at most one primary in the view.",
      "Cards side by side are laid out by the screen (a grid of `column-*` tracks); a card never sets its own width.",
      "Replaces `dupes__card`, `bg-card` and `about__card` (board 100)."])

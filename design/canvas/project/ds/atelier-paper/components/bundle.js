@@ -907,7 +907,7 @@
     var bar = has(p.value) && (state === 'downloading' || state === 'paused' || state === 'checking');
     var toggle = state === 'downloading' && p.pauseLabel ? h(Button, { size: 'sm', icon: 'pause', onClick: p.onPause }, p.pauseLabel)
       : state === 'paused' && p.resumeLabel ? h(Button, { size: 'sm', icon: 'download', onClick: p.onResume }, p.resumeLabel) : null;
-    return h('div', { className: cx('ap-download', 'ap-download--' + state, p.className) },
+    return h('div', { className: cx('ap-download', 'ap-download--' + state, p.ground === 'panel' && 'ap-download--panel', p.className) },
       h('div', { className: 'ap-download__line' },
         h('span', { className: 'ap-download__name' }, p.name),
         has(p.mark) ? h('span', { className: 'ap-download__mark' }, p.mark) : null,
@@ -1081,6 +1081,7 @@
           h('span', { className: 'ap-reorder__label' }, it.label),
           has(it.note) ? h('span', { className: 'ap-reorder__note' }, it.note) : null,
           has(it.count) ? h('span', { className: 'ap-mono ap-reorder__count' }, it.count) : null),
+        it.end ? h('span', { className: 'ap-reorder__end' }, it.end) : null,
         p.onRemove ? remove(it) : null));
     });
     if (items.length && at === items.length) rows.push(h('li', { key: '|line', className: 'ap-drop-line', 'aria-hidden': true }));
@@ -1090,11 +1091,13 @@
   }
 
   // A raised box inside a panel holding one thing: its title (a level 3 Heading, flush), what it holds, its actions.
+  // Level 2: a card that is a part of a page (a purpose on Models), its title a level 2 Heading with its lead under it.
   function Card(p) {
-    var head = has(p.title) ? h(Heading, { level: 3, flush: true, title: p.title, note: p.note, end: p.end }) : null;
+    var two = Number(p.level) === 2;
+    var head = has(p.title) ? h(Heading, { level: two ? 2 : 3, flush: !two, title: p.title, note: p.note, end: p.end }, two && has(p.lead) ? p.lead : undefined) : null;
     var kids = [head].concat(React.Children.toArray(p.children));
     if (p.actions) kids.push(h('div', { key: 'actions', className: 'ap-card__actions' }, p.actions));
-    return h.apply(null, ['section', { className: cx('ap-card', p.className), 'aria-label': has(p.title) ? undefined : p['aria-label'] }].concat(kids));
+    return h.apply(null, ['section', { className: cx('ap-card', two && 'ap-card--l2', p.className), 'aria-label': has(p.title) ? undefined : p['aria-label'] }].concat(kids));
   }
 
   // Facts side by side, each in a raised box: a label over its value, a note under it.

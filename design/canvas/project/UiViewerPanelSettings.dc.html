@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viewer: the panel's parts in Settings, Source and Colours folded at first</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's feedback of 2026-12-03: "the source and color section on File view should be by default collapsed (maybe make all of these sections configurable in settings)". Board 88's parts, with their folds, order and what is shown in Settings › Viewer. Waits for the owner -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: Source and Colours folded at first, every part set in Settings. Waits for the owner" style="display: flex">Proposed</x-import></div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 8px; align-items: start">
+
+<!-- The panel -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The viewer's panel, as the settings say" style="display: block">Board 88's parts, in the order and with the folds of Settings › Viewer at the right: Source and Colours folded, Collections hidden.</x-import>
+<div style="box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPG image · 1.1 MB · 2,987 × 4,096" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" summary="3 tags · 1 not sure" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Yae Miko</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Genshin Impact</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">long hair</x-import></div></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Description" summary="A knight in silver armour stands in a misty forest." default-open="{{yes}}" style="display: block"><span style="color: var(--mute)">The description (board 83).</span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="Twitter/X · 98%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Colours" summary="5 colours" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="View" summary="As the file is" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Camera (EXIF)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" summary="" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{keys}}" aria-label="Keys" style="display: block"></x-import>
+</div>
+<span style="color: var(--mute)">Folded, a part still says its gist in its summary: the site and how sure for Source, the count for Colours. A fold made here is the one Settings shows: one value, kept as today.</span>
+</div>
+
+<!-- Settings › Viewer -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Settings › Viewer" style="display: block">A new section in the Library group (board 98). The list is a ReorderList: drag a part, or Ctrl+Shift+Up and Down; its fold at the row's end; its cross hides it.</x-import>
+<div style="box-sizing: border-box; padding: 20px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 20px; max-width: 720px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Viewer" style="display: block">How the viewer's panel shows a file. Each choice is saved at once.</x-import>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The panel's parts" style="display: block">In the order they show, each open or folded. A fold you make in the viewer changes it here too.</x-import>
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="The panel's parts" items="{{parts}}" dragging="description" drop-at="{{dropAt}}" on-remove="{{noop}}" remove-label="Hide {name}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Hidden" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="Collections" style="display: block"></x-import>
+<span style="color: var(--mute)">Tick a part to show it again, at the end of the list.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="The picture" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="Show the navigator while the picture is larger than the stage" style="display: block"></x-import>
+<span style="color: var(--mute)">N shows or hides it in the viewer too (ADR 0042).</span>
+</div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Back to the defaults</x-import></div>
+</div>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A row's fold, opened</span>
+<span style="color: var(--mute)">Two choices, the current one ticked. The row's own control sits after its press and before its cross (ReorderList's new end, in the design system).</span>
+<div style="min-height: 110px"><x-import component-from-global-scope="AtelierPaper.MenuButton" size="xs" variant="plain" label="Folded" items="{{foldMenu}}" default-open="{{yes}}" style="display: inline-block"></x-import></div>
+</div>
+</div>
+
+<!-- Rules, the stored keys, decisions -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="For the builder: what is stored, and keeping the owner's choices" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{stored}}" style="display: block"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1500}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
+const foldMenu = [{ label: 'Open at first', value: 'open' }, { label: 'Folded at first', value: 'folded', checked: true }];
+const fold = (open) => mk('MenuButton', { size: 'xs', variant: 'plain', label: open ? 'Open' : 'Folded', items: [{ label: 'Open at first', value: 'open', checked: open }, { label: 'Folded at first', value: 'folded', checked: !open }], 'aria-label': 'How it opens' });
+const part = (key, label, open, note) => ({ key, label, note, end: fold(open) });
+const parts = [
+  part('file', 'File', true),
+  part('tags', 'Tags', true),
+  part('description', 'Description', true, 'Images'),
+  part('source', 'Source', false),
+  part('colours', 'Colours', false, 'Images'),
+  part('view', 'View', false, 'Images'),
+  part('metadata', 'Metadata', false),
+  part('note', 'Note', false, 'Open on a file with a note'),
+];
+const dropAt = 1;
+const noop = () => {};
+const facts = [
+  { label: 'Name', value: 'HYSvUexbMAA35zF.jpg' },
+  { label: 'Folder', value: 'J:\\Downloads', mono: true },
+];
+const keys = [{ keys: ['Left', 'Right'], text: 'Step through the folder' }, { keys: ['T'], text: 'Add a tag' }, { keys: ['Esc'], text: 'Back' }];
+const rules = [
+  { n: '1', text: 'Every part of the viewer\'s panel (board 88) has one row in Settings › Viewer: its name, a note where it shows only on some files (Images; Open on a file with a note), its fold at the end, its cross to hide it.' },
+  { n: '2', text: 'The fold in Settings and the fold in the viewer are one value: folding Source in the viewer shows Folded here, and the next file opens so. No second "default" to keep apart from it.' },
+  { n: '3', text: 'Open at first, from this change: File, Tags and Description. Folded: Source, Colours, View, Metadata, Collections, Note (a note shows open on a file that has one, as today).' },
+  { n: '4', text: 'The order is the owner\'s; the default is board 88\'s: File, View, Metadata, Description, Source, Tags, Collections, Colours, Note. The look-only viewer (board 57) keeps the same order for the parts it has.' },
+  { n: '5', text: 'A hidden part is not drawn at all. A key that needs it (T, Add a tag, with Tags hidden) shows it for that file, open, and says nothing else; the setting stays.' },
+  { n: '6', text: 'Groups inside a part (Taggers on this file, Batch, Not sure, Why) are not in the list: they fold in place, kept as today.' },
+  { n: '7', text: 'Back to the defaults puts the order, the folds and the hidden parts back, without asking; it is no step of undo, as every setting.' },
+];
+const stored = [
+  { label: 'Today', value: 'One setting, keyPanel, holds keptPanel (internal/app/settings.go): file, view, metadata, collections, why, mergeHelp, taggers, note (true when open); sourceFolded, tagsFolded, coloursFolded, descriptionFolded (true when folded); navigatorOff. The UI sees api.Panel, every part true when open; SavePanel writes it.' },
+  { label: 'Add', value: 'order: the part keys in the owner\'s order (file, view, metadata, description, source, tags, collections, colours, note); empty means the default; a key missing from it goes at its default place, an unknown key is dropped. hidden: part keys, none by default. Both in keptPanel and api.Panel; SavePanel stays the one call.' },
+  { label: 'Keep', value: 'Every stored fold is read as it is: the owner\'s choices made in the viewer stay.' },
+  { label: 'Change once', value: 'Source and Colours folded: defaultPanel gains SourceFolded and ColoursFolded for a data folder with no panel stored yet. For one that has one, a single step on the first start of the build sets sourceFolded and coloursFolded to true and marks the record done (a version field, 2), as the owner asked; after that every fold is the owner\'s.' },
+];
+const decide = [
+  { n: 'D1', text: 'Source and Colours folded at first, and folded once on the owner\'s data folder by the one-time step. Recommended: the owner asked for it, and a fold kept since board 88 cannot tell a choice from the old default.' },
+  { n: 'D2', text: 'One value for a part\'s fold, shared by the viewer and Settings (drawn). Recommended. (Else: Settings sets how each file opens, and a fold made in the viewer lasts only until the viewer closes.)' },
+  { n: 'D3', text: 'Parts can be put in order and hidden, drawn. Recommended; every part can be hidden, File too.' },
+  { n: 'D4', text: 'Tags and Description move up to second and third in the default order? Recommended: no, keep board 88\'s order as the default; the order drawn on the left is one the owner chose.' },
+  { n: 'D5', text: 'The navigator\'s switch moves here from the N key alone. Recommended: yes, the key stays.' },
+];
+return { yes: true, foldMenu, parts, dropAt, noop, facts, keys, rules, stored, decide };
+}
+}
+</script>
+</body>
+</html>
