@@ -19,6 +19,7 @@ body{margin:0}
 
 <!-- Settings › Privacy: never send -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer; not built yet" style="display: flex">Agreed</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
 </div>
@@ -94,7 +95,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner (D1 to D7 on board 105)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03 (D1 to D7 on board 105)</span>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
@@ -160,12 +161,12 @@ const rules = [
   { n: "7", text: "A session refused while Off shows the last attempt as an info Banner in the section; nothing else." },
 ];
 const questions = [
-  { n: "D8", text: "Never send in Settings › Privacy, folders and tags, with the count of files it hides. Proposed: yes." },
-  { n: "D9", text: "The sent list per file in the viewer's info panel, a Disclosure Sent to assistants shown only when something was sent, folded by default. Proposed: yes." },
-  { n: "D10", text: "History names the program (\"Claude Desktop added cat to 12 files\"); no toast for an assistant's change. Proposed: yes." },
-  { n: "D11", text: "The marker while assistants are on: the Settings row's note On and one tray menu line; nothing in the window's chrome. Proposed: yes." },
-  { n: "D12", text: "A refused attempt while Off: an info Banner in the section with Turn on read only. Proposed: yes; the alternative is nothing at all." },
-  { n: "D13", text: "The sent list kept 90 days, with no Clear button. Proposed: yes; clearing would hide what left." },
+  { n: "D8", text: "Never send in Settings › Privacy, folders and tags, with the count of files it hides. Agreed: yes." },
+  { n: "D9", text: "The sent list per file in the viewer's info panel, a Disclosure Sent to assistants shown only when something was sent, folded by default. Agreed: yes." },
+  { n: "D10", text: "History names the program (\"Claude Desktop added cat to 12 files\"); no toast for an assistant's change. Agreed: yes." },
+  { n: "D11", text: "The marker while assistants are on: the Settings row's note On and one tray menu line; nothing in the window's chrome. Agreed: yes." },
+  { n: "D12", text: "A refused attempt while Off: an info Banner in the section with Turn on read only. Agreed: yes." },
+  { n: "D13", text: "The sent list kept 90 days, with no Clear button. Agreed: yes; clearing would hide what left." },
 ];
 return { yes: true, no: false, sections, folderCols, folders, sentSummary, sent, hcols, hh, steps, trayMenu, goCalls, rules, questions };
 }

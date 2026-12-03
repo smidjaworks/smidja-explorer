@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The owner's feedback of 2026-12-03: "the source and color section on File view should be by default collapsed (maybe make all of these sections configurable in settings)". Board 88's parts, with their folds, order and what is shown in Settings › Viewer. Waits for the owner -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: Source and Colours folded at first, every part set in Settings. Waits for the owner" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer; not built yet" style="display: flex">Agreed</x-import></div>
 
 <div style="display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 8px; align-items: start">
 
@@ -79,7 +79,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{stored}}" style="display: block"></x-import>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -128,11 +128,11 @@ const stored = [
   { label: 'Change once', value: 'Source and Colours folded: defaultPanel gains SourceFolded and ColoursFolded for a data folder with no panel stored yet. For one that has one, a single step on the first start of the build sets sourceFolded and coloursFolded to true and marks the record done (a version field, 2), as the owner asked; after that every fold is the owner\'s.' },
 ];
 const decide = [
-  { n: 'D1', text: 'Source and Colours folded at first, and folded once on the owner\'s data folder by the one-time step. Recommended: the owner asked for it, and a fold kept since board 88 cannot tell a choice from the old default.' },
-  { n: 'D2', text: 'One value for a part\'s fold, shared by the viewer and Settings (drawn). Recommended. (Else: Settings sets how each file opens, and a fold made in the viewer lasts only until the viewer closes.)' },
-  { n: 'D3', text: 'Parts can be put in order and hidden, drawn. Recommended; every part can be hidden, File too.' },
-  { n: 'D4', text: 'Tags and Description move up to second and third in the default order? Recommended: no, keep board 88\'s order as the default; the order drawn on the left is one the owner chose.' },
-  { n: 'D5', text: 'The navigator\'s switch moves here from the N key alone. Recommended: yes, the key stays.' },
+  { n: 'D1', text: 'Source and Colours folded at first, and folded once on the owner\'s data folder by the one-time step. Agreed: the owner asked for it, and a fold kept since board 88 cannot tell a choice from the old default.' },
+  { n: 'D2', text: 'One value for a part\'s fold, shared by the viewer and Settings (drawn). Agreed.' },
+  { n: 'D3', text: 'Parts can be put in order and hidden, drawn. Agreed; every part can be hidden, File too.' },
+  { n: 'D4', text: 'Tags and Description move up to second and third in the default order? Agreed: no, keep board 88\'s order as the default; the order drawn on the left is one the owner chose.' },
+  { n: 'D5', text: 'The navigator\'s switch moves here from the N key alone. Agreed: yes, the key stays.' },
 ];
 return { yes: true, foldMenu, parts, dropAt, noop, facts, keys, rules, stored, decide };
 }
