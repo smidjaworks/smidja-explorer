@@ -160,6 +160,6 @@ describe("the check of the library in the start-up window", () => {
     calls.useCopy.mockRejectedValueOnce(new Error("the copy is gone"));
     await opened(damaged);
     fireEvent.click(await screen.findByRole("button", { name: /^Use the copy from/ }));
-    await screen.findByText(/the copy is gone/);
+    await screen.findByText(/^Something went wrong./); // a JS error has no reason: its code says it
   });
 });

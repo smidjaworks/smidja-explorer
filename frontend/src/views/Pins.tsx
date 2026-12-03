@@ -7,15 +7,15 @@
 // reads data-drop-pin. Its keys work while a pin has the focus.
 
 import type { JSX } from "preact";
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Pin } from "../api";
 import * as drag from "../dragging";
 import { t, textFor } from "../i18n";
 import * as pm from "../pinmenu";
 import * as pins from "../pins";
 import * as s from "../state";
-import { Field, sideOfMiddle, pointOf, SidebarRow, type DropProps, type SidebarRowProps } from "../ui";
+import { sideOfMiddle, pointOf, SidebarRow, type DropProps, type SidebarRowProps } from "../ui";
 import { SidebarSection } from "./SidebarHeading";
+import { SidebarNameField } from "./SidebarNameField";
 
 export interface PinRowsProps {
   list: readonly Pin[];
@@ -179,32 +179,16 @@ function PinLine({ pin, index }: PinLineProps): JSX.Element {
   );
 }
 
-/** Enter keeps the name, Escape goes back; every key stays in the field. */
-function onNameKey(event: KeyboardEvent, keep: () => void): void {
-  event.stopPropagation();
-  if (event.key === "Escape") {
-    event.preventDefault();
-    pins.cancelRename();
-  } else if (event.key === "Enter") {
-    event.preventDefault();
-    keep();
-  }
-}
-
 /** The pin's name as a field, with what renaming it does under it. Leaving the field keeps the name. */
 function PinNameField({ pin }: PinNameFieldProps): JSX.Element {
-  const [draft, setDraft] = useState<string>(pins.labelOf(pin));
-  const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const input = box.current?.querySelector("input");
-    input?.focus();
-    input?.select();
-  }, []);
-  const keep = (): void => void pins.finishRename(pin, draft);
   const hint = t(pin.kind === "dir" ? "pins.rename.hint.dir" : "pins.rename.hint.file", { name: pin.name });
   return (
-    <div class="pins__rename" ref={box} onKeyDown={(e) => onNameKey(e, keep)} onFocusOut={keep}>
-      <Field aria-label={t("pins.rename.label")} value={draft} spellcheck={false} hint={hint} onChange={setDraft} />
-    </div>
+    <SidebarNameField
+      name={pins.labelOf(pin)}
+      label={t("pins.rename.label")}
+      hint={hint}
+      onKeep={(name) => void pins.finishRename(pin, name)}
+      onCancel={pins.cancelRename}
+    />
   );
 }

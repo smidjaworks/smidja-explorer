@@ -200,7 +200,7 @@ export interface KindChoiceProps {
 
 /** The kind of the tag to make: a picker whose list opens under it, in the kind order. */
 function KindChoice({ kind, onSelect }: KindChoiceProps): JSX.Element {
-  const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), active: k === kind }));
+  const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), checked: k === kind }));
   return (
     <span class="review__kind">
       <MenuButton label={t("review.name.kind")} value={kindName(kind)} items={items} onSelect={onSelect} />

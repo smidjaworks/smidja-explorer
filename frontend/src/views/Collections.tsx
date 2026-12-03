@@ -5,27 +5,19 @@
 // click opens the row's menu; F2 renames, Ctrl+Shift+Up and Down move.
 
 import type { JSX } from "preact";
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Collection } from "../api";
 import * as coll from "../collections";
 import * as drag from "../dragging";
 import * as ex from "../exchange";
 import { formatNumber, t } from "../i18n";
 import * as tabs from "../tabs";
-import { Field, pointOf, SidebarRow, type MenuEntry } from "../ui";
+import { pointOf, SidebarRow, type MenuEntry } from "../ui";
 import { MenuAt } from "./MenuAt";
 import { SidebarSection } from "./SidebarHeading";
+import { SidebarNameField } from "./SidebarNameField";
 
 export interface CollectionLineProps {
   collection: Collection;
-}
-
-export interface NameFieldProps {
-  /** The name as it is now. */
-  name: string;
-  label: string;
-  onKeep: (name: string) => void;
-  onCancel: () => void;
 }
 
 /** Favourites, the owner's collections and "New collection"; nothing until they have been read. */
@@ -81,7 +73,7 @@ export const nameOf = (c: Collection): string => (coll.isFavourites(c) ? t("coll
 function CollectionLine({ collection: c }: CollectionLineProps): JSX.Element {
   if (coll.renaming.value === c.id) {
     return (
-      <NameField
+      <SidebarNameField
         name={c.name}
         label={t("collections.rename.label")}
         onKeep={(name) => void coll.rename(c.id, name)}
@@ -112,35 +104,6 @@ function CollectionLine({ collection: c }: CollectionLineProps): JSX.Element {
           coll.openMenu({ id: c.id }, pointOf(e));
         }}
       />
-    </div>
-  );
-}
-
-/** Enter keeps the name, Escape goes back; every key stays in the field. */
-function onNameKey(event: KeyboardEvent, keep: () => void, cancel: () => void): void {
-  event.stopPropagation();
-  if (event.key === "Escape") {
-    event.preventDefault();
-    cancel();
-  } else if (event.key === "Enter") {
-    event.preventDefault();
-    keep();
-  }
-}
-
-/** A name in the sidebar as a field: Enter or leaving it keeps the name, Escape goes back. */
-export function NameField({ name, label, onKeep, onCancel }: NameFieldProps): JSX.Element {
-  const [draft, setDraft] = useState<string>(name);
-  const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const input = box.current?.querySelector("input");
-    input?.focus();
-    input?.select();
-  }, []);
-  const keep = (): void => onKeep(draft);
-  return (
-    <div class="pins__rename" ref={box} onKeyDown={(e) => onNameKey(e, keep, onCancel)} onFocusOut={keep}>
-      <Field aria-label={label} value={draft} spellcheck={false} onChange={setDraft} />
     </div>
   );
 }

@@ -28,7 +28,7 @@ let saves: Promise<void> = Promise.resolve(); // one after another, so the last 
 export function setSize(next: TileSize): void {
   if (next === size.value) return;
   size.value = next;
-  saves = saves.then(() => api.saveTileSize(next)).catch(s.report);
+  saves = saves.then(() => api.saveTileSize(next)).catch(s.complain);
 }
 
 /** One size bigger or smaller; nothing past the biggest or the smallest. */

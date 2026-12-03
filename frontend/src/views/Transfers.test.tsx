@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
 import type { DragData, DragPress } from "../dragging";
 import type { Transfer } from "../api";
-import { transferOf } from "../test/fakeApi";
+import { rejection, transferOf } from "../test/fakeApi";
 import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -63,6 +63,15 @@ describe("cut, copy and paste", () => {
     await vi.waitFor(() => expect(api.copyTo).toHaveBeenCalledTimes(2));
     expect(api.copyTo).toHaveBeenNthCalledWith(1, [101], [], 5);
     expect(api.copyTo).toHaveBeenNthCalledWith(2, [101], [], 4);
+  });
+
+  it("shows a refused copy as the window's problem, never in place of the open folder", async () => {
+    const { s, api, transfers } = await started();
+    api.copyTo.mockRejectedValueOnce(rejection("not_found", "folder_unknown"));
+    await transfers.start("copy", { files: [101], dirs: [], from: 4 }, 99);
+    expect(s.problem.value?.reason).toBe("folder_unknown");
+    expect(s.failure.value).toBeNull();
+    expect(document.querySelectorAll(".entry").length).toBeGreaterThan(0);
   });
 
   it("calls a cut off with Esc before it clears the selection", async () => {

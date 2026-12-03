@@ -4,6 +4,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "../test/app";
+import { rejection } from "../test/fakeApi";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -45,6 +46,20 @@ describe("the tags of the file in the viewer", () => {
     fireEvent.click(line);
     await screen.findByText("rim light", { selector: ".ap-chip" });
     expect(api.addTag).toHaveBeenCalledWith([259], 1);
+  });
+
+  it("shows Go's refusal of Enter as the window's problem, and adds nothing", async () => {
+    const { api, s, v } = await started();
+    const { Viewer } = await import("./Viewer");
+    v.open(260);
+    render(<Viewer />);
+    const field = await screen.findByRole("textbox", { name: "Add a tag" });
+    type(field, "rim light");
+    await screen.findByRole("menuitem", { name: /New tag "rim light"/ });
+    api.completeTag.mockRejectedValueOnce(rejection("unavailable", "library_closing"));
+    press("Enter", field);
+    await vi.waitFor(() => expect(s.problem.value?.reason).toBe("library_closing"));
+    expect(api.addNewTag).not.toHaveBeenCalled();
   });
 
   it("floats its list over what is below, Down enters it, and a press outside hides it until the text changes", async () => {

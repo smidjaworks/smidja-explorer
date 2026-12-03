@@ -8,6 +8,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { isKind } from "./kinds";
+import { latest } from "./latest";
 import { say } from "./notice";
 import * as s from "./state";
 
@@ -66,16 +67,22 @@ export const resultChosen = signal(0);
 /** How many of the folder's pictures the result shows: two rows of 8 (board 63, Q5). */
 export const RESULT_SHOWN = 16;
 
-/** Reads the files of the folder an import made, once for each key. A failure leaves the result without pictures. */
-export async function readResultPictures(dest: number, key: string): Promise<void> {
-  if (dest === 0 || resultPictures.value?.key === key) return;
-  try {
-    const ids = await api.folderFiles(dest);
-    const rows = await api.rows(ids.slice(0, RESULT_SHOWN));
-    resultPictures.value = { key, ids, rows };
-  } catch {
-    // the result is whole without its pictures
-  }
+const pictureReads = latest();
+
+/** The files of the folder an import made and the rows of the first shown. */
+async function picturesOf(dest: number, key: string): Promise<ResultPictures> {
+  const ids = await api.folderFiles(dest);
+  return { key, ids, rows: await api.rows(ids.slice(0, RESULT_SHOWN)) };
+}
+
+/** Reads the files of the folder an import made, once for each key; only the newest read's answer is taken. A failure leaves the result without pictures. */
+export function readResultPictures(dest: number, key: string): Promise<void> {
+  if (dest === 0 || resultPictures.value?.key === key) return Promise.resolve();
+  return pictureReads.read(
+    () => picturesOf(dest, key),
+    (got) => (resultPictures.value = got),
+    () => undefined, // the result is whole without its pictures
+  );
 }
 
 /** Shows the result of the import that ran last again: from its toast or the pill. */
@@ -302,7 +309,7 @@ export function hideLook(): void {
 
 /** Stops the look, or the copy. */
 export function stop(): void {
-  void api.stopFolderImport().catch(s.report);
+  void api.stopFolderImport().catch(s.complain);
 }
 
 /** The key of a subfolder name's answer. */
@@ -390,7 +397,7 @@ export function listen(watched: (transfer: number) => boolean): () => void {
     if (f.id === 0 || now.value) return;
     now.value = f;
     planOpen.value = f.phase === "ready";
-  }, s.report);
+  }, s.complain);
   const stops = [api.onFolderImport(take), api.onFolderImportDropped((d) => void dropped(d))];
   return () => stops.forEach((stop) => stop());
 }

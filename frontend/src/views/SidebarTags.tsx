@@ -57,7 +57,7 @@ function InViewRow({ use }: InViewRowProps): JSX.Element | null {
         icon={KIND_ICONS[kindOf(use.kind)]}
         label={known.name}
         count={formatNumber(show.filesOf(use))}
-        current={s.filter.value.tags.includes(use.tag)}
+        pressed={s.filter.value.tags.includes(use.tag)}
         title={tip}
         onClick={() => s.toggleTagFilter(use.tag, true)}
         onContextMenu={onTagContextMenu(use.tag)}
@@ -73,8 +73,8 @@ type SectionCommand = "choose" | show.Fill | "manage" | "settings";
 const sectionItems = (fill: show.Fill): MenuEntry<SectionCommand>[] => [
   { value: "choose", label: t("sidebar.tags.choose") },
   "-",
-  { value: "top", label: t("sidebar.tags.fill.top", { count: show.MOST_USED }), active: fill === "top" },
-  { value: "none", label: t("sidebar.tags.fill.none"), active: fill === "none" },
+  { value: "top", label: t("sidebar.tags.fill.top", { count: show.MOST_USED }), checked: fill === "top" },
+  { value: "none", label: t("sidebar.tags.fill.none"), checked: fill === "none" },
   "-",
   { value: "manage", label: t("tags.manage") },
   { value: "settings", label: t("sidebar.tags.settings") },
