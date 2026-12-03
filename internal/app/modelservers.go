@@ -70,6 +70,9 @@ type ModelServers struct {
 	own   *models.OwnServer     // the owner's server, while an address is set
 	key   string                // the owner's server's API key
 	app   map[string]*appServer // the app's servers, by model ID
+	// checks are the app's servers made for an install check alone, until
+	// the check stops them: their processes are the app's too (PIDs).
+	checks []*models.LlamaServer
 	clock func() time.Time
 	stops group // the servers stopped on their own goroutine; StopAll waits for them
 }
@@ -269,7 +272,34 @@ func (s *ModelServers) ForCheck(e models.CatalogueEntry, dir string) (c.ModelSer
 	}
 	cfg := s.llamaConfig(e, dir)
 	cfg.Exe, cfg.Libs = exe, libs
-	return models.NewLlamaServer(cfg), ""
+	return s.forCheck(models.NewLlamaServer(cfg)), ""
+}
+
+// checkServer is a server of the app's made for one install check: its
+// process is among the app's (PIDs) from its start until the check stops
+// it, so the governor never takes its use of the card for another
+// program's (gpu_busy).
+type checkServer struct {
+	*models.LlamaServer
+	forget func()
+}
+
+// Stop ends the server and forgets it.
+func (k checkServer) Stop(ctx context.Context) error {
+	defer k.forget()
+	return k.LlamaServer.Stop(ctx)
+}
+
+// forCheck keeps srv among the check servers until it is stopped.
+func (s *ModelServers) forCheck(srv *models.LlamaServer) checkServer {
+	s.mu.Lock()
+	s.checks = append(s.checks, srv)
+	s.mu.Unlock()
+	return checkServer{LlamaServer: srv, forget: func() {
+		s.mu.Lock()
+		s.checks = slices.DeleteFunc(s.checks, func(k *models.LlamaServer) bool { return k == srv })
+		s.mu.Unlock()
+	}}
 }
 
 // program is llama-server's program and libraries now; "" for none.
@@ -380,13 +410,22 @@ func (s *ModelServers) appServers() []*appServer {
 	return out
 }
 
-// PIDs are the processes of the app's servers that run now: the
-// governor leaves them out of the card's other users at once, before its
-// look at the app's children finds them (ADR 0047 §12).
+// PIDs are the processes of the app's servers that run now, those of the
+// install checks among them: the governor leaves them out of the card's
+// other users at once, before its look at the app's children finds them
+// (ADR 0047 §12).
 func (s *ModelServers) PIDs() []int {
 	var pids []int
 	for _, a := range s.appServers() {
 		if pid := a.facts().PID; pid != 0 {
+			pids = append(pids, pid)
+		}
+	}
+	s.mu.Lock()
+	checks := slices.Clone(s.checks)
+	s.mu.Unlock()
+	for _, k := range checks {
+		if pid := k.PID(); pid != 0 {
 			pids = append(pids, pid)
 		}
 	}

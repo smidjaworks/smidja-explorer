@@ -285,3 +285,31 @@ func TestTheAppsServersProcessesAreKnownAtOnce(t *testing.T) {
 		t.Errorf("processes %v, the server's %d", pids, a.facts().PID)
 	}
 }
+
+// A server started only for an install check is the app's at once too,
+// until the check stops it.
+func TestACheckServersProcessIsKnownAtOnce(t *testing.T) {
+	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	s := NewModelServers(memlib.New())
+	s.Program = func() (string, []string) { return exe, nil }
+	m := serverModel(t)
+	srv, wait := s.ForCheck(m.Entry, m.Dir)
+	if wait != "" {
+		t.Fatalf("the check waits: %s", wait)
+	}
+	t.Cleanup(func() { _ = srv.Stop(context.Background()) })
+	ctx, cancel := context.WithTimeout(tctx, 30*time.Second)
+	defer cancel()
+	must(t, srv.Start(ctx))
+	k, ok := srv.(checkServer)
+	if !ok {
+		t.Fatalf("the check's server is %T", srv)
+	}
+	if pids := s.PIDs(); len(pids) != 1 || pids[0] != k.PID() || k.PID() == 0 {
+		t.Errorf("processes %v, the check's server %d", pids, k.PID())
+	}
+	must(t, srv.Stop(ctx))
+	if pids := s.PIDs(); len(pids) != 0 {
+		t.Errorf("processes after the check: %v", pids)
+	}
+}
