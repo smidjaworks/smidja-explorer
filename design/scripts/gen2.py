@@ -391,6 +391,11 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-strip__band.is-pressable{cursor:pointer}
 .ap-strip__band.is-selected{box-shadow:inset 0 0 0 2px $panel,inset 0 0 0 3px $accent}
 .ap-strip__band:focus-visible{outline:$ringin;outline-offset:-2px}
+.ap-palette{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ap-palette--sm{gap:0}
+.ap-palette__codes{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0;list-style:none}
+.ap-palette__code{display:inline-flex}
+.ap-palette__empty{color:$mute}
 
 .ap-popover{display:inline-flex;flex-direction:column;gap:8px;min-width:240px;max-width:100%;padding:10px 12px 12px;border-radius:$rmd;background:$panel;color:$text;box-shadow:$sfloat;box-sizing:border-box}
 .ap-popover__head{display:flex;align-items:center;gap:8px;min-height:24px}
@@ -475,7 +480,7 @@ ICON_NAMES = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-rig
               'pin', 'star', 'heart', 'heart-filled', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
               'book', 'flag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers',
               'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen', 'alert', 'file',
-              'find-similar']
+              'find-similar', 'mask', 'target', 'info']
 PIN_ICONS = ['folder', 'star', 'heart', 'bookmark', 'pin', 'image', 'images', 'palette', 'brush', 'pencil', 'user', 'users',
              'camera', 'film', 'book', 'flag', 'tag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers']
 assert all(n in ICON_NAMES for n in PIN_ICONS)
@@ -729,6 +734,7 @@ add("Icon", "Content", 260, [
      "The icons a pin can take, in the IconPicker's order: " + ", ".join(PIN_ICONS) + ".",
      "The viewer's tools: rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen.",
      "find-similar: a picture with a magnifier, the Find similar button on a tile (GridTile's `action`) and wherever Find similar is an icon.",
+     "A tag's kind, beside the tag's name where kinds are mixed (Tags in this view, the tag manager's kinds, Choose tags), one icon per kind and the same everywhere: character mask, series book, person user, artist pencil, subject target, general tag, meta info; a medium takes its group's icon (Photo camera, Art brush, AI-generated sparkle, Screenshot image), as the Medium section shows it, and the kind Medium as a whole (the tag manager's list of kinds) brush. mask, target and info are drawn for the kinds.",
      "pause and play are the two faces of a pause toggle (a JobCard's own Pause and Resume): two bars, and a right-pointing triangle on the same 3.5 to 12.5 height, starting where the pause's first bar is.",
      "One icon is filled: heart-filled, the heart of a pressed toggle (a picture in favourites). It is the heart's outline, filled in the same colour.",
      "Need an icon that is not here? Draw it on the same 16px grid with the same stroke; never use emoji or a filled set."])
@@ -1197,7 +1203,24 @@ add("PaletteStrip", "Content", 150, [
      "Each band's tooltip is its hex and share (`#b3402a · 34%`), given by the screen in `title`.",
      "With `onPick` every band is a button: a press searches by its colour, as a Swatch's does; focus is the inset ring. The band of the colour searched by is `selected`.",
      "No colours: a dashed `mute` bar, the same as the empty Swatch.",
-     "The colours of a palette one by one, with their hex and share, are Swatches; the strip is the palette at a glance."])
+     "A part of Palette: a screen shows a picture's palette through Palette (the strip and the codes, or the strip alone under a tile), not through a PaletteStrip of its own."])
+
+add("Palette", "Content", 230, [
+    ("colors", "{hex, share, shareText?, title?}[]", "The palette, largest share first, at most five. `share` sizes the band (any unit, the API's thousandths); `shareText` is the share as the screen formatted it (`34%`), shown beside the code; `title` is the band's and the swatch's tooltip."),
+    ("size", "'sm' | 'md'", "`md` (default): the 24px strip and the codes under it, where the palette is the subject: the viewer's Colours, the head of Like this palette's tab. `sm`: the 8px strip alone, where it explains a result: under a tile."),
+    ("selected", "string", "The hex of the colour searched by: its band marked, as PaletteStrip's `selected`."),
+    ("onPick", "(hex: string) => void", "Makes each band and each code a button: search by that colour."),
+    ("onMenu", "(hex: string, event: MouseEvent) => void", "A right click, the menu key or Shift+F10 on a code: the colour's menu (search by it, copy its code)."),
+    ("empty", "string", "No colours: the sentence under the dashed strip, such as why there are none. `md` only."),
+    ("aria-label", "string", "What the palette is: `Palette of dusk_patrol.png`."),
+], """col(h('div',{style:{width:380}},h(A.Palette,{'aria-label':'Palette of ember_valley_study.jpg',onPick:function(){},onMenu:function(){},colors:[{hex:'#e9d8b4',share:340,shareText:'34%',title:'#e9d8b4 · 34%. Search by it'},{hex:'#2f3b4a',share:230,shareText:'23%',title:'#2f3b4a · 23%. Search by it'},{hex:'#7a8f6a',share:200,shareText:'20%',title:'#7a8f6a · 20%. Search by it'},{hex:'#f4f1ea',share:140,shareText:'14%',title:'#f4f1ea · 14%. Search by it'},{hex:'#b3402a',share:90,shareText:'9%',title:'#b3402a · 9%. Search by it'}]})),h('div',{style:{width:160}},h(A.Palette,{size:'sm','aria-label':'Palette of dusk_patrol.png',selected:'#2f3b4a',colors:[{hex:'#4f5d72',share:520},{hex:'#2f3b4a',share:300},{hex:'#151515',share:180}]})),h('div',{style:{width:380}},h(A.Palette,{colors:[],'aria-label':'No colours',empty:'No colours to show: the image is transparent, or its thumbnail could not be read.'})))""",
+    "A picture's palette: the one way the app shows one. The strip at a glance, and where the palette is the subject, each colour's code and share under it.",
+    ["Built from PaletteStrip and Swatch; a view shows a picture's palette only through Palette. A single colour (a chip, the picker, a menu item) stays a Swatch.",
+     "`md` where the palette is the subject: the viewer's Colours and the head of Like this palette's tab. The 24px strip, then the codes in one wrapping line, each a `sm` Swatch with its hex and share, in the strip's order.",
+     "`sm` where it explains a result: under a tile, while a colour is searched or palettes are compared. The 8px strip alone, the colour searched by marked (`selected`).",
+     "With `onPick`, a press on a band or on a code searches by its colour (Enter on the focused one); with `onMenu`, a code's right click opens the colour's menu. Ctrl+C on a focused code copies it, which the screen handles.",
+     "No colours: the dashed strip and, at `md`, the `empty` sentence in `mute` under it.",
+     "It carries no action of its own: Like this palette sits with Find similar (the viewer's bar, every picture's menu, Shift+C), never on a Palette or its heading."])
 
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
@@ -1264,14 +1287,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Forty-four coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Forty-five coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, Progress, Icon |
 | Feedback | SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -1288,7 +1311,7 @@ Rules that hold across all of them:
 - What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
 - A drop is one look, DropTarget: the dashed outline in `text`.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget, one Swatch for a colour and one PaletteStrip for a palette. A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip). A view never draws its own copy.
 
 """
 s = s[:a] + new + s[b:]

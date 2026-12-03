@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-02T22:00:00Z",
+    "at": "2026-12-03T09:00:00Z",
     "via": "Claude Code",
-    "note":"Phase 5, the Models tab by purpose (board 87): DownloadRow takes a mark beside the name, such as Recommended, outlined in line; LicenceBlock takes plain, without ground or padding, for a licence inside a model's row."
+    "note": "The owner's feedback of 2026-12-03 (boards 79, 80, 88, 89): Palette, a picture's palette as one component (the strip and the codes at md, the strip alone at sm, no action of its own); the icons mask, target and info, so every kind of tag has its icon beside its name."
   }
 }

@@ -1,6 +1,6 @@
 // The stroke icons of the design system: a 16px grid, a 1.5px stroke, in the colour of the text beside them.
 // The interface's own, the icons a pin in the sidebar can take, and the viewer's tools.
-// alert is the warning mark beside words, file the page of a SourceChip, find-similar GridTile's action. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
+// alert is the warning mark beside words, file the page of a SourceChip, find-similar GridTile's action; mask, target and info are kinds of tag. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
 
 import type { JSX } from "preact";
 import { cx } from "./cx";
@@ -136,6 +136,21 @@ const ICONS = {
     ["path", { d: "M1.5 8.5 4.5 5.5 7 8" }],
     ["circle", { cx: 11, cy: 11, r: 2.5 }],
     ["path", { d: "M12.8 12.8 14.5 14.5" }],
+  ],
+  // A tag's kind where kinds are mixed: a character's mask, a subject's target, meta's info mark (the other kinds
+  // take book, user, pencil and tag; a medium its group's icon).
+  mask: [
+    ["path", { d: "M2.5 3.5c3.6 1.2 7.4 1.2 11 0V8c0 3.2-2.4 5.5-5.5 5.5S2.5 11.2 2.5 8z" }],
+    ["path", { d: "M5 7.5h1.8M9.2 7.5H11M6.3 10.4c1 .7 2.4.7 3.4 0" }],
+  ],
+  target: [
+    ["circle", { cx: 8, cy: 8, r: 5.5 }],
+    ["circle", { cx: 8, cy: 8, r: 2.5 }],
+    ["path", { d: "M8 8v.01" }],
+  ],
+  info: [
+    ["circle", { cx: 8, cy: 8, r: 5.5 }],
+    ["path", { d: "M8 7.5V11M8 5.2v.01" }],
   ],
 } satisfies Record<string, Shape[]>;
 

@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -81,7 +81,12 @@
     // A page: a file's name, a sidecar file (SourceChip).
     file: [['path', { d: 'M4 2.5h5l3 3v8H4zM9 2.5v3h3M6 9h4M6 11h3' }]],
     // Find similar: a picture with a magnifier (GridTile's action).
-    'find-similar': [['rect', { x: 1.5, y: 2.5, width: 9, height: 7.5, rx: 1.5 }], ['path', { d: 'M1.5 8.5 4.5 5.5 7 8' }], ['circle', { cx: 11, cy: 11, r: 2.5 }], ['path', { d: 'M12.8 12.8 14.5 14.5' }]]
+    'find-similar': [['rect', { x: 1.5, y: 2.5, width: 9, height: 7.5, rx: 1.5 }], ['path', { d: 'M1.5 8.5 4.5 5.5 7 8' }], ['circle', { cx: 11, cy: 11, r: 2.5 }], ['path', { d: 'M12.8 12.8 14.5 14.5' }]],
+    // A tag's kind where kinds are mixed: a character's mask, a subject's target, meta's info mark (the other kinds
+    // take book, user, pencil and tag; a medium its group's icon).
+    mask: [['path', { d: 'M2.5 3.5c3.6 1.2 7.4 1.2 11 0V8c0 3.2-2.4 5.5-5.5 5.5S2.5 11.2 2.5 8z' }], ['path', { d: 'M5 7.5h1.8M9.2 7.5H11M6.3 10.4c1 .7 2.4.7 3.4 0' }]],
+    target: [['circle', { cx: 8, cy: 8, r: 5.5 }], ['circle', { cx: 8, cy: 8, r: 2.5 }], ['path', { d: 'M8 8v.01' }]],
+    info: [['circle', { cx: 8, cy: 8, r: 5.5 }], ['path', { d: 'M8 7.5V11M8 5.2v.01' }]]
   };
 
   function Icon(p) {
@@ -273,6 +278,28 @@
       if (!p.onPick) return h('span', own);
       return h('button', Object.assign(own, { type: 'button', 'aria-label': c.title || c.hex, onClick: function () { p.onPick(c.hex); } }));
     }));
+  }
+
+  // A picture's palette, the one way one is shown: at md the strip and each colour's code and share under it; at sm
+  // the thin strip alone, under a tile. A press on a band or a code searches by its colour; a code's right click
+  // opens its menu. No colours: the dashed strip and, at md, why.
+  function Palette(p) {
+    var items = Array.isArray(p.colors) ? p.colors : [];
+    var size = p.size === 'sm' ? 'sm' : 'md';
+    var strip = h(PaletteStrip, { colors: items, size: size, selected: p.selected, onPick: p.onPick, 'aria-label': p['aria-label'] });
+    if (size === 'sm') return h('div', { className: cx('ap-palette', 'ap-palette--sm', p.className) }, strip);
+    var under = null;
+    if (items.length) {
+      under = h('ul', { className: 'ap-palette__codes' }, items.map(function (c, i) {
+        return h('li', {
+          key: i, className: 'ap-palette__code',
+          onContextMenu: p.onMenu ? function (e) { e.preventDefault(); p.onMenu(c.hex, e); } : undefined
+        }, h(Swatch, { color: c.hex, size: 'sm', label: c.hex, share: c.shareText, title: c.title, onClick: p.onPick ? function () { p.onPick(c.hex); } : undefined }));
+      }));
+    } else if (has(p.empty)) {
+      under = h('span', { className: 'ap-palette__empty' }, p.empty);
+    }
+    return h('div', { className: cx('ap-palette', p.className) }, strip, under);
   }
 
   function Tabs(p) {
@@ -899,6 +926,6 @@
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, PropertyList: PropertyList,
     Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
     ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard,
-    DropTarget: DropTarget, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip
+    DropTarget: DropTarget, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette
   };
 })();

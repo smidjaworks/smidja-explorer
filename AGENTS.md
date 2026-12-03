@@ -44,7 +44,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/platform/` | OS-specific operations behind `contracts.Platform` (the machine) and `contracts.Files` (the owner's files, ADR 0050): `*_windows.go`, `other.go`, `files.go`; `fake.go` (`Fake`, both, on the real disk), `fakefiles.go` (`FakeFiles`, in memory, every call recorded with its actor); `filestest/`: the tests every `Files` runs |
 | `internal/ownfiles/` | Copies the app's own files: the databases of the data folder, and in the tools the build's and scratch folders' files; never a file of the owner's |
 | `internal/notices/` | `licences.json`, the shipped components and their licences, embedded and shown under Licences; a test fails when a dependency is missing |
-| `main.go`, `shell.go`, `window.go`, `tray.go`, `startup.go`, `databases.go`, `places.go`, `gateway.go`, `internal/app/` | The Wails shell: window, tray, services, routes, the worker's lifetime, log, shutdown; the start-up window; `REFLIB_PLACES`; the owner's files under the file log. In `internal/app`: the services and the background jobs on one `jobLoop` (`background.go`), `guarded`, `published` and `oneRun` for single runs (`published.go`), the app's scratch files (`scratch.go`) |
+| `main.go`, `shell.go`, `window.go`, `tray.go`, `startup.go`, `databases.go`, `places.go`, `gateway.go`, `background.go`, `internal/app/` | The Wails shell: window, tray, services, routes, the worker's lifetime, log, shutdown; the start-up window; `REFLIB_PLACES`; `REFLIB_BACKGROUND`, the windows out of sight for a check; the owner's files under the file log. In `internal/app`: the services and the background jobs on one `jobLoop` (`background.go`), `guarded`, `published` and `oneRun` for single runs (`published.go`), the app's scratch files (`scratch.go`) |
 | `cmd/dbtool/` | Migrations for development: status, migrate, rollback, new; `-store` picks library, thumbs or vectors |
 | `cmd/fetchdeps/`, `deps.lock.json` | Fetches libvips and the CPU build of ONNX Runtime (for the worker's tests) into `worker/deps/`, checked by size and SHA-256 |
 | `cmd/tinyonnx/` | Writes `worker/testdata`: tiny ONNX models, their labels and reference outputs, small images; a test keeps them in step |
@@ -82,7 +82,7 @@ wails3 task db:rollback                 undo the last migration group (copies li
 wails3 task db:status CLI_ARGS="-store thumbs"   the same for thumbs.db or vectors.db (wails3 task drops arguments after --)
 ```
 
-`go build ./...`, `go vet ./...` and `go test ./...` work on their own; the worker alone is `zig build` and `zig build test` in `worker/`. To run the app on test folders only, set `REFLIB_DATA` to a scratch data folder and `REFLIB_PLACES` to the test folders (`Name=Path;Name=Path`, the first is the start folder): [docs/build.md](docs/build.md#running-the-app-on-test-folders-only).
+`go build ./...`, `go vet ./...` and `go test ./...` work on their own; the worker alone is `zig build` and `zig build test` in `worker/`. To run the app on test folders only, set `REFLIB_DATA` to a scratch data folder and `REFLIB_PLACES` to the test folders (`Name=Path;Name=Path`, the first is the start folder), and for a check `REFLIB_BACKGROUND=1`, so the window never takes the owner's focus: [docs/build.md](docs/build.md#running-the-app-on-test-folders-only).
 
 ## Rules
 
@@ -143,8 +143,8 @@ export function Badge({ variant = "count", children }: BadgeProps): JSX.Element 
 
 | Design | Artifact | Sources |
 |---|---|---|
-| Design canvas: every screen, boards 1 to 87 on seven pages: Exploration, then six by function (Browse and view, Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
-| Design system "Atelier Paper": tokens, 44 components and 50 icons | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
+| Design canvas: every screen, boards 1 to 90 on seven pages: Exploration, then six by function (Browse and view, Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
+| Design system "Atelier Paper": tokens, 45 components and 53 icons | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
 | Architecture diagrams, ten on one page | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 | `design/diagram-page.html`, `docs/diagrams/` |
 
 ### Documents

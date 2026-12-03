@@ -322,6 +322,14 @@ Then:
 
 Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left for later or not done is under [Not doing, or later](#not-doing-or-later).
 
+#### 3. The owner's feedback of 2026-12-03 (designs proposed, waiting for the owner)
+
+- [ ] The viewer's panel: every part a Disclosure, groups inside a part a flush level 3 Heading; the photo tagger's card out of the panel (board 88; ADR 0047 §12).
+- [ ] One look for a palette, the design system's `Palette`; Like this palette after Find similar in the viewer's bar (boards 79, 80, 78; ADR 0057).
+- [ ] The missing photo tagger said once, in a Taggers group of the tag manager (boards 48, 38).
+- [ ] Tags in this view as one flat list with kind icons, the owner's tags first, then the 10 most used, one count; Medium only in its section (board 89; ADR 0054 §5).
+- [ ] Import a folder with tags: one name and six ways in (board 90; ADR 0052 §3).
+
 ### On request
 
 - [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, the photo condition on real photos, memory in the tray, a borderless-window game held, a run from a copied folder on a clean machine, and the pause seen after a model's first load (likely cuDNN choosing its kernels).
