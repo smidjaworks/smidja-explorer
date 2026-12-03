@@ -312,11 +312,11 @@ The design canvas:
 
 - [x] Easier to navigate, by flow: pages by flow, a Start here board, replaced boards on Earlier versions (branch `design/canvas-flows`).
 
-Selecting several items, more boards (the owner, 2026-12-03; not Batches nor the file log):
+Selecting several items, more boards (the owner, 2026-12-03; not Batches nor the file log; boards 107 to 109, to be agreed, branch `design/multi-select`):
 
-- [ ] Duplicates: ticking several copies at once to keep or move to the recycle bin.
-- [ ] The Queue's files that could not be processed: ticking several, to retry or show them.
-- [ ] Review's files: Shift+click ticks the range, as in the browser.
+- [ ] Duplicates: ticking several copies at once to keep or move to the recycle bin (board 107).
+- [ ] The Queue's files that could not be processed: ticking several, to retry or show them (board 108).
+- [ ] Review's files: Shift+click ticks the range, as in the browser (board 109).
 
 The MCP server's scope is in phase 7 below.
 

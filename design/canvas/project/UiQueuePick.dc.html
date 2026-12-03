@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Queue: picking several files that could not be processed</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The owner's list of 2026-12-03: "The Queue's files that could not be processed: ticking several, to retry or show them." Could not be processed as built, and Processed files of board 95 -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-03 from the owner's list; nothing built yet" style="display: flex">To be agreed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Tagging 1,204 of 3,310</x-import>
+</div>
+
+<!-- Could not be processed, as built (Queue.tsx, Failures), now picking several -->
+<div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 0 2px var(--text)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Could not be processed" count="37" style="display: block; flex: 1"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Try all again</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open the log folder</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{failChoice}}" value="all" aria-label="Which step's failures" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Could not be processed" columns="{{failCols}}" rows="{{failRows}}" sort="{{failSort}}" chosen="f5" focused="f5" sticky="{{yes}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 of 37 picked" aria-label="Files picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Try these 3 again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Show in the browser</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">A damaged or unsupported file is listed at once; any other is tried three times first. Double-click a row or press Enter to open the file; Ctrl or Shift and a click pick several.</span>
+</div>
+
+<!-- Processed files of board 95, Only what failed -->
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Processed files" meta="Since the app started" style="display: block">Board 95's table picks several the same way, with the same bar. Try again counts only the rows that failed.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Work" value="All model work" items="{{workItems}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="Only what failed"></x-import>
+<span style="margin-left: auto; color: var(--mute)">1,204 files since 18:02 · 8 failed</span>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Processed files" columns="{{doneCols}}" rows="{{doneRows}}" sort="{{doneSort}}" chosen="r5" focused="r5" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 picked, 2 failed" aria-label="Files picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Try the 2 failed again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Show in the browser</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Every row picked (Ctrl+A)</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="37 of 37 picked" aria-label="Files picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Try these 37 again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Show in the browser</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">Ctrl+A picks the rows the list holds, at most the latest 200; Try all again stays for every failure of the step, listed or not.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing picked failed</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 picked" aria-label="Files picked" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}" title="None of the picked failed">Try again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Show in the browser</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">In Processed files: Try again stays, greyed, the reason its tooltip (SelectionBar). Describe again stays in the row's menu, for one file.</span>
+</div>
+
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Picking, as the Table does (board 76)</span>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{pickKeys}}" aria-label="Picking" style="display: block"></x-import>
+<span style="color: var(--mute)">Table's onPick, as built for Review's new names (picked together in the list of groups). The picks are rows in the order shown; sorting again or another step's failures unpicks them.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A row's menu, and the picked rows' menu</span>
+<div style="display: flex; gap: 8px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{rowMenu}}" aria-label="scan_0412.psd"></x-import><x-import component-from-global-scope="AtelierPaper.Menu" items="{{pickedMenu}}" aria-label="3 files picked"></x-import></div>
+<span style="color: var(--mute)">As built the failed files have no menu; they get board 95's. A right click on a picked row acts on every picked row; on another row it picks that one alone first.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Try again</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">3 files go back first in their lines: thumbnails 2, descriptions 1</x-import></div>
+<span style="color: var(--mute)">The picked failures are taken off the list and put first in their step's line, their tries counted again from none, as Try all again does for a step. No undo: it changes no file and no tag. A file that fails again comes back to the list.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Show in the browser: one folder</span>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Queue,Armor" value="Armor" aria-label="Open tabs" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{oneFolder}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" reason="{{t.reason}}" title="{{t.name}}" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 selected" aria-label="Selection" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<span style="color: var(--mute)">Every picked file in one folder: that folder in a new tab, the files selected, the first in view, as one file is shown today (queue.showFile).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Show in the browser: several folders</span>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Queue,3 files from the Queue" value="3 files from the Queue" aria-label="Open tabs" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{fromQueue}}" as="t" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" reason="{{t.reason}}" name="{{t.name}}" title="{{t.name}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">Across folders: one new tab listing just those files, as a batch opens in the browser (board 68), each tile with Show in its folder in its menu. Not a tab per folder: 37 files could open 20.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Open</span>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 8px; align-items: start">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="#4f5d72" state="error" reason="The file is damaged" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{openFacts}}"></x-import>
+</div>
+<span style="color: var(--mute)">The viewer on the first picked file, in a new tab, stepping through the picked files only, as Open on a selection does. A file that cannot be decoded shows its tile's No preview and the reason; the panel's facts still read.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A picked file is gone</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="1 of 3 files is no longer there." style="display: block">armor_sheet.tif was moved or deleted outside the app. The other 2 are shown.</x-import>
+<span style="color: var(--mute)">Show in the browser and Open take the files still there and say how many are not. Try again takes them all: the file not found leaves the list as the scan finds it gone (ADR 0024).</span>
+</div>
+
+<div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What changes from the Queue as built and board 95</span>
+<sc-for list="{{changes}}" as="r" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<sc-for list="{{goSide}}" as="r" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2100}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const AP = window.AtelierPaper;
+const node = (f, alt) => (R && AP ? { text: f() } : alt);
+const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80', '#7a7a6a', '#6a7f74'];
+const tone = (i) => tones[i % tones.length];
+const pic = (i) => node(() => R.createElement(AP.GridTile, { height: 24, tone: tone(i) }), '');
+const failChoice = [
+  { value: 'all', label: 'All 37' },
+  { value: 'thumb', label: 'Thumbnail 21' },
+  { value: 'tags', label: 'Tags 9' },
+  { value: 'desc', label: 'Descriptions 7' },
+];
+// The failed files' columns as built (board 68): the file, its folder, the step, why, and the tries at the right.
+const failCols = [
+  { key: 'file', label: 'File', sortable: true },
+  { key: 'folder', label: 'Folder', sortable: true },
+  { key: 'step', label: 'Step', width: '140px', sortable: true },
+  { key: 'reason', label: 'Reason', width: 'minmax(0, 1.6fr)' },
+  { key: 'tries', label: 'Tries', width: '64px', align: 'end', mono: true, sortable: true, first: 'descending' },
+];
+const failSort = { key: 'tries', dir: 'descending' };
+const fail = (key, file, folder, step, reason, tries, picked) => ({ key, selected: !!picked, cells: [file, folder, step, reason, tries] });
+const failRows = [
+  fail('f1', 'scan_0412.psd', 'D:\\Refs\\Scans', 'Thumbnail', 'The worker stopped on this file', 3),
+  fail('f2', 'huge_panorama.psb', 'D:\\Refs\\Land', 'Thumbnail', 'It took too long over this file', 3, true),
+  fail('f3', 'armor_sheet.tif', 'D:\\Refs\\Armor', 'Thumbnail', 'It took too long over this file', 3, true),
+  fail('f4', 'clip_0031.clip', 'D:\\Refs\\Clip', 'Tags', 'The worker stopped on this file', 3),
+  fail('f5', 'breastplate_scan.tif', 'D:\\Refs\\Armor', 'Descriptions', 'The answer was cut at the token limit', 3, true),
+  fail('f6', 'notes.heic', 'D:\\Refs\\Inbox', 'Thumbnail', 'This format is not supported', 1),
+  fail('f7', 'broken_01.jpg', 'D:\\Refs\\Inbox', 'Thumbnail', 'The file is damaged', 1),
+  fail('f8', 'noise_test.png', 'D:\\Refs\\Misc', 'Descriptions', 'The answer could not be read', 1),
+];
+const workItems = [
+  { label: 'All model work', checked: true },
+  '-',
+  { label: 'Descriptions' }, { label: 'Tag checks' }, { label: 'New names' },
+  { label: 'Descriptions for search by meaning' }, { label: 'Tags' }, { label: 'Image similarity' },
+  '-',
+  { label: 'Thumbnails and embedded metadata' },
+];
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const doneCols = [
+  col('pic', '', { width: '40px' }),
+  col('file', 'File', { width: 'minmax(0, 1.3fr)' }),
+  col('folder', 'Folder', { width: 'minmax(0, 1fr)' }),
+  col('work', 'Work', { width: 'minmax(0, 1fr)' }),
+  col('result', 'Result', { width: 'minmax(0, 1.4fr)' }),
+  col('took', 'Took', { width: '72px', align: 'end', mono: true, sortable: true, first: 'descending' }),
+  col('ended', 'Ended', { width: '80px', align: 'end', mono: true, sortable: true, first: 'descending' }),
+];
+const doneSort = { key: 'ended', dir: 'descending' };
+const row = (key, i, file, folder, work, result, took, ended, t, picked) => ({ key, selected: !!picked, cells: [pic(i), file, folder, work, t ? { text: result, tone: t } : result, { text: took, mono: true, align: 'end' }, { text: ended, mono: true, align: 'end' }], tone: t === 'danger' ? 'danger' : undefined });
+const doneRows = [
+  row('r1', 1, 'knight_02.png', 'D:\\Refs\\Armor', 'Descriptions', 'Done', '1.1 s', '21:52:06'),
+  row('r2', 3, 'breastplate_scan.tif', 'D:\\Refs\\Armor', 'Descriptions', 'Failed: the answer was cut at the token limit', '4.2 s', '21:52:06', 'danger', true),
+  row('r3', 4, 'sabaton_pair.jpg', 'D:\\Refs\\Armor', 'Descriptions', 'Done', '0.9 s', '21:52:06', undefined, true),
+  row('r4', 5, 'cloak_02.jpg', 'D:\\Refs\\Costume', 'Tag checks', 'Done: 1 of 3 tags fit', '0.6 s', '21:40:12'),
+  row('r5', 6, 'noise_test.png', 'D:\\Refs\\Misc', 'Tag checks', 'Failed: the answer could not be read', '0.7 s', '21:40:11', 'danger', true),
+  row('r6', 1, 'huge_panorama.psb', 'D:\\Refs\\Land', 'Image similarity', 'Failed: the picture could not be decoded', '0.4 s', '21:30:57', 'danger'),
+];
+const pickKeys = [
+  { keys: ['Click'], text: 'This row alone' },
+  { keys: ['Ctrl', 'Click'], text: 'This row joins or leaves the picked; Ctrl+Space the same' },
+  { keys: ['Shift', 'Click'], text: 'Every row from the row chosen to this one, and nothing else' },
+  { keys: ['Shift', 'Up'], text: 'Stretch the run, or shrink it; Page Up, Page Down, Home and End too' },
+  { keys: ['Ctrl', 'A'], text: 'Every row the list holds' },
+  { keys: ['Esc'], text: 'None; the row chosen stays' },
+  { keys: ['Enter'], text: 'Open the file, or the picked files' },
+];
+const rowMenu = [
+  { label: 'Open', hint: 'Enter', active: true },
+  { label: 'Show in its folder' },
+  { label: 'Copy path', hint: 'Ctrl Shift C' },
+  '-',
+  { label: 'Try again' },
+];
+const pickedMenu = [
+  { label: 'Open 3', hint: 'Enter', active: true },
+  { label: 'Show in the browser' },
+  { label: 'Copy paths', hint: 'Ctrl Shift C' },
+  '-',
+  { label: 'Try these 3 again' },
+];
+const oneFolder = [
+  { name: 'knight_01.png', tone: tone(0), state: 'default' },
+  { name: 'armor_sheet.tif', tone: tone(3), state: 'selected' },
+  { name: 'breastplate_scan.tif', tone: tone(4), state: 'selected' },
+  { name: 'knight_02.png', tone: tone(1), state: 'default' },
+  { name: 'sabaton_pair.jpg', tone: tone(5), state: 'default' },
+  { name: 'helm_ref_07.jpg', tone: tone(2), state: 'default' },
+];
+const fromQueue = [
+  { name: 'huge_panorama.psb', tone: tone(6), state: 'error', reason: 'Took too long' },
+  { name: 'armor_sheet.tif', tone: tone(3), state: 'selected' },
+  { name: 'breastplate_scan.tif', tone: tone(4), state: 'default' },
+];
+const openFacts = [
+  { label: 'File', value: 'D:\\Refs\\Armor\\armor_sheet.tif', mono: true },
+  { label: 'Size', value: '182 MB' },
+  { label: 'Failed', value: 'Thumbnail, 3 tries: it took too long' },
+  { label: 'Picked', value: '2 of 3' },
+];
+const changes = [
+  { n: '1', text: 'Both tables pick several (Table onPick, D1). As built a click chooses one row and Enter or a double click shows the file in its folder.' },
+  { n: '2', text: 'Enter and a double click open the file in the viewer, as in Processed files (board 95, D6) and every list of files; Show in its folder moves to the row\'s menu (D5). The hint under the table says so.' },
+  { n: '3', text: 'The failed files get board 95\'s row menu, with Try again (D6).' },
+  { n: '4', text: '"Retry all" reads "Try all again", the words of board 95 and of every other Try again (D7).' },
+];
+const rules = [
+  { n: '1', text: 'The picks are rows in the order shown (selection.ts): sorting, another step\'s failures, the Work picker or Only what failed unpick them; a row that leaves the list leaves the picks.' },
+  { n: '2', text: 'The SelectionBar shows under the table from two rows picked; with one, its menu and Enter act (SelectionBar rule, D2). Its summary counts the picked against the list.' },
+  { n: '3', text: 'Try these N again: the picked failures leave the list and go first in their step\'s line, their tries counted from none. In Processed files only the rows that failed count; with none, it is greyed.' },
+  { n: '4', text: 'Show in the browser: one folder opens in a new tab with the files selected; files from several folders open one tab listing just them (D3).' },
+  { n: '5', text: 'Open: the viewer in a new tab on the first picked file, stepping through the picked only (D4).' },
+  { n: '6', text: 'Files no longer there are left out of Show and Open, which say how many; Try again lets the scan find them gone.' },
+  { n: '7', text: 'Nothing here changes a file or a tag, so nothing here is an undo step.' },
+  { n: '8', text: 'Two lists on one screen, one bar each: picking in one unpicks the other.' },
+];
+const goSide = [
+  { n: '1', text: 'JobService.RetryFailed(kind) stays for Try all again. New: RetryFiles([]{file, kind}) puts the picked failures first in their lines, their attempts reset, in one write.' },
+  { n: '2', text: 'Show in the browser across folders: a tab over a list of file IDs, as an opened batch is (openListedBatch), named by the count.' },
+  { n: '3', text: 'Processed files\' Try again: WorkAPI.Retry(files) for the failed rows of the ring (board 95), the same lines.' },
+  { n: '4', text: 'Open over the picked: the viewer\'s list of files given by the Queue, no new call.' },
+];
+const decide = [
+  { n: 'D1', text: 'Could not be processed and Processed files both pick several as the Table does: Ctrl+click and Ctrl+Space, Shift+click and Shift with the keys, Ctrl+A, Esc?', rec: 'yes: the Table\'s onPick, as built, with the browse grid\'s ways; no ticks in a table.' },
+  { n: 'D2', text: 'The SelectionBar shows under the table from two rows picked, as on Duplicates; one row has its menu and Enter?', rec: 'yes: a click chooses a row, so a bar from one would always show.' },
+  { n: 'D3', text: 'Show in the browser: one folder opens with the files selected; several folders open one tab listing just those files?', rec: 'yes: one tab whatever the count; a tab per folder could open twenty.' },
+  { n: 'D4', text: 'Open: the viewer in a new tab, stepping through the picked files only?', rec: 'yes, as Open on a selection in the browse grid; a damaged file shows No preview with its reason.' },
+  { n: 'D5', text: 'Enter and a double click on a failed file open it in the viewer, Show in its folder moving to the menu?', rec: 'yes: every list of files opens a file on Enter (board 95, D6); today this one table shows the folder instead.' },
+  { n: 'D6', text: 'The failed files get board 95\'s row menu (Open, Show in its folder, Copy path, Try again)?', rec: 'yes: one menu for a file in a Queue list.' },
+  { n: 'D7', text: '"Retry all" becomes "Try all again"?', rec: 'yes: one verb for trying again, as board 95 and the start-up window say.' },
+  { n: 'D8', text: 'Try again is no undo step and asks nothing first?', rec: 'yes: it changes no file and no tag; a file that fails again comes back.' },
+];
+return { yes: true, failChoice, failCols, failSort, failRows, workItems, doneCols, doneSort, doneRows, pickKeys, rowMenu, pickedMenu, oneFolder, fromQueue, openFacts, changes, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>
