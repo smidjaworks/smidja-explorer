@@ -8,17 +8,15 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import { activeIn } from "./modelrows";
-import * as models from "./models";
+import * as ask from "./describeask";
 import { say } from "./notice";
-import { folderPath } from "./palettelike";
+import { folderPath } from "./folderpath";
 import * as resume from "./resumenow";
 import { sentenceTerm } from "./searchterms";
 import * as s from "./state";
-import { openSearchIn } from "./tabs";
 
 /** The role of the description model. */
-export const CAPTIONER = "captioner:image";
+export const CAPTIONER = ask.CAPTIONER;
 
 /** The description of one file, as it was read. */
 export interface Shown {
@@ -46,11 +44,11 @@ export function of(file: number): api.Description | undefined {
 }
 
 /** Whether a description model is in use: "Describe now" is offered only then. */
-export const inUse = (): boolean => activeIn(models.list(), CAPTIONER) !== undefined;
+export const inUse = ask.inUse;
 
 /** Puts the pictures first in the description model's line; asks first past a full-screen program or the battery, else says how many went first. */
 export async function describeNow(files: readonly number[]): Promise<void> {
-  if (files.length === 0) return;
+  if (files.length === 0 || ask.askFirst(files)) return;
   try {
     const got = await api.describeNow(files, false);
     const hold = got.ask === api.REASON_GAME ? "game" : got.ask === api.REASON_BATTERY ? "battery" : null;
@@ -87,8 +85,30 @@ export async function searchWith(file: number, text: string): Promise<void> {
   if (!(await s.attempt(async () => (path = (await api.detail(file)).path)))) return;
   const dir = folderPath(path);
   if (dir === "") return;
+  const { openSearchIn } = await import("./tabs"); // not at the top: the tabs reach the viewer, which needs this module first
   await openSearchIn(dir, (f) => ({ ...f, text: "", terms: [sentenceTerm(text)], scope: "library", bestMatch: true }));
 }
+
+/** Your words being written over a file's description from the viewer (board 96): the file and the text; null while none is. */
+export const editing = signal<{ file: number; text: string } | null>(null);
+
+/** Edit, from the viewer's menu: your words or the model's to start from. */
+export function startEdit(file: number, text: string): void {
+  editing.value = { file, text };
+}
+
+/** Save: your words in place of the model's, shown and searched; the viewer reads the file again. */
+export async function saveEdit(): Promise<void> {
+  const now = editing.value;
+  if (!now) return;
+  if (await s.attempt(() => api.editDescription(now.file, now.text))) {
+    editing.value = null;
+    reread(now.file);
+  }
+}
+
+/** Cancel: nothing changes. */
+export const cancelEdit = (): void => void (editing.value = null);
 
 let reread: (file: number) => void = () => {};
 

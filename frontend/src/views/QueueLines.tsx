@@ -5,19 +5,23 @@
 // only its words, its colour and its bar. The only markup written here is
 // layout.
 
-import type { JSX } from "preact";
+import { Fragment, type JSX } from "preact";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
 import * as lines from "../queuelines";
 import { Heading, JobCard } from "../ui";
 import { cardOf } from "./jobCards";
+import { QueueAsks } from "./QueueAsks";
 
-/** Every kind of background work, in its groups. */
+/** Every kind of background work, in its groups; under the models' cards, what was asked to be described (board 97). */
 export function QueueLines(): JSX.Element {
   return (
     <section class="panel queue__lines" aria-label={t("lines.title")}>
       {lines.groups().map((g) => (
-        <CardGroup key={g.id} group={g} />
+        <Fragment key={g.id}>
+          <CardGroup group={g} />
+          {g.id === "models" ? <QueueAsks /> : null}
+        </Fragment>
       ))}
     </section>
   );

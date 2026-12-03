@@ -2,7 +2,8 @@
 // the text typed, the error for a name the library lacks, and while a tag
 // term or plain text is typed the list under it: the tags, the text, and
 // the text as a sentence (board 73); while color: is typed, the recent
-// colours and the way to the picker (board 78). Escape empties it and
+// colours and the way to the picker (board 78); last, while words are
+// typed, "Search in the descriptions" (board 96). Escape empties it and
 // leaves it.
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
@@ -13,7 +14,9 @@ import * as outside from "../outside";
 import * as field from "../searchfield";
 import type { SearchTerm, Suggestion } from "../searchterms";
 import { asSentence, chipVariant, lastToken } from "../searchterms";
+import * as ask from "../describeask";
 import * as s from "../state";
+import { openDescriptions } from "../tabs";
 import { Chip, Field, Floating, Menu, useDrop, type MenuEntry } from "../ui";
 import { cx } from "../ui/cx";
 import { useFoot } from "./fieldFoot";
@@ -45,7 +48,7 @@ function TermChip({ term }: TermChipProps): JSX.Element {
 }
 
 /** What a line of the list stands for: a tag offered, by its place in the list, the text as it is, the text as a sentence, a recent colour, or the picker. */
-type Line = number | "text" | "sentence" | "pick" | `#${string}`;
+type Line = number | "text" | "sentence" | "descriptions" | "pick" | `#${string}`;
 
 /** A line for a tag: as it would be typed, with its kind or the other name that found it, and how many files carry it. */
 function suggestionLine(sug: Suggestion, at: number): MenuEntry<Line> {
@@ -72,13 +75,17 @@ function sentenceLine(text: string): MenuEntry<Line> {
   return { value: "sentence", label: t("search.suggest.sentence", { text: asSentence(text) }) };
 }
 
-/** The list under the field: the tags found, the line that searches the text as typed, and last the text as a sentence. */
+/** "Search in the descriptions" (board 96), while a description model is in use. */
+const descriptionsLine = (): MenuEntry<Line>[] =>
+  ask.inUse() ? [{ value: "descriptions", label: t("search.suggest.descriptions") }] : [];
+
+/** The list under the field: the tags found, the line that searches the text as typed, the descriptions' tab, and last the text as a sentence. */
 function lines(found: readonly Suggestion[], text: string, sentence: boolean): MenuEntry<Line>[] {
   return [
     ...found.map(suggestionLine),
     ...(found.length > 0 ? ["-" as const] : []),
     { value: "text", label: t("search.suggest.text", { text: lastToken(text) }), hint: t("search.suggest.enter") },
-    ...(sentence ? [sentenceLine(text)] : []),
+    ...(sentence ? [...descriptionsLine(), sentenceLine(text)] : []),
   ];
 }
 
@@ -102,6 +109,7 @@ function chooseLine(line: Line, found: readonly Suggestion[]): void {
   const sug = typeof line === "number" ? found[line] : undefined;
   if (sug) field.pickSuggestion(sug);
   else if (line === "sentence") field.pickSentence();
+  else if (line === "descriptions") openDescriptions(s.filter.value.text.trim());
   else if (line === "pick") field.openColourPicker();
   else if (typeof line === "string" && line.startsWith("#")) field.pickRecentColour(line);
   else field.enter();

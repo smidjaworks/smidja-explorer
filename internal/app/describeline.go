@@ -102,8 +102,8 @@ func (d *Describe) lineOf(ctx context.Context, role models.Role) (api.JobStatus,
 	if wait := d.waitOf(info.ID); wait != "" && st.State == api.JobWorking {
 		st.State, st.Reason = api.JobWaiting, wait // its server (board 85)
 	}
-	if now, ok := d.pickedNow(); ok && role.Captioner != nil && !role.Pending {
-		st.Now = now
+	if role.Captioner != nil && !role.Pending {
+		d.captionerNow(&st)
 	}
 	return st, nil
 }

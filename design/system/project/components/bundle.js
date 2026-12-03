@@ -117,7 +117,7 @@
     var st = useValue(p.value, p.defaultValue !== undefined ? p.defaultValue : (opts[0] && opts[0].value), p.onChange);
     return h('div', { className: cx('ap-seg', p.fill && 'ap-seg--fill', p.className), role: 'group', 'aria-label': p['aria-label'] },
       opts.map(function (o) {
-        return h('button', { key: o.value, type: 'button', 'aria-pressed': o.value === st[0], onClick: function () { st[1](o.value); } }, o.label);
+        return h('button', { key: o.value, type: 'button', 'aria-pressed': o.value === st[0], disabled: o.disabled, title: o.title, onClick: function () { st[1](o.value); } }, o.label);
       }));
   }
 

@@ -28,27 +28,12 @@ type picked struct {
 	done  func() // nil does nothing
 }
 
-// Now puts the files first in the description model's line, and says how
+// Now puts the files first in the description model's line, described
+// already or not, as an ask of picked pictures (board 97), and says how
 // many it queued: the images the worker decodes.
 func (d *Describe) Now(ctx context.Context, files []c.FileID) (int, error) {
-	role, ok := d.roles().Captioner()
-	if !ok {
-		return 0, errNoCaptioner
-	}
-	files, err := d.decodable(ctx, files)
-	if err != nil || len(files) == 0 {
-		return 0, err
-	}
-	info := role.Info()
-	jobs := conv.Map(files, func(f c.FileID) c.Job {
-		return c.Job{File: f, Kind: c.JobDescribe, Producer: info.Producer, Model: info.ID, Priority: c.PrioritySelection, Rank: role.Rank}
-	})
-	if err := d.lib.Ensure(ctx, jobs, true); err != nil {
-		return 0, err
-	}
-	d.pick(files)
-	d.Kick()
-	return len(files), nil
+	got, err := d.AskOf(ctx, api.DescribeScope{Kind: api.ScopeFiles, Again: true}, "", files)
+	return got.Queued, err
 }
 
 // pick adds files to the picked ones.
@@ -136,22 +121,8 @@ func (s *DescribeService) Now(files []int64, pastHolds bool) (api.DescribeNow, e
 		return api.DescribeNow{}, errNoDescriptionModel()
 	}
 	n, err := k.Describe.Now(context.Background(), conv.Typed[c.FileID](files))
-	switch {
-	case errors.Is(err, errNoCaptioner):
-		return api.DescribeNow{}, errNoDescriptionModel()
-	case err != nil:
-		return api.DescribeNow{}, storeError(err, errNotBuilt())
+	if err != nil {
+		return api.DescribeNow{}, askError(err)
 	}
-	out := api.DescribeNow{Queued: n}
-	hold := k.heavyHeld()
-	if n == 0 || (hold != api.ReasonGame && hold != api.ReasonBattery) {
-		return out, nil
-	}
-	if !pastHolds {
-		out.Ask = hold
-		return out, nil
-	}
-	k.Governor.RunNowPastHolds()
-	k.Describe.WhenPicked(k.Governor.EndRunNow)
-	return out, nil
+	return api.DescribeNow{Queued: n, Ask: k.askPastHolds(n, true, pastHolds)}, nil
 }

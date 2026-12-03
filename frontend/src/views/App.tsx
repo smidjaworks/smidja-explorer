@@ -8,6 +8,8 @@
 import type { JSX } from "preact";
 import { ToastHost } from "../ui";
 import { Batches } from "./Batches";
+import { Descriptions } from "./Descriptions";
+import { DescribeAsk } from "./DescribeAsk";
 import { Browser } from "./Browser";
 import { NewCollectionDialog, SaveViewDialog } from "./CollectDialogs";
 import { CloseDialog, QuitDialog } from "./ClosingDialogs";
@@ -57,6 +59,7 @@ export function App(): JSX.Element {
         <History />
         <FileLog />
         <Batches />
+        <Descriptions />
         <TagMatch />
         <Lookalikes />
         <Similar />
@@ -81,6 +84,7 @@ export function App(): JSX.Element {
       <TagMenu />
       <PictureMenu />
       <DescribeTag />
+      <DescribeAsk />
       <MediaQuestion />
       <KeysHelp />
       <CloseDialog />

@@ -50,6 +50,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-seg--fill{display:flex}
 .ap-seg--fill button{flex:1;padding:0 8px}
 .ap-seg button[aria-pressed=true]{background:$chip;color:$text;font-weight:600}
+.ap-seg button:disabled{color:$line;cursor:default}
 
 .ap-switch,.ap-check{display:inline-flex;align-items:center;gap:10px;padding:0;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
 .ap-switch__track{display:inline-flex;width:34px;height:20px;padding:2px;border-radius:10px;background:$mute;box-sizing:border-box}
@@ -586,7 +587,7 @@ row(h(A.Button,{variant:'primary',size:'sm'},'Small primary'),h(A.Button,{size:'
 row(h(A.Button,{variant:'plain',icon:'heart',pressed:false,title:'Add to favourites'},'Favourite'),h(A.Button,{variant:'plain',icon:'heart-filled',pressed:true,title:'Take it out of favourites'},'Favourite')))""")
 
 add("SegmentedControl", "Actions", 70, [
-    ("options", "string[] | {value, label}[]", "Two to four choices. A comma-separated string also works."),
+    ("options", "string[] | {value, label, disabled?, title?}[]", "Two to four choices. A comma-separated string also works. A choice that cannot be made now is `disabled`, greyed, with why in its `title` (Meaning without the text model, board 96)."),
     ("value", "string", "Chosen value. Leave out to let it keep its own state."),
     ("defaultValue", "string", "First option if left out."),
     ("onChange", "(value: string) => void", ""),

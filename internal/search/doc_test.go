@@ -38,3 +38,21 @@ func TestTheDescriptionsAreInTheCaptionColumn(t *testing.T) {
 		t.Errorf("a word of a field is not found: %+v", hit)
 	}
 }
+
+// The owner's own description stands in place of every model's in the
+// caption column (board 96).
+func TestTheOwnersDescriptionStandsInPlace(t *testing.T) {
+	d := Build(Input{File: c.File{Name: "x.png"}, Evidence: []c.Evidence{
+		{Producer: c.ProducerCaptioner, Kind: c.EvidenceCaption, Payload: json.RawMessage(`{"text":"A fox."}`)},
+		{Producer: c.ProducerManual, Kind: c.EvidenceOwnCaption, Payload: json.RawMessage(`{"text":"My wolf."}`)},
+	}})
+	var got []string
+	for _, p := range d {
+		if p.Column == ColCaption {
+			got = append(got, p.Text)
+		}
+	}
+	if strings.Join(got, "|") != "My wolf." {
+		t.Errorf("caption parts %q", got)
+	}
+}

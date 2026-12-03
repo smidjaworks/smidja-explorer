@@ -10,7 +10,7 @@ import { nameOf } from "../modelnames";
 import type { IconName, Tone } from "../ui";
 
 /** The one button of a state: describe it now (asks first past a hold), open the Queue, open Models, try again. */
-export type LineAction = "describe" | "queue" | "models" | "again";
+export type LineAction = "describe" | "queue" | "models" | "again" | "folder";
 
 /** A state of the part: its Status, the line under it, and its button. */
 export interface Line {
@@ -20,6 +20,8 @@ export interface Line {
   detail?: string;
   body?: string;
   action?: LineAction;
+  /** A second button beside it: Describe this folder… while not asked (board 97). */
+  second?: LineAction;
 }
 
 /** The button's words. */
@@ -32,6 +34,14 @@ const notYet = (inUse: boolean): Line => ({
   detail: t("description.state.none.detail"),
   body: t("description.state.none.body"),
   ...(inUse ? { action: "describe" as const } : {}),
+});
+
+/** Not described, and nothing describes it until you ask (board 97): Describe now, or its folder. */
+const notAsked = (inUse: boolean): Line => ({
+  status: t("description.state.notAsked"),
+  tone: "idle",
+  body: t("description.state.notAsked.body"),
+  ...(inUse ? { action: "describe" as const, second: "folder" as const } : {}),
 });
 
 /** Held by the governor: why, in the pill's words; Describe now asks first and runs past it. */
@@ -73,6 +83,8 @@ function emptyLine(d: api.Description, inUse: boolean): Line | null {
     case "none":
     case "pending":
       return notYet(inUse);
+    case "not_asked":
+      return notAsked(inUse);
     case "working":
       return { status: t("description.state.working"), tone: "ok", body: t("description.state.working.body") };
     case "held":
@@ -120,8 +132,12 @@ export const earlierLine = (): Line => ({
 /** A field's name in words; the model's own name for one the catalogue does not know. */
 export const fieldLabel = (name: string): string => textFor(`description.field.${name}`) ?? name;
 
-/** "Made by MiniCPM-V 4.6 · prompt 3 · 2 Dec 2026, 14:10", and "the model before" for an earlier one. */
-export function madeBy(d: api.Description): string {
+/** Who wrote a description and when: the model, its prompt, its time; yours has no model. */
+export type Made = Pick<api.Description, "model" | "prompt" | "madeMs" | "current"> & { edited?: boolean };
+
+/** "Made by MiniCPM-V 4.6 · prompt 3 · 2 Dec 2026, 14:10", "the model before" for an earlier one, and "Edited by you · date" for your words (board 96). */
+export function madeBy(d: Made): string {
+  if (d.edited) return t("description.editedBy", { date: formatDateTime(d.madeMs) });
   const values = { model: nameOf(d.model), version: d.prompt, date: formatDateTime(d.madeMs) };
   return t(d.current ? "description.madeBy" : "description.madeBy.earlier", values);
 }

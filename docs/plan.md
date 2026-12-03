@@ -297,8 +297,8 @@ Work and descriptions (boards 94 to 97, agreed 2026-12-03, branch `design/work-a
 
 - [x] Upkeep and the Queue steady (board 94): a card shows Working once its pass has run 2 s and goes idle 5 s after its last, settled in Go (`internal/app/jobsettle.go`); Upkeep never folds; Recent activity joins passes of one line under a minute apart; the heading never names Upkeep; a role without a model keeps a Not in use card.
 - [x] The worker's activity (board 95): Now, a card per process with the files in hand, and Processed files, the last 200 per process in this run (`internal/app/worklog.go`, `WorkService`).
-- [ ] A Descriptions view, with search over the descriptions.
-- [ ] Descriptions on demand, for files, folders and tags; describing the whole library off by default.
+- [x] A Descriptions view, with search over the descriptions (board 96): a tool tab, Words or Meaning, filters by model, date, folder and state, the description at the side with Open, Edit and Describe again; your own words in place of the model's, the model's kept under Earlier ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §5, [0008](adr/0008-two-tier-image-description.md)).
+- [x] Descriptions on demand, for files, folders and tags; describing the whole library off by default (board 97): asks in order, kept across a restart, "Asked for" in the Queue with Cancel, the switch in Settings › Background work ([0047](adr/0047-phase-4-fast-models.md) §17).
 
 Settings and layout (boards 98, 99 and 102 to 104, agreed 2026-12-03, branch `design/settings-and-layout`):
 

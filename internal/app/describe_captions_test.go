@@ -343,8 +343,9 @@ func TestDescribeNowPutsThePickedFirstAndCountsThem(t *testing.T) {
 	}
 	lines, err := r.describe.Lines(tctx)
 	must(t, err)
-	if now := lines[0].Now; now.Code != api.NowPicked || now.Count != 2 || now.Done != 0 {
-		t.Errorf("the line says %+v", now)
+	// the picked pictures are one ask (board 97): the line counts the asks, Done of Total their pictures
+	if now := lines[0].Now; now.Code != api.NowAsked || now.Count != 1 || now.Done != 0 || lines[0].Total != 2 {
+		t.Errorf("the line says %+v of %d", now, lines[0].Total)
 	}
 	ended := false
 	r.describe.WhenPicked(func() { ended = true })

@@ -131,6 +131,7 @@ const (
 	NowFitting   = "fitting"   // the classifier fits Count tags again
 	NowBatch     = "batch"     // a model reads a batch of Count files
 	NowPicked    = "picked"    // the description model describes the Count files picked by "Describe now", Done of them so far, then the backlog; or checks the tags of the Count files "Suggest tags" was asked for
+	NowAsked     = "asked"     // the description model describes what was asked (board 97): Count asks open, the first named by Path (a folder's path, a tag's name, or "" for picked pictures), Done of their pictures so far
 	NowTag       = "tag"       // the description model checks the tag Path on its best Count matches ("Find images for this tag")
 	NowLibrary   = "library"   // the description model checks the whole library against its Count described tags (the switch on)
 	NowCompare   = "compare"   // the comparison reads with tagger Count (0 the active one), the candidate Path

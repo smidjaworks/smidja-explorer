@@ -63,4 +63,15 @@ describe("SegmentedControl", () => {
     expect(onChange.mock.calls).toEqual([["size"]]);
     expect(screen.getByRole("group", { name: "Sort" })).toBeTruthy();
   });
+
+  it("greys a disabled choice, with why in its tooltip, and does not choose it", () => {
+    const onChange = vi.fn<(value: Sort) => void>();
+    const options = SORTS.map((o) => (o.value === "added" ? { ...o, disabled: true, title: "Not now" } : o));
+    render(<SegmentedControl<Sort> options={options} value="name" onChange={onChange} />);
+    const added = screen.getByRole("button", { name: "added" });
+    expect(added.hasAttribute("disabled")).toBe(true);
+    expect(added.getAttribute("title")).toBe("Not now");
+    fireEvent.click(added);
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

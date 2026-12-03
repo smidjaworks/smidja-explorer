@@ -633,6 +633,7 @@ type Library interface {
 	LookalikeStore
 	SpaceStore
 	PaletteStore
+	DescriptionStore
 }
 
 // SpaceStore tells what the library's pictures and its own tables take on
