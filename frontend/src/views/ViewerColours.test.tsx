@@ -24,6 +24,8 @@ async function opened(swatches?: PaletteSwatch[]) {
   const v = await import("../viewer");
   const tabs = await import("../tabs");
   const { Viewer } = await import("./Viewer");
+  const meta = await import("../metadata");
+  meta.takePanel({ ...meta.panel.value, colours: true }); // folded at first since board 102
   await s.openDir(5);
   v.open(260);
   const view = render(<Viewer />);

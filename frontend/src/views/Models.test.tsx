@@ -37,7 +37,12 @@ const joy = modelOf({
   total: 100,
 });
 
-/** The app with the Models tab open over a catalogue. */
+/** Opens every role's "Other choices", folded under its active model at first (board 99). */
+function openOthers(panel: ReturnType<typeof within>): void {
+  for (const fold of panel.queryAllByRole("button", { name: "Other choices" })) fireEvent.click(fold);
+}
+
+/** The app with Settings › Models open over a catalogue. */
 async function drawn(list: Model[], change: (st: ModelsState) => ModelsState = (st) => st) {
   const { api, fake } = await startedApp(async () => {
     const controls = (await import("../test/fakeApi")).controlsOf(await import("../api"));
@@ -53,11 +58,13 @@ async function drawn(list: Model[], change: (st: ModelsState) => ModelsState = (
   return { api, fake, models, tabs, panel: within(panel) };
 }
 
-describe("the Models tab", () => {
+describe("Settings › Models, its rows", () => {
   it("lists each role with its models in words, and counts those installed", async () => {
     const { panel } = await drawn([packOf({ state: "ready" }), siglip, base, pixai, wd, joy]);
+    openOthers(panel);
     expect(panel.getByText("4 of 5 installed")).toBeTruthy();
-    for (const role of ["Image similarity", "Tagging", "Photo tagger"]) expect(panel.getByText(role)).toBeTruthy();
+    for (const role of ["Image similarity", "Photo tagger"]) expect(panel.getByText(role)).toBeTruthy();
+    expect(panel.getAllByText("Tagging").length).toBeGreaterThan(0);
     expect(panel.getAllByText("Active")).toHaveLength(2);
     expect(panel.getAllByText("Not installed")).toHaveLength(2); // a model's row, and llama-server in the Model server block
     expect(panel.getByText(/paused by you/)).toBeTruthy();
@@ -67,6 +74,7 @@ describe("the Models tab", () => {
 
   it("asks for the licences before a download, and downloads only on Accept and download", async () => {
     const { api, panel } = await drawn([packOf({ state: "ready" }), pixai, wd]);
+    openOthers(panel);
     fireEvent.click(panel.getByRole("button", { name: "Accept and download" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Download WD EVA02-Large v3?" }));
     expect(dialog.getByText(/is free\. It is checked before it is used\./)).toBeTruthy();
@@ -78,6 +86,7 @@ describe("the Models tab", () => {
 
   it("asks for the GPU pack and its three licences before the first model", async () => {
     const { api, panel } = await drawn([packOf(), pixai, wd]);
+    openOthers(panel);
     expect(panel.getByText("The GPU pack is needed first.")).toBeTruthy();
     // The pack's own row comes first, then the models' rows: WD's is the last.
     fireEvent.click(
@@ -93,6 +102,7 @@ describe("the Models tab", () => {
 
   it("asks before a switch, with the model that serves until then", async () => {
     const { api, panel } = await drawn([packOf({ state: "ready" }), siglip, base]);
+    openOthers(panel);
     fireEvent.click(panel.getByRole("button", { name: "Make it active" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Make SigLIP 2 base active?" }));
     expect(dialog.getByText(/keeps using SigLIP 2 so400m/)).toBeTruthy();
@@ -135,7 +145,7 @@ describe("the Models tab", () => {
   });
 });
 
-describe("the Models tab by purpose (board 87)", () => {
+describe("Settings › Models by purpose (board 87)", () => {
   it("groups the roles by purpose, each with its status, and marks the recommended model", async () => {
     const { panel } = await drawn([packOf({ state: "ready" }), siglip, base, pixai, wd, joy]);
     const finding = within(panel.getByRole("region", { name: "Finding pictures" }));
@@ -185,6 +195,7 @@ describe("the Models tab by purpose (board 87)", () => {
   it("offers Accept for files in place, which installs without downloading", async () => {
     const placed = modelOf({ id: "wd", name: "WD EVA02-Large v3", inPlace: "all" });
     const { api, panel } = await drawn([packOf({ state: "ready" }), pixai, placed]);
+    openOthers(panel);
     expect(panel.getByText("Files in place")).toBeTruthy();
     const accept = panel.getByRole("button", { name: "Accept" });
     expect(accept.className).toContain("ap-btn--primary");
@@ -210,7 +221,8 @@ describe("the Models tab by purpose (board 87)", () => {
     expect(panel.getByText("1 of 2 files in place")).toBeTruthy();
     expect(panel.getByText(/^Only model\.onnx is downloaded/)).toBeTruthy();
     expect(panel.getByText("A file is in the way")).toBeTruthy();
-    fireEvent.click(panel.getByRole("button", { name: "Show in Explorer" }));
+    const tagging = within(panel.getByRole("region", { name: "Tagging" }));
+    fireEvent.click(tagging.getByRole("button", { name: "Show in Explorer" }));
     await vi.waitFor(() => expect(api.showModelFiles).toHaveBeenCalledWith("joy"));
   });
 
@@ -220,7 +232,8 @@ describe("the Models tab by purpose (board 87)", () => {
     expect(panel.getByText("Both files are from the model's own repository.")).toBeTruthy();
     expect(panel.getByText("D:\\Apps\\reflib\\models\\models\\wd")).toBeTruthy();
     expect(panel.getByText(/^model\.onnx \(1\.3 GB\)/)).toBeTruthy();
-    fireEvent.click(panel.getByRole("button", { name: "Show in Explorer" }));
+    const tagging = within(panel.getByRole("region", { name: "Tagging" }));
+    fireEvent.click(tagging.getByRole("button", { name: "Show in Explorer" }));
     await vi.waitFor(() => expect(api.showModelFiles).toHaveBeenCalledWith("wd"));
     fireEvent.click(panel.getByRole("button", { name: "Copy the addresses" }));
     await vi.waitFor(() => expect(api.copyText).toHaveBeenCalledOnce());
@@ -228,6 +241,38 @@ describe("the Models tab by purpose (board 87)", () => {
     expect(text).toContain("https://huggingface.co/wd/model.onnx");
     expect(text).toContain(`SHA-256 ${"b".repeat(64)}`);
     expect(await screen.findByText("Copied the addresses of 2 files, with their SHA-256")).toBeTruthy();
+  });
+});
+
+describe("Settings › Models (board 99)", () => {
+  it("shows the purposes at a glance, and folds a role's other choices under its active model, the fold kept", async () => {
+    const { api, panel } = await drawn([packOf({ state: "ready" }), siglip, base, pixai, wd]);
+    const glance = panel.getAllByText("Finding pictures")[0]?.closest(".ap-facts");
+    expect(glance?.textContent).toContain("SigLIP 2 so400m is active");
+    const finding = within(panel.getByRole("region", { name: "Finding pictures" }));
+    expect(finding.getByText("SigLIP 2 so400m")).toBeTruthy();
+    expect(finding.queryByText("SigLIP 2 base")).toBeNull();
+    expect(finding.getByText("1 · SigLIP 2 base")).toBeTruthy();
+    fireEvent.click(finding.getByRole("button", { name: "Other choices" }));
+    expect(finding.getByText("SigLIP 2 base")).toBeTruthy();
+    await vi.waitFor(() =>
+      expect(api.saveList).toHaveBeenLastCalledWith("models.others", {
+        sort: "",
+        desc: false,
+        filters: { "embedder:image": "open" },
+      }),
+    );
+    expect(finding.getAllByRole("button", { name: "About and licence" })).toHaveLength(2);
+    expect(finding.queryByText("SigLIP 2 so400m, as the catalogue describes it.")).toBeNull();
+  });
+
+  it("shows every choice of a role with no active model, with what each is", async () => {
+    const { panel } = await drawn([packOf({ state: "ready" }), wd, modelOf({ id: "two", name: "Another tagger" })]);
+    const tagging = within(panel.getByRole("region", { name: "Tagging" }));
+    expect(tagging.getByText("WD EVA02-Large v3")).toBeTruthy();
+    expect(tagging.getByText("Another tagger")).toBeTruthy();
+    expect(tagging.queryByRole("button", { name: "Other choices" })).toBeNull();
+    expect(tagging.getByText("WD EVA02-Large v3, as the catalogue describes it.")).toBeTruthy();
   });
 });
 

@@ -62,6 +62,7 @@ func init() {
 	application.RegisterEvent[api.ThumbCleanup](api.EvThumbsCleanup)
 	application.RegisterEvent[api.WalkStatus](api.EvWalkProgress)
 	application.RegisterEvent[api.AppRequest](api.EvAppRequest)
+	application.RegisterEvent[api.FileDrag](api.EvFileDrag)
 	application.RegisterEvent[api.Rev](api.EvPinsChanged)
 	application.RegisterEvent[api.Rev](api.EvViewsChanged)
 	application.RegisterEvent[api.Rev](api.EvStorageMeasured)

@@ -1,0 +1,43 @@
+package api
+
+// Files dragged in from Explorer over the window. The window's web view is
+// hosted by composition (ADR 0022) and takes no drop of its own, so the
+// shell takes the drag and tells the page where it is: the page shows what
+// a drop there would do, as it would for a drag it saw itself, and says
+// whether the place under the pointer takes the files; on the drop the
+// page names the place, and the drop goes on as one Wails reports (board
+// 23, board 72).
+
+// EvFileDrag is files from Explorer over the window. Payload: FileDrag.
+const EvFileDrag = "window.filedrag"
+
+// The steps of a drag (FileDrag.Phase).
+const (
+	DragEnter = "enter" // the files came over the window: Paths and Types are given
+	DragOver  = "over"  // the pointer moved or the keys changed
+	DragLeave = "leave" // they left the window, not dropped
+	DragDrop  = "drop"  // they were let go: Paths are given
+)
+
+// FileDrag is one step of a drag of files from Explorer.
+type FileDrag struct {
+	Phase string `json:"phase"`
+	// Paths are the files and folders dragged, on entering and on the drop.
+	Paths []string `json:"paths"`
+	// Types are their media types, as a browser gives them: image/png for an
+	// image the app reads, empty for a folder or a type it does not know.
+	Types []string `json:"types"`
+	// X and Y are where the pointer is in the window, in the window's pixels
+	// (the page divides by its device pixel ratio).
+	X     int  `json:"x"`
+	Y     int  `json:"y"`
+	Shift bool `json:"shift"`
+	Ctrl  bool `json:"ctrl"`
+}
+
+// FileDragAPI is the part of AppAPI a drag from Explorer adds.
+type FileDragAPI interface {
+	// FileDragTaken says whether the place under the pointer takes the
+	// files dragged now; where it does not, Explorer shows "no drop".
+	FileDragTaken(taken bool) error
+}

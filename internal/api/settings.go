@@ -63,6 +63,12 @@ type Settings struct {
 	// UI's own names for them, such as "pins" or "library". None until the
 	// owner folds one.
 	Folded []string `json:"folded"`
+	// SidebarOrder is the sidebar's sections in the owner's order (board
+	// 103), by the names Folded uses; empty for the default. The UI puts a
+	// name missing from it at its default place and drops one it does not
+	// know. SidebarHidden are the sections not drawn; none by default.
+	SidebarOrder  []string `json:"sidebarOrder"`
+	SidebarHidden []string `json:"sidebarHidden"`
 	// Lists are the sort and the filters each list remembers (board 50), by
 	// the UI's own name for the list; the find text is not kept. None until
 	// the owner sorts or filters one.
@@ -133,9 +139,10 @@ type ListView struct {
 }
 
 // Panel is which parts of the viewer's panel are open (board 88), each
-// true when open. Until the owner changes them, File, Source, Description
-// (board 83), Tags and Colours are open and View, Metadata, Collections
-// and the note folded; after that each part keeps the owner's fold.
+// true when open. Until the owner changes them, File, Description (board
+// 83) and Tags are open and View, Metadata, Source, Collections, Colours
+// and the note folded (board 102); after that each part keeps the owner's
+// fold, the one value the viewer and Settings › Viewer share.
 // Navigator is false when the owner hid the navigator with N; otherwise
 // it shows while the picture is larger than the stage (ADR 0042). Why is
 // the fold under the suggestions, closed at first (board 39). MergeHelp is
@@ -143,20 +150,27 @@ type ListView struct {
 // (board 49). Taggers is "Taggers on this file", a group of Tags closed at
 // first (boards 39, 48 and 88). Note is the note's fold for a file without
 // a note, closed at first; a file with a note shows it open (board 20).
+// Order is the parts' keys in the owner's order (board 102): file, view,
+// metadata, description, source, tags, collections, colours and note;
+// empty for the default, board 88's. The UI puts a key missing from it at
+// its default place and drops one it does not know. Hidden are the parts
+// not drawn; none by default.
 type Panel struct {
-	File        bool `json:"file"`
-	View        bool `json:"view"`
-	Metadata    bool `json:"metadata"`
-	Source      bool `json:"source"`
-	Tags        bool `json:"tags"`
-	Collections bool `json:"collections"`
-	Colours     bool `json:"colours"`
-	Description bool `json:"description"`
-	Navigator   bool `json:"navigator"`
-	Why         bool `json:"why"`
-	MergeHelp   bool `json:"mergeHelp"`
-	Taggers     bool `json:"taggers"`
-	Note        bool `json:"note"`
+	File        bool     `json:"file"`
+	View        bool     `json:"view"`
+	Metadata    bool     `json:"metadata"`
+	Source      bool     `json:"source"`
+	Tags        bool     `json:"tags"`
+	Collections bool     `json:"collections"`
+	Colours     bool     `json:"colours"`
+	Description bool     `json:"description"`
+	Navigator   bool     `json:"navigator"`
+	Why         bool     `json:"why"`
+	MergeHelp   bool     `json:"mergeHelp"`
+	Taggers     bool     `json:"taggers"`
+	Note        bool     `json:"note"`
+	Order       []string `json:"order"`
+	Hidden      []string `json:"hidden"`
 }
 
 // When the models work on the graphics card (Settings.BackgroundMode).
@@ -216,7 +230,8 @@ type LibraryDir struct {
 type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
-	// Set stores the settings; Tabs, Panel, Folded, Lists, SidebarTags,
+	// Set stores the settings; Tabs, Panel, Folded, SidebarOrder,
+	// SidebarHidden, Lists, SidebarTags,
 	// SidebarTagsOut, TileSize and RecentColours are left as they are, and
 	// so is TagDisplay when nil.
 	Set(s Settings) error
@@ -229,6 +244,12 @@ type SettingsAPI interface {
 	// SaveFolded stores which headings of the sidebar are folded, which
 	// comes back in Settings.Folded.
 	SaveFolded(folded []string) error
+	// SaveSidebarOrder stores the sidebar's sections in the owner's order,
+	// which comes back in Settings.SidebarOrder.
+	SaveSidebarOrder(order []string) error
+	// SaveSidebarHidden stores the sidebar's sections not drawn, which come
+	// back in Settings.SidebarHidden.
+	SaveSidebarHidden(hidden []string) error
 	// SaveList stores how one list is shown, which comes back in
 	// Settings.Lists under its name.
 	SaveList(name string, view ListView) error

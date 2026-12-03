@@ -51,19 +51,22 @@ describe("reading", () => {
       file: true,
       view: false,
       metadata: false,
-      source: true,
+      source: false,
       tags: true,
       collections: false,
-      colours: true,
+      colours: false,
       description: true,
       navigator: true,
       why: false,
       mergeHelp: false,
       taggers: false,
       note: false,
+      order: [],
+      hidden: [],
     };
     expect(m.panel.value).toEqual(first);
-    expect(m.isOpen("source") && m.isOpen("tags") && m.isOpen("colours")).toBe(true);
+    expect(m.isOpen("source") || m.isOpen("colours")).toBe(false);
+    expect(m.isOpen("tags") && m.isOpen("description")).toBe(true);
     const kept = { ...first, file: false, metadata: true, navigator: false, tags: false };
     m.takePanel(kept);
     m.takePanel(undefined); // a store from before the setting

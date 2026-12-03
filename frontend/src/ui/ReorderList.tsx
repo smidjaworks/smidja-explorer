@@ -23,6 +23,8 @@ export interface ReorderItem<K extends string | number> {
   readonly current?: boolean;
   /** Cannot be opened now: in mute. */
   readonly muted?: boolean;
+  /** The row's own control, after its press and before its cross, such as a MenuButton for how a part opens. */
+  readonly end?: ComponentChildren;
 }
 
 /** A row the screen draws in place of a press, such as the field of a pin being renamed. */
@@ -193,7 +195,7 @@ export interface ReorderRowProps<K extends string | number> {
   x: RowContext<K>;
 }
 
-/** One row: dragged by itself, its press, and its cross when rows can go. */
+/** One row: dragged by itself, its press, its own control, and its cross when rows can go. */
 function ReorderRow<K extends string | number>({ item, at, x }: ReorderRowProps<K>): JSX.Element {
   const { onRemove, removeLabel, editing } = x.props;
   if (editing && editing.key === item.key) return <li class="ap-reorder__edit">{editing.field}</li>;
@@ -209,6 +211,7 @@ function ReorderRow<K extends string | number>({ item, at, x }: ReorderRowProps<
       onDragEnd={x.drag.end}
     >
       <ReorderPress item={item} at={at} x={x} />
+      {item.end !== undefined && item.end !== null ? <span class="ap-reorder__end">{item.end}</span> : null}
       {onRemove ? (
         <Button
           size="xs"

@@ -13,8 +13,8 @@ import { pointOf } from "../ui";
 import { tileAction } from "./TileFind";
 import { formatDate, formatList, formatNumber, formatSize, namesAndMore, t, textFor } from "../i18n";
 import { pictureProps } from "../picture";
-import { allowDelete, section } from "../settings";
-import { openSettings } from "../tabs";
+import { allowDelete } from "../settings";
+import { openSettingsAt } from "../tabs";
 import { tagById } from "../tagging";
 import * as tiles from "../tilesize";
 import {
@@ -74,10 +74,7 @@ export interface DeletingOffProps {
 
 /** Moving is switched off: the banner, and the way to the switch in Settings › Files. */
 function DeletingOff({ exact }: DeletingOffProps): JSX.Element {
-  const open = (): void => {
-    section.value = "files";
-    openSettings();
-  };
+  const open = (): void => openSettingsAt("files");
   return (
     <Banner action={t("dupes.openSettings")} onAction={open}>
       {t(exact ? "dupes.off.exact" : "dupes.off")}

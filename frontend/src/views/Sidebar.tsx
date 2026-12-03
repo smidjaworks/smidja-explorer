@@ -6,7 +6,9 @@
 // folder tree under a heading per group of roots with the sites and batches
 // of the library below its library folders (board 36), the Medium section
 // (board 58), and the tags of the open folder with the way to the tag
-// manager. Every heading folds, and the folds are kept.
+// manager. Every heading folds, and the folds are kept; the sections come
+// in the owner's order, without those hidden, and each heading has a menu
+// that moves or hides its section (board 103).
 
 import type { ComponentChildren, JSX } from "preact";
 import type { DirNode } from "../api";
@@ -27,7 +29,9 @@ import { Pins } from "./Pins";
 import { SavedViews } from "./SavedViews";
 import { SidebarSection } from "./SidebarHeading";
 import { SidebarMedium } from "./SidebarMedium";
-import { SourcesGroups } from "./Sources";
+import { BatchesGroup, SitesGroup } from "./Sources";
+import { SidebarHeadingMenu } from "./SidebarSectionMenu";
+import * as order from "../sidebarorder";
 import { TagsInView } from "./SidebarTags";
 
 export interface TreeGroupProps {
@@ -38,22 +42,40 @@ export interface TreeGroupProps {
   end?: ComponentChildren;
 }
 
-/** The pins, then the folder tree: the library folders once there are any, their sites and batches while one is open, then the standard folders and the drives. */
+/** The library folders, once there are any. */
+function LibraryGroup(): JSX.Element | null {
+  const roots = s.places.value?.library ?? [];
+  return <TreeGroup heading="library" title={t("sidebar.library")} roots={roots} end={<LibraryMenu />} />;
+}
+
+/** The standard folders and the drives. */
+const PcGroup = (): JSX.Element | null => <TreeGroup heading="pc" title={t("sidebar.thisPc")} roots={s.roots()} />;
+
+/** Each section of the sidebar, by its name. */
+const SECTION_DRAW: Readonly<Record<order.Section, () => JSX.Element | null>> = {
+  pins: Pins,
+  collections: Collections,
+  views: SavedViews,
+  work: ToSortOut,
+  library: LibraryGroup,
+  medium: SidebarMedium,
+  sites: SitesGroup,
+  batches: BatchesGroup,
+  pc: PcGroup,
+  tags: TagsInView,
+};
+
+/** The sections in the owner's order (board 103), those hidden left out, and the menu of a heading. */
 export function Sidebar(): JSX.Element {
-  const p = s.places.value;
   return (
     <nav class="panel sidebar" aria-label={t("sidebar.label")}>
-      {p ? (
+      {s.places.value ? (
         <>
-          <Pins />
-          <Collections />
-          <SavedViews />
-          <ToSortOut />
-          <TreeGroup heading="library" title={t("sidebar.library")} roots={p.library ?? []} end={<LibraryMenu />} />
-          <SidebarMedium />
-          <SourcesGroups />
-          <TreeGroup heading="pc" title={t("sidebar.thisPc")} roots={s.roots()} />
-          <TagsInView />
+          {order.shown().map((key) => {
+            const Draw = SECTION_DRAW[key];
+            return <Draw key={key} />;
+          })}
+          <SidebarHeadingMenu />
         </>
       ) : (
         <Status>{t("sidebar.loading")}</Status>

@@ -1,5 +1,6 @@
-// The comparison of the taggers (board 47), a tab of its own from "Compare
-// taggers" in Models: asked first, then its progress while the taggers
+// The comparison of the taggers (board 47), a sub-page of Settings ›
+// Models (board 98) under its Breadcrumbs, from "Compare taggers" in
+// Models and the tag manager's Taggers: asked first, then its progress while the taggers
 // read, then the report per kind with the groups where they differ, and
 // Keep or Make the default. Until there is a report it says why there is
 // none. The only markup written here is layout.
@@ -10,11 +11,13 @@ import type { ComparisonGroup, ComparisonProgress, ComparisonRow, Model, TaggerC
 import { formatDateTime, formatNumber, formatPercent, t } from "../i18n";
 import { TAGGER } from "../modelrows";
 import * as models from "../models";
-import { closeModelTool, compareShown, openModels } from "../tabs";
+import * as set from "../settings";
+import { openModels } from "../tabs";
 import * as compare from "../taggercompare";
 import { answered, MIN_ANSWERED, pairOf, progress, report, stateOf } from "../taggercompare";
 import {
   Banner,
+  Breadcrumbs,
   Button,
   Dialog,
   EmptyState,
@@ -26,11 +29,6 @@ import {
   type ListCell,
 } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
-import { toolKeys } from "./takesKeys";
-import { ToolTab } from "./ToolTab";
-
-/** Escape goes back. */
-const onKey = toolKeys({ close: () => closeModelTool("compare") });
 
 /** The columns of the report's table (board 47). */
 const COLUMNS = "minmax(0, 1fr) 120px repeat(4, 180px)";
@@ -43,14 +41,22 @@ export interface PairProps {
   other: Model | undefined;
 }
 
-/** The comparison over the browser while its tab is shown, or nothing. */
-export function TaggerCompare(): JSX.Element | null {
-  return compareShown() ? <OpenCompare /> : null;
+/** Where the sub-page is: Settings › Models › Compare the taggers; a crumb before the last goes back to Models. */
+function Crumbs(): JSX.Element {
+  const items = [t("settings.title"), t("settings.section.models"), t("compare.tab")];
+  return (
+    <Breadcrumbs
+      items={items}
+      aria-label={t("settings.where")}
+      onNavigate={(i) => (i < items.length - 1 ? set.back() : undefined)}
+    />
+  );
 }
 
-/** The open screen: the two taggers, then the run, the report or why there is none. */
-function OpenCompare(): JSX.Element {
+/** The sub-page: where it is, the two taggers, then the run, the report or why there is none. */
+export function ComparePage(): JSX.Element {
   useEffect(() => {
+    void models.load();
     void compare.load();
     return compare.listen();
   }, []);
@@ -59,20 +65,21 @@ function OpenCompare(): JSX.Element {
   const title = active && other ? t("compare.title", { active: active.name, other: other.name }) : t("compare.tab");
   const st = stateOf(answered.value, report.value, progress.value);
   return (
-    <ToolTab name="models" onKey={onKey}>
-      <section class="panel models__panel" aria-label={t("compare.tab")}>
-        {st.kind === "report" ? (
-          <Report report={st.report} {...pair} />
-        ) : (
-          <Heading title={title}>{t("compare.lead")}</Heading>
-        )}
-        {st.kind === "running" ? <Running progress={st.progress} {...pair} /> : null}
-        {st.kind === "few" ? <Few count={st.answered} /> : null}
-        {st.kind === "none" ? <None {...pair} /> : null}
-        <Refused />
-        {compare.asking.value && active && other ? <Ask active={active} other={other} /> : null}
-      </section>
-    </ToolTab>
+    <section class="settings__section settings__section--wide models__page" aria-label={t("compare.tab")}>
+      <Crumbs />
+      {st.kind === "report" ? (
+        <Report report={st.report} {...pair} />
+      ) : (
+        <Heading level={1} title={title}>
+          {t("compare.lead")}
+        </Heading>
+      )}
+      {st.kind === "running" ? <Running progress={st.progress} {...pair} /> : null}
+      {st.kind === "few" ? <Few count={st.answered} /> : null}
+      {st.kind === "none" ? <None {...pair} /> : null}
+      <Refused />
+      {compare.asking.value && active && other ? <Ask active={active} other={other} /> : null}
+    </section>
   );
 }
 
@@ -207,6 +214,7 @@ function Report({ report: r, active, other }: ReportProps): JSX.Element {
       <div class="compare__top">
         <span class="compare__heading">
           <Heading
+            level={1}
             title={t("compare.title", { active: r.active.name, other: r.candidate.name })}
             meta={formatDateTime(r.atMs)}
             count={files}

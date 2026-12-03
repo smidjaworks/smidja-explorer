@@ -253,3 +253,7 @@ func (n *newFile) Abandon() {
 // ClipboardImage reads no clipboard on these systems yet: there is never a
 // picture.
 func (native) ClipboardImage() ([]byte, error) { return nil, nil }
+
+// TakeFileDrops does nothing here: elsewhere the web view takes the files
+// dragged over it itself.
+func TakeFileDrops(uintptr, FileDrag) (stop func(), err error) { return func() {}, nil }

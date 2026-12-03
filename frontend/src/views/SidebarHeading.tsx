@@ -1,12 +1,14 @@
-// A section of the sidebar (boards 34 and 65): a level 3 Disclosure whose
-// heading folds it, its rows indented under the heading's words. Each fold
-// is kept. With `drop` the whole section takes a drop and opens under the
+// A section of the sidebar (boards 34, 65 and 103): a level 3 Disclosure
+// whose heading folds it, its rows indented under the heading's words, and
+// whose heading has a menu of its own (a right click, the menu key). Each
+// fold is kept. With `drop` the whole section takes a drop and opens under the
 // drag (the pins).
 
 import type { ComponentChildren, JSX } from "preact";
 import * as folds from "../folds";
 import { t } from "../i18n";
 import { Disclosure, type DropProps } from "../ui";
+import { onHeadingMenu } from "./SidebarSectionMenu";
 
 /** The fold's tooltip: Hide or Show the section. */
 const toggleLabel = (heading: folds.Heading, folded: boolean): string =>
@@ -24,21 +26,23 @@ export interface SidebarSectionProps {
   children: ComponentChildren;
 }
 
-/** One section of the sidebar: its folding heading and, while open, its rows. */
+/** One section of the sidebar: its folding heading with its menu and, while open, its rows. */
 export function SidebarSection({ heading, title, drop, count, end, children }: SidebarSectionProps): JSX.Element {
   const folded = folds.isFolded(heading);
   return (
-    <Disclosure
-      level={3}
-      title={title}
-      open={!folded}
-      onToggle={() => void folds.toggle(heading)}
-      toggleLabel={toggleLabel(heading, folded)}
-      {...(count === undefined ? {} : { count })}
-      {...(end === undefined ? {} : { end })}
-      {...(drop ? { drop } : {})}
-    >
-      {children}
-    </Disclosure>
+    <div class="sidebar__section" data-section={heading} onContextMenu={(e) => onHeadingMenu(heading, e)}>
+      <Disclosure
+        level={3}
+        title={title}
+        open={!folded}
+        onToggle={() => void folds.toggle(heading)}
+        toggleLabel={toggleLabel(heading, folded)}
+        {...(count === undefined ? {} : { count })}
+        {...(end === undefined ? {} : { end })}
+        {...(drop ? { drop } : {})}
+      >
+        {children}
+      </Disclosure>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 // The top of the File log tab (board 62): the heading with the days'
-// count, the day with its arrows and the path field, the filters What,
+// count and Settings, which opens Settings › Files (board 98), the day with its arrows and the path field, the filters What,
 // Result and By, the step the entries are narrowed to, and the days'
 // summary by what was done and by how it ended.
 
@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import * as fv from "../filelogview";
 import { formatNumber, t, textFor } from "../i18n";
 import { Badge, Button, Field, Heading, MenuButton, Status, type MenuEntry } from "../ui";
+import { openSettingsAt } from "../tabs";
 import * as undo from "../undo";
 import { FileLogDays } from "./FileLogDays";
 import { byText, isReadOp, opText } from "./fileLogText";
@@ -16,7 +17,16 @@ import { stepText } from "./stepText";
 export function FileLogTop(): JSX.Element {
   return (
     <div class="filelog__top">
-      <Heading level={1} title={t("filelog.title")} count={t("filelog.count", { count: fv.totalOf(fv.summary.value) })}>
+      <Heading
+        level={1}
+        title={t("filelog.title")}
+        count={t("filelog.count", { count: fv.totalOf(fv.summary.value) })}
+        end={
+          <Button variant="plain" size="sm" onClick={() => openSettingsAt("files")}>
+            {t("filelog.settings")}
+          </Button>
+        }
+      >
         {t("filelog.lead")}
       </Heading>
       <div class="filelog__bar">

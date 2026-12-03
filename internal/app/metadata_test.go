@@ -2,6 +2,9 @@ package app
 
 import (
 	"encoding/json"
+	"reflect"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -69,17 +72,23 @@ func TestFileMetadataSaysWhatIsKnown(t *testing.T) {
 	}
 }
 
+// panelOf is a panel with no order and nothing hidden, as the UI first gets it.
+func panelOf(p api.Panel) api.Panel {
+	p.Order, p.Hidden = []string{}, []string{}
+	return p
+}
+
 func TestThePanelIsRemembered(t *testing.T) {
 	core, _, _ := newCore(t)
 	s := NewSettingsService(core)
 	got, err := s.get()
-	first := api.Panel{File: true, Source: true, Tags: true, Colours: true, Description: true, Navigator: true}
-	if err != nil || got.Panel != first {
+	first := panelOf(api.Panel{File: true, Tags: true, Description: true, Navigator: true})
+	if err != nil || !reflect.DeepEqual(got.Panel, first) {
 		t.Fatalf("the default: %+v, %v", got.Panel, err)
 	}
 	kept := api.Panel{
 		View: true, Metadata: true, Source: true, Collections: true, Colours: true, Description: true,
-		Why: true, Taggers: true, Note: true,
+		Why: true, Taggers: true, Note: true, Order: []string{"tags", "file"}, Hidden: []string{"view"},
 	}
 	if err := s.SavePanel(kept); err != nil {
 		t.Fatal(err)
@@ -88,8 +97,63 @@ func TestThePanelIsRemembered(t *testing.T) {
 	if err := s.Set(got); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ = s.get(); got.Panel != kept {
+	if got, _ = s.get(); !reflect.DeepEqual(got.Panel, kept) {
 		t.Errorf("saved, and left alone by Set: %+v", got.Panel)
+	}
+}
+
+// A record kept before board 102 has Source and Colours folded once, the
+// rest of the owner's folds as they were; after that a fold is the owner's.
+func TestThePanelFoldsSourceAndColoursOnce(t *testing.T) {
+	core, _, _ := newCore(t)
+	s := NewSettingsService(core)
+	if err := core.Lib.PutSetting(tctx, keyPanel, `{"file":true,"view":true,"tagsFolded":true}`); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.get()
+	if err != nil || !reflect.DeepEqual(got.Panel, panelOf(api.Panel{File: true, View: true, Description: true, Navigator: true})) {
+		t.Fatalf("after the step: %+v, %v", got.Panel, err)
+	}
+	if raw, _, _ := core.Lib.Setting(tctx, keyPanel); !strings.Contains(raw, `"version":2`) {
+		t.Errorf("not marked done: %s", raw)
+	}
+	opened := got.Panel
+	opened.Source = true
+	if err := s.SavePanel(opened); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = s.get(); !got.Panel.Source || got.Panel.Colours {
+		t.Errorf("the owner's fold after the step: %+v", got.Panel)
+	}
+}
+
+func TestTheSidebarOrderAndHiddenAreRemembered(t *testing.T) {
+	core, _, _ := newCore(t)
+	s := NewSettingsService(core)
+	got, err := s.get()
+	if err != nil || got.SidebarOrder == nil || len(got.SidebarOrder) != 0 || got.SidebarHidden == nil || len(got.SidebarHidden) != 0 {
+		t.Fatalf("the default: %v %v, %v", got.SidebarOrder, got.SidebarHidden, err)
+	}
+	if err := s.SaveSidebarOrder([]string{"library", "tags", "library"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveSidebarHidden([]string{"pc"}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.get()
+	got.SidebarOrder, got.SidebarHidden = nil, nil
+	if err := s.Set(got); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.get()
+	if !slices.Equal(got.SidebarOrder, []string{"library", "tags"}) || !slices.Equal(got.SidebarHidden, []string{"pc"}) {
+		t.Errorf("saved once each, and left alone by Set: %v %v", got.SidebarOrder, got.SidebarHidden)
+	}
+	if err := s.SaveSidebarHidden(nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = s.get(); got.SidebarHidden == nil || len(got.SidebarHidden) != 0 {
+		t.Errorf("none hidden: %v", got.SidebarHidden)
 	}
 }
 
@@ -103,15 +167,17 @@ func TestThePanelKeepsItsStoredKeys(t *testing.T) {
 	}
 	raw, _, _ := core.Lib.Setting(tctx, keyPanel)
 	want := `{"file":true,"view":true,"metadata":false,"sourceFolded":false,"tagsFolded":true,"collections":false,` +
-		`"coloursFolded":false,"descriptionFolded":false,"navigatorOff":true,"why":false,"mergeHelp":false,"taggers":false,"note":false}`
+		`"coloursFolded":false,"descriptionFolded":false,"navigatorOff":true,"why":false,"mergeHelp":false,"taggers":false,` +
+		`"note":false,"version":2}`
 	if raw != want {
 		t.Errorf("stored %s, want %s", raw, want)
 	}
-	if err := core.Lib.PutSetting(tctx, keyPanel, `{"file":true,"tagsFolded":true}`); err != nil {
+	if err := core.Lib.PutSetting(tctx, keyPanel, `{"file":true,"tagsFolded":true,"version":2}`); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.get()
-	if err != nil || got.Panel != (api.Panel{File: true, Source: true, Colours: true, Description: true, Navigator: true}) {
+	want2 := panelOf(api.Panel{File: true, Source: true, Colours: true, Description: true, Navigator: true})
+	if err != nil || !reflect.DeepEqual(got.Panel, want2) {
 		t.Errorf("an older value: %+v, %v", got.Panel, err)
 	}
 }
