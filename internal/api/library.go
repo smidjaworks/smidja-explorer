@@ -163,6 +163,10 @@ type StandInDTO struct {
 	Source string `json:"source"`
 	Width  int    `json:"width"`
 	Height int    `json:"height"`
+	// Adapter is the stand-in adapter that reads the file's format ("raw",
+	// "psd", "clip"), empty when none does; set also for a file that has
+	// no preview, so the viewer can say why in its format's words (board 81).
+	Adapter string `json:"adapter"`
 }
 
 // What FileMetadata found (design board 31).

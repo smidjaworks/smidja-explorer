@@ -287,11 +287,18 @@ func TestAPSDWithNothingUsableIsNoPreview(t *testing.T) {
 	header := halves(4, 2).bytes()[:26]
 	for name, data := range map[string][]byte{
 		"not real, no thumbnail": blank.bytes(), "zip, no thumbnail": zip.bytes(),
-		"a row that does not fill": badRLE, "only the header": header,
-		"not a PSD": []byte("8BPX and then some text that is not one"), "empty": {},
 	} {
 		if _, err := extractPSD(t, data); !errors.Is(err, ErrNoPreview) {
 			t.Errorf("%s: got %v, want ErrNoPreview", name, err)
+		}
+	}
+	// Not a PSD, or one cut short or broken with nothing else to show: damaged, not without a preview.
+	for name, data := range map[string][]byte{
+		"a row that does not fill": badRLE, "only the header": header,
+		"not a PSD": []byte("8BPX and then some text that is not one"), "empty": {},
+	} {
+		if _, err := extractPSD(t, data); !errors.Is(err, ErrMalformed) {
+			t.Errorf("%s: got %v, want ErrMalformed", name, err)
 		}
 	}
 }
@@ -307,8 +314,8 @@ func TestPSDSizesAndLengthsAreChecked(t *testing.T) {
 	for name, change := range cases {
 		d := bytes.Clone(good)
 		change(d)
-		if _, err := extractPSD(t, d); !errors.Is(err, ErrNoPreview) {
-			t.Errorf("%s: got %v, want ErrNoPreview", name, err)
+		if _, err := extractPSD(t, d); !errors.Is(err, ErrMalformed) {
+			t.Errorf("%s: got %v, want ErrMalformed", name, err)
 		}
 	}
 }

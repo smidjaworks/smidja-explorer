@@ -8,14 +8,15 @@ import { useLayoutEffect, useRef } from "preact/hooks";
 import type { FileRow } from "../api";
 import { t } from "../i18n";
 import { failedPictures, fullUrl, pictureFailed, pictureUrl } from "../picture";
+import * as si from "../standin";
 import * as s from "../state";
 import { asTurn, changes, pictureTransform } from "../transform";
-import { Button, GridTile } from "../ui";
+import { Button, EmptyState, GridTile } from "../ui";
 import { cx } from "../ui/cx";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import { SHARP_ABOVE, type Size } from "../zoom";
-import { tileType } from "./kind";
+import { plainTitle, tileType } from "./kind";
 import { changesText, Turned } from "./look";
 import { Navigator } from "./Navigator";
 import { usePointer } from "./stagePointer";
@@ -26,6 +27,10 @@ const PLAIN = 240; // height of the tile that stands for a file without a pictur
 
 export interface PictureProps {
   row: FileRow | undefined;
+}
+
+export interface NoPreviewProps {
+  row: FileRow;
 }
 
 export interface ImageProps {
@@ -76,9 +81,27 @@ function Image({ row, src }: ImageProps): JSX.Element {
   );
 }
 
-/** The file itself: its picture, or its type when it has none or the picture failed. */
+/** A file of its format that carries no embedded preview, in its format's words, with Open with the default program (board 81, rule 6). */
+function NoPreview({ row }: NoPreviewProps): JSX.Element {
+  const known = v.standIn.value;
+  const adapter = known?.file === row.id ? known.shown.adapter : "";
+  return (
+    <EmptyState
+      plain
+      icon="file"
+      title={t("standin.none.title")}
+      action={t("viewer.openExternal")}
+      onAction={() => void s.openFile(row.id)}
+    >
+      {si.noPreviewText(adapter)}
+    </EmptyState>
+  );
+}
+
+/** The file itself: its picture, its type when it has none or the picture failed, or why a file has no embedded preview. */
 function Picture({ row }: PictureProps): JSX.Element {
   if (!row) return <GridTile state="loading" height={PLAIN} />;
+  if (si.hasNoPreview(row)) return <NoPreview row={row} />;
   const src = fullUrl(row, failedPictures.value);
   if (src === undefined) return <GridTile kind={tileType(row)} height={PLAIN} name={row.name} />;
   return <Image row={row} src={src} />;
@@ -104,8 +127,8 @@ function StripPicture({ index, current }: StripTileProps): JSX.Element {
   const r = id === undefined ? undefined : v.row(id);
   if (!r) return <GridTile state="loading" height={STRIP} />;
   const state = current ? "selected" : "default";
-  const src = pictureUrl(r, failedPictures.value);
-  if (src === undefined) return <GridTile kind={tileType(r)} state={state} height={STRIP} title={r.name} />;
+  const src = si.hasNoPreview(r) ? undefined : pictureUrl(r, failedPictures.value);
+  if (src === undefined) return <GridTile kind={tileType(r)} state={state} height={STRIP} title={plainTitle(r)} />;
   return (
     <Turned turn={asTurn(r.turn)}>
       <GridTile src={src} state={state} height={STRIP} title={r.name} onPictureError={() => pictureFailed(src)} />

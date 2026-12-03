@@ -60,6 +60,7 @@ func (f *psdFile) composite(ctx context.Context) (*image.NRGBA, error) {
 		return nil, err
 	}
 	if err := m.openPlanes(); err != nil {
+		f.damaged = true
 		return nil, err
 	}
 	for oy := range m.oh {
@@ -67,6 +68,7 @@ func (f *psdFile) composite(ctx context.Context) (*image.NRGBA, error) {
 			return nil, err
 		}
 		if err := m.band(oy); err != nil {
+			f.damaged = true
 			return nil, f.readFailed(err)
 		}
 	}

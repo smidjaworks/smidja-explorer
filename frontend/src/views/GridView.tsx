@@ -12,6 +12,7 @@ import * as coll from "../collections";
 import * as medium from "../medium";
 import { formatList, formatNumber, formatPercent, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
+import { hasNoPreview } from "../standin";
 import { rowPalette, stripOf } from "../palettes";
 import { bothSources, captionLine, matchOf } from "../searching";
 import { location, row, searched } from "../state";
@@ -20,7 +21,7 @@ import * as tagging from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import { Button, Chip, FolderTile, GridTile, Marked, Palette, SourceChip, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
-import { standInTile, tileType } from "./kind";
+import { plainTitle, standInTile, tileType } from "./kind";
 import { turnBadge, Turned } from "./look";
 import { tileAction } from "./TileFind";
 import { NameField } from "./NameField";
@@ -329,7 +330,9 @@ const failedText = (code: string): string => textFor(`tile.failed.${code}`) ?? t
  * A file as a tile: its thumbnail, or its type when it has no picture or the
  * picture failed. One that is gone keeps its picture greyed, with where it
  * went (lookOf); one whose thumbnail failed for good is marked with why
- * (board 8), unless it is selected or cut. No name while it is renamed.
+ * (board 8), unless it is selected or cut, but one without an embedded
+ * preview is the plain tile of its type (board 81). No name while it is
+ * renamed.
  */
 function FileTile({ id, selected, editing, cut, gone }: FileTileProps): JSX.Element {
   const r = row(id);
@@ -338,13 +341,13 @@ function FileTile({ id, selected, editing, cut, gone }: FileTileProps): JSX.Elem
   const { state, reason } = lookOf(r, { selected, cut, gone });
   const named: { name?: string; label?: JSX.Element } = editing ? {} : { name: r.name, ...caption(id, r.name) };
   const heart = controlsOf(r);
-  if (r.thumbFailed && state === "default") {
+  if (r.thumbFailed && !hasNoPreview(r) && state === "default") {
     return (
       <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} {...heart} />
     );
   }
   const why = reason === undefined ? {} : { reason };
-  const src = pictureUrl(r, failedPictures.value, wantsLargeAt(height));
+  const src = hasNoPreview(r) ? undefined : pictureUrl(r, failedPictures.value, wantsLargeAt(height));
   if (src !== undefined) {
     const tile = { row: r, heart, label: named.label, src, state, reason, height, named: !editing };
     return <PictureTile {...tile} />;
@@ -356,7 +359,7 @@ function FileTile({ id, selected, editing, cut, gone }: FileTileProps): JSX.Elem
       kind={tileType(r)}
       state={state}
       height={height}
-      title={r.name}
+      title={plainTitle(r)}
       {...why}
       {...iconed}
       {...named}

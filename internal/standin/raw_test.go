@@ -101,18 +101,27 @@ func TestCR3TakesTheFullSizeTrack(t *testing.T) {
 	}
 }
 
+// A well-formed raw without a JPEG is no preview (board 81's no_preview);
+// a file that is not a raw at all is malformed, never taken for one.
 func TestNoUsablePreviewIsNoPreview(t *testing.T) {
 	f := newTIFF(binary.LittleEndian, 42)
 	raw := f.blob(losslessJPEG)
 	onlyRaw := f.first(f.ifd(0, short(tagCompression, 7), long(tagStripOffsets, raw), long(tagStripByteCounts, uint32(len(losslessJPEG)))))
 	for name, data := range map[string][]byte{
-		"only sensor data": onlyRaw,
-		"not a raw":        []byte("this is a text file, not a picture at all"),
-		"too short":        {0xFF},
-		"empty":            {},
+		"only sensor data":       onlyRaw,
+		"a RAF without its JPEG": append(append([]byte{}, rafMagic...), make([]byte, 100)...),
 	} {
 		if _, err := extract(t, data); !errors.Is(err, ErrNoPreview) {
 			t.Errorf("%s: got %v, want ErrNoPreview", name, err)
+		}
+	}
+	for name, data := range map[string][]byte{
+		"not a raw": []byte("this is a text file, not a picture at all"),
+		"too short": {0xFF},
+		"empty":     {},
+	} {
+		if _, err := extract(t, data); !errors.Is(err, ErrMalformed) {
+			t.Errorf("%s: got %v, want ErrMalformed", name, err)
 		}
 	}
 }

@@ -3,6 +3,7 @@ package standin
 import (
 	"context"
 	"encoding/binary"
+	"errors"
 	"io"
 )
 
@@ -25,7 +26,7 @@ func (PSD) Extract(ctx context.Context, r io.ReaderAt, size int64) (Picture, err
 	s := &source{r: r, size: size}
 	f, ok := readPSD(s)
 	if !ok {
-		return Picture{}, s.failed()
+		return Picture{}, s.broken()
 	}
 	if f.merged {
 		pic, err := f.mergedPicture(ctx)
@@ -36,7 +37,11 @@ func (PSD) Extract(ctx context.Context, r io.ReaderAt, size int64) (Picture, err
 			return Picture{}, ctx.Err()
 		}
 	}
-	return f.thumbnail(ctx)
+	pic, err := f.thumbnail(ctx)
+	if errors.Is(err, ErrNoPreview) && f.damaged {
+		return Picture{}, s.broken() // its merged image is cut short or broken, and nothing else is there
+	}
+	return pic, err
 }
 
 // The colour modes of a PSD's header.
@@ -74,6 +79,9 @@ type psdFile struct {
 	alphaIDs, allNamed bool
 	layers             int   // the layer count; negative: the merged image has transparency
 	data               int64 // where the image data section starts
+	// damaged says the merged image is in a form read here but its data
+	// does not read: cut short, or a row that does not fill.
+	damaged bool
 }
 
 // readPSD reads the header and walks the sections to the merged image.

@@ -68,13 +68,15 @@ type About struct {
 	PreviewWidth, PreviewHeight int
 }
 
-// ErrNoPreview says the file holds nothing an adapter can use: a raw file
-// without a JPEG preview, or a file that is not of its extension's format.
-// The app treats it as a format the worker does not read.
+// ErrNoPreview says the file is of its format but carries no picture an
+// adapter can use: a raw file without a JPEG preview, a PSD without its
+// merged image or a thumbnail, a .clip without a CanvasPreview. The app
+// records it as the code no_preview (board 81).
 var ErrNoPreview = errors.New("no embedded preview")
 
-// ErrMalformed says reading the file's structure failed in a way the checks
-// did not foresee; the app treats it as a file that cannot be decoded.
+// ErrMalformed says the file is not of its extension's format, is cut short
+// before its structure ends, or broke the adapter in a way the checks did
+// not foresee; the app treats it as a file that cannot be decoded.
 var ErrMalformed = errors.New("the file's structure cannot be read")
 
 // MaxPreview is the largest stand-in an adapter reads into memory. Camera

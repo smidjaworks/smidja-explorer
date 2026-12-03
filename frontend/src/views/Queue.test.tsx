@@ -123,6 +123,17 @@ describe("the files that could not be processed", () => {
     expect(await screen.findByText("Every file was processed.")).toBeTruthy();
   });
 
+  it("says a file without an embedded preview in its own words, not as an unsupported format (board 81)", async () => {
+    const { fake } = await drawn();
+    fake.fail([
+      { file: 402, name: "bare.nef", dir: pathOf(8), dirId: 8, kind: "thumbnail", code: "no_preview", attempts: 0 },
+    ]);
+    await openFromPill(fake);
+    expect(await screen.findByText("bare.nef")).toBeTruthy();
+    expect(screen.getByText("No embedded preview")).toBeTruthy();
+    expect(screen.queryByText("This format is not supported")).toBeNull();
+  });
+
   it("heads the list with its count, Retry all and the log folder as on board 68", async () => {
     const { fake } = await drawn();
     fake.fail(rows);

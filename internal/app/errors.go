@@ -13,7 +13,8 @@ import (
 )
 
 // fileFault says whether the worker refused the file itself: it is not
-// there, it cannot be decoded, or its format is not one the worker reads.
+// there, it cannot be decoded, its format is not one the worker reads, or
+// a stand-in adapter found no embedded preview in it.
 // Asking again cannot help. Any other error (no worker, a deadline, the
 // card) may pass. bad_request is not among them: the worker sends it for
 // a request Go made wrong (a relative path, a missing field, a model
@@ -24,7 +25,7 @@ func fileFault(err error) bool {
 		return false
 	}
 	switch w.Code {
-	case c.ErrNotFound, c.ErrDecodeFailed, c.ErrUnsupported:
+	case c.ErrNotFound, c.ErrDecodeFailed, c.ErrUnsupported, c.ErrNoPreview:
 		return true
 	}
 	return false

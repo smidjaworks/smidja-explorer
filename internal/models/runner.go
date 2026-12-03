@@ -50,7 +50,7 @@ func ownError(err error) bool {
 		return false
 	}
 	switch werr.Code {
-	case c.ErrNotFound, c.ErrDecodeFailed, c.ErrUnsupported, c.ErrBadRequest, c.ErrInternal,
+	case c.ErrNotFound, c.ErrDecodeFailed, c.ErrUnsupported, c.ErrNoPreview, c.ErrBadRequest, c.ErrInternal,
 		c.ErrCut, c.ErrUnreadable, c.ErrRefused:
 		return true
 	}

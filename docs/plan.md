@@ -1,6 +1,6 @@
 # Reference library: implementation plan
 
-Status: phases 0 to 4d are built or closed. Next, in this order: the code review's follow-up, then phases 4e, 5, 7 and 8 ([Next](#next)). What is built is described by its ADRs; this plan keeps what is open.
+Status: phases 0 to 4e are built or closed. Next, in this order: the code review's follow-up, then phases 5, 7 and 8 ([Next](#next)). What is built is described by its ADRs; this plan keeps what is open.
 
 Companion documents:
 
@@ -275,11 +275,12 @@ Each line names the decisions that describe what was built; git keeps the work l
 - **Phase 4b, tag identity:** [0049](adr/0049-tag-identity-aliases-and-relations.md).
 - **Phase 4c, hardening:** [0050](adr/0050-one-gateway-for-file-operations.md), [0051](adr/0051-keep-the-last-count-recount-in-the-background.md), [0052](adr/0052-import-from-a-folder-and-copy-from-subfolders.md), [0053](adr/0053-a-tag-says-which-files-it-is-for.md), [0054](adr/0054-which-tags-show-where.md), [0021](adr/0021-activity-aware-background-work.md), [0048](adr/0048-one-line-per-kind-of-background-work.md); the [failure paths](failure-paths.md) and the [slow paths](measured-targets.md#still-slow-and-what-would-make-it-cheaper).
 - **Phase 4d, find similar everywhere, search by a sentence, merging tags:** [0055](adr/0055-find-similar-from-anywhere.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md) §4, [0047](adr/0047-phase-4-fast-models.md) question 18; boards 71 to 74.
+- **Phase 4e, more formats and colour:** [0056](adr/0056-stand-in-images-for-more-formats.md) (camera raw, PSD and `.clip` through their embedded previews; a file without one says so, `no_preview`), [0057](adr/0057-colour-palette-and-search-by-colour.md), [0045](adr/0045-phase-3-merge-review-and-search.md) §8 (CJK search); [phase4e-spike.md](phase4e-spike.md); boards 78 to 82. The formats not verified for want of samples are a check of phase 7.
 - **The code review of 2026-12-02, rounds 1, 2, 3A and 3B:** in git (the `refactor/round*` merges).
 
 ### Next
 
-In this order: the code review's follow-up, then phases 4e, 5, 7 and 8.
+In this order: the code review's follow-up, then phases 5, 7 and 8.
 
 #### 1. The code review's follow-up
 
@@ -324,7 +325,7 @@ Then:
 
 #### 2. The phases
 
-Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left for later or not done is under [Not doing, or later](#not-doing-or-later).
+Phases 5, 7 and 8 below, in that order. There is no phase 6: what is left for later or not done is under [Not doing, or later](#not-doing-or-later).
 
 #### 3. The owner's feedback of 2026-12-03 (designs proposed, waiting for the owner)
 
@@ -338,26 +339,6 @@ Phases 4e, 5, 7 and 8 below, in that order. There is no phase 6: what is left fo
 
 - [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, the photo condition on real photos, memory in the tray, a borderless-window game held, a run from a copied folder on a clean machine, and the pause seen after a model's first load (likely cuDNN choosing its kernels).
 - [x] Upkeep: the folders under `.claude/worktrees/` that are no longer worktrees removed; those Windows keeps locked listed for the owner.
-
-### Phase 4e: more formats and colour
-
-- [x] A research spike written up first ([phase4e-spike.md](phase4e-spike.md), [0056](adr/0056-stand-in-images-for-more-formats.md)): for PSD, Clip Studio Paint (`.clip`) and camera raw including DNG, the embedded preview, its size, how it is read, and the licence of any library.
-- [x] The adapter registry in Go (`internal/standin`, fuzzed) and its plumbing, proved with camera raw ([0056](adr/0056-stand-in-images-for-more-formats.md)): the raw adapter (CR2, NEF, ARW, DNG and the other TIFF-based makes, CR3, RAF; the raw's orientation and an Adobe RGB profile put into the stand-in); the stand-ins in the data folder's `standins\`; the stand-in used by the thumbnail and probe, the viewer's preview and the models' extractor, with the original's MD5 and the adapter's size and name in the probe; the extension lists taken from the registry; files that failed before read again once per adapter version (`RetryFailedByExtension`), and the describe evidence stored before an extension's first adapter dropped once (`DropDescribedByExtension`); the stand-in's source and size stored with the probe and sent in `FileDetail.StandIn`.
-- [x] The PSD and PSB adapter (`standin.PSD`, [0056](adr/0056-stand-in-images-for-more-formats.md)): the merged image, raw or PackBits, decoded row by row and box-sampled to 2560 pixels, never held at full size; RGB, grey and duotone at 8, 16 and 32 bits, bitmap, indexed, CMYK and Lab (approximate); transparency as a PNG, else a JPEG; the document's ICC profile carried when it fits the stand-in; the thumbnail resource when the merged image is not real or not read (zip, multichannel, cut short).
-- [x] The `.clip` adapter (`standin.Clip`): the chunk walk to `SQLi`, the database opened read only in memory through `sqlitedb.OpenEmbedded` (named in AGENTS.md), the largest `CanvasPreview` PNG or JPEG, the size from `Canvas`.
-- [ ] Not verified for want of samples: a Photoshop file saved without maximum compatibility, zip-compressed merged images, a 16 or 32-bit document's transparency; `.clip` files with a large canvas, a WebP preview or no preview row, `.cmc` projects.
-- [x] A raw file's own EXIF in the viewer's metadata panel, read through the TIFF walker ([0056](adr/0056-stand-in-images-for-more-formats.md)): IFD0's camera and rights, the EXIF IFD's exposure, dates and lens, the GPS IFD's place (CR3's CMT boxes, a RAF's preview), in the probe's form so `internal/metadata` sorts it unchanged; stored with the probe as the file's metadata evidence; raw adapter version 2, so the files read before get it from the start-up sweep.
-- [x] What the screens say of a stand-in (board 81, agreed 2026-12-03; [0056](adr/0056-stand-in-images-for-more-formats.md)): in the File part only, the row Shown with the source and the preview's size, "preview" or "small preview" (under 512 pixels on the long side) at the end of the summary and a warn Banner for a small one; the zoom's tooltip "of the embedded preview"; the tile's badge the format (`FileRow.StandIn`), its tooltip "from the file's embedded preview"; the kind "Camera raw (CR3)", "Photoshop (PSD)", "Clip Studio Paint (CLIP)".
-- [ ] A file without an embedded preview in its own words (board 81, rule 6): the reason `no_preview` from Go for the Queue and the tile, and the viewer's stage an EmptyState "No embedded preview" with Open with the default program; until then it reads "Not supported".
-- [x] The colour palette per image, from its thumbnail, stored in `library.db`, filled in for existing files by a pausable job, `palette` in the Queue's lines ([0057](adr/0057-colour-palette-and-search-by-colour.md)); `internal/palette`.
-- [x] Search by colour in Go: `color:` with a hex code in the search syntax, the filter in both stores, "like this image's palette" (`PaletteAPI`), measured at 150,000 files.
-- [x] Search by colour in the UI: the swatch picker, the palette in the viewer, the "like this palette" results, the Queue's card for the palettes, the error for a `color:` value that is not a hex code ([0057](adr/0057-colour-palette-and-search-by-colour.md)).
-- [x] Searching inside Japanese and Chinese text (Korean too): overlapping pairs of characters in the search index, the index made again once ([0045](adr/0045-phase-3-merge-review-and-search.md) §8).
-
-Boards first: the swatch picker (board 78), the viewer's palette (79), the palette results (80) and the Queue's card for the palettes (82) and the viewer's note for an embedded preview (81), on the canvas's Browse and view page, are agreed and built.
-
-
-Done when a PSD, a `.clip` and a DNG file get thumbnails, tags and find similar like a JPEG, and a colour search over 150,000 files answers in search's time.
 
 ### Phase 5: descriptions
 
@@ -391,6 +372,7 @@ After phase 5 ([ADR 0028](adr/0028-command-line-and-mcp-server.md)). Description
 - [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, with their place in Settings and Privacy's screen. This is the first part of [0016](adr/0016-privacy-local-and-remote-producers.md) that is built.
 - [ ] MCP is off until switched on, honours the "never send" rules, returns thumbnails only, and records what it answers in the sent list (`sent_log`, [0028](adr/0028-command-line-and-mcp-server.md)).
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
+- [ ] A check on the owner's real samples of what phase 4e could not verify for want of them ([0056](adr/0056-stand-in-images-for-more-formats.md)): a Photoshop file saved without maximum compatibility, zip-compressed merged images, a 16 or 32-bit document's transparency; `.clip` files with a large canvas, a WebP preview or no preview row, `.cmc` projects.
 
 Earlier phases must keep this possible: queries and DTOs in the core, the search filter syntax parsed in Go, no dependency of the core on a window.
 

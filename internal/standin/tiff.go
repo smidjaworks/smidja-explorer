@@ -139,16 +139,17 @@ func openTIFF(s *source, base int64) (w tiffWalk, first int64, ok bool) {
 	return w, int64(w.bo.Uint32(h[4:])), true
 }
 
-// readTIFF walks the TIFF at base into facts; it finds nothing when base
-// holds no TIFF.
-func readTIFF(s *source, base int64, facts *tiffFacts) {
+// readTIFF walks the TIFF at base into facts; it finds nothing, and
+// returns false, when base holds no TIFF.
+func readTIFF(s *source, base int64, facts *tiffFacts) bool {
 	w, first, ok := openTIFF(s, base)
 	if !ok {
-		return
+		return false
 	}
 	read := 0
 	w.seen, w.read, w.facts = map[int64]bool{}, &read, facts
 	w.chain(first, 0, ifdMain)
+	return true
 }
 
 // chain reads an IFD and the ones its next offsets name.

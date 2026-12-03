@@ -40,9 +40,9 @@ const (
 
 func (Clip) Extract(ctx context.Context, r io.ReaderAt, size int64) (Picture, error) {
 	s := &source{r: r, size: size}
-	off, n, ok := sqliChunk(s)
-	if !ok {
-		return Picture{}, s.failed()
+	off, n, err := sqliChunk(s)
+	if err != nil {
+		return Picture{}, err
 	}
 	data := s.read(off, n, maxDatabase)
 	if data == nil {
@@ -75,29 +75,34 @@ func clipFailed(ctx context.Context, err error) error {
 }
 
 // sqliChunk walks the chunks to the SQLi chunk: where its data starts and
-// how long it is.
-func sqliChunk(s *source) (off, n int64, ok bool) {
+// how long it is. A container whose chunks end without one is
+// ErrNoPreview; one that is not a container, or a chunk that reaches past
+// the file, is broken.
+func sqliChunk(s *source) (off, n int64, err error) {
 	h := s.small(0, 24)
 	if h == nil || string(h[:8]) != "CSFCHUNK" {
-		return 0, 0, false
+		return 0, 0, s.broken()
 	}
 	be := binary.BigEndian
 	p := be.Uint64(h[16:])
-	for i := 0; i < maxChunks && p <= uint64(s.size); i++ {
+	for i := 0; i < maxChunks && p != uint64(s.size); i++ {
+		if p > uint64(s.size) {
+			return 0, 0, s.broken()
+		}
 		c := s.small(int64(p), 16)
 		if c == nil || string(c[:4]) != "CHNK" {
-			return 0, 0, false
+			return 0, 0, s.broken()
 		}
 		body, length := int64(p)+16, be.Uint64(c[8:])
 		if length > uint64(s.size-body) {
-			return 0, 0, false
+			return 0, 0, s.broken()
 		}
 		if string(c[4:8]) == "SQLi" {
-			return body, int64(length), true
+			return body, int64(length), nil
 		}
 		p = uint64(body) + length
 	}
-	return 0, 0, false
+	return 0, 0, s.failed()
 }
 
 // The queries: names checked to be tables first, so a crafted schema's

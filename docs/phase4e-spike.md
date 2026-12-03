@@ -103,7 +103,7 @@ The libraries: [`evanoberholster/imagemeta`](https://github.com/evanoberholster/
 - PSD: the stand-in carries the document's profile (`0x040F`) when it is RGB or grey, and libvips converts. CMYK and Lab are converted in Go (section 3) and the stand-in is sRGB.
 - `.clip`: the preview PNG has no profile in the sample; treated as sRGB. `Canvas` has columns for source and display profiles, empty in the sample.
 
-**No preview.** When an adapter finds nothing usable (a DNG with only raw data, a PSD with a blank composite and no thumbnail, a `.clip` without a preview row), it fails with `unsupported` as the worker would, and the file is shown as today: the plain tile with the system's icon, failed in the Queue with the reason "no embedded preview". No decoder is added to make one.
+**No preview.** When an adapter finds nothing usable (a DNG with only raw data, a PSD with a blank composite and no thumbnail, a `.clip` without a preview row), it fails with its own code, `no_preview` (built: [0056](adr/0056-stand-in-images-for-more-formats.md), board 81), and the file is shown as today: the plain tile with the system's icon, failed in the Queue with the reason "No embedded preview". No decoder is added to make one.
 
 ## 7. Dependencies and licences
 
@@ -144,7 +144,7 @@ type Picture struct {
 func For(ext string) (Adapter, bool) // the registry: a map built once from a list
 ```
 
-Shared code is written once: the TIFF walker (raw formats), the JPEG marker splice (orientation, profile), the box-filter sampler and the encoders. The "no preview" failure is one error value that the app maps to `unsupported`. Each adapter has golden tests on small files made by a generator in Go (the spike's PSD writer, a TIFF with a JPEG strip, a CSF container around a SQLite database made by the test), as `cmd/tinyonnx` makes the worker's: no third-party sample goes into the repository.
+Shared code is written once: the TIFF walker (raw formats), the JPEG marker splice (orientation, profile), the box-filter sampler and the encoders. The "no preview" failure is one error value that the app maps to `no_preview`. Each adapter has golden tests on small files made by a generator in Go (the spike's PSD writer, a TIFF with a JPEG strip, a CSF container around a SQLite database made by the test), as `cmd/tinyonnx` makes the worker's: no third-party sample goes into the repository.
 
 ### How the stand-in reaches the worker
 
