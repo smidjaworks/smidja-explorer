@@ -131,9 +131,11 @@ func (v *Vocabulary) withLeftovers(cands []Candidate, evidence []c.Evidence) []C
 				cands, i = append(cands, known(t)), len(cands)
 				at[t.ID] = i
 			}
+			from := strongestPiece(name.Pieces)
 			cands[i].Pieces = append(cands[i].Pieces, Piece{
-				Producer: c.ProducerResolver, Model: e.Model, From: FromResolved, Text: name.Name,
+				Producer: c.ProducerResolver, Model: e.Model, From: FromResolved, Text: cmp.Or(from.Text, name.Name),
 				P: trusts[c.ProducerResolver].p * name.Confidence, Raw: name.Confidence,
+				Source: from.Producer, Format: from.Format,
 			})
 			touched[i] = true
 		}
@@ -142,6 +144,18 @@ func (v *Vocabulary) withLeftovers(cands []Candidate, evidence []c.Evidence) []C
 		cands[i].Confidence = combine(cands[i].Pieces)
 	}
 	return cands
+}
+
+// strongestPiece is the piece that counts most, the first on a tie; the zero
+// piece for none.
+func strongestPiece(pieces []Piece) Piece {
+	var out Piece
+	for _, p := range pieces {
+		if p.P > out.P {
+			out = p
+		}
+	}
+	return out
 }
 
 // Alike finds the known tags a new name may be (the resolver's candidate

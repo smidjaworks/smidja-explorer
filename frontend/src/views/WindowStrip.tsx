@@ -30,6 +30,8 @@ import { TransferPill } from "./Transfers";
 import { ExchangePill } from "./Exchange";
 import { isModelPill, ModelPill, withPaused } from "./ModelPill";
 import { ResumeAsk } from "./ResumeAsk";
+import { CheckPill } from "./CheckPill";
+import { SuggestAsk } from "./SuggestAsk";
 import * as resume from "../resumenow";
 
 /** The strip: the tabs, the drag area, the pill and the window buttons. */
@@ -63,7 +65,9 @@ export function WindowStrip(): JSX.Element {
       <TransferPill />
       <ExchangePill />
       <BackgroundWork />
+      <CheckPill />
       <ResumeAsk />
+      <SuggestAsk />
       <IndexPill />
       <WindowButtons />
     </header>

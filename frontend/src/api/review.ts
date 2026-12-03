@@ -5,6 +5,7 @@ import { CountsChanged as CountsChangedEvent } from "../../bindings/events";
 import type {
   CandidateDTO,
   EvidenceDTO,
+  NameReadDTO,
   IgnoredNameDTO,
   NameFromDTO,
   ReviewCount as ReviewCountDTO,
@@ -25,6 +26,8 @@ export type ReviewKind = "suggested" | "unsure" | "conflict" | "unresolved" | "r
 export const REVIEW_KINDS: readonly ReviewKind[] = ["suggested", "unsure", "conflict", "unresolved", "recheck"];
 /** Where a new name came from: its producer, the sidecar's format, what of it, and the text as written. */
 export type NameFrom = NameFromDTO;
+/** What the description model read a new name as (board 92). */
+export type NameRead = NameReadDTO;
 /** What waits on a file: a kind of the screen, or a name of its evidence that is ignored. */
 export type EntryKind = ReviewKind | "ignored";
 /** How much waits of each kind, in all, and on how many files. */
@@ -54,8 +57,8 @@ export interface ReviewFile extends Omit<ReviewFileDTO, "producers"> {
 /** One piece of evidence: its producer, the sidecar's format, what of it, the text as written, and what it gives; a model's ID and raw score, or the classifier's rule and its examples (phase 4). */
 export interface Evidence
   extends
-    Omit<EvidenceDTO, "model" | "raw" | "rule" | "positives" | "negatives">,
-    Partial<Pick<EvidenceDTO, "model" | "raw" | "rule" | "positives" | "negatives">> {}
+    Omit<EvidenceDTO, "model" | "raw" | "rule" | "positives" | "negatives" | "source">,
+    Partial<Pick<EvidenceDTO, "model" | "raw" | "rule" | "positives" | "negatives" | "source">> {}
 /** A tag an item proposes (0 for a new name), with its confidence and evidence. */
 export interface Candidate extends Omit<CandidateDTO, "evidence"> {
   evidence: readonly Evidence[];
@@ -121,17 +124,29 @@ export const reviewCounts = (): Promise<HeldReviewCounts> => ReviewService.Count
 export const reviewSeq = (): Promise<number> => ReviewService.Seq();
 /** Where a group was found from (boards 50 and 60, "Found from"): a source without a model, one tagger by its model's ID, the image model's description or your examples. */
 export type FoundFrom =
-  "sidecar" | "keyword" | "filename" | "download" | "tagger" | `tagger:${string}` | "description" | "examples";
+  | "sidecar"
+  | "keyword"
+  | "filename"
+  | "download"
+  | "tagger"
+  | `tagger:${string}`
+  | "description"
+  | "examples"
+  | `matcher:${string}`
+  | `resolver:${string}`;
 /** The "found from" of the sources without a model, in the order the picker lists them. */
 export const FOUND_FROM: readonly FoundFrom[] = ["filename", "keyword", "sidecar", "download"];
-/** The models "Found from" names (board 60): the taggers the merge counts, by model ID, and the image model, "" when none. */
+/** The models "Found from" names (boards 60 and 92): the taggers the merge counts, by model ID, the image model and the description model, "" when none. */
 export interface ReviewSources {
   taggers: readonly string[];
   embedder: string;
+  describer: string;
 }
 /** The models "Found from" names. */
 export const reviewSources = (): Promise<ReviewSources> =>
-  ReviewService.Sources().then((s) => ({ taggers: s.taggers ?? [], embedder: s.embedder }));
+  ReviewService.Sources().then((s) => ({ taggers: s.taggers ?? [], embedder: s.embedder, describer: s.describer }));
+/** What the description model read a new name as: the tag on the most of its files and on how many; tag 0 for none (board 92). */
+export const nameRead = (key: string): Promise<NameRead> => ReviewService.NameRead(key);
 /** How the groups of one kind are narrowed and ordered (board 50). */
 export interface ReviewQuery {
   /** Only new names that came with a site (the tag manager's "Names from sites"). */

@@ -7,6 +7,7 @@ import * as copyup from "./copyup";
 import * as collections from "./collections";
 import * as datafolder from "./datafolder";
 import * as describing from "./describing";
+import * as suggesting from "./suggesting";
 import * as dupes from "./duplicates";
 import * as exchange from "./exchange";
 import * as filelog from "./filelog";
@@ -88,6 +89,7 @@ function listenToWork(): void {
   // Phase 4 (WP11b): the models' backlog, the photo tagger's folder rules, how tags are scored
   modelwork.start();
   describing.listen(); // the viewer's description, read again when it is written (board 83)
+  suggesting.listen(); // the description model's checks: the pill and the toast when they run out (board 91)
   photorules.listen();
   void photorules.load();
   void tagscoring.load();

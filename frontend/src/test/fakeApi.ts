@@ -14,6 +14,7 @@
 
 import { vi } from "vitest";
 import type {
+  CheckProgress,
   ComparisonProgress,
   CountsChange,
   FileLogReading,
@@ -73,6 +74,7 @@ import type {
 import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
 import { describeConstants, fakeDescribe, type DescribeData } from "./fakeDescribe";
+import { fakeSuggest, suggestConstants, type SuggestData } from "./fakeSuggest";
 import type { DescriptionDTO } from "../api";
 import { fakeCollections, fakeViews } from "./fakeCollections";
 import { fakeExchange, type ExchangeData } from "./fakeExchange";
@@ -160,6 +162,10 @@ export interface Controls {
   descriptions: DescribeData;
   /** Sends descriptions.changed for these files. */
   descriptionsChanged: (files: number[], all?: boolean) => void;
+  /** What "Suggest tags", a tag's check, the whole-library switch and a new name's reading answer (boards 91 to 93). */
+  checks: SuggestData;
+  /** Sends suggest.progress with these values. */
+  checkProgress: (p: Partial<CheckProgress>) => void;
   /** Records a step of undo, as a part of the Go side does after a change. */
   made: (m: Made) => void;
   /** The next undo or redo answers this: refused, or done in part. */
@@ -1776,6 +1782,7 @@ export function fakeApi() {
   const views = fakeViews(hooks);
   const search = fakeSearch();
   const describing = fakeDescribe((reason, values) => rejection("invalid", reason, values));
+  const suggesting = fakeSuggest((reason) => rejection("invalid", reason));
   const files = fakeFiles(refused, tags, collections.filesOf, search.data, describing.of);
   const settings = fakeSettings(refused);
   const library = fakeLibrary(refused);
@@ -1799,6 +1806,7 @@ export function fakeApi() {
   const storageParts = fakeStorage();
   const parts = [
     describing,
+    suggesting,
     storageParts,
     queueParts,
     modelParts,
@@ -1846,6 +1854,7 @@ export function fakeApi() {
     ...outside.spies,
     ...palettes.spies,
     ...describing.spies,
+    ...suggesting.spies,
     ...search.spies,
     ...review.spies,
     ...undo.spies,
@@ -1933,6 +1942,8 @@ export function fakeApi() {
     storageMeasured: storageParts.measured,
     descriptions: describing.data,
     descriptionsChanged: describing.changed,
+    checks: suggesting.data,
+    checkProgress: suggesting.send,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());
@@ -1941,6 +1952,7 @@ export function fakeApi() {
   return {
     ...spies,
     ...describeConstants,
+    ...suggestConstants,
     SITE_UNKNOWN: "-",
     FAVOURITES: "favourites",
     REASON_BATCH_UNKNOWN: "batch_unknown",
@@ -1985,6 +1997,7 @@ export function fakeApi() {
     JOB_WAIT_SCHEDULE: "schedule",
     JOB_WAIT_WATCHING: "watching",
     JOB_CHECK_PASSED: "passed",
+    JOB_NOT_ASKED: "not_asked",
     WORKER_FAILED: "failed",
     ASK_CLOSE: "ask_close",
     ASK_QUIT: "ask_quit",
@@ -2011,6 +2024,8 @@ export function fakeApi() {
       "hash",
       "palette",
       "describe",
+      "match",
+      "resolve",
       "classify",
       "merge",
       "census",

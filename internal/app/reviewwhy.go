@@ -161,7 +161,7 @@ func (e explained) evidence(tag c.TagID, pieces []merge.Piece) []api.EvidenceDTO
 	return conv.Map(pieces, func(p merge.Piece) api.EvidenceDTO {
 		out := api.EvidenceDTO{
 			Producer: p.Producer, Format: p.Format, From: p.From, Text: p.Text, Score: share(p.P),
-			Model: p.Model, Raw: share(p.Raw),
+			Model: p.Model, Raw: share(p.Raw), Source: p.Source,
 		}
 		if kind, model, ok := classify.ParseEvidenceModel(p.Model); ok && p.Producer == c.ProducerClassifier {
 			r := e.rules[ruleRef{tag, model}]

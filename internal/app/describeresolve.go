@@ -198,6 +198,7 @@ func (d *Describe) leftovers(ctx context.Context, b modelBatch) ([]c.ResolveInpu
 			return nil, nil, nil, err
 		case len(ask) == 0 && len(none) == 0:
 			d.finish(ctx, j)
+			d.taskLine(c.JobResolve, model).Add(1)
 			continue
 		case len(ask) == 0:
 			direct = append(direct, c.ResolveResult{File: j.File})
@@ -278,5 +279,6 @@ func (d *Describe) writeResolved(ctx context.Context, model string, asked map[c.
 	for _, j := range done {
 		d.finish(ctx, j)
 	}
+	d.taskLine(c.JobResolve, model).Add(len(done))
 	return nil
 }

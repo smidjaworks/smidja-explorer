@@ -12,6 +12,7 @@ import * as set from "../settings";
 import { Checkbox, SegmentedControl, Heading } from "../ui";
 import { GpuPart } from "./BackgroundGpu";
 import { LimitsPart } from "./LimitsSettings";
+import { LibraryChecks } from "./LibraryChecks";
 import { KeyGroups, KeySearch } from "./KeysHelp";
 
 /** The switches that pause the background work, when it goes on again, and the app in the tray. */
@@ -32,6 +33,7 @@ export function BackgroundSection(): JSX.Element {
         onChange={(on) => void set.setPauses({ battery: on })}
       />
       <p class="hint">{t("settings.background.resume")}</p>
+      <LibraryChecks />
       <div class="settings__row settings__row--plain">
         <span class="settings__label">{t("settings.background.close")}</span>
         <SegmentedControl

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"log"
 	"slices"
 	"strconv"
 
@@ -30,6 +31,10 @@ import (
 func (k *Core) UseSuggest() {
 	if k.Describe != nil {
 		k.Describe.Checks = k.tagChecks
+		k.Describe.Planned = k.withChecks
+		if err := k.Describe.loadLibrary(context.Background()); err != nil {
+			log.Printf("suggest: the whole-library switch: %v", err)
+		}
 	}
 	if k.Merge != nil && k.Describe != nil {
 		k.Merge.Leftovers = k.Describe.LeftoversChanged
@@ -37,28 +42,66 @@ func (k *Core) UseSuggest() {
 }
 
 // tagChecks are the tags each match job asks about: its Arg's tag, or
-// step 1's shortlist of its file.
+// step 1's shortlist of its file. Only the files with a described tag
+// among their candidates are read for what was decided and checked.
 func (k *Core) tagChecks(ctx context.Context, jobs []c.Job) (map[c.JobID][]c.TagCheck, error) {
-	files := slices.Compact(slices.Sorted(slices.Values(conv.Map(jobs, func(j c.Job) c.FileID { return j.File }))))
 	all, err := k.Lib.Tags(ctx, "")
 	if err != nil {
 		return nil, err
 	}
 	tags := keyed(all, func(t c.Tag) c.TagID { return t.ID })
-	inputs, err := k.Lib.MergeInputs(ctx, files)
+	hits, err := k.shortlists(ctx, jobs, sortedFiles(jobs))
+	if err != nil {
+		return nil, err
+	}
+	cands := make(map[c.JobID][]c.TagID, len(jobs))
+	var asked []c.Job
+	for _, j := range jobs {
+		if cs := describedOnly(candidateTags(j.Arg, hits[j.File]), tags); len(cs) > 0 {
+			cands[j.ID], asked = cs, append(asked, j)
+		}
+	}
+	inputs, err := k.Lib.MergeInputs(ctx, sortedFiles(asked))
 	if err != nil {
 		return nil, err
 	}
 	byFile := keyed(inputs, func(in c.MergeInput) c.FileID { return in.File })
-	hits, err := k.shortlists(ctx, jobs, files)
+	out := make(map[c.JobID][]c.TagCheck, len(jobs))
+	for _, j := range jobs {
+		out[j.ID] = shortlist(cands[j.ID], tags, byFile[j.File])
+	}
+	return out, nil
+}
+
+// withChecks are the files among these with a described tag to check:
+// whose step 1 finds one the description model did not check against the
+// same description.
+func (k *Core) withChecks(ctx context.Context, files []c.FileID) ([]c.FileID, error) {
+	jobs := make([]c.Job, len(files))
+	for i, f := range files {
+		jobs[i] = c.Job{ID: c.JobID(i + 1), File: f}
+	}
+	checks, err := k.tagChecks(ctx, jobs)
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[c.JobID][]c.TagCheck, len(jobs))
+	var out []c.FileID
 	for _, j := range jobs {
-		out[j.ID] = shortlist(candidateTags(j.Arg, hits[j.File]), tags, byFile[j.File])
+		if len(checks[j.ID]) > 0 {
+			out = append(out, j.File)
+		}
 	}
 	return out, nil
+}
+
+// sortedFiles are the jobs' files, each once, by ID.
+func sortedFiles(jobs []c.Job) []c.FileID {
+	return slices.Compact(slices.Sorted(slices.Values(conv.Map(jobs, func(j c.Job) c.FileID { return j.File }))))
+}
+
+// describedOnly are the candidates that are tags with a description.
+func describedOnly(cands []c.TagID, tags map[c.TagID]c.Tag) []c.TagID {
+	return slices.DeleteFunc(cands, func(id c.TagID) bool { return tags[id].Description == "" })
 }
 
 // shortlists are step 1's hits of the files, when a job asks for them:
@@ -175,7 +218,8 @@ func (s *SuggestService) Run(files []int64) (api.SuggestRun, error) {
 		return out, nil
 	}
 	out.Queued = len(ids)
-	return out, storeError(k.queueChecks(ctx, role, ids, ""), errNotBuilt())
+	now := api.JobNow{Code: api.NowPicked, Count: len(ids)}
+	return out, storeError(k.queueChecks(ctx, role, ids, "", now), errNotBuilt())
 }
 
 // PlanForTag says what RunForTag would do.
@@ -197,7 +241,8 @@ func (s *SuggestService) RunForTag(tag int64) (api.SuggestRun, error) {
 		return api.SuggestRun{}, err
 	}
 	role, _ := k.matcherRole() // tagFiles refused the tag without one
-	err = k.queueChecks(ctx, role, ids, strconv.FormatInt(tag, 10))
+	now := api.JobNow{Code: api.NowTag, Path: k.tagNameOf(ctx, c.TagID(tag)), Count: len(ids)}
+	err = k.queueChecks(ctx, role, ids, strconv.FormatInt(tag, 10), now)
 	return api.SuggestRun{Queued: len(ids)}, storeError(err, errNotBuilt())
 }
 
@@ -210,11 +255,13 @@ func (s *SuggestService) Status() (api.SuggestProgress, error) {
 	return st, storeError(err, errNotBuilt())
 }
 
-// queueChecks puts the files' checks first, a new count once none waits.
-func (k *Core) queueChecks(ctx context.Context, role models.Role, files []c.FileID, arg string) error {
+// queueChecks puts the files' checks first, a new count once none waits;
+// the Queue's line names what asked (now).
+func (k *Core) queueChecks(ctx context.Context, role models.Role, files []c.FileID, arg string, now api.JobNow) error {
 	if err := k.Describe.startChecks(ctx); err != nil {
 		return err
 	}
+	k.Describe.asked(now)
 	if err := k.Describe.ensureTask(ctx, role, c.JobMatch, files, c.PrioritySelection, arg); err != nil {
 		return err
 	}
@@ -318,4 +365,84 @@ func (k *Core) tagFiles(ctx context.Context, tag c.TagID) ([]c.FileID, error) {
 		}
 	}
 	return out, nil
+}
+
+// tagNameOf is a tag's name, "" for one not known.
+func (k *Core) tagNameOf(ctx context.Context, tag c.TagID) string {
+	all, err := k.Lib.Tags(ctx, "")
+	if err != nil {
+		return ""
+	}
+	i := slices.IndexFunc(all, func(t c.Tag) bool { return t.ID == tag })
+	if i < 0 {
+		return ""
+	}
+	return all[i].Name
+}
+
+// PlanLibrary is the whole-library switch, and what the library's checks
+// would take: every settled library image walked in chunks.
+func (s *SuggestService) PlanLibrary() (api.SuggestLibrary, error) {
+	ctx := context.Background()
+	k := s.core
+	if k.Describe == nil {
+		return api.SuggestLibrary{Reason: api.ReasonNoDescriptionModel}, nil
+	}
+	out := api.SuggestLibrary{On: k.Describe.library.Load()}
+	role, ok := k.matcherRole()
+	if out.Reason = libraryRefusal(k, ok); out.Reason != "" {
+		return out, nil
+	}
+	described, err := k.Describe.describedTags(ctx)
+	if err != nil || described == 0 {
+		out.Reason = api.ReasonNoDescribedTag
+		return out, storeError(err, errNotBuilt())
+	}
+	out.Checks, err = k.libraryChecks(ctx)
+	out.Seconds = k.Describe.estimate(role, out.Checks)
+	return out, storeError(err, errNotBuilt())
+}
+
+// libraryRefusal is why the library cannot be checked: no description
+// model, or no image similarity model for step 1; "" when it can.
+func libraryRefusal(k *Core, model bool) string {
+	switch {
+	case !model:
+		return api.ReasonNoDescriptionModel
+	case k.Classifier == nil:
+		return api.ReasonNoEmbedder
+	}
+	if _, ok := k.Classifier.Model(); !ok {
+		return api.ReasonNoEmbedder
+	}
+	return ""
+}
+
+// libraryChecks counts the library's images with a described tag to
+// check, a chunk at a time.
+func (k *Core) libraryChecks(ctx context.Context) (int, error) {
+	n := 0
+	for after := c.FileID(0); ; {
+		files, next, err := k.Describe.libraryChunk(ctx, after)
+		if err != nil {
+			return 0, err
+		}
+		due, err := k.withChecks(ctx, files)
+		if err != nil {
+			return 0, err
+		}
+		n += len(due)
+		if next == 0 {
+			return n, nil
+		}
+		after = next
+	}
+}
+
+// SetLibrary switches the whole-library check on or off.
+func (s *SuggestService) SetLibrary(on bool) error {
+	if s.core.Describe == nil {
+		return errNoDescriptionModel()
+	}
+	return storeError(s.core.Describe.SetLibrary(context.Background(), on), errNotBuilt())
 }

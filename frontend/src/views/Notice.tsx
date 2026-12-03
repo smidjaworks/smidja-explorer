@@ -13,7 +13,8 @@ import * as jobs from "../jobs";
 import * as outside from "../outside";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
-import { openHistory } from "../tabs";
+import * as suggesting from "../suggesting";
+import { openHistory, openModels } from "../tabs";
 import { Toast, type UiAction } from "../ui";
 import * as undo from "../undo";
 import { partlyText, refusedText, stepText } from "./stepText";
@@ -76,13 +77,31 @@ const refusalKeys = {
   tooMany: "outside.tooMany",
 } as const satisfies Record<Extract<Told, { kind: "imageSearch" }>["refusal"], string>;
 
+/** What the toast says after "Suggest tags" and when the checks ran out (board 91). */
+function suggestSentence(told: Extract<Told, { kind: "suggested" | "checked" }>): string {
+  if (told.kind === "suggested") return t(`toast.suggested.${told.end}`, { count: told.count, checks: told.checks });
+  if (told.failed === 0) return t("toast.checked", { count: told.count });
+  return t("toast.checkedFailed", { checked: t("toast.checkedPictures", { count: told.count }), count: told.failed });
+}
+
+/** The buttons after "Suggest tags" and the checks: Show them; Models without a description model; Show failures when some could not be read. */
+function suggestActions(told: Extract<Told, { kind: "suggested" | "checked" }>): UiAction[] {
+  const checked = told.kind === "checked";
+  const show = { label: t("toast.showThem"), onClick: () => suggesting.showSuggested(checked) };
+  if (told.kind === "suggested" && told.end === "noModel")
+    return [show, { label: t("toast.models"), onClick: openModels }];
+  if (checked && told.failed > 0) return [show, { label: t("toast.showFailures"), onClick: suggesting.showFailures }];
+  return [show];
+}
+
 /** What the toast says. */
-function sentence(told: Told): string {
+export function sentence(told: Told): string {
   if (told.kind === "imageSearch") return t(refusalKeys[told.refusal]);
   if (told.kind === "imageSaved") return t("outside.saved", { name: told.name, folder: told.folder });
   if (told.kind === "colourCopied") return t("toast.colourCopied", { hex: told.hex });
   if (told.kind === "descriptionCopied") return t("toast.descriptionCopied");
   if (told.kind === "addressesCopied") return t("toast.addressesCopied", { count: told.count });
+  if (told.kind === "suggested" || told.kind === "checked") return suggestSentence(told);
 
   if (isUndo(told)) return undoSentence(told);
   if (told.kind === "similarOff") return offText(told.block);
@@ -142,6 +161,7 @@ const undoAction = (): UiAction => ({ label: t("toast.undo"), onClick: () => voi
 
 /** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
 export function actionsOf(told: Told): readonly UiAction[] {
+  if (told.kind === "suggested" || told.kind === "checked") return suggestActions(told);
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     const dir = told.dir;
     return [undoAction(), { label: t("toast.show"), onClick: () => void s.openDir(dir) }];
@@ -169,6 +189,9 @@ export function actionsOf(told: Told): readonly UiAction[] {
 /** The toasts that say something failed: an undo refused, a move of the data folder that did not happen. */
 const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>(["refused", "dataNotMoved"]);
 
+/** Whether a toast says something failed: the checks with files that could not be read too (board 91, 5). */
+const failed = (told: Told): boolean => failures.has(told.kind) || (told.kind === "checked" && told.failed > 0);
+
 /** The toast for the last thing done, or nothing. It goes in the one ToastHost. */
 export function Notice(): JSX.Element | null {
   const now = notice.value;
@@ -177,7 +200,7 @@ export function Notice(): JSX.Element | null {
     <Toast
       key={noticeKey()}
       actions={actionsOf(now)}
-      {...(failures.has(now.kind) ? { tone: "danger" as const } : {})}
+      {...(failed(now) ? { tone: "danger" as const } : {})}
       onClose={dismiss}
       onTimeout={dismiss}
       closeLabel={t("toast.close")}

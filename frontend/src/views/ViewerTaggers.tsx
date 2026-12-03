@@ -129,7 +129,7 @@ export function TaggerName({ entry }: TaggerNameProps): JSX.Element | null {
     >
       {t("viewer.taggers.name.body", { from: evidenceLabel(piece), what })}
       <SourceChips
-        items={evidenceSources(entry.candidates[0]?.evidence ?? [])}
+        items={evidenceSources(entry.candidates[0]?.evidence ?? [], entry.candidates[0]?.tag ?? 0)}
         aria-label={t("source.of", { name: entry.name })}
       />
     </Banner>

@@ -640,7 +640,7 @@ export function narrowed(): boolean {
 }
 
 /** The models Found from names (board 60); read when the screen opens. */
-export const sources = signal<api.ReviewSources>({ taggers: [], embedder: "" });
+export const sources = signal<api.ReviewSources>({ taggers: [], embedder: "", describer: "" });
 
 /** Reads the models for Found from; a failure leaves the lines it had. */
 async function readSources(): Promise<void> {

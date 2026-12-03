@@ -2,6 +2,7 @@
 // heading says what the images were ranked by; a banner says when image
 // similarity has not read every image, or the tag can be found by neither
 // description nor examples. The images, most alike first, with their score;
+// under the heading, the description model's check of them (board 91);
 // a click picks one, and the bar adds the tag to those picked; "Find images
 // like these" comes first on it, and each picture has Find similar on its
 // tile, in its menu and with Shift+S (board 71). Escape closes it. The only
@@ -24,6 +25,7 @@ import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { tagName } from "./reviewText";
 import { escapeCloses, questionOpen } from "./takesKeys";
 import { tileAction } from "./TileFind";
+import { TagCheck } from "./TagCheck";
 
 /** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
 const TILE = 136;
@@ -77,6 +79,7 @@ function Body(): JSX.Element {
       <Heading title={t("tagmatch.title", { name })} count={t("tagmatch.count", { count: found.files.length })}>
         {t(found.from === "examples" ? "tagmatch.by.examples" : "tagmatch.by.description")}
       </Heading>
+      <TagCheck tag={tm.tag.value} name={name} />
       {tm.partly(found) ? (
         <Banner tone="warn">
           {t("tagmatch.partly", { embedded: formatNumber(found.embedded), images: formatNumber(found.images) })}

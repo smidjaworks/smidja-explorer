@@ -208,8 +208,7 @@ func TestAServerDownHoldsTheJobsWithoutAnAttempt(t *testing.T) {
 			t.Errorf("job %+v: want pending, no attempt, server_down", j)
 		}
 	}
-	lines, err := r.describe.Lines(tctx)
-	must(t, err)
+	lines := describeLines(t, r)
 	if len(lines) != 1 || lines[0].State != api.JobWaiting || lines[0].Reason != api.ReasonServerDown {
 		t.Errorf("the line %+v; want waiting for the server", lines)
 	}
@@ -282,9 +281,7 @@ func TestTheTextModelEmbedsTheDescriptionsApart(t *testing.T) {
 			t.Errorf("a classifier rule on the text model: %+v", m)
 		}
 	}
-	lines, err := r.describe.Lines(tctx)
-	must(t, err)
-	if len(lines) != 2 {
+	if lines := describeLines(t, r); len(lines) != 2 {
 		t.Errorf("%d lines; want the descriptions' and their vectors'", len(lines))
 	}
 }
@@ -433,3 +430,12 @@ func jobs(t *testing.T, lib interface {
 
 // tctxTime is a time a test's rows are made at, seconds after the epoch.
 func tctxTime(sec int64) time.Time { return time.Unix(sec, 0) }
+
+// describeLines are the describe lines alone, without the description
+// model's tasks' lines.
+func describeLines(t *testing.T, r *modelRig) []api.JobStatus {
+	t.Helper()
+	lines, err := r.describe.Lines(tctx)
+	must(t, err)
+	return slices.DeleteFunc(lines, func(l api.JobStatus) bool { return l.Kind != api.JobDescribe })
+}

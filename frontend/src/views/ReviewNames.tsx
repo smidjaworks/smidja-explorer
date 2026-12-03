@@ -7,7 +7,9 @@
 // "Another name for…" lists the name's kind first and never crosses a
 // stated kind: the refusal offers "Create xyz as an artist". For an artist
 // name, the characters its files show, as context. With several names
-// picked: create them as their kinds, or "Not tags".
+// picked: create them as their kinds, or "Not tags". When the description
+// model read the name as a tag on some of its files, a Banner offers it as
+// another name for that tag (board 92).
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -108,6 +110,7 @@ function OneName({ group }: ReviewNameProps): JSX.Element {
       <Heading title={group.name} meta={nameMeta(group)} count={t("review.name.files", { count: group.files })}>
         {t("review.name.fromBody", { where: fromWhere(group) })}
       </Heading>
+      <NameRead group={group} />
       <KindLine group={group} kind={draft.kind} onSelect={(kind) => change({ kind })} />
       {group.type === "artist" ? <Shows /> : null}
       <span class="review__field">
@@ -328,6 +331,34 @@ function Becomes({ group, tag }: ChosenProps): JSX.Element {
         {t("review.name.mapTo")}
       </Button>
     </div>
+  );
+}
+
+/** What the description model read the name as, when it read it as a tag: one click makes it another name for that tag (board 92, Q4). */
+function NameRead({ group }: ReviewNameProps): JSX.Element | null {
+  const [read, setRead] = useState<api.NameRead | null>(null);
+  useEffect(() => {
+    let live = true;
+    setRead(null);
+    void api.nameRead(group.key).then(
+      (r) => live && setRead(r),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [group.key]);
+  const tag = read && read.tag !== 0 ? tagById(read.tag) : undefined;
+  if (!read || !tag) return null;
+  const values = { tag: tag.name, count: read.files, files: group.files, kind: kindWord(tag.type) };
+  return (
+    <Banner
+      title={t("review.name.read.title", values)}
+      action={t("review.name.read.action", { tag: tag.name })}
+      onAction={() => void answers.mapTo(tag)}
+    >
+      {t("review.name.read.body", values)}
+    </Banner>
   );
 }
 

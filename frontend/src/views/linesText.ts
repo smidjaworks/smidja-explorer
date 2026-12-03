@@ -26,6 +26,9 @@ export function lineName(l: api.JobStatus): string {
   return t(`lines.name.${kind}`);
 }
 
+/** Whether a line is one of the description model's tasks: Tag checks or New names (board 93). */
+const describerTask = (l: api.JobStatus): boolean => l.kind === "match" || l.kind === "resolve";
+
 /** A card's name (board 61): a model's work, such as "Tags", with the model beside it in its detail. */
 export function cardName(l: api.JobStatus): string {
   const role = kindOf(l) === "describe" ? roleOf(l) : undefined;
@@ -33,7 +36,8 @@ export function cardName(l: api.JobStatus): string {
 }
 
 /** The words beside a card's name: the model of a model's card; "" for none. */
-export const cardDetail = (l: api.JobStatus): string => (kindOf(l) === "describe" && roleOf(l) ? nameOf(l.model) : "");
+export const cardDetail = (l: api.JobStatus): string =>
+  (kindOf(l) === "describe" && roleOf(l)) || describerTask(l) ? nameOf(l.model) : "";
 
 /** "since 09:40" today, else "since" a short date and time; "" for not known (board 61, Q2). */
 export function sinceText(ms: number, now = Date.now()): string {
@@ -85,6 +89,7 @@ export function stateText(l: api.JobStatus): string {
 /** An idle line: up to date, passed, or watching the folders. */
 function idleWords(l: api.JobStatus): string {
   if (l.reason === api.JOB_CHECK_PASSED) return t("lines.state.passed");
+  if (l.reason === api.JOB_NOT_ASKED) return t("lines.state.notAsked");
   if (l.reason === api.JOB_WAIT_WATCHING) return t("lines.state.watching", { count: l.now.count });
   return t("lines.state.idle");
 }
@@ -140,7 +145,13 @@ function nowWords(l: api.JobStatus): string | null {
     case "batch":
       return t("lines.now.batch", { count });
     case "picked":
-      return t("lines.now.picked", { count, done: l.now.done ?? 0 });
+      return l.kind === "match"
+        ? t("lines.now.match.picked", { count })
+        : t("lines.now.picked", { count, done: l.now.done ?? 0 });
+    case "tag":
+      return t("lines.now.tag", { path, count });
+    case "library":
+      return t("lines.now.library", { count });
     case "compare":
       return count === 0 ? t("lines.now.compare.active") : t("lines.now.compare.candidate", { model: nameOf(path) });
     case "file":
@@ -156,7 +167,8 @@ function nowWords(l: api.JobStatus): string | null {
 function aboutWords(l: api.JobStatus): string | null {
   const kind = kindOf(l);
   if (l.role === "tagger:image:photo" && l.state !== "idle") return t("lines.about.photo");
-  if (l.role === "captioner:image" && l.state !== "idle") return t("lines.about.captioner");
+  if (kind === "resolve" && l.state !== "idle") return t("lines.about.resolve");
+  if (kind === "describe" && l.role === "captioner:image" && l.state !== "idle") return t("lines.about.captioner");
   if (kind === "classify" && l.state === "waiting") return t("lines.about.classify");
   if (l.reason === api.JOB_WAIT_MORE_TAGS) return t("lines.about.census");
   if (l.reason === api.JOB_WAIT_QUIET) return t("lines.about.quiet");
@@ -174,6 +186,7 @@ export const nowText = (l: api.JobStatus): string | null => nowWords(l) ?? about
 /** The name of a pass's line: the model's name for a model's. */
 export function passName(a: api.Activity): string {
   if (a.kind === "describe") return nameOf(a.model);
+  if (a.kind === "match" || a.kind === "resolve") return t(`lines.name.${a.kind}`);
   return lineName({ ...blankLine, kind: a.kind, model: a.model });
 }
 
@@ -217,6 +230,8 @@ function didWords(a: api.Activity): string {
       return t("lines.did.search", { count: a.files });
     case "check":
       return t("lines.did.check");
+    case "match":
+      return t("lines.did.match", { count: a.files });
     default:
       return files;
   }
@@ -245,6 +260,8 @@ export function passTone(a: api.Activity): "ok" | "warn" | "danger" | undefined 
 /** The step of a failed file: the line's name in short. */
 export function stepText(kind: string): string {
   if (kind.startsWith("describe:")) return nameOf(kind.slice("describe:".length));
+  if (kind.startsWith("match:")) return t("lines.name.match");
+  if (kind.startsWith("resolve:")) return t("lines.name.resolve");
   if (kind === "thumbnail" || kind === "") return t("lines.fail.thumbnail");
   return textFor(`lines.name.${kind}`) ?? kind;
 }
