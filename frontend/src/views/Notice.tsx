@@ -13,7 +13,8 @@ import * as jobs from "../jobs";
 import * as outside from "../outside";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
-import { openHistory } from "../tabs";
+import * as suggesting from "../suggesting";
+import { openHistory, openModels } from "../tabs";
 import { Toast, type UiAction } from "../ui";
 import * as undo from "../undo";
 import { partlyText, refusedText, stepText } from "./stepText";
@@ -69,7 +70,12 @@ type DataTold = Extract<Told, { kind: (typeof DATA)[number] }>;
 const isData = kindIn(DATA);
 
 /** Every other toast. */
-type OtherTold = Exclude<Told, UndoTold | FileWork | Counted | ClipTold | DataTold>;
+/** The toasts after "Suggest tags" and the checks (board 91). */
+const SUGGEST = ["suggested", "checked"] as const;
+type SuggestTold = Extract<Told, { kind: (typeof SUGGEST)[number] }>;
+const isSuggest = kindIn(SUGGEST);
+
+type OtherTold = Exclude<Told, UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold>;
 
 /** What a toast of undo says: a step made, undone, done again, undone in part, or refused. */
 function undoSentence(told: UndoTold): string {
@@ -110,6 +116,23 @@ const refusalKeys = {
   notImage: "outside.notImage",
   tooMany: "outside.tooMany",
 } as const satisfies Record<Extract<Told, { kind: "imageSearch" }>["refusal"], string>;
+
+/** What the toast says after "Suggest tags" and when the checks ran out (board 91). */
+function suggestSentence(told: SuggestTold): string {
+  if (told.kind === "suggested") return t(`toast.suggested.${told.end}`, { count: told.count, checks: told.checks });
+  if (told.failed === 0) return t("toast.checked", { count: told.count });
+  return t("toast.checkedFailed", { checked: t("toast.checkedPictures", { count: told.count }), count: told.failed });
+}
+
+/** The buttons after "Suggest tags" and the checks: Show them; Models without a description model; Show failures when some could not be read. */
+function suggestActions(told: SuggestTold): UiAction[] {
+  const checked = told.kind === "checked";
+  const show = { label: t("toast.showThem"), onClick: () => suggesting.showSuggested(checked) };
+  if (told.kind === "suggested" && told.end === "noModel")
+    return [show, { label: t("toast.models"), onClick: openModels }];
+  if (checked && told.failed > 0) return [show, { label: t("toast.showFailures"), onClick: suggesting.showFailures }];
+  return [show];
+}
 
 /** What a toast of work on files says. */
 function fileSentence(told: FileWork): string {
@@ -158,7 +181,8 @@ function otherSentence(told: OtherTold): string {
 }
 
 /** What the toast says. */
-function sentence(told: Told): string {
+export function sentence(told: Told): string {
+  if (isSuggest(told)) return suggestSentence(told);
   if (isUndo(told)) return undoSentence(told);
   if (isFileWork(told)) return fileSentence(told);
   if (isCounted(told)) return t(sentences[told.kind], { count: told.count });
@@ -194,6 +218,7 @@ const undoAction = (): UiAction => ({ label: t("toast.undo"), onClick: () => voi
 
 /** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
 export function actionsOf(told: Told): readonly UiAction[] {
+  if (isSuggest(told)) return suggestActions(told);
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     const dir = told.dir;
     return [undoAction(), { label: t("toast.show"), onClick: () => void s.openDir(dir) }];
@@ -221,6 +246,9 @@ export function actionsOf(told: Told): readonly UiAction[] {
 /** The toasts that say something failed: an undo refused, a move of the data folder that did not happen. */
 const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>(["refused", "dataNotMoved"]);
 
+/** Whether a toast says something failed: the checks with files that could not be read too (board 91, 5). */
+const failed = (told: Told): boolean => failures.has(told.kind) || (told.kind === "checked" && told.failed > 0);
+
 /** The toast for the last thing done, or nothing. It goes in the one ToastHost. */
 export function Notice(): JSX.Element | null {
   const now = notice.value;
@@ -229,7 +257,7 @@ export function Notice(): JSX.Element | null {
     <Toast
       key={noticeKey()}
       actions={actionsOf(now)}
-      {...(failures.has(now.kind) ? { tone: "danger" as const } : {})}
+      {...(failed(now) ? { tone: "danger" as const } : {})}
       onClose={dismiss}
       onTimeout={dismiss}
       closeLabel={t("toast.close")}

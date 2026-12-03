@@ -128,7 +128,7 @@ describe("Found from", () => {
   });
 
   it("has a line per tagger and the image model's two rules, in parts", () => {
-    const got = foundFromOptions({ taggers: ["pixai-v0.9", "wd-eva02"], embedder: "siglip2-v1" }, "");
+    const got = foundFromOptions({ taggers: ["pixai-v0.9", "wd-eva02"], embedder: "siglip2-v1", describer: "" }, "");
     expect(got.map((o) => [o.value, o.label, o.divided === true])).toEqual([
       ["", "Any source", false],
       ["filename", "File name", true],
@@ -143,7 +143,7 @@ describe("Found from", () => {
   });
 
   it("keeps the line of a chosen tagger no longer counted, and has no rules without an image model", () => {
-    const got = foundFromOptions({ taggers: [], embedder: "" }, "tagger:wd-eva02").map((o) => o.value);
+    const got = foundFromOptions({ taggers: [], embedder: "", describer: "" }, "tagger:wd-eva02").map((o) => o.value);
     expect(got).toEqual(["", "filename", "keyword", "sidecar", "download", "tagger:wd-eva02"]);
   });
 

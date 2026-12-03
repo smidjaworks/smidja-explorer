@@ -125,6 +125,9 @@ type EvidenceDTO struct {
 	Rule      string  `json:"rule"`
 	Positives int     `json:"positives"`
 	Negatives int     `json:"negatives"`
+	// Source is, for the resolver's, the producer of the new name it read
+	// (Text), Format that source's format: "sidecar" and "txt".
+	Source string `json:"source"`
 }
 
 // CandidateDTO is a tag an item proposes (0 for a new name) with its
@@ -195,6 +198,9 @@ type ReviewAPI interface {
 	Groups(ctx context.Context, kind string, q ReviewQuery, offset, limit int) (ReviewGroupPage, error)
 	// GroupFiles lists the files of one group, the most confident first.
 	GroupFiles(kind, key string) ([]ReviewFileDTO, error)
+	// NameRead is what the description model in use read a new name as,
+	// over the name's files (board 92, Q4).
+	NameRead(key string) (NameReadDTO, error)
 	// FileReview lists everything waiting on one file, with its evidence.
 	FileReview(file int64) (FileReviewDTO, error)
 	// Confirm confirms a tag on files; Reject rejects it, and it is never
@@ -267,14 +273,32 @@ const (
 	FromDescription = "description"
 	// FromTaggerModel starts the code of one tagger: "tagger:" and its model's ID.
 	FromTaggerModel = "tagger:"
+	// FromMatcherModel and FromResolverModel start the codes of a
+	// description model's two ways of finding (board 92): what it checked
+	// against a tag's description, and the new names it read as a tag;
+	// each followed by its model's ID.
+	FromMatcherModel  = "matcher:"
+	FromResolverModel = "resolver:"
 )
 
 // ReviewSourcesDTO are the models "Found from" names (board 60): the
 // taggers whose evidence the merge counts, by model ID, and the image
-// model whose embedding the classifier's rules read, "" when none.
+// model whose embedding the classifier's rules read, "" when none; the
+// description model whose checks and readings of new names count, ""
+// when none (board 92).
 type ReviewSourcesDTO struct {
-	Taggers  []string `json:"taggers"`
-	Embedder string   `json:"embedder"`
+	Taggers   []string `json:"taggers"`
+	Embedder  string   `json:"embedder"`
+	Describer string   `json:"describer"`
+}
+
+// NameReadDTO is what the description model read a new name as (board 92,
+// Q4): the model, the tag it read it as on the most of the name's files,
+// and on how many of them; Tag 0 when it read it as none of the tags.
+type NameReadDTO struct {
+	Model string `json:"model"`
+	Tag   int64  `json:"tag"`
+	Files int    `json:"files"`
 }
 
 // The sort keys of a ReviewQuery.

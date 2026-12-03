@@ -24,7 +24,10 @@ func (d *Describe) fill(ctx context.Context, running []models.Role) error {
 			return err
 		}
 	}
-	return d.fillLeftovers(ctx, running)
+	if err := d.fillLeftovers(ctx, running); err != nil {
+		return err
+	}
+	return d.fillMatches(ctx, running)
 }
 
 // conditionModel is the embedding model whose condition scores count: the

@@ -18,7 +18,7 @@ body{margin:0}
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
 
 <!-- Phase 5: the producers matcher (ADR 0036 step 2) and resolver (ADR 0012 step 3, 0045 §10) in board 60's words; today both fall back to "Another source" -->
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, phase 5: the matcher's and the resolver's evidence named where a suggestion says where it came from (boards 4, 39, 60). Today both show &quot;Another source&quot;. Waits for the owner" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer; built 2026-12-03 (sourceText.ts, reviewText.ts, ReviewNames.tsx)" style="display: flex">Agreed</x-import></div>
 
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
 
@@ -80,8 +80,15 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
-<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Agreed:</span> {{q.rec}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-03</span>
+<span style="color: var(--mute)">The reading of a new name comes from its own call, ReviewAPI.NameRead(key), not a field of the group.</span>
+<span style="color: var(--mute)">The New name read Why line names where the name was found in words: a tag of the .txt sidecar, a keyword in the file, a name in the file name, a tag of the download record or the post, a tagger's tag.</span>
+<span style="color: var(--mute)">A group's chips count the description model once, whether it checked or read a name.</span>
+<span style="color: var(--mute)">The Banner's body carries no count; the count is in its title: "On those, rim light is suggested. Another name for rim light (general)?"</span>
 </div>
 </div>
 </div>

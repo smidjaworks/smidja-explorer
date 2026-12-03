@@ -44,7 +44,7 @@ function statusOf(l: api.JobStatus, state: lines.CardState): string {
 function reasonOf(l: api.JobStatus, state: lines.CardState): string {
   if (state === "paused" || state === "held") return sinceText(l.sinceMs);
   const bg = jobs.background.value;
-  if (state === "working" && jobs.runningNow() && bg && bg.untilMs > 0 && l.kind === "describe")
+  if (state === "working" && jobs.runningNow() && bg && bg.untilMs > 0 && lines.modelLine(l))
     return t("lines.since.runNow", { time: formatTime(bg.untilMs) });
   return "";
 }
@@ -73,7 +73,7 @@ function pauseAction(l: api.JobStatus, state: lines.CardState): UiAction | null 
       onClick: () => void resume.resumeNow(l.kind, cardName(l)),
     };
   if (state === "held") return { label: t("work.runNow"), onClick: () => void resume.runNow() };
-  if (l.kind === "describe") return null;
+  if (lines.modelLine(l)) return null;
   return {
     label: t("jobs.pause"),
     icon: "pause",

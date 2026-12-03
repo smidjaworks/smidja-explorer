@@ -32,7 +32,7 @@ export function ViewerReview({ id }: ViewerReviewProps): JSX.Element | null {
             {entryName(entry)}
           </Chip>
           <SourceChips
-            items={evidenceSources(entry.candidates[0]?.evidence ?? [])}
+            items={evidenceSources(entry.candidates[0]?.evidence ?? [], entry.candidates[0]?.tag ?? 0)}
             aria-label={t("source.of", { name: entryName(entry) })}
           />
         </div>

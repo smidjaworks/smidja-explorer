@@ -153,3 +153,21 @@ func TestLeftoversAreTheUnansweredNamesWithCandidates(t *testing.T) {
 		t.Error("the unanswered names are wrong")
 	}
 }
+
+func TestTheResolversPieceSaysWhereTheNameCameFrom(t *testing.T) {
+	ev := []c.Evidence{
+		sidecar(t, "txt", raw("rim_lighting")),
+		resolvedRow(t, []string{"rim lighting"}, []c.TagID{rimLight}),
+	}
+	for _, cand := range Candidates(ev, described(edge), DefaultRules()) {
+		if cand.Tag != rimLight {
+			continue
+		}
+		p := cand.Pieces[0]
+		if p.Producer != c.ProducerResolver || p.Text != "rim_lighting" || p.Source != c.ProducerSidecar || p.Format != "txt" {
+			t.Errorf("the resolver's piece: %+v", p)
+		}
+		return
+	}
+	t.Fatal("the mapped name is not a candidate")
+}

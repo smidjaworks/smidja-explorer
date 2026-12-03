@@ -29,6 +29,8 @@ import { TransferPill } from "./Transfers";
 import { ExchangePill } from "./Exchange";
 import { WorkPill } from "./WorkPill";
 import { ResumeAsk } from "./ResumeAsk";
+import { CheckPill } from "./CheckPill";
+import { SuggestAsk } from "./SuggestAsk";
 
 /** While the search index is first filled and no other background work shows (board 37): how far it is, with the pause button. */
 function IndexPill(): JSX.Element | null {
@@ -60,7 +62,9 @@ export function WindowStrip(): JSX.Element {
       <TransferPill />
       <ExchangePill />
       <BackgroundWork />
+      <CheckPill />
       <ResumeAsk />
+      <SuggestAsk />
       <IndexPill />
       <WindowButtons />
     </header>

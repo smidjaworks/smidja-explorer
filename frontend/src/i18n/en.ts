@@ -858,6 +858,29 @@ export const en = defineMessages({
   "source.line.rule": "{model}: {rule}",
   "source.of": "Where {name} was found",
   "source.foundFrom": "Found from",
+  // The description model's answers (board 92): its checks of a tag's description, the new names it read
+  "source.describer": "Description model ({model})",
+  "source.describer.plain": "Description model",
+  "source.checked": "checked",
+  "source.nameRead": "new name read",
+  "source.line.checked": "{model}: checked",
+  "source.line.namesRead": "{model}: new names read",
+  "review.why.checked": "Description model",
+  "review.why.checkedValue": "{model} looked at the picture with the tag's description and saw it · {score}",
+  "review.why.nameRead": "New name read",
+  "review.why.nameRead.sidecar": '{model} read "{name}", a tag of the .{format} sidecar, as {tag} · {score}',
+  "review.why.nameRead.embedded_metadata": '{model} read "{name}", a keyword in the file, as {tag} · {score}',
+  "review.why.nameRead.filename": '{model} read "{name}", a name in the file name, as {tag} · {score}',
+  "review.why.nameRead.origin": '{model} read "{name}", a tag of the download record, as {tag} · {score}',
+  "review.why.nameRead.source_post": '{model} read "{name}", a tag of the post, as {tag} · {score}',
+  "review.why.nameRead.tagger": '{model} read "{name}", a tagger\'s tag, as {tag} · {score}',
+  "review.why.nameRead.other": '{model} read "{name}" as {tag} · {score}',
+  "review.name.read.title": {
+    one: "The description model read it as {tag} on {count} of its {files} files.",
+    other: "The description model read it as {tag} on {count} of its {files} files.",
+  },
+  "review.name.read.body": "On those, {tag} is suggested. Another name for {tag} ({kind})?",
+  "review.name.read.action": "Another name for {tag}",
   // Asked first until undo (phase 3b): more than 100 files; Cancel is the default
   // The key hints under the files
   "review.keys": "Keys of the review",
@@ -4511,6 +4534,106 @@ export const en = defineMessages({
     other:
       "This computer is running on battery. The description model runs on battery until the {count} pictures you picked are described.",
   },
+  // ---- Suggest tags and the description model's check of tags (ADR 0036, boards 91 and 93) ----
+  "action.suggestTags": "Suggest tags",
+  "suggest.ask.title": { one: "Suggest tags for {count} file?", other: "Suggest tags for {count} files?" },
+  "suggest.ask.confirm": "Suggest tags",
+  "suggest.ask.cancel": "Cancel",
+  "suggest.ask.checks": {
+    one: "Your tags' rules score them at once. Then the description model looks at {count} of them, each with the tags whose description may fit: {time}.",
+    other:
+      "Your tags' rules score them at once. Then the description model looks at {count} of them, each with the tags whose description may fit: {time}.",
+  },
+  "suggest.ask.note":
+    "It runs in the background and can be paused. Nothing is added without you: the results are suggestions.",
+  "toast.suggested.noModel": {
+    one: "Tags suggested for {count} file by your tags' rules. No description model is in use to look at each picture.",
+    other:
+      "Tags suggested for {count} files by your tags' rules. No description model is in use to look at each picture.",
+  },
+  "toast.suggested.allChecked": {
+    one: "Tags suggested for {count} file. The description model has looked at it already.",
+    other: "Tags suggested for {count} files. The description model has looked at them all already.",
+  },
+  "toast.suggested.checking": {
+    one: "Tags suggested for {count} file. The description model looks at {checks} picture next.",
+    other: "Tags suggested for {count} files. The description model looks at {checks} of them next.",
+  },
+  "toast.checked": {
+    one: "The description model looked at {count} picture for tags",
+    other: "The description model looked at {count} pictures for tags",
+  },
+  "toast.checkedFailed": {
+    one: "The description model looked at {checked} for tags; {count} could not be read",
+    other: "The description model looked at {checked} for tags; {count} could not be read",
+  },
+  "toast.checkedPictures": { one: "{count} picture", other: "{count} pictures" },
+  "toast.showFailures": "Show failures",
+  "toast.models": "Models",
+  "suggest.pill.working": "Checking tags {done} of {total}",
+  "suggest.pill.paused": "Checking tags paused by you",
+  "time.about.under": "under a minute",
+  "time.about.minutes": { one: "about {count} minute", other: "about {count} minutes" },
+  "time.about.hours": { one: "about {count} hour", other: "about {count} hours" },
+  "time.about.hoursMinutes": "about {hours} {minutes}",
+  "time.about.hoursPart": { one: "{count} hour", other: "{count} hours" },
+  "time.about.minutesPart": { one: "{count} minute", other: "{count} minutes" },
+  // Find images for this tag: the description model's check of the best matches (board 91, 6 to 8)
+  "tagcheck.offer": {
+    one: "The description model can look at this {count} image with the description.",
+    other: "The description model can look at each of these {count} with the description.",
+  },
+  "tagcheck.time": "It takes {time} and runs in the background.",
+  "tagcheck.check": "Check with the description model",
+  "tagcheck.progress": "The description model is looking · {done} of {total} · {time} left",
+  "tagcheck.progressHeld": "{state} · {done} of {total}",
+  "tagcheck.pause": "Pause the models",
+  "tagcheck.done": {
+    one: "The description model looked at {count} image. Where it saw {name}, the tag is suggested.",
+    other: "The description model looked at {count} images. Where it saw {name}, the tag is suggested.",
+  },
+  "tagcheck.review": "Review them",
+  "tagcheck.noModel": "With a description model, each of these could be looked at with the description too.",
+  "tagcheck.notDescribed":
+    'The description model looks at a tag by its description, and "{name}" has none: these were found by your examples.',
+  "tagcheck.allChecked": "The description model has looked at all of these with this description.",
+  "tagcheck.models": "Models",
+  "tagcheck.describe": "Add a description",
+  // Settings › Background work: the whole-library check (board 93)
+  "settings.library.heading": "Tags with a description",
+  "settings.library.switch": "Check the whole library against your described tags",
+  "settings.library.off": {
+    one: "When the descriptions are done and nothing else waits, the description model looks at every picture with the described tags that may fit it, as Suggest tags does. That takes {time} of the graphics card for the {count} picture with a tag to check, at today's pace; then new pictures as they arrive. Off, only what you ask for is checked.",
+    other:
+      "When the descriptions are done and nothing else waits, the description model looks at every picture with the described tags that may fit it, as Suggest tags does. That takes {time} of the graphics card for the {count} pictures with a tag to check, at today's pace; then new pictures as they arrive. Off, only what you ask for is checked.",
+  },
+  "settings.library.reading": "Working out the time for the library…",
+  "settings.library.on": "{done} of {total} pictures checked. The Queue's Tag checks card shows how far.",
+  "settings.library.onIdle": "The library is checked; new pictures are checked as they arrive.",
+  "settings.library.needsModel": "Needs a description model.",
+  "settings.library.needsEmbedder": "Needs the image similarity model.",
+  "settings.library.noTag": "No tag has a description yet. A described tag is checked against its description.",
+  "settings.library.openModels": "Open Models",
+  "settings.library.manageTags": "Manage tags",
+  "settings.library.openQueue": "Open the Queue",
+  // The description model's tasks in the Queue (board 93)
+  "lines.name.match": "Tag checks",
+  "lines.name.resolve": "New names",
+  "lines.state.notAsked": "Nothing asked",
+  "lines.now.match.picked": {
+    one: "Suggest tags on the {count} file you picked",
+    other: "Suggest tags on the {count} files you picked",
+  },
+  "lines.now.tag": {
+    one: 'Find images for "{path}": its best {count}',
+    other: 'Find images for "{path}": its best {count}',
+  },
+  "lines.now.library": {
+    one: "The whole library, as nothing else waits · {count} described tag",
+    other: "The whole library, as nothing else waits · {count} described tags",
+  },
+  "lines.about.resolve": "Files with a new name not asked about; new files as they arrive",
+  "lines.did.match": { one: "{count} picture", other: "{count} pictures" },
   // ---- Search by meaning: by the picture and by the description (board 86) ----
   "search.by.image": "By the picture",
   "search.by.caption": "By the description",

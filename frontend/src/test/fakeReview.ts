@@ -74,7 +74,7 @@ const empty = (): ReviewData => ({
   onFile: new Map(),
   ignored: [],
   waiting: 0,
-  sources: { taggers: [], embedder: "" },
+  sources: { taggers: [], embedder: "", describer: "" },
 });
 
 export function fakeReview(act: () => Promise<void>) {

@@ -208,6 +208,9 @@ func (d *Describe) checksDone(done, failed int) {
 	d.checked.done += done
 	d.checked.failed += failed
 	d.mu.Unlock()
+	if role, ok := d.roles().Captioner(); ok {
+		d.taskLine(c.JobMatch, role.Info().ID).Add(done)
+	}
 }
 
 // startChecks starts the count again when no check is waiting: a new run.
@@ -234,6 +237,9 @@ func (d *Describe) Checking(ctx context.Context) (api.SuggestProgress, error) {
 	d.mu.Unlock()
 	st := api.SuggestProgress{Done: run.done, Failed: run.failed, Total: run.done + run.failed + counts.Pending + counts.Running}
 	st.State, st.Reason = d.checkState(counts)
+	if role, ok := d.roles().Captioner(); ok {
+		st.Seconds = d.estimate(role, counts.Pending+counts.Running)
+	}
 	return st, nil
 }
 

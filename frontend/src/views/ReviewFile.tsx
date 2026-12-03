@@ -84,7 +84,7 @@ function Waiting({ entries, group }: WaitingProps): JSX.Element {
           <div key={`${e.kind}:${e.key}`} class="review__file-item">
             <ListRow columns={COLUMNS} cells={[entryName(e), entryKind(e.kind), { text: entryScore(e), mono: true }]} />
             <SourceChips
-              items={evidenceSources(e.candidates[0]?.evidence ?? [])}
+              items={evidenceSources(e.candidates[0]?.evidence ?? [], e.candidates[0]?.tag ?? 0)}
               aria-label={t("source.of", { name: entryName(e) })}
             />
           </div>

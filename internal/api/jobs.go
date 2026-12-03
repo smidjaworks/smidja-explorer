@@ -68,6 +68,13 @@ const (
 	JobHash      = "hash"      // fingerprints of videos and other files
 	JobPalette   = "palette"   // the colour palettes of the images (ADR 0057)
 	JobDescribe  = "describe"  // a model's line, with Model and Role
+	// JobMatch and JobResolve are the description model's other two
+	// lines, with its Model and Role (board 93): "Tag checks", the
+	// matcher's checks of described tags (ADR 0036), and "New names", the
+	// leftover resolver (ADR 0012 step 3). Listed while a description
+	// model is in use, after the describe lines.
+	JobMatch     = "match"
+	JobResolve   = "resolve"
 	JobClassify  = "classify"  // tags from your examples
 	JobMerge     = "merge"     // suggestions for review
 	JobCensus    = "census"    // counting new tag names
@@ -103,6 +110,9 @@ const (
 	JobWaitSchedule = "schedule"  // upkeep waits for its time (NextMs)
 	JobWaitWatching = "watching"  // folder scans watch the library folders for changes
 	JobCheckPassed  = "passed"    // the library check passed (state idle)
+	// JobNotAsked says an idle "Tag checks" line has checked only what
+	// was asked: the whole-library switch is off (board 93, Q7).
+	JobNotAsked = "not_asked"
 )
 
 // The codes of JobNow.
@@ -113,7 +123,9 @@ const (
 	NowFromModel = "fromModel" // the merge updates the suggestions in the folder Path from new tags of the model Model
 	NowFitting   = "fitting"   // the classifier fits Count tags again
 	NowBatch     = "batch"     // a model reads a batch of Count files
-	NowPicked    = "picked"    // the description model describes the Count files picked by "Describe now", Done of them so far, then the backlog
+	NowPicked    = "picked"    // the description model describes the Count files picked by "Describe now", Done of them so far, then the backlog; or checks the tags of the Count files "Suggest tags" was asked for
+	NowTag       = "tag"       // the description model checks the tag Path on its best Count matches ("Find images for this tag")
+	NowLibrary   = "library"   // the description model checks the whole library against its Count described tags (the switch on)
 	NowCompare   = "compare"   // the comparison reads with tagger Count (0 the active one), the candidate Path
 	NowFile      = "file"      // an export or import writes or reads the file Path
 	NowCopying   = "copying"   // a transfer copies Count files to the folder Path

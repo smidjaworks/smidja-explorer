@@ -20,7 +20,7 @@ export const GROUPS: readonly GroupId[] = ["files", "models", "found", "upkeep",
 
 const KINDS: Readonly<Record<GroupId, readonly api.LineKind[]>> = {
   files: ["scan", "thumbnail", "palette", "sources", "hash"],
-  models: ["describe"],
+  models: ["describe", "match", "resolve"],
   found: ["classify", "merge", "census", "lookalike"],
   upkeep: ["search", "cleanup", "check", "prune"],
   elsewhere: ["export", "import", "download", "transfer", "compare"],
@@ -60,6 +60,12 @@ export async function load(): Promise<void> {
   if (ended) passes.value = ended;
 }
 
+/** The kinds of the models' lines: each model's, then the description model's tag checks and new names (board 93). */
+const MODEL_KINDS: readonly api.LineKind[] = ["describe", "match", "resolve"];
+
+/** Whether a line is model work: held, paused and stopped with the models. */
+export const modelLine = (l: api.JobStatus): boolean => MODEL_KINDS.some((k) => k === l.kind);
+
 /** The order of a model's line: its role's place, then its name. */
 const roleAt = (l: api.JobStatus): number => {
   const at = ROLES.findIndex((r) => r === l.role);
@@ -73,7 +79,11 @@ const running = (l: api.JobStatus): boolean => l.state !== "idle";
 function linesOf(id: GroupId): api.JobStatus[] {
   const kinds = KINDS[id];
   const mine = lines.value.filter((l) => kinds.some((k) => k === l.kind));
-  if (id === "models") return [...mine].sort((a, b) => roleAt(a) - roleAt(b) || a.model.localeCompare(b.model));
+  if (id === "models")
+    return [...mine].sort(
+      (a, b) =>
+        kinds.indexOf(kindOf(a)) - kinds.indexOf(kindOf(b)) || roleAt(a) - roleAt(b) || a.model.localeCompare(b.model),
+    );
   if (id === "elsewhere") return mine.filter(running);
   return [...mine].sort((a, b) => kinds.indexOf(kindOf(a)) - kinds.indexOf(kindOf(b)));
 }
@@ -105,7 +115,7 @@ export function pausedByYou(l: api.JobStatus): boolean {
 export function stopOf(l: api.JobStatus, workerState: string | undefined): jobs.Stop | null {
   const stop = jobs.stop(workerState);
   if (stop === null) return null;
-  if (stop === "worker") return l.kind === "describe" ? stop : null;
+  if (stop === "worker") return modelLine(l) ? stop : null;
   return l.reason === stop ? stop : null;
 }
 
@@ -113,7 +123,7 @@ export function stopOf(l: api.JobStatus, workerState: string | undefined): jobs.
 const SERVER_STOPS: readonly string[] = [api.REASON_ENDED_TWICE, api.REASON_NO_PROGRAM];
 
 /** Whether a model's card is stopped by its server. */
-export const serverStopped = (l: api.JobStatus): boolean => l.kind === "describe" && SERVER_STOPS.includes(l.reason);
+export const serverStopped = (l: api.JobStatus): boolean => modelLine(l) && SERVER_STOPS.includes(l.reason);
 
 /** A card's one state: stopped, paused by you, held by the machine, or the line's own. */
 export function cardState(l: api.JobStatus, workerState?: string): CardState {
@@ -142,8 +152,8 @@ export function groups(): Group[] {
 /** When any line of a group last finished, 0 for never. */
 export const lastOf = (group: readonly api.JobStatus[]): number => Math.max(0, ...group.map((l) => l.lastMs));
 
-/** The key Failures takes for a line: its kind, or "describe:<model>" for a model's. */
-export const failKey = (l: api.JobStatus): string => (l.kind === "describe" ? `describe:${l.model}` : l.kind);
+/** The key Failures takes for a line: its kind, or "describe:<model>", "match:<model>" or "resolve:<model>" for a model's. */
+export const failKey = (l: api.JobStatus): string => (modelLine(l) ? `${l.kind}:${l.model}` : l.kind);
 
 /** The first line at work while the pill has nothing to say (work started elsewhere); null for none. */
 export const busyLine = (): api.JobStatus | null => lines.value.find((l) => l.state === "working") ?? null;
