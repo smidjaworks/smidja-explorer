@@ -129,22 +129,19 @@ func (k *Core) answeredFiles(ctx context.Context, tag c.TagID) (map[c.FileID]boo
 // tagMatches are the rows of the matches not answered, at most limit, with
 // how much of the library the model has read.
 func (k *Core) tagMatches(ctx context.Context, matches []classify.Match, answered map[c.FileID]bool, limit int, from string) (api.TagMatches, error) {
-	score := map[int64]float64{}
-	var ids []int64
+	score := map[c.FileID]float64{}
+	var ids []c.FileID
 	for _, m := range matches {
 		if !answered[m.File] && len(ids) < limit {
-			ids = append(ids, int64(m.File))
-			score[int64(m.File)] = math.Max(0, math.Min(1, m.Cosine))
+			ids = append(ids, m.File)
+			score[m.File] = math.Max(0, math.Min(1, m.Cosine))
 		}
 	}
-	rows, err := NewLibraryService(k).Rows(ids)
+	rows, similarity, err := rowsWith(ctx, k, ids, score)
 	if err != nil {
 		return api.TagMatches{}, err
 	}
-	out := api.TagMatches{Files: rows, Similarity: make([]float64, len(rows)), From: from}
-	for i, r := range rows {
-		out.Similarity[i] = score[r.ID]
-	}
+	out := api.TagMatches{Files: rows, Similarity: similarity, From: from}
 	out.Embedded, out.Images, err = k.embeddedShare(ctx)
 	return out, storeError(err, errNotBuilt())
 }

@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // Import from a folder (board 54, ADR 0052): the files of a folder copied
 // into a library folder, keeping its subfolders, with the tags the owner
 // chose and those its subfolders' names give. The folder imported from
@@ -210,7 +212,7 @@ type FolderImport struct {
 type FolderImportAPI interface {
 	// Levels reads the names of From's subfolders by level, with the kinds
 	// chosen last for it (Q6).
-	Levels(from string) (FolderImportLevels, error)
+	Levels(ctx context.Context, from string) (FolderImportLevels, error)
 	// Plan checks the options and starts the look; folderimport.progress
 	// says how far it is, and the plan once it is made.
 	Plan(opts FolderImportOptions) error

@@ -88,10 +88,11 @@ const (
 // The reasons a job keeps beside the worker's error codes (ErrDecodeFailed
 // and the rest), so the queue screen can say them in words.
 const (
-	JobErrTimeout = "timeout"        // the worker took too long over the file and was stopped
-	JobErrCrashed = "worker_crashed" // the worker went down on the file
-	JobErrOther   = "failed"         // anything else; the log has the detail
-	JobErrAway    = "away"           // its library folder cannot be reached; tried again later
+	JobErrTimeout = "timeout"           // the worker took too long over the file and was stopped
+	JobErrCrashed = "worker_crashed"    // the worker went down on the file
+	JobErrOther   = "failed"            // anything else; the log has the detail
+	JobErrAway    = "away"              // its library folder cannot be reached; tried again later
+	JobErrNoRole  = "model_not_running" // its model holds no role that runs; tried again later
 )
 
 // MaxJobAttempts is how many times a job may be retried, or be the one in

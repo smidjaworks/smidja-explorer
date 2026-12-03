@@ -42,7 +42,7 @@ type tagLookup struct {
 	aliases map[c.TagID][]string
 }
 
-func (s *TagService) lookup(ctx context.Context) (tagLookup, error) {
+func (s *tagVocab) lookup(ctx context.Context) (tagLookup, error) {
 	tags, err := s.core.Lib.Tags(ctx, "")
 	if err != nil {
 		return tagLookup{}, tagError(err)

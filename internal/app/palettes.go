@@ -29,11 +29,8 @@ type Palettes struct {
 	lib    c.Library
 	thumbs c.ThumbStore
 	exts   []string // the extensions the worker draws, as FileExt gives them
-	// Held says whether the work is held; nil holds never. Set it before Start.
-	Held func() bool
-	// Line is the palettes' line of the Queue. nil reports to no one.
-	Line *JobLine
 
+	jobParts
 	jobLoop
 }
 
@@ -46,10 +43,7 @@ func NewPalettes(lib c.Library, thumbs c.ThumbStore) *Palettes {
 // after StartThumbWork and UseBacklog.
 func (k *Core) UsePalettes(p *Palettes) {
 	k.Palettes = p
-	p.Line = k.Jobs.Line(api.JobPalette, "")
-	if k.Backlog != nil {
-		p.Held = k.Backlog.HeldFor(api.JobPalette)
-	}
+	k.useJob(api.JobPalette, &p.jobParts, false)
 	if k.Thumbs != nil {
 		k.Thumbs.Coloured = p.Made
 	}
@@ -62,20 +56,7 @@ func (p *Palettes) Start() {
 }
 
 func (p *Palettes) loop(ctx context.Context) {
-	for {
-		if !p.wait(ctx, 0) {
-			return
-		}
-		err := p.pass(ctx)
-		p.Line.End(err)
-		if err != nil && ctx.Err() == nil {
-			log.Printf("palettes: %v", err)
-			if !turn(ctx, p.Held) || !sleep(ctx, backlogRetry) {
-				return
-			}
-			p.Kick()
-		}
-	}
+	p.passes(ctx, "palettes", p.Line, p.Held, p.pass, p.Kick)
 }
 
 // pass makes the palettes of the files listed without one, a page at a

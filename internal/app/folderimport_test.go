@@ -206,7 +206,7 @@ func TestANameOfAnotherKindWaitsForAnAnswer(t *testing.T) {
 	if tr := r.wait(id, "done"); tr.Done != 4 {
 		t.Errorf("with the same file too: %+v", tr)
 	}
-	levels, err := r.svc.Levels(r.from)
+	levels, err := r.svc.Levels(tctx, r.from)
 	must(t, err)
 	if len(levels.Levels) != 1 || len(levels.Levels[0].Names) != 2 || levels.Levels[0].Kind != "artist" || !levels.ByNames {
 		t.Errorf("levels remembered: %+v", levels)

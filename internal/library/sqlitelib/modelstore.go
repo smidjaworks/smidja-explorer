@@ -294,7 +294,7 @@ func (l *Library) DescribeDue(ctx context.Context, s c.DescribeScan) ([]c.FileID
 		Where("? = '' OR EXISTS (SELECT 1 FROM evidence AS n WHERE n.file_id = f.id AND n.producer = ?)", s.Needs, s.Needs).
 		Where("NOT ? OR EXISTS (SELECT 1 FROM review_items AS r WHERE r.file_id = f.id AND r.kind = ?)", s.NewNames, c.ReviewUnresolved).
 		Order("f.id").Limit(int64(s.Limit)).Scan(ctx, &ids)
-	return conv.Map(ids, func(id int64) c.FileID { return c.FileID(id) }), err
+	return conv.Typed[c.FileID](ids), err
 }
 
 func (l *Library) CountModelJobs(ctx context.Context, producer, model string) (c.JobCounts, error) {

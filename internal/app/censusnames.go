@@ -20,21 +20,10 @@ import (
 
 // runNames counts the stated kinds, stores them, and marks what changed.
 func (s *Census) runNames(ctx context.Context, rules merge.Rules) error {
-	counts := map[c.NameKind]int{}
-	err := s.walkStated(ctx, func(rows []c.Evidence) {
-		for _, nk := range merge.StatedKinds(rows, rules) {
-			counts[c.NameKind{Key: nk.Key, Kind: nk.Kind}]++
-		}
-	})
+	kinds, err := s.statedKinds(ctx, rules)
 	if err != nil {
 		return err
 	}
-	kinds := make([]c.NameKind, 0, len(counts))
-	for nk, n := range counts {
-		nk.Files = n
-		kinds = append(kinds, nk)
-	}
-	slices.SortFunc(kinds, func(a, b c.NameKind) int { return cmp.Or(cmp.Compare(a.Key, b.Key), cmp.Compare(a.Kind, b.Kind)) })
 	byKey := namesByKey(kinds)
 	tags, keys, err := s.namesChanging(ctx, byKey)
 	if err != nil {
@@ -53,6 +42,27 @@ func (s *Census) runNames(ctx context.Context, rules merge.Rules) error {
 		s.NamesCounted()
 	}
 	return nil
+}
+
+// statedKinds counts, for each key and kind the sources state, the files
+// that state it, by key and kind.
+func (s *Census) statedKinds(ctx context.Context, rules merge.Rules) ([]c.NameKind, error) {
+	counts := map[c.NameKind]int{}
+	err := s.walkStated(ctx, func(rows []c.Evidence) {
+		for _, nk := range merge.StatedKinds(rows, rules) {
+			counts[c.NameKind{Key: nk.Key, Kind: nk.Kind}]++
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	kinds := make([]c.NameKind, 0, len(counts))
+	for nk, n := range counts {
+		nk.Files = n
+		kinds = append(kinds, nk)
+	}
+	slices.SortFunc(kinds, func(a, b c.NameKind) int { return cmp.Or(cmp.Compare(a.Key, b.Key), cmp.Compare(a.Kind, b.Kind)) })
+	return kinds, nil
 }
 
 // namesByKey groups the census's rows by key, each key's the most files

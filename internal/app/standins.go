@@ -92,28 +92,44 @@ func (s *StandIns) Reads(path string) (standin.Adapter, bool) {
 // file without a usable picture fails as the worker's unsupported, one
 // whose structure breaks the adapter as decode_failed.
 func (s *StandIns) Take(ctx context.Context, id c.FileID, path string) (StandIn, func(), error) {
+	e, err := s.joinFor(ctx, id, path)
+	if err != nil {
+		return StandIn{}, nil, err
+	}
+	return s.await(ctx, e)
+}
+
+// joinFor joins the making of the file's stand-in, and makes it when no
+// one makes it yet.
+func (s *StandIns) joinFor(ctx context.Context, id c.FileID, path string) (*standInEntry, error) {
 	a, ok := s.Reads(path)
 	if !ok {
-		return StandIn{}, nil, &c.WorkerError{Code: c.ErrUnsupported, Message: "no stand-in adapter reads this file"}
+		return nil, &c.WorkerError{Code: c.ErrUnsupported, Message: "no stand-in adapter reads this file"}
 	}
 	file, err := s.files.Open(ctx, path)
 	if err != nil {
-		return StandIn{}, nil, standInError(err)
+		return nil, standInError(err)
 	}
 	defer func() { _ = file.Close() }() // read only
 	info, err := file.Stat()
 	if err != nil {
-		return StandIn{}, nil, standInError(err)
+		return nil, standInError(err)
 	}
 	key := standInName(id, info, a)
 	e, mine, err := s.join(key)
 	if err != nil {
-		return StandIn{}, nil, err
+		return nil, err
 	}
 	if mine {
 		// Not stopped by the caller: the others that joined want it too.
 		s.make(context.WithoutCancel(ctx), key, e, a, file, info.Size())
 	}
+	return e, nil
+}
+
+// await waits for a stand-in joined, and gives it with its release; an
+// error or the end of ctx releases it at once.
+func (s *StandIns) await(ctx context.Context, e *standInEntry) (StandIn, func(), error) {
 	select {
 	case <-e.ready:
 	case <-ctx.Done():

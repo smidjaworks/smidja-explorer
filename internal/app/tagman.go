@@ -190,7 +190,7 @@ type aliasRule struct {
 }
 
 // addAlias gives a tag another name, normalised, as part of a step.
-func (s *TagService) addAlias(step c.StepID, tag int64, alias string, rule aliasRule) error {
+func (s *tagVocab) addAlias(step c.StepID, tag int64, alias string, rule aliasRule) error {
 	text := tagkey.Alias(alias)
 	if text == "" {
 		return errAliasEmpty()
@@ -225,7 +225,7 @@ func (s *TagService) addAlias(step c.StepID, tag int64, alias string, rule alias
 
 // aliasFits refuses an other name of t that names a tag of another kind,
 // or, unless anyway, that the sources state as another kind.
-func (s *TagService) aliasFits(vocab map[c.TagID]c.Tag, t c.Tag, text string, anyway bool) error {
+func (s *tagVocab) aliasFits(vocab map[c.TagID]c.Tag, t c.Tag, text string, anyway bool) error {
 	if other, ok := otherKindNamed(vocab, t, text); ok {
 		return errAliasIsTag(text, other)
 	}
@@ -437,7 +437,7 @@ func named(vocab map[c.TagID]c.Tag, t c.Tag) (c.Tag, bool) {
 }
 
 // vocabulary is every tag by ID.
-func (s *TagService) vocabulary() (map[c.TagID]c.Tag, error) {
+func (s *tagVocab) vocabulary() (map[c.TagID]c.Tag, error) {
 	vocab, err := s.core.vocabulary(context.Background())
 	return vocab, tagError(err)
 }
@@ -449,7 +449,7 @@ func (k *Core) vocabulary(ctx context.Context) (map[c.TagID]c.Tag, error) {
 }
 
 // aliasOwner is the tag an alias belongs to; 0 if none.
-func (s *TagService) aliasOwner(text string) (c.TagID, error) {
+func (s *tagVocab) aliasOwner(text string) (c.TagID, error) {
 	aliases, err := s.core.Lib.Aliases(context.Background())
 	if err != nil {
 		return 0, tagError(err)
@@ -465,7 +465,7 @@ func (s *TagService) aliasOwner(text string) (c.TagID, error) {
 // vocabularyChanged tells every view to read its tags again after a change
 // that went through, and has the files it touches merged again: those with
 // a suggestion or an item of the tag, or a new name of one of the keys.
-func (s *TagService) vocabularyChanged(err error, tag c.TagID, keys ...string) error {
+func (s *tagVocab) vocabularyChanged(err error, tag c.TagID, keys ...string) error {
 	if err != nil {
 		return tagError(err)
 	}

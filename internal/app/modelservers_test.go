@@ -185,13 +185,13 @@ func TestCheckServerListsTheOwnersModels(t *testing.T) {
 	if st.Kind != api.ServerOwn {
 		t.Errorf("kind %q", st.Kind)
 	}
-	st, err = svc.CheckServer()
+	st, err = svc.CheckServer(tctx)
 	must(t, err)
 	if !slices.Equal(st.Listed, []string{"fake"}) || st.Reason != "" {
 		t.Errorf("listed %v, %q", st.Listed, st.Reason)
 	}
 	hs.Close()
-	if st, _ = svc.CheckServer(); st.Reason != api.ReasonNoAnswer {
+	if st, _ = svc.CheckServer(tctx); st.Reason != api.ReasonNoAnswer {
 		t.Errorf("a server that is gone: %q", st.Reason)
 	}
 }

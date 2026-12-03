@@ -152,7 +152,7 @@ func (k *Core) aboutLibrary(ctx context.Context) (api.AboutLibrary, error) {
 	if out.Missing, err = k.missingCount(ctx); err != nil {
 		return api.AboutLibrary{}, storeError(err, errNotBuilt())
 	}
-	jobs, err := k.jobStatus(ctx)
+	jobs, err := k.JobStatus(ctx)
 	if err != nil {
 		return api.AboutLibrary{}, err
 	}

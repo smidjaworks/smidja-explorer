@@ -2,9 +2,7 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"slices"
-	"strconv"
 
 	"reflib/internal/conv"
 	"reflib/internal/models"
@@ -199,18 +197,13 @@ func (d *Describe) setCaught(model string) {
 }
 
 // cursor is the last file the model's filler read, 0 for none.
+// A cursor that does not read starts from the first file.
 func (d *Describe) cursor(ctx context.Context, model string) (c.FileID, error) {
-	raw, ok, err := d.lib.Setting(ctx, settingCursor+model)
-	if err != nil || !ok {
-		return 0, err
-	}
-	var id int64
-	_ = json.Unmarshal([]byte(raw), &id) // a cursor that does not read starts from the first file
-	return c.FileID(id), nil
+	return readSetting[c.FileID](ctx, d.lib, settingCursor+model)
 }
 
 func (d *Describe) setCursor(ctx context.Context, model string, id c.FileID) error {
-	return d.lib.PutSetting(ctx, settingCursor+model, strconv.FormatInt(int64(id), 10))
+	return writeSetting(ctx, d.lib, settingCursor+model, id)
 }
 
 // needs is the producer whose evidence a file must have before the role

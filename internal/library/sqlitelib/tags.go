@@ -424,7 +424,7 @@ func (l *Library) FilesAnswered(ctx context.Context, t c.TagType) ([]c.FileID, e
 		OrderExpr("a.file_id").Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
-	return conv.Map(ids, func(id int64) c.FileID { return c.FileID(id) }), nil
+	return conv.Typed[c.FileID](ids), nil
 }
 
 // Aliases lists every alias, by text.

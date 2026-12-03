@@ -20,8 +20,7 @@ import (
 
 // folderImports is the import from a folder that runs or ran last.
 type folderImports struct {
-	state published[api.FolderImport, *api.FolderImport] // folderimport.progress
-	look  oneRun
+	state runState[api.FolderImport, *api.FolderImport] // folderimport.progress; its run is the look
 
 	mu   sync.Mutex  // of plan, run and step
 	plan *importPlan // the plan made last
@@ -53,7 +52,7 @@ func (s *FolderImportService) State() (api.FolderImport, error) {
 // Stop ends the look, or the copy: what was copied stays.
 func (s *FolderImportService) Stop() error {
 	x := &s.core.folderImport
-	x.look.stop()
+	x.state.run.stop()
 	now := x.state.get()
 	transfer, copying := now.Transfer, now.Phase == api.FolderImportCopying
 	if copying && transfer != 0 {
@@ -123,23 +122,28 @@ func (k *Core) startLook(look func(ctx context.Context) error, opts api.FolderIm
 	if x.state.get().Phase == api.FolderImportCopying {
 		return errImportBusy()
 	}
-	ctx, ok := x.look.begin(c.Acting(context.Background(), c.ByImport, api.JobTransfer))
-	if !ok {
+	started := x.state.start(c.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.life, runStart[api.FolderImport]{
+		reset: func(now *api.FolderImport) {
+			*now = api.FolderImport{
+				ID: now.ID + 1, Phase: api.FolderImportLooking, From: opts.From, FromName: filepath.Base(opts.From),
+				IntoName: filepath.Base(opts.Into), Library: library,
+			}
+		},
+		begun: func(api.FolderImport) { x.forgetPlan() },
+		work:  look,
+		ended: x.lookEnded,
+	})
+	if !started {
 		return errImportBusy()
 	}
+	return nil
+}
+
+// forgetPlan drops the plan made last: a new look makes another.
+func (x *folderImports) forgetPlan() {
 	x.mu.Lock()
 	x.plan = nil
 	x.mu.Unlock()
-	x.state.change(true, func(now *api.FolderImport) {
-		*now = api.FolderImport{
-			ID: now.ID + 1, Phase: api.FolderImportLooking, From: opts.From, FromName: filepath.Base(opts.From),
-			IntoName: filepath.Base(opts.Into), Library: library,
-		}
-	})
-	if !x.look.in(ctx, &k.life, func(ctx context.Context) { x.lookEnded(look(ctx), ctx.Err() != nil) }) {
-		x.lookEnded(errors.New("the app is stopping"), true)
-	}
-	return nil
 }
 
 // lookEnded records how a look ended; a plan made says so itself. Only a
@@ -157,7 +161,7 @@ func (x *folderImports) lookEnded(err error, stopped bool) {
 			now.Phase, now.Failure = api.FolderImportFailed, api.AsAPIError(err)
 		}
 	})
-	x.look.end()
+	x.state.run.end()
 }
 
 // ready keeps the plan made and says so, while its look is the one under
