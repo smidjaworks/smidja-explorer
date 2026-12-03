@@ -65,8 +65,11 @@ func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.F
 	x.mu.Lock()
 	x.run, x.step = run, 0
 	x.mu.Unlock()
+	// Copying before the copy starts: a tiny copy may end before Start
+	// returns, and finished records a result only while copying.
+	x.set(true, func(f *api.FolderImport) { f.Phase = api.FolderImportCopying })
 	id := k.Transfers.Start(req)
-	x.set(true, func(f *api.FolderImport) { f.Phase, f.Transfer = api.FolderImportCopying, id })
+	x.set(true, func(f *api.FolderImport) { f.Transfer = id })
 	return id, nil
 }
 
