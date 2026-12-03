@@ -283,6 +283,12 @@ func copyChecked(from string, f File, target string) error {
 		return err
 	}
 	defer src.Close()
+	return writeChecked(src, f, target)
+}
+
+// writeChecked writes what src holds to target through a part file, kept
+// only when its size and SHA-256 are f's.
+func writeChecked(src io.Reader, f File, target string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
@@ -329,7 +335,8 @@ func extractAll(r io.ReaderAt, f File, dir string) error {
 // extractOne writes one file through its part and checks it.
 func extractOne(zr *zip.Reader, x Extract, dir string) error {
 	target := filepath.Join(dir, filepath.FromSlash(x.To))
-	if ok, err := whole(File{Name: x.To, Size: x.Size, SHA256: x.SHA256}, target); ok || err != nil {
+	f := File{Name: x.To, Size: x.Size, SHA256: x.SHA256}
+	if ok, err := whole(f, target); ok || err != nil {
 		return err
 	}
 	zf, err := zr.Open(x.From)
@@ -337,24 +344,7 @@ func extractOne(zr *zip.Reader, x Extract, dir string) error {
 		return fmt.Errorf("%s: %w", x.From, err)
 	}
 	defer zf.Close()
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return err
-	}
-	p, err := newPart(target)
-	if err != nil {
-		return err
-	}
-	h := sha256.New()
-	n, err := io.Copy(io.MultiWriter(p.File(), h), zf)
-	if err != nil {
-		p.Abandon()
-		return err
-	}
-	if sum := hex.EncodeToString(h.Sum(nil)); n != x.Size || sum != x.SHA256 {
-		p.Abandon()
-		return &hashError{name: x.To, want: x.SHA256, got: sum}
-	}
-	return p.Finish()
+	return writeChecked(zf, f, target)
 }
 
 // extracted says whether every file of the archive is in dir and right:
