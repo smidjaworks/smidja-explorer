@@ -1,4 +1,4 @@
-// What a row's button does on the Models tab (boards 9 and 87), and the few
+// What a row's button does in Settings › Models (boards 9 and 87), and the few
 // things the model screens open: a download asks first (its licences, or a
 // folder when there is none to write to), and so does Accept on files got
 // by hand; a waiting one leaves Go's queue, a ready one is asked to become

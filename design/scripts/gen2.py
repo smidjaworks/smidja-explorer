@@ -617,6 +617,7 @@ add("Checkbox", "Actions", 90, [
      "Mixed is `accent` with an `on-accent` dash, for a box that stands for several items when some are ticked and some not, such as \"All 38\". It says `aria-checked=\"mixed\"`.",
      "A click on a mixed box ticks it, and so all it stands for; the next click unticks them all. Space does the same.",
      "The label sits to the right and is part of the click target.",
+     "Ticks on pictures (Review's files, board 109) are a list's multi-selection where the screen starts some ticked: a click on the box, Ctrl and a click on the tile, or Space ticks or unticks one; Shift and a click gives every picture from the one ticked or unticked last to this one that same state, so a run is ticked or unticked alike; Shift with an arrow key gives it to each picture the cursor passes; Ctrl+A ticks every one. Pictures outside the run keep their ticks, and Esc never unticks: ticks are answers being made, not a selection.",
      "On a picture (`onPicture`) an unticked box has the `panel` fill; a screen never fills it in its own stylesheet."])
 
 add("Field", "Inputs", 250, [
@@ -771,6 +772,7 @@ add("Table", "Content", 520, [
     ("chosen", "string | number", "The key of the row chosen: the `chip` fill and the `accent` bar, and the row in the tab order. Leave out, with `defaultChosen`, for a table that keeps its own."),
     ("defaultChosen", "string | number", ""),
     ("onChoose", "(key, extend) => void", "A click, Space, or Up, Down, Page Up, Page Down, Home and End in the rows. `extend` is true for Ctrl and a click or Ctrl+Space: the screen picks the row beside the others, or unpicks it when it was picked."),
+    ("onPick", "(keys) => void", "A table that picks several (board 108): Shift and a click, or Shift with Up, Down, Page Up, Page Down, Home and End, hands over the rows from the row chosen to that one; Ctrl+A every row. The screen picks them in place of those picked before; the choice stays where it was. Without it Shift moves and chooses as without, and Ctrl+A is the window's."),
     ("onOpen", "(key) => void", "A double click or Enter on a row."),
     ("onContextMenu", "(key, event) => void", "A right click on a row, or the menu key or Shift+F10 on the focused row: the screen opens the row's Menu at the pointer or under the row. Was `onMenu`: `onMenu` is a menu button's, as Chip's."),
     ("empty", "{title, body?, action?}", "What the table shows with no rows, under its header: a plain EmptyState. Say what is the case and what to do; for a find that matched nothing, the action clears it."),
@@ -791,6 +793,7 @@ add("Table", "Content", 520, [
      "Numbers (counts, sizes, tries) sit at the right of their column in `count` type, their header too, so the digits line up.",
      "Rows as ListRow: `row` height, `raised` under the pointer, the row chosen `chip` with the 3px `accent` bar. The rows are one stop in the tab order: Tab reaches the focused row (the chosen one, until Ctrl moves the focus away). With `chosen` or `onOpen` the table is a `grid` and its rows carry `aria-selected`; without, a plain `table`.",
      "Keys, as in Windows Explorer (board 76). Up and Down move the choice and the focus one row; Page Up and Page Down a box of rows (as many as show, less one); Home and End to the first and the last. With Ctrl held the same keys move only the focus: the ring goes to a row, nothing is chosen. Space chooses the focused row alone; Ctrl+Space picks it beside the rows already picked, or unpicks it. Ctrl and a click does the same with the pointer. Enter or a double click opens; the menu key or Shift+F10 opens the focused row's menu, as a right click does.",
+     "A table that picks several (`onPick`: Review's new names; the Queue's failed and processed files, board 108) picks as the browse grid does (selection.ts): Shift and a click, or Shift with a movement key, picks the run from the row chosen to that row and nothing else; Ctrl+A picks every row; Esc unpicks them all, leaving the choice. The screen shows a SelectionBar under the table while rows are picked, and the menu of a picked row acts on all of them.",
      "Picked rows look as the chosen row (`chip`, the `accent` bar). The focus is the inset ring (`ring-inset`) on its own, so a focused row that is not picked shows the ring and no fill.",
      "Rows in groups (the tag manager's possible duplicates by why, Review's tags by kind): one header over all, a level 4 Heading with its count before each group's rows, staying on top while they scroll.",
      "With no rows the header stays and a plain EmptyState under it says why; a find that matched nothing offers to clear it.",
@@ -920,7 +923,10 @@ add("SelectionBar", "Feedback", 90, [
 ], """h('div',{style:{width:640}},h(A.SelectionBar,{summary:'3 selected',detail:'7.9 MB'},h(A.Button,{size:'sm'},'Add tags'),h(A.Button,{size:'sm'},'Move to'),h(A.Button,{size:'sm'},'Delete'),h(A.Button,{size:'sm',variant:'plain',icon:'close',iconOnly:true,'aria-label':'Clear selection'})))""",
     "A bar that appears at the bottom of the grid while items are selected.",
     ["`accent` fill with `on-accent` text. Buttons inside are outlined.",
-     "It replaces nothing: the grid stays usable above it. Esc clears the selection and hides the bar."])
+     "It replaces nothing: the grid stays usable above it. Esc clears the selection and hides the bar.",
+     "It sits at the foot of whatever holds the picked items: the browse grid, a list of files (Missing), a Table that picks several (the Queue's failed and processed files, board 108), a group's copies on Duplicates (board 107). One bar for one list; a screen with two lists shows the bar of the one picked in.",
+     "Where an item has buttons of its own (a copy's card on Duplicates), the bar shows from two picked, so it never repeats the card's own buttons; elsewhere from one.",
+     "The summary counts the picked against the list when the list is short or a filter applies (`3 of 37 picked`); the buttons say what they act on with the count (`Try these 3 again`). A button that cannot act on the picked stays, greyed, its reason as its tooltip; Clear comes last, `primary`."])
 
 add("PropertyList", "Content", 200, [
     ("items", "{label, value, mono?, clamp?}[]", "The rows. `mono` sets the value in mono type, for paths and raw text; `clamp` shows at most that many lines, then a button."),

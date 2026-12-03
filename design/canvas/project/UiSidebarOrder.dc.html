@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The owner's feedback of 2026-12-03: "the order of items in the sidebar should be configurable in the settings too". Board 65's sections in Settings › Sidebar, and moved from the sidebar itself by a heading's menu. Waits for the owner -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: the sidebar's order set in Settings. Waits for the owner" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: every recommendation agreed by the owner; built on feat/settings-one-pattern. Library folders' and Tags in this view's own menus end with the section items" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: grid; grid-template-columns: 300px 300px minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; align-items: start">
 
@@ -75,7 +75,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{stored}}" style="display: block"></x-import>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -125,10 +125,10 @@ const stored = [
   { label: 'Keep', value: 'Folded is read as it is: the owner\'s folds stay.' },
 ];
 const decide = [
-  { n: 'D1', text: 'Settings › Sidebar as drawn: one ReorderList with the fold at each row\'s end and a cross that hides. Recommended.' },
-  { n: 'D2', text: 'In the sidebar, reorder by a heading\'s menu (Move up, Move down, Hide), not by dragging the heading. Recommended: a drag in the sidebar already means files.' },
-  { n: 'D3', text: 'Every section can be hidden, To sort out too. Recommended, with the row of To sort out in the hidden list saying in mute that its counts then show nowhere else at a glance.' },
-  { n: 'D4', text: 'Sites and Batches stay two sections, as their folds are today. Recommended. (Else: one section, Sources, with two groups.)' },
+  { n: 'D1', text: 'Settings › Sidebar as drawn: one ReorderList with the fold at each row\'s end and a cross that hides. Agreed.' },
+  { n: 'D2', text: 'In the sidebar, reorder by a heading\'s menu (Move up, Move down, Hide), not by dragging the heading. Agreed: a drag in the sidebar already means files.' },
+  { n: 'D3', text: 'Every section can be hidden, To sort out too. Agreed, with the row of To sort out in the hidden list saying in mute that its counts then show nowhere else at a glance.' },
+  { n: 'D4', text: 'Sites and Batches stay two sections, as their folds are today. Agreed.' },
 ];
 return { yes: true, today, after, sections, noop, headMenu, rules, stored, decide };
 }

@@ -17,7 +17,7 @@ import type {
 } from "./api";
 import { failure } from "./apiError";
 import * as set from "./settings";
-import { openSettings } from "./tabs";
+import { openSettingsAt } from "./tabs";
 
 /** The section's state; null until it is read. */
 export const state = signal<AssistantState | null>(null);
@@ -104,11 +104,10 @@ export const codeSnippet = (c: AssistantConnect): string => `claude mcp add ${c.
 
 /** Shows Settings › Assistants: the tray's assistants line. */
 export function openAssistants(): void {
-  set.section.value = "assistants";
-  openSettings();
+  openSettingsAt("assistants");
 }
 
 /** Shows Settings › Privacy: Open Privacy in Assistants. */
 export function openPrivacy(): void {
-  set.section.value = "privacy";
+  set.goTo("privacy");
 }

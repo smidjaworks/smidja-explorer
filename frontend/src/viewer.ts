@@ -17,6 +17,7 @@ import * as models from "./filemodels";
 import * as source from "./filesource";
 import { latest } from "./latest";
 import * as meta from "./metadata";
+import * as parts from "./panelparts";
 import * as sel from "./selection";
 import * as s from "./state";
 import * as sugg from "./suggestions";
@@ -208,6 +209,7 @@ function show(index: number): void {
     vz.nextFile();
     note.value = null;
     noteFolded.value = null;
+    parts.revealed.value = null;
     fileTags.value = null;
     standIn.value = null;
     describing.forget();
@@ -507,13 +509,14 @@ export function resetLook(): void {
   setTurn(0);
 }
 
-/** T: the cursor goes to the field that adds a tag; a folded Tags part opens first, and the field takes it once drawn. */
+/** T: the cursor goes to the field that adds a tag; a folded Tags part opens first, a hidden one shows for this file (board 102), and the field takes it once drawn. */
 function fieldWanted(): void {
-  if (meta.isOpen("tags")) {
+  const drawnNow = parts.reveal("tags");
+  if (meta.isOpen("tags") && !drawnNow) {
     tagging.fieldWanted.value++;
     return;
   }
-  meta.setOpen("tags", true);
+  if (!meta.isOpen("tags")) meta.setOpen("tags", true);
   setTimeout(() => tagging.fieldWanted.value++, 0);
 }
 

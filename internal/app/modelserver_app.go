@@ -14,7 +14,7 @@ import (
 // The app's llama-server of one model (ADR 0059 §2, board 84): the checks
 // before it starts (the program in place, the card's memory), the server
 // itself, made again when llama-server's download changed, and why it
-// last stopped, for its state on the Models tab.
+// last stopped, for its state in Settings › Models.
 
 // The errors of a server the app runs before it starts.
 var (

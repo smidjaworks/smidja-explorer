@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"reflib/internal/api"
@@ -118,6 +119,9 @@ type Core struct {
 	// Outside holds the images from outside the library searched with
 	// (ADR 0055); nil means none: set it with UseOutside.
 	Outside *Outside
+	// DragTaken is whether the place under the pointer takes the files
+	// dragged in from Explorer now, as the page last said (FileDragTaken).
+	DragTaken atomic.Bool
 	// DataDir is where the app keeps its databases. A library folder may not
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string

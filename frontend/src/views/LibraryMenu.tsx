@@ -1,16 +1,17 @@
 // The small menu of the sidebar's Library folders (board 90): the import
-// with tags, adding a library folder, and the library folders in Settings.
+// with tags, adding a library folder, and the library folders in Settings;
+// then, under a divider, the menu every heading has (board 103).
 
 import type { JSX } from "preact";
 import * as fi from "../folderimport";
 import { t } from "../i18n";
 import * as library from "../library";
-import * as set from "../settings";
 import * as s from "../state";
-import { openSettings } from "../tabs";
+import { openSettingsAt } from "../tabs";
 import { MenuButton, type MenuEntry } from "../ui";
+import { isSectionCommand, runSectionCommand, sectionMenuItems, type SectionCommand } from "./SidebarSectionMenu";
 
-type LibraryCommand = "import" | "add" | "settings";
+type LibraryCommand = "import" | "add" | "folders";
 
 /** The import's Into: the open folder when it takes an import, else empty, chosen in the dialog. */
 function importAnywhere(): void {
@@ -19,22 +20,22 @@ function importAnywhere(): void {
 }
 
 /** Runs a command of the menu. */
-function choose(command: LibraryCommand): void {
-  if (command === "import") importAnywhere();
+function choose(command: LibraryCommand | SectionCommand): void {
+  if (isSectionCommand(command)) runSectionCommand("library", command);
+  else if (command === "import") importAnywhere();
   else if (command === "add") void library.add(t("settings.library.pick"));
-  else {
-    set.section.value = "folders";
-    openSettings();
-  }
+  else openSettingsAt("folders");
 }
 
 /** The chevron at the end of Library folders' heading, with its menu. */
 export function LibraryMenu(): JSX.Element {
-  const items: readonly MenuEntry<LibraryCommand>[] = [
+  const items: readonly MenuEntry<LibraryCommand | SectionCommand>[] = [
     { value: "import", label: t("sidebar.library.import"), hint: t("key.importHere"), active: true },
     "-",
     { value: "add", label: t("sidebar.library.add") },
-    { value: "settings", label: t("sidebar.library.settings") },
+    { value: "folders", label: t("sidebar.library.settings") },
+    "-",
+    ...sectionMenuItems("library"),
   ];
   return (
     <MenuButton

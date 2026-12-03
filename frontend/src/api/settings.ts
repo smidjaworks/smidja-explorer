@@ -16,6 +16,12 @@ export type { Panel };
 export const savePanel = (panel: Panel): Promise<void> => SettingsService.SavePanel(panel);
 /** Stores which headings of the sidebar are folded; they come back in the settings' `folded`. */
 export const saveFolded = (folded: readonly string[]): Promise<void> => SettingsService.SaveFolded([...folded]);
+/** Stores the sidebar's sections in the owner's order (board 103); they come back in the settings' `sidebarOrder`. */
+export const saveSidebarOrder = (order: readonly string[]): Promise<void> =>
+  SettingsService.SaveSidebarOrder([...order]);
+/** Stores the sidebar's sections not drawn (board 103); they come back in the settings' `sidebarHidden`. */
+export const saveSidebarHidden = (hidden: readonly string[]): Promise<void> =>
+  SettingsService.SaveSidebarHidden([...hidden]);
 /** Where one kind's tags show (ADR 0054): in the sidebar or not, on the tiles none, confirmed or suggested too, in the viewer confirmed or suggested too. */
 export type { TagShow };
 /** Stores the tags chosen to come first in "Tags in this view", in order; they come back in the settings' `sidebarTags`. */

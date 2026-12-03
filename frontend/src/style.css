@@ -326,6 +326,11 @@ textarea {
   overflow-y: auto;
 }
 
+/* A section with its heading's menu (board 103): the space between sections that level 3 Disclosures keep side by side. */
+.sidebar__section + .sidebar__section {
+  margin-top: var(--space-4);
+}
+
 .tree {
   display: flex;
   flex-direction: column;
@@ -594,7 +599,6 @@ textarea {
 /* ---- the screens over the browser, under the toast: the viewer, the settings ---- */
 
 .viewer,
-.settings,
 .queue {
   position: absolute;
   inset: 0;
@@ -1015,14 +1019,7 @@ textarea {
 }
 
 .tag-editor__none,
-/* ---- the settings (placed with the viewer, above) ---- */
-
-.settings__bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-}
+/* ---- the settings, a tool tab (board 98): the section list and the section ---- */
 
 .settings__body {
   display: flex;
@@ -1031,10 +1028,35 @@ textarea {
   min-height: 0;
 }
 
+/* The section list in the sidebar's look: a group per level 3 heading, its rows under it. */
 .settings__sections {
+  display: flex;
   flex: 0 0 var(--rail);
+  flex-direction: column;
+  gap: var(--space-3);
   box-sizing: border-box;
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-2);
+  overflow-y: auto;
+}
+
+.settings__group {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A group of a section (Settings › Viewer and Sidebar, boards 102 and 103): its level 2 heading, then its rows. */
+.settings__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* A hidden part: its box to tick it back, and a note in mute beside it. */
+.settings__hidden {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .settings__content {
@@ -2170,15 +2192,10 @@ textarea {
 
 /* ---- the models, the GPU pack and the comparison of the taggers (boards 9, 45, 46, 47, 87) ---- */
 
-.models__panel {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
+/* Settings › Models and its sub-page take the whole width: the roles side by side (board 99). */
+.settings__section.models__page {
   gap: var(--space-4);
-  min-height: 0;
-  box-sizing: border-box;
-  padding: var(--space-4);
-  overflow: auto;
+  max-width: none;
 }
 
 .models__top {
@@ -2206,39 +2223,9 @@ textarea {
   gap: var(--space-2);
 }
 
-.models__card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-  overflow-wrap: anywhere;
-}
-
 .models__mono-mute {
   font: var(--type-count);
   color: var(--mute);
-}
-
-/* A purpose: its heading with the status at its right, then its roles in two columns, one under 1100 px. */
-.models__section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.models__section-head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.models__section-title {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .models__line {
@@ -2339,25 +2326,6 @@ textarea {
   padding: var(--space-3);
   border-radius: var(--radius-md);
   box-shadow: inset 0 0 0 var(--stroke) var(--line);
-}
-
-.models__folder {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--raised);
-}
-
-.models__folder-text {
-  display: flex;
-  flex: 1 1 var(--column-md);
-  flex-direction: column;
-  gap: var(--space-half);
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .models__away {

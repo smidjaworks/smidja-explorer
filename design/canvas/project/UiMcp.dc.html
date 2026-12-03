@@ -19,6 +19,7 @@ body{margin:0}
 
 <!-- Settings › Assistants (MCP): Read and tag, one program connected -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer; not built yet" style="display: flex">Agreed</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
 </div>
@@ -111,7 +112,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner (board 106 goes on from D8)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03 (board 106 goes on from D8)</span>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
@@ -212,13 +213,13 @@ const rules = [
   { n: "9", text: "Changing this section changes no file and needs no restart; a program connected while access goes to Off is cut off at its next call." },
 ];
 const questions = [
-  { n: "D1", text: "Where: Settings › Assistants (MCP), a section of its own after Privacy, rather than a part of Privacy. Proposed: its own section; the never-send rules stay in Privacy, linked from here." },
-  { n: "D2", text: "Access: Off, Read only, Read and tag, Off by default. Proposed: yes." },
-  { n: "D3", text: "Each tool its own Checkbox under a Tools Disclosure, all on within the level, tag tools disabled while Read only. Proposed: yes, the Disclosure open while any tool is off." },
-  { n: "D4", text: "Connect a program: Snippets for Claude Desktop and Claude Code, and the program and argument for any other. Proposed: yes; more programs get a Snippet only when the owner uses them." },
-  { n: "D5", text: "Latest calls: the last 20 from logs\\mcp.jsonl in a Table here, with Show in Explorer; no tab of its own. Proposed: yes." },
-  { n: "D6", text: "Status: Connected with the program's name and since when, Not connected, or Off. Proposed: yes." },
-  { n: "D7", text: "Snippet joins the design system for text to copy as it is (added on this branch, 43 components); board 56's path row stays a PropertyList-like row since it is not copied. Proposed: yes." },
+  { n: "D1", text: "Where: Settings › Assistants (MCP), a section of its own after Privacy, rather than a part of Privacy. Agreed: its own section; the never-send rules stay in Privacy, linked from here." },
+  { n: "D2", text: "Access: Off, Read only, Read and tag, Off by default. Agreed: yes." },
+  { n: "D3", text: "Each tool its own Checkbox under a Tools Disclosure, all on within the level, tag tools disabled while Read only. Agreed: yes, the Disclosure open while any tool is off." },
+  { n: "D4", text: "Connect a program: Snippets for Claude Desktop and Claude Code, and the program and argument for any other. Agreed: yes; more programs get a Snippet only when the owner uses them." },
+  { n: "D5", text: "Latest calls: the last 20 from logs\\mcp.jsonl in a Table here, with Show in Explorer; no tab of its own. Agreed: yes." },
+  { n: "D6", text: "Status: Connected with the program's name and since when, Not connected, or Off. Agreed: yes." },
+  { n: "D7", text: "Snippet joins the design system for text to copy as it is (added on this branch, 43 components); board 56's path row stays a PropertyList-like row since it is not copied. Agreed: yes." },
 ];
 return { yes: true, no: false, sections, levels, reads, writes, snipDesktop, snipCode, other, sees, callCols, calls, refusals, goCalls, rules, questions };
 }

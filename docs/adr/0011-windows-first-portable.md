@@ -1,4 +1,4 @@
-# 0011: Windows first, Linux in the release, no macOS
+# 0011: Windows first, Linux later, no macOS
 
 Status: Accepted
 
@@ -8,7 +8,7 @@ The owner works on Windows 11. Most of the stack is portable; a few pieces are t
 
 ## Decision
 
-Build and test on Windows. The Linux build comes with the release (phase 8, [0058](0058-release-installer-updates-and-languages.md)), with CUDA as on Windows. **macOS is not planned**: it has no CUDA, and the owner chose to keep CUDA only rather than add another GPU path. Windows-specific pieces sit behind small interfaces, one file per operating system, so Linux means adding files:
+Build and test on Windows. A Linux build is later, after the release and outside any phase, with CUDA as on Windows; its estimate is on the branch `docs/linux-port-plan`, kept for it, and its work list under "Not doing, or later" in the [plan](../plan.md#not-doing-or-later). **macOS is not planned**: it has no CUDA, and the owner chose to keep CUDA only rather than add another GPU path. Windows-specific pieces sit behind small interfaces, one file per operating system, so Linux means adding files:
 
 | Piece | Windows | Linux |
 |---|---|---|
@@ -16,7 +16,7 @@ Build and test on Windows. The Linux build comes with the release (phase 8, [005
 | Creation time | Always available | May fall back to modified time |
 | Worker dies with the app | Job Object | Parent-death signal |
 | Reveal in file manager | Explorer | Desktop-specific |
-| Installer (phase 8) | Signed installer | Package |
+| Installer | Signed installer (phase 8) | Package (later) |
 | Native libraries | Prebuilt DLLs | System packages, release archive |
 
 CUDA is the only GPU backend ([0007](0007-ml-runtime-without-python.md)); Zig cross-compiles the worker ([0018](0018-build-and-dependencies.md)).
@@ -38,4 +38,4 @@ CUDA is the only GPU backend ([0007](0007-ml-runtime-without-python.md)); Zig cr
 
 ## Consequences
 
-- Almost no extra cost now; the Linux build is planned for phase 8 and not tested before it. Paths, keys and text that assume Windows (backslashes, drive letters, Explorer) are checked then. On Linux expect less origin data ([0009](0009-source-capture.md)) and maybe slower scrolling in WebKitGTK.
+- Almost no extra cost now; the Linux build is not planned in any phase and not tested until it is. Paths, keys and text that assume Windows (backslashes, drive letters, Explorer) are checked then. On Linux expect less origin data ([0009](0009-source-capture.md)) and maybe slower scrolling in WebKitGTK.

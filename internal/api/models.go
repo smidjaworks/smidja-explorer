@@ -289,7 +289,7 @@ const (
 const (
 	ServerStopIdle  = "idle"   // the work was done a minute ago, which frees the card
 	ServerStopHeld  = "held"   // the governor held heavy work: a game, the battery, set hours
-	ServerStopByYou = "by_you" // Stop on the Models tab
+	ServerStopByYou = "by_you" // Stop in Settings › Models
 )
 
 // The reasons of the model server: the codes of ServerStatus.Reason and

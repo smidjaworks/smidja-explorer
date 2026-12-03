@@ -66,6 +66,7 @@ import type {
   MediumInView,
   TagOnFile,
   ThumbCleanup,
+  FileDragStep,
   TrayText,
   Transfer,
   WalkStatus,
@@ -245,6 +246,8 @@ export interface Controls {
   cleanup: (status: Omit<ThumbCleanup, "rev">) => void;
   /** Sends app.request, as the Go side does to ask a question or show the queue. */
   ask: (kind: string) => void;
+  /** Sends window.filedrag, as the Go side does for each step of a drag of files from Explorer. */
+  drag: (d: FileDragStep) => void;
   /** What Boot hands over as asked before the UI listened. */
   askAtBoot: (kinds: string[]) => void;
   /** Marks a pin's folder or file as gone ("folder") or its drive as away ("drive"). */
@@ -1180,6 +1183,7 @@ function fakeCleanup() {
 /** The tray, closing the window and quitting (board 33): what Go asks, and the answers. */
 function fakeTray() {
   const requests = listeners<[string]>();
+  const drags = listeners<[FileDragStep]>();
   const spies = {
     setTray: vi.fn(async (_text: TrayText): Promise<void> => undefined),
     answerClose: vi.fn(async (_keep: boolean, _dontAsk: boolean): Promise<void> => undefined),
@@ -1187,8 +1191,16 @@ function fakeTray() {
     quitNow: vi.fn(async (): Promise<void> => undefined),
     queueSeen: vi.fn(async (): Promise<void> => undefined),
     onAppRequest: vi.fn(requests.on),
+    onFileDrag: vi.fn(drags.on),
+    fileDragTaken: vi.fn(async (_taken: boolean): Promise<void> => undefined),
+    dropFilesAt: vi.fn((_paths: readonly string[], _x: number, _y: number): void => undefined),
+    endFileDrag: vi.fn((): void => undefined),
   };
-  return { spies, ask: requests.send, reset: requests.reset };
+  const reset = (): void => {
+    requests.reset();
+    drags.reset();
+  };
+  return { spies, ask: requests.send, drag: drags.send, reset };
 }
 
 /** The library folders. A path that starts with two backslashes is refused as a network drive. */
@@ -1909,6 +1921,7 @@ export function fakeApi() {
     transfer: moves.send,
     cleanup: cleanup.send,
     ask: tray.ask,
+    drag: tray.drag,
     askAtBoot: settings.askAtBoot,
     libraryFolder: (dir) => libraryRoots.add(dir),
     pinAway: pins.pinAway,
@@ -2011,6 +2024,10 @@ export function fakeApi() {
     JOB_NOT_ASKED: "not_asked",
     WORKER_FAILED: "failed",
     ASK_CLOSE: "ask_close",
+    DRAG_ENTER: "enter",
+    DRAG_OVER: "over",
+    DRAG_LEAVE: "leave",
+    DRAG_DROP: "drop",
     ASK_QUIT: "ask_quit",
     SHOW_QUEUE: "show_queue",
     SHOW_ASSISTANTS: "show_assistants",

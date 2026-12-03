@@ -2,8 +2,8 @@
 // Only the files of this folder talk to Go (ADR 0019).
 
 import { Window } from "@wailsio/runtime";
-import { AppRequest as AppRequestEvent } from "../../bindings/events";
-import type { TrayText } from "../../bindings/reflib/internal/api/models";
+import { AppRequest as AppRequestEvent, WindowFiledrag as FileDragEvent } from "../../bindings/events";
+import type { FileDrag, TrayText } from "../../bindings/reflib/internal/api/models";
 import * as AppService from "../../bindings/reflib/internal/app/appservice";
 import * as SettingsService from "../../bindings/reflib/internal/app/settingsservice";
 import { on } from "./internal";
@@ -38,3 +38,42 @@ export const queueSeen = (): Promise<void> => AppService.QueueSeen();
 export const setStartWithWindows = (on: boolean): Promise<void> => SettingsService.SetStartWithWindows(on);
 /** Calls back with what Go asks of the UI. Returns the function that stops it. */
 export const onAppRequest = (fn: (kind: string) => void): (() => void) => on(AppRequestEvent, (r) => fn(r.kind));
+
+// ---- files dragged in from Explorer (board 23, board 72) ----
+
+/** One step of a drag of files from Explorer over the window: where the pointer is, in the window's pixels, the keys, and on entering and dropping the paths, with their types on entering. */
+export interface FileDragStep extends Omit<FileDrag, "paths" | "types"> {
+  paths: string[];
+  types: string[];
+}
+/** The steps of a drag from Explorer (FileDrag.phase). */
+export const DRAG_ENTER = "enter";
+export const DRAG_OVER = "over";
+export const DRAG_LEAVE = "leave";
+export const DRAG_DROP = "drop";
+/** Calls back with each step of a drag of files from Explorer over the window, which Go takes for the web view (ADR 0022). */
+export const onFileDrag = (fn: (d: FileDragStep) => void): (() => void) =>
+  on(FileDragEvent, (d) => fn({ ...d, paths: d.paths ?? [], types: d.types ?? [] }));
+/** Tells Go whether the place under the pointer takes the files dragged: where it does not, Explorer shows "no drop". */
+export const fileDragTaken = (taken: boolean): Promise<void> => AppService.FileDragTaken(taken);
+
+/** A function of the Wails runtime's own, on window._wails, called with it as this; undefined when it has none. */
+function runtimeCall(name: string): ((...args: unknown[]) => void) | undefined {
+  const runtime: unknown = Reflect.get(window, "_wails");
+  if (typeof runtime !== "object" || runtime === null) return undefined;
+  const fn: unknown = Reflect.get(runtime, name);
+  if (typeof fn !== "function") return undefined;
+  return (...args: unknown[]): void => {
+    Reflect.apply(fn, runtime, args);
+  };
+}
+
+/** Hands the files dropped at (x, y), in CSS pixels, to Wails: it names the drop target there and reports the drop to Go as one it saw. */
+export function dropFilesAt(paths: readonly string[], x: number, y: number): void {
+  runtimeCall("handlePlatformFileDrop")?.([...paths], x, y);
+}
+
+/** The drag left the window: Wails takes its mark off the drop target. */
+export function endFileDrag(): void {
+  runtimeCall("handleDragLeave")?.();
+}

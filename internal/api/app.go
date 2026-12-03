@@ -134,6 +134,7 @@ type BootInfo struct {
 
 type AppAPI interface {
 	TrayAPI
+	FileDragAPI
 	Boot() (BootInfo, error)
 	// DataFolder says where the data folder is and how much it holds.
 	DataFolder() (DataFolderInfo, error)
