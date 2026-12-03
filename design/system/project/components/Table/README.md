@@ -8,7 +8,8 @@ One table: a header whose columns sort, rows to choose and open from the keyboar
 - Picked rows look as the chosen row (`chip`, the `accent` bar). The focus is the inset ring (`ring-inset`) on its own, so a focused row that is not picked shows the ring and no fill.
 - Rows in groups (the tag manager's possible duplicates by why, Review's tags by kind): one header over all, a level 4 Heading with its count before each group's rows, staying on top while they scroll.
 - With no rows the header stays and a plain EmptyState under it says why; a find that matched nothing offers to clear it.
-- `sticky` keeps the header on top while the rows scroll, in the panel or in the table's own box (`maxHeight`). A long list is drawn a window at a time by the screen, with the same rows.
+- `sticky` keeps the header on top while the rows scroll, in the panel or in the table's own box (`maxHeight`).
+- A long list is `virtual` (board 100): the table draws only the rows that show and keeps the room of the others, with the same keys, roles and sorting; a view never builds a long table from a grid of its own. Every row is one `row` tall.
 - A cell may hold what acts on its row: a small plain Button (Remove, Include again) in the last column, a Status, or in a table of settings the row's SegmentedControl. Tab reaches those controls after the row.
 - The words are the screen's: the table writes no text of its own.
 
@@ -32,6 +33,9 @@ One table: a header whose columns sort, rows to choose and open from the keyboar
 | `hovered` | `string \| number` | The key of the row under the pointer, for a still board. |
 | `focused` | `string \| number` | The key of the row holding the keyboard focus, for a still board. |
 | `focusedColumn` | `string` | The key of the header holding the keyboard focus, for a still board. |
+| `virtual` | `boolean` | A long list (Batches, the file log, Missing, the details view): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or `maxHeight`) and scrolls in itself, its header on top; `aria-rowcount` and `aria-rowindex` say where a row is. Not with `group`. |
+| `rowHeight` | `number` | With `virtual`: the height of every row, default the `row` token (32px). Rows that wrap are not virtual. |
+| `wrap` | `boolean` | Rows as ListRow `wrap`: cells that are sentences wrap and the row grows. Not with `virtual`. |
 | `aria-label` | `string` | Names the table. |
 
 Mount it as `AtelierPaper.Table`.
