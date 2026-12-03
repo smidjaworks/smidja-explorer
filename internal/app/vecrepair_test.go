@@ -174,3 +174,35 @@ func TestStopEndsTheRepairStartedTwice(t *testing.T) {
 	r.Start() // after Stop: nothing
 	r.Stop()
 }
+
+// Each file of vectors is repaired of its own models only: the text
+// model's markers are not vectors.db's to delete, nor the image model's
+// textvectors.db's (ADR 0027).
+func TestEachFileOfVectorsRepairsItsOwnModels(t *testing.T) {
+	marks := newFakeMarkers()
+	marks.mark("image", 1, 2)
+	marks.mark("text", 1, 2)
+	images, texts := vectors.NewMemory(), vectors.NewMemory()
+	putVectors(t, images, "image", 1, 2)
+	putVectors(t, texts, "text", 1, 2)
+	isText := func(_ context.Context, m string) bool { return m == "text" }
+	r := NewVectorRepair(marks, images, nil)
+	r.Takes = func(ctx context.Context, m string) bool { return !isText(ctx, m) }
+	must(t, r.Run(tctx))
+	tr := NewVectorRepair(marks, texts, nil)
+	tr.Takes = isText
+	must(t, tr.Run(tctx))
+	if len(marks.deleted) != 0 || len(markedFiles(marks, "text")) != 2 || len(markedFiles(marks, "image")) != 2 {
+		t.Errorf("markers deleted %v", marks.deleted)
+	}
+}
+
+func TestTheTextModelIsKnownByItsRole(t *testing.T) {
+	core, _, _ := newCore(t)
+	must(t, core.Lib.PutModel(tctx, c.InstalledModel{ID: "t", Role: c.RoleEmbedderText, State: c.ModelReady, Manifest: []byte(`{}`)}))
+	must(t, core.Lib.PutModel(tctx, c.InstalledModel{ID: "i", Role: c.RoleEmbedderImage, State: c.ModelReady, Manifest: []byte(`{}`)}))
+	is := TextModel(core.Lib)
+	if !is(tctx, "t") || is(tctx, "i") || is(tctx, "gone") {
+		t.Error("the text model is not told apart")
+	}
+}

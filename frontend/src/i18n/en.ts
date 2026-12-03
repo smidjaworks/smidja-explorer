@@ -145,6 +145,7 @@ export const en = defineMessages({
   "search.field.prompt": "Prompt",
   "search.field.sidecar_tag": "Sidecar",
   "search.field.sidecar_artist": "Sidecar artist",
+  "search.field.described": "Description",
 
   // The three ways to draw a folder
   "view.grid": "Grid",
@@ -185,6 +186,11 @@ export const en = defineMessages({
   "sidebar.label": "Folders",
   "sidebar.loading": "Loading…",
   "sidebar.library": "Library folders",
+  // The small menu of Library folders (board 90)
+  "sidebar.library.more": "More for library folders",
+  "sidebar.library.import": "Import a folder, with tags…",
+  "sidebar.library.add": "Add a library folder…",
+  "sidebar.library.settings": "Library folders in Settings",
   "sidebar.thisPc": "This PC",
   "sidebar.work": "To sort out",
   "sidebar.tagsInView": "Tags in this view",
@@ -385,6 +391,8 @@ export const en = defineMessages({
   "folder.away.lookAgain": "Look again",
   "folder.empty.title": "This folder is empty",
   "folder.empty.text": "Files you add here appear by themselves.",
+  "folder.empty.libraryText":
+    "Files you add here appear by themselves. Or copy in a folder of pictures, with tags you choose.",
   "folder.nomatch.title": "Nothing matches these filters",
   "folder.nomatch.clear": "Clear filters",
 
@@ -1300,6 +1308,7 @@ export const en = defineMessages({
   "key.delete": "Del",
   "key.rename": "F2",
   "key.newFolder": "Ctrl Shift N",
+  "key.importHere": "Ctrl I",
   "key.cut": "Ctrl X",
   "key.copy": "Ctrl C",
   "key.paste": "Ctrl V",
@@ -1532,6 +1541,7 @@ export const en = defineMessages({
   "help.copyCutPaste": "Copy, cut, paste",
   "help.delete": "Move to the recycle bin",
   "help.newFolder": "New folder",
+  "help.importHere": "Import a folder here, with tags",
   "help.copyPath": "Copy the path",
   "help.reveal": "Show in Explorer",
   "help.stepImage": "Previous, next image",
@@ -1909,8 +1919,10 @@ export const en = defineMessages({
     other: "Every file in its {count} subfolders is already in {name}.",
   },
   "copyUp.nothing.empty": "Its subfolders hold no files, or only excluded and hidden ones.",
-  "folderImport.menu": "Import a folder here…",
-  "folderImport.title": "Import from a folder",
+  "folderImport.menu": "Import a folder here, with tags…",
+  "folderImport.button": "Import…",
+  "folderImport.button.title": "Import a folder here, with tags (Ctrl+I)",
+  "folderImport.title": "Import a folder, with tags",
   "folderImport.look": "Look through the folder",
   "folderImport.cancel": "Cancel",
   "folderImport.close": "Close",
@@ -2104,9 +2116,9 @@ export const en = defineMessages({
   "folderImport.undo.go": "Move them to the recycle bin",
   "folderImport.undo.text":
     "The copies go to the Windows recycle bin and their tags go with them. The folders the import made are removed once empty. {name}, the folder imported from, was never changed.",
-  "folderImport.settings.title": "Import from a folder",
+  "folderImport.settings.title": "Import a folder, with tags",
   "folderImport.settings.text": "Copies a folder of pictures into the library, with tags you choose.",
-  "folderImport.settings.button": "Import from a folder…",
+  "folderImport.settings.button": "Import a folder, with tags…",
   "transfer.failureLine": "{path}\t{why}",
   "drop.move": { one: "Move {count} item to {dest}", other: "Move {count} items to {dest}" },
   "drop.copy": { one: "Copy {count} item to {dest}", other: "Copy {count} items to {dest}" },
@@ -2114,6 +2126,8 @@ export const en = defineMessages({
   "drop.releaseCtrl": "Let go of Ctrl to move instead",
   "drop.holdShift": "Hold Shift to move them instead",
   "drop.releaseShift": "Let go of Shift to copy instead",
+  "drop.import": "Import a folder into {dest}, with tags",
+  "drop.import.how": "The files are copied; you choose the tags first",
 
   // Toasts
   "toast.renamed": 'Renamed to "{name}"',
@@ -2302,6 +2316,9 @@ export const en = defineMessages({
   "queue.reason.worker_crashed": "The worker stopped on this file",
   "queue.reason.other": "The file could not be processed",
   "queue.reason.away": "Its drive or folder cannot be reached; it is tried again when it is back",
+  "queue.reason.cut": "The answer was cut at the token limit",
+  "queue.reason.unreadable": "The answer could not be read",
+  "queue.reason.refused": "The model server refused the image",
 
   // "Check for new models", by the status and reason Go sends (api.CatalogueCheck)
   "models.catalogue.off": "Checking for new models is off in this version of the app",
@@ -2342,6 +2359,9 @@ export const en = defineMessages({
   "error.search_unavailable": "This search is not available yet",
   "error.not_built": "Not built yet",
   "error.no_embedder": "No model for finding similar images is in use",
+  "error.no_description_model": "No description model is in use",
+  "error.not_loopback": "The model server must be on this computer: {address} is not",
+  "error.server_address": "{address} is not the address of a model server",
   "error.no_picture": "The clipboard holds no picture",
   "error.not_image": "Only an image can be searched with",
   "error.too_many": "Up to {most} images can be searched with together; these are {count}",

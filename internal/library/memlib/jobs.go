@@ -2,6 +2,7 @@ package memlib
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"time"
 
@@ -267,6 +268,19 @@ func (l *Library) FailedOf(_ context.Context, kind c.JobKind, files []c.FileID) 
 			out[j.File] = j.LastError
 		}
 	}
+	return out, nil
+}
+
+func (l *Library) JobsFor(_ context.Context, kind c.JobKind, files []c.FileID) ([]c.Job, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.Job{}
+	for _, j := range l.jobs {
+		if j.Kind == kind && slices.Contains(files, j.File) {
+			out = append(out, *j)
+		}
+	}
+	sort.Slice(out, func(a, b int) bool { return out[a].ID < out[b].ID })
 	return out, nil
 }
 

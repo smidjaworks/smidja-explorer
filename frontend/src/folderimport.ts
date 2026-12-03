@@ -170,6 +170,10 @@ const empty = (into: string): Choices => ({
   kinds: [],
 });
 
+/** Whether a folder takes an import: in the library and not left out (board 90, rule 3); files imported elsewhere could not be tagged. */
+export const takesImport = (dir: Pick<api.DirNode, "library" | "excluded"> | undefined): dir is api.DirNode =>
+  dir !== undefined && dir.library && !dir.excluded;
+
 /** Opens the first dialog; on a folder of the library, Into is that folder and From is asked for first. */
 export async function begin(into: string, pickTitle: string): Promise<void> {
   refused.value = null;
@@ -188,10 +192,26 @@ function change(patch: Partial<Choices>): void {
 export async function chooseFrom(title: string): Promise<void> {
   try {
     const from = await api.pickFolder(title);
-    if (from === "") return;
-    change({ from, levels: [], kinds: [] });
-    const got = await api.importLevels(from);
-    change({ levels: got.levels, kinds: got.levels.map((l) => l.kind), byNames: got.byNames });
+    if (from !== "") await useFrom(from);
+  } catch (err) {
+    refused.value = api.toApiError(err);
+  }
+}
+
+/** Sets From and reads its subfolders' names by level, with the kinds chosen last for it. */
+async function useFrom(from: string): Promise<void> {
+  change({ from, levels: [], kinds: [] });
+  const got = await api.importLevels(from);
+  change({ levels: got.levels, kinds: got.levels.map((l) => l.kind), byNames: got.byNames });
+}
+
+/** A folder from outside the library dropped on a library folder (board 90): the first dialog with From and Into filled. */
+export async function dropped(drop: api.FolderImportDrop): Promise<void> {
+  refused.value = null;
+  donePill.value = false;
+  choices.value = empty(drop.into);
+  try {
+    await useFrom(drop.from);
   } catch (err) {
     refused.value = api.toApiError(err);
   }
@@ -363,7 +383,7 @@ export async function saveSkipped(title: string, name: string): Promise<void> {
   });
 }
 
-/** Reads the import that runs or ran, and listens for its changes. */
+/** Reads the import that runs or ran, and listens for its changes and for the folders dropped to import. */
 export function listen(watched: (transfer: number) => boolean): () => void {
   watching = watched;
   void api.folderImportState().then((f) => {
@@ -371,5 +391,6 @@ export function listen(watched: (transfer: number) => boolean): () => void {
     now.value = f;
     planOpen.value = f.phase === "ready";
   }, s.report);
-  return api.onFolderImport(take);
+  const stops = [api.onFolderImport(take), api.onFolderImportDropped((d) => void dropped(d))];
+  return () => stops.forEach((stop) => stop());
 }

@@ -297,10 +297,13 @@ func (l *Library) settled(id c.FileID) bool {
 func (l *Library) DescribeDue(_ context.Context, s c.DescribeScan) ([]c.FileID, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	described := map[c.FileID]bool{}
+	described, needed := map[c.FileID]bool{}, map[c.FileID]bool{}
 	for _, e := range l.evidence {
 		if e.Producer == s.Producer && e.Model == s.Model {
 			described[e.File] = true
+		}
+		if e.Producer == s.Needs {
+			needed[e.File] = true
 		}
 	}
 	out := []c.FileID{}
@@ -310,7 +313,7 @@ func (l *Library) DescribeDue(_ context.Context, s c.DescribeScan) ([]c.FileID, 
 		}
 		f := l.files[id]
 		if id > s.After && l.mergedNow(id) && slices.Contains(s.Kinds, f.Kind) && slices.Contains(s.Exts, c.FileExt(f.Name)) &&
-			l.settled(id) && !described[id] {
+			l.settled(id) && !described[id] && (s.Needs == "" || needed[id]) {
 			out = append(out, id)
 		}
 	}

@@ -62,6 +62,7 @@ func embedderInfo(id string) c.ModelInfo {
 type modelRig struct {
 	lib      *memlib.Library
 	vecs     *vectors.Memory
+	texts    *vectors.Memory // textvectors.db
 	core     *Core
 	roles    *ModelRoles
 	describe *Describe
@@ -75,21 +76,26 @@ type modelRig struct {
 	embedder *modeltest.FakeEmbedder
 	onEmbed  func() // called after each batch the embedder answers
 	embedErr error  // when set, each batch of the embedder fails with it
+	// The models on a server: the fake captioner, the fake server.
+	captioner *modeltest.FakeCaptioner
+	server    *fakeModelServer
 }
 
 func newModelRig(t *testing.T, n int) *modelRig {
 	t.Helper()
 	r := &modelRig{
-		lib: memlib.New(), vecs: vectors.NewMemory(), gov: &fakeGovernor{},
+		lib: memlib.New(), vecs: vectors.NewMemory(), texts: vectors.NewMemory(), gov: &fakeGovernor{},
 		infos: map[string]c.ModelInfo{}, whens: map[string]*models.When{}, taggers: map[string]*modeltest.FakeTagger{},
+		server: &fakeModelServer{},
 	}
 	r.core = NewCore(r.lib, platform.NewFake(), platform.NewFake())
 	t.Cleanup(r.core.TagsChanged.Close)
 	r.merge = NewMerge(r.lib)
 	r.core.UseMerge(r.merge)
-	r.roles = NewModelRoles(r.lib, r.read, models.Runners{Tagger: r.tagger, Embedder: r.embed})
+	r.roles = NewModelRoles(r.lib, r.read, models.Runners{Tagger: r.tagger, Embedder: r.embed, Server: r.serve})
 	r.describe = NewDescribe(r.lib, r.vecs, r.roles.Registry, platform.NewFake())
 	r.describe.UseGovernor(r.gov)
+	r.describe.UseTexts(r.texts)
 	r.core.UseModels(r.roles, r.describe, NewCensus(r.lib, r.roles.Registry))
 	r.library(t, n)
 	return r
@@ -127,7 +133,11 @@ func (r *modelRig) read(m c.InstalledModel) (models.Installed, error) {
 	if !ok {
 		return models.Installed{}, fmt.Errorf("no entry for %s", m.ID)
 	}
-	return models.Installed{Entry: models.Entry{Info: info}, When: r.whens[m.ID]}, nil
+	in := models.Installed{Entry: models.Entry{Info: info}, When: r.whens[m.ID]}
+	if served(info) {
+		in.Server = &models.ServerModel{Entry: models.CatalogueEntry{ID: info.ID}}
+	}
+	return in, nil
 }
 
 func (r *modelRig) tagger(e models.Entry) c.Tagger {
@@ -180,7 +190,7 @@ func (r *modelRig) drain(t *testing.T) {
 	t.Helper()
 	ctx := tctx
 	for range 100 {
-		running := r.roles.Registry().Running(c.KindImage)
+		running := r.describe.running()
 		must(t, r.describe.fill(ctx, running))
 		n, err := r.describe.turn(ctx, running)
 		must(t, err)

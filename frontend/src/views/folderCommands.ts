@@ -1,7 +1,8 @@
 // The commands every menu of a folder has for its subfolders and for
-// importing (boards 54 and 55): "Copy files from subfolders here…", greyed
-// on a folder without subfolders; "Import a folder here…", only on a folder
-// of the library that is not left out.
+// importing (boards 54, 55 and 90): "Import a folder here, with tags…"
+// (Ctrl+I), only on a folder of the library that is not left out, then
+// "Copy files from subfolders here…", greyed on a folder without
+// subfolders.
 
 import type { DirNode } from "../api";
 import * as cu from "../copyup";
@@ -16,9 +17,9 @@ export const isFolderCommand = (command: string): command is FolderCommand =>
 
 /** The two items for a folder. */
 export function folderCommandItems(dir: DirNode): MenuEntry<FolderCommand>[] {
-  const items: MenuEntry<FolderCommand>[] = [{ value: "copyUp", label: t("copyUp.menu"), disabled: !dir.hasChildren }];
-  if (dir.library && !dir.excluded) items.push({ value: "importHere", label: t("folderImport.menu") });
-  return items;
+  const copyUp: MenuEntry<FolderCommand> = { value: "copyUp", label: t("copyUp.menu"), disabled: !dir.hasChildren };
+  if (!fi.takesImport(dir)) return [copyUp];
+  return [{ value: "importHere", label: t("folderImport.menu"), hint: t("key.importHere") }, copyUp];
 }
 
 /** Runs one of them on the folder. */

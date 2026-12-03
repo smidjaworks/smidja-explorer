@@ -47,6 +47,11 @@ type Core struct {
 	// let go when the window has been hidden a while (ADR 0047 §5). nil
 	// when Vectors is.
 	Held *vectors.Loader
+	// Texts are the descriptions' vectors by the text model,
+	// textvectors.db, and TextHeld those held in memory for search by a
+	// sentence (ADR 0059 §4); nil without them.
+	Texts    c.VectorStore
+	TextHeld *vectors.Loader
 	// sentences keeps the last sentences searched, embedded (ADR 0059 §4).
 	sentences meaning.Sentences
 	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).
@@ -99,6 +104,9 @@ type Core struct {
 	Models   *ModelRoles
 	Describe *Describe
 	Census   *Census
+	// Servers are the model servers the description model runs on (ADR
+	// 0059 §2). nil means none: set it with UseServers.
+	Servers *ModelServers
 	// Comparison compares the active tagger with another on the owner's
 	// answers (ADR 0047 §3); nil until UseComparison.
 	Comparison *Comparison
@@ -150,6 +158,9 @@ type Core struct {
 	ThumbsReady    *IDHub
 	TagsChanged    *IDHub
 	SourcesChanged *IDHub
+	// Described sends descriptions.changed: the files a description was
+	// written of (board 83).
+	Described *IDHub
 	// Gate holds the events back until the UI calls Boot, which opens it.
 	// main.go sets it; nil means the events are not held back.
 	Gate *Gate
@@ -230,6 +241,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.ThumbsReady = NewIDHub(api.EvThumbsReady, emit)
 	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
 	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
+	k.Described = NewIDHub(api.EvDescriptions, emit)
 	k.pins.emit = emit
 	k.Counts.emit = emit
 	k.undo = changeEvent{name: api.EvUndoChanged, emit: emit}

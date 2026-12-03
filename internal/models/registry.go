@@ -24,33 +24,55 @@ type When struct {
 	Min     float64   `json:"min"`
 }
 
-// Role is a role the registry fills: its name, the model in it (a tagger
-// or an embedder), its condition, and whether it is the pending model of
-// a switch rather than the active one.
+// Role is a role the registry fills: its name, the model in it (a
+// tagger, an embedder or a captioner), its condition, and whether it is
+// the pending model of a switch rather than the active one.
 type Role struct {
-	Name     c.ModelRole
-	Tagger   c.Tagger   // set for a tagger
-	Embedder c.Embedder // set for an embedder
-	When     *When
-	Pending  bool
-	// Rank orders a file's jobs: the embedders 0, the taggers from 1 in
-	// role order (ADR 0047 §17).
+	Name      c.ModelRole
+	Tagger    c.Tagger    // set for a tagger
+	Embedder  c.Embedder  // set for an embedder
+	Captioner c.Captioner // set for a captioner (ADR 0059)
+	When      *When
+	Pending   bool
+	// Server is the server the model runs on, for a model llama-server
+	// runs (ADR 0059 §2); nil for a model the worker runs.
+	Server c.ModelServer
+	// Rank orders a file's jobs: the image embedders 0, the taggers from 1
+	// in role order, then the captioners, then the text embedders, which
+	// read what the captioners wrote (ADR 0047 §17, 0059).
 	Rank int
 }
 
 // Info is the model's info, whichever kind it is.
 func (r Role) Info() c.ModelInfo {
-	if r.Tagger != nil {
+	switch {
+	case r.Tagger != nil:
 		return r.Tagger.Info()
+	case r.Captioner != nil:
+		return r.Captioner.Info()
 	}
 	return r.Embedder.Info()
+}
+
+// ReadsImages says the role's model reads the image itself: every model
+// but a text embedder, which reads the descriptions (ADR 0059 §4).
+func (r Role) ReadsImages() bool { return r.Info().Reads(c.ViewImage) }
+
+// ReadsDescriptions says the role's model reads the files' descriptions,
+// not their images: the text embedder (role embedder:text).
+func (r Role) ReadsDescriptions() bool {
+	info := r.Info()
+	return r.Embedder != nil && !info.Reads(c.ViewImage) && info.Reads(c.ViewText)
 }
 
 // Installed is what the registry needs of an installed model: its entry
 // and the condition its role takes by default (nil for none).
 type Installed struct {
 	Entry Entry
-	When  *When
+	// Server is set for a model llama-server runs: its entry and folder,
+	// for its runner and its server (ADR 0059 §2).
+	Server *ServerModel
+	When   *When
 	// Scale is an embedder's calibration of a cosine to a text: its
 	// logit scale (already exponentiated) and bias; zero for none.
 	Scale Scale
@@ -68,10 +90,27 @@ type Scale struct {
 type Reader func(m c.InstalledModel) (Installed, error)
 
 // Runners make the tagger or embedder of an entry: the worker runners in
-// the app, fakes in tests.
+// the app, fakes in tests; and the captioner or text embedder of a model a
+// server runs, with its server (ADR 0059 §2). A nil runner runs none.
 type Runners struct {
 	Tagger   func(Entry) c.Tagger
 	Embedder func(Entry) c.Embedder
+	Server   func(ServerModel) (Served, error)
+}
+
+// ServerModel is what a server runner and its server need of a model
+// llama-server runs: its entry as installed and its folder.
+type ServerModel struct {
+	Entry CatalogueEntry
+	Dir   string
+}
+
+// Served is a model on a server: its captioner or its text embedder, and
+// the server it runs on.
+type Served struct {
+	Captioner c.Captioner
+	Embedder  c.Embedder
+	Server    c.ModelServer
 }
 
 // RoleReader is what Build reads: the installed models and the roles.
@@ -157,6 +196,8 @@ func fill(slot c.RoleSlot, pending bool, entries map[string]Installed, run Runne
 	}
 	role := Role{Name: slot.Role, When: in.When, Pending: pending}
 	switch {
+	case in.Server != nil:
+		return serverRole(role, *in.Server, run)
 	case in.Entry.Info.Producer == c.ProducerTagger && run.Tagger != nil:
 		role.Tagger = run.Tagger(in.Entry)
 	case in.Entry.Info.Producer == c.ProducerEmbedder && run.Embedder != nil:
@@ -167,13 +208,37 @@ func fill(slot c.RoleSlot, pending bool, entries map[string]Installed, run Runne
 	return role, true
 }
 
-// rank numbers the taggers in role order, the active before the pending.
+// serverRole is a role with its model on a server, when a runner can run
+// it; one that cannot is left out and logged.
+func serverRole(role Role, m ServerModel, run Runners) (Role, bool) {
+	if run.Server == nil {
+		return Role{}, false
+	}
+	served, err := run.Server(m)
+	if err != nil {
+		log.Printf("models: the server of %s: %v", m.Entry.ID, err)
+		return Role{}, false
+	}
+	role.Captioner, role.Embedder, role.Server = served.Captioner, served.Embedder, served.Server
+	return role, role.Captioner != nil || role.Embedder != nil
+}
+
+// rank numbers the taggers in role order, the active before the pending,
+// then the captioners and the text embedders after them.
 func (r *Registry) rank() {
 	n := 0
 	for i := range r.roles {
 		if r.roles[i].Tagger != nil {
 			n++
 			r.roles[i].Rank = n
+		}
+	}
+	for i := range r.roles {
+		switch {
+		case r.roles[i].Captioner != nil:
+			r.roles[i].Rank = n + 1
+		case r.roles[i].ReadsDescriptions():
+			r.roles[i].Rank = n + 2
 		}
 	}
 }
@@ -190,14 +255,47 @@ func (r *Registry) Taggers(k c.MediaKind) []Role {
 	return out
 }
 
-// Embedder is the active embedder of files of kind k.
+// Embedder is the active embedder of the images of files of kind k: not
+// the text embedder, which reads their descriptions.
 func (r *Registry) Embedder(k c.MediaKind) (c.Embedder, bool) {
 	for _, role := range r.roles {
-		if role.Embedder != nil && !role.Pending && role.Info().Accepts(k) {
+		if role.Embedder != nil && !role.Pending && role.ReadsImages() && role.Info().Accepts(k) {
 			return role.Embedder, true
 		}
 	}
 	return nil, false
+}
+
+// Captioner is the active description model's role (captioner:image).
+func (r *Registry) Captioner() (Role, bool) {
+	for _, role := range r.roles {
+		if role.Captioner != nil && !role.Pending {
+			return role, true
+		}
+	}
+	return Role{}, false
+}
+
+// TextEmbedder is the active text embedder's role (embedder:text), which
+// embeds the descriptions and the sentences searched by them.
+func (r *Registry) TextEmbedder() (Role, bool) {
+	for _, role := range r.roles {
+		if role.ReadsDescriptions() && !role.Pending {
+			return role, true
+		}
+	}
+	return Role{}, false
+}
+
+// Servers are the servers the roles' models run on, each once.
+func (r *Registry) Servers() []c.ModelServer {
+	var out []c.ModelServer
+	for _, role := range r.roles {
+		if role.Server != nil && !slices.Contains(out, role.Server) {
+			out = append(out, role.Server)
+		}
+	}
+	return out
 }
 
 // Running are the roles whose models describe files of kind k: the

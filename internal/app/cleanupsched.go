@@ -68,9 +68,9 @@ type Cleanup struct {
 	lib   c.Library
 	sweep sweeper
 	held  func() bool
-	// vectors sweeps vectors.db after thumbs.db; nil when UseVectors was
-	// not called.
-	vectors *vectorSweep
+	// vectors sweep the files of vectors after thumbs.db, in the order
+	// they were added.
+	vectors []*vectorSweep
 	// Emit sends thumbs.cleanup when a run starts and ends. nil sends nothing.
 	Emit Emit
 	// Line is the clean-up's line of the Queue. nil reports to no one.

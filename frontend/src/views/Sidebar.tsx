@@ -8,7 +8,7 @@
 // (board 58), and the tags of the open folder with the way to the tag
 // manager. Every heading folds, and the folds are kept.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import type { DirNode } from "../api";
 import * as dupes from "../duplicates";
 import { formatNumber, t } from "../i18n";
@@ -22,6 +22,7 @@ import { SidebarRow, Status } from "../ui";
 import type * as folds from "../folds";
 import { Collections } from "./Collections";
 import { FolderTree } from "./FolderTree";
+import { LibraryMenu } from "./LibraryMenu";
 import { Pins } from "./Pins";
 import { SavedViews } from "./SavedViews";
 import { SidebarSection } from "./SidebarHeading";
@@ -33,6 +34,8 @@ export interface TreeGroupProps {
   heading: folds.Heading;
   title: string;
   roots: readonly DirNode[];
+  /** One control at the heading's end: Library folders' menu (board 90). */
+  end?: ComponentChildren;
 }
 
 /** The pins, then the folder tree: the library folders once there are any, their sites and batches while one is open, then the standard folders and the drives. */
@@ -46,7 +49,7 @@ export function Sidebar(): JSX.Element {
           <Collections />
           <SavedViews />
           <ToSortOut />
-          <TreeGroup heading="library" title={t("sidebar.library")} roots={p.library ?? []} />
+          <TreeGroup heading="library" title={t("sidebar.library")} roots={p.library ?? []} end={<LibraryMenu />} />
           <SidebarMedium />
           <SourcesGroups />
           <TreeGroup heading="pc" title={t("sidebar.thisPc")} roots={s.roots()} />
@@ -150,10 +153,10 @@ function MissingRow({ count }: WorkRowProps): JSX.Element {
 }
 
 /** One titled tree, folded or not; nothing when it has no roots. */
-function TreeGroup({ heading, title, roots }: TreeGroupProps): JSX.Element | null {
+function TreeGroup({ heading, title, roots, end }: TreeGroupProps): JSX.Element | null {
   if (roots.length === 0) return null;
   return (
-    <SidebarSection heading={heading} title={title}>
+    <SidebarSection heading={heading} title={title} end={end}>
       <FolderTree roots={roots} />
     </SidebarSection>
   );

@@ -43,11 +43,26 @@ func (s ImageSpace) Name() string { return "image" }
 // Rank embeds the sentence and scans the vectors held for the files the
 // scope lets be found.
 func (s ImageSpace) Rank(ctx context.Context, sentence string, scope Scope, limit int) ([]Scored, error) {
-	query, err := s.embed(ctx, sentence)
+	return rankBy(ctx, byVectors{s.Embedder, s.Vectors, s.Remember, s.Scale.Estimate}, sentence, scope, limit)
+}
+
+// byVectors is a source that embeds the sentence and scans the vectors a
+// model holds for it, each cosine made the source's estimate.
+type byVectors struct {
+	embedder c.Embedder
+	vectors  func(ctx context.Context, model string) (*vectors.Loaded, error)
+	remember *Sentences
+	estimate func(cosine float64) float64
+}
+
+// rankBy is the files whose vectors are nearest the sentence's, at most
+// limit, in the scope.
+func rankBy(ctx context.Context, b byVectors, sentence string, scope Scope, limit int) ([]Scored, error) {
+	query, err := embedSentence(ctx, b.embedder, b.remember, sentence)
 	if err != nil {
 		return nil, err
 	}
-	held, err := s.Vectors(ctx, s.Embedder.Info().ID)
+	held, err := b.vectors(ctx, b.embedder.Info().ID)
 	if err != nil {
 		return nil, err
 	}
@@ -57,30 +72,30 @@ func (s ImageSpace) Rank(ctx context.Context, sentence string, scope Scope, limi
 	}
 	out := make([]Scored, len(hits))
 	for i, h := range hits {
-		out[i] = Scored{File: h.File, Score: s.Scale.Estimate(float64(h.Similarity))}
+		out[i] = Scored{File: h.File, Score: b.estimate(float64(h.Similarity))}
 	}
 	return out, nil
 }
 
-// embed is the sentence's vector, of length one: the one remembered for
-// the model, else the embedder's.
-func (s ImageSpace) embed(ctx context.Context, sentence string) ([]float32, error) {
-	model := s.Embedder.Info().ID
-	if s.Remember != nil {
-		if vec, ok := s.Remember.Get(model, sentence); ok {
+// embedSentence is the sentence's vector, of length one: the one
+// remembered for the model, else the embedder's.
+func embedSentence(ctx context.Context, e c.Embedder, remember *Sentences, sentence string) ([]float32, error) {
+	model := e.Info().ID
+	if remember != nil {
+		if vec, ok := remember.Get(model, sentence); ok {
 			return vec, nil
 		}
 	}
-	vec, err := s.embedNow(ctx, sentence)
-	if err == nil && s.Remember != nil {
-		s.Remember.Put(model, sentence, vec)
+	vec, err := embedNow(ctx, e, sentence)
+	if err == nil && remember != nil {
+		remember.Put(model, sentence, vec)
 	}
 	return vec, err
 }
 
 // embedNow asks the embedder for the sentence's vector.
-func (s ImageSpace) embedNow(ctx context.Context, sentence string) ([]float32, error) {
-	vecs, err := models.EmbedTexts(ctx, s.Embedder, []string{sentence})
+func embedNow(ctx context.Context, e c.Embedder, sentence string) ([]float32, error) {
+	vecs, err := models.EmbedTexts(ctx, e, []string{sentence})
 	var failed *models.TextFailed
 	switch {
 	case errors.Is(err, models.ErrNoAnswer):

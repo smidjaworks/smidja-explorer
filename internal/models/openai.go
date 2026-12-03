@@ -15,8 +15,8 @@ import (
 // The OpenAI-style requests the server runners make (ADR 0059 §2), and how
 // their errors split: a server that cannot be reached, or says it is not
 // ready, fails the whole batch; any other answer that is not 200 is the
-// input's own (coded bad_request), as is an answer that cannot be read
-// (coded internal).
+// input's own (coded refused), as is an answer that cannot be read (coded
+// unreadable) or was cut at the token limit (coded cut).
 
 // requestLimit is the longest one request may take: a description of one
 // image takes seconds; past this the server is taken as hung.
@@ -49,7 +49,7 @@ func postJSON(ctx context.Context, hc *http.Client, url string, req, reply any) 
 	case resp.StatusCode == http.StatusServiceUnavailable:
 		return fmt.Errorf("the model server is not ready: %s", short(data))
 	case resp.StatusCode != http.StatusOK:
-		return &c.WorkerError{Code: c.ErrBadRequest, Message: fmt.Sprintf("the model server: %d %s", resp.StatusCode, short(data))}
+		return &c.WorkerError{Code: c.ErrRefused, Message: fmt.Sprintf("the model server: %d %s", resp.StatusCode, short(data))}
 	}
 	if err := json.Unmarshal(data, reply); err != nil {
 		return answerError("an answer that is not JSON: %v", err)
@@ -75,9 +75,9 @@ func getOK(ctx context.Context, hc *http.Client, url string) error {
 	return nil
 }
 
-// answerError is an input's error for an answer that cannot be used.
+// answerError is an input's error for an answer that cannot be read.
 func answerError(format string, args ...any) error {
-	return &c.WorkerError{Code: c.ErrInternal, Message: fmt.Sprintf(format, args...)}
+	return &c.WorkerError{Code: c.ErrUnreadable, Message: fmt.Sprintf(format, args...)}
 }
 
 // short is the start of a body, for an error.

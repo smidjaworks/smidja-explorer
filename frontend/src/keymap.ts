@@ -16,6 +16,7 @@ export type Command =
   | "delete"
   | "rename"
   | "newFolder"
+  | "importHere"
   | "cut"
   | "copy"
   | "paste"
@@ -74,6 +75,7 @@ const keys: Readonly<Record<string, Command>> = {
   "ctrl+-": "smaller",
   "ctrl+shift+c": "copyPath",
   "ctrl+shift+n": "newFolder",
+  "ctrl+i": "importHere", // import a folder here, with tags (board 90)
   "ctrl+x": "cut",
   "ctrl+c": "copy",
   "ctrl+v": "paste",

@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The owner's feedback of 2026-12-03, item 4: "folder import, import files in folder and add tag to them: it is difficult to find this functionality" -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: the import with tags (board 54) is only in a subfolder's menu and in Settings. Proposed: six ways in, one name. Waits for the owner" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built (Toolbar.tsx, LibraryMenu.tsx, Sidebar.tsx, SidebarHeading.tsx, States.tsx, folderCommands.ts, DragHint.tsx, dragging.ts, folderimport.ts, actions.ts, keymap.ts, keyhelp.ts; internal/app/folderimportdrop.go)" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 
@@ -41,7 +41,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}" aria-label="Characters"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{emptyMenu}}" aria-label="The open folder"></x-import>
 </div>
-<span style="color: var(--mute)">One name everywhere: "Import a folder here, with tags…", Ctrl+I. Today it is "Import a folder here…" on a subfolder only; it joins the right click on the open folder's empty part and on the library folder's own row in the sidebar.</span>
+<span style="color: var(--mute)">One name everywhere: "Import a folder here, with tags…", Ctrl+I. On a folder's tile, on the open folder's empty part and on every library row of the sidebar's tree, the library folder's own too; it comes before Copy files from subfolders here….</span>
 </div>
 
 <!-- 3 sidebar -->
@@ -57,8 +57,8 @@ body{margin:0}
 <!-- 4 drop -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. A folder dropped from Windows Explorer</span>
-<div style="height: 200px"><x-import component-from-global-scope="AtelierPaper.DropTarget" over="{{yes}}" veil="Import gallery-dl into Artists, with tags" how="The files are copied; you choose the tags first" as="div"><div style="height: 200px; border-radius: 8px; background: var(--raised)"></div></x-import></div>
-<span style="color: var(--mute)">A folder from outside the library dropped on a library folder (the open folder, its tile, its row in the sidebar) opens board 54's dialog with From and Into filled. Files dropped, not a folder, keep today's copy (board 23). The drop is DropTarget's veil, as every drop.</span>
+<div style="height: 200px"><x-import component-from-global-scope="AtelierPaper.DropTarget" over="{{yes}}" veil="Import a folder into Artists, with tags" how="The files are copied; you choose the tags first" as="div"><div style="height: 200px; border-radius: 8px; background: var(--raised)"></div></x-import></div>
+<span style="color: var(--mute)">A folder from outside the library dropped alone on a library folder (the open folder, its tile, its row in the sidebar) opens board 54's dialog with From and Into filled; nothing is copied until you say so. Files, several things, Shift held, or a folder of the library keep today's copy or move (board 23). The drop is DropTarget's veil, as every drop. While dragging, the page cannot read the folder's name nor tell a folder from a file of a type Windows does not name: the veil says "a folder" for one thing without a type, and Go decides on the drop.</span>
 </div>
 
 <!-- 5 empty -->
@@ -86,7 +86,7 @@ body{margin:0}
 <sc-for list="{{goSide}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -142,14 +142,14 @@ const rules = [
   { n: '5', text: 'No new component: Button, Menu, MenuButton, Disclosure, DropTarget and EmptyState as they are.' },
 ];
 const goSide = [
-  { n: '1', text: 'No new call: FolderImportAPI as built (board 54). A dropped folder\'s path comes from the Wails file drop, as the image search reads it (board 72); a dropped path that is not a folder keeps the copy of board 23.' },
+  { n: '1', text: 'No new call: FolderImportAPI as built (board 54). A dropped folder\'s path comes from the Wails file drop, as the image search reads it (board 72): Core.Dropped sends folderimport.dropped (From, Into) for one folder from outside the library dropped on a library folder without Shift; anything else keeps the copy of board 23.' },
   { n: '2', text: 'Ctrl+I joins the browser\'s keys in keymap.ts as "importHere".' },
 ];
 const decide = [
-  { n: 'D1', text: 'Import… as a button in the toolbar of a library folder (drawn, recommended: the one place always in sight), or only in the menus?' },
-  { n: 'D2', text: 'A folder dropped from Explorer opens the import with tags (drawn, recommended), or copies it as files are copied today?' },
-  { n: 'D3', text: 'Ctrl+I for it (recommended), or no key?' },
-  { n: 'D4', text: 'The name "Import a folder here, with tags…" (recommended: says what it does), or keep "Import a folder here…"?' },
+  { n: 'D1', text: 'Import… is a button in the toolbar of a library folder, after New folder: the one place always in sight.' },
+  { n: 'D2', text: 'A folder dropped from Explorer on a library folder opens the import with tags; files dropped are copied as today.' },
+  { n: 'D3', text: 'Ctrl+I opens it, into the one library folder selected, else the open one.' },
+  { n: 'D4', text: 'The name is "Import a folder here, with tags…": it says what it does.' },
 ];
 return { yes: true, folderMenu, emptyMenu, libItems, libMenu, lib, keys, rules, goSide, decide };
 }

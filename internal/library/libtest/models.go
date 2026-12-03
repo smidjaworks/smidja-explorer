@@ -23,6 +23,8 @@ var modelTests = map[string]func(*testing.T, Store){
 	"DescribeJobsWaitForTheClaim":         testDescribeJobsWaitForTheClaim,
 	"DescribeDueIsTheLazyBacklog":         testDescribeDueIsTheLazyBacklog,
 	"DescribeDueOnlyWhatTheWorkerDecodes": testDescribeDueOnlyWhatTheWorkerDecodes,
+	"DescribeDueNeedsADescription":        testDescribeDueNeedsADescription,
+	"JobsForAFile":                        testJobsForAFile,
 	"BacklogOrderKeepsAFilesJobsTogether": testBacklogOrderKeepsAFilesJobsTogether,
 	"EvidenceAfterStreamsByFile":          testEvidenceAfterStreamsByFile,
 	"EmbeddingMarkersAreListed":           testEmbeddingMarkersAreListed,
@@ -371,6 +373,67 @@ func testDescribeDueOnlyWhatTheWorkerDecodes(t *testing.T, l Store) {
 	same(t, "the decoded ones", dueFor(t, l, scan), []c.FileID{files[0], files[3]})
 	scan.Exts = nil
 	same(t, "no extensions", dueFor(t, l, scan), nil)
+}
+
+// The text embedder reads descriptions: only a file with a captioner's
+// evidence is due for it (ADR 0059 §4).
+func testDescribeDueNeedsADescription(t *testing.T, l Store) {
+	files := settledFiles(t, l, 3)
+	caption := c.Evidence{
+		File: files[1], View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerCaptioner,
+		Model: "cap-v1", Kind: c.EvidenceCaption, Payload: []byte(`{"text":"A fox."}`),
+	}
+	must(t, l.PutEvidence(ctx, []c.Evidence{caption, labelRow(files[2], pixai)}))
+	scan := c.DescribeScan{
+		Producer: c.ProducerEmbedder, Model: "text-v1", Kinds: []c.MediaKind{c.KindImage},
+		Exts: []string{"png"}, Limit: 10, Needs: c.ProducerCaptioner,
+	}
+	same(t, "the described file", dueFor(t, l, scan), []c.FileID{files[1]})
+	marker := c.Evidence{
+		File: files[1], View: c.ViewRef{Kind: c.ViewText}, Producer: c.ProducerEmbedder,
+		Model: "text-v1", Kind: c.EvidenceEmbedding, Payload: []byte(`{}`),
+	}
+	must(t, l.PutEvidence(ctx, []c.Evidence{marker}))
+	same(t, "once embedded", dueFor(t, l, scan), nil)
+	scan.Needs = ""
+	same(t, "without a need", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
+}
+
+// JobsFor lists a kind's jobs on the files, whatever their state.
+func testJobsForAFile(t *testing.T, l Store) {
+	files := settledFiles(t, l, 3)
+	must(t, l.Ensure(ctx, []c.Job{
+		describe(files[0], c.ProducerCaptioner, "cap-v1", 0),
+		describe(files[1], c.ProducerCaptioner, "cap-v1", 0),
+		describe(files[1], c.ProducerTagger, pixai, 1),
+		{File: files[1], Kind: c.JobThumbnail},
+		describe(files[2], c.ProducerCaptioner, "cap-v1", 0),
+	}, false))
+	for _, j := range jobs(t, l) {
+		if j.File == files[1] && j.Producer == c.ProducerCaptioner {
+			must(t, l.Fail(ctx, j.ID, c.ErrCut))
+		}
+	}
+	got, err := l.JobsFor(ctx, c.JobDescribe, []c.FileID{files[1], files[2]})
+	must(t, err)
+	if len(got) != 3 || got[0].ID > got[1].ID {
+		t.Fatalf("the describe jobs of two files: %+v", got)
+	}
+	failed := 0
+	for _, j := range got {
+		if j.File == files[0] || j.Kind != c.JobDescribe {
+			t.Errorf("a job not asked for: %+v", j)
+		}
+		if j.State == c.JobFailed && j.LastError == c.ErrCut {
+			failed++
+		}
+	}
+	if failed != 1 {
+		t.Errorf("the failed one with its reason: %+v", got)
+	}
+	if none, err := l.JobsFor(ctx, c.JobDescribe, nil); err != nil || len(none) != 0 {
+		t.Errorf("no files: %v, %v", none, err)
+	}
 }
 
 // One file's jobs come together, the embedding first, then the taggers in

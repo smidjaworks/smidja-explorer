@@ -7,6 +7,7 @@
 
 import type { JSX } from "preact";
 import type { ApiError, DirNode } from "../api";
+import * as fi from "../folderimport";
 import { errorText, t, textFor } from "../i18n";
 import * as library from "../library";
 import * as s from "../state";
@@ -143,12 +144,16 @@ export function FolderBanner(): JSX.Element | null {
   );
 }
 
-/** A folder with nothing in it, and that what is added to it shows by itself (it is watched while open). */
+/** A folder with nothing in it, and that what is added to it shows by itself (it is watched while open); in the library, the import with tags as its button (board 90). */
 export function EmptyFolder(): JSX.Element {
+  const here = s.location.value?.dir;
+  const importing: Pick<EmptyStateProps, "action" | "onAction"> = fi.takesImport(here)
+    ? { action: t("folderImport.menu"), onAction: () => void fi.begin(here.path, t("folderImport.pickFrom")) }
+    : {};
   return (
     <div class="state">
-      <EmptyState plain title={t("folder.empty.title")}>
-        {t("folder.empty.text")}
+      <EmptyState plain title={t("folder.empty.title")} {...importing}>
+        {t(importing.action ? "folder.empty.libraryText" : "folder.empty.text")}
       </EmptyState>
     </div>
   );
