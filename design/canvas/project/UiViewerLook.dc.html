@@ -143,9 +143,16 @@ body{margin:0}
 <span style="color: var(--mute)">To edit tags, a note or collections: Open in its folder opens the file in the full viewer in a browser tab of its folder, as today. Esc there goes to that folder, not back.</span>
 </div>
 
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="A file its folder hides" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="built 2026-12-03 (fix/open-fast)" style="display: flex">Built</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Downloads</x-import><span>notes.txt</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1 of 1</span><x-import component-from-global-scope="AtelierPaper.Status" icon="eye" style="display: flex">Look only</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Show in Explorer</x-import></div>
+<span style="color: var(--mute)">Opened from the Queue or a tool, a file opens in the full viewer over its folder. When the folder does not show it (its kind filter or the hidden mark leaves it out), the viewer shows that file alone, look only. The back button names the open folder; Open in its folder is not offered, as the folder is already open.</span>
+</div>
+
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules (part 0, decision 4)" style="display: block"></x-import>
-<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -199,6 +206,7 @@ const rules = [
   { n: '5', text: 'Back and Esc return to the screen it came from, with the last file shown selected there. Nothing else moves.' },
   { n: '6', text: 'Open in its folder leaves look-only for the full viewer in a browser tab of the file\'s folder.' },
   { n: '7', text: 'The viewer\'s own state is split from the browser\'s: it takes a list (the ids and what happens on close) and a mode, full or look.' },
+  { n: '8', text: 'Built: a file opened from the Queue or a tool that its folder does not show opens alone, look only; back names the open folder, and Open in its folder is not offered.' },
 ];
 const agreed = [
   { n: '57', text: 'Agreed: the viewer opened from Review or from a list of similar pictures is look-only, not the full viewer of the library or a folder. Find similar joins its screens.' },
