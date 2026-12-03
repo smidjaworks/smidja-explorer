@@ -57,7 +57,7 @@ func TestTheWorkerStateCountsTheOwnersRestarts(t *testing.T) {
 	t.Setenv("REFLIB_WORKER", "")
 	h := NewWorkerHost(nil, nil)
 	h.Start()
-	defer h.Stop()
+	defer h.Stop(worker.CloseGrace)
 	if st := h.State(); st.State != worker.StateFailed || st.Stop != worker.StopNotFound {
 		t.Skipf("a worker was found: %+v", st)
 	}

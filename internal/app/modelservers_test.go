@@ -268,6 +268,29 @@ func TestTheAppsServerSaysItsState(t *testing.T) {
 	eventually(t, "each start, ready and stop told", func() bool { return told.Load() >= 6 })
 }
 
+// At an app's end that ran out of time, the servers are killed without a
+// wait (the quit that hung while a batch ran).
+func TestKillAllEndsTheAppsServersAtOnce(t *testing.T) {
+	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	s := NewModelServers(memlib.New())
+	s.Program = func() (string, []string) { return exe, nil }
+	a := appServerOf(t, s, serverModel(t))
+	ctx, cancel := context.WithTimeout(tctx, 30*time.Second)
+	defer cancel()
+	must(t, a.Start(ctx))
+	if a.server().PID() == 0 {
+		t.Fatal("not started")
+	}
+	began := time.Now()
+	s.KillAll()
+	if took := time.Since(began); took > 2*time.Second {
+		t.Errorf("KillAll took %s", took)
+	}
+	if a.BaseURL() != "" || a.server().PID() != 0 {
+		t.Errorf("still running after KillAll: %q, pid %d", a.BaseURL(), a.server().PID())
+	}
+}
+
 // A server's process is the app's at once, for the governor: its use of
 // the card never holds the work it does (gpu_busy).
 func TestTheAppsServersProcessesAreKnownAtOnce(t *testing.T) {

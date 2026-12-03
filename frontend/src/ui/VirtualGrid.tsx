@@ -75,7 +75,12 @@ export interface VirtualGridProps<T> {
   role?: "list" | "rowgroup";
   /** Names the list. */
   "aria-label"?: string;
-  /** The grid draws the focus ring (ap-ring) while it has the keys: a grid that is the focus target of its screen. */
+  /**
+   * The grid draws the focus ring (ap-ring) while it has the keys: a grid that is the focus target of its
+   * screen. Not after a press on an item, until a key other than Shift, Ctrl, Alt or the Windows key is
+   * used: the item under the cursor shows where the keys are, and the box is not ringed during a
+   * Shift+click.
+   */
   ring?: boolean;
 }
 
@@ -250,6 +255,20 @@ interface GridKeys {
   onMouseDown: (event: MouseEvent) => void;
 }
 
+/** The keys that only change what a press or another key does. */
+const modifierKeys: readonly string[] = ["Shift", "Control", "Alt", "Meta"];
+
+/**
+ * The class of the grid's box: with the ring while it may show, which a press on an item turns off and
+ * the next key other than a modifier turns on again. The press keeps the focus on the box from a script
+ * (gridKeys), which the web view takes for keyboard focus after a Shift held down; the ring would then
+ * frame the whole box during a Shift+click.
+ */
+function useRingClass(ring: boolean): { cls: string; pressed: (by: boolean) => void } {
+  const [byPress, setByPress] = useState<boolean>(false);
+  return { cls: ring && !byPress ? "ap-vgrid ap-ring" : "ap-vgrid", pressed: setByPress };
+}
+
 /** The arrow keys move the cursor; a press on an item keeps the focus on the grid. Nothing without onMove. */
 function gridKeys(
   box: RefObject<HTMLDivElement | null>,
@@ -257,9 +276,11 @@ function gridKeys(
   cursor: number,
   height: number,
   onMove: VirtualGridProps<unknown>["onMove"],
+  pressed: (by: boolean) => void,
 ): GridKeys {
   return {
     onKeyDown: (event) => {
+      if (!modifierKeys.includes(event.key)) pressed(false);
       const to = onMove ? destination(event, layout, cursor, height) : undefined;
       if (to === undefined) return;
       event.preventDefault();
@@ -269,6 +290,7 @@ function gridKeys(
     onMouseDown: (event) => {
       if (!onMove || event.target === event.currentTarget) return;
       event.preventDefault();
+      pressed(true);
       box.current?.focus({ preventScroll: true });
     },
   };
@@ -304,10 +326,11 @@ export function VirtualGrid<T>({
   const signature = drawn.map((d) => `${d.section}:${d.start}-${d.end}`).join(" ");
   // The lists are dependencies: a new one with the same range still has to be reported.
   useEffect(() => onRange?.(drawn), [signature, listKey, ...sections.map((s) => s.items)]);
-  const keys = gridKeys(box, layout, cursor, size.height, onMove);
+  const ringed = useRingClass(ring);
+  const keys = gridKeys(box, layout, cursor, size.height, onMove, ringed.pressed);
   return (
     <div
-      class={ring ? "ap-vgrid ap-ring" : "ap-vgrid"}
+      class={ringed.cls}
       ref={box}
       role={role}
       aria-label={ariaLabel}

@@ -89,10 +89,10 @@ func TestNoWorkerStartsAfterStop(t *testing.T) {
 	h := NewWorkerHost(ev.add, nil)
 	h.Start()
 	if st := h.State(); st.State != worker.StateFailed {
-		h.Stop()
+		h.Stop(worker.CloseGrace)
 		t.Skipf("a worker was found: %+v", st)
 	}
-	h.Stop()
+	h.Stop(worker.CloseGrace)
 	before := ev.count(api.EvWorkerState)
 	h.Restart()
 	if ev.count(api.EvWorkerState) != before {
@@ -105,7 +105,7 @@ func TestRestartGivesAFailedWorkerAFreshStart(t *testing.T) {
 	ev := &events{}
 	h := NewWorkerHost(ev.add, nil)
 	h.Start()
-	defer h.Stop()
+	defer h.Stop(worker.CloseGrace)
 	if st := h.State(); st.State != worker.StateFailed {
 		t.Skipf("a worker was found: %+v", st)
 	}

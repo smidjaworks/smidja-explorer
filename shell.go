@@ -28,11 +28,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// shutdownLimit is how long the app waits for its parts to stop before it
-// exits all the same. The databases are safe either way: SQLite keeps them
-// whole when a process ends mid-write.
-const shutdownLimit = 15 * time.Second
-
 // shell is the running app: the log, the stores, the core and the parts
 // beside it, and the window.
 type shell struct {
@@ -55,6 +50,8 @@ type shell struct {
 	wails *application.App
 	gate  *app.Gate // holds the events back until Boot; made by build
 	place placeKeeper
+	// placeSaved saves the window's place once, before its window closes.
+	placeSaved sync.Once
 	// The window, nil while its webview is closed; idle closes it after a
 	// while hidden. winMu guards both. Never held on Wails' main thread.
 	winMu  sync.Mutex
@@ -131,9 +128,11 @@ func (sh *shell) emit(name string, data any) {
 	sh.gate.Emit(name, data)
 }
 
-// send sends an event to the UI, once there is one.
+// send sends an event to the UI, once there is one, and none once the app
+// ends: no page reads them then, and while Wails' loop runs the shutdown
+// an event would wait for the loop, and the shutdown for the event.
 func (sh *shell) send(name string, data any) {
-	if sh.wails != nil {
+	if sh.wails != nil && !sh.quitting.Load() {
 		sh.wails.Event.Emit(name, data)
 	}
 }
@@ -393,22 +392,6 @@ func (sh *shell) useLifetime(core *app.Core) {
 	}
 }
 
-// quit ends the app: the shutdown order of docs/wails.md runs in Wails'
-// quit. Never inside a call of the UI, which the shutdown waits for.
-func (sh *shell) quit() {
-	sh.quitting.Store(true)
-	go sh.wails.Quit()
-}
-
-// quitToRestart ends the app for a new copy to start. Under `wails3 dev`
-// this process stays after Quit, so its window is closed first: the guard
-// lets it go once quitting is set.
-func (sh *shell) quitToRestart() {
-	sh.quitting.Store(true)
-	closeBeforeWaiting(sh.wails)
-	sh.wails.Quit()
-}
-
 // useBackground makes the reading of sources, the search indexer, the
 // palettes and the governor that holds them and the thumbnail backlog,
 // with their stored settings.
@@ -540,128 +523,6 @@ func (sh *shell) startTray() {
 		log.Print("the tray: the jobs: ", err)
 	}
 	sh.tray.state.Start(status, sh.core.Background(), sh.host.State().State)
-}
-
-// shutdown saves where the window was and stops the parts in order,
-// waiting at most shutdownLimit. It runs once, from Wails' quit or after
-// Run returns, whichever comes first.
-func (sh *shell) shutdown() {
-	sh.down.Do(sh.shutdownOnce)
-}
-
-func (sh *shell) shutdownOnce() {
-	sh.quitting.Store(true)
-	if err := sh.place.save(sh.dataDir); err != nil {
-		log.Print("saving the window's place: ", err)
-	}
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		sh.stop()
-	}()
-	select {
-	case <-done:
-		sh.stopped = true
-		if err := sh.sessions.End(); err != nil {
-			log.Print("clear the running marker: ", err)
-		}
-		log.Print("stopped")
-	case <-time.After(shutdownLimit):
-		log.Printf("still stopping after %s; exiting all the same", shutdownLimit)
-	}
-	sh.startAgainIfAsked() // once the databases are closed, while the log is open
-	sh.gw.close()
-	sh.closeLog()
-}
-
-// closeLog sends the log back to stderr and closes the file.
-func (sh *shell) closeLog() {
-	if sh.logs != nil {
-		log.SetOutput(os.Stderr)
-		_ = sh.logs.Close()
-		sh.logs = nil
-	}
-}
-
-// stop ends what runs, each part before what it uses.
-func (sh *shell) stop() {
-	sh.gov.Stop()
-	sh.core.Transfers.Close() // what it copies stops at a whole file
-	sh.core.Open.Stop()       // the watches before the library closes under them
-	sh.stopReaders()
-	sh.stopScans()
-	sh.stopModelWork()
-	sh.closeHubs()
-	sh.host.Stop()
-	sh.core.Thumbs.StandIns.Close() // the stand-ins' files, once the worker has stopped (ADR 0056)
-	sh.core.Integrity.Stop()        // a check on its read connection, before the library closes
-	sh.core.Jobs.Close()            // jobs.progress reads the library
-	sh.closeStores()
-}
-
-// stopReaders stops the jobs that read the library in the background.
-func (sh *shell) stopReaders() {
-	// The sources, the merge, the hasher and the search indexer before the
-	// scans and the hubs: what they read is told on through sources.changed,
-	// tags.changed, counts.changed and the scans' events, and what the scans
-	// find wakes them. The merge before the indexer: it changes indexed tags.
-	sh.core.Sources.Stop()    // between two files; it needs only the library
-	sh.core.Merge.Stop()      // between two chunks; it needs only the library
-	sh.core.Census.Stop()     // between two pages; it needs only the library
-	sh.core.Classifier.Stop() // between two batches, before the worker and vectors.db
-	sh.core.Lookalikes.Stop() // between two steps, before vectors.db
-	sh.hash.Stop()            // within a chunk of the file it reads; it needs only the library
-	sh.core.Palettes.Stop()   // between two files, before thumbs.db closes
-	sh.core.Index.Stop()      // between two chunks; it needs only the library
-}
-
-// stopScans stops the scans, the walks, the pruning and the core's own
-// work, after the readers they wake.
-func (sh *shell) stopScans() {
-	sh.core.Scans.Stop()
-	sh.core.Walks.Close()
-	sh.prune.Stop()
-	sh.purge.Stop()
-	sh.core.Stop() // the counts and the refills it queues, before the backlog they feed
-}
-
-// stopModelWork stops what runs on the worker or beside it, before the
-// worker stops, and the thumbnails being made.
-func (sh *shell) stopModelWork() {
-	sh.core.Describe.Stop()                  // after its batch, before the worker and vectors.db
-	sh.servers.StopAll(context.Background()) // llama-server after the batch that used it
-	sh.core.Comparison.Stop()                // after its batch, before the worker
-	sh.backlog.Stop()                        // before the worker, so the jobs with it end well
-	sh.core.Cleanup.Stop()
-	sh.repair.Stop()       // between two pages, before vectors.db closes
-	sh.textFix.Stop()      // the same for textvectors.db
-	sh.manager.Stop()      // the downloads keep their parts; before the worker and the library
-	sh.core.Thumbs.Close() // the thumbnails being made, before their store closes
-}
-
-// closeHubs closes the hubs that tell the UI what changed.
-func (sh *shell) closeHubs() {
-	sh.core.ThumbsReady.Close()
-	sh.core.TagsChanged.Close()
-	sh.core.SourcesChanged.Close()
-	sh.core.Described.Close()
-}
-
-// closeStores closes the database files, the library last.
-func (sh *shell) closeStores() {
-	for _, s := range []struct {
-		what  string
-		store io.Closer
-	}{
-		{"the thumbnails", sh.thumbs},
-		{"the embeddings", sh.vectors},
-		{"the descriptions' embeddings", sh.texts},
-		{"the library", sh.lib},
-	} {
-		if err := s.store.Close(); err != nil {
-			log.Printf("closing %s: %v", s.what, err)
-		}
-	}
 }
 
 // useDataFolder gives the core the data folder, has undo write its step lines to the file log, and removes

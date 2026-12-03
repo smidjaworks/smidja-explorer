@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The owner's question of 2026-12-03: "is it possible to add drag and drop to the application, or is it impossible?" The answer from Wails v3.1.0's source and the app's code, and the drops still to build. Waits for the owner -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's question: is drag and drop possible? Waits for the owner" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer; not built yet" style="display: flex">Agreed</x-import></div>
 
 <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 0.75fr); gap: 8px; align-items: start">
 
@@ -71,7 +71,7 @@ body{margin:0}
 <sc-for list="{{rules}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -132,10 +132,10 @@ const rules = [
   { n: '7', text: 'Dragging a section heading of the sidebar moves nothing (board 103): drags in the sidebar are for files.' },
 ];
 const decide = [
-  { n: 'D1', text: 'Build drop onto a tag and onto a medium, from the app and from Explorer, as drawn. Recommended: small, and it is the tagging the library is for.' },
-  { n: 'D2', text: 'Pictures dragged from a web browser: later, as its own change (the bytes saved as a new file in the open folder, through the gateway). Recommended: later.' },
-  { n: 'D3', text: 'The label by the pointer becomes a design system component, DragHint, before the new drops are built. Recommended: it is drawn by one view today and every new drop uses it.' },
-  { n: 'D4', text: 'The empty folder\'s line and the Mouse group in the keyboard help, so the drops are found. Recommended.' },
+  { n: 'D1', text: 'Build drop onto a tag and onto a medium, from the app and from Explorer, as drawn. Agreed: small, and it is the tagging the library is for.' },
+  { n: 'D2', text: 'Pictures dragged from a web browser: later, as its own change (the bytes saved as a new file in the open folder, through the gateway). Agreed: later.' },
+  { n: 'D3', text: 'The label by the pointer becomes a design system component, DragHint, before the new drops are built. Agreed: it is drawn by one view today and every new drop uses it.' },
+  { n: 'D4', text: 'The empty folder\'s line and the Mouse group in the keyboard help, so the drops are found. Agreed.' },
 ];
 return { yes: true, feasCols, feasRows, builtCols, builtRows, hints, mouse, rules, decide };
 }

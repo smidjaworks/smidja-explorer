@@ -65,7 +65,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{found}}" as="t" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t.tone}}" badge="{{t.badge}}" state="{{t.state}}" style="display: block"></x-import></sc-for></div>
 <x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="6 selected"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add "rim light"</x-import></x-import>
 <x-import component-from-global-scope="AtelierPaper.Progress" value="64" label="Loading the image index · about a second" style="display: block"></x-import>
-<span style="color: var(--mute)">On demand only: from the tag's menu and the tag manager (board 38). Nothing is tagged until you add it. "Pick all" picks every image found.</span></div>
+<span style="color: var(--mute)">On demand only: from the tag's menu and the tag manager (board 38). Nothing is tagged until you add it. A click picks an image or takes it out; Shift+click also picks every image from the one clicked last. "Pick all" picks every image found.</span></div>
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Phase 4: what "Suggest tags" uses</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{uses}}"></x-import>

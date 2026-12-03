@@ -9,6 +9,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/worker/workertest"
 )
 
 // watched is a supervisor of the fake worker with the states it reported.
@@ -102,6 +103,38 @@ func TestStopEndsTheWorkerAndTheWaiting(t *testing.T) {
 	}
 	if got := w.State().State; got != StateReady {
 		t.Errorf("a stop is not a failure, but the state is %q", got)
+	}
+}
+
+// At the app's end a worker deep in a model call, which would finish it
+// before it reads the end of its input, is killed after the grace.
+func TestStopWithinKillsABusyWorkerAfterTheGrace(t *testing.T) {
+	w := supervise(t, scripted)
+	waitFor(t, func() bool { return w.State().State == StateReady })
+	cl, err := w.Client(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	asked := make(chan error, 1)
+	go func() {
+		_, err := w.Thumbnail(ctx, c.ThumbnailParams{Path: workertest.Busy})
+		asked <- err
+	}()
+	time.Sleep(100 * time.Millisecond) // the request reaches the fake
+	cancel()                           // the job that asked stopped first
+	if err := <-asked; !errors.Is(err, context.Canceled) {
+		t.Fatalf("the busy request: got %v, want its context's end", err)
+	}
+	began := time.Now()
+	w.StopWithin(200 * time.Millisecond)
+	if took := time.Since(began); took < 200*time.Millisecond || took > 3*time.Second {
+		t.Errorf("StopWithin took %s with a grace of 200ms", took)
+	}
+	select {
+	case <-cl.Done():
+	default:
+		t.Fatal("the busy worker still runs after StopWithin")
 	}
 }
 

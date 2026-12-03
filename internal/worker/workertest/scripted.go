@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/vectors"
@@ -21,6 +22,7 @@ type fake struct {
 	runtime bool
 	models  map[string]c.LoadModelParams
 	log     *os.File
+	busy    bool // a Busy request is held: the end of the input does not end the fake
 }
 
 func newFake() *fake {
@@ -40,12 +42,21 @@ func (f *fake) serve() {
 		case crash:
 			os.Exit(3)
 		case hang:
+			f.busy = f.busy || isBusy(name)
 		default:
 			result, werr := f.answer(req)
 			reply(req.ID, result, werr)
 		}
 	})
+	if f.busy {
+		for { // as a worker deep in a model call: only a kill ends it
+			time.Sleep(time.Hour)
+		}
+	}
 }
+
+// isBusy says whether a name scripts a Busy request.
+func isBusy(name string) bool { return strings.Contains(filepath.Base(name), Busy) }
 
 // subject is the name in a request that scripts it: the path, the model
 // or the runtime's folder.

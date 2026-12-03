@@ -46,6 +46,22 @@ describe("images for a tag", () => {
     expect(tm.pickedFiles()).toEqual([rows[1]?.id]);
   });
 
+  it("picks every image from the one clicked last with Shift, adding to the pick", async () => {
+    const { api, fake } = await freshApi();
+    const rows = [301, 302, 303, 304, 305, 306].map(fileRow);
+    const made = await api.addNewTag([], "rim light");
+    fake.models.matches.set(made.id, matchesOf(rows, [0.9, 0.8, 0.7, 0.6, 0.5, 0.4], "examples", 6, 6));
+    const tm = await import("./tagmatch");
+    await tm.find(made.id);
+    tm.click(4, { shiftKey: false });
+    tm.click(1, { shiftKey: false });
+    tm.click(3, { shiftKey: true });
+    expect(tm.pickedFiles()).toEqual([302, 303, 304, 305]);
+    await tm.find(made.id); // a new list: Shift has nothing to stretch from
+    tm.click(2, { shiftKey: true });
+    expect(tm.pickedFiles()).toEqual([303]);
+  });
+
   it("says why it cannot: no description, no image similarity model", async () => {
     const { fake } = await freshApi();
     const tm = await import("./tagmatch");

@@ -50,7 +50,7 @@ func newWakeTest(t *testing.T, idle time.Duration) *wakeTest {
 	core.Scans.Settle = 10 * time.Millisecond
 	t.Cleanup(core.Scans.Stop)
 	host.Start()
-	t.Cleanup(host.Stop)
+	t.Cleanup(func() { host.Stop(worker.CloseGrace) })
 	bt := &backlogTest{core: core, b: b, lib: lib, plat: plat, root: root}
 	bt.start(t)
 	return &wakeTest{host: host, b: b, bt: bt}

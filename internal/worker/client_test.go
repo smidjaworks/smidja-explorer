@@ -131,6 +131,22 @@ func TestARequestPastItsDeadlineKillsTheWorker(t *testing.T) {
 	}
 }
 
+func TestCloseWithinKillsAWorkerThatDoesNotEnd(t *testing.T) {
+	cl := start(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	if _, err := cl.Thumbnail(ctx, c.ThumbnailParams{Path: workertest.Busy}); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("got %v, want the caller's deadline", err)
+	}
+	began := time.Now()
+	if err := cl.CloseWithin(0); err == nil {
+		t.Error("a worker that went on was not reported killed")
+	}
+	if took := time.Since(began); took > 3*time.Second {
+		t.Errorf("CloseWithin(0) took %s", took)
+	}
+}
+
 // hangingText is text the fake never answers: its IDs spell the script word.
 func hangingText() c.InputParams {
 	ids := make([]int32, 0, len(fakeHang))
