@@ -62,6 +62,25 @@ type QueryResult struct {
 	// sentence describes each file, 0 to 1, in the order of IDs: the
 	// tile's badge. Empty without a sentence.
 	Fit []float64 `json:"fit"`
+	// FitBy is, with a sentence, each source that found the file among
+	// its best with its own estimate, in the order of IDs (board 86's
+	// chips): FitImage first, then FitCaption. A source that did not find
+	// a file is left out. Empty without a sentence.
+	FitBy [][]SourceFit `json:"fitBy"`
+}
+
+// The sources of a sentence's estimates (SourceFit.Source, and
+// SentenceState.Sources): the pictures by the image similarity model, the
+// descriptions by the text model (ADR 0059 §4).
+const (
+	FitImage   = "image"
+	FitCaption = "caption"
+)
+
+// SourceFit is one source's estimate that a sentence describes a file.
+type SourceFit struct {
+	Source   string  `json:"source"` // FitImage or FitCaption
+	Estimate float64 `json:"estimate"`
 }
 
 // FileRow is what one grid cell and one list row need. Kept small: a screen
@@ -280,7 +299,10 @@ type LibraryAPI interface {
 
 	// Matches says where each of the rows on screen matched the words of a
 	// search's text (ADR 0045): the field, a short excerpt and the words
-	// in it. A row whose text the words do not match is left out.
+	// in it. A row whose text the words do not match is left out. A
+	// sentence (like:"…") without words gives the sentence of each row's
+	// description that fits it best, field "described" (board 86); a row
+	// without a description is left out.
 	Matches(ids []int64, text string) ([]RowMatch, error)
 	// SearchIndex is how many library files the search index covers; the
 	// event search.index says it again while the indexer works.

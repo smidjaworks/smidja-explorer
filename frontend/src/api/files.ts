@@ -6,11 +6,12 @@ import type {
   FileRow,
   IdentityChoice as IdentityChoiceDTO,
   MissingFile,
+  SourceFit as SourceFitDTO,
 } from "../../bindings/reflib/internal/api/models";
 import * as LibraryService from "../../bindings/reflib/internal/app/libraryservice";
 import * as NavService from "../../bindings/reflib/internal/app/navservice";
-import { inFolder, noFilter, searchState } from "./internal";
-import type { SearchState } from "./search";
+import { fitSourceOf, inFolder, noFilter, searchState } from "./internal";
+import type { SearchState, SourceFit } from "./search";
 
 export type SortKey = "created" | "modified" | "name" | "size" | "kind" | "ext";
 /** A key a listing may be sent in: a folder's keys, "match", best match, or "position", a collection's "Your order"; those two only first and never stored with a folder (ADR 0045, 0046). */
@@ -64,12 +65,17 @@ export interface FileList {
   search: SearchState;
   /** With a sentence (like:"…"): how likely the model reckons it that the sentence describes each file, 0 to 1, in the order of `ids`; empty otherwise. */
   fit: number[];
+  /** With a sentence: each source that found the file among its best, with its own estimate, in the order of `ids` (board 86); empty otherwise. */
+  fitBy: SourceFit[][];
 }
+
+const fitOf = (f: SourceFitDTO): SourceFit => ({ source: fitSourceOf(f.source), estimate: f.estimate });
 
 /** The files of a folder, in order, with their dates when the first key is a date (board 30). */
 export async function filesIn(dir: number, listing: Listing): Promise<FileList> {
   const res = await LibraryService.Query(inFolder(dir, listing));
-  return { ids: res.ids ?? [], times: res.times ?? [], search: searchState(res.search), fit: res.fit ?? [] };
+  const fitBy = (res.fitBy ?? []).map((by) => (by ?? []).map(fitOf));
+  return { ids: res.ids ?? [], times: res.times ?? [], search: searchState(res.search), fit: res.fit ?? [], fitBy };
 }
 
 export const rows = (ids: number[]): Promise<FileRow[]> => LibraryService.Rows(ids).then((r) => r ?? []);

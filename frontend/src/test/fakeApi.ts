@@ -1547,11 +1547,11 @@ function fakeFiles(
       const nothing = search.unknownTags.length > 0 || search.sentence.reason !== "";
       const found = nothing ? [] : await filesIn(dir, listing, inCollection);
       const carried = found.filter((id) => tags.carriesAll(id, listing));
-      const { ids, fit } = search.sentence.asked
+      const { ids, fit, fitBy } = search.sentence.asked
         ? sentenceFound(carried, listing, searchData)
-        : { ids: carried, fit: [] };
+        : { ids: carried, fit: [], fitBy: [] };
       const first = listing.order[0]?.key ?? "created";
-      return { ids, times: datesOf(ids, first), search, fit };
+      return { ids, times: datesOf(ids, first), search, fit, fitBy };
     }),
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
     folderFiles: vi.fn(async (dir: number): Promise<number[]> => subtree(dir).flatMap(filesOf)),

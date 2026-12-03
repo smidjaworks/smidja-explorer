@@ -185,6 +185,23 @@ func TestMatchesMarkTheWordsWithTheSameFolding(t *testing.T) {
 	}
 }
 
+func TestASentenceMatchesTheDescriptionsSentenceThatFitsIt(t *testing.T) {
+	r := newSearchRig(t, memlib.New())
+	ids := r.put(t, "lib", "a.png", "b.png")
+	must(t, r.lib.SetLibrary(ctx, r.dirs["lib"], true))
+	payload, err := json.Marshal(c.Caption{Text: "A knight on a hill. A torn banner at dusk."})
+	must(t, err)
+	must(t, r.lib.PutEvidence(ctx, []c.Evidence{{
+		File: ids[0], Producer: c.ProducerCaptioner, Kind: c.EvidenceCaption, Model: "d", Payload: payload,
+	}}))
+	got, err := r.svc.Matches([]int64{int64(ids[0]), int64(ids[1])}, `like:"a banner at dusk"`)
+	must(t, err)
+	if len(got) != 1 || got[0].ID != int64(ids[0]) || got[0].Field != search.FieldDescribed ||
+		got[0].Excerpt != "A torn banner at dusk." || len(got[0].Marks) != 2 {
+		t.Errorf("matches %+v: want the described file's fitting sentence only", got)
+	}
+}
+
 func TestTheIndexerMakesTheIndexAgainForANewVersion(t *testing.T) {
 	lib := memlib.New()
 	r := newSearchRig(t, lib)

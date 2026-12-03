@@ -321,3 +321,47 @@ func TestTheDescriptionsAloneSearchASentence(t *testing.T) {
 		t.Errorf("found %v %v; want knight_a first by its description", res.IDs, res.Fit)
 	}
 }
+
+func TestEachFileFoundSaysWhichSourcesFoundItWithTheirEstimates(t *testing.T) {
+	s := newSentenceLib(t, calibrate)
+	s.useTextModel(t)
+	res := s.query(t, `like:"`+sentence+`"`, bestMatch, byName)
+	if len(res.FitBy) != len(res.IDs) {
+		t.Fatalf("%d estimates by source for %d files", len(res.FitBy), len(res.IDs))
+	}
+	for i, id := range res.IDs {
+		by := res.FitBy[i]
+		if len(by) == 0 || len(by) > 2 {
+			t.Fatalf("file %d by %+v", id, by)
+		}
+		best := 0.0
+		for _, f := range by {
+			best = max(best, f.Estimate)
+		}
+		if math.Abs(best-res.Fit[i]) > 1e-9 {
+			t.Errorf("file %d: the badge %v is not the best of %+v", id, res.Fit[i], by)
+		}
+		if c.FileID(id) == s.byName["knight_c.png"] && by[0].Source != api.FitImage {
+			t.Errorf("knight_c by %+v, want the pictures' source first", by)
+		}
+	}
+	st := res.Search.Sentence
+	if !slices.Equal(st.Sources, []string{api.FitImage, api.FitCaption}) || st.Described != 8 || st.Read != 8 {
+		t.Errorf("state %+v", st)
+	}
+}
+
+func TestWithTheDescriptionsAloneTheirCountIsTheOneRead(t *testing.T) {
+	s := newSentenceLib(t, models.Scale{})
+	s.useTextModel(t)
+	must(t, s.core.Lib.SetActive(tctx, c.RoleEmbedderImage, ""))
+	must(t, s.core.Models.Rebuild(tctx))
+	res := s.query(t, `like:"`+sentence+`"`, bestMatch)
+	st := res.Search.Sentence
+	if !slices.Equal(st.Sources, []string{api.FitCaption}) || st.Described != 8 || st.Read != 8 {
+		t.Errorf("state %+v", st)
+	}
+	if len(res.FitBy) == 0 || len(res.FitBy[0]) != 1 || res.FitBy[0][0].Source != api.FitCaption {
+		t.Errorf("by %+v", res.FitBy)
+	}
+}

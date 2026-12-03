@@ -43,7 +43,7 @@ func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResu
 		return api.QueryResult{}, storeError(err, errFileUnknown())
 	}
 	if res.Fit == nil {
-		res.Fit = []float64{}
+		res.Fit, res.FitBy = []float64{}, [][]api.SourceFit{}
 	}
 	res.Search = state
 	res.Token = s.token.Add(1)
