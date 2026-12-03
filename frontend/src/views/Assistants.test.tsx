@@ -61,7 +61,7 @@ describe("Settings, assistants", () => {
 describe("Settings, privacy", () => {
   it("adds a folder never to send through the dialog", async () => {
     const { api } = await startedApp();
-    controlsOf(api).pick("D:\Refs\family");
+    controlsOf(api).pick("D:\\Refs\\family");
     await openSettingsAt("Privacy");
     fireEvent.click(await screen.findByRole("button", { name: "Add a folder" }));
     await vi.waitFor(() => expect(api.addNeverSendFolder).toHaveBeenCalled());

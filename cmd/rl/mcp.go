@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"sync/atomic"
+	"time"
 
 	"reflib/internal/instance"
 )
@@ -102,12 +104,35 @@ func hello(w io.Writer, r *bufio.Reader, client string, errs io.Writer) int {
 	return exitFailed
 }
 
+// drain is how long the app may stay silent, once the client has closed
+// its side, before rl ends the session: the answers to the client's last
+// requests are still copied.
+const drain = 2 * time.Second
+
 // relay copies the client's lines to the app and the app's to the client
-// until either side ends; the app's end ends rl.
+// until either side ends; the app's end ends rl. When the client ends
+// first, the connection is closed once the app has been silent for drain.
 func relay(stdin io.Reader, stdout io.Writer, conn io.WriteCloser, app io.Reader) {
+	out := &stamped{w: stdout}
+	out.last.Store(time.Now().UnixNano())
 	go func() {
 		_, _ = io.Copy(conn, stdin)
-		_ = conn.Close() // the client left: the session ends
+		out.last.Store(time.Now().UnixNano())
+		for time.Since(time.Unix(0, out.last.Load())) < drain {
+			time.Sleep(drain / 10)
+		}
+		_ = conn.Close() // the client left and the app has answered: the session ends
 	}()
-	_, _ = io.Copy(stdout, app)
+	_, _ = io.Copy(out, app)
+}
+
+// stamped is a writer that notes when it was last written to.
+type stamped struct {
+	w    io.Writer
+	last atomic.Int64 // Unix nanoseconds
+}
+
+func (s *stamped) Write(p []byte) (int, error) {
+	s.last.Store(time.Now().UnixNano())
+	return s.w.Write(p)
 }

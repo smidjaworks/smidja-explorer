@@ -1,6 +1,6 @@
 # 0028: A command line and an MCP server over the same core
 
-Status: Proposed for phase 7. The owner set MCP's scope: "only allow for tagging, reading tags, reading descriptions, palettes etc ... not actual file movement or manipulation, only the stuff that is specific to our app". The questions at the end wait for the owner's answers. Settled earlier: the command line stays inside the library; what MCP answers is recorded in the sent list.
+Status: Accepted (2026-12-03), phase 7. The owner set MCP's scope: "only allow for tagging, reading tags, reading descriptions, palettes etc ... not actual file movement or manipulation, only the stuff that is specific to our app", and accepted every answer under [Decided](#decided) with boards 105 and 106 ("Settings and system"). Built: the pipe, the MCP server in the app, `rl mcp`, Settings › Assistants (MCP) and Privacy. Later: `rl`'s other commands.
 
 ## Context
 
@@ -34,9 +34,9 @@ Every command takes `--json` and prints the same DTOs the UI gets, a stable, doc
 
 This is held by construction, not by care:
 
-- The MCP package, `internal/mcp`, is given a narrow set of the `internal/api` service interfaces (the reads below, `TagAPI.AddMany` and `TakeOff`, `ReviewAPI.Confirm` and `Reject`, the describe request). It is never given `contracts.Files`, `contracts.Platform`, `FileOpsAPI`, `LibraryAPI` as a whole, `SettingsAPI`, `ModelAPI`, `FolderImportAPI`, `ExportAPI` or `UndoAPI`.
-- The linter (`depguard` in `.golangci.yml`) forbids `internal/mcp` to import `internal/platform`, `internal/transfer`, `internal/audit`, `internal/exchange`, `internal/index` and `internal/models`.
-- A test lists the tools and fails when one is added without a row in the table below.
+- The MCP package, `internal/mcp`, holds the session, the tools and their checks, and reaches the library only through its own interface `mcp.Library`: one method per tool, the access, and the sent list. `app.Assistant` implements it over the core's reads and the same writes the window uses (`addTags`, `takeOff`, `settleSuggestion`, the describe line's `Now`). `internal/mcp` is never given `contracts.Files`, `contracts.Platform` or any other service.
+- The linter (`depguard` in `.golangci.yml`, rule `assistants`) forbids `internal/mcp` to import `internal/platform`, `internal/transfer`, `internal/audit`, `internal/exchange`, `internal/index`, `internal/models`, `internal/app` and `os/exec`.
+- A test lists the tools and fails when one is added without a row in the tables below, or a row names no tool.
 
 #### Read tools
 
@@ -73,7 +73,9 @@ Moving, copying, renaming, deleting, trashing or restoring files; new folders, i
 **`rl mcp` is a relay; the MCP server runs inside the app.** The client starts `rl mcp`; `rl` connects to the app's local named pipe and copies bytes between its standard input and output and the pipe, nothing else. The app serves one MCP session per pipe connection with the official Go SDK over that stream, and runs each tool on the same services the window uses.
 
 - **The pipe** is `\\.\pipe\` and the app's instance ID (made from the data folder, as the single-instance lock is), created by `internal/platform` with a DACL for the current user only and `PIPE_REJECT_REMOTE_CLIENTS`, with `golang.org/x/sys/windows`, already a dependency. A Unix socket in the data folder on Linux, behind the same `contracts.Platform` call. Nothing listens on the network.
-- **When the app is not running**, `rl mcp` starts it in the tray ([0040](0040-the-app-keeps-running-in-the-tray.md)) and waits up to 30 seconds for the pipe. With MCP switched off, the app refuses the session: `rl` writes why on its standard error and exits with code 3, and the client shows the server as failed.
+- **The hello.** `rl` reads the client's first line (its `initialize`), takes the client's name from it, and opens the connection with one line of its own, `{"mode":"mcp","client":…}`; the app answers `{"ok":true}` or a code. Then the bytes flow both ways untouched, the first line included.
+- **When the app is not running**, `rl mcp` starts `reflib.exe --tray` beside it ([0040](0040-the-app-keeps-running-in-the-tray.md)) and tries the pipe every 250 ms for up to 30 seconds. With MCP switched off, the app refuses the session (`mcp_off`), notes the attempt for Settings' banner and the call log: `rl` writes why on its standard error and exits with code 3, and the client shows the server as failed. Exit codes: 0 done, 1 the app could not be reached, 2 wrong use, 3 MCP off.
+- **Access is read on every call**, not once per session: switching to Off or a tool off takes effect at the next call of a connected client.
 - **Nothing but the app opens `library.db`, `thumbs.db` or `vectors.db`.** The command line goes through the same pipe with its own small protocol, so there is one path, one writer, one version check.
 
 Why not read `library.db` directly from `rl`, read-only, as WAL allows:
@@ -92,13 +94,15 @@ Why not read `library.db` directly from `rl`, read-only, as WAL allows:
 
 The MCP server counts as a remote producer ([0016](0016-privacy-local-and-remote-producers.md)): what it answers can leave the machine with the client.
 
-- **Off until switched on**, in Settings › Assistants (MCP). The access levels are Off, Read only and Read and tag; each tool can also be switched off on its own. Go checks both on every call.
+- **Off until switched on**, in Settings › Assistants (MCP). The access levels are Off, Read only and Read and tag; each tool can also be switched off on its own. Go checks both on every call. Stored in the settings under `assistant.access` (the level and the tools off); set through `AssistantAPI`.
 - **Library folders only.** A file outside them, in an excluded folder, missing, deleted, set aside or hidden is not there for MCP: it is never listed, counted or found, and `get_file` answers "not found" for it, as for a file that does not exist.
-- **"Never send" rules**: folders and tags marked in Settings › Privacy. A file in such a folder or carrying such a tag is not there for MCP, as above; such a tag is never named, not even in `list_tags` or as a near name. Applied in Go in the query, so pages and counts are right, and checked again on every answer before it leaves.
+- **"Never send" rules**: folders and tags marked in Settings › Privacy. A file in such a folder or carrying such a tag is not there for MCP, as above; such a tag is never named, not even in `list_tags` or as a near name. Applied in Go in the query (`Query.NotUnder` and `NoTags`), so pages and counts are right, and checked again on every answer before it leaves. Stored under `privacy.neverSend`, folders by path (a folder not yet in the library keeps its rule), tags by ID; set through `PrivacyAPI`. The count of files they keep back is worked out when Settings asks.
 - **Thumbnails only**, never the original's bytes; at most 512 px.
 - **Paths** are given relative to their library folder, under the folder's name (`Refs/cats/a.png`); the drive and the folders above are never sent. A file is named in a call by that path or by the reference a search gave.
 - **The sent list**: every file an answer names is recorded in `sent_log` with producer `mcp`, the client's name from its `initialize` as host, and what was sent (`facts`, `tags`, `suggestions`, `description`, `palette`, `metadata`, `sources`, `note`, `thumbnail`). The viewer's info panel shows it per file.
-- **The call log**: one line per call in `logs/mcp.jsonl` in the data folder (time, client, tool, arguments, how many files, result, milliseconds), rotated at 10 MB with ten kept, as the file log is ([0050](0050-one-gateway-for-file-operations.md)). Settings shows the latest calls.
+- **The sent list is kept 90 days**: the cleanup job prunes older rows.
+- **The call log**: one line per call in `logs/mcp.jsonl` in the data folder (time, client, tool, arguments, how many files, result as a code with its values, milliseconds), rotated at 10 MB with ten kept (`mcp.1.jsonl` to `mcp.9.jsonl`), as the file log is ([0050](0050-one-gateway-for-file-operations.md)). Settings shows the latest 20 calls. A refused session is a line too.
+- **While MCP is on**, the tray's menu has a line naming the program connected, which opens Settings › Assistants, and the section list marks Assistants "On".
 - MCP's writes change only `library.db`; no file of the owner's is touched, so the file log gets no line from MCP.
 
 The command line has none of these limits: it is the owner at a terminal.
@@ -130,19 +134,21 @@ The command line has none of these limits: it is the owner at a terminal.
 - Phase 7 builds the "never send" rules and the sent list, the first parts of [0016](0016-privacy-local-and-remote-producers.md).
 - The program, server and pipe names follow the app's name; the client's settings change once when the name comes.
 
-## Questions for the owner
+## Decided
 
-1. **The tool list**: eight reads (`library_info`, `search`, `get_file`, `get_thumbnail`, `list_tags`, `get_tag`, `find_similar`, `list_suggestions`) and four writes (`add_tags`, `remove_tags`, `answer_suggestions`, `request_description`). Recommended: yes.
-2. **Through the running app**, `rl mcp` a relay over a named pipe, nothing else opening the databases. Recommended: yes.
-3. **When the app is not running**, `rl mcp` starts it in the tray. The alternative is to refuse with "Start reflib first". Recommended: start it, since MCP being on is the owner's consent.
-4. **The command line through the app too**, dropping its own read-only path. Recommended: yes, one path; `rl` starts the app in the tray as for MCP.
-5. **New tag names from an assistant**: refused, with the closest names, rather than created. Recommended: refused in the first set; the owner makes new tags.
-6. **Descriptions**: read, and `request_description` to have the local model describe a file sooner; an assistant never writes a description or a note. Recommended: yes.
-7. **Collections, saved views, duplicate and look-alike groups**: left out of the first set, even to read. Recommended: left out; read tools later if wanted.
-8. **Paths relative to the library folder**, under its name. Recommended: yes.
-9. **Hidden files and folders** are not there for MCP, as excluded ones. Recommended: yes.
-10. **The note** on a file is readable through `get_file` (never-send rules apply). Recommended: yes.
-11. **Keeping the records**: `sent_log` rows for 90 days, pruned by the cleanup job; `logs/mcp.jsonl` rotated at 10 MB, ten kept. Recommended: yes.
-12. **Phase order**: MCP goes ahead before the app's name and icon, the name kept in one constant. Recommended: yes.
-13. **The SDK**: the official Go SDK (MIT and Apache 2.0). Recommended: yes.
-14. Open from before: is `rl ls` on a folder outside the library a plain listing, or refused? Recommended: refused, as now.
+The owner's answers, 2026-12-03, each as recommended:
+
+1. **The tool list**: the eight reads and four writes of the tables above, no more.
+2. **Through the running app**: `rl mcp` is a relay over the named pipe; nothing else opens the databases.
+3. **When the app is not running**, `rl mcp` starts it in the tray; MCP being on is the owner's consent.
+4. **The command line goes through the app too**, one path; `rl` starts the app in the tray as for MCP.
+5. **New tag names from an assistant are refused**, with the closest names; the owner makes new tags.
+6. **Descriptions** are read, and `request_description` has the local model describe a file sooner; an assistant never writes a description or a note.
+7. **Collections, saved views, duplicate and look-alike groups** are left out, even to read.
+8. **Paths are relative to the library folder**, under its name.
+9. **Hidden files and folders** are not there for MCP, as excluded ones.
+10. **The note** is readable through `get_file`; the never-send rules apply.
+11. **Keeping the records**: `sent_log` rows for 90 days, pruned by the cleanup job; `logs/mcp.jsonl` rotated at 10 MB, ten kept.
+12. **Phase order**: MCP goes ahead before the app's name and icon; the name is in one constant.
+13. **The SDK**: the official Go SDK (MIT and Apache 2.0).
+14. **`rl ls` on a folder outside the library** is refused.

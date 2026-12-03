@@ -2506,6 +2506,8 @@ export const en = defineMessages({
   "error.too_long_for_bin": "A file's path is too long for the recycle bin, so nothing was deleted",
   "error.delete_failed": "Could not move to the recycle bin: {detail}",
   "error.tag_unknown": "This tag is no longer known",
+  "error.assistant_access": "{access} is not an access assistants can have.",
+  "error.assistant_tool": "There is no assistant tool named {tool}.",
   "error.batch_unknown": "This batch is no longer known",
   "error.url_refused": "Only a web address can be opened",
   "error.url_open_failed": "Could not open the address: {detail}",

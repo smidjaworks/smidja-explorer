@@ -34,7 +34,7 @@ No dates are set. The order is the owner's list of 2026-12-03, then 7 and 8 ([Ne
 | Needs | |
 |---|---|
 | From earlier phases | Tags and search (3); vectors for `similar` (4); palettes for `palette` and `color:` (4e); descriptions (5) |
-| You | Answers to ADR 0028's questions (boards 105 and 106 agreed 2026-12-03); later the name and the icon: SVG or a square PNG of at least 1024 px, and a simpler one for the tray |
+| You | Answered 2026-12-03 (ADR 0028 accepted, boards 105 and 106 built); later the name and the icon: SVG or a square PNG of at least 1024 px, and a simpler one for the tray |
 | From the core | Queries and DTOs outside the Wails services; the search filter syntax parsed in Go |
 | Decisions | Settled: what MCP answers is recorded in the sent list; MCP reaches only the app's own data, no file operations |
 | Privacy | MCP off until switched on; Read only or Read and tag, each tool its own switch; library folders only; "never send" folders and tags applied; thumbnails only; paths relative to the library folder |
