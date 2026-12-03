@@ -343,6 +343,7 @@ The MCP server's scope is in phase 7 below.
 
 From the owner's `ideas.md` (2026-12-03), what no phase or board covers yet; each is design-first, a board agreed before code:
 
+- [ ] Find similar: the picked results can be tagged (the owner, 2026-12-03). Picking several works but nothing acts on them; a SelectionBar with Add tags (the tag field, one step of undo) as the browse grid has, and the same for the palette and look-alike results ([0060](adr/0060-selecting-several-items.md) §4: they have no SelectionBar).
 - [ ] Search by a picture's size: `width:`, `height:`, `ratio:` and orientation in the search line and as a filter; the probe already stores the dimensions.
 - [ ] The browse grid nearer the comparison screen's look (Duplicates' cards side by side): what "nearer" means to be drawn and agreed first.
 - [ ] Sequences: pictures that are steps of one drawing (work in progress to the finished piece), found by name pattern, time gap and likeness, stepped through in the viewer; a board and an ADR.
