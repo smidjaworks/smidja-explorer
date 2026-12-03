@@ -12,6 +12,7 @@ import (
 	"errors"
 	"io"
 	"log"
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -37,6 +38,9 @@ type Server struct {
 
 	mu       sync.Mutex
 	sessions []*session
+	conns    map[io.Closer]bool // the connections being handled
+	closed   bool
+	running  sync.WaitGroup
 }
 
 // Connected is a client with a session open now.
@@ -61,8 +65,51 @@ func (s *Server) Serve(ctx context.Context, l contracts.LocalListener) error {
 		if err != nil {
 			return err
 		}
-		go s.handle(ctx, conn)
+		if !s.take(conn) {
+			_ = conn.Close()
+			return nil
+		}
+		go func() {
+			defer s.drop(conn)
+			s.handle(ctx, conn)
+		}()
 	}
+}
+
+// take counts a connection in; false once the server is closed.
+func (s *Server) take(conn io.Closer) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return false
+	}
+	if s.conns == nil {
+		s.conns = map[io.Closer]bool{}
+	}
+	s.conns[conn] = true
+	s.running.Add(1)
+	return true
+}
+
+// drop counts a connection out once it is handled.
+func (s *Server) drop(conn io.Closer) {
+	s.mu.Lock()
+	delete(s.conns, conn)
+	s.mu.Unlock()
+	s.running.Done()
+}
+
+// Close ends every connection and session and waits for their calls to
+// end. Close the listener first, so no new one starts.
+func (s *Server) Close() {
+	s.mu.Lock()
+	s.closed = true
+	conns := slices.Collect(maps.Keys(s.conns))
+	s.mu.Unlock()
+	for _, conn := range conns {
+		_ = conn.Close()
+	}
+	s.running.Wait()
 }
 
 // Connected lists the clients with a session open, the first first.
@@ -91,7 +138,7 @@ func (s *Server) handle(ctx context.Context, conn io.ReadWriteCloser) {
 	}
 	access, err := s.lib.Access(ctx)
 	if err != nil || access.Level == AccessOff || access.Level == "" {
-		s.refuse(conn, clientName(hello.Client))
+		s.refuse(conn, displayName("", hello.Client))
 		return
 	}
 	if err := instance.WriteLine(conn, instance.Answer{OK: true}); err != nil {

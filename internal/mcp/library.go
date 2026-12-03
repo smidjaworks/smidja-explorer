@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"reflib/internal/api"
 )
 
 // Library is all the tools reach: the app's own data about the files of
@@ -97,7 +99,21 @@ func codeOf(err error) *Error {
 	if errors.As(err, &e) {
 		return e
 	}
+	var ae *api.APIError
+	if errors.As(err, &ae) {
+		if code, ok := apiCodes[ae.Code]; ok {
+			return Fail(code, ae.Message)
+		}
+	}
 	return Fail(CodeInternal, "internal error; see the app's log")
+}
+
+// apiCodes are the app's error codes a client is told as they are.
+var apiCodes = map[string]string{
+	api.APINotFound:    CodeNotFound,
+	api.APIInvalid:     CodeInvalid,
+	api.APIUnavailable: CodeUnavailable,
+	api.APIBusy:        CodeUnavailable,
 }
 
 // clientKey carries the client's name in a call's context.

@@ -180,7 +180,7 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	}
 	path, _ := s.core.Lib.Path(ctx, f.ID)
 	d := api.FileDetail{
-		Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.Source{},
+		Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.Source{}, Sent: []api.SentLine{},
 		StandIn: api.StandIn{
 			Source: f.StandIn.Source, Width: f.StandIn.Width, Height: f.StandIn.Height, Adapter: adapterName(f.Name),
 		},
@@ -199,7 +199,8 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	if d.Description, err = s.core.description(ctx, f.ID); err != nil {
 		return api.FileDetail{}, storeError(err, errFileUnknown())
 	}
-	return d, nil
+	d.Sent, err = s.core.sentLines(ctx, f.ID)
+	return d, storeError(err, errFileUnknown())
 }
 
 // tagsOn is the tags the owner put on a file, by name. Suggestions are shown

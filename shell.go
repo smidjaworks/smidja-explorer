@@ -58,6 +58,7 @@ type shell struct {
 	quitting atomic.Bool
 	cleanup  sync.Once // the clean-up of the thumbnails starts once
 	tray     trayIcon  // the icon by the clock and its menu (ADR 0040)
+	mcp      assistants // the MCP server and its local channel (ADR 0028)
 
 	host    *app.WorkerHost
 	core    *app.Core
@@ -162,6 +163,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.hash = app.NewHasher(sh.lib, sh.gw.files)
 	core.UseHasher(sh.hash)
 	sh.useLifetime(core)
+	sh.useAssistants(plat, core)
 	sh.core = core
 	sh.registerServices(core)
 	return nil
@@ -461,6 +463,8 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewDescribeService(core)),
 		application.NewService(app.NewSuggestService(core)),
 		application.NewService(app.NewServerService(core)),
+		application.NewService(app.NewAssistantService(core)),
+		application.NewService(app.NewPrivacyService(core)),
 	}
 }
 
@@ -501,6 +505,7 @@ func (sh *shell) start() {
 	sh.core.Index.Start()
 	sh.core.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
 	sh.startTray()
+	sh.startAssistants()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
 	}
@@ -524,4 +529,16 @@ func (sh *shell) useDataFolder(core *app.Core) {
 	core.StepLine = sh.gw.log.Step
 	core.UseFileLog(sh.gw.log, sh.gw.setReads, sh.emit)
 	app.DropStaleScratch(sh.dataDir)
+}
+
+// besideApp is the path of a program beside the running one, and whether
+// it is there.
+func besideApp(name string) (string, bool) {
+	exe, err := os.Executable()
+	if err != nil {
+		return name, false
+	}
+	path := filepath.Join(filepath.Dir(exe), name)
+	_, err = os.Stat(path)
+	return path, err == nil
 }

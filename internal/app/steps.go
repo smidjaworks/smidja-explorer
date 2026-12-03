@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/mcp"
 
 	c "reflib/internal/contracts"
 )
@@ -65,7 +66,7 @@ func (k *Core) tagStep(ctx context.Context, action string, files int, tags ...ta
 // asStep makes a step and runs do with it. A step that do wrote nothing
 // with is not listed, and the next step drops it.
 func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c.StepID) (T, error)) (T, error) {
-	step, err := k.Lib.NewStep(ctx, info)
+	step, err := k.Lib.NewStep(ctx, byWhom(ctx, info))
 	if err != nil {
 		var none T
 		return none, storeError(err, errNotBuilt())
@@ -73,6 +74,28 @@ func asStep[T any](ctx context.Context, k *Core, info c.StepInfo, do func(step c
 	v, err := do(step)
 	k.undo.send()
 	return v, err
+}
+
+// The arguments of a step an assistant made (ADR 0028, board 106): by
+// names MCP, client the program, and the history words it "{client}
+// added …".
+const (
+	StepBy       = "by"
+	StepByMCP    = "mcp"
+	StepByClient = "client"
+)
+
+// byWhom is a step's info naming the assistant ctx carries, if any.
+func byWhom(ctx context.Context, info c.StepInfo) c.StepInfo {
+	client := mcp.ClientOf(ctx)
+	if client == "" {
+		return info
+	}
+	if info.Args == nil {
+		info.Args = map[string]string{}
+	}
+	info.Args[StepBy], info.Args[StepByClient] = StepByMCP, client
+	return info
 }
 
 // inStep is asStep for an action that returns only an error.

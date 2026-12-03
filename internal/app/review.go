@@ -157,13 +157,22 @@ func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFile, error) {
 func share(p float64) float64 { return math.Round(p*1000) / 1000 }
 
 func (s *ReviewService) Confirm(files []int64, tag int64) (int64, error) {
-	info := s.core.tagStep(context.Background(), "review.confirm", len(files), tagArg{api.ValueTag, c.TagID(tag)})
-	return s.answer(info, files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagConfirmed}})
+	return s.answered(s.core.settleSuggestion(context.Background(), files, tag, true))
 }
 
 func (s *ReviewService) Reject(files []int64, tag int64) (int64, error) {
-	info := s.core.tagStep(context.Background(), "review.reject", len(files), tagArg{api.ValueTag, c.TagID(tag)})
-	return s.answer(info, files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagRejected}})
+	return s.answered(s.core.settleSuggestion(context.Background(), files, tag, false))
+}
+
+// settleSuggestion accepts or rejects a suggested tag on files, by
+// whoever ctx names (an assistant, ADR 0028).
+func (k *Core) settleSuggestion(ctx context.Context, files []int64, tag int64, accept bool) error {
+	action, state := "review.reject", c.TagRejected
+	if accept {
+		action, state = "review.confirm", c.TagConfirmed
+	}
+	info := k.tagStep(ctx, action, len(files), tagArg{api.ValueTag, c.TagID(tag)})
+	return k.settle(ctx, info, files, []c.TagDecision{{Tag: c.TagID(tag), State: state}})
 }
 
 func (s *ReviewService) ConfirmFile(file int64, tags []int64) (int64, error) {
@@ -199,16 +208,20 @@ func (s *ReviewService) Pick(files []int64, key string, chosen int64) (int64, er
 // what changed and has the files merged again. It returns the write's
 // sequence (ADR 0051 §4).
 func (s *ReviewService) answer(info c.StepInfo, files []int64, decisions []c.TagDecision) (int64, error) {
-	ctx := context.Background()
-	err := s.core.inStep(ctx, info, func(step c.StepID) error {
-		return tagError(s.core.Lib.SettleTags(ctx, step, conv.Typed[c.FileID](files), decisions))
+	return s.answered(s.core.settle(context.Background(), info, files, decisions))
+}
+
+// settle is answer, by whoever ctx names.
+func (k *Core) settle(ctx context.Context, info c.StepInfo, files []int64, decisions []c.TagDecision) error {
+	err := k.inStep(ctx, info, func(step c.StepID) error {
+		return tagError(k.Lib.SettleTags(ctx, step, conv.Typed[c.FileID](files), decisions))
 	})
 	if err != nil {
-		return 0, err
+		return err
 	}
-	s.core.TagsChanged.Add(files...)
-	s.core.mergeDue()
-	return s.answered(nil)
+	k.TagsChanged.Add(files...)
+	k.mergeDue()
+	return nil
 }
 
 // answered is an answer's sequence, or its error.

@@ -178,7 +178,13 @@ func (k *Core) similarQuery(ctx context.Context, model string, asked []c.FileID)
 // unless hidden files are shown, and not the files asked about; and how
 // many they are.
 func (k *Core) similarScope(ctx context.Context, q api.SimilarQuery, asked []c.FileID) (func(c.FileID) bool, int, error) {
-	in, err := k.Lib.QueryIDs(ctx, k.scopeQuery(q.ScopeQuery))
+	return k.keepIn(ctx, k.scopeQuery(q.ScopeQuery), asked)
+}
+
+// keepIn is which files of a scope may be found, the files asked about
+// left out, and how many they are.
+func (k *Core) keepIn(ctx context.Context, scope c.Query, asked []c.FileID) (func(c.FileID) bool, int, error) {
+	in, err := k.Lib.QueryIDs(ctx, scope)
 	if err != nil {
 		return nil, 0, err
 	}

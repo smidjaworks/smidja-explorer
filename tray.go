@@ -39,7 +39,7 @@ type trayIcon struct {
 
 // trayItems are the menu's items, whose labels change.
 type trayItems struct {
-	open, line, failed, pause, quit *application.MenuItem
+	open, line, assistants, failed, pause, quit *application.MenuItem
 }
 
 // trayChanged follows a change of what the tray shows, at most every
@@ -80,7 +80,7 @@ func (sh *shell) showTray() {
 func menuChanged(was, v app.TrayView) bool {
 	return was.Line != v.Line || was.ShowFailed != v.ShowFailed || was.Paused != v.Paused || was.Text.Open != v.Text.Open ||
 		was.Text.Quit != v.Text.Quit || was.Text.ShowFailed != v.Text.ShowFailed || was.Text.Pause != v.Text.Pause ||
-		was.Text.Resume != v.Text.Resume
+		was.Text.Resume != v.Text.Resume || was.Assistants != v.Assistants
 }
 
 // newTray makes the icon and its menu. The caller holds the tray's lock.
@@ -89,8 +89,9 @@ func (sh *shell) newTray() {
 	t.menu = application.NewMenu()
 	t.items = trayItems{
 		open:   t.menu.Add("").OnClick(func(*application.Context) { go sh.showWindow() }),
-		line:   t.menu.Add("").SetEnabled(false),
-		failed: t.menu.Add("").OnClick(func(*application.Context) { go sh.core.ShowQueue() }),
+		line:       t.menu.Add("").SetEnabled(false),
+		assistants: t.menu.Add("").OnClick(func(*application.Context) { go sh.core.ShowAssistants() }),
+		failed:     t.menu.Add("").OnClick(func(*application.Context) { go sh.core.ShowQueue() }),
 	}
 	t.menu.AddSeparator()
 	t.items.pause = t.menu.Add("").OnClick(func(*application.Context) { go sh.pauseFromTray() })
@@ -106,6 +107,7 @@ func (sh *shell) newTray() {
 func (it trayItems) label(v app.TrayView) {
 	it.open.SetLabel(v.Text.Open)
 	it.line.SetLabel(v.Line)
+	it.assistants.SetLabel(v.Assistants).SetHidden(v.Assistants == "")
 	it.failed.SetLabel(v.Text.ShowFailed).SetHidden(!v.ShowFailed)
 	if v.Paused {
 		it.pause.SetLabel(v.Text.Resume)

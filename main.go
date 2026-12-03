@@ -44,6 +44,7 @@ func init() {
 	// Registered events get typed bindings on the UI side. Each is its own
 	// call with its name written out: the binding generator reads them so.
 	application.RegisterEvent[api.WorkerState](api.EvWorkerState)
+	application.RegisterEvent[api.AssistantState](api.EvAssistantChanged)
 	application.RegisterEvent[api.ScanStatus](api.EvLibraryScan)
 	application.RegisterEvent[api.IDsChanged](api.EvDirsChanged)
 	application.RegisterEvent[api.IDsChanged](api.EvThumbsReady)

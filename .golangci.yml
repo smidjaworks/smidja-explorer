@@ -78,6 +78,25 @@ linters:
               desc: "OS-specific code lives only in internal/platform (ADR 0050)."
             - pkg: github.com/go-ole/go-ole
               desc: "OS-specific code lives only in internal/platform (ADR 0050)."
+        assistants:
+          files: ["**/internal/mcp/**"]
+          deny:
+            - pkg: reflib/internal/platform
+              desc: "An assistant never reaches the owner's files or the machine (ADR 0028)."
+            - pkg: reflib/internal/transfer
+              desc: "An assistant never copies or moves a file (ADR 0028)."
+            - pkg: reflib/internal/audit
+              desc: "An assistant never reaches the owner's files (ADR 0028)."
+            - pkg: reflib/internal/exchange
+              desc: "An assistant never exports or imports (ADR 0028)."
+            - pkg: reflib/internal/index
+              desc: "An assistant never walks the owner's folders (ADR 0028)."
+            - pkg: reflib/internal/models
+              desc: "An assistant never changes the models (ADR 0028)."
+            - pkg: reflib/internal/app
+              desc: "internal/mcp reaches the library only through mcp.Library, which the app implements (ADR 0028)."
+            - pkg: os/exec
+              desc: "An assistant never starts a program (ADR 0028)."
     errcheck:
       exclude-functions:
         - (io.Closer).Close

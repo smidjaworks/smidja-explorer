@@ -243,9 +243,13 @@ func countList(counts map[c.TagID]int) []api.TagCount {
 
 // Add puts a tag on files by hand: confirmed at once.
 func (s *TagService) Add(files []int64, tag int64) error {
-	ctx := context.Background()
-	return s.core.inStep(ctx, s.core.tagStep(ctx, "tags.add", len(files), tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
-		return s.add(step, files, c.TagID(tag))
+	return s.core.addTag(context.Background(), files, tag)
+}
+
+// addTag is Add, by whoever ctx names: the owner, or an assistant (ADR 0028).
+func (k *Core) addTag(ctx context.Context, files []int64, tag int64) error {
+	return k.inStep(ctx, k.tagStep(ctx, "tags.add", len(files), tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
+		return k.addIn(ctx, step, files, c.TagID(tag))
 	})
 }
 
@@ -253,15 +257,38 @@ func (s *TagService) Add(files []int64, tag int64) error {
 // step of undo. One tag is Add's step; more name the first and count them.
 // An unknown tag refuses them all before anything is written.
 func (s *TagService) AddMany(files []int64, tags []int64) error {
-	ctx := context.Background()
+	return s.core.addTags(context.Background(), files, tags)
+}
+
+// addTags is AddMany, by whoever ctx names.
+func (k *Core) addTags(ctx context.Context, files []int64, tags []int64) error {
 	tags = firstOfEach(tags)
 	switch len(tags) {
 	case 0:
 		return nil
 	case 1:
-		return s.Add(files, tags[0])
+		return k.addTag(ctx, files, tags[0])
 	}
-	vocab, err := s.core.vocabulary(ctx)
+	if err := k.knownTags(ctx, tags); err != nil {
+		return err
+	}
+	// The label names the first two tags; the toast of two names both (board 64).
+	info := k.tagStep(ctx, "tags.addMany", len(files), tagArg{api.ValueTag, c.TagID(tags[0])}, tagArg{"second", c.TagID(tags[1])})
+	info.Args["tags"] = strconv.Itoa(len(tags))
+	return k.inStep(ctx, info, func(step c.StepID) error {
+		for _, tag := range tags {
+			if err := k.addIn(ctx, step, files, c.TagID(tag)); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// knownTags is nil when the library has every tag, else the error of an
+// unknown one.
+func (k *Core) knownTags(ctx context.Context, tags []int64) error {
+	vocab, err := k.vocabulary(ctx)
 	if err != nil {
 		return tagError(err)
 	}
@@ -270,17 +297,7 @@ func (s *TagService) AddMany(files []int64, tags []int64) error {
 			return errTagUnknown()
 		}
 	}
-	// The label names the first two tags; the toast of two names both (board 64).
-	info := s.core.tagStep(ctx, "tags.addMany", len(files), tagArg{api.ValueTag, c.TagID(tags[0])}, tagArg{"second", c.TagID(tags[1])})
-	info.Args["tags"] = strconv.Itoa(len(tags))
-	return s.core.inStep(ctx, info, func(step c.StepID) error {
-		for _, tag := range tags {
-			if err := s.add(step, files, c.TagID(tag)); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	return nil
 }
 
 // firstOfEach is a list without the repeats, in its order.
@@ -298,9 +315,14 @@ func firstOfEach[T comparable](in []T) []T {
 
 // add puts a tag on files as part of a step.
 func (s *TagService) add(step c.StepID, files []int64, tag c.TagID) error {
-	err := s.core.Lib.SetState(context.Background(), step, conv.Typed[c.FileID](files), tag, c.TagConfirmed)
+	return s.core.addIn(context.Background(), step, files, tag)
+}
+
+// addIn puts a tag on files as part of a step.
+func (k *Core) addIn(ctx context.Context, step c.StepID, files []int64, tag c.TagID) error {
+	err := k.Lib.SetState(ctx, step, conv.Typed[c.FileID](files), tag, c.TagConfirmed)
 	if err == nil {
-		s.core.TagsChanged.Add(files...)
+		k.TagsChanged.Add(files...)
 	}
 	return tagError(err)
 }
@@ -367,13 +389,32 @@ func (s *TagService) counted(t api.Tag) (api.Tag, error) {
 
 // TakeOff takes a tag off files by hand.
 func (s *TagService) TakeOff(files []int64, tag int64) error {
-	ctx := context.Background()
-	return s.core.inStep(ctx, s.core.tagStep(ctx, "tags.off", len(files), tagArg{api.ValueTag, c.TagID(tag)}), func(step c.StepID) error {
-		err := s.core.Lib.TakeOff(ctx, step, conv.Typed[c.FileID](files), c.TagID(tag))
-		if err == nil {
-			s.core.TagsChanged.Add(files...)
+	return s.core.takeOff(context.Background(), files, []int64{tag})
+}
+
+// takeOff takes tags off files, by whoever ctx names, as one step: one
+// tag is TakeOff's step; more name the first two and count them.
+func (k *Core) takeOff(ctx context.Context, files []int64, tags []int64) error {
+	tags = firstOfEach(tags)
+	if len(tags) == 0 {
+		return nil
+	}
+	info := k.tagStep(ctx, "tags.off", len(files), tagArg{api.ValueTag, c.TagID(tags[0])})
+	if len(tags) > 1 {
+		if err := k.knownTags(ctx, tags); err != nil {
+			return err
 		}
-		return tagError(err)
+		info = k.tagStep(ctx, "tags.offMany", len(files), tagArg{api.ValueTag, c.TagID(tags[0])}, tagArg{"second", c.TagID(tags[1])})
+		info.Args["tags"] = strconv.Itoa(len(tags))
+	}
+	return k.inStep(ctx, info, func(step c.StepID) error {
+		for _, tag := range tags {
+			if err := k.Lib.TakeOff(ctx, step, conv.Typed[c.FileID](files), c.TagID(tag)); err != nil {
+				return tagError(err)
+			}
+		}
+		k.TagsChanged.Add(files...)
+		return nil
 	})
 }
 

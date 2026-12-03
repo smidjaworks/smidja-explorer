@@ -31,6 +31,7 @@ type TrayView struct {
 	Line       string // the state line: the menu's disabled second item
 	ShowFailed bool   // "Show what failed" is in the menu
 	Paused     bool   // paused by the owner, even under a stop: the menu offers Resume, not Pause
+	Assistants string // the assistants' line while they are on; "" while off
 	Text       api.TrayText
 }
 
@@ -41,6 +42,10 @@ type trayFacts struct {
 	reason string         // why the background work is held (BackgroundState.Reason)
 	worker string         // the worker's state
 	seen   int            // the failed files counted when the queue was last opened
+	// assistants is on while access is not off; client the program
+	// connected, "" for none (board 106).
+	assistants bool
+	client     string
 }
 
 // trayLine is the state line's code, and its count, from the facts: the
@@ -220,8 +225,26 @@ func (t *Tray) View() TrayView {
 		Line:       line,
 		ShowFailed: strings.HasPrefix(code, "stopped.") || code == api.TrayFailed,
 		Paused:     f.reason == api.ReasonUserPause,
+		Assistants: assistantsLine(text, f),
 		Text:       text,
 	}
+}
+
+// Assistants takes whether assistants are on and the program connected.
+func (t *Tray) Assistants(on bool, client string) {
+	t.change(func(f *trayFacts) { f.assistants, f.client = on, client })
+}
+
+// assistantsLine is the menu's assistants line: who is connected, or that
+// they are on; "" while off.
+func assistantsLine(text api.TrayText, f trayFacts) string {
+	switch {
+	case !f.assistants:
+		return ""
+	case f.client != "":
+		return strings.ReplaceAll(text.AssistantsConnected, "{client}", f.client)
+	}
+	return text.AssistantsOn
 }
 
 // keyTrayText keeps the last text the UI sent, so a start in the tray

@@ -164,6 +164,7 @@ func (sh *shell) closeLog() {
 
 // stop ends what runs, each part before what it uses.
 func (sh *shell) stop() {
+	timed("the assistants", sh.stopAssistants) // no call reads the library while it closes
 	timed("the governor", sh.gov.Stop)
 	timed("the copies and moves", sh.core.Transfers.Close) // what it copies stops at a whole file
 	timed("the open folder's watch", sh.core.Open.Stop)    // the watches before the library closes under them
