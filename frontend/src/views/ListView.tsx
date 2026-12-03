@@ -25,6 +25,8 @@ export interface ListPictureProps {
   item: Item;
   /** Its library folder cannot be reached. */
   gone: boolean;
+  /** It was cut and waits to be pasted: the tile's own cut state. */
+  cut: boolean;
 }
 
 export function listSections(dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
@@ -40,11 +42,11 @@ function nameOf(item: Item): string {
  * What stands before the name: a folder mark, the picture of an image, or the icon of its type for anything else.
  * A file that is gone (its folder not connected, or missing) is a gone tile, too small for words.
  */
-function ListPicture({ item, gone }: ListPictureProps): JSX.Element {
+function ListPicture({ item, gone, cut }: ListPictureProps): JSX.Element {
   if (typeof item !== "number") return <Icon name="folder" />;
   const r = row(item);
   if (!r) return <GridTile state="loading" height={PICTURE} />;
-  const state = gone || r.missing ? "gone" : "default";
+  const state = gone || r.missing ? "gone" : cut ? "cut" : "default";
   const src = pictureUrl(r, failedPictures.value);
   if (src !== undefined) {
     return <GridTile src={src} state={state} height={PICTURE} onPictureError={(): void => pictureFailed(src)} />;
@@ -56,12 +58,12 @@ function ListPicture({ item, gone }: ListPictureProps): JSX.Element {
 }
 
 /** One entry of the list: its small picture and its name, or the name field while it is renamed. */
-export function ListCell({ item, selected, editing, gone = false }: CellProps): JSX.Element {
+export function ListCell({ item, selected, editing, cut = false, gone = false }: CellProps): JSX.Element {
   const name = nameOf(item);
   return (
     <div class={selected ? "list-entry is-selected" : "list-entry"} title={name}>
-      <span class="list-entry__picture">
-        <ListPicture item={item} gone={gone} />
+      <span class={cut && typeof item !== "number" ? "list-entry__picture is-cut" : "list-entry__picture"}>
+        <ListPicture item={item} gone={gone} cut={cut} />
       </span>
       {editing ? (
         <span class="list-entry__field">

@@ -172,7 +172,7 @@ function Summary(): JSX.Element | null {
   return (
     <div class="filelog__summary">
       <div class="filelog__sum filelog__sum--ops">
-        <Heading level={3} title={t(one ? "filelog.summary.ops" : "filelog.summary.opsDays")} />
+        <Heading level={3} flush title={t(one ? "filelog.summary.ops" : "filelog.summary.opsDays")} />
         <div class="filelog__counts">
           {ops.length === 0 ? <span class="filelog__mute">{t("filelog.summary.none")}</span> : null}
           {ops.map((o) => (
@@ -183,7 +183,7 @@ function Summary(): JSX.Element | null {
         </div>
       </div>
       <div class="filelog__sum filelog__sum--results">
-        <Heading level={3} title={t("filelog.summary.results")} />
+        <Heading level={3} flush title={t("filelog.summary.results")} />
         <div class="filelog__counts">
           {fv.RESULTS.filter((r) => (results[r] ?? 0) > 0).map((r) => (
             <ResultCount key={r} result={r} count={results[r] ?? 0} />

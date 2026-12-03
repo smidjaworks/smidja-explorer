@@ -4,16 +4,11 @@
 // catalogue.
 
 import * as bg from "../bgrules";
-import { formatTime, t } from "../i18n";
+import { formatDuration, formatTime, t } from "../i18n";
 import type { Role } from "../modelwork";
 
-/** A time left in minutes: "52 min", "1 h 52 min". */
-export function leftText(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return t("work.minutes", { count: rest });
-  return rest === 0 ? t("work.hours", { count: hours }) : t("work.hoursMinutes", { hours, minutes: rest });
-}
+/** A time left given in minutes: "52 min", "1 h 52 min" (formatDuration, rounded up). */
+export const leftText = (minutes: number): string => formatDuration(minutes * 60_000, "left");
 
 /** An hour of the day in the owner's language: "01:00". */
 export const hourText = (hour: number): string => formatTime(bg.hourMs(hour));

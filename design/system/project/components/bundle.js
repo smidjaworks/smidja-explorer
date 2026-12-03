@@ -86,7 +86,10 @@
     // take book, user, pencil and tag; a medium its group's icon).
     mask: [['path', { d: 'M2.5 3.5c3.6 1.2 7.4 1.2 11 0V8c0 3.2-2.4 5.5-5.5 5.5S2.5 11.2 2.5 8z' }], ['path', { d: 'M5 7.5h1.8M9.2 7.5H11M6.3 10.4c1 .7 2.4.7 3.4 0' }]],
     target: [['circle', { cx: 8, cy: 8, r: 5.5 }], ['circle', { cx: 8, cy: 8, r: 2.5 }], ['path', { d: 'M8 8v.01' }]],
-    info: [['circle', { cx: 8, cy: 8, r: 5.5 }], ['path', { d: 'M8 7.5V11M8 5.2v.01' }]]
+    info: [['circle', { cx: 8, cy: 8, r: 5.5 }], ['path', { d: 'M8 7.5V11M8 5.2v.01' }]],
+    // The window's own caption buttons (board 101): a line and a box, as Windows draws them.
+    minimise: [['path', { d: 'M3 8h10' }]],
+    maximise: [['path', { d: 'M3.5 3.5h9v9h-9z' }]]
   };
 
   function Icon(p) {
@@ -1069,10 +1072,14 @@
         onDragStart: function (e) { drag[1](i); if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(it.label)); } },
         onDragOver: function (e) { onDragOver(e, i); }, onDrop: onDrop, onDragEnd: end
       },
-        h('button', { type: 'button', className: 'ap-reorder__press', title: it.title, 'aria-describedby': has(p.moveHint) ? hint : undefined,
-          onKeyDown: function (e) { onKeyDown(e, i); }, onClick: p.onPress ? function () { p.onPress(it.key); } : undefined },
+        h('button', { type: 'button', className: cx('ap-reorder__press', it.current && 'is-current', it.muted && 'is-muted', it.tint && 'ap-reorder__press--' + it.tint),
+          title: it.title, 'aria-current': it.current ? 'page' : undefined, 'aria-describedby': has(p.moveHint) ? hint : undefined,
+          onKeyDown: function (e) { onKeyDown(e, i); }, onClick: p.onPress ? function (e) { p.onPress(it.key, e); } : undefined,
+          onContextMenu: p.onContextMenu ? function (e) { p.onContextMenu(it.key, e); } : undefined,
+          onAuxClick: p.onMiddleClick ? function (e) { if (e.button === 1) p.onMiddleClick(it.key); } : undefined },
           has(it.icon) ? h(Icon, { name: it.icon }) : null,
           h('span', { className: 'ap-reorder__label' }, it.label),
+          has(it.note) ? h('span', { className: 'ap-reorder__note' }, it.note) : null,
           has(it.count) ? h('span', { className: 'ap-mono ap-reorder__count' }, it.count) : null),
         p.onRemove ? remove(it) : null));
     });
@@ -1093,8 +1100,10 @@
   // Facts side by side, each in a raised box: a label over its value, a note under it.
   function Facts(p) {
     var items = Array.isArray(p.items) ? p.items : [];
+    // columns: at most that many, fewer where a column would be narrower than column-xs.
     var cols = Number(p.columns) || 0;
-    return h('dl', { className: cx('ap-facts', p.className), style: cols ? { gridTemplateColumns: 'repeat(' + cols + ', minmax(0, 1fr))' } : undefined },
+    var tracks = 'repeat(auto-fit, minmax(max(var(--column-xs, 160px), calc((100% - ' + (cols - 1) + ' * var(--space-2, 8px)) / ' + cols + ')), 1fr))';
+    return h('dl', { className: cx('ap-facts', p.className), style: cols ? { gridTemplateColumns: tracks } : undefined },
       items.map(function (it, i) {
         return h('div', { key: i, className: 'ap-fact' },
           h('dt', null, it.label),

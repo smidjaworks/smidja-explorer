@@ -90,11 +90,6 @@ describe("Ctrl+D", () => {
 });
 
 describe("dragging onto the pins", () => {
-  it("moves a pin to the line, counting the place it leaves", () => {
-    expect(pins.movedTo(0, 3)).toBe(2);
-    expect(pins.movedTo(3, 1)).toBe(1);
-  });
-
   it("takes the folders of dragged items before their files", () => {
     expect(pins.targetsOf({ files: [201], dirs: [8], from: 5 })).toEqual([
       { kind: "dir", id: 8 },
@@ -141,17 +136,17 @@ describe("pinning over the fake API", () => {
     expect(p.used.value).toBe(true);
   });
 
-  it("pins dragged items where the line is, and moves a pin dragged within", async () => {
+  it("pins dragged items where the line is, and moves a pin to a place", async () => {
     const { api, p } = await started();
     await p.pinAll([{ kind: "dir", id: 5 }]);
     await p.dropOn(0, { files: [201], dirs: [8], from: 5 });
     expect(api.pinDir).toHaveBeenLastCalledWith(8, 0);
     expect(api.pinFile).toHaveBeenLastCalledWith(201, 1);
     expect(p.list.value.map((x) => x.name)).toEqual(["Poses", "file_201.png", "Art"]);
-    p.dragged.value = p.list.value[0]?.id ?? 0;
-    await p.dropOn(3, null);
+    const first = p.list.value[0];
+    if (first) await p.moveTo(first, 2);
     expect(p.list.value.map((x) => x.name)).toEqual(["file_201.png", "Art", "Poses"]);
-    expect(p.dragged.value).toBeNull();
+    expect(p.dropLine.value).toBeNull();
   });
 
   it("opens a folder pin, and a file pin in the viewer among the files of its folder", async () => {

@@ -1,4 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
+import { cx } from "./cx";
 import { Icon } from "./Icon";
 
 export interface CheckboxProps {
@@ -11,6 +12,8 @@ export interface CheckboxProps {
   /** Names the box when it has no label. */
   "aria-label"?: string;
   disabled?: boolean;
+  /** The box sits on a picture (Review's tick on a tile): an unticked box gets the panel fill, so it shows on any picture. */
+  onPicture?: boolean;
   /** Called with the state the click asks for: a mixed box asks for true. */
   onChange?: (checked: boolean) => void;
 }
@@ -32,6 +35,7 @@ export function Checkbox({
   children,
   "aria-label": ariaLabel,
   disabled,
+  onPicture = false,
   onChange,
 }: CheckboxProps): JSX.Element {
   const mixed = checked === "mixed";
@@ -43,7 +47,7 @@ export function Checkbox({
     onChange?.(asked);
   };
   return (
-    <label class="ap-check">
+    <label class={cx("ap-check", onPicture && "ap-check--picture")}>
       <input
         type="checkbox"
         checked={checked === true}

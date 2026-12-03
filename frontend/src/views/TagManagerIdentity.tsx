@@ -13,7 +13,7 @@ import { errorText, formatNumber, t, textFor } from "../i18n";
 import { KINDS } from "../kinds";
 import { showTaggedWith } from "../tabs";
 import * as tm from "../tagmanager";
-import { Button, Chip, Dialog, Field, RelationList, type MenuEntry, MenuButton, type Point } from "../ui";
+import { Button, Chip, Dialog, Field, RelationList, type MenuEntry, MenuButton, type Point, under } from "../ui";
 import { kindA, kindName, kindWord } from "./kindText";
 import { MenuAt } from "./MenuAt";
 import { TagField } from "./TagField";
@@ -59,8 +59,7 @@ function OtherName({ tag, alias }: OtherNameProps): JSX.Element {
   const [at, setAt] = useState<Point | null>(null);
   const box = useRef<HTMLSpanElement>(null);
   const toggle = (): void => {
-    const r = box.current?.getBoundingClientRect();
-    setAt(at ? null : { x: r?.left ?? 0, y: (r?.bottom ?? 0) + 4 });
+    setAt(at ? null : under(box.current));
   };
   const items: MenuEntry<"split" | "remove">[] = [
     { value: "split", label: t("tagman.aliasMenu.split") },

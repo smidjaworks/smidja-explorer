@@ -9,8 +9,14 @@ export interface ListCell {
   mono?: boolean;
   /** "end" sets a number at the right edge of its column, its header too. */
   align?: "start" | "end";
-  /** In the header: the column sorts the table, and its cell is a button. The event tells whether Shift was held. */
+  /**
+   * In the header: the column sorts the table, and its cell is a button. The event tells whether Shift was held. In a
+   * body row: the cell's words are a press of their own, such as a count that opens Review on that tag; its clicks
+   * and keys stay in it.
+   */
   onClick?: (event: MouseEvent) => void;
+  /** In a body row with onClick: names the press, as its accessible name and tooltip. */
+  pressLabel?: string;
   /** In the header: the table is in this column's order, this way round: the strong weight and an arrow. */
   sort?: "ascending" | "descending";
   /** Its words in the tone's colour: a state said in a word, such as Done or Failed. */
@@ -29,6 +35,10 @@ export interface ListRowProps {
   muted?: boolean;
   /** A bar at the start of a row that must stand out: warn, or danger for a failure. Not on the header. */
   tone?: "warn" | "danger";
+  /** Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top. Not on the header. */
+  wrap?: boolean;
+  /** In a virtual Table: the row's place among all the rows and the header, from 1 (aria-rowindex). */
+  rowIndex?: number;
   /** In a Table that chooses rows: whether this row is the one chosen, said as aria-selected. Default: `selected` when set. */
   "aria-selected"?: boolean;
   /** In a Table: the row's place among the rows, for the table to move the focus to it. */
@@ -93,6 +103,39 @@ function HeaderCell({ cell }: HeaderCellProps): JSX.Element {
   );
 }
 
+/** Stops an event at a cell's press, so the row under it is not chosen or opened. */
+const keep = (event: Event): void => event.stopPropagation();
+
+/** Enter and Space on a cell's press press it and go no further. */
+const keepPress = (event: KeyboardEvent): void => {
+  if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+};
+
+export interface CellPressProps {
+  cell: ListCell;
+  onClick: (event: MouseEvent) => void;
+}
+
+/** A cell's words as a press of their own. */
+function CellPress({ cell, onClick }: CellPressProps): JSX.Element {
+  return (
+    <button
+      type="button"
+      class="ap-lrow__press"
+      aria-label={cell.pressLabel}
+      title={cell.pressLabel}
+      onClick={(e) => {
+        keep(e);
+        onClick(e);
+      }}
+      onDblClick={keep}
+      onKeyDown={keepPress}
+    >
+      {cell.text}
+    </button>
+  );
+}
+
 /** One cell of a row that is not the header. */
 function BodyCell({ cell }: BodyCellProps): JSX.Element {
   const classes = cx(
@@ -102,7 +145,7 @@ function BodyCell({ cell }: BodyCellProps): JSX.Element {
   );
   return (
     <span role="cell" class={classes || undefined}>
-      {cell.text}
+      {cell.onClick ? <CellPress cell={cell} onClick={cell.onClick} /> : cell.text}
     </span>
   );
 }
@@ -115,6 +158,8 @@ export function ListRow({
   selected = false,
   muted = false,
   tone,
+  wrap = false,
+  rowIndex,
   "aria-selected": ariaSelected = selected ? true : undefined,
   place,
   tabIndex,
@@ -128,6 +173,7 @@ export function ListRow({
     selected && "is-selected",
     muted && "is-muted",
     !header && tone && `ap-lrow--${tone}`,
+    !header && wrap && "ap-lrow--wrap",
   );
   return (
     <div
@@ -135,6 +181,7 @@ export function ListRow({
       style={{ gridTemplateColumns: columns }}
       role="row"
       aria-selected={ariaSelected}
+      aria-rowindex={rowIndex}
       data-row={place}
       tabIndex={tabIndex}
       onClick={onClick}

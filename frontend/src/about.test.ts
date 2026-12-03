@@ -1,7 +1,7 @@
 // The rows of "About and diagnostics" and the text "Copy details" makes.
 
 import { describe, expect, it, vi } from "vitest";
-import { detailsText, duration, problemLine, sections } from "./about";
+import { detailsText, problemLine, sections } from "./about";
 import { diagnosticsOf } from "./test/fakeApi";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -9,12 +9,6 @@ vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 const NOW = Date.UTC(2026, 10, 25, 12);
 
 describe("about", () => {
-  it("writes a span of time in hours and minutes", () => {
-    expect(duration(14 * 60_000)).toBe("14 min");
-    expect(duration((3 * 60 + 14) * 60_000)).toBe("3 h 14 min");
-    expect(duration(-5)).toBe("0 min");
-  });
-
   it("says what is not known rather than leaving it empty", () => {
     const d = diagnosticsOf({
       app: { ...diagnosticsOf().app, windows: "", webView: "", builtMs: 0 },

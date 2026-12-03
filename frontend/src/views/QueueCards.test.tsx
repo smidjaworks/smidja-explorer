@@ -87,7 +87,7 @@ describe("the Queue's cards", () => {
       sent.map((l) => (l.kind === "lookalike" ? { ...l, sinceMs: since } : l)),
     );
     await vi.waitFor(() => expect(within(card("Look-alike groups")).getByText(/^since /)).toBeTruthy());
-    const facts = screen.getByText("Paused by you", { selector: ".ap-heading__title" }).closest(".queue__fact");
+    const facts = screen.getByText("Paused by you", { selector: "dt" }).closest(".ap-fact");
     if (!(facts instanceof HTMLElement)) throw new Error("no fact");
     expect(within(facts).getByText("1 kind")).toBeTruthy();
     expect(within(facts).getByText("Look-alike groups")).toBeTruthy();
@@ -238,7 +238,7 @@ describe("the Queue's cards", () => {
     const row = document.querySelector<HTMLElement>(".queue__facts-row");
     if (!row) throw new Error("no facts");
     const fact = (label: string): HTMLElement => {
-      const box = within(row).getByText(label, { selector: ".ap-heading__title" }).closest(".queue__fact");
+      const box = within(row).getByText(label, { selector: "dt" }).closest(".ap-fact");
       if (!(box instanceof HTMLElement)) throw new Error(`no fact ${label}`);
       return box;
     };

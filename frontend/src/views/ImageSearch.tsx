@@ -11,9 +11,8 @@ import * as drag from "../dragging";
 import { t } from "../i18n";
 import * as outside from "../outside";
 import { openModels } from "../tabs";
-import { Banner, Button, DropTarget, Icon, Popover, useDrop, type DropProps, type Point } from "../ui";
+import { Banner, Button, DropTarget, Icon, Popover, useDrop, type DropProps, type Point, under } from "../ui";
 import { cx } from "../ui/cx";
-import { under } from "./ChooseTags";
 import { outsideOffText } from "./similarText";
 
 /** What a place that takes files from Explorer to search with is as a drop target: the attributes Go reads, and the drag's handlers; the label by the pointer says what the drop does. */

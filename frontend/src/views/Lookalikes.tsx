@@ -272,6 +272,7 @@ function Against(): JSX.Element {
     <div class="lookalikes__against">
       <Disclosure title={t("lookalikes.vs.title")} defaultOpen={false}>
         <Table
+          wrap
           aria-label={t("lookalikes.vs.title")}
           columns={againstColumns()}
           rows={againstRows()}

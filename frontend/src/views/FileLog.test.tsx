@@ -62,7 +62,7 @@ async function opened(entries = ENTRIES, step = 0) {
     </>,
   );
   act(() => tabs.openFileLog(step));
-  const table = await screen.findByRole("table", { name: "The entries of the file log" }).catch(() => null);
+  const table = await screen.findByRole("grid", { name: "The entries of the file log" }).catch(() => null);
   return { ...app, tabs, table };
 }
 
@@ -93,7 +93,7 @@ describe("the table", () => {
     expect(texts[1]?.[4]).toBe("Unfinished: still running");
     expect(texts[2]?.[4]).toBe("Failed: open in another program");
     expect(texts[3]?.[2]).toBe("D:\\Refs\\coat ref.jpg to coat_folds.jpg");
-    expect(texts[4]?.slice(4)).toEqual(["Stopped by you", "4.1 sec"]);
+    expect(texts[4]?.slice(4)).toEqual(["Stopped by you", "4.1 s"]);
     expect(rows.map((r) => r.className.match(/ap-lrow--(\w+)/)?.[1] ?? "")).toEqual(["", "warn", "danger", "", "warn"]);
     const heads = within(table).getAllByRole("columnheader");
     expect(heads.map((h) => h.textContent)).toEqual(["Time", "What was done", "File", "By", "Result", "Took"]);
@@ -177,7 +177,7 @@ describe("the ways in and the filters", () => {
     await screen.findByText("Nothing on this day matches");
     expect(screen.getByText("Changed nothing, or the filters leave nothing out of 5 entries.")).toBeDefined();
     fireEvent.click(screen.getAllByRole("button", { name: "Clear the filters" }).at(-1) as HTMLElement);
-    await screen.findByRole("table", { name: "The entries of the file log" });
+    await screen.findByRole("grid", { name: "The entries of the file log" });
   });
 
   it("says the app changed nothing on a day without entries", async () => {
@@ -213,7 +213,7 @@ describe("the day", () => {
     await vi.waitFor(() => expect(api.fileLogSummary).toHaveBeenLastCalledWith(yesterday, yesterday));
     await screen.findByText("Nothing on this day matches");
     fireEvent.click(screen.getByRole("button", { name: "The day after" }));
-    await screen.findByRole("table", { name: "The entries of the file log" });
+    await screen.findByRole("grid", { name: "The entries of the file log" });
   });
 
   it("offers ranges in its menu, and its arrows then step the whole range", async () => {

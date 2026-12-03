@@ -19,7 +19,17 @@ body{margin:0}
 
 <!-- Review round 4, 2026-12-03: UC-10, UC-31 to UC-36 and UC-37's cards and facts. The views drew these by hand; each is now one component. -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Review round 4, 2026-12-03: in the design system (version with 50 components); the views move to them after the owner's answers below, one branch per component" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Review round 4, 2026-12-03: every recommended answer agreed by the owner; built on refactor/review-ds-code" style="display: flex">Agreed and built</x-import></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-03</span>
+<span style="color: var(--mute)">Table virtual draws Batches, the file log and Missing files. The details view is not moved: its drop targets, drag, middle click, the window's keys, rename in place, sorting by several keys, its sections and the saved scroll stay on its own grid, now with the grid role.</span>
+<span style="color: var(--mute)">Table virtual also takes groups: each month's heading stays under the header over its rows (Batches). The app's Table adds onRange(first, last), so Batches reads a page of rows as they come into view.</span>
+<span style="color: var(--mute)">Batches: a click chooses a batch, a double click or Enter opens it. Missing files: a click chooses one file. Identity choice is a plain Table, not virtual (a few rows).</span>
+<span style="color: var(--mute)">Facts' columns is a most: the Queue's four give way to fewer where a column would be narrower than column-xs, so no rule for a narrow window is needed.</span>
+<span style="color: var(--mute)">Card: a duplicate's copy is a Card without a title (the copy's tile is its head). About's and Licences' parts are level 3 flush headings in their Cards, where they were level 2.</span>
+<span style="color: var(--mute)">ReorderList: removeLabel is a function of the name; onPress hands the event on; onContextMenu, onMiddleClick, onKeyDown and editing serve the pins; a row takes tint, current, muted and note. Choose tags shows Shown first only when a tag is chosen; Settings shows its empty line.</span>
+<span style="color: var(--mute)">KeyHints names each key through the catalogue (Enter, Space, Esc, the arrows). The Start-up note that a folder is still away is a Status in warn; only failures are InlineErrors.</span>
+</div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 

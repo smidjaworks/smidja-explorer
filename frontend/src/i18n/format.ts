@@ -45,11 +45,6 @@ const longDays = cached(
 const weekdays = cached(
   (locale) => new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }),
 );
-const durationUnits = cached((locale) =>
-  (["millisecond", "second", "minute"] as const).map(
-    (unit) => new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "short", maximumFractionDigits: 1 }),
-  ),
-);
 
 /** Units of `Intl`, each 1024 of the one before, as Windows counts them. */
 const SIZE_UNITS: readonly string[] = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
@@ -125,11 +120,67 @@ export const dayRangeIn = (locale: string, from: number, to: number): string =>
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
-/** How long something took: milliseconds under a second, then seconds, then minutes, to one place. */
-export function durationIn(locale: string, ms: number): string {
-  const [millis, seconds, minutes] = durationUnits(locale);
-  if (ms < SECOND || !seconds || !minutes) return (millis ?? numbers(locale)).format(Math.round(ms));
-  return ms < MINUTE ? seconds.format(ms / SECOND) : minutes.format(ms / MINUTE);
+/** A time left (rounded up, never "0 min" for what is still running) or a time taken (to the nearest). */
+export type DurationKind = "left" | "taken";
+
+/** The units a span is written in: milliseconds, seconds, minutes, hours, days. */
+export type DurationUnit = "ms" | "s" | "min" | "h" | "d";
+
+/** One unit of a span and how many of it. */
+export interface DurationPart {
+  readonly unit: DurationUnit;
+  readonly value: number;
+}
+
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** A value rounded the kind's way: up for a time left, to the nearest for a time taken. */
+const roundAs = (kind: DurationKind, value: number): number => (kind === "left" ? Math.ceil(value) : Math.round(value));
+
+/** A span under a minute: milliseconds under a second and a tenth under ten seconds for a time taken; whole seconds else. */
+function shortParts(ms: number, kind: DurationKind): DurationPart[] | undefined {
+  if (kind === "taken" && Math.round(ms) < SECOND) return [{ unit: "ms", value: Math.round(ms) }];
+  const tenths = Math.round(ms / 100) / 10;
+  if (kind === "taken" && tenths < 10) return [{ unit: "s", value: tenths }];
+  const seconds = roundAs(kind, ms / SECOND);
+  return seconds < 60 ? [{ unit: "s", value: seconds }] : undefined;
+}
+
+/** A larger unit and the next one under it, the smaller left out when it is none. */
+const pair = (large: DurationUnit, small: DurationUnit, whole: number, per: number): DurationPart[] =>
+  whole % per === 0
+    ? [{ unit: large, value: whole / per }]
+    : [
+        { unit: large, value: Math.floor(whole / per) },
+        { unit: small, value: whole % per },
+      ];
+
+/**
+ * A span of time as its two largest units (board 101): "850 ms", "1.4 s",
+ * "45 s", "52 min", "1 h 52 min", "2 h", "1 d 2 h". Seconds only under a
+ * minute, minutes alone under an hour, days from 24 hours.
+ */
+export function durationParts(ms: number, kind: DurationKind): DurationPart[] {
+  const span = Math.max(0, ms);
+  const short = shortParts(span, kind);
+  if (short) return short;
+  const minutes = roundAs(kind, span / MINUTE);
+  if (minutes < 60) return [{ unit: "min", value: minutes }];
+  if (minutes < DAY / MINUTE) return pair("h", "min", minutes, 60);
+  return pair("d", "h", roundAs(kind, span / HOUR), 24);
+}
+
+/** How a duration's parts are put into words: a unit with its number, and two of them side by side. */
+export interface DurationWords {
+  unit: (unit: DurationUnit, value: number) => string;
+  both: (larger: string, smaller: string) => string;
+}
+
+/** A span of time in words, as `durationParts` cuts it. */
+export function durationIn(ms: number, kind: DurationKind, words: DurationWords): string {
+  const [first, second] = durationParts(ms, kind).map((p) => words.unit(p.unit, p.value));
+  return second === undefined ? (first ?? "") : words.both(first ?? "", second);
 }
 
 /** A share from 0 to 1 as a whole percentage. */

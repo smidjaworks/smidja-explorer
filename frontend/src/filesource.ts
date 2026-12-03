@@ -71,11 +71,9 @@ export async function openPost(url: string): Promise<void> {
   });
 }
 
-/** The rows of the Batch part: its span and count, and its label when it has one. */
-export function batchRows(b: api.Batch): SourceRow[] {
-  const rows: SourceRow[] = [
-    { label: t("viewer.batch"), value: t("viewer.batch.value", { span: batchSpan(b), count: b.files }) },
-  ];
-  if (b.label !== "") rows.push({ label: t("viewer.batch.label"), value: b.label });
-  return rows;
-}
+/** The line under the Batch group's heading: its span and count, without a label of its own (board 88). */
+export const batchLine = (b: api.Batch): string => t("viewer.batch.value", { span: batchSpan(b), count: b.files });
+
+/** The rows of the Batch group under its line: its label when it has one. */
+export const batchRows = (b: api.Batch): SourceRow[] =>
+  b.label !== "" ? [{ label: t("viewer.batch.label"), value: b.label }] : [];

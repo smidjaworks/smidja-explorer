@@ -75,6 +75,8 @@ export interface VirtualGridProps<T> {
   role?: "list" | "rowgroup";
   /** Names the list. */
   "aria-label"?: string;
+  /** The grid draws the focus ring (ap-ring) while it has the keys: a grid that is the focus target of its screen. */
+  ring?: boolean;
 }
 
 export interface BoxSize {
@@ -286,6 +288,7 @@ export function VirtualGrid<T>({
   overscan = 2,
   role = "list",
   "aria-label": ariaLabel,
+  ring = false,
 }: VirtualGridProps<T>): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const size = useBoxSize(box);
@@ -304,7 +307,7 @@ export function VirtualGrid<T>({
   const keys = gridKeys(box, layout, cursor, size.height, onMove);
   return (
     <div
-      class="ap-vgrid"
+      class={ring ? "ap-vgrid ap-ring" : "ap-vgrid"}
       ref={box}
       role={role}
       aria-label={ariaLabel}

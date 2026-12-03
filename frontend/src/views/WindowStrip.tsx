@@ -57,6 +57,7 @@ export function WindowStrip(): JSX.Element {
         onNew={tabs.newTab}
         newLabel={t("tabs.new")}
         aria-label={t("tabs.label")}
+        fit="shrink"
       />
       <span class="window-strip__drag" />
       <TransferPill />
@@ -176,7 +177,7 @@ function WindowButtons(): JSX.Element {
         aria-label={t("window.minimise")}
         onClick={() => void frame.minimise()}
       >
-        <span class="window-button__min" />
+        <Icon name="minimise" />
       </button>
       <button
         type="button"
@@ -184,7 +185,7 @@ function WindowButtons(): JSX.Element {
         aria-label={t("window.maximise")}
         onClick={() => void frame.toggleMaximise()}
       >
-        <span class="window-button__max" />
+        <Icon name="maximise" />
       </button>
       <button
         type="button"

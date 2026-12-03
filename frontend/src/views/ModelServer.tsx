@@ -230,7 +230,7 @@ export function ModelServer(): JSX.Element {
   }));
   return (
     <div class="models__role">
-      <Heading level={4} title={t("models.server.title")} note={t("models.server.note")} />
+      <Heading level={4} oneLine title={t("models.server.title")} note={t("models.server.note")} />
       <SegmentedControl<api.ServerKind>
         options={options}
         value={kind}

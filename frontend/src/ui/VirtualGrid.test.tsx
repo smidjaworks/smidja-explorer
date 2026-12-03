@@ -405,4 +405,11 @@ describe("VirtualGrid with the keyboard", () => {
     expect(kept).toBe(false);
     expect(document.activeElement).toBe(list);
   });
+
+  it("draws the focus ring itself when it is its screen's focus target", () => {
+    const { container, rerender } = render(<VirtualGrid {...props(4)} onMove={() => undefined} />);
+    expect(container.querySelector(".ap-vgrid")?.className).toBe("ap-vgrid");
+    rerender(<VirtualGrid {...props(4)} onMove={() => undefined} ring />);
+    expect(container.querySelector(".ap-vgrid")?.className).toBe("ap-vgrid ap-ring");
+  });
 });

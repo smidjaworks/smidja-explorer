@@ -6,6 +6,8 @@ export interface FolderTileProps {
   /** What is inside, such as 640 images. */
   count?: string;
   selected?: boolean;
+  /** On the clipboard, waiting for paste: the opacity-cut token, as an image tile's cut. */
+  cut?: boolean;
   /** Tooltip, such as the full path. */
   title?: string;
   /** Makes the tile a button of its own. Without it, the grid around it takes the clicks and the keys. */
@@ -31,8 +33,15 @@ function FolderGlyph(): JSX.Element {
 }
 
 /** A folder in the grid view. */
-export function FolderTile({ name, count, selected = false, title, onClick }: FolderTileProps): JSX.Element {
-  const classes = cx("ap-folder", selected && "is-selected");
+export function FolderTile({
+  name,
+  count,
+  selected = false,
+  cut = false,
+  title,
+  onClick,
+}: FolderTileProps): JSX.Element {
+  const classes = cx("ap-folder", selected && "is-selected", cut && "is-cut");
   const inside = (
     <>
       <FolderGlyph />

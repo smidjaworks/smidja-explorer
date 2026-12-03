@@ -82,7 +82,7 @@ describe("the pins", () => {
     await vi.waitFor(() => expect(api.setPinIcon).toHaveBeenCalledWith(pins.list.value[0]?.id, "star", "ink"));
     fireEvent.click(within(picker).getByRole("button", { name: "Clay" }));
     await vi.waitFor(() => expect(api.setPinIcon).toHaveBeenLastCalledWith(pins.list.value[0]?.id, "star", "warm"));
-    expect(row("Art").classList.contains("ap-row--warm")).toBe(true);
+    expect(row("Art").classList.contains("ap-reorder__press--warm")).toBe(true);
   });
 
   it("draw a pin whose folder is gone muted, with Look again in its menu", async () => {

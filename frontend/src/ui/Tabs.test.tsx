@@ -148,4 +148,20 @@ describe("Tabs", () => {
     expect(art?.className).toBe("ap-tab ap-drop is-over");
     expect(settings?.className).toBe("ap-tab is-active");
   });
+
+  it("shrinks to the strip with fit shrink, each label whole as its tooltip", () => {
+    const items = [
+      { value: 1, label: "environments (all of them)" },
+      { value: 2, label: "Review" },
+    ];
+    const { container, rerender } = render(<Tabs items={items} value={1} />);
+    expect(container.querySelector(".ap-tabs")?.className).toBe("ap-tabs");
+    expect(screen.getAllByRole("tab")[0]?.getAttribute("title")).toBeNull();
+    rerender(<Tabs items={items} value={1} fit="shrink" />);
+    expect(container.querySelector(".ap-tabs")?.className).toBe("ap-tabs ap-tabs--shrink");
+    expect(screen.getAllByRole("tab").map((tab) => tab.getAttribute("title"))).toEqual([
+      "environments (all of them)",
+      "Review",
+    ]);
+  });
 });

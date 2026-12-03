@@ -22,6 +22,7 @@ import {
   type TableColumn,
   type TableRow,
   type MenuEntry,
+  under,
 } from "../ui";
 import { kindLabel } from "./FolderImport";
 import { MenuAt } from "./MenuAt";
@@ -257,8 +258,7 @@ function NameChip({ name, given }: NameChipProps): JSX.Element {
   const close = (): void => setAt(null);
   const waits = name.becomes === "other_kind" && !given;
   const open = (): void => {
-    const r = box.current?.getBoundingClientRect();
-    setAt(r ? { x: r.left, y: r.bottom + 4 } : null);
+    setAt(box.current ? under(box.current) : null);
   };
   return (
     <span ref={box}>
