@@ -197,7 +197,7 @@ describe("without the model, and after a change", () => {
     api.lookalikeGroups.mockClear();
     fake.lookalikesChanged();
     await vi.waitFor(() => expect(lk.count.value).toBe(0));
-    expect(api.lookalikeGroups).toHaveBeenCalledWith(0, 1, "largest");
+    expect(api.lookalikeGroups).toHaveBeenCalledWith("largest", 0, 1);
     expect(lk.groups.value).toHaveLength(2);
   });
 });

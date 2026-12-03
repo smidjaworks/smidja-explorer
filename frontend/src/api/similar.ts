@@ -78,9 +78,9 @@ export interface LookalikePage {
   tau: number;
 }
 
-/** The groups from offset, at most limit of them (100 at most), in an order. */
-export const lookalikeGroups = (offset: number, limit: number, order: LookalikeOrder): Stoppable<LookalikePage> =>
-  LookalikeService.LookalikeGroups(offset, limit, order).then((page) => ({
+/** The groups in an order, from offset, at most limit of them (100 at most). */
+export const lookalikeGroups = (order: LookalikeOrder, offset: number, limit: number): Stoppable<LookalikePage> =>
+  LookalikeService.LookalikeGroups(order, offset, limit).then((page) => ({
     groups: (page.groups ?? []).map((g) => ({ ...g, others: g.others ?? [] })),
     total: page.total,
     files: page.files,

@@ -18,12 +18,6 @@ var _ api.PaletteAPI = (*PaletteService)(nil)
 
 func NewPaletteService(core *Core) *PaletteService { return &PaletteService{core: core} }
 
-// How many files "like this palette" returns.
-const (
-	paletteLikeLimit = 200
-	paletteLikeMax   = 1000
-)
-
 // Palette is the file's palette, with each colour as a hex code.
 func (s *PaletteService) Palette(file int64) (api.FilePalette, error) {
 	p, made, err := s.core.paletteOf(context.Background(), c.FileID(file))
@@ -88,8 +82,8 @@ func (s *PaletteService) PaletteLike(ctx context.Context, q api.PaletteQuery) (a
 		empty.Made = made
 		return empty, err
 	}
-	limit := pageLimit(q.Limit, paletteLikeLimit, paletteLikeMax)
-	hits, err := s.core.Lib.PalettesLike(ctx, p, s.core.scopeQuery(q.Scope, q.Dir), limit+1)
+	limit := scopedLimit(q.ScopeQuery)
+	hits, err := s.core.Lib.PalettesLike(ctx, p, s.core.scopeQuery(q.ScopeQuery), limit+1)
 	if err != nil {
 		return api.PaletteResult{}, storeError(err, errFolderUnknown())
 	}

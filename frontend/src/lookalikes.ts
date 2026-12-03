@@ -188,7 +188,7 @@ function took(page: api.LookalikePage): void {
 /** The groups in the order chosen, read a page at a time; a superseded read is stopped. */
 const paged = pagedGroups({
   query: () => order.value,
-  read: (by: api.LookalikeOrder, offset: number, n: number) => api.lookalikeGroups(offset, n, by),
+  read: (by: api.LookalikeOrder, offset: number, n: number) => api.lookalikeGroups(by, offset, n),
   page: PAGE,
   callMax: CALL_MAX,
   took,
@@ -404,7 +404,7 @@ let listening = false;
 /** Counts the groups now. A failure, such as no model, counts none. */
 export async function recount(): Promise<void> {
   try {
-    count.value = (await api.lookalikeGroups(0, 1, order.value)).total;
+    count.value = (await api.lookalikeGroups(order.value, 0, 1)).total;
   } catch {
     count.value = 0;
   }
