@@ -42,13 +42,14 @@ func (d *Describe) record(ctx context.Context, role models.Role, files []batchFi
 		}
 		r, err := d.rows(ctx, info, labels, got)
 		if err != nil {
-			d.retryAll(append(done, f.job), retryReason(err))
+			d.retryAll(ctx, append(done, f.job), retryReason(err))
 			return err
 		}
 		rows, done = append(rows, r...), append(done, f.job)
 	}
-	if err := d.lib.PutEvidence(ctx, rows); err != nil {
-		d.retryAll(done, retryReason(err))
+	// The answers are in hand: kept also when the app ends meanwhile.
+	if err := d.lib.PutEvidence(outcome(ctx), rows); err != nil {
+		d.retryAll(ctx, done, retryReason(err))
 		return err
 	}
 	written := make([]c.FileID, 0, len(done))
