@@ -5,29 +5,37 @@
 // the hours and the mode say, until the run-now limit. While the battery or
 // a full-screen program holds the work, either asks first; on yes all
 // background work runs past them until the run-now limit. Without a hold
-// to override it acts at once, with a toast.
+// to override it acts at once, with a toast. "Describe now" asks the same
+// question first (board 83, Q4); on yes the models run past the hold until
+// the pictures picked are described.
 
 import { signal } from "@preact/signals";
 import * as jobs from "./jobs";
 import { runNowMinutes } from "./limits";
 import { say } from "./notice";
 
-/** Which of the two a question is about: ending a kind's pause, or running held work now. */
-export type Action = "resume" | "run";
+/** Which a question is about: ending a kind's pause, running held work now, or describing picked pictures now (board 83, Q4). */
+export type Action = "resume" | "run" | "describe";
 
-/** What a question asks about: the action, the kind pressed ("" all), its name, and the hold it would override. */
+/** What a question asks about: the action, the kind pressed ("" all), its name, the hold it would override, and the pictures picked to describe (none for the others). */
 export interface Ask {
   action: Action;
   kind: string;
   name: string;
   hold: jobs.HoldReason;
+  files: readonly number[];
+}
+
+/** What Yes does for "Describe now": set by the descriptions' module, which sends the pictures again past the hold. */
+let describePast: (files: readonly number[]) => Promise<void> = async () => {};
+
+/** Sets what Yes on "Describe now" does. */
+export function onDescribePast(fn: (files: readonly number[]) => Promise<void>): void {
+  describePast = fn;
 }
 
 /** The question open now; null while none is. */
 export const asking = signal<Ask | null>(null);
-
-/** The hold the owner last overrode, for the words while the override holds; null before any. */
-export const overrode = signal<jobs.HoldReason | null>(null);
 
 /** When a run past the holds sent now ends: the run-now limit from now. */
 export const endsAt = (now = Date.now()): number => now + runNowMinutes() * 60_000;
@@ -36,7 +44,7 @@ export const endsAt = (now = Date.now()): number => now + runNowMinutes() * 60_0
 export async function resumeNow(kind: string, name: string): Promise<void> {
   const hold = jobs.overridable();
   if (hold) {
-    asking.value = { action: "resume", kind, name, hold };
+    asking.value = { action: "resume", kind, name, hold, files: [] };
     return;
   }
   await jobs.resumeNow(kind, false);
@@ -47,7 +55,7 @@ export async function resumeNow(kind: string, name: string): Promise<void> {
 export async function runNow(): Promise<void> {
   const hold = jobs.overridable();
   if (hold) {
-    asking.value = { action: "run", kind: "", name: "", hold };
+    asking.value = { action: "run", kind: "", name: "", hold, files: [] };
     return;
   }
   await jobs.runNow();
@@ -59,8 +67,8 @@ export async function confirm(): Promise<void> {
   const ask = asking.value;
   asking.value = null;
   if (!ask) return;
-  overrode.value = ask.hold;
   if (ask.action === "resume") await jobs.resumeNow(ask.kind, true);
+  else if (ask.action === "describe") await describePast(ask.files);
   else await jobs.runNowPastHolds();
 }
 

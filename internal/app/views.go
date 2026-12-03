@@ -20,20 +20,20 @@ var _ api.ViewAPI = (*ViewService)(nil)
 
 func NewViewService(core *Core) *ViewService { return &ViewService{core: core} }
 
-func (s *ViewService) Views() ([]api.ViewDTO, error) {
+func (s *ViewService) Views() ([]api.View, error) {
 	ctx := browse()
 	views, err := s.core.Lib.Views(ctx)
 	if err != nil {
 		return nil, viewError(err)
 	}
-	return listOut(views, func(v c.SavedView) api.ViewDTO { return s.core.viewOut(ctx, v) }), nil
+	return listOut(views, func(v c.SavedView) api.View { return s.core.viewOut(ctx, v) }), nil
 }
 
-func (s *ViewService) Save(v api.ViewInput) (api.ViewDTO, error) {
+func (s *ViewService) Save(v api.ViewInput) (api.View, error) {
 	ctx := browse()
 	in, err := s.core.viewIn(ctx, v)
 	if err != nil {
-		return api.ViewDTO{}, err
+		return api.View{}, err
 	}
 	saved, err := asStep(ctx, s.core, stepOf("view.save", 0, "name", in.Name), func(step c.StepID) (c.SavedView, error) {
 		saved, err := s.core.Lib.SaveView(ctx, step, in)
@@ -124,17 +124,17 @@ func (k *Core) libraryFolder(ctx context.Context, path string) error {
 			return nil
 		}
 	}
-	return fail(api.APIInvalid, api.ReasonViewNotLibrary, path+" is not in the library", map[string]string{"path": path})
+	return fail(api.APIInvalid, api.ReasonViewNotLibrary, path+" is not in the library", map[string]string{api.ValuePath: path})
 }
 
 // viewOut is a view as the sidebar draws it.
-func (k *Core) viewOut(ctx context.Context, v c.SavedView) api.ViewDTO {
+func (k *Core) viewOut(ctx context.Context, v c.SavedView) api.View {
 	q := v.Query
 	kinds := q.Kinds
 	if kinds == nil {
 		kinds = []string{}
 	}
-	out := api.ViewDTO{ID: int64(v.ID), Name: v.Name, Dir: int64(v.Dir), Path: v.Path, Query: api.SavedQueryDTO{
+	out := api.View{ID: int64(v.ID), Name: v.Name, Dir: int64(v.Dir), Path: v.Path, Query: api.SavedQuery{
 		Text: q.Text, Scope: q.Scope, Kinds: kinds, Order: orderOut(q.Order), View: q.Mode, Size: q.Size,
 	}}
 	if v.Path != "" {
@@ -146,7 +146,7 @@ func (k *Core) viewOut(ctx context.Context, v c.SavedView) api.ViewDTO {
 // viewNameError is a store error of naming a view.
 func viewNameError(err error, name string) error {
 	if errors.Is(err, c.ErrNameTaken) {
-		return fail(api.APIInvalid, api.ReasonViewTaken, "Another view is called "+name, map[string]string{"name": name})
+		return fail(api.APIInvalid, api.ReasonViewTaken, "Another view is called "+name, map[string]string{api.ValueName: name})
 	}
 	return viewError(err)
 }

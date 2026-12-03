@@ -149,7 +149,9 @@ describe("saving and opening", () => {
     }
     await v.load();
     const [a, b] = v.list.value;
+    v.renaming.value = a?.id ?? 0;
     await v.rename(a?.id ?? 0, " Aye ");
+    await v.rename(a?.id ?? 0, "Aye again"); // the field's focusout after Enter
     await v.moveBy(b?.id ?? 0, -1);
     await vi.waitFor(() => expect(v.list.value.map((x) => x.name)).toEqual(["B", "Aye"]));
     fake.viewAway(a?.id ?? 0, "folder");

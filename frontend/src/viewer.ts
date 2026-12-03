@@ -11,6 +11,7 @@ import { batch, effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import * as coll from "./collections";
 import * as del from "./deleting";
+import * as describing from "./describing";
 import { viewerCommandFor, type KeyPress, type ViewerCommand } from "./keymap";
 import * as models from "./filemodels";
 import * as source from "./filesource";
@@ -20,6 +21,7 @@ import * as sel from "./selection";
 import * as s from "./state";
 import * as sugg from "./suggestions";
 import { findSimilarOf } from "./findsimilar";
+import { likePaletteOf } from "./palettelike";
 import { showFile } from "./tabs";
 import * as tagging from "./tagging";
 import * as tf from "./transform";
@@ -92,8 +94,12 @@ export const flipY = signal(false);
 export const grey = signal(false);
 /** The note of the file shown; null until it has been read. */
 export const note = signal<Note | null>(null);
+/** The file whose note the owner folded although it has one; null when none. A file with a note is shown with it open. */
+export const noteFolded = signal<number | null>(null);
 /** The path of the file shown, from its detail: a batch or a site lists files of other folders than the open one. */
 export const filePath = signal<{ file: number; path: string } | null>(null);
+/** The picture shown in place of the file shown, for a format the worker does not decode (board 81); its source is empty for any other file. Null until the detail has been read. */
+export const standIn = signal<{ file: number; shown: api.FileDetail["standIn"] } | null>(null);
 /** The tags the owner put on the file shown; null until they have been read. */
 export const fileTags = signal<FileTags | null>(null);
 /** The size of the picture shown, known once it has loaded. */
@@ -154,6 +160,8 @@ function readDetail(id: number): void {
     if (file() !== id) return;
     fileTags.value = { file: id, tags: d.tags ?? [] };
     filePath.value = { file: id, path: d.path };
+    standIn.value = { file: id, shown: d.standIn };
+    describing.take(id, d.description);
     if (note.value?.file !== id) note.value = { file: id, text: d.note };
   };
   const fail = (err: unknown): void => {
@@ -162,6 +170,11 @@ function readDetail(id: number): void {
   void details.read(() => api.detail(id), take, fail);
   if (list.value.mode === "full") void coll.readMembership(id);
 }
+
+// A description of the file shown was written: its detail is read again (board 83).
+describing.onWritten((id) => {
+  if (file() === id) readDetail(id);
+});
 
 // An answer to a suggestion in the panel changes the file's tags: they are read again.
 sugg.whenAnswered((id) => {
@@ -191,7 +204,10 @@ function show(index: number): void {
     at.value = index;
     vz.nextFile();
     note.value = null;
+    noteFolded.value = null;
     fileTags.value = null;
+    standIn.value = null;
+    describing.forget();
     natural.value = null;
   });
   needRows(idsIn(stripAround(index, ids().length)));
@@ -344,6 +360,23 @@ export function setNote(text: string): void {
   saving = setTimeout(saveNote, NOTE_MS);
 }
 
+/** Whether a file has a note, as read or typed. */
+export function hasNote(id: number): boolean {
+  const now = note.value;
+  return now?.file === id && now.text.trim() !== "";
+}
+
+/** Whether the note's fold is open: always for a file with a note, until the owner folds it; else as the owner left it (board 20). */
+export function noteOpen(id: number): boolean {
+  return hasNote(id) ? noteFolded.value !== id : meta.panel.value.note;
+}
+
+/** Opens or folds the note: for a file with a note, only while it is shown; for one without, kept with the panel's folds. */
+export function setNoteOpen(id: number, open: boolean): void {
+  if (hasNote(id)) noteFolded.value = open ? null : id;
+  else meta.setOpen("note", open);
+}
+
 /** Saves the note now if it has changed: before another file is shown, and on the way out. */
 export function saveNote(): void {
   clearTimeout(saving);
@@ -382,7 +415,7 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   flipX: () => (flipX.value = !flipX.value),
   flipY: () => (flipY.value = !flipY.value),
   grey: () => (grey.value = !grey.value),
-  navigator: () => meta.setNavigatorOff(!meta.panel.value.navigatorOff),
+  navigator: () => meta.setNavigator(!meta.panel.value.navigator),
   fullScreen: () => setFullScreen(!fullScreen.value),
   back,
   delete: askDelete,
@@ -390,6 +423,7 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   confirmAll: () => void sugg.confirmAll(),
   favourite: toggleFavourite,
   similar: findSimilar,
+  palette: likePalette,
 };
 
 /** The commands that change the file or leave for another screen: the look-only viewer does nothing on them (board 57). */
@@ -399,6 +433,7 @@ const CHANGES_FILE: ReadonlySet<ViewerCommand> = new Set<ViewerCommand>([
   "confirmAll",
   "favourite",
   "similar",
+  "palette",
 ]);
 
 /** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. From another screen the scope's folder is the file's own (board 71). */
@@ -410,7 +445,17 @@ export function findSimilar(): void {
   if (found) void findSimilarOf([found], dir ? { dir: dir.id, name: dir.name } : undefined);
 }
 
+/** Shift+C and the Colours' button (board 80): Like this palette for the file shown, in a new tab, as Find similar opens its own. */
+export function likePalette(): void {
+  const id = file();
+  if (id === undefined) return;
+  const dir = list.value.from === undefined ? s.location.value?.dir : undefined;
+  const found = row(id);
+  if (found) void likePaletteOf([found], dir ? { dir: dir.id, name: dir.name } : undefined);
+}
+
 /** Escape: out of full screen first, then back to the folder or the screen. */
+
 function back(): void {
   if (fullScreen.value) setFullScreen(false);
   else close();
@@ -420,7 +465,7 @@ function back(): void {
 export function setFullScreen(on: boolean): void {
   if (fullScreen.value === on) return;
   fullScreen.value = on;
-  (on ? api.fullScreen() : api.leaveFullScreen()).catch(s.report);
+  (on ? api.fullScreen() : api.leaveFullScreen()).catch(s.complain);
 }
 
 // ---- the look: turn and flips ----
@@ -459,9 +504,14 @@ export function resetLook(): void {
   setTurn(0);
 }
 
-/** T: the cursor goes to the field that adds a tag. */
+/** T: the cursor goes to the field that adds a tag; a folded Tags part opens first, and the field takes it once drawn. */
 function fieldWanted(): void {
-  tagging.fieldWanted.value++;
+  if (meta.isOpen("tags")) {
+    tagging.fieldWanted.value++;
+    return;
+  }
+  meta.setOpen("tags", true);
+  setTimeout(() => tagging.fieldWanted.value++, 0);
 }
 
 /** Puts a tag on the file shown, or a new one by its name, and reads its tags again. */
@@ -479,7 +529,7 @@ export async function untag(tagId: number): Promise<void> {
 /** Backspace in the empty field: the last tag comes off. */
 export function untagLast(): void {
   const last = fileTags.value?.tags.at(-1);
-  if (last) void untag(last.tagId);
+  if (last) void untag(last.tag);
 }
 
 /** Runs a command of the viewer; in the look-only viewer, not one that changes the file. */

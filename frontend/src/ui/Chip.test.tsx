@@ -123,4 +123,27 @@ describe("Chip", () => {
     expect(fireEvent.keyDown(press, { key: "F10" })).toBe(true);
     expect(menu).toHaveBeenCalledTimes(2);
   });
+
+  it("with a swatch draws the colour before the name", () => {
+    const { container } = render(
+      <Chip variant="filter" swatch="#2f6fb5">
+        Colour: #2f6fb5
+      </Chip>,
+    );
+    const square = container.querySelector<HTMLElement>(".ap-swatch--xs .ap-swatch__colour");
+    expect(square?.style.background).toContain("#2f6fb5");
+    expect(container.querySelector(".ap-chip")?.textContent).toBe("Colour: #2f6fb5");
+  });
+
+  it("cuts its name to the width it is given with truncate", () => {
+    const { container } = render(
+      <Chip truncate title="Jean (Genshin Impact)">
+        Jean (Genshin Impact)
+      </Chip>,
+    );
+    const chip = container.querySelector(".ap-chip");
+    expect(chip?.className).toContain("ap-chip--truncate");
+    expect(chip?.querySelector(".ap-chip__name")?.textContent).toBe("Jean (Genshin Impact)");
+    expect(chip?.getAttribute("title")).toBe("Jean (Genshin Impact)");
+  });
 });

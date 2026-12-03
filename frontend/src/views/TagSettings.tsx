@@ -1,8 +1,11 @@
-// Settings › Tags (board 59, ADR 0054): one row per kind, in the kind
-// order, with its choices for the sidebar (All, Pinned only, Off), the
-// tiles and the viewer; "Back to the defaults"; and the tags pinned to the top of
-// "Tags in this view", with "Pin a tag". Every choice is saved at once and
-// is no step of undo. The only markup written here is layout.
+// Settings › Tags (boards 59 and 89, ADR 0054): one row per kind, in the
+// kind order, with whether it is among the most used of the sidebar's
+// "Tags in this view" (the medium never is: it has its own section), and
+// its choices for the tiles and the viewer; "Back to the defaults"; the
+// tags shown first in "Tags in this view" in their order (a ReorderList,
+// as in Choose tags, board 100), with "Add a tag", and what
+// follows them; the tags left out of the most used. Every choice is saved
+// at once and is no step of undo. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -11,8 +14,19 @@ import { t } from "../i18n";
 import { KINDS } from "../kinds";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
-import { Button, Chip, Heading, SegmentedControl, Table, type Point, type TableColumn, type TableRow } from "../ui";
-import { PinPopover, SidebarChoice, under } from "./ChooseTags";
+import {
+  Button,
+  Checkbox,
+  Chip,
+  Heading,
+  SegmentedControl,
+  Table,
+  type Point,
+  type TableColumn,
+  type TableRow,
+  under,
+} from "../ui";
+import { FillChoice, PinPopover, ShownFirst } from "./ChooseTags";
 import { kindName } from "./kindText";
 
 /** The section: the table of kinds and the pinned tags. */
@@ -31,6 +45,7 @@ export function TagsSection(): JSX.Element {
       <KindTable display={d} />
       <p class="hint tagshow__hint">{t("settings.tags.hint")}</p>
       <PinnedTags />
+      <LeftOutTags />
     </section>
   );
 }
@@ -46,10 +61,25 @@ export interface KindTableProps {
  */
 const kindColumns = (): readonly TableColumn<"kind" | "sidebar" | "tiles" | "viewer">[] => [
   { key: "kind", label: t("settings.tags.head.kind"), width: "140px" },
-  { key: "sidebar", label: t("settings.tags.head.sidebar"), width: "280px" },
+  { key: "sidebar", label: t("settings.tags.head.sidebar"), width: "200px" },
   { key: "tiles", label: t("settings.tags.head.tiles"), width: "300px" },
   { key: "viewer", label: t("settings.tags.head.viewer"), width: "max-content" },
 ];
+
+export interface SidebarCheckProps {
+  kind: TagKind;
+}
+
+/** Whether a kind is among the most used of the sidebar, saved at once; Choose tags shows the same. */
+function SidebarCheck({ kind }: SidebarCheckProps): JSX.Element {
+  return (
+    <Checkbox
+      aria-label={t("settings.tags.sidebarOf", { kind: kindName(kind) })}
+      checked={show.amongMostUsed(show.display(), kind)}
+      onChange={(on) => void show.setAmongMostUsed(kind, on)}
+    />
+  );
+}
 
 /** One kind as a row: its name and the choices of the sidebar, the tiles and the viewer. */
 const kindRow =
@@ -61,7 +91,7 @@ const kindRow =
       key: kind,
       cells: [
         name,
-        { text: <SidebarChoice kind={kind} value={choice.sidebar} /> },
+        { text: kind === "medium" ? "" : <SidebarCheck kind={kind} /> },
         {
           text: (
             <SegmentedControl
@@ -110,33 +140,53 @@ function KindTable({ display }: KindTableProps): JSX.Element {
   );
 }
 
-/** The pinned tags as chips, each with its cross, and "Pin a tag". */
+/** The tags shown first in their order with their crosses (the same list as Choose tags), "Add a tag", and what follows them. */
 function PinnedTags(): JSX.Element {
   const [at, setAt] = useState<Point | null>(null);
   const anchor = useRef<HTMLSpanElement>(null);
-  const pins = show.pinned().flatMap((id) => tagging.tagById(id) ?? []);
+  const count = show.pinned().filter((id) => tagging.tagById(id) !== undefined).length;
   return (
     <div class="tagshow__pins">
-      <Heading title={t("settings.tags.pinned")} count={t("settings.tags.pinned.count", { count: pins.length })}>
+      <Heading title={t("tags.shownFirst")} count={t("settings.tags.pinned.count", { count })}>
         {t("settings.tags.pinned.lead")}
       </Heading>
+      <div class="tagshow__first">
+        <ShownFirst empty={t("tags.shownFirst.none")} />
+      </div>
+      <span class="tagshow__add" ref={anchor}>
+        <Button size="sm" variant="plain" icon="plus" onClick={() => setAt(under(anchor.current))}>
+          {t("settings.tags.pin")}
+        </Button>
+      </span>
+      <div class="tagshow__fill">
+        <span>{t("tags.choose.then")}</span>
+        <FillChoice />
+      </div>
+      {at ? <PinPopover at={at} onClose={() => setAt(null)} /> : null}
+    </div>
+  );
+}
+
+/** The tags left out of the most used as chips, each with its cross to take it back; nothing while none is. */
+function LeftOutTags(): JSX.Element | null {
+  const out = show.leftOut().flatMap((id) => tagging.tagById(id) ?? []);
+  if (out.length === 0) return null;
+  return (
+    <div class="tagshow__pins">
+      <Heading title={t("settings.tags.out")} count={t("settings.tags.pinned.count", { count: out.length })}>
+        {t("settings.tags.out.lead")}
+      </Heading>
       <div class="settings__chips">
-        {pins.map((tag) => (
+        {out.map((tag) => (
           <Chip
             key={tag.id}
-            onRemove={() => void show.togglePin(tag.id)}
-            removeLabel={t("settings.tags.unpin", { name: tag.name })}
+            onRemove={() => void show.toggleLeftOut(tag.id)}
+            removeLabel={t("settings.tags.out.back", { name: tag.name })}
           >
             {tag.name}
           </Chip>
         ))}
-        <span ref={anchor}>
-          <Button size="sm" variant="plain" icon="plus" onClick={() => setAt(under(anchor.current))}>
-            {t("settings.tags.pin")}
-          </Button>
-        </span>
       </div>
-      {at ? <PinPopover at={at} onClose={() => setAt(null)} /> : null}
     </div>
   );
 }

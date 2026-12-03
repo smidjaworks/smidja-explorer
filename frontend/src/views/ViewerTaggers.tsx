@@ -1,22 +1,26 @@
-// "Taggers on this file" in the viewer's panel (boards 39 and 48): each
-// model that reads files of its kind, with when it read the file shown and
-// how many tags it gave, or why it did not: the photo rule, the score, a
-// hold of the graphics card. Without the photo tagger, a banner says so and
-// opens Models. A tagger's new name shows as a banner with "Create it". The
-// only markup written here is layout.
+// "Taggers on this file" in the viewer's Tags part (boards 39, 48 and 88):
+// a flush level 3 group that folds, closed at first and kept with the
+// panel's folds. Each model that reads files of its kind, with when it read
+// the file shown and how many tags it gave, or why it did not: the photo
+// rule, the score, a hold of the graphics card. Without the photo tagger,
+// its row says so; the notice with Open Models is in the tag manager, said
+// once (board 48). A tagger's new name shows as a banner with "Create it".
+// The only markup written here is layout.
 
 import type { JSX } from "preact";
 import * as api from "../api";
 import * as fm from "../filemodels";
 import { formatPercent, formatShortDateTime, t } from "../i18n";
 import * as jobs from "../jobs";
+import * as meta from "../metadata";
 import { nameOf } from "../modelnames";
 import { isRole } from "../modelwork";
 import * as sugg from "../suggestions";
-import { openModels } from "../tabs";
-import { Banner, Disclosure, PropertyList } from "../ui";
+import { Banner, Heading, PropertyList } from "../ui";
 import { evidenceLabel, fromModel } from "./reviewText";
-import { heldText, roleWork } from "./workText";
+import { heldText } from "../holds";
+import { kindA } from "./kindText";
+import { roleWork } from "./workText";
 import { SourceChips } from "./SourceChips";
 import { evidenceSources } from "./sourceText";
 
@@ -25,35 +29,34 @@ export interface ViewerTaggersProps {
   id: number;
 }
 
-/** The part, once the file's models are read; nothing outside the library or when no model reads files. */
+/** The group, once the file's models are read; nothing outside the library or when no model reads files. */
 export function ViewerTaggers({ id }: ViewerTaggersProps): JSX.Element | null {
   const now = fm.shown.value;
   if (!sugg.inLibrary.value || !now || now.file !== id) return null;
-  const listed = now.models.filter((m) => m.state !== "not_present");
-  if (listed.length === 0 && !fm.photoMissing(now.models)) return null;
+  const listed = now.data.filter((m) => m.state !== "not_present" || fm.conditional(m));
+  if (listed.length === 0) return null;
+  const open = meta.panel.value.taggers;
   return (
     <>
-      {listed.length > 0 ? (
-        <Disclosure title={t("viewer.taggers.title")} open={fm.open.value} onToggle={(o) => (fm.open.value = o)}>
-          <PropertyList items={listed.map(row)} />
-        </Disclosure>
-      ) : null}
-      {fm.photoMissing(now.models) ? <PhotoMissing /> : null}
+      <Heading
+        level={3}
+        flush
+        title={t("viewer.taggers.title")}
+        open={open}
+        onToggle={(o) => meta.setOpen("taggers", o)}
+        toggleLabel={t(open ? "viewer.taggers.hide" : "viewer.taggers.show")}
+      />
+      {open ? <PropertyList items={listed.map(row)} /> : null}
     </>
   );
 }
 
-/** "The photo tagger is not installed", with Open Models. */
-function PhotoMissing(): JSX.Element {
-  return (
-    <Banner action={t("viewer.taggers.openModels")} onAction={openModels}>
-      {t("viewer.taggers.photoMissing")}
-    </Banner>
-  );
-}
-
-/** A model's row: its name, and what it did with the file. */
+/** A model's row: its name, and what it did with the file; the photo tagger without a model says it is not installed. */
 function row(m: api.ModelOnFile): { label: string; value: string } {
+  if (m.state === "not_present") {
+    const value = fm.wouldRead(m) ? t("viewer.taggers.photoMissing") : t("viewer.taggers.notInstalled");
+    return { label: t("viewer.taggers.photo"), value };
+  }
   const label = m.model !== "" ? nameOf(m.model) : isRole(m.role) ? roleWork(m.role) : m.role;
   return { label, value: stateText(m) };
 }
@@ -108,24 +111,6 @@ function waitingText(m: api.ModelOnFile): string {
 
 // ---- a tagger's new name ----
 
-/** The kind as it reads inside a sentence: "a character", "a general tag". */
-function kindPhrase(type: string): string {
-  switch (type) {
-    case "character":
-      return t("viewer.taggers.name.a.character");
-    case "series":
-      return t("viewer.taggers.name.a.series");
-    case "artist":
-      return t("viewer.taggers.name.a.artist");
-    case "medium":
-      return t("viewer.taggers.name.a.medium");
-    case "subject":
-      return t("viewer.taggers.name.a.subject");
-    default:
-      return t("viewer.taggers.name.a.general");
-  }
-}
-
 export interface TaggerNameProps {
   entry: api.ReviewEntry;
 }
@@ -135,9 +120,7 @@ export function TaggerName({ entry }: TaggerNameProps): JSX.Element | null {
   const piece = entry.candidates[0]?.evidence.find(fromModel);
   if (!piece) return null;
   const series = entry.series?.[0] ?? "";
-  const what = series
-    ? t("viewer.taggers.name.series", { kind: kindPhrase(entry.type), series })
-    : kindPhrase(entry.type);
+  const what = series ? t("viewer.taggers.name.series", { kind: kindA(entry.type), series }) : kindA(entry.type);
   return (
     <Banner
       title={t("viewer.taggers.name.title", { name: entry.name })}
@@ -146,7 +129,7 @@ export function TaggerName({ entry }: TaggerNameProps): JSX.Element | null {
     >
       {t("viewer.taggers.name.body", { from: evidenceLabel(piece), what })}
       <SourceChips
-        items={evidenceSources(entry.candidates[0]?.evidence ?? [])}
+        items={evidenceSources(entry.candidates[0]?.evidence ?? [], entry.candidates[0]?.tag ?? 0)}
         aria-label={t("source.of", { name: entry.name })}
       />
     </Banner>

@@ -55,6 +55,8 @@ type JobNow struct {
 	Code  string `json:"code"`
 	Path  string `json:"path"`
 	Count int    `json:"count"`
+	// Done is how many of Count are done, for NowPicked.
+	Done  int    `json:"done,omitempty"`
 	Model string `json:"model"`
 }
 
@@ -64,7 +66,15 @@ const (
 	JobThumbnail = "thumbnail" // thumbnails and embedded metadata
 	JobSources   = "sources"   // download sources and sidecar files
 	JobHash      = "hash"      // fingerprints of videos and other files
+	JobPalette   = "palette"   // the colour palettes of the images (ADR 0057)
 	JobDescribe  = "describe"  // a model's line, with Model and Role
+	// JobMatch and JobResolve are the description model's other two
+	// lines, with its Model and Role (board 93): "Tag checks", the
+	// matcher's checks of described tags (ADR 0036), and "New names", the
+	// leftover resolver (ADR 0012 step 3). Listed while a description
+	// model is in use, after the describe lines.
+	JobMatch     = "match"
+	JobResolve   = "resolve"
 	JobClassify  = "classify"  // tags from your examples
 	JobMerge     = "merge"     // suggestions for review
 	JobCensus    = "census"    // counting new tag names
@@ -100,6 +110,9 @@ const (
 	JobWaitSchedule = "schedule"  // upkeep waits for its time (NextMs)
 	JobWaitWatching = "watching"  // folder scans watch the library folders for changes
 	JobCheckPassed  = "passed"    // the library check passed (state idle)
+	// JobNotAsked says an idle "Tag checks" line has checked only what
+	// was asked: the whole-library switch is off (board 93, Q7).
+	JobNotAsked = "not_asked"
 )
 
 // The codes of JobNow.
@@ -110,6 +123,9 @@ const (
 	NowFromModel = "fromModel" // the merge updates the suggestions in the folder Path from new tags of the model Model
 	NowFitting   = "fitting"   // the classifier fits Count tags again
 	NowBatch     = "batch"     // a model reads a batch of Count files
+	NowPicked    = "picked"    // the description model describes the Count files picked by "Describe now", Done of them so far, then the backlog; or checks the tags of the Count files "Suggest tags" was asked for
+	NowTag       = "tag"       // the description model checks the tag Path on its best Count matches ("Find images for this tag")
+	NowLibrary   = "library"   // the description model checks the whole library against its Count described tags (the switch on)
 	NowCompare   = "compare"   // the comparison reads with tagger Count (0 the active one), the candidate Path
 	NowFile      = "file"      // an export or import writes or reads the file Path
 	NowCopying   = "copying"   // a transfer copies Count files to the folder Path
@@ -189,18 +205,25 @@ const RunNowAtMostMinutes = 120
 type JobFailure struct {
 	File     int64  `json:"file"`
 	Name     string `json:"name"`
-	Dir      string `json:"dir"` // the folder's path
-	DirID    int64  `json:"dirId"`
+	Dir      int64  `json:"dir"`
+	DirPath  string `json:"dirPath"` // the folder's path
 	Kind     string `json:"kind"`
-	Code     string `json:"code"` // a worker error code, or "timeout", "worker_crashed", "failed"
+	Code     string `json:"code"` // a worker error code, "no_preview" (a stand-in adapter's), or "timeout", "worker_crashed", "failed"
 	Attempts int    `json:"attempts"`
 }
+
+// What light and heavy work may do (BackgroundState.Light and Heavy).
+const (
+	BackgroundRun     = "run"
+	BackgroundReduced = "reduced"
+	BackgroundPaused  = "paused"
+)
 
 // BackgroundState says whether background work is running and, if not, why
 // (ADR 0021). Shown in the status pill.
 type BackgroundState struct {
 	Rev
-	Light   string `json:"light"` // "run", "reduced" or "paused"
+	Light   string `json:"light"` // a Background constant: BackgroundRun, BackgroundReduced or BackgroundPaused
 	Heavy   string `json:"heavy"`
 	Reason  string `json:"reason"`  // why light work is held: "game", "battery", "user_pause", ...
 	UntilMs int64  `json:"untilMs"` // end of the override in force (Override, else the run past the holds); 0 if none
@@ -214,6 +237,12 @@ type BackgroundState struct {
 	// battery, as the owner chose by ResumeNow or RunNowPastHolds; with
 	// Override empty, UntilMs is when that ends.
 	OverrideHolds bool `json:"overrideHolds"`
+	// OverriddenReason is the hold the owner's override runs the work past
+	// now, a Reason constant: ReasonGame or ReasonBattery with
+	// OverrideHolds, else with "Run now" one of heavy work's own
+	// (ReasonGPUBusy, ReasonSchedule, ReasonManual, ReasonProgram and the
+	// name). Empty when no hold is in the way, or with no such override.
+	OverriddenReason string `json:"overriddenReason"`
 	// PausedKinds are the kinds the owner paused one by one, sorted; never
 	// nil. The pause of all work is Reason ReasonUserPause.
 	PausedKinds []string `json:"pausedKinds"`

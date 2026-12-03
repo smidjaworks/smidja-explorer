@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useControlled } from "./controlled";
 
 /** Whether a heading folds, whether it is open now, and the press that turns it. */
 export interface Fold {
@@ -17,11 +17,7 @@ export function useFold(
   defaultOpen: boolean | undefined,
   onToggle: ((open: boolean) => void) | undefined,
 ): Fold {
-  const [own, setOwn] = useState<boolean>(defaultOpen ?? true);
-  const now = open ?? own;
-  const toggle = (): void => {
-    if (open === undefined) setOwn(!now);
-    onToggle?.(!now);
-  };
-  return { folds: open !== undefined || defaultOpen !== undefined || onToggle !== undefined, open: now, toggle };
+  const [now, set] = useControlled<boolean>(open, defaultOpen ?? true, onToggle);
+  const folds = open !== undefined || defaultOpen !== undefined || onToggle !== undefined;
+  return { folds, open: now, toggle: () => set(!now) };
 }

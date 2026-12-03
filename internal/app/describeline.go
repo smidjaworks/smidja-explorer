@@ -25,9 +25,9 @@ func (d *Describe) batchStarts(role models.Role, n int) *JobLine {
 	return l
 }
 
-// endPasses ends every model's pass: the jobs ran out.
+// endPasses ends every model's pass, and its tasks': the jobs ran out.
 func (d *Describe) endPasses() {
-	for _, l := range d.Jobs.ofKind(api.JobDescribe) {
+	for _, l := range d.modelLines() {
 		l.End(nil)
 	}
 }
@@ -38,15 +38,16 @@ func (d *Describe) stopPasses() {
 		return
 	}
 	reason := d.Jobs.HoldReason(true)
-	for _, l := range d.Jobs.ofKind(api.JobDescribe) {
+	for _, l := range d.modelLines() {
 		l.Stop(reason)
 	}
 }
 
 // Lines are the describe lines, in role order: each model's jobs, its
-// pass, and whether it waits for image similarity.
+// pass, and whether it waits for image similarity; then the description
+// model's tasks' lines.
 func (d *Describe) Lines(ctx context.Context) ([]api.JobStatus, error) {
-	roles := d.roles().Roles()
+	roles := d.withStores(d.roles().Roles())
 	out := make([]api.JobStatus, 0, len(roles))
 	for _, role := range roles {
 		st, err := d.lineOf(ctx, role)
@@ -56,7 +57,8 @@ func (d *Describe) Lines(ctx context.Context) ([]api.JobStatus, error) {
 		out = append(out, st)
 	}
 	waitForEmbedder(out, roles)
-	return out, nil
+	tasks, err := d.taskLines(ctx)
+	return append(out, tasks...), err
 }
 
 // lineOf is one role's line: done since its jobs last ran out, of that
@@ -74,6 +76,12 @@ func (d *Describe) lineOf(ctx context.Context, role models.Role) (api.JobStatus,
 	st.State = api.JobIdle
 	if counts.Pending+counts.Running > 0 {
 		st.State = api.JobWorking
+	}
+	if wait := d.waitOf(info.ID); wait != "" && st.State == api.JobWorking {
+		st.State, st.Reason = api.JobWaiting, wait // its server (board 85)
+	}
+	if now, ok := d.pickedNow(); ok && role.Captioner != nil && !role.Pending {
+		st.Now = now
 	}
 	return st, nil
 }

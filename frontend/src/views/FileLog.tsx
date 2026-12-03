@@ -1,35 +1,23 @@
 // The File log tab (design board 62, ADR 0050 §11): every change the app
 // made to the owner's files, newest first, read back from the log a page
 // at a time for a day or a range of days, with filters, the days'
-// summary, and the chosen entry at the right. Only the rows on screen are
-// drawn: the header and the rows are the Table's (board 68), the window
-// stays this list's own. Up and Down choose a row; Escape goes back. The
-// only markup written here is layout.
+// summary, and the chosen entry at the right. A virtual Table (board 100):
+// only the rows on screen are drawn. Up and Down choose a row; Escape goes
+// back. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { FileLogEntry } from "../api";
 import * as fv from "../filelogview";
 import { t } from "../i18n";
-import { fileLogCommandFor, isTyping } from "../keymap";
+import { fileLogCommandFor } from "../keymap";
 import { closeFileLog, fileLogShown } from "../tabs";
-import {
-  Button,
-  EmptyState,
-  ListRow,
-  Progress,
-  TableHead,
-  VirtualGrid,
-  tableCells,
-  tableTracks,
-  type GridSection,
-  type TableColumn,
-} from "../ui";
+import { Button, EmptyState, Progress, Table, type TableColumn, type TableRow } from "../ui";
 import { FileLogChosen } from "./FileLogChosen";
 import { FileLogTop } from "./FileLogTop";
 import { cellsOf, toneOf } from "./fileLogText";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
-import { escapeCloses } from "./takesKeys";
+import { ToolFailed, ToolTab } from "./ToolTab";
+import { toolKeys } from "./takesKeys";
 
 type Column = "time" | "what" | "file" | "by" | "result" | "took";
 
@@ -46,20 +34,17 @@ const columns = (): TableColumn<Column>[] => [
   { key: "result", label: t("filelog.col.result"), width: "minmax(0, 1.4fr)" },
   { key: "took", label: t("filelog.col.took"), width: "64px", align: "end", mono: true },
 ];
-const ROW = 32 + 2; // the `row` token and the space under it
-
-/** Escape goes back. */
-const escape = escapeCloses(closeFileLog);
 
 /** A key of the tab: Up and Down choose an entry, Escape goes back. */
-function onKey(event: KeyboardEvent): void {
-  escape(event);
-  if (event.defaultPrevented || isTyping(event.target)) return;
-  const command = fileLogCommandFor(event);
-  if (command === undefined) return;
-  event.preventDefault();
-  fv.choose(fv.cursor.value + (command === "next" ? 1 : -1));
-}
+const onKey = toolKeys({
+  close: closeFileLog,
+  act: (event) => {
+    const command = fileLogCommandFor(event);
+    if (command === undefined) return;
+    event.preventDefault();
+    fv.choose(fv.cursor.value + (command === "next" ? 1 : -1));
+  },
+});
 
 /** The file log over the browser while its tab is shown, or nothing. */
 export function FileLog(): JSX.Element | null {
@@ -71,7 +56,8 @@ function OpenFileLog(): JSX.Element {
   return (
     <ToolTab name="filelog" onKey={onKey}>
       <Problem />
-      <div class="filelog__body">
+      <LoadFailed />
+      <div class="tool__body">
         <section class="panel filelog__panel" aria-label={t("filelog.title")}>
           <FileLogTop />
           <Reading />
@@ -82,6 +68,13 @@ function OpenFileLog(): JSX.Element {
       </div>
     </ToolTab>
   );
+}
+
+/** A read of the log that failed, with Try again (board 75). */
+function LoadFailed(): JSX.Element | null {
+  const failed = fv.loadFailed.error.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("filelog.loadFailed")} error={failed} onRetry={() => void fv.load()} />;
 }
 
 /** The bar of a read that takes longer than half a second: how many of the log files are read. */
@@ -123,50 +116,26 @@ export interface EntryTableProps {
   entries: readonly FileLogEntry[];
 }
 
-/** The table of entries, a screen of rows at a time. */
+/** One entry as a row: a failure or refusal carries a danger bar, stopped and unfinished a warn bar; a read is muted. */
+const drawEntry = (entry: FileLogEntry): TableRow => ({
+  key: entry.seq,
+  cells: cellsOf(entry),
+  muted: entry.kind === "read",
+  ...toneOf(entry),
+});
+
+/** The table of entries, a screen of rows at a time: a click or the keys choose one. */
 function EntryTable({ entries }: EntryTableProps): JSX.Element {
-  const cols = columns();
-  const sections: GridSection<FileLogEntry>[] = [
-    { key: "entries", items: entries, cellWidth: Infinity, rowHeight: ROW },
-  ];
-  const chosen = fv.chosen.value;
   return (
-    <div class="files files--details filelog__table" role="table" aria-label={t("filelog.label")}>
-      <div class="details-head" role="rowgroup">
-        <TableHead columns={cols} />
-      </div>
-      <VirtualGrid
-        sections={sections}
-        listKey={JSON.stringify([fv.days.value, fv.filters.value, fv.step.value])}
-        itemKey={(e) => e.seq}
-        renderItem={(e) => <EntryLine entry={e} chosen={e.seq === chosen} columns={cols} />}
-        cursor={fv.cursor.value}
-        onMove={(index) => fv.choose(index)}
-        role="rowgroup"
-        aria-label={t("filelog.label")}
-      />
-    </div>
-  );
-}
-
-export interface EntryLineProps {
-  entry: FileLogEntry;
-  chosen: boolean;
-  columns: readonly TableColumn<Column>[];
-}
-
-/** One entry: a click chooses it. A failure or refusal carries a danger bar, stopped and unfinished a warn bar; a read is muted. */
-function EntryLine({ entry, chosen, columns: cols }: EntryLineProps): JSX.Element {
-  return (
-    <div role="none" class="filelog__row" onClick={() => (fv.chosen.value = entry.seq)}>
-      <ListRow
-        columns={tableTracks(cols)}
-        cells={tableCells(cellsOf(entry), cols)}
-        {...toneOf(entry)}
-        selected={chosen}
-        muted={entry.kind === "read"}
-      />
-    </div>
+    <Table
+      aria-label={t("filelog.label")}
+      virtual
+      columns={columns()}
+      rows={entries}
+      draw={drawEntry}
+      chosen={fv.chosen.value}
+      onChoose={(entry) => (fv.chosen.value = entry.seq)}
+    />
   );
 }
 

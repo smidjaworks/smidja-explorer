@@ -1,13 +1,16 @@
-// Where the file came from, in the viewer's panel (design board 36): its
-// site, post, artist, how sure and from what; then its batch. The post is a
-// link that opens in the system's browser.
+// Where the file came from, in the viewer's panel (design boards 36 and
+// 88): a Disclosure like every part, open at first and kept with the
+// panel's folds: its site, post, artist, how sure and from what; then its
+// batch, a flush level 3 group in the part. The post is a link that opens
+// in the system's browser.
 
 import type { JSX } from "preact";
 import type { Batch, FileSource } from "../api";
 import * as source from "../filesource";
-import { t } from "../i18n";
+import { formatPercent, t } from "../i18n";
+import * as meta from "../metadata";
 import * as src from "../sources";
-import { Heading, PropertyList, type PropertyItem } from "../ui";
+import { Disclosure, Heading, PropertyList, type PropertyItem } from "../ui";
 import { looking } from "../viewer";
 
 export interface ViewerSourceProps {
@@ -48,8 +51,9 @@ const asItem = (row: source.SourceRow): PropertyItem =>
 function BatchPart({ batch }: BatchPartProps): JSX.Element {
   return (
     <>
-      <Heading level={4} title={t("viewer.batch")} />
-      <PropertyList items={source.batchRows(batch)} />
+      <Heading level={3} flush title={t("viewer.batch")} />
+      <span>{source.batchLine(batch)}</span>
+      {batch.label !== "" ? <PropertyList items={source.batchRows(batch)} /> : null}
     </>
   );
 }
@@ -65,14 +69,25 @@ function SourceBody({ data }: SourceBodyProps): JSX.Element {
   );
 }
 
-/** The Source and Batch parts of the panel; nothing until the source is read, nor outside the library, whose files are never read (ADR 0043). The look-only viewer's lists are of library files, whatever folder the browser shows (board 57). */
+/** The folded part on one line: the site and how sure, not known, or not read yet. */
+function summary(data: FileSource): string {
+  if (!data.read) return t("viewer.source.summary.notRead");
+  if (data.site === "") return t("viewer.source.unknown");
+  return meta.joined([data.siteName || data.site, formatPercent(data.confidence)]);
+}
+
+/** The Source part of the panel, Batch a group in it; nothing until the source is read, nor outside the library, whose files are never read (ADR 0043). The look-only viewer's lists are of library files, whatever folder the browser shows (board 57). */
 export function ViewerSource({ id }: ViewerSourceProps): JSX.Element | null {
   const now = source.shown.value;
   if (now?.file !== id || !(looking() || src.applies())) return null;
   return (
-    <section class="viewer__source" aria-label={t("viewer.source")}>
-      <Heading level={4} title={t("viewer.source")} />
+    <Disclosure
+      title={t("viewer.source")}
+      open={meta.isOpen("source")}
+      onToggle={(open) => meta.setOpen("source", open)}
+      summary={summary(now.data)}
+    >
       <SourceBody data={now.data} />
-    </section>
+    </Disclosure>
   );
 }

@@ -40,24 +40,22 @@ describe("Toast", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("takes one action as words and a callback", () => {
-    const onAction = vi.fn<() => void>();
-    render(
-      <Toast action="Undo" onAction={onAction}>
+  it("draws its actions alike, reading neither variant nor icon", () => {
+    const undo = vi.fn<() => void>();
+    const { container } = render(
+      <Toast actions={[{ label: "Undo", onClick: undo, variant: "primary", icon: "rotate-left" }]}>
         Moved 3 files
       </Toast>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(onAction).toHaveBeenCalledOnce();
+    expect(undo).toHaveBeenCalledOnce();
+    expect(container.querySelector(".ap-toast__action")?.className).toBe("ap-toast__action");
+    expect(container.querySelector(".ap-icon")).toBeNull();
   });
 
-  it("draws the close button for a board with closable", () => {
-    render(
-      <Toast closable closeLabel="Close">
-        Moved 3 files
-      </Toast>,
-    );
-    expect(screen.getByRole("button", { name: "Close" })).not.toBeNull();
+  it("draws no close button without onClose", () => {
+    render(<Toast closeLabel="Close">Moved 3 files</Toast>);
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
   });
 
   it("is an alert with a danger bar when something failed", () => {

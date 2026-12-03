@@ -1,14 +1,16 @@
 // The details view (design boards 12 and 26): one row per entry with its
 // name, size, kind, tags and when it changed. A click on a column header sorts by
 // it alone; Shift and a click adds it as the next key (ADR 0035). While words
-// are searched, two columns say where each file matched (board 37).
+// are searched, two columns say where each file matched (board 37); while a
+// sentence is, its best estimate, each source's, and the description's
+// sentence that fits it (board 86).
 
 import type { JSX } from "preact";
 import { renameNext } from "../actions";
-import type { DirNode, FileRow, SortKey } from "../api";
-import { formatDateTime, formatSize, t, type MessageKey } from "../i18n";
+import type { DirNode, FileRow, FitSource, SortKey } from "../api";
+import { formatDateTime, formatList, formatPercent, formatSize, t, type MessageKey } from "../i18n";
 import * as ord from "../order";
-import { excerptLine, fieldName, matchOf } from "../searching";
+import { bothSources, excerptLine, fieldName, fittingOf, matchKnown, matchOf } from "../searching";
 import * as s from "../state";
 import * as tagging from "../tagging";
 import { ListRow, Marked, type GridSection, type ListCell } from "../ui";
@@ -20,10 +22,14 @@ import { twoSections, type CellProps, type Files, type Item } from "./sections";
 const PLAIN = "minmax(0, 2fr) 90px 150px minmax(0, 1fr) 170px";
 /** The same, then where a search matched: the field, and the excerpt. */
 const SEARCHED = "minmax(0, 2fr) 90px 150px minmax(0, 1fr) 170px 100px minmax(0, 2fr)";
+/** The same, then a sentence's estimates: the best, by the picture, by the description, and the description's sentence that fits (board 86). */
+const BY_SENTENCE = "minmax(0, 2fr) 90px 150px minmax(0, 1fr) 170px 96px 112px 136px minmax(0, 2.4fr)";
 
 /** Words are searched: the two columns of where each file matched are shown. */
 const whereShown = (): boolean => s.searched.value.search.words;
-const columns = (): string => (whereShown() ? SEARCHED : PLAIN);
+/** A sentence is searched by both sources without words: the columns of its estimates are shown. */
+const fitShown = (): boolean => !whereShown() && bothSources(s.searched.value.search);
+const columns = (): string => (whereShown() ? SEARCHED : fitShown() ? BY_SENTENCE : PLAIN);
 const ROW = 32 + 2; // the `row` token and the space under it
 
 type HeadKey = Extract<MessageKey, `details.${string}`>;
@@ -62,6 +68,7 @@ export function DetailsHead(): JSX.Element {
     headCell("details.tags"),
     headCell("details.changed", "modified"),
     ...(whereShown() ? [{ text: t("search.column.foundIn") }, { text: t("search.column.where") }] : []),
+    ...(fitShown() ? fitHeads() : []),
   ];
   return (
     <div class="details-head" role="rowgroup">
@@ -80,6 +87,43 @@ function fileCells(r: FileRow): ListCell[] {
     { text: tagNames(r) },
     { text: time(r.modifiedMs) },
     ...whereCells(r.id),
+    ...fitCells(r.id),
+  ];
+}
+
+/** The heads of a sentence's columns (board 86). */
+const fitHeads = (): ListCell[] => [
+  { text: t("search.column.best") },
+  { text: t("search.by.image") },
+  { text: t("search.by.caption") },
+  { text: t("search.column.fromDescription") },
+];
+
+/** A source's estimate of a file, or a dash when it did not find it among its best. */
+function byCell(id: number, source: FitSource): ListCell {
+  const fit = s.searched.value.fitBy.get(id)?.find((f) => f.source === source);
+  return { text: fit ? formatPercent(fit.estimate) : t("search.fit.none"), mono: true };
+}
+
+/** The description's sentence that fits the sentence searched, its words marked; "Not described yet" for a file with none. */
+function fittingCell(id: number): ListCell {
+  const match = fittingOf(id);
+  if (match) {
+    const line = excerptLine(match);
+    return { text: <Marked text={line.text} marks={line.marks} /> };
+  }
+  return { text: matchKnown(id) ? t("search.fit.notDescribed") : "" };
+}
+
+/** A sentence's estimates of a file and the fitting sentence of its description; none while no sentence is searched. */
+function fitCells(id: number): ListCell[] {
+  if (!fitShown()) return [];
+  const best = s.searched.value.fit.get(id);
+  return [
+    { text: best === undefined ? "" : formatPercent(best), mono: true },
+    byCell(id, "image"),
+    byCell(id, "caption"),
+    fittingCell(id),
   ];
 }
 
@@ -93,12 +137,15 @@ function whereCells(id: number): ListCell[] {
 }
 
 /** The empty cells of the columns a row has nothing for. */
-const blanks = (): ListCell[] => (whereShown() ? [{ text: "" }, { text: "" }] : []);
+const blanks = (): ListCell[] => {
+  const count = whereShown() ? 2 : fitShown() ? 4 : 0;
+  return Array.from({ length: count }, () => ({ text: "" }));
+};
 
 /** The names of the owner's tags on a file, A to Z. */
 function tagNames(r: FileRow): string {
   const names = (r.tags ?? []).map((id) => tagging.tagById(id)?.name ?? "").filter((n) => n !== "");
-  return t("tags.list", { names: names.sort((a, b) => a.localeCompare(b)).join(", ") });
+  return t("tags.list", { names: formatList(names.sort((a, b) => a.localeCompare(b))) });
 }
 
 function folderCells(d: DirNode): ListCell[] {

@@ -20,9 +20,9 @@ async function started() {
   const { api, s } = await startedApp(async (a) => {
     const fake = vi.mocked(a).filesIn.getMockImplementation();
     vi.mocked(a).filesIn.mockImplementation(async (dir: number, listing: Listing): Promise<FileList> => {
-      const got = (await fake?.(dir, listing)) ?? { ids: [], times: [], search: a.notSearched, fit: [] };
+      const got = (await fake?.(dir, listing)) ?? { ids: [], times: [], search: a.notSearched, fit: [], fitBy: [] };
       const times = got.times.length ? got.ids.map((id) => (id === 101 ? longAgo : today)) : [];
-      return { ids: got.ids, times, search: got.search, fit: got.fit };
+      return { ids: got.ids, times, search: got.search, fit: got.fit, fitBy: got.fitBy };
     });
   });
   const { Folder } = await import("./Folder");
@@ -95,7 +95,7 @@ describe("date groups", () => {
   it("stand as rows between the files in the details view", async () => {
     const { s } = await started();
     s.setView("details");
-    const table = await screen.findByRole("table");
+    const table = await screen.findByRole("grid");
     await vi.waitFor(() => expect(within(table).getAllByRole("row").length).toBeGreaterThan(2));
     const today = within(table).getByRole("button", { name: /^Today/ });
     expect(today.closest("[role=row]")?.classList.contains("group-row")).toBe(true);

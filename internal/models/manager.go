@@ -66,11 +66,23 @@ type Manager struct {
 	// StateChanged is told after a model's state or a role changed: the
 	// registry is built again. nil tells nothing.
 	StateChanged func()
+	// ServerFor is the server a model llama-server runs is checked on at
+	// install (the app's, started for the check, or the owner's), or the
+	// detail the check waits with; nil checks none: they wait.
+	ServerFor func(e CatalogueEntry, dir string) (srv c.ModelServer, wait string)
+	// Imager makes the images a description model is checked with: the
+	// worker's thumbnail.
+	Imager Imager
+	// StopServers stops the app's model servers before llama-server's
+	// files or a model it runs are moved or removed. nil stops none.
+	StopServers  func(ctx context.Context) error
 	clock        func() time.Time
 	sameDrive    func(a, b string) bool // whether a rename moves a folder between a and b
 	saveEvery    time.Duration          // how often a download's progress is stored
 	emitEvery    time.Duration          // and sent
 	stallAfter   time.Duration          // a download's wait for its next bytes; zero for stallAfter
+	catalogueFor time.Duration          // the longest a fetch of the catalogue takes; zero for catalogueTime
+	checkRetry   time.Duration          // how long a check that waits waits; zero for checkRetry
 	mu           sync.Mutex
 	jobs         map[string]*job // downloads and checks running, by model ID
 	fetching     string          // the download from the queue that runs; "" for none
@@ -99,7 +111,7 @@ func NewManager(store Store, plat c.Platform, files c.Files, programDir string) 
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Manager{
-		store: store, plat: plat, files: files, cat: cat, builtIn: cat, http: newClient(plat), ProgramDir: programDir,
+		store: store, plat: plat, files: files, cat: cat, builtIn: cat, http: externalClient(plat), ProgramDir: programDir,
 		clock: time.Now, sameDrive: sameVolume, saveEvery: 2 * time.Second, emitEvery: 500 * time.Millisecond,
 		jobs: map[string]*job{}, baseCtx: ctx, cancelBase: cancel,
 	}, nil

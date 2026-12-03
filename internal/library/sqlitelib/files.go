@@ -9,10 +9,8 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"
+	"reflib/internal/sqlitedb"
 )
-
-// scanChunk is how many files one INSERT statement carries.
-const scanChunk = 500
 
 func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.ScanEntry) (err error) {
 	var areas c.Area
@@ -32,14 +30,9 @@ func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.Sc
 			r.SeenAt = seen
 			return r
 		})
-		for len(rows) > 0 {
-			n := min(scanChunk, len(rows))
-			if err := upsertChunk(ctx, tx, dir.ID, rows[:n], &areas); err != nil {
-				return err
-			}
-			rows = rows[n:]
-		}
-		return nil
+		return sqlitedb.EachChunk(rows, func(part []fileRow) error {
+			return upsertChunk(ctx, tx, dir.ID, part, &areas)
+		})
 	})
 }
 
@@ -90,7 +83,8 @@ func changedFiles(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow, are
 }
 
 // contentChanged clears the probe of files whose content changed and drops
-// the evidence read from their bytes (c.ContentProducers).
+// the evidence read from their bytes (c.ContentProducers) and their
+// palettes (ADR 0057), made again from the new thumbnail.
 func contentChanged(ctx context.Context, tx bun.Tx, ids []int64) error {
 	if len(ids) == 0 {
 		return nil
@@ -98,6 +92,7 @@ func contentChanged(ctx context.Context, tx bun.Tx, ids []int64) error {
 	_, err := tx.NewUpdate().Model((*fileRow)(nil)).
 		Set("probed = ?", false).Set("width = 0").Set("height = 0").Set("duration_ms = 0").
 		Set("md5 = ''").Set("phash = 0").Set("format = ''").
+		Set("standin_source = ''").Set("standin_width = 0").Set("standin_height = 0").
 		Where("id IN (?)", bun.List(ids)).Exec(ctx)
 	if err != nil {
 		return err
@@ -105,6 +100,11 @@ func contentChanged(ctx context.Context, tx bun.Tx, ids []int64) error {
 	_, err = tx.NewDelete().Model((*evidenceRow)(nil)).
 		Where("file_id IN (?)", bun.List(ids)).
 		Where("producer IN (?)", bun.List(c.ContentProducers)).Exec(ctx)
+	if err != nil {
+		return err
+	}
+	// Its colours go with it (palette_colours cascades).
+	_, err = tx.NewDelete().Model((*paletteRow)(nil)).Where("file_id IN (?)", bun.List(ids)).Exec(ctx)
 	if err != nil {
 		return err
 	}
@@ -199,9 +199,11 @@ func (l *Library) SetProbe(ctx context.Context, id c.FileID, p c.ProbeInfo) erro
 	row := fileRow{
 		ID: int64(id), Width: p.Width, Height: p.Height, DurationMs: p.DurationMs,
 		MD5: p.MD5, PHash: int64(p.PHash), Format: p.Format, Probed: true,
+		StandInSource: p.StandIn.Source, StandInWidth: p.StandIn.Width, StandInHeight: p.StandIn.Height,
 	}
 	return changed(l.db.NewUpdate().Model(&row).
-		Column("width", "height", "duration_ms", "md5", "phash", "format", "probed").WherePK().Exec(ctx))
+		Column("width", "height", "duration_ms", "md5", "phash", "format", "probed",
+			"standin_source", "standin_width", "standin_height").WherePK().Exec(ctx))
 }
 
 func (l *Library) SetNote(ctx context.Context, step c.StepID, id c.FileID, note string) error {

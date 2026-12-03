@@ -4,8 +4,8 @@ import "context"
 
 // Pins: folders and files at the top of the sidebar (ADR 0041)
 
-// PinDTO is one pin as the sidebar draws it.
-type PinDTO struct {
+// Pin is one pin as the sidebar draws it.
+type Pin struct {
 	ID   int64  `json:"id"`
 	Kind string `json:"kind"` // "dir" or "file"
 	// Dir is the folder pinned, or for a file pin the folder it is in; File
@@ -28,8 +28,8 @@ type PinDTO struct {
 // until then the sidebar shows the hint where the pins go.
 type PinList struct {
 	Rev
-	Pins []PinDTO `json:"pins"`
-	Used bool     `json:"used"`
+	Pins []Pin `json:"pins"`
+	Used bool  `json:"used"`
 }
 
 // The kinds of pin, and the tints a pin's icon takes.
@@ -52,8 +52,8 @@ type PinAPI interface {
 	// PinDir and PinFile pin a folder or a file of the library's rows at a
 	// position (held between 0 and the end) with the icon a new pin takes.
 	// A folder or file that has a pin already keeps it.
-	PinDir(dir int64, at int) (PinDTO, error)
-	PinFile(file int64, at int) (PinDTO, error)
+	PinDir(dir int64, at int) (Pin, error)
+	PinFile(file int64, at int) (Pin, error)
 	// Unpin removes a pin, never its folder or file.
 	Unpin(pin int64) error
 	// Rename gives the pin its own name; empty gives it its target's again.
@@ -65,8 +65,8 @@ type PinAPI interface {
 	Move(pin int64, to int) error
 	// LookAgain links a pin to the row at its path again, once its target
 	// is back, and returns it.
-	LookAgain(pin int64) (PinDTO, error)
+	LookAgain(pin int64) (Pin, error)
 	// PointAt gives a pin another folder, chosen by the owner with the
 	// folder dialog; its icon and name stay.
-	PointAt(pin int64, path string) (PinDTO, error)
+	PointAt(pin int64, path string) (Pin, error)
 }

@@ -5,6 +5,7 @@ import {
   CollectionsChanged as CollectionsChangedEvent,
   CountsChanged as CountsChangedEvent,
   DescribeProgress as DescribeProgressEvent,
+  DescriptionsChanged as DescriptionsChangedEvent,
   DirsChanged as DirsChangedEvent,
   FilesChanged as FilesChangedEvent,
   LibraryScan as LibraryScanEvent,
@@ -99,6 +100,7 @@ export function onMissedEvent(fn: () => void): () => void {
     on(CollectionsChangedEvent, (d) => check(CollectionsChangedEvent, d.rev)),
     on(UndoChangedEvent, (d) => check(UndoChangedEvent, d.rev)),
     on(DescribeProgressEvent, (d) => check(DescribeProgressEvent, d.rev)),
+    on(DescriptionsChangedEvent, (d) => check(DescriptionsChangedEvent, d.rev)),
     on(ModelsChangedEvent, (d) => check(ModelsChangedEvent, d.rev)),
     on(LookalikesChangedEvent, (d) => check(LookalikesChangedEvent, d.rev)),
   ];

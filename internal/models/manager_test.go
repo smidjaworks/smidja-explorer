@@ -160,7 +160,8 @@ func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
 	}
 	want := []string{
 		"siglip2-so400m-16-384-v1", "siglip2-base-16-384-v1", "pixai-tagger-v0.9",
-		"wd-eva02-large-tagger-v3", "joytag-v1", "gpu-pack-1.32.0",
+		"wd-eva02-large-tagger-v3", "joytag-v1", "qwen3.5-2b-q8-v1", "minicpm-v-4.6-q8-v1",
+		"qwen3-embedding-0.6b-q8-v1", "gpu-pack-1.32.0", "llama-server-b12774",
 	}
 	var got []string
 	for _, e := range cat.Entries {
@@ -192,6 +193,33 @@ func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
 	pack, ok := cat.Pack()
 	if !ok || len(pack.Licences) != 3 || pack.LicenceKey() == pack.Licences[0].SHA256 {
 		t.Fatalf("the pack's licences: %+v", pack.Licences)
+	}
+}
+
+// The models llama-server runs are offered with llama-server's own
+// download, which needs the GPU pack's cuBLAS (the spike of phase 5).
+func TestTheModelsTheServerRunsAreOfferedWithTheServer(t *testing.T) {
+	cat, err := BuiltIn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	served := 0
+	for _, e := range cat.Entries {
+		d := modelDTO(e, c.InstalledModel{}, false, nil)
+		if want := e.RunsIn == RunsInLlama; d.Served != want {
+			t.Errorf("%s: served %v, want %v", e.ID, d.Served, want)
+		}
+		if d.Served {
+			served++
+			if !d.Supported {
+				t.Errorf("%s is not offered", e.ID)
+			}
+		}
+	}
+	server, ok := cat.ServerPack()
+	pack, _ := cat.Pack()
+	if served < 3 || !ok || server.ID == pack.ID || server.Folder() != "llama-server/"+server.Version {
+		t.Errorf("%d served models; llama-server %v %q in %q", served, ok, server.ID, server.Folder())
 	}
 }
 
@@ -317,7 +345,7 @@ func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !st.Features.On || len(st.Models) != 6 || st.Models[0].State != "" || st.Models[0].LicenceKey == "" {
+	if !st.Features.On || len(st.Models) != 10 || st.Models[0].State != "" || st.Models[0].LicenceKey == "" {
 		t.Fatalf("%+v", st)
 	}
 	for _, d := range st.Models {

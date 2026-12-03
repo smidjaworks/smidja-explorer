@@ -41,7 +41,7 @@ A tag added by hand is stored as confirmed at once, outside the merge; one taken
    | 6 | Captioner, leftover resolver | Free text from a language model |
 
    Agreement raises confidence; the formula, the thresholds and the trust of each producer are in [0045](0045-phase-3-merge-review-and-search.md). Disagreement on a single-valued kind (medium alone: a file has any number of artists, people, characters and series) becomes a conflict for review; a best candidate below the threshold becomes an "unsure" review item.
-3. **Resolve leftovers.** Unmatched raw tags and captions go to a local language model that may only choose from candidates (the vocabulary plus names in the evidence); anything new is a proposal for the owner.
+3. **Resolve leftovers.** A file's new names (raw tags no tag or alias has) go to the description model on its server, each with the known tags it may be, and the file's description as context; it may only choose one of those candidates or "none". Its answers are evidence of the producer `resolver` for the next merge; a name it maps nowhere stays a new name for the owner. How the candidates are found and what an answer counts for is in [0045](0045-phase-3-merge-review-and-search.md) §10.
 
 The merge replaces what it wrote last time, suggestions and review items (conflicts, unsure picks, unresolved raw tags, proposed tags), so unsupported suggestions disappear. It never changes a tag the owner confirmed or rejected.
 
@@ -52,5 +52,5 @@ The merge replaces what it wrote last time, suggestions and review items (confli
 - The merge re-runs over the library in minutes when other names, trust order or thresholds change.
 - Tagger evidence costs about 100 to 150 MB at 150k images.
 - Every suggestion can show the producers supporting it. A new producer just writes evidence.
-- The resolver needs a local text model; without one, leftovers stay unresolved.
+- The resolver needs the description model; without one, new names stay new names for the owner.
 - Rejected: producers writing tags directly (no re-derivation, overwrites), a language model doing the whole merge (invents names, slow, not reproducible).

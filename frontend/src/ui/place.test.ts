@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARGIN, middleOf, sideOfMiddle, placeInside, pointOf } from "./place";
+import { MARGIN, middleOf, sideOfMiddle, placeInside, pointOf, under } from "./place";
 
 const room = { width: 1280, height: 800 };
 const menu = { width: 240, height: 130 };
@@ -61,5 +61,13 @@ describe("middleOf", () => {
   it("is undefined when the element is not drawn, or there is no grid", () => {
     expect(middleOf(document.createElement("div"), '[data-index="9"]')).toBeUndefined();
     expect(middleOf(null, '[data-index="9"]')).toBeUndefined();
+  });
+
+  it("opens what goes under a control a space-1 below it, at its start or its end", () => {
+    const el = document.createElement("div");
+    el.getBoundingClientRect = (): DOMRect => DOMRect.fromRect({ x: 10, y: 20, width: 100, height: 30 });
+    expect(under(el)).toEqual({ x: 10, y: 54 });
+    expect(under(el, "end")).toEqual({ x: 110, y: 54 });
+    expect(under(null)).toEqual({ x: 0, y: 0 });
   });
 });

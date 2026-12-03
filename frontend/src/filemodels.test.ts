@@ -28,7 +28,7 @@ describe("the models on a file", () => {
     fake.models.onFile.set(201, [model("tagger:image", "read", { tags: 31 })]);
     const fm = await import("./filemodels");
     await fm.read(201);
-    expect(fm.shown.value).toEqual({ file: 201, models: [model("tagger:image", "read", { tags: 31 })] });
+    expect(fm.shown.value).toEqual({ file: 201, data: [model("tagger:image", "read", { tags: 31 })] });
     fm.tagsChanged([202], false);
     expect(api.fileModels).toHaveBeenCalledTimes(1);
     fm.tagsChanged([201], false);
@@ -37,13 +37,32 @@ describe("the models on a file", () => {
     expect(fm.shown.value).toBeNull();
   });
 
-  it("says when the photo tagger is not installed", async () => {
+  it("drops an answer that comes after the viewer closed", async () => {
+    const { api, fake } = await freshApi();
+    fake.models.onFile.set(201, [model("tagger:image", "read", { tags: 31 })]);
+    const fm = await import("./filemodels");
+    let answer: (m: ModelOnFile[]) => void = () => undefined;
+    api.fileModels.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    const reading = fm.read(201);
+    fm.forget();
+    answer([model("tagger:image", "read")]);
+    await reading;
+    expect(fm.shown.value).toBeNull();
+    fm.tagsChanged([], true);
+    expect(api.fileModels).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells whether the photo tagger would read a photo it has no model for", async () => {
     await freshApi();
     const fm = await import("./filemodels");
-    const missing = model("tagger:image:photo", "not_present");
-    expect(fm.conditional(missing)).toBe(true);
-    expect(fm.photoMissing([model("tagger:image", "read"), missing])).toBe(true);
-    expect(fm.photoMissing([model("tagger:image:photo", "not_for_it", { why: "score" })])).toBe(false);
+    const missing = (over: Partial<ModelOnFile>) => model("tagger:image:photo", "not_present", over);
+    expect(fm.conditional(missing({}))).toBe(true);
+    expect(fm.wouldRead(missing({ why: "confirmed" }))).toBe(true);
+    expect(fm.wouldRead(missing({ why: "folder_always" }))).toBe(true);
+    expect(fm.wouldRead(missing({ why: "score", score: 0.84, min: 0.5 }))).toBe(true);
+    expect(fm.wouldRead(missing({ why: "score", score: 0.12, min: 0.5 }))).toBe(false);
+    expect(fm.wouldRead(missing({ why: "rejected" }))).toBe(false);
+    expect(fm.wouldRead(missing({ why: "" }))).toBe(false);
   });
 });
 

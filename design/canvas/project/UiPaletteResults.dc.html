@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Like this palette</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1680px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Agreed and built 2026-12-02, phase 4e: the files with a palette like a file's (ADR 0057 point 3) -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Built 2026-12-02. 2026-12-03, the owner's feedback, one look for a palette: agreed and built: the picture's palette under the heading is the Palette component at md, the strip and the codes, the same as the viewer's Colours (board 79); each tile's strip is Palette at sm (PaletteLike.tsx)" style="display: flex">Agreed and built</x-import></div>
+
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="pal" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Colour palettes 98,400 of 148,212</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#e9d8b4" state="selected" style="flex: 0 0 108px"></x-import>
+<div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Palette like ember_valley_study.jpg" count="200 files" style="display: block">Most alike first, by their colours. The file itself is left out.</x-import>
+<div style="max-width: 420px"><x-import component-from-global-scope="AtelierPaper.Palette" colors="{{source}}" aria-label="Palette of ember_valley_study.jpg" style="display: block"></x-import></div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="In" value="The whole library" aria-label="Where to look"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">The colours of 98,400 of 148,212 images are read so far; the others are not in the results yet.</x-import>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px 12px"><sc-for list="{{results}}" as="t" hint-placeholder-count="24"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 2" tone="{{t.tone}}" state="{{t.state}}" name="{{t.name}}" label="{{t.strip}}" title="{{t.tip}}" action="{{t.action}}" corner="{{t.corner}}" style="display: block"></x-import></sc-for></div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Loading</span>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="loading" title="Comparing the palettes…" style="display: block"></x-import>
+<span style="color: var(--mute)">TabState, shown only once the search has taken 300 ms: at 150,000 images it takes about 170 ms, so it is seldom seen.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing alike here</span>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="empty" icon="palette" title="No palette like it was found here" action="Look in the whole library" style="display: block">Only images with a good share of its main colour are compared.</x-import>
+<span style="color: var(--mute)">In a folder or below it. In the whole library the button is gone. As Find similar's empty state (board 75).</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The image's own colours not read yet</span>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="empty" icon="palette" title="The colours of this image are not read yet" action="Open the Queue" style="display: block">The palette job reads them soon, newest first; the tab fills in when it has.</x-import>
+<span style="color: var(--mute)">PaletteResult.Made false. Not a missing model, so empty with the palette icon and never needs' lock. Seldom: the viewer's button is disabled until the image has its palette; the menu line and Shift+C open the tab, which says so and fills in once the job has read it.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Could not load</span>
+<x-import component-from-global-scope="AtelierPaper.LoadFailed" title="The images with a palette like it could not be found." action="Try again" style="display: block">The library cannot be read.</x-import>
+<span style="color: var(--mute)">LoadFailed in place of the grid, under the heading and the scope (board 75).</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">How alike: shown by the strips, not a number</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px"><sc-for list="{{distances}}" as="t" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 2" tone="{{t.tone}}" label="{{t.strip}}" name="{{t.name}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">Distance comes with each file, in thousandths of OKLab, 0 the same palette. It is a distance, not a likeness, and has no scale an owner knows: 40 is close, 150 is far. So the tile shows its palette under the name, and the strips side by side say how alike. The distance is in the tooltip only, for the curious, in words: "Very close", "Close", "Somewhat alike".</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Where to look: the same picker as Find similar</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{scopes}}" aria-label="Where to look"></x-import></div>
+<span style="color: var(--mute)">The whole library, the folder of the picture, or that folder with every folder below it; changing it searches again. Sorting is by likeness only; the best 200, as Find similar. Hidden files only while they are shown.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A file found: its menu</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File found"></x-import></div>
+<span style="color: var(--mute)">Every picture's menu (board 71) with the new line Like this palette after Find similar, so one palette leads to the next; a new tab each time, as Find similar does. Double-click opens the viewer over the 200 found.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1680}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props) => (R && A && A[C] ? R.createElement(A[C], props) : null);
+const pct = (s) => Math.round(s / 10) + '%';
+const pal = (a) => a.map(([hex, share]) => ({ hex, share, shareText: pct(share), title: hex + ' · ' + pct(share) }));
+const tabs = [{ value: 'env', label: 'Environments' }, { value: 'view', label: 'ember_valley_study.jpg' }, { value: 'pal', label: 'Palette like ember_valley_study.jpg' }];
+const source = pal([['#e9d8b4', 340], ['#2f3b4a', 230], ['#7a8f6a', 200], ['#f4f1ea', 140], ['#b3402a', 90]]);
+const shift = [
+  [['#e4d2ab', 360], ['#33404f', 220], ['#7d916b', 190], ['#f2eee6', 150], ['#ab3d2c', 80]],
+  [['#ead9b0', 310], ['#2b3746', 260], ['#748a66', 210], ['#b8452e', 120], ['#f6f2ea', 100]],
+  [['#dfcfa9', 380], ['#3a4656', 200], ['#829670', 180], ['#efe9df', 160], ['#9d3a28', 80]],
+  [['#e9d8b4', 290], ['#262f3b', 300], ['#6e8560', 230], ['#c4542f', 110], ['#f4f1ea', 70]],
+  [['#d6c39b', 350], ['#2f3b4a', 250], ['#8a9a72', 200], ['#e8e1d3', 200]],
+  [['#e3cfa2', 330], ['#43506a', 210], ['#7a8f6a', 190], ['#b3402a', 150], ['#d9a441', 120]],
+];
+const tones = ['#c9b892', '#4f5d72', '#8a9a72', '#9a8d7b', '#6b7f93', '#b59a7a', '#5d7568', '#3f4a5a'];
+const names = ['dune_sunset_04.jpg', 'valley_dawn.png', 'mesa_study_02.jpg', 'harvest_field.jpg', 'canyon_light.jpg', 'farmhouse_eve.png', 'hills_plein_air.jpg', 'quarry_road.jpg', 'olive_grove.jpg', 'autumn_ridge.jpg', 'warm_coast_03.jpg', 'tuscan_lane.jpg'];
+const words = ['Very close', 'Very close', 'Close', 'Close', 'Close', 'Somewhat alike'];
+const find = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'find-similar', 'aria-label': 'Find similar', title: 'Find similar (Shift+S)' });
+const heart = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'heart', pressed: false, 'aria-label': 'Favourite', title: 'Add to favourites (S)' });
+const results = Array.from({ length: 24 }, (_, i) => {
+  const name = names[i % names.length];
+  return {
+    tone: tones[i % tones.length], name, state: i === 5 ? 'hover' : 'default',
+    strip: mk('Palette', { size: 'sm', colors: pal(shift[i % shift.length]), 'aria-label': 'Palette of ' + name }),
+    tip: name + ': ' + words[Math.min(5, Math.floor(i / 4))] + ' in colour',
+    action: find, corner: heart,
+  };
+});
+const distances = [
+  { tone: '#c9b892', name: 'dune_sunset_04.jpg', strip: mk('Palette', { size: 'sm', colors: pal(shift[0]) }), tip: 'Very close in colour (distance 32)' },
+  { tone: '#9a8d7b', name: 'harvest_field.jpg', strip: mk('Palette', { size: 'sm', colors: pal(shift[3]) }), tip: 'Close in colour (distance 88)' },
+  { tone: '#b59a7a', name: 'farmhouse_eve.png', strip: mk('Palette', { size: 'sm', colors: pal(shift[5]) }), tip: 'Somewhat alike in colour (distance 141)' },
+];
+const scopes = [
+  { label: 'The whole library', active: true },
+  { label: 'The folder Environments' },
+  { label: 'Environments and every folder below it' },
+];
+const fileMenu = [
+  { label: 'Open', hint: 'Enter' },
+  { label: 'Find similar', hint: 'Shift+S' },
+  { label: 'Like this palette', hint: 'Shift+C' },
+  { label: 'Show in Explorer' },
+  '-',
+  { label: 'Add to favourites', hint: 'S' },
+  { label: 'Add to a collection…' },
+];
+const rules = [
+  { n: '1', text: 'Like this palette opens a tool tab after the active one, titled "Palette like {name}", from the button after Find similar in the viewer\'s bar (board 79), a picture\'s menu or Shift+C; the screen it came from stays as it was.' },
+  { n: '2', text: 'The tab is Find similar\'s (board 25): the picture small, a level 1 Heading with the count and one line, the scope picker "In", the grid of the best 200; plus the picture\'s own palette under the heading, drawn by Palette at md as in the viewer (board 79): the strip and the codes; a press on a colour searches by it, as there.' },
+  { n: '3', text: 'Each tile shows its palette as Palette at sm, the 8px strip, under its name; no badge. The distance is not shown as a number; the tooltip says it in words, Very close under 50, Close under 120, Somewhat alike beyond.' },
+  { n: '4', text: 'Only files with the picture\'s first colour, covering at least half its share, are compared (ADR 0057); the empty state says so in one line.' },
+  { n: '5', text: 'States through TabState and LoadFailed (board 75): loading after 300 ms, empty with Look in the whole library, the picture\'s own colours not read yet with Open the Queue.' },
+  { n: '6', text: 'While the palette job has images left, the warn Banner counts the images read, as Find similar\'s does for the image model.' },
+  { n: '7', text: 'No model is needed: the tab works on a computer without a supported graphics card.' },
+  { n: '8', text: 'Several pictures picked: not offered now. Like this palette is for one picture.' },
+];
+const goSide = [
+  { n: '1', text: 'Built: PaletteAPI.PaletteLike(ctx, {File, Scope, Dir, Limit}) gives Made, Files (FileRow) and Distance in thousandths, most alike first, the file left out.' },
+  { n: '2', text: 'The words of the tooltip come from the distance in the screen\'s formatting, by two limits kept with the palette (50 and 120), so they move with the extraction.' },
+  { n: '3', text: 'The count of palettes read for the banner is PaletteAPI.Coverage, the same call as the colour search\'s banner (board 78); PaletteResult gives each file\'s closeness code and palette.' },
+];
+const questions = [
+  { n: 'Q1', text: 'No number: each tile\'s strip, and the closeness in words in the tooltip.' },
+  { n: 'Q2', text: 'Palettes like these, for several pictures: later, not built now.' },
+];
+return { tabs, source, results, distances, scopes, fileMenu, rules, goSide, questions };
+}
+}
+</script>
+</body>
+</html>

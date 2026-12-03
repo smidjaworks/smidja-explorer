@@ -47,6 +47,11 @@ type Core struct {
 	// let go when the window has been hidden a while (ADR 0047 §5). nil
 	// when Vectors is.
 	Held *vectors.Loader
+	// Texts are the descriptions' vectors by the text model,
+	// textvectors.db, and TextHeld those held in memory for search by a
+	// sentence (ADR 0059 §4); nil without them.
+	Texts    c.VectorStore
+	TextHeld *vectors.Loader
 	// sentences keeps the last sentences searched, embedded (ADR 0059 §4).
 	sentences meaning.Sentences
 	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).
@@ -90,12 +95,20 @@ type Core struct {
 	// Index keeps the search index in step, in the background. nil means
 	// it is not kept: set it with UseSearchIndex.
 	Index *SearchIndexer
+	// Palettes makes the images' colour palettes (ADR 0057). nil means
+	// none are made: set it with UsePalettes.
+	Palettes *Palettes
 	// Models holds the models in their roles (ADR 0047 §15); Describe runs
 	// them over the library's files; Census counts the taggers' names for
 	// the gate of New names. nil means none: set them with UseModels.
 	Models   *ModelRoles
 	Describe *Describe
 	Census   *Census
+	// Servers are the model servers the description model runs on (ADR
+	// 0059 §2). nil means none: set it with UseServers.
+	Servers *ModelServers
+	// serverRevs orders the server.changed events.
+	serverRevs sequence
 	// Comparison compares the active tagger with another on the owner's
 	// answers (ADR 0047 §3); nil until UseComparison.
 	Comparison *Comparison
@@ -147,6 +160,9 @@ type Core struct {
 	ThumbsReady    *IDHub
 	TagsChanged    *IDHub
 	SourcesChanged *IDHub
+	// Described sends descriptions.changed: the files a description was
+	// written of (board 83).
+	Described *IDHub
 	// Gate holds the events back until the UI calls Boot, which opens it.
 	// main.go sets it; nil means the events are not held back.
 	Gate *Gate
@@ -227,6 +243,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.ThumbsReady = NewIDHub(api.EvThumbsReady, emit)
 	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
 	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
+	k.Described = NewIDHub(api.EvDescriptions, emit)
 	k.pins.emit = emit
 	k.Counts.emit = emit
 	k.undo = changeEvent{name: api.EvUndoChanged, emit: emit}
@@ -292,6 +309,7 @@ func (k *Core) fileRow(f c.File) api.FileRow {
 		ModifiedMs: ms(f.ModifiedAt),
 		Missing:    f.Missing,
 		Turn:       f.Turn,
+		StandIn:    f.StandIn.Source,
 		ThumbV:     k.Thumbs.Version(f),
 		Previewed:  f.Kind == c.KindImage && !shownByWebview[strings.ToLower(filepath.Ext(f.Name))],
 	}
@@ -332,16 +350,22 @@ func (k *Core) dirNode(ctx context.Context, d c.Dir) (api.DirNode, error) {
 	return nodes[0], nil
 }
 
-// dirNodes are folders as the UI gets them. Which of them have subfolders
-// is one read for all of them, and the kind of drive is asked once per
-// drive.
-func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
+// listedIDs are the IDs of the folders listed at least once.
+func listedIDs(dirs []c.Dir) []c.DirID {
 	listed := []c.DirID{}
 	for _, d := range dirs {
 		if !d.ListedAt.IsZero() {
 			listed = append(listed, d.ID)
 		}
 	}
+	return listed
+}
+
+// dirNodes are folders as the UI gets them. Which of them have subfolders
+// is one read for all of them, and the kind of drive is asked once per
+// drive.
+func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
+	listed := listedIDs(dirs)
 	kids, err := k.Lib.HasChildren(ctx, listed, k.showsHidden())
 	if err != nil {
 		return nil, err
@@ -422,12 +446,7 @@ func (k *Core) folderTiles(ctx context.Context, parent c.DirID) ([]api.DirNode, 
 	if err != nil {
 		return nil, err
 	}
-	listed := []c.DirID{}
-	for _, d := range kids {
-		if !d.ListedAt.IsZero() {
-			listed = append(listed, d.ID)
-		}
-	}
+	listed := listedIDs(kids)
 	counts, err := k.Lib.FileCounts(ctx, listed, k.showsHidden())
 	if err != nil {
 		return nil, err

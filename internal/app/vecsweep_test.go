@@ -107,3 +107,22 @@ func TestDroppedFilesLoseTheirVectors(t *testing.T) {
 		t.Errorf("vectors left: %v; want %v", got, []c.FileID{ids[0], ids[2]})
 	}
 }
+
+// textvectors.db is swept after vectors.db, and a text model that left its
+// role loses its vectors there (ADR 0027): the model changed.
+func TestTheDescriptionsVectorsAreSweptToo(t *testing.T) {
+	lib, ids := sweepLib(t)
+	images, texts := vectors.NewMemory(), vectors.NewMemory()
+	putVectors(t, texts, "old-text", ids...)
+	putVectors(t, texts, "text", append(slices.Clone(ids), 9001)...)
+	keep := func(context.Context) ([]string, error) { return []string{"image", "text"}, nil }
+	u := vectorCleanup(lib, images, keep)
+	u.UseVectorFile("textvectors.db", texts, keep)
+	u.sweepVectors(tctx)
+	if models, _ := texts.Models(tctx); !slices.Equal(models, []string{"text"}) {
+		t.Errorf("models left %v", models)
+	}
+	if got, _ := texts.FileIDs(tctx, 0, -1); !slices.Equal(got, ids) {
+		t.Errorf("files left %v; want %v", got, ids)
+	}
+}

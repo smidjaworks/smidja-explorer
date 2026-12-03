@@ -98,6 +98,9 @@ type Query struct {
 	Kinds       []MediaKind
 	Site        string
 	Batch       BatchID // 0 = any
+	// Colours are the colours a search names (ADR 0057): a file has each
+	// one not negated and none of the negated ones.
+	Colours []ColourTerm
 	// Collection lists the files of a collection (ADR 0046 §2), from every
 	// folder, in place of Dirs; its missing files are in it too, in their
 	// place. 0 = off.
@@ -121,11 +124,11 @@ func (q Query) Sorts(key SortKey) bool {
 }
 
 // Ordered is the order the query is sorted in: its own keys, or the
-// default. A leading SortMatch stays only while the query is Ranked, a
-// leading SortPosition only while it lists a collection.
+// default. A leading SortMatch stays only while the query is Ranked or
+// Coloured, a leading SortPosition only while it lists a collection.
 func (q Query) Ordered() []SortBy {
 	order := CleanSearchOrder(q.Order)
-	if len(order) > 0 && order[0].Key == SortMatch && !q.Ranked() {
+	if len(order) > 0 && order[0].Key == SortMatch && !q.Ranked() && !q.Coloured() {
 		order = order[1:]
 	}
 	if len(order) > 0 && order[0].Key == SortPosition && q.Collection == 0 {
@@ -299,7 +302,6 @@ type FileStore interface {
 
 // SourceStore holds origins, sources and batches.
 type SourceStore interface {
-	SetOrigin(ctx context.Context, file FileID, o Origin) error
 	OriginOf(ctx context.Context, file FileID) (o Origin, ok bool, err error)
 
 	PutSource(ctx context.Context, s Source) (SourceID, error)
@@ -309,8 +311,6 @@ type SourceStore interface {
 	// recorded, each once, sorted, empty ones left out: the site accounts
 	// Other names to check looks for (ADR 0049 §7).
 	SourceAuthors(ctx context.Context) ([]string, error)
-	// FilesToEnrich lists files that have a post URL but no fetched source.
-	FilesToEnrich(ctx context.Context, limit int) ([]FileID, error)
 
 	CreateBatch(ctx context.Context, b Batch, files []FileID) (BatchID, error)
 	Batches(ctx context.Context) ([]Batch, error)
@@ -339,6 +339,13 @@ type EvidenceStore interface {
 	// DeleteEvidenceOf is DeleteEvidence for many files in one
 	// transaction; a file not known is passed over.
 	DeleteEvidenceOf(ctx context.Context, files []FileID, producer, model string) error
+	// DropDescribedByExtension deletes what the models said of the files
+	// of these extensions (the evidence of the embedder, the taggers, the
+	// captioner and the classifier), so the describe jobs read them
+	// again, and marks their merge due. Done once per extension, when its
+	// first stand-in adapter comes (ADR 0056): the worker read some of
+	// them as their tiny thumbnail. It says how many files lost evidence.
+	DropDescribedByExtension(ctx context.Context, exts []string) (int, error)
 	// EvidenceOf is the producer's evidence of each of the files, by file,
 	// in the order EvidenceFor gives; a file with none, or unknown, is left
 	// out.
@@ -432,11 +439,6 @@ type TagStore interface {
 	SetNotDuplicate(ctx context.Context, step StepID, p TagPair) error
 	Assignments(ctx context.Context, file FileID) ([]TagAssignment, error)
 
-	// ReplaceSuggestions swaps a file's suggested rows and review items for
-	// the new merge output, so suggestions that lost their support disappear.
-	// Confirmed and rejected rows are never changed, nor a new_tag item the
-	// merge does not write. SaveMerges does the same for many files at once.
-	ReplaceSuggestions(ctx context.Context, file FileID, r MergeResult) error
 	// SetState is the owner confirming, rejecting or adding a tag by hand.
 	SetState(ctx context.Context, step StepID, files []FileID, tag TagID, s TagState) error
 	// TakeOff is the owner taking a tag off files by hand (ADR 0034). The tag
@@ -599,6 +601,11 @@ type SettingsStore interface {
 
 // Library is everything in library.db. It is the only component that opens
 // that file. Each write tells the areas it changed (ChangeStore, ADR 0051).
+//
+// A limit, of this store's methods and of every other store's (thumbs.db,
+// vectors.db), is one rule: at most that many, none for 0, all of them for
+// a negative limit (-1, conv.First). A Limit field of a query struct is
+// not such an argument; its own doc says what 0 means there.
 type Library interface {
 	ChangeStore
 	FileStore
@@ -625,6 +632,7 @@ type Library interface {
 	CensusStore
 	LookalikeStore
 	SpaceStore
+	PaletteStore
 }
 
 // SpaceStore tells what the library's pictures and its own tables take on

@@ -12,7 +12,7 @@ What a tag goes with on the files, worked out from the confirmed tags: a relatio
 | Prop | Type | Notes |
 |---|---|---|
 | `title` | `string` | The relation, as a label: `Drawn by`, `Cosplayed by`, `Appears with`. |
-| `items` | `{name, count, detail?}[]` | The related tags, the most files first; `count` is the files they share, `detail` an optional word in `mute` such as a kind. |
+| `items` | `{name, count, detail?}[]` | The related tags, the most files first; `count` is the files they share as text the screen formatted, `detail` an optional word in `mute` such as a kind. |
 | `onOpen` | `(index: number) => void` | A row is a button: it opens the files with both tags. |
 | `moreLabel` | `string` | The last line when there are more than the rows shown, such as `and 14 more`. |
 | `onMore` | `() => void` | Shows the rest. |

@@ -1,8 +1,11 @@
 package search
 
 import (
+	"slices"
 	"strings"
 	"unicode"
+
+	"reflib/internal/palette"
 
 	c "reflib/internal/contracts"
 )
@@ -21,12 +24,16 @@ import (
 //	                    cosplayer:, model:, artist:, subject:, general:,
 //	                    meta:
 //	medium:art          a group of media, or a medium tag (medium.go): by
-//	                    the medium confirmed, or suggested while none is
+//	                    the medium confirmed, or suggested or Not sure
+//	                    while none is
 //	site:pixiv, site:-  a site; - is "not known"
 //	batch:"armor refs"  a batch by its label
 //	kind:video          a kind of file, as the kind picker
 //	like:"a knight"     the pictures that fit the sentence best, by meaning
 //	                    (ADR 0059): the other terms narrow, it orders
+//	color:#c03030       a colour of the image's palette (ADR 0057): a hex
+//	                    code, # optional, three or six digits; colour: is
+//	                    the same; several, or c1,c2, all of them
 //
 // A minus counts before a word, a phrase and a tag. A key the syntax does
 // not know ("http:") is part of a word. A word without a letter or digit
@@ -43,18 +50,21 @@ type TagTerm struct {
 type Parsed struct {
 	Words   []c.SearchWord
 	Tags    []TagTerm
-	Media   []MediumTerm  // the medium: terms, apart from the tags: they read suggested media too
-	Site    string        // the last site: given, lower case; "-" is not known
-	Batch   string        // the label of the last batch: given
-	Kinds   []c.MediaKind // what the kind: terms name, together
-	BadKind []string      // kind: values the picker does not have
-	Like    string        // the sentence of the last like: given, as typed; it has no minus
+	Media   []MediumTerm   // the medium: terms, apart from the tags: they read suggested media too
+	Site    string         // the last site: given, lower case; "-" is not known
+	Batch   string         // the label of the last batch: given
+	Kinds   []c.MediaKind  // what the kind: terms name, together
+	BadKind []string       // kind: values the picker does not have
+	Like    string         // the sentence of the last like: given, as typed; it has no minus
+	Colours []c.ColourTerm // the color: terms, each colour once
+	// BadColours are color: values that are not hex codes, as typed.
+	BadColours []string
 }
 
 // Empty says the text asks for nothing.
 func (p Parsed) Empty() bool {
 	return len(p.Words) == 0 && len(p.Tags) == 0 && len(p.Media) == 0 && p.Site == "" && p.Batch == "" &&
-		len(p.Kinds) == 0 && len(p.BadKind) == 0 && p.Like == ""
+		len(p.Kinds) == 0 && len(p.BadKind) == 0 && p.Like == "" && len(p.Colours) == 0 && len(p.BadColours) == 0
 }
 
 // kindValues are the values of kind:, as the kind picker shows them.
@@ -110,6 +120,8 @@ func (p *Parsed) add(t term) {
 		if like := strings.TrimSpace(t.value); like != "" {
 			p.Like = like
 		}
+	case "color", "colour":
+		p.addColours(t)
 	default:
 		p.addWord(t)
 	}
@@ -125,6 +137,24 @@ func (p *Parsed) addKind(value string) {
 		for _, k := range kinds {
 			if !containsKind(p.Kinds, k) {
 				p.Kinds = append(p.Kinds, k)
+			}
+		}
+	}
+}
+
+// addColours reads the hex codes of a color: term, split at commas.
+func (p *Parsed) addColours(t term) {
+	for _, hex := range strings.Split(t.value, ",") {
+		hex = strings.TrimSpace(hex)
+		v, ok := palette.FromHex(hex)
+		switch {
+		case hex == "":
+		case !ok:
+			p.BadColours = append(p.BadColours, hex)
+		default:
+			term := c.ColourTerm{Lab: v, Negated: t.negated}
+			if !slices.Contains(p.Colours, term) {
+				p.Colours = append(p.Colours, term)
 			}
 		}
 	}
@@ -188,7 +218,7 @@ func readTerm(rs []rune, i int) (term, int) {
 }
 
 // plainKeys are the keys that name no tag.
-var plainKeys = map[string]bool{"site": true, "batch": true, "kind": true, "like": true}
+var plainKeys = map[string]bool{"site": true, "batch": true, "kind": true, "like": true, "color": true, "colour": true}
 
 // readKey reads "key:" at rs[i] when key is one the syntax knows.
 func readKey(rs []rune, i int) (key string, after int, ok bool) {

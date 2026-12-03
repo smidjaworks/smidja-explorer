@@ -27,7 +27,7 @@ func TestMissingFilesAreListedAndRemovedByHand(t *testing.T) {
 		t.Fatalf("missing count: %d (%v), want 1", n, err)
 	}
 	list, err := lib.Missing()
-	if err != nil || len(list) != 1 || list[0].Name != "a.png" || list[0].Dir != root || list[0].SeenMs == 0 {
+	if err != nil || len(list) != 1 || list[0].Name != "a.png" || list[0].DirPath != root || list[0].SeenMs == 0 {
 		t.Fatalf("missing list: %+v (%v)", list, err)
 	}
 

@@ -44,6 +44,7 @@ const (
 	ErrDecodeFailed  = "decode_failed"   // bad file: JobQueue.Fail
 	ErrNotFound      = "not_found"       // file gone: mark missing
 	ErrUnsupported   = "unsupported"     // format the worker cannot read: Fail
+	ErrNoPreview     = "no_preview"      // a stand-in adapter's, never the worker's: the file carries no embedded preview (ADR 0056); Fail
 	ErrNoRuntime     = "runtime_missing" // load_runtime has not succeeded
 	ErrModelNotReady = "model_not_ready" // Retry after load_model
 	ErrOutOfMemory   = "out_of_memory"   // GPU memory: Retry later

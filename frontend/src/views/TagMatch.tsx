@@ -2,6 +2,7 @@
 // heading says what the images were ranked by; a banner says when image
 // similarity has not read every image, or the tag can be found by neither
 // description nor examples. The images, most alike first, with their score;
+// under the heading, the description model's check of them (board 91);
 // a click picks one, and the bar adds the tag to those picked; "Find images
 // like these" comes first on it, and each picture has Find similar on its
 // tile, in its menu and with Shift+S (board 71). Escape closes it. The only
@@ -11,26 +12,24 @@ import type { JSX } from "preact";
 import type { FileRow } from "../api";
 import { findSimilarOf, isFindKey } from "../findsimilar";
 import { formatNumber, formatPercent, t } from "../i18n";
-import { isTyping } from "../keymap";
 import { pictureProps } from "../picture";
 import { showMenu } from "../picturemenu";
 import { pointOf } from "../ui";
 import { closeTagMatch, showFile, tagMatchShown } from "../tabs";
 import * as tagging from "../tagging";
 import * as tm from "../tagmatch";
-import { Banner, Button, EmptyState, GridTile, Heading, SelectionBar, Status, VirtualGrid } from "../ui";
+import { Banner, Button, GridTile, Heading, SelectionBar, TabState, VirtualGrid } from "../ui";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { tagName } from "./reviewText";
-import { escapeCloses, questionOpen } from "./takesKeys";
+import { toolKeys } from "./takesKeys";
 import { tileAction } from "./TileFind";
+import { TagCheck } from "./TagCheck";
 
 /** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
 const TILE = 136;
 const CELL = 102 + 8;
 const ROW = TILE + 8;
-
-const escape = escapeCloses(closeTagMatch);
 
 /** The file whose tile holds the focus, else those picked: what Shift+S finds similar to (board 71). */
 function focusedRows(): FileRow[] {
@@ -41,9 +40,11 @@ function focusedRows(): FileRow[] {
 }
 
 /** Escape closes the tab; Shift+S finds similar to the file in focus, or to those picked. */
-function onKey(event: KeyboardEvent): void {
-  escape(event);
-  if (event.defaultPrevented || questionOpen() || isTyping(event.target) || !isFindKey(event)) return;
+const onKey = toolKeys({ close: closeTagMatch, tiles: true, act: findFocused });
+
+/** Shift+S: finds similar to the file in focus, or to those picked. */
+function findFocused(event: KeyboardEvent): void {
+  if (!isFindKey(event)) return;
   const rows = focusedRows();
   if (rows.length === 0) return;
   event.preventDefault();
@@ -70,28 +71,23 @@ function Body(): JSX.Element {
   const problem = tm.problem.value;
   if (problem) return <Refused problem={problem} />;
   const found = tm.found.value;
-  if (!found) {
-    return (
-      <div class="panel dupes__state">
-        <Status>{t("tagmatch.reading")}</Status>
-      </div>
-    );
-  }
+  if (!found) return <ToolState title={t("tagmatch.reading")} />;
   const name = tagName(tm.tag.value);
   return (
     <div class="panel tagmatch__body">
       <Heading title={t("tagmatch.title", { name })} count={t("tagmatch.count", { count: found.files.length })}>
         {t(found.from === "examples" ? "tagmatch.by.examples" : "tagmatch.by.description")}
       </Heading>
+      <TagCheck tag={tm.tag.value} name={name} />
       {tm.partly(found) ? (
         <Banner tone="warn">
           {t("tagmatch.partly", { embedded: formatNumber(found.embedded), images: formatNumber(found.images) })}
         </Banner>
       ) : null}
       {found.files.length === 0 ? (
-        <EmptyState plain icon="search" title={t("tagmatch.none")}>
+        <TabState state="empty" icon="search" title={t("tagmatch.none")}>
           {t("tagmatch.noneBody")}
-        </EmptyState>
+        </TabState>
       ) : (
         <Images files={found.files} scores={found.similarity} />
       )}
@@ -116,15 +112,14 @@ function Refused({ problem }: RefusedProps): JSX.Element {
       </div>
     );
   }
-  return (
-    <div class="panel dupes__state">
-      <EmptyState
-        plain
-        icon="search"
-        title={t(`tagmatch.problem.${problem === "no_embedder" ? "noEmbedder" : "failed"}`)}
-      />
-    </div>
-  );
+  if (problem === "no_embedder") {
+    return (
+      <NeedsModel title={t("tagmatch.needs")} cardTitle={t("tagmatch.needsCard")}>
+        {t("tabstate.needsModel")}
+      </NeedsModel>
+    );
+  }
+  return <ToolFailed title={t("tagmatch.failed")} error={tm.failure.value} onRetry={() => void tm.again()} />;
 }
 
 export interface ImagesProps {

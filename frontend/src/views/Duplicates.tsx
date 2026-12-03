@@ -15,10 +15,8 @@ import * as s from "../state";
 import { closeDuplicates, duplicatesShown } from "../tabs";
 import {
   Button,
-  EmptyState,
   Heading,
   SegmentedControl,
-  Status,
   Table,
   type SegmentOption,
   type TableColumn,
@@ -29,9 +27,9 @@ import {
 import { BinDialog, GroupPanel, RemoveDialog } from "./DuplicatesGroup";
 import { ListFind, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
-import { escapeCloses, notForTab } from "./takesKeys";
+import { toolKeys } from "./takesKeys";
 
 /** What each key does to the group shown (board 51): Left and Right choose a copy, K keeps it, Delete moves it to the bin, N says not a duplicate, Up and Down show another group, Enter opens the copy in the look-only viewer (board 57). */
 const copyCommands: Readonly<Record<Exclude<DupesCommand, "similar">, () => void>> = {
@@ -51,8 +49,6 @@ function onCursor(act: (id: number) => void): void {
   if (g) act(dupes.cursorCopy(g));
 }
 
-const escape = escapeCloses(closeDuplicates);
-
 /** Shift+S (board 71): find similar on the copy under the cursor; the group stays as it was. */
 function findCursor(event: KeyboardEvent): void {
   const group = dupes.current();
@@ -63,9 +59,10 @@ function findCursor(event: KeyboardEvent): void {
 }
 
 /** Escape goes back; Ctrl+ and Ctrl- step the size of the tiles; the keys of a copy act unless a question is open, a key is a field's, or a modifier is held. */
-function onKey(event: KeyboardEvent): void {
-  escape(event);
-  if (notForTab(event)) return;
+const onKey = toolKeys({ close: closeDuplicates, tiles: true, act: onCopyKey });
+
+/** A key of the copy under the cursor, or Shift+S. */
+function onCopyKey(event: KeyboardEvent): void {
   const command = dupesCommandFor(event);
   if (command === "similar") return findCursor(event);
   if (command === undefined || (command === "open" && event.target instanceof HTMLButtonElement)) return;
@@ -84,6 +81,7 @@ function OpenDuplicates(): JSX.Element {
     <ToolTab name="dupes" onKey={onKey}>
       <Bar />
       <Problem />
+      <Failed />
       <Body />
       <RemoveDialog />
       <BinDialog />
@@ -95,7 +93,7 @@ function OpenDuplicates(): JSX.Element {
 function Bar(): JSX.Element {
   const list = dupes.groups.value;
   return (
-    <div class="panel tagman__bar dupes__bar">
+    <div class="panel tool__bar">
       <Heading title={t("dupes.title")} />
       {list && list.length > 0 ? <span class="hint">{t("dupes.summary", { count: dupes.total.value })}</span> : null}
       <span class="dupes__push">
@@ -107,35 +105,34 @@ function Bar(): JSX.Element {
   );
 }
 
+/** A read of the groups that failed, with Try again: in place of the list while none was read, above it after. */
+function Failed(): JSX.Element | null {
+  const failed = dupes.loadFailed.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("dupes.failed")} error={failed} onRetry={() => void dupes.load()} />;
+}
+
 /** While the groups are looked for, when there is none, or the list and the group chosen. */
-function Body(): JSX.Element {
+function Body(): JSX.Element | null {
   const list = dupes.groups.value;
-  if (list === null) {
-    return (
-      <div class="panel dupes__state">
-        <Status>{t("dupes.looking")}</Status>
-      </div>
-    );
-  }
+  if (list === null) return dupes.loadFailed.value ? null : <ToolState title={t("dupes.looking")} />;
   const group = dupes.current();
   if (!group && dupes.narrowed()) {
     return (
-      <div class="tagman__body dupes__body">
+      <div class="tool__body tool__body--wrap">
         <GroupList groups={list} chosen={0} />
       </div>
     );
   }
   if (!group) {
     return (
-      <div class="panel dupes__state">
-        <EmptyState plain icon="images" title={t("dupes.none")}>
-          {t("dupes.noneBody")}
-        </EmptyState>
-      </div>
+      <ToolState state="empty" icon="images" title={t("dupes.none")}>
+        {t("dupes.noneBody")}
+      </ToolState>
     );
   }
   return (
-    <div class="tagman__body dupes__body">
+    <div class="tool__body tool__body--wrap">
       <GroupList groups={list} chosen={dupes.keyOf(group)} />
       <GroupPanel key={dupes.keyOf(group)} group={group} />
     </div>
@@ -171,7 +168,7 @@ const show = (l: GroupLine): void => dupes.choose(dupes.keyOf(l.group));
 function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
   const left = dupes.total.value - groups.length;
   return (
-    <section class="panel dupes__list" aria-label={t("dupes.groups")}>
+    <section class="panel tool__side dupes__list" aria-label={t("dupes.groups")}>
       <DupesFind />
       <Table
         aria-label={t("dupes.groups")}

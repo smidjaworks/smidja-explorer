@@ -133,28 +133,21 @@ type Lost struct {
 // platform's HideConsole. Extra arguments are passed to the worker as they
 // are.
 func Start(exe string, logs io.Writer, prepare func(*exec.Cmd), args ...string) (*Client, error) {
-	cmd := exec.Command(exe, args...)
-	if prepare != nil {
-		prepare(cmd)
-	}
-	stdin, err := cmd.StdinPipe()
+	var stdin io.WriteCloser
+	var stdout io.ReadCloser
+	cmd, stderr, err := startLogged(workerName, exe, args, logs, prepare, func(cmd *exec.Cmd, out *stderrLog) error {
+		var err error
+		if stdin, err = cmd.StdinPipe(); err != nil {
+			return err
+		}
+		if stdout, err = cmd.StdoutPipe(); err != nil {
+			return err
+		}
+		cmd.Stderr = out
+		return nil
+	})
 	if err != nil {
 		return nil, err
-	}
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return nil, err
-	}
-	stderr := newStderrLog(logs)
-	cmd.Stderr = stderr
-	stderr.mu.Lock() // its first lines wait for the process ID
-	err = cmd.Start()
-	if err == nil {
-		stderr.pid = cmd.Process.Pid
-	}
-	stderr.mu.Unlock()
-	if err != nil {
-		return nil, fmt.Errorf("worker: cannot start %s: %w", exe, err)
 	}
 	cl := &Client{
 		cmd: cmd, stdin: stdin, stderr: stderr, deadlines: maps.Clone(deadlines),

@@ -27,13 +27,13 @@ const relationMax = 50
 
 // AliasesToCheck lists Other names to check, by tag and text: the aliases
 // the merge holds under suspicion.
-func (s *TagService) AliasesToCheck() ([]api.AliasCheckDTO, error) {
+func (s *TagService) AliasesToCheck() ([]api.AliasCheck, error) {
 	checks, err := s.checks(context.Background())
 	if err != nil {
 		return nil, err
 	}
-	return conv.Map(checks, func(ch merge.AliasCheck) api.AliasCheckDTO {
-			return api.AliasCheckDTO{
+	return conv.Map(checks, func(ch merge.AliasCheck) api.AliasCheck {
+			return api.AliasCheck{
 				Text: ch.Text, Tag: int64(ch.Tag), Reason: ch.Reason, Kind: string(ch.Kind),
 				Count: ch.Count, Other: int64(ch.Other),
 			}
@@ -107,7 +107,7 @@ func (s *TagService) KeepAlias(tag int64, alias string) error {
 	if err != nil {
 		return err
 	}
-	info := s.core.tagStep(ctx, "tag.keepAlias", 0, tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(ctx, "tag.keepAlias", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["alias"] = text
 	err = s.core.inStep(ctx, info, func(step c.StepID) error {
 		return s.vocabularyChanged(s.core.Lib.CheckAlias(ctx, step, text), c.TagID(tag), text)
@@ -160,36 +160,36 @@ type split struct {
 }
 
 // SplitAlias is "This is a different tag", one step (ADR 0049 §7).
-func (s *TagService) SplitAlias(tag int64, alias, kind, name string) (api.TagDTO, error) {
+func (s *TagService) SplitAlias(tag int64, alias, kind, name string) (api.Tag, error) {
 	ctx := context.Background()
 	sp, err := s.splitOf(tag, alias, kind, name)
 	if err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	before, err := readVocabulary(ctx, s.core.Lib)
 	if err != nil {
-		return api.TagDTO{}, tagError(err)
+		return api.Tag{}, tagError(err)
 	}
 	carriers, confirmed, err := s.carriers(ctx, sp.from.ID)
 	if err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
-	info := s.core.tagStep(ctx, stepSplit, 0, tagArg{"tag", sp.from.ID})
+	info := s.core.tagStep(ctx, stepSplit, 0, tagArg{api.ValueTag, sp.from.ID})
 	info.Args["alias"], info.Args["name"] = sp.text, sp.name
 	info.Args[argSplitTag] = strconv.FormatInt(int64(sp.from.ID), 10)
 	made, err := asStep(ctx, s.core, info, func(step c.StepID) (c.TagID, error) { return s.splitIn(ctx, step, sp) })
 	if err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	if err := s.recheckLost(ctx, before, sp, confirmed); err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	s.core.TagsChanged.Reset()
 	if err := s.core.Lib.MarkMergeDue(ctx, carriers, true); err != nil {
-		return api.TagDTO{}, tagError(err)
+		return api.Tag{}, tagError(err)
 	}
 	if err := s.core.vocabularyChanged(ctx, []c.TagID{sp.from.ID, made}, []string{sp.text}); err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	return s.tag(made)
 }
@@ -224,7 +224,7 @@ func (s *TagService) splitOf(tag int64, alias, kind, name string) (split, error)
 
 // carriers are the library files that carry a tag in any state, and those
 // that have it confirmed.
-func (s *TagService) carriers(ctx context.Context, tag c.TagID) (all, confirmed []c.FileID, err error) {
+func (s *tagVocab) carriers(ctx context.Context, tag c.TagID) (all, confirmed []c.FileID, err error) {
 	q := c.Query{WholeLibrary: true, ShowHidden: true, AnyTags: []c.TagID{tag}}
 	q.TagStates = []c.TagState{c.TagConfirmed, c.TagSuggested, c.TagRejected}
 	if all, err = s.core.Lib.QueryIDs(ctx, q); err != nil {
@@ -255,7 +255,7 @@ func (s *TagService) splitIn(ctx context.Context, step c.StepID, sp split) (c.Ta
 
 // recheckLost writes Check again where the old tag is confirmed and the
 // evidence gave it with the old vocabulary but not with the new one.
-func (s *TagService) recheckLost(ctx context.Context, before *merge.Vocabulary, sp split, confirmed []c.FileID) error {
+func (s *tagVocab) recheckLost(ctx context.Context, before *merge.Vocabulary, sp split, confirmed []c.FileID) error {
 	if len(confirmed) == 0 {
 		return nil
 	}
@@ -303,7 +303,7 @@ func (k *Core) splitRedone(ctx context.Context, st c.Step) error {
 	if err != nil {
 		return err
 	}
-	tags := NewTagService(k)
+	tags := k.tagVocab()
 	_, confirmed, err := tags.carriers(ctx, from.ID)
 	if err != nil {
 		return err
@@ -334,7 +334,7 @@ func recheckItem(file c.FileID, sp split) c.ReviewItem {
 // dropStaleRechecks removes the Check again items whose other name is its
 // tag's again: the split was undone.
 func (k *Core) dropStaleRechecks(ctx context.Context) error {
-	items, err := k.Lib.ReviewItems(ctx, c.ReviewRecheck, 0)
+	items, err := k.Lib.ReviewItems(ctx, c.ReviewRecheck, -1)
 	if err != nil || len(items) == 0 {
 		return err
 	}
@@ -372,7 +372,7 @@ type relationKind struct {
 
 // Related lists a tag's relations: the stored series and characters, the
 // others from the confirmed tags of the library's files.
-func (s *TagService) Related(tag int64) ([]api.RelationDTO, error) {
+func (s *TagService) Related(tag int64) ([]api.Relation, error) {
 	ctx := context.Background()
 	vocab, err := s.vocabulary()
 	if err != nil {
@@ -390,7 +390,7 @@ func (s *TagService) Related(tag int64) ([]api.RelationDTO, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []api.RelationDTO{}
+	out := []api.Relation{}
 	for _, r := range relationsOf[t.Type] {
 		list := relatedOfKind(vocab, co, r.kind)
 		if r.code == "series" || r.code == "characters" {
@@ -414,11 +414,11 @@ func (s *TagService) storedRelation(ctx context.Context, t c.Tag) ([]c.TagID, er
 }
 
 // relatedOfKind are the co-occurring tags of one kind, the most files first.
-func relatedOfKind(vocab map[c.TagID]c.Tag, co []c.TagCooccurrence, kind c.TagType) []api.RelatedDTO {
-	out := []api.RelatedDTO{}
+func relatedOfKind(vocab map[c.TagID]c.Tag, co []c.TagCooccurrence, kind c.TagType) []api.Related {
+	out := []api.Related{}
 	for _, r := range co {
 		if vocab[r.Tag].Type == kind {
-			out = append(out, api.RelatedDTO{Tag: int64(r.Tag), Files: r.Files})
+			out = append(out, api.Related{Tag: int64(r.Tag), Files: r.Files})
 		}
 	}
 	return out
@@ -426,13 +426,13 @@ func relatedOfKind(vocab map[c.TagID]c.Tag, co []c.TagCooccurrence, kind c.TagTy
 
 // withStored lists the stored tags with the files they share, the most
 // first, then by ID.
-func withStored(co []c.TagCooccurrence, stored []c.TagID) []api.RelatedDTO {
+func withStored(co []c.TagCooccurrence, stored []c.TagID) []api.Related {
 	files := keyed(co, func(r c.TagCooccurrence) c.TagID { return r.Tag })
-	out := conv.Map(stored, func(id c.TagID) api.RelatedDTO {
-		return api.RelatedDTO{Tag: int64(id), Files: files[id].Files}
+	out := conv.Map(stored, func(id c.TagID) api.Related {
+		return api.Related{Tag: int64(id), Files: files[id].Files}
 	})
 
-	slices.SortFunc(out, func(a, b api.RelatedDTO) int {
+	slices.SortFunc(out, func(a, b api.Related) int {
 		if a.Files != b.Files {
 			return b.Files - a.Files
 		}
@@ -442,8 +442,8 @@ func withStored(co []c.TagCooccurrence, stored []c.TagID) []api.RelatedDTO {
 }
 
 // relation is one relation, at most relationMax of its tags.
-func relation(r relationKind, list []api.RelatedDTO) api.RelationDTO {
-	return api.RelationDTO{
+func relation(r relationKind, list []api.Related) api.Relation {
+	return api.Relation{
 		Relation: r.code, Kind: string(r.kind), Tags: list[:min(len(list), relationMax)],
 		More: max(len(list)-relationMax, 0),
 	}

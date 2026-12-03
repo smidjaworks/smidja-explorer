@@ -16,10 +16,13 @@ import (
 // columns name and category, and PixAI's ips (a character's series as a
 // JSON list), or a plain list of names, all general.
 
+// nsGeneral is the namespace of a name with no other.
+const nsGeneral = "general"
+
 // danbooruNS are Danbooru's category numbers as the namespaces the protocol
 // names; another category is kept as written.
 var danbooruNS = map[string]string{
-	"0": "general", "1": "artist", "3": "copyright", "4": "character", "5": "meta", "9": "rating",
+	"0": nsGeneral, "1": "artist", "3": "copyright", "4": "character", "5": "meta", "9": "rating",
 }
 
 var errNoLabels = errors.New("the labels file has no names, or no name column")
@@ -41,7 +44,7 @@ func listLabels(data []byte) ([]c.Label, error) {
 	var out []c.Label
 	for _, line := range strings.Split(string(data), "\n") {
 		if name := strings.TrimRight(line, "\r"); name != "" {
-			out = append(out, c.Label{Name: name, NS: "general"})
+			out = append(out, c.Label{Name: name, NS: nsGeneral})
 		}
 	}
 	if len(out) == 0 {
@@ -97,7 +100,7 @@ func field(row []string, cols map[string]int, name string) string {
 
 func namespaceOf(category string) string {
 	if category == "" {
-		return "general"
+		return nsGeneral
 	}
 	if ns, ok := danbooruNS[category]; ok {
 		return ns

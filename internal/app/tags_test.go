@@ -41,7 +41,7 @@ func TestTagsAddedByHandAreConfirmedAndCounted(t *testing.T) {
 		t.Fatal(err)
 	}
 	detail, _ = o.lib.Detail(a)
-	if len(detail.Tags) != 1 || detail.Tags[0].TagID != blue.ID {
+	if len(detail.Tags) != 1 || detail.Tags[0].Tag != blue.ID {
 		t.Errorf("after taking one off: %+v", detail.Tags)
 	}
 }

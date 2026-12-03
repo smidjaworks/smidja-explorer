@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -216,7 +218,7 @@ func (l *Library) Steps(ctx context.Context, limit int) ([]c.Step, error) {
 		ColumnExpr("undo_step_row.*").
 		ColumnExpr("EXISTS (SELECT 1 FROM undo_rows AS p WHERE p.step_id = undo_step_row.id AND p.tbl = ?) AS paths", pathTable).
 		ColumnExpr("EXISTS (SELECT 1 FROM import_results AS r WHERE r.step_id = undo_step_row.id) AS has_result").
-		Where("state <> 'open'").Order("id DESC").Limit(int64(max(limit, 1))).Scan(ctx)
+		Where("state <> 'open'").Order("id DESC").Apply(sqlitedb.Limit(limit)).Scan(ctx)
 	return conv.Map(rows, undoStepRow.step), err
 }
 

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"maps"
 	"slices"
 
 	"reflib/internal/api"
@@ -45,13 +46,13 @@ func (k *Core) slowThumbs(ctx context.Context, slow *slowPart) error {
 	return nil
 }
 
-// slowVectors is vectors.db by model, and which models a role keeps.
+// slowVectors is vectors.db and textvectors.db by model, and which models a role keeps.
 func (k *Core) slowVectors(ctx context.Context, slow *slowPart) error {
 	if k.Vectors == nil {
 		return nil
 	}
-	if k.Cleanup != nil && k.Cleanup.vectors != nil && k.Cleanup.vectors.keep != nil {
-		held, err := k.Cleanup.vectors.keep(ctx)
+	if k.Cleanup != nil && len(k.Cleanup.vectors) > 0 && k.Cleanup.vectors[0].keep != nil {
+		held, err := k.Cleanup.vectors[0].keep(ctx)
 		if err != nil {
 			return err
 		}
@@ -60,6 +61,16 @@ func (k *Core) slowVectors(ctx context.Context, slow *slowPart) error {
 	by, err := k.Vectors.ModelBytes(ctx)
 	if err != nil {
 		return err
+	}
+	if k.Texts != nil { // the text model's, in textvectors.db, by model too
+		texts, err := k.Texts.ModelBytes(ctx)
+		if err != nil {
+			return err
+		}
+		if by == nil {
+			by = map[string]int64{}
+		}
+		maps.Copy(by, texts)
 	}
 	slow.vectors = by
 	return nil

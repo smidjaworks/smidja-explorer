@@ -6,6 +6,8 @@
 import type { JSX } from "preact";
 import * as act from "../actions";
 import { canPaste } from "../clipboard";
+import * as describing from "../describing";
+import * as suggesting from "../suggesting";
 import { listsCollection } from "../filter";
 import { t } from "../i18n";
 import { allowDelete } from "../settings";
@@ -49,6 +51,9 @@ type MenuCommand =
   | "removeFromCollection"
   | "recycle"
   | "similar"
+  | "palette"
+  | "describe"
+  | "suggest"
   | FolderCommand
   | UndoCommand
   | CollectionPick
@@ -86,7 +91,15 @@ function pictureMenu(own: readonly MenuEntry<MenuCommand>[]): MenuEntry<MenuComm
   return pictureItems<MenuCommand>(asked.rows, own, asked.files);
 }
 
-/** Tags, Add to favourites and Add to a collection ›, while a file is selected (board 41). */
+/** "Describe now", while a description model is in use (board 83). */
+const describeItems = (): MenuEntry<MenuCommand>[] =>
+  describing.inUse() ? [{ value: "describe", label: t("action.describeNow") }] : [];
+
+/** "Suggest tags", while an image similarity model is in use (boards 27, 91). */
+const suggestItems = (): MenuEntry<MenuCommand>[] =>
+  suggesting.offered() ? [{ value: "suggest", label: t("action.suggestTags") }] : [];
+
+/** Tags, Add to favourites and Add to a collection ›, Suggest tags and Describe now, while a file is selected (boards 41, 83, 91). */
 function tagItems(): MenuEntry<MenuCommand>[] {
   if (act.selectedFiles().length === 0) return [];
   return [
@@ -94,6 +107,8 @@ function tagItems(): MenuEntry<MenuCommand>[] {
     { value: "tags", label: t("tags.title"), hint: t("key.tag") },
     favouriteItem(),
     collectionSubmenu(false),
+    ...suggestItems(),
+    ...describeItems(),
   ];
 }
 
@@ -205,6 +220,8 @@ function choose(command: MenuCommand, onEntry: boolean): void {
   else if (isPhotoPick(command)) runPhotoPick(command, act.selectedLibraryDirs());
   else if (isCollected(command)) chooseCollected(command);
   else if (command === "open") act.openTarget();
+  else if (command === "describe") void describing.describeNow(act.selectedFiles());
+  else if (command === "suggest") void suggesting.suggestTags(act.selectedFiles());
   else act.run(command);
 }
 

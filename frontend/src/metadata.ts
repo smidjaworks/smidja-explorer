@@ -6,27 +6,30 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { formatCoordinate, formatDateTime, formatList, formatNumber, t, textFor } from "./i18n";
-import { latest } from "./latest";
+import { fileRead, type OfFile } from "./fileread";
 import * as s from "./state";
 
 /** The metadata of one file, as it was read. */
-export interface Shown {
-  file: number;
-  data: api.FileMetadata;
-}
+export type Shown = OfFile<api.FileMetadata>;
 
-/** A part of the panel that folds and is remembered: "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49). */
-export type PanelPart = "file" | "metadata" | "why" | "mergeHelp";
+/** A part of the viewer's panel that folds, remembered between starts (board 88): "file", "source", "description" (board 83), "tags" and "colours" open at first; "view", "metadata" and "collections" closed; "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49), "taggers" is "Taggers on this file" in Tags (boards 39, 48 and 88), "note" is the note's fold for a file without a note (board 20), all three closed at first. */
+export type PanelPart = Exclude<keyof api.Panel, "navigator">;
 
-/** The metadata of the file shown; null until it has been read. */
-export const shown = signal<Shown | null>(null);
-/** Which parts of the panel are open. Until the owner changes them: the file folded, the metadata open, Why and "Merge or other name?" closed. */
+/** Which parts of the panel are open, and whether the navigator may show. Until the owner changes them (board 88): File, Source, Description, Tags and Colours open; View, Metadata, Collections, Why, "Merge or other name?", the taggers and the note closed. */
 export const panel = signal<api.Panel>({
-  file: false,
-  metadata: true,
-  navigatorOff: false,
+  file: true,
+  view: false,
+  metadata: false,
+  source: true,
+  tags: true,
+  collections: false,
+  colours: true,
+  description: true,
+  navigator: true,
   why: false,
   mergeHelp: false,
+  taggers: false,
+  note: false,
 });
 /** Whether "Other fields" is open. It is not kept. */
 export const otherOpen = signal(false);
@@ -34,40 +37,28 @@ export const otherOpen = signal(false);
 /** A value with a line break, or longer than this, gets its own Copy button. */
 export const LONG_CHARS = 80;
 
-/** The file whose metadata is wanted; an answer for another is dropped. */
-let wanted: number | undefined;
+const reader = fileRead(
+  (id) => api.fileMetadata(id),
+  (err) => s.complain(err),
+);
 
-const reads = latest();
+/** The metadata of the file shown; null until it has been read. */
+export const shown = reader.shown;
 
-/** Reads the metadata of a file; only the newest read is taken, and only while the file is wanted. */
-function fetchFor(id: number): void {
-  const take = (data: api.FileMetadata): void => {
-    if (wanted === id) shown.value = { file: id, data };
-  };
-  const fail = (err: unknown): void => {
-    if (wanted === id) s.report(err);
-  };
-  void reads.read(() => api.fileMetadata(id), take, fail);
-}
-
-/** Reads the metadata of the file now shown. */
+/** Reads the metadata of the file now shown; only the newest read is taken, and only while the file is wanted. */
 export function read(id: number): void {
-  wanted = id;
-  shown.value = null;
-  fetchFor(id);
+  void reader.read(id);
 }
 
 /** The viewer closed: nothing is wanted. */
-export function forget(): void {
-  wanted = undefined;
-  shown.value = null;
-}
+export const forget = (): void => reader.forget();
 
 /** Thumbnails were made (thumbs.ready): a file shown before its probe is read again. */
 export function thumbsReady(files: readonly number[], all: boolean): void {
+  const wanted = reader.wanted();
   const now = shown.value;
   if (wanted === undefined || now?.file !== wanted || now.data.state !== "not_read") return;
-  if (all || files.includes(wanted)) fetchFor(wanted);
+  if (all || files.includes(wanted)) void reader.again();
 }
 
 // ---- the folds ----
@@ -79,15 +70,11 @@ export function startPanel(boot: api.BootInfo | null): void {
 
 /** Takes the folds kept by the last run; none kept leaves the defaults. */
 export function takePanel(kept: api.Panel | undefined): void {
-  if (kept)
-    panel.value = {
-      file: kept.file,
-      metadata: kept.metadata,
-      navigatorOff: kept.navigatorOff,
-      why: kept.why,
-      mergeHelp: kept.mergeHelp,
-    };
+  if (kept) panel.value = { ...kept };
 }
+
+/** Whether a part of the panel is open. */
+export const isOpen = (part: PanelPart): boolean => panel.value[part];
 
 /** Opens or folds a part, and keeps it. */
 export function setOpen(part: PanelPart, open: boolean): void {
@@ -95,13 +82,13 @@ export function setOpen(part: PanelPart, open: boolean): void {
 }
 
 /** N: hides the viewer's navigator, or lets it show again while the picture is larger than the stage; kept with the folds. */
-export function setNavigatorOff(off: boolean): void {
-  keep({ ...panel.value, navigatorOff: off });
+export function setNavigator(shown: boolean): void {
+  keep({ ...panel.value, navigator: shown });
 }
 
 function keep(next: api.Panel): void {
   panel.value = next;
-  api.savePanel(next).catch(s.report);
+  api.savePanel(next).catch(s.complain);
 }
 
 // ---- text ----
@@ -179,11 +166,11 @@ export function copyAllText(m: api.FileMetadata): string {
 
 /** Puts a text on the clipboard. */
 export function copy(text: string): void {
-  api.copyText(text).catch(s.report);
+  api.copyText(text).catch(s.complain);
 }
 
 /** Copy all: every field of the file shown. */
 export function copyAll(): void {
   const now = shown.value;
-  if (now && now.file === wanted) copy(copyAllText(now.data));
+  if (now && now.file === reader.wanted()) copy(copyAllText(now.data));
 }

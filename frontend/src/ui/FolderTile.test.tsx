@@ -13,4 +13,9 @@ describe("FolderTile", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText("Poses")).toBeTruthy();
   });
+
+  it("is drawn cut while on the clipboard", () => {
+    const { container } = render(<FolderTile name="old poses" cut />);
+    expect(container.querySelector(".ap-folder")?.className).toBe("ap-folder is-cut");
+  });
 });

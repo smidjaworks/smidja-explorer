@@ -36,7 +36,7 @@ Each piece of evidence for a candidate tag gives `p` = the producer's trust × t
 | 3 | File name: the artist | the pattern's weight in the site list (0.7; 0.95 when the name's MD5 is the file's) | 0.85 |
 | 3 | File name: tags (a Danbooru name's tag part, a Zerochan name's one tag) | 0.5: names are cut short and join tags with `_` or dots | 0.85 |
 | 3 | Recorded origin: the account the page names, of the kind the site's account role states ([0049](0049-tag-identity-aliases-and-relations.md) §5) | the claim's confidence (referrer 0.9), capped at the site's trust (Twitter/X 0.7) | 0.85 |
-| 4 to 6 | Tagger, classifier, captioner, resolver | phase 4 and 5 | 0.8, 0.75, 0.6 |
+| 4 to 6 | Tagger, classifier, captioner, resolver, matcher | phase 4 and 5; resolver and matcher 0.75 at rank 6 | 0.8, 0.75, 0.6 |
 
 The combination, per file and candidate tag:
 
@@ -133,7 +133,7 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 - **A conflict** gets "It is …" for each candidate and Neither, no Later. **New names** get Create the tag and Not a tag in place; Another name for… opens the review tab on that name. **Ignored** is listed, folded, with nothing to answer.
 - **"Review this file"** opens the review tab, or goes to it, on the group of the file's first item in the screen's order, with the file under the cursor. The browser's context menu does not have it.
 - **Keys**: A confirms all suggested on the file; on a focused suggested chip, Enter confirms and Backspace rejects. Delete never rejects (it deletes the file in the viewer), there is no key to reject all, and none for "Review this file".
-- **Go**: `ReviewAPI.ConfirmFile(file, tags)`, one call and one transaction for a file's suggestions (the review screen's "Confirm N suggested" uses it too), and `FileReviewDTO.Due`, true while the file waits for the merge.
+- **Go**: `ReviewAPI.ConfirmFile(file, tags)`, one call and one transaction for a file's suggestions (the review screen's "Confirm N suggested" uses it too), and `FileReview.Due`, true while the file waits for the merge.
 
 ### 8. Search
 
@@ -148,7 +148,7 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 | `tag:rim_light`, `tag:"rim light"` | The tag, by name or alias, confirmed on the file |
 | `-tag:wip` | Without the tag |
 | `character:`, `series:` (or `copyright:`), `person:` (or `cosplayer:`, `model:`), `artist:`, `subject:`, `general:`, `meta:` | A tag of that kind; the keys are one table in Go (`search.TagKind`, over the sidecars' namespaces in `tagkey.NamespaceKind`), which the tag field's prefix reads too ([0049](0049-tag-identity-aliases-and-relations.md) §6) |
-| `medium:photo`, `medium:art`, `medium:ai`, `medium:screenshot`, `medium:sketch` | A group of media (board 58: art is illustration, sketch, 3D render and pixel art; `search.MediumGroups`), or one medium tag by name or alias. A file's medium is its medium tag confirmed, or suggested while it has none confirmed; several `medium:` take the files of any of them, and a minus leaves one out |
+| `medium:photo`, `medium:art`, `medium:ai`, `medium:screenshot`, `medium:sketch` | A group of media (board 58: art is illustration, sketch, 3D render and pixel art; `search.MediumGroups`), or one medium tag by name or alias. A file's medium is its medium tag confirmed or, while it has none confirmed, suggested or Not sure (as "Tags in this view" counts a tag, board 53); the Medium section's counts are the files this filter shows; several `medium:` take the files of any of them, and a minus leaves one out |
 | `site:pixiv`, `site:-` | A site; `-` is "not known" |
 | `batch:"armor references"` | A batch by its label |
 | `kind:video` | A kind of file, as the kind picker |
@@ -171,7 +171,8 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 | `sidecar` | The raw tags and text fields of the sidecar files |
 | `caption` | Empty until the captioner (phase 5) |
 
-- **Tokenizer**: `unicode61 remove_diacritics 2`, as now, over text Go has folded (NFKC, lower case: `tagkey.Fold`, the fold of tag keys, so search and tags agree). unicode61 keeps a run of kanji or kana as one token, so "初音ミク" would be found only whole. **Japanese and Chinese are not searched as words** (decided by the owner): Japanese site tags are found through the tags they are mapped to (section 4), and a file name still matches any part of it. Searching inside Japanese or Chinese text comes in phase 4e: Go would write each run as overlapping pairs of characters ("初音 音ミ ミク") into a column of its own and turn a typed run into the same phrase, about 10 to 20 MB more at 150,000 files; the index is rebuilt from the stored text in the background, so nothing is lost by adding it then.
+- **Tokenizer**: `unicode61 remove_diacritics 2` over text Go has folded (NFKC, lower case: `tagkey.Fold`, the fold of tag keys, so search and tags agree, and full-width Latin is found by its usual form).
+- **Japanese, Chinese and Korean** (phase 4e) are searched inside, without a dictionary, by overlapping pairs of characters. unicode61 would keep a run of kanji, kana or Hangul as one token, found only whole; so before writing a row Go writes each run of those scripts (Han, hiragana, katakana with its prolonged sound mark `ー`, Hangul: `contracts.IsCJK`) as its pairs and its last character alone, set apart by spaces, in the column it belongs to: "初音ミク" is "初音 音ミ ミク ク", "猫" is "猫" (`contracts.IndexForm`). Latin text is written as before; a run glued to Latin ("miku初音") is set apart from it. A typed run becomes the same pairs as one phrase (`SearchWord.Terms`, read by `Match`): "初音ミク" is `"初音 音ミ ミク"`, so any part of a run of two or more characters is found, and a longer query than the text finds nothing. The last character alone is in the phrase only when something follows the run in what was typed (there the run ends in the text too: "初音ミクv2"), not when the run ends it (the text may go on). A run of one character that ends what was typed is a prefix (`"猫"*`): it finds the pairs that character starts and a run that ends with it, so every character of a run is found alone. A prefix, a phrase, a minus and the best match work as for Latin words. Chosen over a parallel column (a phrase across Latin and CJK, or one ranked with the rest, would need two columns matched at once) and over FTS5's `trigram` tokenizer (it finds nothing for one or two characters, which most Japanese and Chinese words are, changes how Latin words match, and indexes all the text three times: 100 to 200 MB). The index grows by about one token per CJK character: a few MB at 150,000 files with Pixiv captions and site tags, 10 to 20 MB at most if every file had 100 such characters. Excerpts are found in the text as written (`search.IndexTokens` folds it piece by piece and keeps the offsets), so they show the original characters, half-width katakana included, and mark only the character searched for a lone one. The in-memory store matches the same form.
 - **Size at 150,000 files**: about 300 bytes of text a file is 45 MB of text, which stays where it is (contentless); the index is about 25 to 50 MB. A trigram index over all the text would be 100 to 200 MB. Within the 100 to 150 MB [0017](0017-storage-layout-and-query-strategy.md) allows for the index and captions.
 - **Kept in step**: every write that changes indexed text (a scan's new file or rename, a note, a confirmed tag put on or taken off, by hand or in review, a tag's rename, alias or merge, a read of sources, a probe) marks the file in `search_due` in its transaction. In `library.db` triggers do it (migration `20261127000020_search_index`), so a store method added later, the merge's among them, marks without asking; the store methods that bring a folder into the library or take it out (`SetLibrary`, `SetExcluded`, `MoveDir` to another parent) mark the files below it. A mark has a sequence number: one made while the indexer writes the row keeps the file due. The in-memory store finds the due files by a fingerprint of the same text. A background indexer (`app.SearchIndexer`), light and held like the merge, writes the rows of due library files 64 at a time and drops the rows of the others (`contentless_delete = 1` allows the delete); a purge deletes the row with the file, by a trigger. The setting `search.version` holds the version of the columns, the tokenizer and the way the text is made (`search.Version`); a different one empties the index and marks every file. While it is being filled, `search.index` and `LibraryAPI.SearchIndex` say how many library files it covers.
 - **Only library files are indexed**. In a folder outside the library, the field matches names only, as now.
@@ -207,9 +208,16 @@ Go calls this needs: a suggested count per tag in `TagAPI.Managed`; `TagAPI.Dupl
 |---|---|---|
 | Tagger, classifier, matcher, search by description | Phase 4 | They need the models; the merge takes their evidence through the same formula |
 | Prompts as evidence | Phase 4 | Only as support for the tagger (section 5) |
-| Leftover resolver, captions, `new_tag` items | Phase 5 | They need the language model server |
+| Captions, `new_tag` items | Phase 5 | They need the language model server; the resolver writes no `new_tag` item: a name it maps nowhere stays a new name |
 | Undo, the export, saved views, collections, the update path | Phase 3b | Split by the owner |
-| Searching inside Japanese and Chinese text | Phase 4e | Overlapping pairs of characters in the index; until then mapped site tags find those files |
+| Searching inside Japanese and Chinese text | Phase 4e (section 8) | Overlapping pairs of characters in the index; until then mapped site tags found those files |
+
+**The leftover resolver** (phase 5, [0012](0012-evidence-and-merge-pipeline.md) step 3), built:
+
+- **Leftovers** are a file's new names: its `unresolved` review items, by key. A file with one the description model in use has not answered gets a resolve job in the describe lane: from a cursor over the library, like the models' backlog, and again when the merge leaves it a new name not asked about (`Merge.Leftovers`). It runs with the description model, held and paused with it, waits for the server with its codes, and fails a file alone on `cut`, `unreadable` or `refused`.
+- **The candidates** of a name (`merge.Alike`, `c.MaxLeftoverCandidates` = 8) are the known tags sharing a word with its key or one of its aliases' (a word of three letters or more, or not ASCII, and not a common English word), ranked by the share of words in common; a key equal once spaces and marks are taken out ranks first. A tag of a stated kind of another family is left out (`MayBe`). A name with no candidate is answered "none" without asking.
+- **The question** is text alone: the names, each with its candidates by name and kind, and the file's description as context. The answer's JSON schema is an enum per name of its candidates and "none" (`ServerResolver`, prompt version 1), so it cannot invent a name; an answer outside the list fails the file as `unreadable`.
+- **The evidence** is one row per file and model, kind `resolved`: the names answered with the tag each was mapped to, 0 for none, kept across runs so a name is asked once. The merge counts a mapping only while the key is still a new name of the file, as trust (0.75) × that name's own confidence, so a sidecar's name mapped gives 0.6, a suggestion, and a file name's 0.5 mapped gives 0.375, unsure. The new name stays for the owner beside it.
 
 ### Done when
 
@@ -221,7 +229,7 @@ Automated tests on synthetic files, like phase 2's, not a sample of real files: 
 
 ## Agreed with the owner
 
-Each as recommended; site tag names stay out of the vocabulary until the owner maps them (a later option: tags of the kinds character, series and artist made from a booru sidecar without asking). Searching inside Japanese and Chinese text is left for later.
+Each as recommended; site tag names stay out of the vocabulary until the owner maps them (a later option: tags of the kinds character, series and artist made from a booru sidecar without asking). Searching inside Japanese and Chinese text was left for phase 4e.
 
 
 1. The thresholds: suggestion at 0.6, unsure from 0.3.

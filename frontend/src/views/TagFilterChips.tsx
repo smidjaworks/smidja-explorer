@@ -10,7 +10,7 @@ import { takesSuggested } from "../filter";
 import { t } from "../i18n";
 import * as s from "../state";
 import * as tagging from "../tagging";
-import { Chip, type MenuEntry } from "../ui";
+import { Chip, type MenuEntry, under } from "../ui";
 import { MenuAt } from "./MenuAt";
 
 type Takes = "both" | "confirmed";
@@ -21,8 +21,8 @@ export interface TagFilterChipProps {
 
 /** The menu's two choices, the one in use marked. */
 const choices = (both: boolean): MenuEntry<Takes>[] => [
-  { value: "both", label: t("tags.filter.both"), active: both },
-  { value: "confirmed", label: t("tags.filter.confirmed"), active: !both },
+  { value: "both", label: t("tags.filter.both"), checked: both },
+  { value: "confirmed", label: t("tags.filter.confirmed"), checked: !both },
 ];
 
 /** One tag of the filter: its name, or "name, confirmed or suggested"; its menu, and its cross. */
@@ -31,8 +31,7 @@ function TagFilterChip({ tag }: TagFilterChipProps): JSX.Element {
   const both = takesSuggested(s.filter.value, tag);
   const box = useRef<HTMLSpanElement>(null);
   const open = (): void => {
-    const r = box.current?.getBoundingClientRect();
-    tagging.openFilterMenu({ tag }, r ? { x: r.left, y: r.bottom + 4 } : { x: 0, y: 0 });
+    tagging.openFilterMenu({ tag }, under(box.current));
   };
   return (
     <span ref={box}>

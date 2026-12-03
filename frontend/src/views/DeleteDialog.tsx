@@ -3,16 +3,12 @@
 
 import type { JSX } from "preact";
 import * as del from "../deleting";
-import { formatList, t } from "../i18n";
+import { namesAndMore, t } from "../i18n";
 import { Dialog } from "../ui";
 import * as v from "../viewer";
 
 /** The names of the first files, and how many more there are. */
-function named({ ids, names }: del.Asking): string {
-  const more = ids.length - names.length;
-  const list = formatList(names);
-  return more > 0 && names.length > 0 ? t("delete.more", { names: list, count: more }) : list;
-}
+const named = ({ ids, names }: del.Asking): string => namesAndMore(names, ids.length);
 
 /** Yes: the files go, and the viewer moves on from the one it showed. */
 async function confirmed(): Promise<void> {

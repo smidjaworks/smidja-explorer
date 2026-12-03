@@ -1,10 +1,13 @@
 import type { JSX } from "preact";
-import { useRef, useState } from "preact/hooks";
+import { useRef } from "preact/hooks";
+import { buttonClass } from "./Button";
+import { useControlled } from "./controlled";
 import { cx, has } from "./cx";
 import { Floating } from "./Floating";
 import { Icon, type IconName } from "./Icon";
 import { Menu, type MenuEntry } from "./Menu";
-import type { Point } from "./place";
+import { pickerClass } from "./Picker";
+import { under } from "./place";
 
 export interface MenuButtonProps<V extends string | number> {
   /** The button's words, or the Picker's label before the value. */
@@ -40,23 +43,8 @@ export interface MenuButtonProps<V extends string | number> {
   "aria-label"?: string;
   /** Names the menu where the label stands outside the button; default aria-label, then label. */
   menuLabel?: string;
-  /** Tooltip. */
+  /** Tooltip. With a value, default the value, so one cut with an ellipsis can be read whole. */
   title?: string;
-}
-
-/** The open state, kept by the parent when it gives open, else here. */
-function useOpen(
-  open: boolean | undefined,
-  defaultOpen: boolean,
-  onOpenChange: ((open: boolean) => void) | undefined,
-): [boolean, (v: boolean) => void] {
-  const [own, setOwn] = useState(defaultOpen);
-  const now = open ?? own;
-  const set = (v: boolean): void => {
-    if (open === undefined) setOwn(v);
-    onOpenChange?.(v);
-  };
-  return [now, set];
 }
 
 export interface TriggerProps {
@@ -94,15 +82,7 @@ function Trigger({
   onKeyDown,
 }: TriggerProps): JSX.Element {
   const picker = has(value);
-  const classes = picker
-    ? cx("ap-picker", fill && "ap-picker--fill")
-    : cx(
-        "ap-btn",
-        `ap-btn--${variant}`,
-        size === "sm" && "ap-btn--sm",
-        size === "xs" && "ap-btn--xs",
-        iconOnly && "ap-btn--icon",
-      );
+  const classes = picker ? pickerClass({ fill }) : buttonClass({ variant, size, iconOnly });
   return (
     <button
       type="button"
@@ -110,7 +90,7 @@ function Trigger({
       aria-haspopup="menu"
       aria-expanded={open}
       aria-label={ariaLabel}
-      title={title}
+      title={title ?? (picker ? value : undefined)}
       disabled={disabled}
       onClick={onPress}
       onKeyDown={onKeyDown}
@@ -127,18 +107,12 @@ function Trigger({
 /** The menu's name, when there is one. */
 const nameOf = (name: string | undefined): { "aria-label"?: string } => (has(name) ? { "aria-label": name } : {});
 
-/** Where the menu goes: under the button, at its start or its end. */
-function under(el: HTMLElement | null, align: "start" | "end"): Point {
-  const r = el?.getBoundingClientRect();
-  return { x: (align === "end" ? r?.right : r?.left) ?? 0, y: (r?.bottom ?? 0) + 4 };
-}
-
-/** A button that opens a Menu under itself; a choice, Escape or a press outside closes it and gives the focus back. */
+/** A button that opens a Menu under itself; a choice, Escape or a press or right click outside closes it and gives the focus back. */
 export function MenuButton<V extends string | number>(props: MenuButtonProps<V>): JSX.Element {
   const { label, items, onSelect, open, defaultOpen = false, onOpenChange, align = "start" } = props;
   const { "aria-label": ariaLabel, menuLabel } = props;
   const box = useRef<HTMLSpanElement>(null);
-  const [shown, setShown] = useOpen(open, defaultOpen, onOpenChange);
+  const [shown, setShown] = useControlled<boolean>(open, defaultOpen, onOpenChange);
   const choose = (v: V): void => {
     setShown(false);
     onSelect(v);

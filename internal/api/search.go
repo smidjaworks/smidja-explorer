@@ -11,9 +11,23 @@ const (
 	ScopeLibrary = "library" // every library folder
 )
 
-// SortMatch is the order key "Best match": offered while words or a
-// sentence are searched (SearchState.Words, Sentence.Asked), and only as
-// the first key. With a sentence it is the sentence's order.
+// ScopeQuery is where a search for files like some looks, and how many it
+// returns: the part SimilarQuery, OutsideQuery and PaletteQuery share. Its
+// fields sit beside the query's own in JSON.
+type ScopeQuery struct {
+	// Scope is where to look, a Scope constant; empty is ScopeLibrary.
+	// ScopeFolder and ScopeBelow need Dir, the open folder.
+	Scope string `json:"scope"`
+	Dir   int64  `json:"dir"`
+	// Limit is how many files at most: 0 is 200, 1000 at most.
+	Limit int `json:"limit"`
+}
+
+// SortMatch is the order key "Best match": offered while words, a
+// sentence or a colour are searched (SearchState.Words, Sentence.Asked,
+// Colours), and only as the first key. With a sentence it is the
+// sentence's order; with colours and no words, how much of each image the
+// colours cover, the most first.
 const SortMatch = "match"
 
 // SortPosition is "Your order", the owner's order of a collection's files
@@ -26,6 +40,10 @@ type SearchState struct {
 	Active bool `json:"active"`
 	// Words says words are searched: "Best match" is offered.
 	Words bool `json:"words"`
+	// Colours says a colour a file must have is searched (ADR 0057):
+	// "Best match" is offered, by how much of each image the colours cover
+	// when no words are searched, and the tiles show their palettes.
+	Colours bool `json:"colours"`
 	// Scope is the scope used, a Scope constant; empty when none is.
 	Scope string `json:"scope"`
 	// What the text names that the library does not have: tags (tag:,
@@ -34,6 +52,9 @@ type SearchState struct {
 	UnknownTags    []string `json:"unknownTags"`
 	UnknownBatches []string `json:"unknownBatches"`
 	UnknownKinds   []string `json:"unknownKinds"`
+	// UnknownColours are color: values that are not hex codes, as typed
+	// (ADR 0057); they too make the search find nothing.
+	UnknownColours []string `json:"unknownColours"`
 	// Sentence is search by a sentence, like:"…" (ADR 0059, board 73).
 	Sentence SentenceState `json:"sentence"`
 }
@@ -60,6 +81,13 @@ type SentenceState struct {
 	// how many of them the model has read, the only ones that can be found.
 	Images int `json:"images"`
 	Read   int `json:"read"`
+	// Sources are the sources a sentence is searched by, FitImage then
+	// FitCaption, those in use; empty when none is (board 86).
+	Sources []string `json:"sources"`
+	// Described is how many of Images the text model has read the
+	// descriptions of: the ones the descriptions' source can find. Read
+	// is the image similarity model's count, or Described's without it.
+	Described int `json:"described"`
 }
 
 // RowMatch is where one row matched the words searched.

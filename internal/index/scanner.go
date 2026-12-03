@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"reflib/internal/standin"
+
 	c "reflib/internal/contracts"
 )
 
@@ -359,6 +361,9 @@ func init() {
 		for _, ext := range strings.Fields(exts) {
 			kinds["."+ext] = kind
 		}
+	}
+	for _, ext := range standin.Extensions() { // what a stand-in adapter reads is an image (ADR 0056)
+		kinds["."+ext] = c.KindImage
 	}
 }
 

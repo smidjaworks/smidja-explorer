@@ -1,14 +1,43 @@
-// The rows of the Models tab (board 9): which models each role lists, and
-// how a model's state reads, as codes the view turns into words: the row's
-// colour, its word beside the name, its button and the line under it. The
-// names are the catalogue's; nothing here knows any one model (ADR 0047 §15).
+// The rows of the Models tab (boards 9 and 87): the sections by purpose and
+// the roles in each, which models each role lists, and how a model's state
+// reads, as codes the view turns into words: the row's colour, its word
+// beside the name, its button and the line under it, and each section's
+// status. The names are the catalogue's; nothing here knows any one model
+// (ADR 0047 §15).
 
 import type { Model } from "./api";
 import type { DownloadState } from "./ui";
 
-/** The roles of phase 4, in the order the tab shows them. */
-export const ROLES = ["embedder:image", "tagger:image", "tagger:image:photo"] as const;
+/** The roles the tab lists: phase 4's in the worker, and phase 5's text and description models in the model server (board 84). */
+export const ROLES = [
+  "embedder:image",
+  "embedder:text",
+  "tagger:image",
+  "tagger:image:photo",
+  "captioner:image",
+] as const;
 export type Role = (typeof ROLES)[number];
+
+/** A purpose the tab groups roles by (board 87): its roles, in two columns. */
+export interface Section {
+  id: "finding" | "tagging" | "describing";
+  roles: readonly Role[];
+}
+
+/**
+ * The sections in the owner's order (board 87): the text model in Finding
+ * pictures; Describing pictures with the description model and the model
+ * server, drawn even while the catalogue offers no description model, so
+ * the tab says so.
+ */
+export const SECTIONS: readonly Section[] = [
+  { id: "finding", roles: ["embedder:image", "embedder:text"] },
+  { id: "tagging", roles: ["tagger:image", "tagger:image:photo"] },
+  { id: "describing", roles: ["captioner:image"] },
+];
+
+/** The section drawn with no model to offer: it says none is offered yet. */
+const ALWAYS: Section["id"] = "describing";
 
 /** The role of the tagger the comparison is about (board 47). */
 export const TAGGER: Role = "tagger:image";
@@ -16,8 +45,13 @@ export const TAGGER: Role = "tagger:image";
 /** How a model's state reads. */
 export type Look =
   | "unsupported"
+  | "notOffered"
   | "notInstalled"
+  | "filesInPlace"
+  | "someInPlace"
+  | "blocked"
   | "waiting"
+  | "takingInPlace"
   | "downloading"
   | "paused"
   | "diskFull"
@@ -27,6 +61,7 @@ export type Look =
   | "checkWorker"
   | "checkPack"
   | "checkCard"
+  | "checkServer"
   | "trying"
   | "ready"
   | "active"
@@ -41,7 +76,11 @@ export type Look =
   | "failed";
 
 /** The one button a row has beside pause and resume. */
-export type RowAction = "download" | "cancel" | "activate" | "downloadAgain" | "tryAgain" | "changeFolder";
+export type RowAction =
+  "download" | "accept" | "showFiles" | "cancel" | "activate" | "downloadAgain" | "tryAgain" | "changeFolder";
+
+/** The detail of a download that takes files all in place: nothing is fetched. */
+const IN_PLACE = "in_place";
 
 const PAUSED: Readonly<Record<string, Look>> = { disk_full: "diskFull", network: "network", folder: "folder" };
 
@@ -66,6 +105,7 @@ function checkingLook(m: Model): Look {
   if (m.kind === "runtime") return "trying";
   if (m.detail === "waiting_worker") return "checkWorker";
   if (m.detail === "waiting_runtime") return "checkPack";
+  if (m.detail === "waiting_server") return "checkServer";
   return codeOf(m.detail) === "waiting" ? "checkCard" : "checking";
 }
 
@@ -75,16 +115,23 @@ function readyLook(m: Model, role: string | null): Look {
   return "ready";
 }
 
+/** A model not installed: its files got by hand, found by size (board 87), or nothing yet. */
+function notInstalledLook(m: Model): Look {
+  if (m.inTheWay !== "") return "blocked";
+  if (m.inPlace === "all") return "filesInPlace";
+  return m.inPlace === "some" ? "someInPlace" : "notInstalled";
+}
+
 /** How a model reads in a role (null outside one); "queued" is a download waiting in Go's queue behind another. */
 export function lookOf(m: Model, role: string | null): Look {
-  if (!m.supported) return "unsupported";
+  if (!m.supported) return m.served ? "notOffered" : "unsupported";
   switch (m.state) {
     case "":
-      return "notInstalled";
+      return notInstalledLook(m);
     case "queued":
       return "waiting";
     case "downloading":
-      return "downloading";
+      return m.detail === IN_PLACE ? "takingInPlace" : "downloading";
     case "paused":
       return PAUSED[m.detail] ?? "paused";
     case "checking":
@@ -102,9 +149,14 @@ export function lookOf(m: Model, role: string | null): Look {
 
 const STATES: Readonly<Record<Look, DownloadState>> = {
   unsupported: "waiting",
+  notOffered: "waiting",
   notInstalled: "waiting",
+  filesInPlace: "waiting",
+  someInPlace: "waiting",
+  blocked: "failed",
   waiting: "waiting",
   downloading: "downloading",
+  takingInPlace: "checking",
   paused: "paused",
   diskFull: "paused",
   network: "paused",
@@ -113,6 +165,7 @@ const STATES: Readonly<Record<Look, DownloadState>> = {
   checkWorker: "checking",
   checkPack: "checking",
   checkCard: "checking",
+  checkServer: "checking",
   trying: "checking",
   ready: "done",
   active: "done",
@@ -132,6 +185,9 @@ export const stateOf = (look: Look): DownloadState => STATES[look];
 
 const ACTIONS: Partial<Record<Look, RowAction>> = {
   notInstalled: "download",
+  filesInPlace: "accept",
+  someInPlace: "download",
+  blocked: "showFiles",
   waiting: "cancel",
   diskFull: "changeFolder",
   badFile: "downloadAgain",
@@ -150,9 +206,16 @@ export function actionOf(look: Look, m: Model): RowAction | null {
   return ACTIONS[look] ?? null;
 }
 
+/** Whether the row's button is the primary one: Accept on files in place, or the download of a role's recommended model while the role has none (board 87). */
+export function primaryOf(action: RowAction | null, m: Model, role: string | null, list: readonly Model[]): boolean {
+  if (action === "accept") return true;
+  if (action !== "download" || !m.default) return false;
+  return role === null || activeIn(list, role) === undefined;
+}
+
 /** How far the bar is, from 0 to 100: the bytes while it downloads, full while it is checked. */
 export function percentOf(m: Model): number {
-  if (m.state === "checking") return 100;
+  if (m.state === "checking" || m.detail === IN_PLACE) return 100;
   return m.total > 0 ? Math.min(100, Math.round((m.done / m.total) * 100)) : 0;
 }
 
@@ -186,3 +249,43 @@ export const activeIn = (list: readonly Model[], role: string): Model | undefine
 /** The model a role is switching to, if any. */
 export const pendingIn = (list: readonly Model[], role: string): Model | undefined =>
   list.find((m) => m.pending.includes(role));
+
+/** The models of a section's roles in the catalogue, each once. */
+const sectionModels = (list: readonly Model[], s: Section): Model[] =>
+  list.filter((m) => m.kind === "model" && s.roles.some((r) => m.roles.includes(r)));
+
+/** The sections that have models to offer, in order, and Describing pictures always. */
+export const sectionsOf = (list: readonly Model[]): Section[] =>
+  SECTIONS.filter((s) => s.id === ALWAYS || sectionModels(list, s).length > 0);
+
+/** The roles of a section that list a model, and the description model's always (it says none is offered). */
+export const rolesShown = (list: readonly Model[], s: Section): Role[] =>
+  s.roles.filter((r) => s.id === ALWAYS || modelsIn(list, r).length > 0);
+
+/** A section's status at its heading (board 87): a role whose active model fails, on, downloading, or off. */
+export type SectionLook =
+  | { kind: "failed"; name: string; test: boolean }
+  | { kind: "on"; names: readonly string[]; downloading: string }
+  | { kind: "downloading"; name: string }
+  | { kind: "off" };
+
+/** A download under way; a paused one is said only while nothing of the section is active. */
+const BUSY: readonly string[] = ["queued", "downloading", "checking"];
+
+/** An active model that does not work: it failed its test or could not be loaded. */
+const broken = (m: Model): boolean => m.state === "failed_check" || m.state === "disabled" || m.state === "failed";
+
+/** A model as a section's status names it: its short name (board 60), else its name. */
+const shortOf = (m: Model): string => m.shortName || m.name;
+
+/** How a section stands: what its roles' models do now, by their short names. */
+export function sectionLook(list: readonly Model[], s: Section): SectionLook {
+  const models = sectionModels(list, s);
+  const active = models.filter((m) => s.roles.some((r) => m.active.includes(r)));
+  const failing = active.find(broken);
+  if (failing) return { kind: "failed", name: shortOf(failing), test: failing.state === "failed_check" };
+  const busy = models.find((m) => BUSY.includes(m.state));
+  if (active.length > 0) return { kind: "on", names: active.map(shortOf), downloading: busy ? shortOf(busy) : "" };
+  const waiting = busy ?? models.find((m) => m.state === "paused");
+  return waiting ? { kind: "downloading", name: shortOf(waiting) } : { kind: "off" };
+}

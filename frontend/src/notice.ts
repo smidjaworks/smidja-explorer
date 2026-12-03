@@ -4,9 +4,9 @@ import { signal } from "@preact/signals";
 import type { Step, UndoLeft } from "./api";
 import type { Block } from "./findsimilar";
 
-/** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin. */
+/** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin, images put first in the description model's line (board 83). */
 export interface Counted {
-  kind: "copied" | "deleted" | "skipped" | "removed" | "back" | "duplicates";
+  kind: "copied" | "deleted" | "skipped" | "removed" | "back" | "duplicates" | "describing";
   count: number;
 }
 
@@ -202,7 +202,45 @@ export interface SimilarOff {
   block: Block;
 }
 
+/** A colour's code put on the clipboard (board 79). */
+export interface ColourCopied {
+  kind: "colourCopied";
+  hex: string;
+}
+
+/** The addresses of a model's files put on the clipboard (board 87). */
+export interface AddressesCopied {
+  kind: "addressesCopied";
+  count: number;
+}
+
+/** A picture's description put on the clipboard (board 83). */
+export interface DescriptionCopied {
+  kind: "descriptionCopied";
+}
+
+/** "Suggest tags" ran (board 91): files scored by the rules, and whether the description model looks at them next, has looked at them all, or is not in use. */
+export interface Suggested {
+  kind: "suggested";
+  end: "noModel" | "allChecked" | "checking";
+  count: number;
+  /** The pictures the description model looks at next. */
+  checks: number;
+}
+
+/** The description model's checks ran out (board 91, 5): how many it looked at, and how many could not be read. */
+export interface Checked {
+  kind: "checked";
+  count: number;
+  failed: number;
+}
+
 export type Notice =
+  | ColourCopied
+  | DescriptionCopied
+  | Suggested
+  | Checked
+  | AddressesCopied
   | ImageRefused
   | ImageSaved
   | SimilarOff

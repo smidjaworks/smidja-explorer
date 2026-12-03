@@ -1,7 +1,10 @@
 package app
 
 import (
+	"errors"
+	"io"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"reflib/internal/api"
@@ -23,8 +26,8 @@ func TestTheQueueListsWhatFailedAndPutsItBack(t *testing.T) {
 		t.Fatalf("failures: %+v, want the .tif", failed)
 	}
 	f := failed[0]
-	if f.Name != "b.tif" || f.Kind != "thumbnail" || f.Code == "" || f.DirID == 0 ||
-		filepath.Clean(f.Dir) != filepath.Clean(bt.root) {
+	if f.Name != "b.tif" || f.Kind != "thumbnail" || f.Code == "" || f.Dir == 0 ||
+		filepath.Clean(f.DirPath) != filepath.Clean(bt.root) {
 		t.Errorf("the row: %+v", f)
 	}
 
@@ -62,5 +65,18 @@ func TestTheWorkerStateCountsTheOwnersRestarts(t *testing.T) {
 	h.Restart()
 	if st := h.State(); st.Restarts != 2 || st.Lowered {
 		t.Errorf("after two restarts by the owner: %+v", st)
+	}
+}
+
+// Each worker started is bound to the app, so it dies with it; a failure
+// to bind is only logged.
+func TestEachWorkerStartedIsBoundToTheApp(t *testing.T) {
+	h := NewWorkerHost(nil, io.Discard)
+	var bound []int
+	h.Bind = func(pid int) error { bound = append(bound, pid); return errors.New("refused") }
+	h.started(41)
+	h.started(42)
+	if !slices.Equal(bound, []int{41, 42}) {
+		t.Errorf("bound %v", bound)
 	}
 }

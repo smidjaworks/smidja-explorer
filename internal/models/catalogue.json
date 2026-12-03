@@ -1,12 +1,15 @@
 {
-  "format": 1,
-  "version": 2,
+  "format": 2,
+  "version": 4,
   "entries": [
     {
       "id": "siglip2-so400m-16-384-v1",
       "kind": "model",
       "name": "SigLIP 2 so400m/16, 384 px",
       "short_name": "SigLIP 2",
+      "about": "Google's SigLIP 2 image and text encoder in its so400m size, reading a picture at 384 by 384 pixels, trained on WebLI, a large set of web images with their text. It places pictures and short phrases in one space, which find similar, look-alike groups and tags from examples use. The more accurate of the two SigLIP 2 choices, and the slower.",
+      "homepage": "https://huggingface.co/google/siglip2-so400m-patch16-384",
+      "manual": "The two ONNX files are onnx-community's half-precision export and tokenizer.model is Google's own; keep the onnx folder in their names.",
       "roles": ["embedder:image"],
       "default": true,
       "family": "siglip",
@@ -40,6 +43,7 @@
           "spdx": "Apache-2.0",
           "summary": "models.licence.apache2",
           "card_url": "https://huggingface.co/google/siglip2-so400m-patch16-384",
+          "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
           "source": "google/siglip2-so400m-patch16-384 at dd658faac399427308559e2c3ac1e99cbe43845d; ONNX by onnx-community/siglip2-so400m-patch16-384-ONNX at 29f74e673c298fd07482d8e20138179282001eb7",
           "text": "licences/Apache-2.0.txt",
           "embedded": "Apache-2.0",
@@ -69,6 +73,9 @@
       "kind": "model",
       "name": "SigLIP 2 base/16, 384 px",
       "short_name": "SigLIP 2 base",
+      "about": "Google's SigLIP 2 image and text encoder in its base size, reading a picture at 384 by 384 pixels, trained on WebLI, a large set of web images with their text. It does the work of SigLIP 2 so400m with about a fifth of the compute, a little less accurately: the light choice for a slower card or one busy with other work.",
+      "homepage": "https://huggingface.co/google/siglip2-base-patch16-384",
+      "manual": "All three files are onnx-community's export, the ONNX files at half precision; keep the onnx folder in their names.",
       "roles": ["embedder:image"],
       "family": "siglip",
       "runs_in": "worker",
@@ -101,6 +108,7 @@
           "spdx": "Apache-2.0",
           "summary": "models.licence.apache2",
           "card_url": "https://huggingface.co/google/siglip2-base-patch16-384",
+          "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
           "source": "google/siglip2-base-patch16-384 at f775b65a79762255128c981547af89addcfe0f88; ONNX by onnx-community/siglip2-base-patch16-384-ONNX at 99f5d40afb5331b81eecee4bb02c360fbb9cdf8a",
           "text": "licences/Apache-2.0.txt",
           "embedded": "Apache-2.0",
@@ -131,6 +139,9 @@
       "kind": "model",
       "name": "PixAI tagger v0.9",
       "short_name": "PixAI v0.9",
+      "about": "PixAI's Danbooru-style tagger for anime images and illustrations: WD EVA02-Large v3's encoder with its head trained again on Danbooru images up to January 2025. Its 13,461 tags are 9,741 general tags and 3,720 characters, nearly all with their series. Its card says it does less well on pictures that are not anime.",
+      "homepage": "https://huggingface.co/pixai-labs/pixai-tagger-v0.9",
+      "manual": "The files are DeepGHS's ONNX export of the weights, which needs no sign-in, unlike PixAI's own repository.",
       "roles": ["tagger:image"],
       "default": true,
       "family": "danbooru-tagger",
@@ -164,6 +175,7 @@
           "spdx": "Apache-2.0",
           "summary": "models.licence.apache2",
           "card_url": "https://huggingface.co/pixai-labs/pixai-tagger-v0.9",
+          "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
           "source": "pixai-labs/pixai-tagger-v0.9; ONNX by deepghs/pixai-tagger-v0.9-onnx at d8cf666911a2c3d10d586d7823259192313c7eb7",
           "text": "licences/Apache-2.0.txt",
           "embedded": "Apache-2.0",
@@ -193,6 +205,9 @@
       "kind": "model",
       "name": "WD EVA02-Large tagger v3",
       "short_name": "WD EVA02",
+      "about": "SmilingWolf's Danbooru tagger for anime images and illustrations, an EVA02-Large model trained on Danbooru images with their tags as of February 2024. Its 10,861 tags are 8,106 general tags, 2,751 characters and 4 ratings, and no series. PixAI v0.9 was built from it.",
+      "homepage": "https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3",
+      "manual": "Both files are from SmilingWolf's own repository.",
       "roles": ["tagger:image"],
       "family": "danbooru-tagger",
       "runs_in": "worker",
@@ -219,6 +234,7 @@
           "spdx": "Apache-2.0",
           "summary": "models.licence.apache2",
           "card_url": "https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3",
+          "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
           "source": "SmilingWolf/wd-eva02-large-tagger-v3 at b25b82a03f7282e41aa2f257a52c7583b710bd1c",
           "text": "licences/Apache-2.0.txt",
           "embedded": "Apache-2.0",
@@ -250,6 +266,9 @@
       "kind": "model",
       "name": "JoyTag",
       "short_name": "JoyTag",
+      "about": "JoyTag, a tagger for pictures of every style from hand-drawn to photographic, trained on Danbooru 2021 and a set of its own. It gives 5,813 Danbooru tag names in one list, without kinds, and its card reports an F1 of 0.578 at a threshold of 0.4. A smaller model than the anime taggers; the app runs it on photos, where those do poorly.",
+      "homepage": "https://github.com/fpgaminer/joytag",
+      "manual": "Both files are from fancyfeast's repository on Hugging Face; the model card is the README of fpgaminer/joytag on GitHub.",
       "roles": ["tagger:image:photo"],
       "default": true,
       "family": "danbooru-tagger",
@@ -277,6 +296,7 @@
           "spdx": "Apache-2.0",
           "summary": "models.licence.apache2",
           "card_url": "https://huggingface.co/fancyfeast/joytag",
+          "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
           "source": "fancyfeast/joytag at 6b7f16331a6ccf0fdce37d5a9564715f6e772b22; code fpgaminer/joytag",
           "text": "licences/Apache-2.0.txt",
           "embedded": "Apache-2.0",
@@ -301,9 +321,179 @@
       "verified": "downloaded"
     },
     {
+      "id": "qwen3.5-2b-q8-v1",
+      "kind": "model",
+      "name": "Qwen3.5-2B, Q8_0",
+      "short_name": "Qwen3.5-2B",
+      "about": "Alibaba's Qwen3.5 vision and language model in its 2B size, read from Unsloth's 8-bit GGUF conversion with its vision projector. It writes two to four sentences and five fields for each picture: the subject, the setting, the style, the text in it and the people. It reads text in pictures well, counts people, and names what a search would type; about 0.6 seconds a picture and 3.4 GB of the card's memory. It runs in llama-server.",
+      "homepage": "https://huggingface.co/Qwen/Qwen3.5-2B",
+      "manual": "Qwen publishes no GGUF of this model: both files are Unsloth's conversion of Qwen's weights, the model at 8 bits and its vision projector at 16.",
+      "roles": ["captioner:image"],
+      "default": true,
+      "runs_in": "llama-server",
+      "file_kinds": ["image"],
+      "inputs": ["image"],
+      "vram_mb": 3400,
+      "files": [
+        {
+          "name": "Qwen3.5-2B-Q8_0.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q8_0.gguf",
+          "size": 2012012800,
+          "sha256": "1b04acba824817554f4ce23639bc8495ff70453b8fcb047900c731521021f2c1"
+        },
+        {
+          "name": "mmproj-F16.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/mmproj-F16.gguf",
+          "size": 668227264,
+          "sha256": "7035e9cb8d7c6a9681d07eef9a364783e86ea4cd73faab2eabb4f43a101830c7"
+        }
+      ],
+      "licences": [
+        {
+          "part": "model",
+          "spdx": "Apache-2.0",
+          "summary": "models.licence.apache2",
+          "card_url": "https://huggingface.co/Qwen/Qwen3.5-2B",
+          "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+          "source": "Qwen/Qwen3.5-2B at 15852e8c16360a2fea060d615a32b45270f8a8fc; GGUF by unsloth/Qwen3.5-2B-GGUF at f6d5376be1edb4d416d56da11e5397a961aca8ae",
+          "text": "licences/Apache-2.0.txt",
+          "embedded": "Apache-2.0",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "load": {},
+      "vocabulary": {},
+      "trust": 1,
+      "check": {"kind": "sanity"},
+      "server": {
+        "model": "Qwen3.5-2B-Q8_0.gguf",
+        "mmproj": "mmproj-F16.gguf",
+        "context": 2048,
+        "gpu_layers": 99,
+        "prompt": "Describe this picture for a search index, in English.\n\"description\": two to four sentences of plain prose about what is in the picture: the main subject and what it is doing, the setting, the kind of picture (photo, drawing, painting, 3D render, pixel art, screenshot, chart, diagram, document or meme), its style and its main colours. Quote readable words exactly, including labels, signs, captions and titles. Write only what is visible; do not name or guess who a person is. Do not mention these instructions or the field names, and do not begin with \"The image\" or \"This is\".\n\"subject\": the main subject in a few words. \"setting\": where it is, in a few words, or \"\" if there is no setting. \"style\": the kind of picture and its style, in a few words. \"text\": every readable word in the picture exactly as written, or \"\" if there is none. \"people\": how many people are visible, 0 if none.",
+        "prompt_version": 1,
+        "schema": {"type": "object", "properties": {"description": {"type": "string", "minLength": 20, "maxLength": 800}, "subject": {"type": "string", "maxLength": 120}, "setting": {"type": "string", "maxLength": 120}, "style": {"type": "string", "maxLength": 120}, "text": {"type": "string", "maxLength": 400}, "people": {"type": "integer", "minimum": 0, "maximum": 100}}, "required": ["description", "subject", "setting", "style", "text", "people"], "additionalProperties": false},
+        "image_edge": 768,
+        "max_tokens": 384,
+        "seed": 42
+      },
+      "verified": "downloaded"
+    },
+    {
+      "id": "minicpm-v-4.6-q8-v1",
+      "kind": "model",
+      "name": "MiniCPM-V 4.6, Q8_0",
+      "short_name": "MiniCPM-V 4.6",
+      "about": "OpenBMB's MiniCPM-V 4.6, a small vision and language model built on SigLIP 2 and Qwen3.5-0.8B, read from OpenBMB's own 8-bit GGUF file with its vision projector. It writes the same description and fields as the default with about 1 GB less of the card's memory (2.5 GB), at about 0.7 seconds a picture, but less precisely: more general words, and now and then a sentence that contradicts its fields. The choice for a card short of memory. It runs in llama-server.",
+      "homepage": "https://huggingface.co/openbmb/MiniCPM-V-4.6",
+      "manual": "Both files are from OpenBMB's own GGUF repository: the model at 8 bits and its vision projector at 16.",
+      "roles": ["captioner:image"],
+      "runs_in": "llama-server",
+      "file_kinds": ["image"],
+      "inputs": ["image"],
+      "vram_mb": 2500,
+      "files": [
+        {
+          "name": "MiniCPM-V-4_6-Q8_0.gguf",
+          "url": "https://huggingface.co/openbmb/MiniCPM-V-4.6-gguf/resolve/ac0c3e0252360919973176bf63a2dbffdc67d6bd/MiniCPM-V-4_6-Q8_0.gguf",
+          "size": 811591616,
+          "sha256": "5cc8be0b5fb0c5bd3ad4e017000a9055a4e7dd09ca41a068dfb245e43d7422e4"
+        },
+        {
+          "name": "mmproj-model-f16.gguf",
+          "url": "https://huggingface.co/openbmb/MiniCPM-V-4.6-gguf/resolve/ac0c3e0252360919973176bf63a2dbffdc67d6bd/mmproj-model-f16.gguf",
+          "size": 1108746944,
+          "sha256": "ca931d861d0801d9003e50697cd764721a334107c0e0415a51168ee1938462de"
+        }
+      ],
+      "licences": [
+        {
+          "part": "model",
+          "spdx": "Apache-2.0",
+          "summary": "models.licence.apache2",
+          "card_url": "https://huggingface.co/openbmb/MiniCPM-V-4.6",
+          "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+          "source": "openbmb/MiniCPM-V-4.6 at 97328f3c2d70c4645b6a35594807eb6932068635; GGUF by openbmb/MiniCPM-V-4.6-gguf at ac0c3e0252360919973176bf63a2dbffdc67d6bd",
+          "text": "licences/Apache-2.0.txt",
+          "embedded": "Apache-2.0",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "load": {},
+      "vocabulary": {},
+      "trust": 1,
+      "check": {"kind": "sanity"},
+      "server": {
+        "model": "MiniCPM-V-4_6-Q8_0.gguf",
+        "mmproj": "mmproj-model-f16.gguf",
+        "context": 2048,
+        "gpu_layers": 99,
+        "prompt": "Describe this picture for a search index, in English.\n\"description\": two to four sentences of plain prose about what is in the picture: the main subject and what it is doing, the setting, the kind of picture (photo, drawing, painting, 3D render, pixel art, screenshot, chart, diagram, document or meme), its style and its main colours. Quote readable words exactly, including labels, signs, captions and titles. Write only what is visible; do not name or guess who a person is. Do not mention these instructions or the field names, and do not begin with \"The image\" or \"This is\".\n\"subject\": the main subject in a few words. \"setting\": where it is, in a few words, or \"\" if there is no setting. \"style\": the kind of picture and its style, in a few words. \"text\": every readable word in the picture exactly as written, or \"\" if there is none. \"people\": how many people are visible, 0 if none.",
+        "prompt_version": 1,
+        "schema": {"type": "object", "properties": {"description": {"type": "string", "minLength": 20, "maxLength": 800}, "subject": {"type": "string", "maxLength": 120}, "setting": {"type": "string", "maxLength": 120}, "style": {"type": "string", "maxLength": 120}, "text": {"type": "string", "maxLength": 400}, "people": {"type": "integer", "minimum": 0, "maximum": 100}}, "required": ["description", "subject", "setting", "style", "text", "people"], "additionalProperties": false},
+        "image_edge": 768,
+        "max_tokens": 384,
+        "seed": 42
+      },
+      "verified": "downloaded"
+    },
+    {
+      "id": "qwen3-embedding-0.6b-q8-v1",
+      "kind": "model",
+      "name": "Qwen3 Embedding 0.6B, Q8_0",
+      "short_name": "Qwen3 Embedding",
+      "about": "Alibaba's Qwen3 Embedding in its 0.6B size, a text encoder that places a sentence and a passage in one space, read from its 8-bit GGUF file. It turns each picture's description into a vector, so a sentence searched finds pictures by what their descriptions say, beside what the image similarity model sees. Small and fast; it runs in llama-server beside the description model.",
+      "homepage": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B",
+      "manual": "The GGUF file is Qwen's own Q8_0 file; put it in the model's folder under its name.",
+      "roles": ["embedder:text"],
+      "default": true,
+      "runs_in": "llama-server",
+      "file_kinds": ["image"],
+      "inputs": ["text"],
+      "vram_mb": 1300,
+      "files": [
+        {
+          "name": "Qwen3-Embedding-0.6B-Q8_0.gguf",
+          "url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf",
+          "size": 639150592,
+          "sha256": "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439"
+        }
+      ],
+      "licences": [
+        {
+          "part": "model",
+          "spdx": "Apache-2.0",
+          "summary": "models.licence.apache2",
+          "card_url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B",
+          "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+          "source": "Qwen/Qwen3-Embedding-0.6B-GGUF at 370f27d7550e0def9b39c1f16d3fbaa13aa67728",
+          "text": "licences/Apache-2.0.txt",
+          "embedded": "Apache-2.0",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "load": {},
+      "vocabulary": {},
+      "text_length": 2048,
+      "dim": 1024,
+      "trust": 1,
+      "check": {"kind": "sanity"},
+      "server": {
+        "model": "Qwen3-Embedding-0.6B-Q8_0.gguf",
+        "context": 2048,
+        "gpu_layers": 99,
+        "pooling": "last",
+        "query_prefix": "Instruct: Given a search query, retrieve image descriptions that match it\nQuery: "
+      },
+      "verified": "downloaded"
+    },
+    {
       "id": "gpu-pack-1.32.0",
       "kind": "runtime",
       "name": "GPU runtime pack: ONNX Runtime 1.32.0, cuBLAS 13.1, cuDNN 9.28",
+      "about": "Microsoft's ONNX Runtime 1.32.0 with its CUDA provider, and NVIDIA's cuBLAS 13.1 and cuDNN 9.28 for CUDA 13: what every model above runs on. It needs an NVIDIA card of compute capability 7.5 (Turing) or newer and driver 580 or newer.",
+      "homepage": "https://onnxruntime.ai/",
+      "manual": "Put the three archives whole in the pack's download folder: the app takes the DLLs and the licence texts out of them and leaves the archives there. NVIDIA's archives come only from NVIDIA.",
       "roles": ["runtime"],
       "default": true,
       "version": "1.32.0",
@@ -359,6 +549,7 @@
           "spdx": "MIT",
           "summary": "models.licence.mit",
           "card_url": "https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.Gpu.Windows/1.32.0",
+          "licence_url": "https://spdx.org/licenses/MIT.html",
           "source": "Microsoft.ML.OnnxRuntime.Gpu.Windows 1.32.0 on NuGet, built from microsoft/onnxruntime rel-1.32.0 at fab30a46491a40f5e4c968b80e8a59acbbb91b53",
           "text": "licences/onnxruntime-LICENSE.txt",
           "sha256": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
@@ -368,6 +559,7 @@
           "spdx": "LicenseRef-NVIDIA-CUDA-EULA",
           "summary": "models.licence.nvidiaCuda",
           "card_url": "https://docs.nvidia.com/cuda/eula/index.html",
+          "licence_url": "https://docs.nvidia.com/cuda/eula/index.html",
           "source": "NVIDIA's redistributable archive of cuBLAS 13.1.1.3 for CUDA 13",
           "text": "licences/cuda-LICENSE.txt",
           "sha256": "f176e5fd245a4ff1d7aee743e345e14b29c4b724f150e4858c4c6a313966d1fb"
@@ -377,9 +569,101 @@
           "spdx": "LicenseRef-NVIDIA-cuDNN-SLA",
           "summary": "models.licence.nvidiaCudnn",
           "card_url": "https://docs.nvidia.com/deeplearning/cudnn/sla/",
+          "licence_url": "https://docs.nvidia.com/deeplearning/cudnn/sla/",
           "source": "NVIDIA's redistributable archive of cuDNN 9.28.1.4 for CUDA 13",
           "text": "licences/cudnn-LICENSE.txt",
           "sha256": "295a1b7118d3417f5d6a943e5f87b59e2a0631fb277129c3b15dee6248adc7cf"
+        }
+      ],
+      "verified": "downloaded"
+    },
+    {
+      "id": "llama-server-b12774",
+      "kind": "runtime",
+      "name": "llama-server b12774 for CUDA",
+      "short_name": "llama-server",
+      "about": "llama.cpp's server, the program the description model and the text model run in, built for CUDA 13 on Windows: release b12774 (v1.1.0). The app runs it on this computer only, one process per model, started when there is work and stopped when it is done. It loads cuBLAS from the GPU pack, which it needs.",
+      "homepage": "https://github.com/ggml-org/llama.cpp",
+      "manual": "Put the zip and the two licence texts in the download folder, the texts in its licences folder: the app takes llama-server and its libraries out of the zip and leaves the zip there. Only the CUDA 13.5 build for Windows is used; NVIDIA's cudart zip of the same release is not needed.",
+      "roles": ["runtime:llama-server"],
+      "default": true,
+      "version": "b12774",
+      "files": [
+        {
+          "name": "llama-b12774-bin-win-cuda-13.5-x64.zip",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12774/llama-b12774-bin-win-cuda-13.5-x64.zip",
+          "size": 226955179,
+          "sha256": "28ebbb62c43039b54e3e0b6da9c2cf869c5747ddb5731070684a2c5ec106638f",
+          "extract": [
+            {"from": "llama-server.exe", "to": "llama-server.exe", "size": 10240, "sha256": "e5c47db6b4fe11fab4892da887d77afe358e1b3f90f0425307972d4711ab6da3"},
+            {"from": "llama-server-impl.dll", "to": "llama-server-impl.dll", "size": 9923584, "sha256": "db162747c9b0936f41a8d907e7ef6020b7431c5b0cff779754a0125f62719dd9"},
+            {"from": "llama-common.dll", "to": "llama-common.dll", "size": 8748032, "sha256": "842187e84dd1dbf1c6c810b4f61807cd23c006dcc6fe2761b9059237cd841599"},
+            {"from": "llama.dll", "to": "llama.dll", "size": 4271104, "sha256": "99cce170a625d228983c3fa7fc3429ffc41779c3f8839883611a5d57d27531bb"},
+            {"from": "mtmd.dll", "to": "mtmd.dll", "size": 3052032, "sha256": "c03b6d1fc850d9a345cb4e554aaac2dc1b4cdc05ac1f819e07dac473a93aa70e"},
+            {"from": "ggml.dll", "to": "ggml.dll", "size": 78848, "sha256": "3def3e6741d886efd04c541f27549000517f43ea27e87bd6dba4618d8c094657"},
+            {"from": "ggml-base.dll", "to": "ggml-base.dll", "size": 849920, "sha256": "3a8cfdb34d404cb2ec844a184e857b60336de407ca018ec37b3c10882eb59a67"},
+            {"from": "ggml-cuda.dll", "to": "ggml-cuda.dll", "size": 217337856, "sha256": "366f698c7e754eee5785058e57f7dc77006def932cdba37de1e780e2b31b5bcf"},
+            {"from": "libomp.dll", "to": "libomp.dll", "size": 856064, "sha256": "1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40"},
+            {"from": "ggml-cpu-alderlake.dll", "to": "ggml-cpu-alderlake.dll", "size": 1502720, "sha256": "2246b3d61947cc77fc8c053bcd0015dfff39d1ebb38b9c7a75c40caec666fb53"},
+            {"from": "ggml-cpu-cannonlake.dll", "to": "ggml-cpu-cannonlake.dll", "size": 1737728, "sha256": "ef40121189b72020aec77e67a2388fec76088a9068b2ff2de0ac3ea2c06f2661"},
+            {"from": "ggml-cpu-cascadelake.dll", "to": "ggml-cpu-cascadelake.dll", "size": 1706496, "sha256": "581897158c338521d2d685c37f2fd194c6074eb444fc50b20f1f6527b0045a5d"},
+            {"from": "ggml-cpu-cooperlake.dll", "to": "ggml-cpu-cooperlake.dll", "size": 1715712, "sha256": "4f7f463c14f1ca6d16e8c6a2b2f957809b9e4be37c005918b2d97a3fb196111d"},
+            {"from": "ggml-cpu-haswell.dll", "to": "ggml-cpu-haswell.dll", "size": 1508352, "sha256": "f06fd1895b6b0af11fc0112f4d690aa317826261202d6aa891f17c6720e61c8e"},
+            {"from": "ggml-cpu-icelake.dll", "to": "ggml-cpu-icelake.dll", "size": 1715200, "sha256": "b0ea1fb51cce3cdc3c370109ee23c485e256b77f8326c7b8d29fc6c51cb3871a"},
+            {"from": "ggml-cpu-ivybridge.dll", "to": "ggml-cpu-ivybridge.dll", "size": 1376768, "sha256": "a1b2e99f4ee0c4028d29c7ae9e08773f5a5402a064f03fc503a143f8e38ea8aa"},
+            {"from": "ggml-cpu-piledriver.dll", "to": "ggml-cpu-piledriver.dll", "size": 1371136, "sha256": "7a8191c82bd64fe1bcd0cc95675ba6af7094f07de07eb55192805515fedc5b0a"},
+            {"from": "ggml-cpu-sandybridge.dll", "to": "ggml-cpu-sandybridge.dll", "size": 1346048, "sha256": "a0fefbd9bb2ef138075bc012f5dd6c88fbe820898636b1fc14f1aca3bbe7ee03"},
+            {"from": "ggml-cpu-sapphirerapids.dll", "to": "ggml-cpu-sapphirerapids.dll", "size": 1994752, "sha256": "dd4947f2c500038444de4e2d202c3d54a9f10bbc3ca662351082cf910c3e4d19"},
+            {"from": "ggml-cpu-skylakex.dll", "to": "ggml-cpu-skylakex.dll", "size": 1729024, "sha256": "13d486e0a15fd3d7523914435809595b9f808f6e188456e612874e2f40b037fd"},
+            {"from": "ggml-cpu-sse42.dll", "to": "ggml-cpu-sse42.dll", "size": 968704, "sha256": "fe3ac0798aa2ffa711fc2ef5b62f2fdd701cf0a53f76df58b61c2bd7abffd9ca"},
+            {"from": "ggml-cpu-x64.dll", "to": "ggml-cpu-x64.dll", "size": 961536, "sha256": "9f2c6a8b87f24f03bbde96a50cbe6587e91752614b171ca505d6c7f92c06aba3"},
+            {"from": "ggml-cpu-zen4.dll", "to": "ggml-cpu-zen4.dll", "size": 1724416, "sha256": "85e8f1b7aff02fbfece3eea7cfa14ea076ff2862fd4805fee4eeb6b784a3f665"},
+            {"from": "LICENSE-LLVM-OpenMP", "to": "licences/LICENSE-LLVM-OpenMP.txt", "size": 19741, "sha256": "fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4"}
+          ]
+        },
+        {
+          "name": "licences/llama.cpp-LICENSE.txt",
+          "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/171527522610996f5f0acf12334e185156ca8f44/LICENSE",
+          "size": 1078,
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+        },
+        {
+          "name": "licences/llama.cpp-LICENSE-jsonhpp.txt",
+          "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/171527522610996f5f0acf12334e185156ca8f44/licenses/LICENSE-jsonhpp",
+          "size": 1075,
+          "sha256": "c0d068392ea65358b798b8c165103560f06e9e3b38c4ab4e2d8810a7b931af86"
+        }
+      ],
+      "licences": [
+        {
+          "part": "llama.cpp",
+          "spdx": "MIT",
+          "summary": "models.licence.mit",
+          "card_url": "https://github.com/ggml-org/llama.cpp/releases/tag/b12774",
+          "licence_url": "https://spdx.org/licenses/MIT.html",
+          "source": "ggml-org/llama.cpp release b12774 (v1.1.0) at 171527522610996f5f0acf12334e185156ca8f44",
+          "text": "licences/llama.cpp-LICENSE.txt",
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+        },
+        {
+          "part": "json",
+          "spdx": "MIT",
+          "summary": "models.licence.mit",
+          "card_url": "https://github.com/nlohmann/json",
+          "licence_url": "https://spdx.org/licenses/MIT.html",
+          "source": "nlohmann/json, built into llama-server; its text from ggml-org/llama.cpp at 171527522610996f5f0acf12334e185156ca8f44",
+          "text": "licences/llama.cpp-LICENSE-jsonhpp.txt",
+          "sha256": "c0d068392ea65358b798b8c165103560f06e9e3b38c4ab4e2d8810a7b931af86"
+        },
+        {
+          "part": "openmp",
+          "spdx": "Apache-2.0 WITH LLVM-exception",
+          "summary": "models.licence.apache2",
+          "card_url": "https://openmp.llvm.org/",
+          "licence_url": "https://spdx.org/licenses/LLVM-exception.html",
+          "source": "LLVM's OpenMP runtime (libomp.dll), shipped in llama.cpp's release b12774",
+          "text": "licences/LICENSE-LLVM-OpenMP.txt",
+          "sha256": "fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4"
         }
       ],
       "verified": "downloaded"

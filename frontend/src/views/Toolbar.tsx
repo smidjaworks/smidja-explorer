@@ -9,6 +9,7 @@ import { newFolder } from "../actions";
 import type { SortBy } from "../api";
 import * as coll from "../collections";
 import { kindFilters, listsCollection } from "../filter";
+import * as fi from "../folderimport";
 import { canGroup, groupsOn, setGroupsOn } from "../grouping";
 import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
@@ -21,6 +22,7 @@ import * as src from "../sources";
 import * as s from "../state";
 import * as tiles from "../tilesize";
 import { Button, Chip, Field, SegmentedControl, Slider, Switch, type SegmentOption } from "../ui";
+import { ColourSearchButton } from "./ColourSearch";
 import { ImageSearchButton } from "./ImageSearch";
 import { SearchField } from "./SearchField";
 import { TagFilterChips, TagFilterMenu } from "./TagFilterChips";
@@ -45,6 +47,7 @@ export function Toolbar(): JSX.Element {
       )}
       <NameFilter />
       <ImageSearchButton />
+      <ColourSearchButton />
       <div class="toolbar__choices">
         <Scope />
         <KindFilterControl />
@@ -56,11 +59,27 @@ export function Toolbar(): JSX.Element {
             {t("action.newFolder")}
           </Button>
         )}
+        <ImportButton />
         <Button variant="plain" onClick={openSettings}>
           {t("toolbar.settings")}
         </Button>
       </div>
     </header>
+  );
+}
+
+/** Import… after New folder, in a folder of the library (board 90): the import with tags into the open folder. */
+function ImportButton(): JSX.Element | null {
+  const here = s.location.value?.dir;
+  if (listsCollection(s.filter.value) || !fi.takesImport(here)) return null;
+  return (
+    <Button
+      icon="download"
+      title={t("folderImport.button.title")}
+      onClick={() => void fi.begin(here.path, t("folderImport.pickFrom"))}
+    >
+      {t("folderImport.button")}
+    </Button>
   );
 }
 

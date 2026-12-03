@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"reflib/internal/conv"
+
 	"reflib/internal/api"
 
 	c "reflib/internal/contracts"
@@ -13,17 +15,27 @@ import (
 
 // The files the Queue's jobs could not be done for (board 6, Could not be
 // processed): by kind, every kind together ("all"), or one model's
-// describe jobs ("describe:<model>").
+// describe jobs ("describe:<model>"), or the description model's tag
+// checks or new names ("match:<model>", "resolve:<model>", board 93).
 
 // failedAll names the failures of every kind.
 const failedAll = "all"
 
 // failingKinds are the kinds of the job queue whose jobs fail for good.
-var failingKinds = []c.JobKind{c.JobThumbnail, c.JobDescribe}
+var failingKinds = []c.JobKind{c.JobThumbnail, c.JobDescribe, c.JobMatch, c.JobResolve}
 
-// describeOf is the model a kind of the UI names, "describe:<model>".
-func describeOf(kind string) (string, bool) {
-	return strings.CutPrefix(kind, api.JobDescribe+":")
+// perModel are the kinds whose failures the UI names per model.
+var perModel = []c.JobKind{c.JobDescribe, c.JobMatch, c.JobResolve}
+
+// modelKindOf is the kind and the model a kind of the UI names,
+// "describe:<model>", "match:<model>" or "resolve:<model>".
+func modelKindOf(kind string) (c.JobKind, string, bool) {
+	for _, k := range perModel {
+		if model, ok := strings.CutPrefix(kind, string(k)+":"); ok {
+			return k, model, true
+		}
+	}
+	return "", "", false
 }
 
 // kindsOf are the queue's kinds a kind of the UI names.
@@ -37,8 +49,8 @@ func kindsOf(kind string) []c.JobKind {
 // failureKind is the kind a failure row says: a describe job's with its
 // model, as Failures takes it.
 func failureKind(j c.Job) string {
-	if j.Kind == c.JobDescribe && j.Model != "" {
-		return api.JobDescribe + ":" + j.Model
+	if slices.Contains(perModel, j.Kind) && j.Model != "" {
+		return string(j.Kind) + ":" + j.Model
 	}
 	return string(j.Kind)
 }
@@ -56,10 +68,10 @@ func (k *Core) failures(ctx context.Context, kind string, limit int) ([]api.JobF
 // failedJobs are the failed jobs the kind names, the latest first (by ID),
 // at most limit; a negative limit takes them all.
 func (k *Core) failedJobs(ctx context.Context, kind string, limit int) ([]c.Job, error) {
-	if model, ok := describeOf(kind); ok {
-		all, err := k.Lib.FailedJobs(ctx, c.JobDescribe, -1)
+	if kd, model, ok := modelKindOf(kind); ok {
+		all, err := k.Lib.FailedJobs(ctx, kd, -1)
 		mine := slices.DeleteFunc(all, func(j c.Job) bool { return j.Model != model })
-		return firstOf(mine, limit), err
+		return conv.First(mine, limit), err
 	}
 	var out []c.Job
 	for _, kd := range kindsOf(kind) {
@@ -70,21 +82,13 @@ func (k *Core) failedJobs(ctx context.Context, kind string, limit int) ([]c.Job,
 		out = append(out, jobs...)
 	}
 	slices.SortFunc(out, func(a, b c.Job) int { return cmp.Compare(b.ID, a.ID) })
-	return firstOf(out, limit), nil
-}
-
-// firstOf is the first limit of the jobs; all of them for a negative limit.
-func firstOf(jobs []c.Job, limit int) []c.Job {
-	if limit >= 0 && len(jobs) > limit {
-		return jobs[:limit]
-	}
-	return jobs
+	return conv.First(out, limit), nil
 }
 
 // retryFailed puts the failed jobs the kind names back in the queue, from
 // nothing, and says how many.
 func (k *Core) retryFailed(ctx context.Context, kind string) (int, error) {
-	if _, ok := describeOf(kind); ok {
+	if _, _, ok := modelKindOf(kind); ok {
 		jobs, err := k.failedJobs(ctx, kind, -1)
 		if err != nil || len(jobs) == 0 {
 			return 0, err

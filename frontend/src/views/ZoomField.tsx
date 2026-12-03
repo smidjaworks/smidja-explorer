@@ -1,14 +1,17 @@
 // The zoom field of the viewer's bar (board 35): it says the zoom, takes a
 // typed percentage, and while it has the focus offers Fit, Fill, 100% and
-// some steps in a list under it.
+// some steps in a list under it. For a picture shown from the file's
+// embedded preview, its tooltip says the zoom is of the preview (board 81).
 
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { t } from "../i18n";
-import { Field, Menu, type MenuEntry } from "../ui";
+import { Field, Floating, Menu, type MenuEntry } from "../ui";
+import { isStandIn } from "../standin";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import { percentOf } from "../zoom";
+import { useFoot } from "./fieldFoot";
 
 /** The steps the list offers, in percent. */
 const LISTED = [10, 25, 50, 200, 400, 800, 1600] as const;
@@ -20,9 +23,9 @@ const percentText = (value: number): string => t("viewer.zoom.percent", { value:
 function choices(): MenuEntry<Choice>[] {
   const mode = vz.mode.value;
   return [
-    { value: "fit", label: t("viewer.zoom.fit"), hint: t("viewer.zoom.fit.key"), active: mode === "fit" },
-    { value: "fill", label: t("viewer.zoom.fill"), hint: t("viewer.zoom.fill.key"), active: mode === "fill" },
-    { value: "full", label: t("viewer.zoom.full"), hint: t("viewer.zoom.full.key"), active: mode === "full" },
+    { value: "fit", label: t("viewer.zoom.fit"), hint: t("viewer.zoom.fit.key"), checked: mode === "fit" },
+    { value: "fill", label: t("viewer.zoom.fill"), hint: t("viewer.zoom.fill.key"), checked: mode === "fill" },
+    { value: "full", label: t("viewer.zoom.full"), hint: t("viewer.zoom.full.key"), checked: mode === "full" },
     "-",
     ...LISTED.map((p): MenuEntry<Choice> => ({ value: `${p}`, label: percentText(p) })),
   ];
@@ -32,6 +35,13 @@ function choices(): MenuEntry<Choice>[] {
 function current(): string {
   const picture = v.picture();
   return picture ? percentText(percentOf(vz.scale(picture))) : "";
+}
+
+/** The tooltip of the zoom for a stand-in: 100% is the preview's own pixels; none for any other picture. */
+function previewTitle(): { title?: string } {
+  const now = v.standIn.value;
+  if (!now || now.file !== v.file() || !isStandIn(now.shown)) return {};
+  return { title: t("viewer.zoom.ofPreview", { value: current() }) };
 }
 
 /** A choice of the list: a mode, or a step. */
@@ -56,6 +66,11 @@ function chosen(choice: Choice): void {
   blur(document.activeElement);
 }
 
+/** A press on the list keeps the focus in the field, so the list stays until a choice is taken. */
+const keepFocus = (event: MouseEvent): void => {
+  if (event.target instanceof Element && event.target.closest(".ap-menu")) event.preventDefault();
+};
+
 /** The focus went somewhere outside the field and its list. */
 const leftAll = (event: FocusEvent): boolean =>
   !(
@@ -69,6 +84,8 @@ export function ZoomField(): JSX.Element {
   const [draft, setDraft] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const foot = useFoot(box);
   const leave = (): void => {
     setDraft(null);
     setWrong(false);
@@ -89,7 +106,15 @@ export function ZoomField(): JSX.Element {
     setWrong(false);
   };
   return (
-    <div class="viewer__zoom" onKeyDown={onKeyDown} onFocusIn={onFocusIn} onFocusOut={(e) => leftAll(e) && leave()}>
+    <div
+      class="viewer__zoom"
+      ref={box}
+      onKeyDown={onKeyDown}
+      onFocusIn={onFocusIn}
+      onFocusOut={(e) => leftAll(e) && leave()}
+      onMouseDown={keepFocus}
+      {...previewTitle()}
+    >
       <Field
         aria-label={t("viewer.zoom.field")}
         below="float"
@@ -98,9 +123,14 @@ export function ZoomField(): JSX.Element {
         {...(wrong ? { error: t("viewer.zoom.range") } : {})}
       />
       {open ? (
-        <div class="viewer__zoom-list" onMouseDown={(e) => e.preventDefault()}>
-          <Menu aria-label={t("viewer.zoom.field")} items={choices()} onSelect={chosen} />
-        </div>
+        <Floating at={foot.at} onClose={leave} passThrough>
+          <Menu
+            aria-label={t("viewer.zoom.field")}
+            items={choices()}
+            onSelect={chosen}
+            onClose={() => blur(document.activeElement)}
+          />
+        </Floating>
       ) : null}
     </div>
   );

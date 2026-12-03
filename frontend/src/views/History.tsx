@@ -18,20 +18,19 @@ import { Banner, Button, Heading, Table, type TableColumn, type TableRow } from 
 import * as undo from "../undo";
 import { HistoryMenu, openStepMenu } from "./HistoryMenu";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { ToolFailed, ToolTab } from "./ToolTab";
 import { leftText, stateText, stepText, whenText } from "./stepText";
-import { escapeCloses, questionOpen } from "./takesKeys";
-
-/** Escape goes back. */
-const onEscape = escapeCloses(closeHistory);
+import { toolKeys } from "./takesKeys";
 
 /** The step chosen, when it is still in the history. */
 const chosenStep = (): Step | undefined => undo.history.value?.steps.find((s) => s.id === undo.chosen.value);
 
 /** Escape goes back; Enter shows the chosen import's result. */
-function onKey(event: KeyboardEvent): void {
-  onEscape(event);
-  if (event.defaultPrevented || historyCommandFor(event) === undefined || questionOpen() || undo.menu.value) return;
+const onKey = toolKeys({ close: closeHistory, act: showResult });
+
+/** Enter: shows the chosen import's result, unless the step's menu is open. */
+function showResult(event: KeyboardEvent): void {
+  if (historyCommandFor(event) === undefined || undo.menu.value) return;
   const step = chosenStep();
   if (!step?.hasResult) return;
   event.preventDefault();
@@ -48,6 +47,7 @@ function OpenHistory(): JSX.Element {
   return (
     <ToolTab name="history" onKey={onKey}>
       <Problem />
+      <LoadFailed />
       <section class="panel tagman__list history__panel" aria-label={t("history.title")}>
         <Top />
         <Left />
@@ -56,6 +56,13 @@ function OpenHistory(): JSX.Element {
       </section>
     </ToolTab>
   );
+}
+
+/** A read of the history that failed, with Try again (board 75). */
+function LoadFailed(): JSX.Element | null {
+  const failed = undo.loadFailed.error.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("history.failed")} error={failed} onRetry={() => void undo.load()} />;
 }
 
 /** The heading, "Show the result" while an import with its result is chosen, "Undo to here" and "Redo". */
@@ -135,7 +142,7 @@ function Steps(): JSX.Element {
       chosen={undo.chosen.value}
       onChoose={(step) => (undo.chosen.value = step.id)}
       onOpen={(step) => void (step.hasResult && fi.showKept(step.id))}
-      onMenu={(step, e) => openStepMenu(step.id, e)}
+      onContextMenu={(step, at, e) => openStepMenu(step.id, at, e)}
       empty={{ title: t("history.empty"), body: t("history.empty.hint") }}
     />
   );

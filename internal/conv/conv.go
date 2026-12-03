@@ -46,6 +46,22 @@ func Set[K comparable](in []K) map[K]bool {
 	return out
 }
 
+// First is the first limit items of s, by the rule of every limit the
+// stores take (contracts.Library): none for 0, all of them for a negative
+// limit. It is s itself, cut.
+func First[T any](s []T, limit int) []T {
+	if limit >= 0 && len(s) > limit {
+		return s[:limit]
+	}
+	return s
+}
+
+// Window is the items of s from offset on, at most limit of them by the
+// rule of First; an offset outside s is taken as its nearest end.
+func Window[T any](s []T, offset, limit int) []T {
+	return First(s[min(max(offset, 0), len(s)):], limit)
+}
+
 // PageOf is the members of a set after the given one, in order, at most
 // limit of them; a negative limit takes them all. It never returns nil.
 func PageOf[K cmp.Ordered](set map[K]bool, after K, limit int) []K {

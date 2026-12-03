@@ -2,16 +2,16 @@
 // Only the files of this folder talk to Go (ADR 0019).
 
 import type {
-  AliasDTO,
-  AliasCheckDTO,
+  Alias as AliasDTO,
+  AliasCheck,
   MediumInView as MediumInViewDTO,
   MediumTagInView,
-  RelatedDTO,
-  RelationDTO,
-  SkippedAliasDTO,
+  Related,
+  Relation as RelationDTO,
+  SkippedAlias,
   TagCompletion as TagCompletionDTO,
   TagCount,
-  TagDTO,
+  Tag,
   TagInView,
 } from "../../bindings/reflib/internal/api/models";
 import * as TagService from "../../bindings/reflib/internal/app/tagservice";
@@ -19,7 +19,7 @@ import { inFolder } from "./internal";
 import type { Listing } from "./files";
 
 /** A tag of the vocabulary, with how many files carry it. */
-export type Tag = TagDTO;
+export type { Tag };
 /** Every tag, most used first. */
 export const tags = (): Promise<Tag[]> => TagService.Tags().then((t) => t ?? []);
 /** How many of the files carry each tag. */
@@ -94,15 +94,15 @@ export const mergeManyTags = (from: readonly number[], into: number, name: strin
 /** An other name of a tag: its text, where it came from, its site, and whether it is under suspicion. */
 export type OtherName = AliasDTO;
 /** A row of Other names to check: the name, its tag, why, the count behind it, and the kind to preset. */
-export type AliasCheck = AliasCheckDTO;
+export type { AliasCheck };
 /** A tag of a relation, with the files it shares with the tag (0 for the stored ones). */
-export type Related = RelatedDTO;
+export type { Related };
 /** One relation of a tag: its code ("series", "drawn_by", ...), the kind of its tags, at most 50 of them and how many more. */
 export interface Relation extends Omit<RelationDTO, "tags"> {
   tags: readonly Related[];
 }
 /** An other name an import did not add, and why. */
-export type SkippedAlias = SkippedAliasDTO;
+export type { SkippedAlias };
 /** "This is a different tag": the other name comes off the tag and names a tag of the kind and name, made or found; one step. */
 export const splitAlias = (tag: number, alias: string, kind: TagKind, name: string): Promise<Tag> =>
   TagService.SplitAlias(tag, alias, kind, name);

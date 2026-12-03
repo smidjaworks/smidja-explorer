@@ -98,65 +98,94 @@ func (k *Core) put(ctx context.Context, key string, v any) error {
 }
 
 // settings is what the UI gets: the defaults, with what is stored over them.
-func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
-	s := api.SettingsDTO{LibraryDirs: []string{}, ExcludedDirs: []string{}, ExcludePatterns: []string{}, Theme: "system"}
-	var err error
-	if s.AllowDelete, err = readSetting[bool](ctx, k.Lib, keyAllowDelete); err != nil {
-		return s, err
-	}
-	if s.Tabs, err = readSetting[string](ctx, k.Lib, keyTabs); err != nil {
-		return s, err
-	}
-	level, err := FileLogReads(ctx, k.Lib)
-	if s.FileLog = string(level); err != nil {
-		return s, err
-	}
-	if s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); err != nil {
-		return s, err
-	}
-	if s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); err != nil {
-		return s, err
-	}
-	if s.Theme, err = readOffered(ctx, k.Lib, keyTheme, isTheme, themes[0]); err != nil {
-		return s, err
-	}
-	order, err := readOffered(ctx, k.Lib, keyDefaultOrder, isOrder, orderOut(c.DefaultOrder))
-	if err != nil {
-		return s, err
-	}
-	s.DefaultOrder = orderOut(orderIn(order))
-	r, err := k.rules(ctx)
-	if err != nil {
-		return s, err
-	}
-	s.ExcludedDirs, s.ExcludePatterns = r.Dirs, r.Patterns
-	k.thumbSettingsOut(&s)
-	if s.ThumbCleanup, err = storedCleanupEvery(ctx, k.Lib); err != nil {
-		return s, err
-	}
-	pauses, err := storedPauses(ctx, k.Lib)
-	if err != nil {
-		return s, err
-	}
-	pausesOut(&s, pauses)
-	rules, err := storedBackgroundRules(ctx, k.Lib)
-	if err != nil {
-		return s, err
-	}
-	rulesOut(&s, rules)
-	if err := k.foldsOut(ctx, &s); err != nil {
-		return s, err
-	}
-	if err := k.closingOut(ctx, &s); err != nil {
-		return s, err
+func (k *Core) settings(ctx context.Context) (api.Settings, error) {
+	s := api.Settings{LibraryDirs: []string{}, ExcludedDirs: []string{}, ExcludePatterns: []string{}, Theme: "system"}
+	for _, read := range []func(context.Context, *api.Settings) error{
+		k.switchesOut, k.lookOut, k.scanRulesOut, k.backgroundOut, k.foldsOut, k.closingOut,
+	} {
+		if err := read(ctx, &s); err != nil {
+			return s, err
+		}
 	}
 	return k.libraryDirsIn(ctx, s)
 }
 
+// settingsStep is one part of the settings read or written.
+type settingsStep func() error
+
+// runSteps runs the steps in order, up to the first that fails.
+func runSteps(steps ...settingsStep) error {
+	for _, step := range steps {
+		if err := step(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// switchesOut adds the switches: deleting, the tabs, the reads in the file
+// log, hidden files and the date groups.
+func (k *Core) switchesOut(ctx context.Context, s *api.Settings) error {
+	return runSteps(
+		func() (err error) { s.AllowDelete, err = readSetting[bool](ctx, k.Lib, keyAllowDelete); return err },
+		func() (err error) { s.Tabs, err = readSetting[string](ctx, k.Lib, keyTabs); return err },
+		func() error {
+			level, err := FileLogReads(ctx, k.Lib)
+			s.FileLog = string(level)
+			return err
+		},
+		func() (err error) { s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); return err },
+		func() (err error) { s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); return err },
+	)
+}
+
+// lookOut adds the theme and the default order.
+func (k *Core) lookOut(ctx context.Context, s *api.Settings) error {
+	var err error
+	if s.Theme, err = readOffered(ctx, k.Lib, keyTheme, isTheme, themes[0]); err != nil {
+		return err
+	}
+	order, err := readOffered(ctx, k.Lib, keyDefaultOrder, isOrder, orderOut(c.DefaultOrder))
+	if err != nil {
+		return err
+	}
+	s.DefaultOrder = orderOut(orderIn(order))
+	return nil
+}
+
+// scanRulesOut adds what the scans leave out, the thumbnails' settings and how
+// often they are cleaned up.
+func (k *Core) scanRulesOut(ctx context.Context, s *api.Settings) error {
+	r, err := k.rules(ctx)
+	if err != nil {
+		return err
+	}
+	s.ExcludedDirs, s.ExcludePatterns = r.Dirs, r.Patterns
+	k.thumbSettingsOut(s)
+	s.ThumbCleanup, err = storedCleanupEvery(ctx, k.Lib)
+	return err
+}
+
+// backgroundOut adds the pauses of the background work and the heavy
+// work's rules.
+func (k *Core) backgroundOut(ctx context.Context, s *api.Settings) error {
+	pauses, err := storedPauses(ctx, k.Lib)
+	if err != nil {
+		return err
+	}
+	pausesOut(s, pauses)
+	rules, err := storedBackgroundRules(ctx, k.Lib)
+	if err != nil {
+		return err
+	}
+	rulesOut(s, rules)
+	return nil
+}
+
 // foldsOut adds what the owner folded: the parts of the viewer's panel, the
 // headings of the sidebar and how each list is shown; then the size of the
-// tiles and which tags show where.
-func (k *Core) foldsOut(ctx context.Context, s *api.SettingsDTO) error {
+// tiles, the colours last searched by and which tags show where.
+func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
 	var err error
 	if s.Panel, err = storedPanel(ctx, k.Lib); err != nil {
 		return err
@@ -167,13 +196,16 @@ func (k *Core) foldsOut(ctx context.Context, s *api.SettingsDTO) error {
 	if err != nil {
 		return err
 	}
-	if s.Lists, err = readSettingOr(ctx, k.Lib, keyLists, map[string]api.ListViewDTO{}); s.Lists == nil {
-		s.Lists = map[string]api.ListViewDTO{}
+	if s.Lists, err = readSettingOr(ctx, k.Lib, keyLists, map[string]api.ListView{}); s.Lists == nil {
+		s.Lists = map[string]api.ListView{}
 	}
 	if err != nil {
 		return err
 	}
 	if s.TileSize, err = storedTileSize(ctx, k.Lib); err != nil {
+		return err
+	}
+	if s.RecentColours, err = k.storedRecentColours(ctx); err != nil {
 		return err
 	}
 	return k.tagDisplayOut(ctx, s)
@@ -184,7 +216,7 @@ func (k *Core) foldsOut(ctx context.Context, s *api.SettingsDTO) error {
 func isOrder(o []api.SortBy) bool { return len(orderIn(o)) > 0 }
 
 // libraryDirsIn adds the library folders to the settings.
-func (k *Core) libraryDirsIn(ctx context.Context, s api.SettingsDTO) (api.SettingsDTO, error) {
+func (k *Core) libraryDirsIn(ctx context.Context, s api.Settings) (api.Settings, error) {
 	marked, err := k.Lib.LibraryDirs(ctx)
 	s.LibraryDirs = conv.Map(marked, func(d c.Dir) string { return d.Path })
 	return s, err
@@ -206,12 +238,12 @@ func NewSettingsService(core *Core) *SettingsService { return &SettingsService{c
 // switches that pause the background work and the heavy work's mode, hours
 // and programs, the level of reads in the file log, the switch for the
 // date groups,
-// what closing the window does and where the tags of each kind show (ADR
-// 0054). Starting with Windows has a call of its own.
+// what closing the window does, where the tags of each kind show (ADR
+// 0054) and what follows the chosen tags in "Tags in this view" (board 89). Starting with Windows has a call of its own.
 // The folder lists have calls of their own. A thumbnail size, quality or
 // clean-up interval the settings do not offer refuses the whole call before
 // anything is stored.
-func (s *SettingsService) Set(next api.SettingsDTO) error {
+func (s *SettingsService) Set(next api.Settings) error {
 	ctx := context.Background()
 	every, err := cleanupEveryIn(next.ThumbCleanup)
 	if err != nil {
@@ -221,40 +253,22 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 	if err != nil {
 		return err
 	}
-	if err := s.core.putThumbSettings(ctx, next); err != nil {
-		return err
-	}
-	if err := s.core.putCleanupEvery(ctx, every); err != nil {
-		return err
-	}
-	if err := s.core.putShowHidden(ctx, next.ShowHidden); err != nil {
-		return err
-	}
-	if err := s.core.putPauses(ctx, next); err != nil {
-		return err
-	}
-	if err := s.core.PutBackgroundRules(ctx, rulesIn(next)); err != nil {
-		return err
-	}
-	if err := s.core.put(ctx, keyAllowDelete, next.AllowDelete); err != nil {
-		return err
-	}
-	if err := s.core.putFileLog(ctx, next.FileLog); err != nil {
-		return err
-	}
-	if err := s.core.put(ctx, keyTheme, themeOf(next.Theme)); err != nil {
-		return err
-	}
-	if err := s.core.put(ctx, keyDateGroups, next.DateGroups); err != nil {
-		return err
-	}
-	if err := s.core.putCloseAction(ctx, next.CloseAction); err != nil {
-		return err
-	}
-	if err := s.core.putTagDisplay(ctx, display); err != nil {
-		return err
-	}
-	return s.core.put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder)))
+	k := s.core
+	return runSteps(
+		func() error { return k.putThumbSettings(ctx, next) },
+		func() error { return k.putCleanupEvery(ctx, every) },
+		func() error { return k.putShowHidden(ctx, next.ShowHidden) },
+		func() error { return k.putPauses(ctx, next) },
+		func() error { return k.PutBackgroundRules(ctx, rulesIn(next)) },
+		func() error { return k.put(ctx, keyAllowDelete, next.AllowDelete) },
+		func() error { return k.putFileLog(ctx, next.FileLog) },
+		func() error { return k.put(ctx, keyTheme, themeOf(next.Theme)) },
+		func() error { return k.put(ctx, keyDateGroups, next.DateGroups) },
+		func() error { return k.putCloseAction(ctx, next.CloseAction) },
+		func() error { return k.putTagDisplay(ctx, display) },
+		func() error { return k.put(ctx, keySidebarFill, fillOf(next.SidebarTagsFill)) },
+		func() error { return k.put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder))) },
+	)
 }
 
 // loadShowHidden hands the stored switch for hidden files to the scanner.
@@ -287,19 +301,61 @@ func (s *SettingsService) SaveTabs(tabs string) error {
 	return s.core.put(context.Background(), keyTabs, tabs)
 }
 
-// defaultPanel is the viewer's panel until the owner folds or opens a part.
-var defaultPanel = api.PanelDTO{File: false, Metadata: true}
+// keptPanel is the viewer's panel as the setting keeps it. A part open at
+// first is kept as folded (SourceFolded, TagsFolded, ColoursFolded,
+// DescriptionFolded) and the navigator as hidden (NavigatorOff), so a
+// value stored before the part was kept reads as open; the rest are kept
+// as open. The UI sees api.Panel, where every part is true when open.
+type keptPanel struct {
+	File              bool `json:"file"`
+	View              bool `json:"view"`
+	Metadata          bool `json:"metadata"`
+	SourceFolded      bool `json:"sourceFolded"`
+	TagsFolded        bool `json:"tagsFolded"`
+	Collections       bool `json:"collections"`
+	ColoursFolded     bool `json:"coloursFolded"`
+	DescriptionFolded bool `json:"descriptionFolded"`
+	NavigatorOff      bool `json:"navigatorOff"`
+	Why               bool `json:"why"`
+	MergeHelp         bool `json:"mergeHelp"`
+	Taggers           bool `json:"taggers"`
+	Note              bool `json:"note"`
+}
+
+// defaultPanel is the viewer's panel until the owner folds or opens a part
+// (board 88): File open, and Source, Description, Tags and Colours, open
+// as their zero value says.
+var defaultPanel = keptPanel{File: true}
+
+// open is the kept panel as the UI sees it: every part true when open.
+func (p keptPanel) open() api.Panel {
+	return api.Panel{
+		File: p.File, View: p.View, Metadata: p.Metadata, Source: !p.SourceFolded, Tags: !p.TagsFolded,
+		Collections: p.Collections, Colours: !p.ColoursFolded, Description: !p.DescriptionFolded,
+		Navigator: !p.NavigatorOff, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
+	}
+}
+
+// keptOf is the panel as the setting keeps it.
+func keptOf(p api.Panel) keptPanel {
+	return keptPanel{
+		File: p.File, View: p.View, Metadata: p.Metadata, SourceFolded: !p.Source, TagsFolded: !p.Tags,
+		Collections: p.Collections, ColoursFolded: !p.Colours, DescriptionFolded: !p.Description,
+		NavigatorOff: !p.Navigator, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
+	}
+}
 
 // storedPanel is which parts of the viewer's panel are open.
-func storedPanel(ctx context.Context, store c.SettingsStore) (api.PanelDTO, error) {
-	return readSettingOr(ctx, store, keyPanel, defaultPanel)
+func storedPanel(ctx context.Context, store c.SettingsStore) (api.Panel, error) {
+	kept, err := readSettingOr(ctx, store, keyPanel, defaultPanel)
+	return kept.open(), err
 }
 
 // SavePanel stores which parts of the viewer's panel are open. Like the
 // tabs, it has a call of its own, so it never writes an older copy of the
 // other settings.
-func (s *SettingsService) SavePanel(p api.PanelDTO) error {
-	return s.core.put(context.Background(), keyPanel, p)
+func (s *SettingsService) SavePanel(p api.Panel) error {
+	return s.core.put(context.Background(), keyPanel, keptOf(p))
 }
 
 // SaveFolded stores which headings of the sidebar are folded, with a call
@@ -313,13 +369,13 @@ func (s *SettingsService) SaveFolded(folded []string) error {
 
 // SaveList stores how one list is shown, with a call of its own like the
 // folds; the other lists are kept.
-func (s *SettingsService) SaveList(name string, view api.ListViewDTO) error {
+func (s *SettingsService) SaveList(name string, view api.ListView) error {
 	s.lists.Lock()
 	defer s.lists.Unlock()
 	ctx := context.Background()
-	lists, err := readSettingOr(ctx, s.core.Lib, keyLists, map[string]api.ListViewDTO{})
+	lists, err := readSettingOr(ctx, s.core.Lib, keyLists, map[string]api.ListView{})
 	if err != nil || lists == nil {
-		lists = map[string]api.ListViewDTO{}
+		lists = map[string]api.ListView{}
 	}
 	if view.Filters == nil {
 		view.Filters = map[string]string{}

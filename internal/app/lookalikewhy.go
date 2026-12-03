@@ -57,7 +57,7 @@ func (s *LookalikeService) LookalikeGroupFiles(id int64) ([]api.LookalikeMember,
 	if err != nil {
 		return nil, err
 	}
-	rows, err := NewLibraryService(s.core).Rows(conv.Plain(g.Members))
+	rows, err := s.core.rows(ctx, g.Members)
 	if err != nil {
 		return nil, err
 	}

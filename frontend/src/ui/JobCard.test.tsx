@@ -44,13 +44,24 @@ describe("JobCard", () => {
         reason="since 11:02"
         value={0}
         max={380}
-        actions={[{ label: "Resume now" }]}
+        actions={[
+          { label: "Resume", icon: "play", pressed: true, title: "Lets it start again", onClick: () => undefined },
+        ]}
       />,
     );
     expect(container.querySelector(".ap-job--paused")).toBeTruthy();
     expect(container.querySelector(".ap-status--warn.ap-status--icon")).toBeTruthy();
     expect(container.querySelector(".ap-status__detail")?.textContent).toBe("since 11:02");
     expect(container.querySelector(".ap-progress--warn")).toBeTruthy();
+    const toggle = screen.getByRole("button", { name: "Resume" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.getAttribute("title")).toBe("Lets it start again");
+    expect(toggle.className).toContain("ap-btn--quiet");
+  });
+
+  it("leaves aria-pressed off a button that is not a toggle", () => {
+    render(<JobCard name="Export" status="Working" actions={[{ label: "Open", onClick: () => undefined }]} />);
+    expect(screen.getByRole("button", { name: "Open" }).hasAttribute("aria-pressed")).toBe(false);
   });
 
   it("draws no bar while idle or failed, says what failed under it, and keeps at most three buttons", () => {
@@ -66,7 +77,7 @@ describe("JobCard", () => {
         status="Stopped: the worker stopped"
         value={3}
         max={9}
-        actions={[{ label: "A" }, { label: "B" }, { label: "C" }, { label: "D" }]}
+        actions={["A", "B", "C", "D"].map((label) => ({ label, onClick: () => undefined }))}
       >
         The other models go on.
       </JobCard>,

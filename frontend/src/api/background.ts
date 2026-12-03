@@ -3,7 +3,7 @@
 
 import type {
   BackgroundLimits,
-  BackgroundLimitsDTO,
+  BackgroundLimitsState,
   BackgroundState,
   DataFolderInfo,
   JobFailure,
@@ -14,13 +14,18 @@ import * as AppService from "../../bindings/reflib/internal/app/appservice";
 import * as JobService from "../../bindings/reflib/internal/app/jobservice";
 import * as SettingsService from "../../bindings/reflib/internal/app/settingsservice";
 
-/** The reasons of a pause (api.ReasonUserPause, ReasonGame, ReasonBattery). */
+/** The reasons of a pause or a stop (api.ReasonUserPause, ReasonGame, ...). */
 export const REASON_USER_PAUSE = "user_pause";
 export const REASON_GAME = "game";
 export const REASON_BATTERY = "battery";
 export const REASON_DISK_FULL = "disk_full";
 export const REASON_WRITE_FAILED = "write_failed";
 export const REASON_LIBRARY_DAMAGED = "library_damaged";
+/** The reasons the models are held besides those (BackgroundState.heavyReason; api.ReasonGPUBusy, ...). */
+export const REASON_GPU_BUSY = "gpu_busy";
+export const REASON_SCHEDULE = "schedule";
+export const REASON_MANUAL = "manual";
+export const REASON_GPU_MEMORY = "gpu_memory";
 /** The worker's state after it exited three times within a minute. */
 export const WORKER_FAILED = "failed";
 
@@ -42,9 +47,9 @@ export const resumeNow = (kind: string, overrideHolds: boolean): Promise<void> =
 export const REASON_LIMIT_OUT_OF_RANGE = "limit_out_of_range";
 
 /** The governor's numbers (Settings › Background work › Limits, board 61), and the limits as stored with their defaults and bounds. */
-export type { BackgroundLimits, BackgroundLimitsDTO as LimitsState };
+export type { BackgroundLimits, BackgroundLimitsState as LimitsState };
 /** The limits as stored, with their defaults and bounds. */
-export const backgroundLimits = (): Promise<BackgroundLimitsDTO> => SettingsService.BackgroundLimits();
+export const backgroundLimits = (): Promise<BackgroundLimitsState> => SettingsService.BackgroundLimits();
 /** Stores the limits; one out of its bounds refuses all with limit_out_of_range, its values naming the limit, min and max. */
 export const setBackgroundLimits = (l: BackgroundLimits): Promise<void> => SettingsService.SetBackgroundLimits(l);
 /** Goes back to the defaults and returns them. */

@@ -31,18 +31,21 @@ import {
 } from "../ui";
 import { ListFind, type FilterOption, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { ToolFailed, ToolTab } from "./ToolTab";
 import { kindName } from "./kindText";
 import { IgnoredAbout, IgnoredList } from "./TagManagerIgnored";
 import { CheckAbout, CheckList } from "./TagManagerChecks";
 import { SplitDialog } from "./TagManagerIdentity";
 import { NewTagDialog } from "./TagManagerNew";
 import { PairList, PairPanel } from "./TagManagerPairs";
+import { RailSection } from "./TagManagerRail";
 import { scoredText, TagPanel } from "./TagManagerPanel";
 import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManagerPicked";
-import { escapeCloses } from "./takesKeys";
+import { TagManagerTaggers } from "./TagManagerTaggers";
+import { toolKeys } from "./takesKeys";
 
-const escapes = escapeCloses(closeTags);
+/** Escape clears the tags picked, else goes back. */
+const keys = toolKeys({ close: () => (picks.picked.value.size > 0 ? picks.clear() : closeTags()) });
 
 /** Escape clears the tags picked, else goes back, and Ctrl+N opens "New tag"; while a dialog of the manager is open, the keys are its own. */
 function onKey(event: KeyboardEvent): void {
@@ -50,10 +53,7 @@ function onKey(event: KeyboardEvent): void {
   if (tagManagerCommandFor(event) === "newTag") {
     event.preventDefault();
     tm.askNew();
-  } else if (event.key === "Escape" && !event.defaultPrevented && picks.picked.value.size > 0) {
-    event.preventDefault();
-    picks.clear();
-  } else escapes(event);
+  } else keys(event);
 }
 
 /** The tag manager over the browser while its tab is shown, or nothing. */
@@ -69,7 +69,8 @@ function OpenManager(): JSX.Element {
     <ToolTab onKey={onKey}>
       <Bar />
       <Problem />
-      <div class="tagman__body">
+      <LoadFailed />
+      <div class="tool__body">
         <Kinds />
         <Middle />
         <Chosen />
@@ -81,10 +82,17 @@ function OpenManager(): JSX.Element {
   );
 }
 
+/** A read of the tags that failed, with Try again (board 75). */
+function LoadFailed(): JSX.Element | null {
+  const failed = tm.loadFailed.error.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("tagman.failed")} error={failed} onRetry={() => void tm.load()} />;
+}
+
 /** Back, the title, and the find with the Kind and Files filters. */
 function Bar(): JSX.Element {
   return (
-    <div class="panel tagman__bar">
+    <div class="panel tool__bar">
       <Button icon="chevron-left" onClick={closeTags}>
         {t("tagman.back")}
       </Button>
@@ -173,12 +181,29 @@ function Kinds(): JSX.Element {
   const sites = review.counts.value.newNamesFromSites;
   return (
     <nav class="panel tagman__kinds" aria-label={t("tagman.kinds")}>
-      <Heading level={3} title={t("tagman.kinds")} />
-      <KindRow which="all" label={t("tagman.all")} count={counts.all} />
-      {tm.KINDS.map((kind) => (
-        <KindRow key={kind} which={kind} label={kindName(kind)} count={counts[kind]} />
-      ))}
-      <Heading level={3} title={t("tagman.attention")} />
+      <RailSection part="kinds">
+        <KindRow which="all" label={t("tagman.all")} count={counts.all} />
+        {tm.KINDS.map((kind) => (
+          <KindRow key={kind} which={kind} label={kindName(kind)} count={counts[kind]} />
+        ))}
+      </RailSection>
+      <RailSection part="attention">
+        <Attention sites={sites} counts={counts} />
+      </RailSection>
+      <TagManagerTaggers />
+    </nav>
+  );
+}
+
+export interface AttentionProps {
+  sites: number;
+  counts: ReturnType<typeof tm.counts>;
+}
+
+/** What needs attention, with how many each has. */
+function Attention({ sites, counts }: AttentionProps): JSX.Element {
+  return (
+    <>
       <KindRow attention which="dupes" label={t("tagman.dupes")} count={pairing.pairs.value.length} />
       <KindRow attention which="checks" label={t("tagman.checks")} count={tm.checks.value.length} />
       <KindRow
@@ -191,7 +216,7 @@ function Kinds(): JSX.Element {
       />
       <KindRow attention which="ignored" label={t("tagman.ignored")} count={ignoring.names.value.length} />
       <KindRow attention which="empty" label={t("tagman.empty")} count={counts.empty} />
-    </nav>
+    </>
   );
 }
 
@@ -222,18 +247,14 @@ function SitesNone(): JSX.Element {
   );
 }
 
-/** A suggested count: a button that opens the review tab on the tag's group, or 0. */
+/** A suggested count: a press of the cell that opens the review tab on the tag's group (board 101), or 0. */
 function suggestedCell(tag: Tag): ListCell {
   if (tag.suggested === 0) return { text: formatNumber(0), mono: true };
-  const open = (): void => reviewTag(tag.id);
-  const label = t("tagman.reviewTag", { count: tag.suggested, name: tag.name });
   return {
-    text: (
-      <Button size="xs" variant="plain" aria-label={label} title={label} onClick={open}>
-        {formatNumber(tag.suggested)}
-      </Button>
-    ),
+    text: formatNumber(tag.suggested),
     mono: true,
+    onClick: () => reviewTag(tag.id),
+    pressLabel: t("tagman.reviewTag", { count: tag.suggested, name: tag.name }),
   };
 }
 
@@ -330,8 +351,9 @@ function TagTable(): JSX.Element {
         }}
         chosen={tm.chosen.value}
         onChoose={chooseTag}
+        onPick={(tags) => picks.pickRun(tags.map((tag) => tag.id))}
         onOpen={focusPanel}
-        onMenu={openPickedMenu}
+        onContextMenu={openPickedMenu}
         empty={noTags()}
         onEmptyAction={() => (tm.query.value = "")}
         sticky

@@ -35,7 +35,7 @@ export function ReviewGroups({ groups, chosen }: ReviewGroupsProps): JSX.Element
   const names = review.kind.value === "unresolved";
   return (
     <section
-      class={`panel dupes__list review__groups${names ? " review__groups--names" : ""}`}
+      class={`panel tool__side dupes__list review__groups${names ? " review__groups--names" : ""}`}
       aria-label={t("review.groups")}
     >
       <Arrived />
@@ -228,6 +228,7 @@ function NameTable({ groups, chosen }: GroupTableProps): JSX.Element {
         }}
         chosen={chosen}
         onChoose={showGroup}
+        onPick={(picked) => review.pickRun(picked.map((g) => g.key))}
         onOpen={(g) => showGroup(g)}
         empty={noGroup()}
         onEmptyAction={clearToBlame}

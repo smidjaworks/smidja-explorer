@@ -4,7 +4,7 @@ Local copies of what is published as Claude artifacts: the artifacts are what yo
 
 | Folder or file | Holds | Published as |
 |---|---|---|
-| `canvas/project/` | One `.dc.html` per board, `canvas.json` with their positions, and `ds/atelier-paper/`, the canvas's copy of the design system. Boards 1 to 77 and 105 to 106 on six pages by function: Browse and view (page id `ui`), Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components; a new board goes on the page of its function. Earlier explorations on the Exploration page, with board 10 (Capture), dropped with gallery-dl (ADR 0032) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M |
+| `canvas/project/` | One `.dc.html` per board, `canvas.json` with their positions, and `ds/atelier-paper/`, the canvas's copy of the design system. Boards 1 to 90, 100 to 101 (review round 4, on Components) and 105 to 106 (assistants, on Settings and system) on six pages by function: Browse and view (page id `ui`), Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components; a new board goes on the page of its function. Earlier explorations on the Exploration page, with board 10 (Capture), dropped with gallery-dl (ADR 0032) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M |
 | `system/project/` | The Atelier Paper design system: `design-system.json`, `tokens.json`, a preview and README per component, and the bundle (`bundle.js`, `bundle.css`, `index.d.ts`) | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW |
 | `diagram-page.html` | The ten architecture diagrams on one page; also separate SVGs in [docs/diagrams](../docs/diagrams) | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 |
 | `icons/` | Six candidate app icons as SVG with a preview page; `02-print-stack` is in use. `icons/tray/`: the tray icons of board 33, four states for a light and a dark taskbar at 16 and 32 px, with `preview.html` | https://claude.ai/artifact/93nNM5SHPpPZekSzARPe24 |
@@ -18,7 +18,7 @@ Run from the repository root; the paths at the top of each script were written f
 |---|---|
 | `app_icon.py` | Builds `build/appicon.png` and `build/windows/icon.ico` from the chosen icon; needs Pillow |
 | `gen2.py` | Generates the design system's `bundle.css`, `index.d.ts`, and each component's preview and props table (`python design/scripts/gen2.py design/system`). `bundle.js` is hand-written |
-| `bundletest/t.js` | Loads the bundle in Node and checks that all 43 components export; run it with `NODE_PATH` set to a folder with React 18 and ReactDOM 18 installed |
+| `bundletest/t.js` | Loads the bundle in Node and checks that all 51 components export; run it with `NODE_PATH` set to a folder with React 18 and ReactDOM 18 installed |
 | `tray_icons.py` | Writes the tray icons into `icons/tray/` and their preview (`python design/scripts/tray_icons.py`) |
 | `tray_ico.py` | Builds the tray's `.ico` files in `build/tray/` from that artwork; needs Pillow |
 | `gen_screens.py`, `boards2.py`, `excl.py` | Generated boards 13 to 25, edited afterwards: running them again overwrites those edits |

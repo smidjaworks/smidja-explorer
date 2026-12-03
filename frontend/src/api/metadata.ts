@@ -2,7 +2,7 @@
 // Only the files of this folder talk to Go (ADR 0019).
 
 import type {
-  MetadataExposure as MetadataExposureDTO,
+  MetadataExposure,
   MetadataField as MetadataFieldDTO,
   MetadataPart as MetadataPartDTO,
 } from "../../bindings/reflib/internal/api/models";
@@ -46,7 +46,7 @@ const metadataFieldCodes: readonly MetadataFieldCode[] = [
 ];
 
 /** The parts of an exposure; each 0 when the file does not give it. */
-export type MetadataExposure = MetadataExposureDTO;
+export type { MetadataExposure };
 
 /** One value of the metadata. */
 export interface MetadataField {

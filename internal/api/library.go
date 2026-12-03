@@ -62,6 +62,25 @@ type QueryResult struct {
 	// sentence describes each file, 0 to 1, in the order of IDs: the
 	// tile's badge. Empty without a sentence.
 	Fit []float64 `json:"fit"`
+	// FitBy is, with a sentence, each source that found the file among
+	// its best with its own estimate, in the order of IDs (board 86's
+	// chips): FitImage first, then FitCaption. A source that did not find
+	// a file is left out. Empty without a sentence.
+	FitBy [][]SourceFit `json:"fitBy"`
+}
+
+// The sources of a sentence's estimates (SourceFit.Source, and
+// SentenceState.Sources): the pictures by the image similarity model, the
+// descriptions by the text model (ADR 0059 §4).
+const (
+	FitImage   = "image"
+	FitCaption = "caption"
+)
+
+// SourceFit is one source's estimate that a sentence describes a file.
+type SourceFit struct {
+	Source   string  `json:"source"` // FitImage or FitCaption
+	Estimate float64 `json:"estimate"`
 }
 
 // FileRow is what one grid cell and one list row need. Kept small: a screen
@@ -93,9 +112,14 @@ type FileRow struct {
 	// Turn is the quarter turns clockwise the owner gave the file in the
 	// viewer, 0 to 3; the viewer and the grid draw it turned (ADR 0042).
 	Turn int `json:"turn"`
+	// StandIn is where the picture of a file the worker does not decode
+	// came from, a StandIn.Source code ("embedded-jpeg"); empty for a
+	// file the worker read itself. The tile shows the format on its badge
+	// (board 81, ADR 0056).
+	StandIn string `json:"standIn"`
 }
 
-type SourceDTO struct {
+type Source struct {
 	Site     string `json:"site"`
 	Artist   string `json:"artist"`
 	PostURL  string `json:"postUrl"`
@@ -105,7 +129,7 @@ type SourceDTO struct {
 
 // TagOnFile is one tag on one file, with why it is there.
 type TagOnFile struct {
-	TagID     int64    `json:"tagId"`
+	Tag       int64    `json:"tag"`
 	Name      string   `json:"name"`
 	Type      string   `json:"type"`
 	State     string   `json:"state"` // "suggested", "confirmed", "rejected"
@@ -120,10 +144,29 @@ type FileDetail struct {
 	Note      string      `json:"note"`
 	MD5       string      `json:"md5"`
 	OriginURL string      `json:"originUrl"`
-	Sources   []SourceDTO `json:"sources"`
+	Sources   []Source    `json:"sources"`
 	Tags      []TagOnFile `json:"tags"`
-	Caption   string      `json:"caption"`
 	Batch     int64       `json:"batch"`
+	// Description is the description model's description of the file and
+	// how far it is (board 83).
+	Description Description `json:"description"`
+	// StandIn says the viewer shows a stand-in for a format the worker does
+	// not decode, and what it is (ADR 0056); its Source is empty otherwise.
+	StandIn StandIn `json:"standIn"`
+}
+
+// StandIn is the picture shown in place of a file the worker does not
+// decode (ADR 0056): where in the file it came from, a code
+// ("embedded-jpeg"), and its own size as shown, to compare with the
+// original's in Row.Width and Row.Height.
+type StandIn struct {
+	Source string `json:"source"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
+	// Adapter is the stand-in adapter that reads the file's format ("raw",
+	// "psd", "clip"), empty when none does; set also for a file that has
+	// no preview, so the viewer can say why in its format's words (board 81).
+	Adapter string `json:"adapter"`
 }
 
 // What FileMetadata found (design board 31).
@@ -134,11 +177,11 @@ const (
 	MetadataFound    = "found"
 )
 
-// MetadataDTO is the embedded metadata of a file, read-only, in the parts
+// Metadata is the embedded metadata of a file, read-only, in the parts
 // of the viewer's panel. Parts are in the order shown and only those with a
 // field: "camera" (EXIF), "text" (PNG text chunks), "rights" (description
 // and rights: XMP, then IPTC and EXIF where XMP has none).
-type MetadataDTO struct {
+type Metadata struct {
 	State    string          `json:"state"` // a Metadata constant
 	Parts    []MetadataPart  `json:"parts"`
 	Keywords []string        `json:"keywords"` // IPTC keywords and XMP subjects, each once; not tags
@@ -182,11 +225,11 @@ type MetadataExposure struct {
 
 // MissingFile is one row of the list of missing files.
 type MissingFile struct {
-	ID     int64  `json:"id"`
-	Name   string `json:"name"`
-	Dir    string `json:"dir"` // the folder it was in
-	Size   int64  `json:"size"`
-	SeenMs int64  `json:"seenMs"` // when a listing last found it; 0 when not known
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	DirPath string `json:"dirPath"` // the folder it was in
+	Size    int64  `json:"size"`
+	SeenMs  int64  `json:"seenMs"` // when a listing last found it; 0 when not known
 	// MissingMs is when it was marked missing; SeenMs when that is not known
 	// (missing since before it was kept), 0 when neither is.
 	MissingMs int64 `json:"missingMs"`
@@ -220,7 +263,7 @@ type LibraryAPI interface {
 	Detail(id int64) (FileDetail, error)
 	// FileMetadata is the metadata embedded in the file, as the worker read
 	// it when it made the thumbnail (design board 31). Read-only.
-	FileMetadata(id int64) (MetadataDTO, error)
+	FileMetadata(id int64) (Metadata, error)
 	// SetVisible tells the job queue which files the grid draws, in order:
 	// their jobs are handed out first (ADR 0026). The UI debounces it.
 	SetVisible(ids []int64) error
@@ -260,7 +303,10 @@ type LibraryAPI interface {
 
 	// Matches says where each of the rows on screen matched the words of a
 	// search's text (ADR 0045): the field, a short excerpt and the words
-	// in it. A row whose text the words do not match is left out.
+	// in it. A row whose text the words do not match is left out. A
+	// sentence (like:"…") without words gives the sentence of each row's
+	// description that fits it best, field "described" (board 86); a row
+	// without a description is left out.
 	Matches(ids []int64, text string) ([]RowMatch, error)
 	// SearchIndex is how many library files the search index covers; the
 	// event search.index says it again while the indexer works.

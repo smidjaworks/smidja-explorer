@@ -8,11 +8,13 @@ import (
 	"log"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"reflib/internal/phash"
+	"reflib/internal/standin"
 	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
@@ -57,13 +59,23 @@ var errNoThumb = errors.New("no thumbnail can be made of this file")
 // errThumbsClosed says the app is stopping and makes no more thumbnails.
 var errThumbsClosed = errors.New("the thumbnails are closed")
 
-// thumbFormats lists the extensions the worker decodes. An image with
-// another extension gets no thumbnail address, and the UI falls back to the
-// file itself or to a plain tile.
-var thumbFormats = map[string]bool{
-	".jpg": true, ".jpeg": true, ".jpe": true, ".jfif": true, ".png": true, ".gif": true,
-	".webp": true, ".avif": true, ".tif": true, ".tiff": true, ".svg": true,
-}
+// workerFormats lists the extensions the worker decodes itself.
+var workerFormats = []string{".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".gif", ".webp", ".avif", ".tif", ".tiff", ".svg"}
+
+// thumbFormats lists the extensions that get a thumbnail: the worker's,
+// and those a stand-in adapter reads (ADR 0056), from its registry. An
+// image with another extension gets no thumbnail address, and the UI falls
+// back to the file itself or to a plain tile.
+var thumbFormats = func() map[string]bool {
+	m := map[string]bool{}
+	for _, ext := range workerFormats {
+		m[ext] = true
+	}
+	for _, ext := range standin.Extensions() {
+		m["."+ext] = true
+	}
+	return m
+}()
 
 // Thumbs makes a thumbnail the first time it is asked for and keeps it in
 // the store. The newest request goes to the worker first: after a fast
@@ -82,6 +94,9 @@ type Thumbs struct {
 	// PreviewCap is how many bytes of previews are kept: PreviewCacheBytes
 	// unless a test sets less.
 	PreviewCap int64
+	// StandIns makes what the worker reads of a file it does not decode
+	// (ADR 0056); nil hands the worker every file itself.
+	StandIns *StandIns
 	// Stored is told of each thumbnail put in the store, for thumbs.ready.
 	// nil tells no one. Set it before the first thumbnail is made.
 	Stored func(id c.FileID)
@@ -89,15 +104,22 @@ type Thumbs struct {
 	// after Stored: the match of a new file against the missing files runs
 	// there (ADR 0043). nil tells no one.
 	Probed func(ctx context.Context, id c.FileID)
+	// Coloured is handed each normal thumbnail stored, to make the file's
+	// palette from (ADR 0057), before Stored. nil makes none. Set it
+	// before the first thumbnail is made.
+	Coloured func(ctx context.Context, id c.FileID, webp []byte)
 
 	turns    *turns // how many thumbnails are with the worker at once
 	previews *turns // the previews' own lane
 	runs     group  // the calls that make thumbnails; Close ends them
 
-	mu      sync.Mutex
-	set     ThumbSettings
-	making  map[thumbKey]*thumbCall
-	refused map[thumbKey]bool
+	mu     sync.Mutex
+	set    ThumbSettings
+	making map[thumbKey]*thumbCall
+	// refused are the files the worker refused in this run, with its
+	// answer, so a later call (the backlog's, after the grid's) records
+	// the same code.
+	refused map[thumbKey]error
 	// probed is, by file, the version of the normal thumbnail made with a
 	// probe that was kept in this run.
 	probed map[c.FileID]string
@@ -128,7 +150,7 @@ func NewThumbs(store c.ThumbStore, maker ThumbMaker, probes ProbeStore, files c.
 		turns:      newTurns(worker.MaxInFlight - previewPlaces),
 		previews:   newTurns(previewPlaces),
 		making:     map[thumbKey]*thumbCall{},
-		refused:    map[thumbKey]bool{},
+		refused:    map[thumbKey]error{},
 		probed:     map[c.FileID]string{},
 	}
 }
@@ -160,7 +182,29 @@ func (t *Thumbs) Version(f c.File) string {
 // version is the current version of a file's thumbnail.
 func (t *Thumbs) version(f c.File) string {
 	s := t.Settings()
-	return c.ThumbVersion(f, s.Size, s.Quality)
+	return c.ThumbVersion(f, s.Size, s.Quality) + adapterVersion(f.Name)
+}
+
+// adapterVersion is what a stand-in adapter adds to the version of a
+// file's pictures: its name and version, so a better adapter makes them
+// again (ADR 0056); empty for a file the worker reads itself.
+func adapterVersion(name string) string {
+	a, ok := standin.For(c.FileExt(name))
+	if !ok {
+		return ""
+	}
+	return "-" + a.Name() + strconv.Itoa(a.Version())
+}
+
+// source is what the worker reads of the file id at path: its stand-in,
+// or the file itself, which is noted as handed over. done says the worker
+// has read it.
+func (t *Thumbs) source(ctx context.Context, id c.FileID, path string) (src StandIn, done func(), err error) {
+	if _, ok := t.StandIns.Reads(path); ok {
+		return t.StandIns.Take(ctx, id, path)
+	}
+	t.Files.HandOver(ctx, path)
+	return StandIn{Path: path}, func() {}, nil
 }
 
 // pixels is the longest side of a size: the setting, or twice it for the
@@ -196,9 +240,6 @@ func (t *Thumbs) Close() {
 // wanted again at the next scroll. Close ends it either way.
 func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, detach bool) ([]byte, error) {
 	call, mine := t.join(key)
-	if call == nil {
-		return nil, errNoThumb
-	}
 	if mine {
 		run := func(life context.Context) { t.run(sameActor(life, ctx), key, call, path, probe) }
 		start := t.runs.Do // on the caller's goroutine, which waits for it anyway
@@ -218,12 +259,15 @@ func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, de
 }
 
 // join returns the call that makes key, starting one when none is running;
-// mine says the caller has to run it. It returns nil for a refused file.
+// mine says the caller has to run it. For a refused file it is a call
+// already done with the worker's answer.
 func (t *Thumbs) join(key thumbKey) (call *thumbCall, mine bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if t.refused[key] {
-		return nil, false
+	if err, ok := t.refused[key]; ok {
+		done := make(chan struct{})
+		close(done)
+		return &thumbCall{done: done, err: err}, false
 	}
 	if call, ok := t.making[key]; ok {
 		return call, false
@@ -290,7 +334,7 @@ func (t *Thumbs) finish(ctx context.Context, key thumbKey, call *thumbCall, path
 	t.mu.Lock()
 	delete(t.making, key)
 	if refuse {
-		t.refused[key] = true
+		t.refused[key] = err
 	}
 	t.mu.Unlock()
 	close(call.done)
@@ -304,8 +348,12 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 	if data, ok, err := t.stored(ctx, key, probe); err != nil || ok {
 		return data, err
 	}
-	p := c.ThumbnailParams{Path: path, Size: t.pixels(key.size), Quality: t.Settings().Quality, Probe: probe}
-	t.Files.HandOver(ctx, path)
+	src, done, err := t.source(ctx, key.id, path)
+	if err != nil {
+		return nil, thumbError(err)
+	}
+	defer done()
+	p := c.ThumbnailParams{Path: src.Path, Size: t.pixels(key.size), Quality: t.Settings().Quality, Probe: probe}
 	res, err := t.Maker.Thumbnail(ctx, p)
 	if err != nil {
 		return nil, thumbError(err)
@@ -313,15 +361,24 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 	if err := t.Store.Put(ctx, key.id, key.size, key.version, res.Data); err != nil {
 		return nil, err
 	}
+	return res.Data, t.made(ctx, key, res, src, path, probe)
+}
+
+// made keeps the probe of a thumbnail just stored, when one was read, and
+// tells those who follow the thumbnails; the error is the probe's.
+func (t *Thumbs) made(ctx context.Context, key thumbKey, res c.ThumbnailResult, src StandIn, path string, probe bool) error {
 	// The probe is kept before thumbs.ready is sent, so the viewer's panel,
 	// which reads the metadata again on it, finds it (board 31).
 	var kept error
 	if probe {
-		if kept = t.keepProbe(ctx, key.id, res); kept != nil {
+		if kept = t.keepProbe(ctx, key.id, res, src, path); kept != nil {
 			log.Printf("probe of file %d: %v", key.id, kept)
 		} else {
 			t.markProbed(key)
 		}
+	}
+	if t.Coloured != nil && key.size == c.ThumbNormal {
+		t.Coloured(ctx, key.id, res.Data)
 	}
 	if t.Stored != nil {
 		t.Stored(key.id)
@@ -329,7 +386,7 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 	if probe && kept == nil && t.Probed != nil {
 		t.Probed(ctx, key.id)
 	}
-	return res.Data, kept
+	return kept
 }
 
 // stored returns the thumbnail when the store has it and nothing else is
@@ -366,11 +423,38 @@ func (t *Thumbs) wasProbed(key thumbKey) bool {
 // first: the row's probe marks the file read, so a write that fails or a
 // kill between the two leaves the file to be read again, never marked read
 // without its metadata. Putting the evidence again replaces it.
-func (t *Thumbs) keepProbe(ctx context.Context, id c.FileID, res c.ThumbnailResult) error {
+//
+// What the worker read of a stand-in (src) is corrected from the original
+// at path (ADR 0056): its MD5, read here, and the adapter's size and name.
+// The stand-in's own metadata is the adapter's, not the file's: what the
+// adapter read of the original (a raw's EXIF) is kept in its place.
+func (t *Thumbs) keepProbe(ctx context.Context, id c.FileID, res c.ThumbnailResult, src StandIn, path string) error {
+	info := probeInfo(res)
+	if src.Format != "" {
+		res.Metadata = src.Metadata
+		var err error
+		if info, err = t.original(ctx, info, src, path); err != nil {
+			return err
+		}
+	}
 	if err := t.keepMetadata(ctx, id, res.Metadata); err != nil {
 		return err
 	}
-	return t.Probes.SetProbe(ctx, id, probeInfo(res))
+	return t.Probes.SetProbe(ctx, id, info)
+}
+
+// original is the probe of a stand-in made the original's: its MD5, read
+// in one pass over the file, its size and format as the adapter says, and
+// what the stand-in was. The grey image's hash stays the stand-in's.
+func (t *Thumbs) original(ctx context.Context, info c.ProbeInfo, src StandIn, path string) (c.ProbeInfo, error) {
+	sum, err := hashFile(ctx, t.Files, path, src.Size, func() bool { return false },
+		func(ctx context.Context) bool { return ctx.Err() == nil })
+	if err != nil {
+		return info, err
+	}
+	info.MD5, info.Width, info.Height, info.Format = sum, src.Width, src.Height, src.Format
+	info.StandIn = c.StandIn{Source: string(src.Source), Width: src.PreviewWidth, Height: src.PreviewHeight}
+	return info, nil
 }
 
 // keepMetadata stores a probe's embedded metadata as evidence; none
@@ -406,7 +490,7 @@ func probeInfo(res c.ThumbnailResult) c.ProbeInfo {
 // previews' own lane, newest request first, and stops when ctx does. It
 // fails with errNoThumb for a file the worker cannot draw.
 func (t *Thumbs) Preview(ctx context.Context, f c.File, path string) ([]byte, error) {
-	version := c.ThumbVersion(f, PreviewSize, PreviewQuality)
+	version := c.ThumbVersion(f, PreviewSize, PreviewQuality) + adapterVersion(f.Name)
 	if data, ok, err := t.Store.GetPreview(ctx, f.ID, version); err != nil || ok {
 		return data, err
 	}
@@ -418,7 +502,7 @@ func (t *Thumbs) Preview(ctx context.Context, f c.File, path string) ([]byte, er
 	if data, ok, err := t.Store.GetPreview(ctx, f.ID, version); err != nil || ok {
 		return data, err
 	}
-	data, err := t.makePreview(ctx, path)
+	data, err := t.makePreview(ctx, f.ID, path)
 	if err != nil {
 		return nil, err
 	}
@@ -426,12 +510,17 @@ func (t *Thumbs) Preview(ctx context.Context, f c.File, path string) ([]byte, er
 	return data, nil
 }
 
-// makePreview asks the worker for the JPEG.
-func (t *Thumbs) makePreview(ctx context.Context, path string) ([]byte, error) {
+// makePreview asks the worker for the JPEG of file id at path, made from
+// its stand-in when it has one.
+func (t *Thumbs) makePreview(ctx context.Context, id c.FileID, path string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, thumbDeadline)
 	defer cancel()
-	p := c.ThumbnailParams{Path: path, Size: PreviewSize, Quality: PreviewQuality, Format: "jpeg"}
-	t.Files.HandOver(ctx, path)
+	src, done, err := t.source(ctx, id, path)
+	if err != nil {
+		return nil, thumbError(err)
+	}
+	defer done()
+	p := c.ThumbnailParams{Path: src.Path, Size: PreviewSize, Quality: PreviewQuality, Format: "jpeg"}
 	res, err := t.Maker.Thumbnail(ctx, p)
 	if err != nil {
 		return nil, thumbError(err)

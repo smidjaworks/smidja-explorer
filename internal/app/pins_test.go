@@ -162,7 +162,7 @@ func TestDroppedFromExplorerOntoThePins(t *testing.T) {
 	}
 	got := r.list(t).Pins
 	want := []string{r.path("outside/o.png"), r.path("B"), r.path("A")}
-	if !slices.EqualFunc(got, want, func(p api.PinDTO, path string) bool { return p.Path == path }) {
+	if !slices.EqualFunc(got, want, func(p api.Pin, path string) bool { return p.Path == path }) {
 		t.Fatalf("pins: %+v, want %v", got, want)
 	}
 	if got[0].File == 0 || got[0].Kind != api.PinFile || got[1].Dir == 0 {

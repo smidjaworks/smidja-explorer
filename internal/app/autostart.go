@@ -53,7 +53,7 @@ func (k *Core) setStartWithSystem(on bool) error {
 
 // closingOut adds what closing the window does and whether the app starts
 // with the system to the settings.
-func (k *Core) closingOut(ctx context.Context, s *api.SettingsDTO) error {
+func (k *Core) closingOut(ctx context.Context, s *api.Settings) error {
 	action, err := readOffered(ctx, k.Lib, keyCloseAction, isCloseAction, closeActions[0])
 	s.CloseAction = action
 	s.StartWithWindows = k.startsWithSystem()

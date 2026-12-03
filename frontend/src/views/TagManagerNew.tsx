@@ -8,16 +8,15 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import * as api from "../api";
 import type { Tag, TagKind } from "../api";
 import { errorText, t, type MessageKey } from "../i18n";
 import { isKind, KINDS } from "../kinds";
-import { latest } from "../latest";
 import { aliasKey } from "../newname";
-import { normal } from "../tagging";
+import { completeTag, normal } from "../tagging";
 import * as tm from "../tagmanager";
 import { Dialog, Field, type MenuEntry, MenuButton } from "../ui";
 import { kindA, kindName, kindWord } from "./kindText";
+import { useLatestRead } from "./useLatestRead";
 
 /** The dialog while "New tag" is open, or nothing. */
 export function NewTagDialog(): JSX.Element | null {
@@ -66,18 +65,14 @@ function check(typed: Typed, kind: TagKind, tags: readonly Tag[]): Check {
   return { blocking: undefined, error: undefined, hint };
 }
 
-/** Reads the prefix of the text with Go whenever it changes; the newest answer only. */
+/** Reads the prefix of the text with Go whenever it changes; the newest answer only, the text as typed when Go refuses. */
 function useTyped(text: string): Typed {
-  const [typed, setTyped] = useState<Typed>({ prefix: "", name: text });
-  const reads = useRef(latest());
-  useEffect(() => {
-    void reads.current.read(
-      () => api.completeTag(text),
-      (c) => setTyped({ prefix: isKind(c.kind) ? c.kind : "", name: c.name }),
-      () => setTyped({ prefix: "", name: text.trim() }),
-    );
-  }, [text]);
-  return typed;
+  const got = useLatestRead<Typed>(
+    text,
+    () => completeTag(text).then((c) => ({ prefix: isKind(c.kind) ? c.kind : "", name: c.name })),
+    (typed) => ({ prefix: "", name: typed.trim() }),
+  );
+  return got?.value ?? { prefix: "", name: text };
 }
 
 export interface KindChoiceProps {
@@ -87,7 +82,7 @@ export interface KindChoiceProps {
 
 /** The kind, a picker whose list opens under it, in the kind order. */
 function KindChoice({ kind, onSelect }: KindChoiceProps): JSX.Element {
-  const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), active: k === kind }));
+  const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), checked: k === kind }));
   return (
     <div class="tagman__choice">
       <span class="tagman__note">{t("tagman.new.kind")}</span>

@@ -23,8 +23,8 @@ import (
 // then finds nothing.
 func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state api.SearchState, found bool, err error) {
 	q = k.toQuery(f)
-	state = api.SearchState{UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}}
-	_, state.Sentence.Ready = k.imageSpace()
+	state = api.SearchState{UnknownTags: []string{}, UnknownBatches: []string{}, UnknownKinds: []string{}, UnknownColours: []string{}}
+	state.Sentence.Ready, state.Sentence.Sources = len(k.meaningSources()) > 0, []string{}
 	if f.Semantic {
 		return q, state, true, nil
 	}
@@ -36,18 +36,19 @@ func (k *Core) filterQuery(ctx context.Context, f api.Filter) (q c.Query, state 
 	if err := k.applySearch(ctx, &q, p, &state); err != nil {
 		return q, state, false, err
 	}
-	k.applySentence(p.Like, &state.Sentence)
-	state.Active, state.Words = true, q.Ranked()
+	k.applySentence(ctx, p.Like, &state.Sentence)
+	state.Active, state.Words, state.Colours = true, q.Ranked(), q.Coloured()
 	state.Scope = withScope(&q, f.Scope)
-	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds)
+	unknown := len(state.UnknownTags) + len(state.UnknownBatches) + len(state.UnknownKinds) + len(state.UnknownColours)
 	return q, state, unknown == 0 && !noKinds(q, f, p) && state.Sentence.Reason == "", nil
 }
 
 // applySearch puts what the text asks for into the query and what it
 // names that the library lacks into the state.
 func (k *Core) applySearch(ctx context.Context, q *c.Query, p search.Parsed, state *api.SearchState) error {
-	q.Words = p.Words
+	q.Words, q.Colours = p.Words, p.Colours
 	state.UnknownKinds = append(state.UnknownKinds, p.BadKind...)
+	state.UnknownColours = append(state.UnknownColours, p.BadColours...)
 	if len(p.Kinds) > 0 {
 		q.Kinds = kindsWithin(q.Kinds, p.Kinds)
 	}
@@ -199,25 +200,29 @@ func withScope(q *c.Query, scope string) string {
 
 // Matches says where each row matched the words of a search's text. A
 // library file is looked for in all its indexed text, a file outside the
-// library in its name only, as the search does.
+// library in its name only, as the search does. A sentence without words
+// (like:"…") gives the sentence of each file's description that fits it
+// best, "From the description" (board 86).
 func (s *LibraryService) Matches(fileIDs []int64, text string) ([]api.RowMatch, error) {
-	ctx := context.Background()
-	words := search.Parse(text).Words
-	if !hasNameWord(words) {
+	p := search.Parse(text)
+	find := func(doc search.Document) (search.Hit, bool) { return search.Where(doc, p.Words) }
+	switch {
+	case hasNameWord(p.Words):
+	case p.Like != "":
+		find = func(doc search.Document) (search.Hit, bool) { return search.Fitting(doc, p.Like) }
+	default:
 		return []api.RowMatch{}, nil
 	}
-	docs, err := s.core.documents(ctx, conv.Typed[c.FileID](fileIDs))
+	docs, err := s.core.documents(context.Background(), conv.Typed[c.FileID](fileIDs))
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
 	out := []api.RowMatch{}
 	for _, id := range fileIDs {
-		doc, ok := docs[c.FileID(id)]
-		if !ok {
-			continue
-		}
-		if hit, ok := search.Where(doc, words); ok {
-			out = append(out, rowMatch(id, hit))
+		if doc, ok := docs[c.FileID(id)]; ok {
+			if hit, ok := find(doc); ok {
+				out = append(out, rowMatch(id, hit))
+			}
 		}
 	}
 	return out, nil

@@ -18,7 +18,17 @@ import * as answers from "../reviewAnswers";
 import { allState } from "../reviewTicks";
 import { openTags } from "../tabs";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
-import { Badge, Button, Checkbox, GridTile, Heading, ListRow, VirtualGrid, type DrawnRange } from "../ui";
+import {
+  Button,
+  Checkbox,
+  GridTile,
+  Heading,
+  KeyHints,
+  ListRow,
+  VirtualGrid,
+  type DrawnRange,
+  type KeyHint,
+} from "../ui";
 import { showMenu } from "../picturemenu";
 import { pointOf } from "../ui";
 import { ReviewName } from "./ReviewNames";
@@ -38,13 +48,13 @@ export interface ReviewGroupProps {
 /** The group chosen, by its kind. */
 export function ReviewGroup({ group }: ReviewGroupProps): JSX.Element {
   return (
-    <section class="panel review__group" aria-label={review.groupName(group)}>
+    <section class="panel tool__main review__group" aria-label={review.groupName(group)}>
       {group.kind === "conflict" ? <Conflict group={group} /> : null}
       {group.kind === "unresolved" ? <ReviewName group={group} /> : null}
       {group.kind === "suggested" || group.kind === "unsure" ? <TagHead group={group} /> : null}
       {group.kind === "recheck" ? <Recheck group={group} /> : null}
       <Files group={group} ticks={review.ticksFiles(group)} />
-      <KeyHints group={group} />
+      <ReviewKeys group={group} />
     </section>
   );
 }
@@ -209,10 +219,10 @@ function onRange(list: readonly ReviewFile[]): (drawn: readonly DrawnRange[]) =>
 /** The files of the group, the most confident first; the cursor follows the arrow keys and a click. */
 function Files({ group, ticks }: FilesProps): JSX.Element | null {
   const list = review.files.value;
-  if (list === null) return <div class="review__files" />;
+  if (list === null) return <div class="review__files grid-fill" />;
   const tile = size.value;
   return (
-    <div class="review__files">
+    <div class="review__files grid-fill">
       <VirtualGrid
         sections={[{ key: group.key, items: list, cellWidth: cellWidth(tile), fixed: true, rowHeight: rowOf(tile) }]}
         listKey={group.key}
@@ -221,6 +231,7 @@ function Files({ group, ticks }: FilesProps): JSX.Element | null {
         onMove={(i) => void review.moveTo(i)}
         onRange={onRange(list)}
         aria-label={t("review.grid", { name: review.groupName(group) })}
+        ring
         renderItem={(f, i) => <FileTile file={f} index={i} ticks={ticks} />}
       />
     </div>
@@ -259,6 +270,7 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
         {ticks ? (
           <span class="review__over">
             <Checkbox
+              onPicture
               checked={review.ticked.value.has(file.file)}
               aria-label={name}
               onChange={() => review.toggleTick(file.file)}
@@ -271,38 +283,18 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
 }
 
 /** The keys of the screen, as the board's hints say; Space, A and R only where files are ticked. */
-function KeyHints({ group }: ReviewGroupProps): JSX.Element {
+function ReviewKeys({ group }: ReviewGroupProps): JSX.Element {
   const tags = group.kind === "suggested" || group.kind === "unsure";
   const recheck = group.kind === "recheck";
-  return (
-    <div class="review__keys" aria-label={t("review.keys")}>
-      {tags || recheck ? <KeyHint keys={[t("review.key.space")]} text={t("review.keys.tick")} /> : null}
-      {tags ? <KeyHint keys={[t("review.key.a")]} text={t("review.keys.confirm")} /> : null}
-      {tags ? <KeyHint keys={[t("review.key.r")]} text={t("review.keys.reject")} /> : null}
-      <KeyHint
-        keys={[t("review.key.j"), t("review.key.k")]}
-        text={tags ? t("review.keys.stepTag") : t("review.keys.stepGroup")}
-      />
-      <KeyHint keys={[t("review.key.enter")]} text={t("review.keys.open")} />
-    </div>
-  );
-}
-
-export interface KeyHintProps {
-  keys: readonly string[];
-  text: string;
-}
-
-/** Keys and what they do. */
-function KeyHint({ keys, text }: KeyHintProps): JSX.Element {
-  return (
-    <span class="review__key">
-      {keys.map((k) => (
-        <Badge key={k} variant="key">
-          {k}
-        </Badge>
-      ))}
-      {text}
-    </span>
-  );
+  const items: KeyHint[] = [
+    ...(tags || recheck ? [{ keys: [t("key.name.space")], text: t("review.keys.tick") }] : []),
+    ...(tags ? [{ keys: [t("key.name.a")], text: t("review.keys.confirm") }] : []),
+    ...(tags ? [{ keys: [t("key.name.r")], text: t("review.keys.reject") }] : []),
+    {
+      keys: [t("key.name.j"), t("key.name.k")],
+      text: tags ? t("review.keys.stepTag") : t("review.keys.stepGroup"),
+    },
+    { keys: [t("key.name.enter")], text: t("review.keys.open") },
+  ];
+  return <KeyHints items={items} aria-label={t("review.keys")} />;
 }

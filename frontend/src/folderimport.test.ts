@@ -116,3 +116,17 @@ describe("the import that ran last", () => {
     expect(view.step).toBeNull();
   });
 });
+
+describe("the result's pictures", () => {
+  it("are those of the newest read: a slow answer for an older key never overwrites them", async () => {
+    fi.resultPictures.value = null;
+    let older: (ids: number[]) => void = () => undefined;
+    vi.mocked(api.folderFiles).mockImplementationOnce(() => new Promise((resolve) => (older = resolve)));
+    vi.mocked(api.folderFiles).mockResolvedValueOnce([]);
+    const first = fi.readResultPictures(5, "5/a");
+    await fi.readResultPictures(6, "6/b");
+    older([]);
+    await first;
+    expect(fi.resultPictures.peek()?.key).toBe("6/b");
+  });
+});

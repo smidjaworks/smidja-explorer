@@ -29,7 +29,7 @@ body{margin:0}
 <!-- Kinds and what needs attention -->
 <div style="flex: 0 1 230px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Kind" style="display: block"></x-import>
-<sc-for list="{{kinds}}" as="k" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{k.label}}" count="{{k.count}}" current="{{k.current}}" style="display: block"></x-import></sc-for>
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{k.icon}}" label="{{k.label}}" count="{{k.count}}" current="{{k.current}}" style="display: block"></x-import></sc-for>
 <div style="height: 12px"></div>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Needs attention" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Possible duplicates" count="9" style="display: block"></x-import>
@@ -37,6 +37,11 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Names from sites" count="380" note="Review" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Ignored names" count="31" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="23" style="display: block"></x-import>
+<div style="height: 12px"></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Taggers" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="sparkle" label="PixAI tagger" note="In use" title="The main tagger. Opens Models" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="camera" label="Photo tagger" note="Not installed" title="Photos are tagged by the main tagger alone, which knows drawings far better. Opens Models" style="display: block"></x-import>
+<span style="font-size: 12px; color: var(--mute); padding: 4px 10px">2026-12-03 (board 48): Taggers, where a missing photo tagger is said once, agreed and built (TagManagerTaggers.tsx); the kinds with their icons proposed (board 89).</span>
 </div>
 
 <!-- The table: a long list, suggested beside confirmed -->
@@ -255,15 +260,15 @@ const act = (label) => {
   return { text: window.React.createElement(A.Button, { size: 'xs', variant: 'plain' }, label) };
 };
 const kinds = [
-  { label: 'All tags', count: '2,140' },
-  { label: 'Character', count: '312', current: true },
-  { label: 'Series', count: '58' },
-  { label: 'Person', count: '14' },
-  { label: 'Artist', count: '604' },
-  { label: 'Medium', count: '9' },
-  { label: 'Subject', count: '27' },
-  { label: 'General', count: '1,130' },
-  { label: 'Meta', count: '18' },
+  { icon: 'layers', label: 'All tags', count: '2,140' },
+  { icon: 'mask', label: 'Character', count: '312', current: true },
+  { icon: 'book', label: 'Series', count: '58' },
+  { icon: 'user', label: 'Person', count: '14' },
+  { icon: 'pencil', label: 'Artist', count: '604' },
+  { icon: 'brush', label: 'Medium', count: '9' },
+  { icon: 'target', label: 'Subject', count: '27' },
+  { icon: 'tag', label: 'General', count: '1,130' },
+  { icon: 'info', label: 'Meta', count: '18' },
 ];
 // The tag table as built (TagManager.tsx, board 68): Tag, Kind, Applies to, Other names, Files and Suggested; Files and Suggested at
 // the right in count type, Suggested 12ch wide so its header and arrow fit, a suggested count a button to its review. Most files first.
@@ -348,7 +353,7 @@ const ignored = [
 ];
 const goCalls = [
   { label: 'Ready', value: 'Managed, Rename, SetKind, SetSeries, AddAlias, RemoveAlias, Merge, Delete, DeleteEmpty; review: MapName, CreateTags, NotATag, StopIgnoring, Ignored', mono: false },
-  { label: 'Suggested counts', value: 'New: a suggested count per tag in Managed (TagDTO.Suggested), from a store method in sqlitelib and memlib', mono: false },
+  { label: 'Suggested counts', value: 'New: a suggested count per tag in Managed (Tag.Suggested), from a store method in sqlitelib and memlib', mono: false },
   { label: 'Possible duplicates', value: 'New: TagAPI.Duplicates, pairs with a reason code; NotDuplicates with a table of the answered pairs', mono: false },
   { label: 'On no file', value: 'Changed: DeleteEmpty and the empty count spare a tag that is suggested', mono: false },
   { label: 'Names from sites', value: 'New: a site filter on ReviewAPI.Groups for new names, and that count in ReviewCount for the sidebar row', mono: false },

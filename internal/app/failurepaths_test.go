@@ -53,6 +53,7 @@ func TestEachAnswerOfTheWorkerEndsAThumbnailJobInAStatedState(t *testing.T) {
 		// The file itself: refused for good, with the worker's code.
 		{werr(c.ErrDecodeFailed), c.JobFailed, 0, c.ErrDecodeFailed},
 		{werr(c.ErrUnsupported), c.JobFailed, 0, c.ErrUnsupported},
+		{werr(c.ErrNoPreview), c.JobFailed, 0, c.ErrNoPreview},
 		{werr(c.ErrNotFound), c.JobFailed, 0, c.ErrNotFound},
 		// What may pass: tried again later, an attempt counted; the third
 		// fails it (libtest's jobs tests).

@@ -6,7 +6,7 @@
 // find similar's tab (board 25) with the image as its header; a file the
 // library has alone is a plain Find similar on it. Go holds the image in
 // memory until the tab is closed; nothing of it is stored unless the owner
-// saves it.
+// saves it, and then the tab is the saved file's Find similar.
 
 import { signal } from "@preact/signals";
 import type { Point } from "./ui";
@@ -15,6 +15,7 @@ import * as clip from "./clipboard";
 import { cardOff } from "./findsimilar";
 import { t } from "./i18n";
 import { say } from "./notice";
+import { savedAs } from "./similar";
 import * as s from "./state";
 import { openOutside, openSimilar } from "./tabs";
 
@@ -113,13 +114,14 @@ export function stamp(ms: number): string {
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}${two(d.getMinutes())}`;
 }
 
-/** "Save it to a folder…": the folder dialog, then a new file there; the toast says where. */
+/** "Save it to a folder…": the folder dialog, then a new file there; the toast says where, and the tab becomes the saved file's (board 72). A save that fails leaves the tab as it was. */
 export async function save(img: api.OutsideImage): Promise<void> {
   await s.attempt(async () => {
     const name = t("outside.save.name", { stamp: stamp(img.atMs) });
     const saved = await api.saveOutside(img.id, t("outside.save.title"), name);
     if (saved.path === "") return;
     say({ kind: "imageSaved", name: saved.name, folder: saved.folder, dir: saved.dir });
+    await savedAs(img.id, { file: saved.file, name: saved.name });
   });
 }
 

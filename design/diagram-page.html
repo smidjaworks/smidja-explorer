@@ -34,7 +34,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <h2>Processes and data</h2>
 <figure>
-<svg viewBox="0 0 1700 790" role="img" aria-label="The Go app owns the UI, the three databases, the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
+<svg viewBox="0 0 1700 790" role="img" aria-label="The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db, phase 5), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
 <defs><marker id="arr-architecture" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1700" height="790"/>
 
@@ -125,7 +125,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path class="store" d="M955 626 A60 6 0 0 1 1075 626 V694 A60 6 0 0 1 955 694 Z"/>
 <path class="lip" d="M955 626 A60 6 0 0 0 1075 626"/>
 <text x="1015" y="660" class="s strong" text-anchor="middle">vectors.db (SQLite)</text>
-<text x="1015" y="678" class="s" text-anchor="middle">embeddings</text>
+<text x="1015" y="678" class="s" text-anchor="middle">and textvectors.db</text>
 <path d="M990 300 V600 H1015 V621" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="998" y="592" class="l">embeddings</text>
 
@@ -153,7 +153,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1090 540 V740 H690 V700" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="890" y="732" class="l" text-anchor="middle">read originals</text>
 </svg>
-<figcaption>The Go app owns the UI, the three databases, the job queue and model downloads. Everything that touches native libraries (decoding, thumbnails, hashing, model inference) runs in a separate Zig worker reached over stdin and stdout, so a bad file can crash the worker without taking the app down. The worker returns thumbnail bytes and embeddings and the app stores them, each in its own file that can be made again. The dashed path is the one flow that skips the Wails call bridge: thumbnails are served to the grid straight from the thumbnail file, and on a miss the route has the worker make that thumbnail at once, ahead of the backlog. A probe in the same read keeps the file's MD5, perceptual hash and embedded metadata as evidence. The background work is drawn on its own below. The sources part reads the origin Windows recorded, the name and the sidecar files; nothing is downloaded but the models. Descriptions come in phase 5 from a local <code>llama-server</code> the app starts on a loopback address. The pipeline, the privacy check and the vector index live inside the Go core and are not drawn.</figcaption>
+<figcaption>The Go app owns the UI, the four databases (the descriptions' vectors in <code>textvectors.db</code>, phase 5), the job queue and model downloads. Everything that touches native libraries (decoding, thumbnails, hashing, model inference) runs in a separate Zig worker reached over stdin and stdout, so a bad file can crash the worker without taking the app down. The worker returns thumbnail bytes and embeddings and the app stores them, each in its own file that can be made again. The dashed path is the one flow that skips the Wails call bridge: thumbnails are served to the grid straight from the thumbnail file, and on a miss the route has the worker make that thumbnail at once, ahead of the backlog. A probe in the same read keeps the file's MD5, perceptual hash and embedded metadata as evidence. The background work is drawn on its own below. The sources part reads the origin Windows recorded, the name and the sidecar files; nothing is downloaded but the models. Descriptions come in phase 5 from a local <code>llama-server</code> the app starts on a loopback address. The pipeline, the privacy check and the vector index live inside the Go core and are not drawn.</figcaption>
 </figure>
 
 <h2>UI to app communication</h2>
@@ -612,7 +612,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- extractor and the models -->
 <rect x="850" y="190" width="670" height="50" rx="6" class="node inner"/>
 <text x="1185" y="211" class="t" text-anchor="middle">Extractor, one per file type</text>
-<text x="1185" y="229" class="s" text-anchor="middle">image: itself. Later: video frames, PDF pages, text chunks</text>
+<text x="1185" y="229" class="s" text-anchor="middle">image: itself or a stand-in. Later: frames, pages, text chunks</text>
 <rect x="850" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="930" y="316" class="t" text-anchor="middle">Embedder</text>
 <text x="930" y="334" class="s" text-anchor="middle">SigLIP 2</text>

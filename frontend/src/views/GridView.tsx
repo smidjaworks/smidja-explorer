@@ -7,20 +7,22 @@
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { renameNext } from "../actions";
-import type { DirNode, FileRow } from "../api";
+import type { DirNode, FileRow, SourceFit } from "../api";
 import * as coll from "../collections";
 import * as medium from "../medium";
 import { formatList, formatNumber, formatPercent, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
-import { captionLine, matchOf } from "../searching";
+import { hasNoPreview } from "../standin";
+import { rowPalette, stripOf } from "../palettes";
+import { bothSources, captionLine, matchOf } from "../searching";
 import { location, row, searched } from "../state";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
-import { Button, Chip, FolderTile, GridTile, Marked, type GridSection, Heading } from "../ui";
+import { Button, Chip, FolderTile, GridTile, Marked, Palette, SourceChip, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
-import { tileType } from "./kind";
-import { turnBadge, Turned } from "./look";
+import { plainTitle, standInTile, tileType } from "./kind";
+import { tileTurn, turnBadge } from "./look";
 import { tileAction } from "./TileFind";
 import { NameField } from "./NameField";
 import { groupSections } from "./DateHeader";
@@ -28,19 +30,67 @@ import { FILES, FOLDERS, type CellProps, type Files, type Item } from "./section
 
 const rowOf = (picture: number): number => picture + 6 + 20 + 12; // picture, the tile's own gap, one line of name, the space under it
 const CAPTION = 20; // the line under the name that says where a search matched (board 37)
+const STRIP = 4 + 8; // the space above, and the palette's strip while a colour is searched (board 78)
 
 const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chips (board 59)
 
-/** A tile's height in the grid: one line more while words are searched, for where each file matched; two lines of chips more while the tiles show tags. */
-const rowFor = (picture: number): number =>
-  rowOf(picture) + (searched.value.search.words ? CAPTION : 0) + (show.tilesHaveChips(show.display()) ? TAG_LINES : 0);
+/** A tile's height in the grid: one line more while words are searched, for where each file matched, or a sentence, for the sources that found it (board 86); the palette's strip while a colour is; two lines of chips more while the tiles show tags. */
+const rowFor = (picture: number): number => {
+  const { words, colours, sentence } = searched.value.search;
+  const chips = show.tilesHaveChips(show.display()) ? TAG_LINES : 0;
+  const line = words || sentence.sources.length > 1 ? CAPTION : 0;
+  return rowOf(picture) + line + (colours ? STRIP : 0) + chips;
+};
 
-/** Where a file matched the words searched, as its tile's caption; nothing while not known or not searched. */
-function caption(id: number): { label?: JSX.Element } {
-  const match = matchOf(id);
-  if (!match) return {};
+/** Where a file matched the words searched; nothing while not known or not searched, nor for a sentence, whose sources show as chips (board 86). */
+function matchLine(id: number): JSX.Element | null {
+  const match = searched.value.search.words ? matchOf(id) : undefined;
+  if (!match) return null;
   const line = captionLine(match);
-  return { label: <Marked text={line.text} marks={line.marks} /> };
+  return <Marked text={line.text} marks={line.marks} />;
+}
+
+/** A file's palette under its tile while a colour is searched (board 78), the one Palette at sm, the band of the colour found marked; nothing while not known. */
+function stripLine(id: number, name: string): JSX.Element | null {
+  const p = rowPalette(id);
+  if (!p) return null;
+  return (
+    <span class="tile-strip">
+      <Palette size="sm" colors={stripOf(p.swatches)} selected={p.matched} aria-label={t("palette.of", { name })} />
+    </span>
+  );
+}
+
+/** A source's estimate on a tile, in words for the tooltip: "By the description: 71%". */
+const fitTitle = (f: SourceFit): string =>
+  t("search.by.title", { source: t(`search.by.${f.source}`), score: formatPercent(f.estimate) });
+
+/** Each source that found a file by the sentence searched, its icon and its own estimate (board 86); nothing otherwise. */
+function fitsLine(id: number): JSX.Element | null {
+  const by = bothSources(searched.value.search) ? searched.value.fitBy.get(id) : undefined;
+  if (!by || by.length === 0) return null;
+  return (
+    <span class="tile-fits">
+      {by.map((f) => (
+        <SourceChip key={f.source} source={f.source} score={formatPercent(f.estimate)} title={fitTitle(f)} />
+      ))}
+    </span>
+  );
+}
+
+/** The lines under a tile's name: where the words matched or which sources found it by a sentence, and the palette while a colour is searched. */
+function caption(id: number, name: string): { label?: JSX.Element } {
+  const words = matchLine(id) ?? fitsLine(id);
+  const strip = stripLine(id, name);
+  if (!words && !strip) return {};
+  return {
+    label: (
+      <>
+        {words}
+        {strip}
+      </>
+    ),
+  };
 }
 const FOLDER_CELL = 200 + 8; // the narrowest a folder tile may be, with the gap beside it
 const FOLDER_ROW = 56 + 8; // a folder tile and the space under it
@@ -120,7 +170,7 @@ function TileTags({ tags }: TileTagsProps): JSX.Element {
   return (
     <div class="tile-tags" ref={box} title={title}>
       {tags.map((x) => (
-        <Chip key={`${x.id}-${x.suggested}`} variant={x.suggested ? "suggested" : "tag"}>
+        <Chip key={`${x.id}-${x.suggested}`} variant={x.suggested ? "suggested" : "tag"} truncate title={x.name}>
           {x.name}
         </Chip>
       ))}
@@ -146,7 +196,13 @@ export function GridCell({ item, selected, editing, cut = false, gone = false }:
     typeof item === "number" ? (
       withTags(<FileTile id={item} selected={selected} editing={editing} cut={cut} gone={gone} />, row(item))
     ) : (
-      <FolderTile name={editing ? "" : item.name} title={item.path} selected={selected} {...folderCount(item)} />
+      <FolderTile
+        name={editing ? "" : item.name}
+        title={item.path}
+        selected={selected}
+        cut={cut}
+        {...folderCount(item)}
+      />
     );
   if (!editing) return tile;
   return (
@@ -253,22 +309,22 @@ function fitBadge(id: number): { badge?: string } {
 function PictureTile({ row: r, heart, label, src, state, reason, height, named }: PictureTileProps): JSX.Element {
   const turn = asTurn(r.turn);
   return (
-    <Turned turn={turn}>
-      <GridTile
-        src={src}
-        state={state}
-        {...(reason === undefined ? {} : { reason })}
-        height={height}
-        title={r.name}
-        onPictureError={() => pictureFailed(src)}
-        {...heart}
-        {...turnBadge(turn)}
-        {...fitBadge(r.id)}
-        {...badgeProps(r)}
-        {...(named ? { name: r.name } : {})}
-        {...(label ? { label } : {})}
-      />
-    </Turned>
+    <GridTile
+      src={src}
+      state={state}
+      {...(reason === undefined ? {} : { reason })}
+      height={height}
+      title={r.name}
+      onPictureError={() => pictureFailed(src)}
+      {...heart}
+      {...standInTile(r)}
+      {...turnBadge(turn)}
+      {...fitBadge(r.id)}
+      {...badgeProps(r)}
+      {...(named ? { name: r.name } : {})}
+      {...(label ? { label } : {})}
+      {...tileTurn(turn)}
+    />
   );
 }
 
@@ -279,22 +335,24 @@ const failedText = (code: string): string => textFor(`tile.failed.${code}`) ?? t
  * A file as a tile: its thumbnail, or its type when it has no picture or the
  * picture failed. One that is gone keeps its picture greyed, with where it
  * went (lookOf); one whose thumbnail failed for good is marked with why
- * (board 8), unless it is selected or cut. No name while it is renamed.
+ * (board 8), unless it is selected or cut, but one without an embedded
+ * preview is the plain tile of its type (board 81). No name while it is
+ * renamed.
  */
 function FileTile({ id, selected, editing, cut, gone }: FileTileProps): JSX.Element {
   const r = row(id);
   const height = size.value;
   if (!r) return <GridTile state="loading" height={height} />;
   const { state, reason } = lookOf(r, { selected, cut, gone });
-  const named: { name?: string; label?: JSX.Element } = editing ? {} : { name: r.name, ...caption(id) };
+  const named: { name?: string; label?: JSX.Element } = editing ? {} : { name: r.name, ...caption(id, r.name) };
   const heart = controlsOf(r);
-  if (r.thumbFailed && state === "default") {
+  if (r.thumbFailed && !hasNoPreview(r) && state === "default") {
     return (
       <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} {...heart} />
     );
   }
   const why = reason === undefined ? {} : { reason };
-  const src = pictureUrl(r, failedPictures.value, wantsLargeAt(height));
+  const src = hasNoPreview(r) ? undefined : pictureUrl(r, failedPictures.value, wantsLargeAt(height));
   if (src !== undefined) {
     const tile = { row: r, heart, label: named.label, src, state, reason, height, named: !editing };
     return <PictureTile {...tile} />;
@@ -306,7 +364,7 @@ function FileTile({ id, selected, editing, cut, gone }: FileTileProps): JSX.Elem
       kind={tileType(r)}
       state={state}
       height={height}
-      title={r.name}
+      title={plainTitle(r)}
       {...why}
       {...iconed}
       {...named}

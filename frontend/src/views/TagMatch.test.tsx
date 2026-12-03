@@ -67,10 +67,11 @@ describe("images for a tag", () => {
     expect(lines.map((m) => m.textContent)).toEqual([
       "OpenEnter",
       "Find similarShift S",
+      "Like this paletteShift C",
       "Show in Explorer",
       `Add "${tag.name}"`,
     ]);
-    fireEvent.click(lines[3] ?? menu);
+    fireEvent.click(lines[4] ?? menu);
     await vi.waitFor(() => expect(api.addTag).toHaveBeenCalledWith([202], tag.id));
   });
 

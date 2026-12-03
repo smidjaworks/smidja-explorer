@@ -19,7 +19,8 @@ const (
 	ProducerTagger     = "tagger"
 	ProducerCaptioner  = "captioner"
 	ProducerClassifier = "classifier" // zero-shot categories, example-based characters
-	ProducerResolver   = "resolver"   // leftover resolver
+	ProducerResolver   = "resolver"   // leftover resolver (ADR 0012 step 3)
+	ProducerMatcher    = "matcher"    // the description model's check of described tags (ADR 0036)
 )
 
 // ContentProducers are the producers whose evidence is read from the
@@ -28,8 +29,12 @@ const (
 // (ADR 0012, amended 2026-11-24). Evidence from beside the file stays: the
 // owner's, sidecar files, the name, the recorded origin, a source post.
 var ContentProducers = []string{
-	ProducerMetadata, ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier,
+	ProducerMetadata, ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher,
 }
+
+// DescribedProducers are the content producers that are models looking
+// at the image: what DropDescribedByExtension deletes.
+var DescribedProducers = []string{ProducerEmbedder, ProducerTagger, ProducerCaptioner, ProducerClassifier, ProducerMatcher}
 
 // Locality says whether a producer keeps content on this machine.
 type Locality string
@@ -51,6 +56,9 @@ const (
 	// §8): TagScores, the library's tags by ID. Its Model is
 	// "<rule kind>:<embedding model ID>".
 	EvidenceTagScores EvidenceKind = "tag_scores"
+	// EvidenceResolved is the leftover resolver's answer for a file
+	// (Resolved, merge.go).
+	EvidenceResolved  EvidenceKind = "resolved"
 	EvidenceCaption   EvidenceKind = "caption"   // Caption; the only stored copy of the text
 	EvidenceEmbedding EvidenceKind = "embedding" // marker row; the vector is in the vector table
 	EvidenceMetadata  EvidenceKind = "metadata"  // map[string]string
@@ -81,10 +89,14 @@ type LabelScores struct {
 }
 
 // TagScores is the classifier's evidence for a file: Tags[i] is a tag's
-// ID and Scores[i] its probability in thousandths, by tag ID.
+// ID and Scores[i] its probability in thousandths, by tag ID. The
+// matcher's has the same form: 1000 for a tag that applies, 0 for one
+// that does not, and Descs[i] the DescriptionHash of the description the
+// tag was checked against.
 type TagScores struct {
 	Tags   []TagID  `json:"t"`
 	Scores []uint16 `json:"s"`
+	Descs  []uint32 `json:"d,omitempty"`
 }
 
 // Caption is free text about a view, optionally with structured fields the
@@ -92,6 +104,9 @@ type TagScores struct {
 type Caption struct {
 	Text   string            `json:"text"`
 	Fields map[string]string `json:"fields,omitempty"`
+	// Prompt is the version of the prompt a captioner wrote it with (ADR
+	// 0059 §2), for the viewer's "Made by"; 0 when not known.
+	Prompt int `json:"prompt,omitempty"`
 }
 
 // Evidence is one raw statement about a file, kept so that tags can be

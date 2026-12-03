@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viewer: one pattern for every part of the panel</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's feedback of 2026-12-03, items 1 and 2: the panel's parts in one pattern; the photo tagger's card gone from the panel (board 48). Agreed and built 2026-12-03 -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers (D1 to D4), and built: every part a Disclosure, groups a flush level 3 Heading, the folds kept in Panel (ViewerInfo.tsx, ViewerTags.tsx, ViewerSource.tsx, ViewerCollections.tsx, ViewerColours.tsx, ViewerTaggers.tsx, ViewerSuggestions.tsx, ViewerMetadata.tsx, metadata.ts; internal/api/settings.go)" style="display: flex">Agreed and built</x-import></div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<!-- Today -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Today: four looks for one thing" style="display: block">As built: each part chose its own heading. The marks at the right name the look.</x-import>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px 12px; align-items: start; padding: 12px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPG image · 1.1 MB · 2,987 × 4,096" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Disclosure</span>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open with the default program</x-import></div><span style="font-size: 12px; color: var(--mute)">Loose, outside the part</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="View" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Level 3, no fold</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="EXIF" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Disclosure</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Source" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Level 4, a line</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Batch" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Level 4, a line</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Tags" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Level 3</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Collections" action="Add" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Level 3</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Not sure" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Level 3</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Taggers on this file" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Disclosure</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Models" style="display: block">The photo tagger is not installed. Photos are tagged by the main tagger alone, which knows drawings far better.</x-import><span style="font-size: 12px; color: var(--mute)">A card on every photo, outside the fold</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Review this file</x-import></div><span style="font-size: 12px; color: var(--mute)">Loose</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Colours" open="{{yes}}" end="{{likeButton}}" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Level 3 with a fold, an action at its end</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">Disclosure</span>
+</div>
+</div>
+
+<!-- Proposed -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="As built: every part a Disclosure" style="display: block">One look, one fold, one place for a part's one action. A group inside a part is a level 3 Heading, flush.</x-import>
+<div style="box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPG image · 1.1 MB · 2,987 × 4,096" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}"></x-import><div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open with the default program</x-import></div></div></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="View" summary="As the file is" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Camera (EXIF)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Description" summary="A knight in silver armour stands in a misty forest." default-open="{{yes}}" style="display: block"><span style="color: var(--mute)">The description, its fields and who made it (board 83).</span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="Twitter/X · 98%" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{source}}"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Batch" style="display: block"></x-import><span>{{batchLine}}</span></div></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" summary="3 tags · 1 not sure" default-open="{{yes}}" end="{{reviewButton}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Yae Miko</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Genshin Impact</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">long hair</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag, or kind:name" key-hint="T" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Not sure" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="color: var(--mute)">Medium</span><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="43" removable="{{yes}}">AI-generated</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Taggers on this file" open="{{no}}" toggle-label="Show the taggers on this file" style="display: block"></x-import>
+</div></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Collections" summary="In no collection" end="{{addMenu}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Colours" summary="5 colours" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Palette" colors="{{palette}}" aria-label="Palette of HYSvUexbMAA35zF.jpg" style="display: block"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" summary="" style="display: block"></x-import>
+<span style="font-size: 12px; color: var(--mute)">Arrow keys step through the folder; T adds a tag; Escape goes back.</span>
+</div>
+</div>
+
+<!-- Details -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Taggers on this file, opened: the photo tagger in one line</span>
+<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Taggers on this file" open="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{taggers}}"></x-import>
+</div>
+<span style="color: var(--mute)">The card is gone from the panel. A photo without the photo tagger says so only here, in its row, inside the fold that is closed at first; the fold keeps the owner's choice. The row has no button; the notice with its Open Models moves to the tag manager, said once (board 48, board 38).</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The viewer's bar: the actions on the picture</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button">Find similar</x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="palette">Like this palette</x-import><x-import component-from-global-scope="AtelierPaper.Button">Show in Explorer</x-import></div>
+<span style="color: var(--mute)">Like this palette leaves the Colours heading and sits after Find similar (board 79). A part of the panel shows the file; an action on the whole picture is in the bar or the picture's menu. A part keeps at most one small control at its end for its own content: Review this file on Tags, Add on Collections.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The boards this touches" style="display: block"></x-import>
+<span style="color: var(--mute)">Boards 3, 20, 31, 35, 39, 81 and 83 draw the panel with the old mix; this board is the rule for them, and each is redrawn when its part is built again. Board 79 (Colours) is redrawn here already; board 48 and board 39 lose the photo tagger's card.</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1200}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
+const likeButton = mk('Button', { size: 'xs', variant: 'plain', icon: 'palette' }, 'Like this palette');
+const reviewButton = mk('Button', { size: 'xs', variant: 'plain', icon: 'tag', title: 'Review this file' }, 'Review this file');
+const addMenu = mk('MenuButton', { size: 'xs', variant: 'plain', icon: 'plus', label: 'Add', items: [{ label: 'New collection…' }, '-', { label: 'Poses' }, { label: 'Colour studies' }] });
+const raw = [['#e9c9c7', 290], ['#b7848c', 240], ['#c2484a', 180], ['#7a515a', 180], ['#50343b', 110]];
+const palette = raw.map(([hex, share]) => ({ hex, share, shareText: Math.round(share / 10) + '%', title: hex + ' · ' + Math.round(share / 10) + '%. Search by it' }));
+const facts = [
+  { label: 'Name', value: 'HYSvUexbMAA35zF.jpg' },
+  { label: 'Folder', value: 'J:\\Downloads', mono: true },
+  { label: 'Changed', value: 'Nov 29, 2026, 3:05 PM' },
+];
+const source = [
+  { label: 'Site', value: 'Twitter/X' },
+  { label: 'Post', value: 'https://x.com/', mono: true },
+  { label: 'Artist', value: 'Not known' },
+  { label: 'How sure', value: '98%' },
+  { label: 'Found from', value: 'Download record' },
+];
+const batchLine = 'Nov 29, 2026, 3:05 – 3:16 PM · 39 files';
+const taggers = [
+  { label: 'PixAI tagger', value: 'Read today at 09:40 · 31 tags' },
+  { label: 'Photo tagger', value: 'Not installed: this photo has the main tagger\'s tags only. Models offers it.' },
+];
+const rules = [
+  { n: '1', text: 'Every part of the viewer\'s panel is a Disclosure: its title, its one-line summary while folded, at most one small control at its end. The panel keeps each part\'s fold, as it keeps File and Note today.' },
+  { n: '2', text: 'The parts, in order: File, View (images), Metadata, Description (images, board 83), Source, Tags, Collections, Colours (images), Note. The look-only viewer (board 57) shows File, Metadata and Source the same way.' },
+  { n: '3', text: 'A group inside a part is a level 3 Heading, flush: Batch in Source, Not sure and Taggers on this file in Tags, EXIF and IPTC in Metadata. Level 4 (a line under it) is for groups of items in a grid or a list, never in the panel.' },
+  { n: '4', text: 'What acts on the part goes in it: Copy path and Open with the default program inside File; Reset the view inside View; Review this file at the end of Tags; Add at the end of Collections.' },
+  { n: '5', text: 'What acts on the whole picture is in the viewer\'s bar and the picture\'s menu: Find similar, then Like this palette (board 79).' },
+  { n: '6', text: 'No card or Banner lives in the panel for something that is not about this file: the photo tagger missing is a row in Taggers on this file, and its notice is in the tag manager (board 48).' },
+  { n: '7', text: 'The keys hint is the panel\'s foot: one line in mute, no heading.' },
+];
+const decide = [
+  { n: 'D1', text: 'Taggers on this file inside Tags, as a level 3 group that folds (drawn): it is about the tags.' },
+  { n: 'D2', text: 'Source and Batch in one part, Batch a level 3 group in it (drawn).' },
+  { n: 'D3', text: 'Open at first: File, Description, Source, Tags and Colours; View, Metadata, Collections and Note folded (drawn). The owner\'s folds are kept after that, each part\'s in Panel; a note shows open on a file that has one.' },
+  { n: 'D4', text: 'View folded to its summary ("As the file is", or the changes: "Turned 90° right · Flipped left to right") with Reset the view inside.' },
+];
+return { yes: true, no: false, likeButton, reviewButton, addMenu, palette, facts, source, batchLine, taggers, rules, decide };
+}
+}
+</script>
+</body>
+</html>

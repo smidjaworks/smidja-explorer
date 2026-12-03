@@ -99,7 +99,7 @@ body{margin:0}
 
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" icon="tag">Review this file</x-import></div>
 
-<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Note" value="Stage pose; good for the sleeve folds." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" value="Stage pose; good for the sleeve folds." style="display: block"></x-import></x-import>
 <div style="margin-top: auto; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keys</span>
 <span style="color: var(--mute)">Left and Right: previous and next · T: add a tag · A: confirm all suggested · Esc: back to the folder</span></div>
 </div>
@@ -203,8 +203,14 @@ body{margin:0}
 <span style="color: var(--mute)">The same words as review (board 4): the model's name and score, your examples, the description.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Taggers on this file</span>
-<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Taggers on this file" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{p4ran}}"></x-import></x-import>
-<span style="color: var(--mute)">A fold of the panel, under Why. It says which taggers read the file and why one did not (board 48).</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Taggers on this file" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{p4ran}}"></x-import></x-import>
+<span style="color: var(--mute)">A fold of the panel, under Why, closed at first; opened, it says which taggers read the file and why one did not (board 48). Opening or folding it is kept, like the panel's other folds. Agreed with the owner and built 2026-12-03 (board 88): the card "The photo tagger is not installed" left the panel; a photo says so only in its row inside this fold (Photo tagger: not installed), and the notice is said once in the tag manager (board 48). The fold is a level 3 group inside Tags, Review this file at the end of the Tags heading.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The note</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" value="" style="display: block"></x-import></x-import>
+<span style="color: var(--mute)">A file without a note: the heading alone, closed at first; opening it is kept for the next file without one.</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Note" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" value="Stage pose; good for the sleeve folds." style="display: block"></x-import></x-import>
+<span style="color: var(--mute)">A file with a note: always open, so a note is never hidden. Folding it holds for this file while it is shown; folded, the heading shows the note's first line.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A new name from the tagger</span>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="84">cartethyia</x-import></div>
@@ -329,7 +335,7 @@ const fileItems = [
 const goCalls = [
   { label: 'Ready', value: 'FileReview (items and evidence of one file), Confirm, Reject, Pick, MapName, CreateTags, NotATag; the events tags.changed and review.count' },
   { label: 'Confirm all', value: 'New: ReviewAPI.ConfirmFile(file, tags), one call and one transaction for every suggestion on one file, as ADR 0045 asks of bulk. The review pane\'s "Confirm 3 suggested" makes one call per tag today and would use it too' },
-  { label: 'Not read yet', value: 'New: FileReviewDTO.Due, true while the file waits for the merge (merge_due), so the panel can say "not read yet" rather than "nothing waits"' },
+  { label: 'Not read yet', value: 'New: FileReview.Due, true while the file waits for the merge (merge_due), so the panel can say "not read yet" rather than "nothing waits"' },
   { label: 'Not needed', value: 'Whether a file is in the library: the UI has it from the folder (inLibrary). Opening the review tab on a file: the UI, from FileReview\'s first item and GroupFiles' },
 ];
 const rules = [
@@ -345,7 +351,7 @@ const rules = [
   { n: '10', text: 'Only files in the library folders get suggestions (ADR 0043). Outside them, and in an excluded folder, the part says so in one line; tags by hand still work.' },
 ];
 const questions = [
-  { n: 'Q1', text: '"Taggers on this file" is open at first.' },
+  { n: 'Q1', text: '"Taggers on this file" is closed at first; the owner\'s choice is kept (2026-12-02).' },
   { n: 'Q2', text: 'A new name from the tagger shows as a banner in the panel, as in review.' },
 ];
 const p4why = [
@@ -366,13 +372,13 @@ const p4wait = [
 const p4rules = [
   { n: '1', text: 'The panel\'s suggestions now come from the taggers and the classifier too, in the same chips.' },
   { n: '2', text: 'Why names the model and its score, your examples, or the description.' },
-  { n: '3', text: 'Taggers on this file: each tagger that read it, or why not.' },
+  { n: '3', text: 'Taggers on this file, closed at first: each tagger that read it, or why not.' },
   { n: '4', text: 'A tagger\'s new character shows with its series; general names wait for 20 files.' },
   { n: '5', text: 'The file on screen is read ahead of the backlog.' },
   { n: '6', text: 'Find similar is in the viewer\'s menu and on S (board 25).' },
 ];
 const p4questions = [
-  { n: 'Q1', text: '"Taggers on this file" open at first or folded (as drawn open)?' },
+  { n: 'Q1', text: '"Taggers on this file" is closed at first, and the owner\'s choice is kept (agreed 2026-12-02).' },
   { n: 'Q2', text: 'A new name from the tagger as a banner in the panel (as drawn), or only in review?' },
 ];
 const idNames = [

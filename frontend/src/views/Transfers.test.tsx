@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
 import type { DragData, DragPress } from "../dragging";
 import type { Transfer } from "../api";
-import { transferOf } from "../test/fakeApi";
+import { rejection, transferOf } from "../test/fakeApi";
 import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -63,6 +63,15 @@ describe("cut, copy and paste", () => {
     await vi.waitFor(() => expect(api.copyTo).toHaveBeenCalledTimes(2));
     expect(api.copyTo).toHaveBeenNthCalledWith(1, [101], [], 5);
     expect(api.copyTo).toHaveBeenNthCalledWith(2, [101], [], 4);
+  });
+
+  it("shows a refused copy as the window's problem, never in place of the open folder", async () => {
+    const { s, api, transfers } = await started();
+    api.copyTo.mockRejectedValueOnce(rejection("not_found", "folder_unknown"));
+    await transfers.start("copy", { files: [101], dirs: [], from: 4 }, 99);
+    expect(s.problem.value?.reason).toBe("folder_unknown");
+    expect(s.failure.value).toBeNull();
+    expect(document.querySelectorAll(".entry").length).toBeGreaterThan(0);
   });
 
   it("calls a cut off with Esc before it clears the selection", async () => {
@@ -125,7 +134,7 @@ describe("what is kept of transfers", () => {
 
   it("keeps one with failures while its banner is open", async () => {
     const { fake, transfers } = await started();
-    const failed = [{ name: "scan.psd", dir: "C:", code: "in_use" }];
+    const failed = [{ name: "scan.psd", dirPath: "C:", code: "in_use" }];
     fake.transfer(transferOf({ id: 3, phase: "done", files: 3, filesDone: 3, done: 2, failed }));
     await vi.waitFor(() => expect(transfers.failed.value?.id).toBe(3));
     transfers.closeBanner();
@@ -209,7 +218,7 @@ describe("a name that is taken", () => {
 describe("files that failed", () => {
   it("names how many, lists why, and tries them again", async () => {
     const { fake, api } = await started();
-    const failed = [{ name: "scan.psd", dir: "C:\\Users\\me\\Pictures", code: "in_use" }];
+    const failed = [{ name: "scan.psd", dirPath: "C:\\Users\\me\\Pictures", code: "in_use" }];
     fake.transfer(transferOf({ id: 3, phase: "done", files: 3, filesDone: 3, done: 2, failed }));
     await screen.findByText("1 of 3 files could not be copied.");
     expect(screen.getByText("The other 2 are in Art.")).toBeDefined();
@@ -316,9 +325,24 @@ describe("dragging onto a folder", () => {
     expect(drag.hint.value).toBeNull();
   });
 
+  it("veils the open folder while files are held over it, saying what the drop does (board 23)", async () => {
+    await started();
+    const drag = await import("../dragging");
+    const main = screen.getByRole("main");
+    expect(main.getAttribute("data-file-drop-target")).toBe("");
+    expect(main.getAttribute("data-drop-dir")).toBe("4");
+    drag.hint.value = { x: 0, y: 0, op: "copy", count: 3, dest: "Pictures", outside: true, whole: true };
+    expect(await screen.findByText("Copy 3 items to Pictures")).toBeTruthy();
+    expect(main.classList.contains("is-over")).toBe(true);
+    expect(main.querySelector(".ap-drop__veil")).not.toBeNull();
+    drag.hint.value = null;
+    await vi.waitFor(() => expect(main.querySelector(".ap-drop__veil")).toBeNull());
+    expect(main.classList.contains("is-over")).toBe(false);
+  });
+
   it("marks a place that takes Explorer's files, by folder or by path", async () => {
     const drag = await import("../dragging");
     expect(drag.dropTarget({ id: 7 })).toEqual({ "data-file-drop-target": "", "data-drop-dir": "7" });
-    expect(drag.dropTarget({ path: "C:\Art" })).toEqual({ "data-file-drop-target": "", "data-drop-path": "C:\Art" });
+    expect(drag.dropTarget({ path: "C:\\Art" })).toEqual({ "data-file-drop-target": "", "data-drop-path": "C:\\Art" });
   });
 });

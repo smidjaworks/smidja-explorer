@@ -6,10 +6,10 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { Transfer } from "../api";
 import * as fi from "../folderimport";
+import { heldFor } from "../holds";
 import { formatDate, formatPercent, formatSize, t } from "../i18n";
 import * as tr from "../transfers";
 import { Banner, Button, Checkbox, Dialog, ListRow, Progress, Status } from "../ui";
-import { heldText } from "./Exchange";
 import { ImportDonePill } from "./ImportResult";
 
 /** The progress line: what is done of what, and the time left when it can be told. */
@@ -66,7 +66,7 @@ export function TransferDialog(): JSX.Element | null {
 /** Under the bar of an import, or of a transfer held: how many of how many, and why it waits. */
 function labelOf(now: Transfer): { label?: string } {
   const values = { done: now.filesDone, count: now.files };
-  if (now.held) return { label: t("transfer.held", { why: heldText(now.held), ...values }) };
+  if (now.held) return { label: t("transfer.held", { why: heldFor(now.held), ...values }) };
   return now.kind === "import" ? { label: t("folderImport.copying", values) } : {};
 }
 
@@ -178,7 +178,7 @@ export function FailureList({ now }: FailureListProps): JSX.Element {
     <div class="transfer-failures">
       {(now.failed ?? []).map((f) => (
         <ListRow
-          key={`${f.dir}/${f.name}`}
+          key={`${f.dirPath}/${f.name}`}
           columns="minmax(0, 1fr) minmax(0, 1fr)"
           cells={[f.name, t(`transfer.code.${tr.codeOf(f.code)}`)]}
         />

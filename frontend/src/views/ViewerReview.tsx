@@ -25,14 +25,14 @@ export function ViewerReview({ id }: ViewerReviewProps): JSX.Element | null {
   const ticks = review.ticksFiles(group);
   return (
     <section class="viewer__review" aria-label={t("viewer.inReview", { name })}>
-      <Heading level={3} title={t("viewer.inReview", { name })} />
+      <Heading level={3} flush title={t("viewer.inReview", { name })} />
       {entry ? (
         <div class="viewer__review-item">
           <Chip variant="suggested" confidence={entryScore(entry)}>
             {entryName(entry)}
           </Chip>
           <SourceChips
-            items={evidenceSources(entry.candidates[0]?.evidence ?? [])}
+            items={evidenceSources(entry.candidates[0]?.evidence ?? [], entry.candidates[0]?.tag ?? 0)}
             aria-label={t("source.of", { name: entryName(entry) })}
           />
         </div>

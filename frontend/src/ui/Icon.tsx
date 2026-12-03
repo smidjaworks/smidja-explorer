@@ -1,6 +1,6 @@
 // The stroke icons of the design system: a 16px grid, a 1.5px stroke, in the colour of the text beside them.
 // The interface's own, the icons a pin in the sidebar can take, and the viewer's tools.
-// alert is the warning mark beside words, file the page of a SourceChip, find-similar GridTile's action. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
+// alert is the warning mark beside words, file the page of a SourceChip, find-similar GridTile's action; mask, target and info are kinds of tag. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
 
 import type { JSX } from "preact";
 import { cx } from "./cx";
@@ -28,6 +28,7 @@ const ICONS = {
   "arrow-up": [["path", { d: "M8 13V3M4 7l4-4 4 4" }]],
   plus: [["path", { d: "M8 3v10M3 8h10" }]],
   pause: [["path", { d: "M5.5 3.5v9M10.5 3.5v9" }]],
+  play: [["path", { d: "M5.5 3.5v9L12 8z" }]],
   lock: [
     ["rect", { x: 3.5, y: 7.5, width: 9, height: 6, rx: 1.5 }],
     ["path", { d: "M5.5 7.5V5.5a2.5 2.5 0 0 1 5 0v2" }],
@@ -136,6 +137,24 @@ const ICONS = {
     ["circle", { cx: 11, cy: 11, r: 2.5 }],
     ["path", { d: "M12.8 12.8 14.5 14.5" }],
   ],
+  // A tag's kind where kinds are mixed: a character's mask, a subject's target, meta's info mark (the other kinds
+  // take book, user, pencil and tag; a medium its group's icon).
+  mask: [
+    ["path", { d: "M2.5 3.5c3.6 1.2 7.4 1.2 11 0V8c0 3.2-2.4 5.5-5.5 5.5S2.5 11.2 2.5 8z" }],
+    ["path", { d: "M5 7.5h1.8M9.2 7.5H11M6.3 10.4c1 .7 2.4.7 3.4 0" }],
+  ],
+  target: [
+    ["circle", { cx: 8, cy: 8, r: 5.5 }],
+    ["circle", { cx: 8, cy: 8, r: 2.5 }],
+    ["path", { d: "M8 8v.01" }],
+  ],
+  info: [
+    ["circle", { cx: 8, cy: 8, r: 5.5 }],
+    ["path", { d: "M8 7.5V11M8 5.2v.01" }],
+  ],
+  // The window's own caption buttons (board 101): a line and a box, as Windows draws them.
+  minimise: [["path", { d: "M3 8h10" }]],
+  maximise: [["path", { d: "M3.5 3.5h9v9h-9z" }]],
 } satisfies Record<string, Shape[]>;
 
 export type IconName = keyof typeof ICONS;

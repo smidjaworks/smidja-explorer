@@ -6,12 +6,12 @@
 
 import type { Evidence, ReviewFile, ReviewSources } from "../api";
 import { FOUND_FROM, type FoundFrom } from "../api";
-import { fromTagger, taggerOf } from "../foundfrom";
+import { describerOf, fromChecked, fromNamesRead, fromTagger, taggerOf } from "../foundfrom";
 import { formatPercent, t, textFor } from "../i18n";
 import { shortNameOf } from "../modelnames";
 import type { Source } from "../ui";
 import type { FilterOption } from "./ListFind";
-import { evidenceLabel, evidenceValue, fromModel, modelTitle } from "./reviewText";
+import { describerPiece, evidenceLabel, evidenceValue, fromModel, modelTitle } from "./reviewText";
 
 /** What one SourceChip shows. */
 export interface SourceItem {
@@ -25,6 +25,10 @@ export interface SourceItem {
 /** The image model by its embedding model's short name: "Image model (SigLIP 2)". */
 export const imageModel = (model: string): string =>
   model ? t("source.imageModel", { model: shortNameOf(model) }) : t("source.imageModel.plain");
+
+/** The description model by its short name: "Description model (Qwen3.5-2B)" (board 92). */
+export const describerModel = (model: string): string =>
+  model ? t("source.describer", { model: shortNameOf(model) }) : t("source.describer.plain");
 
 /** A source without a model by its producer's code: the icon, the words and what more. */
 function plainSource(producer: string, from: string): Pick<SourceItem, "source" | "label" | "detail"> {
@@ -44,6 +48,9 @@ function plainSource(producer: string, from: string): Pick<SourceItem, "source" 
       return { source: "tagger", label: t("source.tagger"), detail: "" };
     case "classifier":
       return { source: "examples", label: imageModel(""), detail: "" };
+    case "matcher":
+    case "resolver":
+      return { source: "caption", label: describerModel(""), detail: "" };
     default:
       return { source: "other", label: t("source.other"), detail: "" };
   }
@@ -53,6 +60,12 @@ function plainSource(producer: string, from: string): Pick<SourceItem, "source" 
 function modelSource(e: Evidence): Pick<SourceItem, "source" | "label" | "detail"> {
   const model = e.model ?? "";
   if (e.producer === "tagger") return { source: "tagger", label: t("source.tagger"), detail: shortNameOf(model) };
+  if (describerPiece(e))
+    return {
+      source: "caption",
+      label: describerModel(model),
+      detail: t(e.producer === "matcher" ? "source.checked" : "source.nameRead"),
+    };
   const described = e.rule === "phrase";
   return {
     source: described ? "description" : "examples",
@@ -61,21 +74,21 @@ function modelSource(e: Evidence): Pick<SourceItem, "source" | "label" | "detail
   };
 }
 
-/** A piece of evidence as a chip: its source, the score the merge took from it, its Why line as the tooltip (a model by its whole name). */
-export function evidenceSource(e: Evidence): SourceItem {
+/** A piece of evidence of the tag (0 for a new name) as a chip: its source, the score the merge took from it, its Why line as the tooltip (a model by its whole name). */
+export function evidenceSource(e: Evidence, tag = 0): SourceItem {
   const model = fromModel(e);
   const parts = model ? modelSource(e) : plainSource(e.producer, e.from);
   if (!model && e.producer === "sidecar" && e.format) parts.label = t("review.from.sidecar", { format: e.format });
   const score = formatPercent(e.score);
-  const title = model ? modelTitle(e) : t("source.title", { label: evidenceLabel(e), value: evidenceValue(e) });
+  const title = model ? modelTitle(e, tag) : t("source.title", { label: evidenceLabel(e), value: evidenceValue(e) });
   return { ...parts, score, title };
 }
 
-/** The chips of a candidate's evidence, one source once, the surest first. */
-export function evidenceSources(evidence: readonly Evidence[]): SourceItem[] {
+/** The chips of a candidate's evidence for the tag (0 for a new name), one source once, the surest first. */
+export function evidenceSources(evidence: readonly Evidence[], tag = 0): SourceItem[] {
   const out = new Map<string, { item: SourceItem; score: number }>();
   for (const e of evidence) {
-    const item = evidenceSource(e);
+    const item = evidenceSource(e, tag);
     const key = `${item.source}\u0000${item.label}\u0000${item.detail}`;
     const score = e.score;
     const had = out.get(key);
@@ -84,12 +97,21 @@ export function evidenceSources(evidence: readonly Evidence[]): SourceItem[] {
   return [...out.values()].sort((a, b) => b.score - a.score).map((x) => x.item);
 }
 
-/** The sources behind a group's files, by producer, the most files first, each with on how many as its tooltip. */
+/** The sources behind a group's files, by source, the most files first, each with on how many as its tooltip; the description model's two ways are one source (board 92). */
 export function producerSources(files: readonly ReviewFile[]): SourceItem[] {
-  const counts = new Map<string, number>();
-  for (const f of files) for (const p of f.producers) counts.set(p, (counts.get(p) ?? 0) + 1);
-  const sorted = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  return sorted.map(([p, count]) => ({ ...plainSource(p, ""), score: "", title: t("source.onFiles", { count }) }));
+  const counts = new Map<string, { parts: ReturnType<typeof plainSource>; count: number }>();
+  for (const f of files) {
+    const seen = new Set<string>();
+    for (const p of f.producers) {
+      const parts = plainSource(p, "");
+      const key = `${parts.source}\u0000${parts.label}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      counts.set(key, { parts, count: (counts.get(key)?.count ?? 0) + 1 });
+    }
+  }
+  const sorted = [...counts.values()].sort((a, b) => b.count - a.count || a.parts.label.localeCompare(b.parts.label));
+  return sorted.map(({ parts, count }) => ({ ...parts, score: "", title: t("source.onFiles", { count }) }));
 }
 
 /** A source without a model as Found from names it. */
@@ -121,5 +143,15 @@ export function foundFromOptions(sources: ReviewSources, chosen: string): Filter
       { value: "examples", label: t("source.line.rule", { model, rule: t("source.examples") }) },
     );
   }
-  return out;
+  return [...out, ...describerOptions(sources.describer || describerOf(chosen))];
+}
+
+/** The description model's two lines of Found from, in a part of their own (board 92): what it checked, and the new names it read; none without one. */
+function describerOptions(model: string): FilterOption[] {
+  if (model === "") return [];
+  const name = describerModel(model);
+  return [
+    { value: fromChecked(model), label: t("source.line.checked", { model: name }), divided: true },
+    { value: fromNamesRead(model), label: t("source.line.namesRead", { model: name }) },
+  ];
 }

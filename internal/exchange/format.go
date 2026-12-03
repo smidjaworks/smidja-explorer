@@ -392,34 +392,39 @@ func decode(data []byte) (Line, error) {
 		return Line{}, err
 	}
 	var line Line
-	var into any
-	switch head.Type {
-	case TypeTag:
-		line.Tag = &Tag{}
-		into = line.Tag
-	case TypeIgnored:
-		line.Ignored = &Ignored{}
-		into = line.Ignored
-	case TypeNotSame:
-		line.NotSame = &NotSame{}
-		into = line.NotSame
-	case TypeCollection:
-		line.Collection = &Collection{}
-		into = line.Collection
-	case TypeView:
-		line.View = &View{}
-		into = line.View
-	case TypeBatch:
-		line.Batch = &Batch{}
-		into = line.Batch
-	case TypeFile:
-		line.File = &File{}
-		into = line.File
-	case TypeRoleRule:
-		line.RoleRule = &RoleRule{}
-		into = line.RoleRule
-	default:
+	into, ok := line.slot(head.Type)
+	if !ok {
 		return Line{Unknown: head.Type}, nil
 	}
 	return line, json.Unmarshal(data, into)
+}
+
+// slot makes the part of the line a type of line is read into; false for
+// a type this version does not know.
+func (line *Line) slot(typ string) (any, bool) {
+	switch typ {
+	case TypeTag:
+		return fresh(&line.Tag), true
+	case TypeIgnored:
+		return fresh(&line.Ignored), true
+	case TypeNotSame:
+		return fresh(&line.NotSame), true
+	case TypeCollection:
+		return fresh(&line.Collection), true
+	case TypeView:
+		return fresh(&line.View), true
+	case TypeBatch:
+		return fresh(&line.Batch), true
+	case TypeFile:
+		return fresh(&line.File), true
+	case TypeRoleRule:
+		return fresh(&line.RoleRule), true
+	}
+	return nil, false
+}
+
+// fresh points p at a new zero T and returns it.
+func fresh[T any](p **T) *T {
+	*p = new(T)
+	return *p
 }

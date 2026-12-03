@@ -7,11 +7,12 @@
 // "Another name for…" lists the name's kind first and never crosses a
 // stated kind: the refusal offers "Create xyz as an artist". For an artist
 // name, the characters its files show, as context. With several names
-// picked: create them as their kinds, or "Not tags".
+// picked: create them as their kinds, or "Not tags". When the description
+// model read the name as a tag on some of its files, a Banner offers it as
+// another name for that tag (board 92).
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
-import * as api from "../api";
+import { useState } from "preact/hooks";
 import type { ReviewGroup, Tag, TagKind } from "../api";
 import { formatNumber, t } from "../i18n";
 import { KINDS, kindOf } from "../kinds";
@@ -24,6 +25,7 @@ import { kindA, kindName, kindWord } from "./kindText";
 import { fromWhere, kindSaid, nameMeta, statedSays } from "./newNameText";
 import { JoinHelp } from "./JoinHelp";
 import { TagField, type NewRow } from "./TagField";
+import { useLatestRead } from "./useLatestRead";
 
 export interface ReviewNameProps {
   group: ReviewGroup;
@@ -108,6 +110,7 @@ function OneName({ group }: ReviewNameProps): JSX.Element {
       <Heading title={group.name} meta={nameMeta(group)} count={t("review.name.files", { count: group.files })}>
         {t("review.name.fromBody", { where: fromWhere(group) })}
       </Heading>
+      <NameRead group={group} />
       <KindLine group={group} kind={draft.kind} onSelect={(kind) => change({ kind })} />
       {group.type === "artist" ? <Shows /> : null}
       <span class="review__field">
@@ -200,7 +203,7 @@ export interface KindChoiceProps {
 
 /** The kind of the tag to make: a picker whose list opens under it, in the kind order. */
 function KindChoice({ kind, onSelect }: KindChoiceProps): JSX.Element {
-  const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), active: k === kind }));
+  const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), checked: k === kind }));
   return (
     <span class="review__kind">
       <MenuButton label={t("review.name.kind")} value={kindName(kind)} items={items} onSelect={onSelect} />
@@ -331,23 +334,29 @@ function Becomes({ group, tag }: ChosenProps): JSX.Element {
   );
 }
 
+/** What the description model read the name as, when it read it as a tag: one click makes it another name for that tag (board 92, Q4). */
+function NameRead({ group }: ReviewNameProps): JSX.Element | null {
+  const got = useLatestRead(group.key, () => review.nameReadOf(group.key));
+  const read = got?.key === group.key ? got.value : null;
+  const tag = read && read.tag !== 0 ? tagById(read.tag) : undefined;
+  if (!read || !tag) return null;
+  const values = { tag: tag.name, count: read.files, files: group.files, kind: kindWord(tag.type) };
+  return (
+    <Banner
+      title={t("review.name.read.title", values)}
+      action={t("review.name.read.action", { tag: tag.name })}
+      onAction={() => void answers.mapTo(tag)}
+    >
+      {t("review.name.read.body", values)}
+    </Banner>
+  );
+}
+
 /** For an artist name: the characters its files show, the most files first; context, not a reason. */
 function Shows(): JSX.Element {
   const ids = review.fileIds();
-  const [counts, setCounts] = useState<readonly api.TagCount[]>([]);
-  const idsKey = ids.join(",");
-  useEffect(() => {
-    let live = true;
-    if (ids.length > 0)
-      void api.tagCounts(ids).then(
-        (c) => live && setCounts(c),
-        () => undefined,
-      );
-    return () => {
-      live = false;
-    };
-  }, [idsKey]);
-  const items = counts
+  const got = useLatestRead(ids.join(","), ids.length > 0 ? () => review.tagCountsOf(ids) : null);
+  const items = (got?.value ?? [])
     .map((c) => ({ tag: tagById(c.tag), count: c.count }))
     .filter((c) => c.tag?.type === "character")
     .sort((a, b) => b.count - a.count)

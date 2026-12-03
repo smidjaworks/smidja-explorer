@@ -5,7 +5,7 @@
 import { Events } from "@wailsio/runtime";
 import type { Filter, SearchState as SearchStateDTO, SimilarResult } from "../../bindings/reflib/internal/api/models";
 import type { Listing } from "./files";
-import type { SearchState } from "./search";
+import type { FitSource, SearchState } from "./search";
 import type { Similar } from "./similar";
 
 /** The name of an event the Go side sends, and what it carries. */
@@ -47,12 +47,17 @@ export const inFolder = (dir: number, listing: Listing): Filter => ({
 export const searchState = (s: SearchStateDTO): SearchState => ({
   active: s.active,
   words: s.words,
+  colours: s.colours,
   scope: s.scope,
   unknownTags: s.unknownTags ?? [],
   unknownBatches: s.unknownBatches ?? [],
   unknownKinds: s.unknownKinds ?? [],
-  sentence: s.sentence,
+  unknownColours: s.unknownColours ?? [],
+  sentence: { ...s.sentence, sources: (s.sentence.sources ?? []).map(fitSourceOf) },
 });
+
+/** A source of a sentence's estimates Go sent; the pictures' for one this UI does not know. */
+export const fitSourceOf = (code: string): FitSource => (code === "caption" ? "caption" : "image");
 
 /** A result of find similar with its lists never null. */
 export const similarOf = (res: SimilarResult): Similar => ({

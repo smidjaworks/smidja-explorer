@@ -43,7 +43,7 @@ func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResu
 		return api.QueryResult{}, storeError(err, errFileUnknown())
 	}
 	if res.Fit == nil {
-		res.Fit = []float64{}
+		res.Fit, res.FitBy = []float64{}, [][]api.SourceFit{}
 	}
 	res.Search = state
 	res.Token = s.token.Add(1)
@@ -109,16 +109,31 @@ func searchOrderIn(in []api.SortBy) []c.SortBy {
 
 // Rows returns rows in the order of ids. An unknown ID is skipped.
 func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
-	ctx := context.Background()
-	files, err := s.core.Lib.Files(ctx, conv.Typed[c.FileID](fileIDs))
+	return s.core.rows(context.Background(), conv.Typed[c.FileID](fileIDs))
+}
+
+// rows are the rows of the files, in the order of ids. An unknown ID is
+// skipped.
+func (k *Core) rows(ctx context.Context, ids []c.FileID) ([]api.FileRow, error) {
+	files, err := k.Lib.Files(ctx, ids)
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
-	rows := conv.Map(files, s.core.fileRow)
-	if err := s.withFailures(ctx, rows); err != nil {
+	rows := conv.Map(files, k.fileRow)
+	if err := k.withFailures(ctx, rows); err != nil {
 		return nil, err
 	}
-	return rows, s.withTags(ctx, rows)
+	return rows, k.withTags(ctx, rows)
+}
+
+// rowsWith is rows with each row's value beside it, read from value by
+// its file; an unknown file is skipped with its value.
+func rowsWith[V any](ctx context.Context, k *Core, ids []c.FileID, value map[c.FileID]V) ([]api.FileRow, []V, error) {
+	rows, err := k.rows(ctx, ids)
+	if err != nil {
+		return nil, nil, err
+	}
+	return rows, conv.Map(rows, func(r api.FileRow) V { return value[c.FileID(r.ID)] }), nil
 }
 
 // rowFiles are the files of rows, in their order.
@@ -127,8 +142,8 @@ func rowFiles(rows []api.FileRow) []c.FileID {
 }
 
 // withFailures marks the rows whose thumbnail failed for good with why.
-func (s *LibraryService) withFailures(ctx context.Context, rows []api.FileRow) error {
-	failed, err := s.core.Lib.FailedOf(ctx, c.JobThumbnail, rowFiles(rows))
+func (k *Core) withFailures(ctx context.Context, rows []api.FileRow) error {
+	failed, err := k.Lib.FailedOf(ctx, c.JobThumbnail, rowFiles(rows))
 	if err != nil {
 		return storeError(err, errFileUnknown())
 	}
@@ -140,13 +155,13 @@ func (s *LibraryService) withFailures(ctx context.Context, rows []api.FileRow) e
 
 // withTags puts the IDs of the owner's tags on each row, and of the
 // suggested ones for the tiles (ADR 0054).
-func (s *LibraryService) withTags(ctx context.Context, rows []api.FileRow) error {
+func (k *Core) withTags(ctx context.Context, rows []api.FileRow) error {
 	files := rowFiles(rows)
-	on, err := s.core.Lib.TagsOf(ctx, files)
+	on, err := k.Lib.TagsOf(ctx, files)
 	if err != nil {
 		return storeError(err, errFileUnknown())
 	}
-	sugg, err := s.core.Lib.SuggestedTagsOf(ctx, files)
+	sugg, err := k.Lib.SuggestedTagsOf(ctx, files)
 	if err != nil {
 		return storeError(err, errFileUnknown())
 	}
@@ -164,7 +179,12 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 		return api.FileDetail{}, err
 	}
 	path, _ := s.core.Lib.Path(ctx, f.ID)
-	d := api.FileDetail{Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.SourceDTO{}}
+	d := api.FileDetail{
+		Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.Source{},
+		StandIn: api.StandIn{
+			Source: f.StandIn.Source, Width: f.StandIn.Width, Height: f.StandIn.Height, Adapter: adapterName(f.Name),
+		},
+	}
 	if o, ok, _ := s.core.Lib.OriginOf(ctx, f.ID); ok {
 		d.OriginURL = o.HostURL
 	}
@@ -174,7 +194,10 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	}
 	d.Tags = tags
 	for _, tag := range tags {
-		d.Row.Tags = append(d.Row.Tags, tag.TagID)
+		d.Row.Tags = append(d.Row.Tags, tag.Tag)
+	}
+	if d.Description, err = s.core.description(ctx, f.ID); err != nil {
+		return api.FileDetail{}, storeError(err, errFileUnknown())
 	}
 	return d, nil
 }
@@ -197,7 +220,7 @@ func (s *LibraryService) tagsOn(ctx context.Context, file c.FileID) ([]api.TagOn
 			continue
 		}
 		out = append(out, api.TagOnFile{
-			TagID: int64(t.ID), Name: t.Name, Type: string(t.Type), State: string(a.State),
+			Tag: int64(t.ID), Name: t.Name, Type: string(t.Type), State: string(a.State),
 			Score: float64(a.Confidence), Producers: a.Producers,
 		})
 	}

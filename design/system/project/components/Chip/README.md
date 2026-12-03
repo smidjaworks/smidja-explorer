@@ -16,12 +16,13 @@ A tag, or a filter built from one.
 |---|---|---|
 | `variant` | `'tag' \| 'suggested' \| 'filter' \| 'excluded'` | Default `tag` (confirmed by a person). |
 | `confidence` | `number` | 0 to 100; shown on a suggested tag. |
-| `count` | `string \| number` | How many images carry the tag. |
+| `count` | `string` | How many images carry the tag, as text the screen formatted (`2,104`). |
 | `muted` | `boolean` | For a suggestion below the review threshold. |
 | `onClick` | `() => void` | Makes the name a press: a click, Enter or Space. The cross stays a control of its own for the pointer; the chip is one stop for Tab, and Backspace on the press does what the cross does, Delete does not. |
 | `pressLabel` | `string` | Names the press when the name alone does not say what it does. |
 | `onRemove` | `() => void` | Adds the remove button. |
 | `removeLabel` | `string` | Names the remove button. Default `Remove tag`. |
+| `swatch` | `string` | A colour as `#rrggbb`: a 12px Swatch before the name, for a colour in the search line. |
 | `kind` | `string` | The tag's kind in words, before the name in `mute`, where tags of several kinds are mixed: `artist`, `person`. Never a colour. |
 | `warning` | `boolean` | A warning mark in `warn` before the name: something about the tag waits for the owner's answer. |
 | `warningLabel` | `string` | What the mark means, in words; its tooltip and accessible name, such as `Named as an artist on 34 files`. Required with `warning`. |
@@ -30,6 +31,7 @@ A tag, or a filter built from one.
 | `onMenu` | `() => void` | Adds a menu button (a small chevron) after the name; the screen opens its Menu under it. On a pressable chip the menu is also Shift+F10 or the menu key on the press. |
 | `menuLabel` | `string` | Names the menu button, such as `More for 申鶴`. Default `More`. |
 | `menuOpen` | `boolean` | The menu is open: `aria-expanded` on the button. |
+| `truncate` | `boolean` | Cut the name with an ellipsis to the width the chip is given, as on a tile's tags; give the full name as `title`. |
 | `children` | `ReactNode` | The tag name. |
 
 Mount it as `AtelierPaper.Chip`.

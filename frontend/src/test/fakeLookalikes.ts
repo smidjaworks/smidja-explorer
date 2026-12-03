@@ -126,7 +126,7 @@ export function fakeLookalikes({ act, reject, made }: LookalikeHooks) {
       data.inUse ? { inUse: true, read: files.filter((f) => !data.unread.has(f)) } : { inUse: false, read: [] },
     ),
     similarFolder: vi.fn(async (file: number): Promise<SimilarFolder> => data.folder(file)),
-    lookalikeGroups: vi.fn(async (offset: number, limit: number, order: LookalikeOrder): Promise<LookalikePage> => {
+    lookalikeGroups: vi.fn(async (order: LookalikeOrder, offset: number, limit: number): Promise<LookalikePage> => {
       if (data.groupsFail) throw data.groupsFail;
       const all = ordered(data.groups, order);
       return {

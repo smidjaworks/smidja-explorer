@@ -93,7 +93,7 @@ func (m *Manager) nextQueued(ctx context.Context) (string, bool, error) {
 		return "", false, nil
 	}
 	slices.SortStableFunc(queued, func(a, b c.InstalledModel) int {
-		if ap, bp := a.Role == c.RoleRuntime, b.Role == c.RoleRuntime; ap != bp {
+		if ap, bp := c.IsRuntime(a.Role), c.IsRuntime(b.Role); ap != bp {
 			if ap {
 				return -1
 			}

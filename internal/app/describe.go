@@ -23,8 +23,14 @@ import (
 // failed write.
 
 const (
-	// describeBatch is the most inputs one Tag or Embed call takes.
+	// describeBatch is the most inputs one Tag or Embed call takes;
+	// captionBatch one Describe call: a description takes about a second,
+	// and a hold cancels the batch in flight.
 	describeBatch = 16
+	captionBatch  = 4
+	// serverRetry is how long the jobs of a server that does not answer
+	// wait before they are tried again, counting no attempt.
+	serverRetry = 15 * time.Second
 	// describeTake is how many jobs one Take hands out: two batches.
 	describeTake = 2 * describeBatch
 	// describeKeep is how many pending jobs per model the filler keeps,
@@ -38,16 +44,23 @@ const (
 	settingCursor = "models.cursor."
 )
 
-var describeJobs = []c.JobKind{c.JobDescribe}
+// describeJobs are the kinds the describe lane takes: the models' jobs,
+// and the description model's other tasks on its server, the leftover
+// resolver's and the matcher's (ADR 0012 step 3, 0036).
+var describeJobs = []c.JobKind{c.JobDescribe, c.JobResolve, c.JobMatch}
 
 // Describe runs the describe jobs. The zero value is not usable; call
 // NewDescribe.
 type Describe struct {
 	lib     c.Library
 	vectors c.VectorStore // where embeddings go; nil runs no embedder
+	texts   c.VectorStore // where the descriptions' vectors go; nil runs no text model
 	files   c.Files       // the owner's files: whether a library folder can be reached
 	roles   func() *models.Registry
 	extract c.Extractor
+	// exts are the extensions the worker decodes (probedExts): a file of
+	// another gets no describe job.
+	exts []string
 	// Held says whether background work is held: the owner's pause, the
 	// light hold, a failed write. nil holds never. Set it before Start.
 	Held func() bool
@@ -67,20 +80,38 @@ type Describe struct {
 	// SwitchDone is told a role whose pending model has described every
 	// file it must cover: the switch can end (ADR 0014). nil tells no one.
 	SwitchDone func(ctx context.Context, role c.ModelRole)
+	// Described is told the files a captioner wrote a description of:
+	// descriptions.changed. nil tells no one.
+	Described func(files []c.FileID)
 	// Jobs has a line for each model in a role. nil reports to no one.
 	// Set it with UseModels.
 	Jobs *JobBoard
+	// Checks are the described tags each matcher job asks about (ADR 0036
+	// step 1's shortlist), by job; nil checks nothing. Set by UseSuggest.
+	Checks func(ctx context.Context, jobs []c.Job) (map[c.JobID][]c.TagCheck, error)
+	// Planned are the files among these with a described tag to check:
+	// what the whole-library switch checks. nil checks none. Set by
+	// UseSuggest.
+	Planned func(ctx context.Context, files []c.FileID) ([]c.FileID, error)
 
 	jobLoop
-	busy atomic.Int32 // batches with a model now
-	sent throttle
-	revs sequence
+	busy    atomic.Int32 // batches with a model now
+	library atomic.Bool  // the whole-library switch of the checks (settingLibrary)
+	sent    throttle
+	revs    sequence
 
-	mu      sync.Mutex
-	caught  map[string]bool // models whose cursor reached the end since the last kick
-	recheck []c.FileID      // files whose conditions changed, to look at again
-	done    map[string]int  // files described per model in this run
-	cancel  context.CancelFunc
+	mu       sync.Mutex
+	caught   map[string]bool   // models whose cursor reached the end since the last kick
+	recheck  []c.FileID        // files whose conditions changed, to look at again
+	done     map[string]int    // files described per model in this run
+	waits    map[string]string // per model on a server, why its jobs wait for it (api.ReasonServerDown, ...)
+	picked   picked            // the files of "Describe now"
+	checked  checkRun          // the matcher's checks since they last ran out
+	checkNow api.JobNow        // what asked for the checks under way, for their line
+	walked   time.Time         // when the library's walk of the checks last reached the end
+	pace     pace              // seconds per input of the server tasks, as seen
+	cancel   context.CancelFunc
+	sugRevs  sequence
 }
 
 // NewDescribe runs the models of roles over lib's files, storing
@@ -88,9 +119,45 @@ type Describe struct {
 func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files) *Describe {
 	return &Describe{
 		lib: lib, vectors: vectors, files: files, roles: roles, extract: imageExtractor{files: files},
+		exts:    probedExts(),
 		jobLoop: newLoop(), sent: throttle{every: progressEvery},
-		caught: map[string]bool{}, done: map[string]int{},
+		caught: map[string]bool{}, done: map[string]int{}, waits: map[string]string{},
 	}
+}
+
+// running are the roles whose models the job runs over images: every role
+// but the text model's while there is no store of the descriptions'
+// vectors (textvectors.db, ADR 0059 §4).
+func (d *Describe) running() []models.Role {
+	return d.withStores(d.roles().Running(c.KindImage))
+}
+
+// withStores are the roles whose output has a store: the text model's
+// only with the descriptions' vectors.
+func (d *Describe) withStores(roles []models.Role) []models.Role {
+	if d.texts != nil {
+		return roles
+	}
+	out := roles[:0:0]
+	for _, r := range roles {
+		if !r.ReadsDescriptions() {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// UseTexts has the text model write the descriptions' vectors to store,
+// textvectors.db (ADR 0027, 0059 §4); before, it does not run.
+func (d *Describe) UseTexts(store c.VectorStore) { d.texts = store }
+
+// vectorsOf is where a role's vectors go: the descriptions' store for the
+// text model, vectors.db for an image embedder.
+func (d *Describe) vectorsOf(info c.ModelInfo) c.VectorStore {
+	if info.Producer == c.ProducerEmbedder && !info.Reads(c.ViewImage) {
+		return d.texts
+	}
+	return d.vectors
 }
 
 // UseGovernor has heavy work held by g: between two batches, and the turn
@@ -140,7 +207,7 @@ func (d *Describe) endTurn() {
 
 func (d *Describe) loop(ctx context.Context) {
 	for ctx.Err() == nil {
-		if err := d.recheckConditions(ctx, d.roles().Running(c.KindImage)); err != nil && ctx.Err() == nil {
+		if err := d.recheckConditions(ctx, d.running()); err != nil && ctx.Err() == nil {
 			log.Printf("describe: the conditions that changed: %v", err)
 		}
 		if !d.mayRun() {
@@ -148,7 +215,7 @@ func (d *Describe) loop(ctx context.Context) {
 			d.wait(ctx, backlogIdle)
 			continue
 		}
-		running := d.roles().Running(c.KindImage)
+		running := d.running()
 		if len(running) == 0 {
 			d.wait(ctx, 0)
 			continue
@@ -161,16 +228,24 @@ func (d *Describe) loop(ctx context.Context) {
 			log.Printf("describe: %v", err)
 		}
 		d.progress(n == 0)
-		if n == 0 && d.Drained != nil {
-			d.Drained()
-		}
 		if n == 0 {
-			d.endSwitches(ctx, running)
-			d.endPasses()
+			d.drained(ctx, running)
 		}
-		if n == 0 && d.await(ctx, describePoll) == wokeTime {
-			d.Kick()
-		}
+	}
+}
+
+// drained is the end of a turn that found no job: the drained hook, the
+// switches and passes done, the picked work asked for ended, then a wait for a kick or describePoll, after
+// which the loop looks again.
+func (d *Describe) drained(ctx context.Context, running []models.Role) {
+	if d.Drained != nil {
+		d.Drained()
+	}
+	d.endSwitches(ctx, running)
+	d.endPasses()
+	d.asked(api.JobNow{})
+	if d.await(ctx, describePoll) == wokeTime {
+		d.Kick()
 	}
 }
 
@@ -191,20 +266,23 @@ func (d *Describe) turn(ctx context.Context, running []models.Role) (int, error)
 	ctx = c.Acting(ctx, c.ByDescribe, api.JobDescribe) // a turn is a pass of the job
 	for i, b := range batches {
 		if turn.Err() != nil || !d.mayRun() {
-			d.release(batches[i:])
+			d.release(ctx, batches[i:])
 			return len(jobs), nil
 		}
 		if err := d.batch(ctx, b); err != nil {
-			d.release(batches[i+1:])
+			d.release(ctx, batches[i+1:])
 			return len(jobs), err
 		}
 	}
 	return len(jobs), nil
 }
 
-// modelBatch is up to describeBatch jobs of one role's model.
+// modelBatch is up to describeBatch jobs of one role's model, of one
+// kind: JobDescribe, or a task of the description model's (JobResolve,
+// JobMatch), whose role is the description model's.
 type modelBatch struct {
 	role models.Role // zero when no running role has the jobs' model
+	kind c.JobKind
 	jobs []c.Job
 }
 
@@ -214,18 +292,19 @@ func batchesOf(jobs []c.Job, running []models.Role) []modelBatch {
 	var out []modelBatch
 	taken := make([]bool, len(jobs))
 	for _, role := range running {
-		info := role.Info()
+		info, size := role.Info(), batchSize(role)
 		var b []c.Job
 		for i, j := range jobs {
-			if !taken[i] && j.Producer == info.Producer && j.Model == info.ID {
+			if !taken[i] && j.Kind == c.JobDescribe && j.Producer == info.Producer && j.Model == info.ID {
 				taken[i] = true
 				b = append(b, j)
 			}
 		}
-		for start := 0; start < len(b); start += describeBatch {
-			out = append(out, modelBatch{role: role, jobs: b[start:min(start+describeBatch, len(b))]})
+		for start := 0; start < len(b); start += size {
+			out = append(out, modelBatch{role: role, kind: c.JobDescribe, jobs: b[start:min(start+size, len(b))]})
 		}
 	}
+	out = append(out, taskBatches(jobs, taken, running)...)
 	var orphans []c.Job
 	for i, j := range jobs {
 		if !taken[i] {
@@ -238,8 +317,16 @@ func batchesOf(jobs []c.Job, running []models.Role) []modelBatch {
 	return out
 }
 
-// release puts back the jobs of batches not started.
-func (d *Describe) release(batches []modelBatch) {
+// batchSize is the most jobs of one batch of a role's model.
+func batchSize(role models.Role) int {
+	if role.Captioner != nil {
+		return captionBatch
+	}
+	return describeBatch
+}
+
+// release puts back the jobs of batches not started, also once ctx ended.
+func (d *Describe) release(ctx context.Context, batches []modelBatch) {
 	var ids []c.JobID
 	for _, b := range batches {
 		for _, j := range b.jobs {
@@ -249,7 +336,7 @@ func (d *Describe) release(batches []modelBatch) {
 	if len(ids) == 0 {
 		return
 	}
-	if err := d.lib.Release(context.Background(), ids); err != nil {
+	if err := d.lib.Release(outcome(ctx), ids); err != nil {
 		log.Printf("describe: %v", err)
 	}
 }
@@ -274,7 +361,7 @@ func (d *Describe) progress(now bool) {
 // Status is how far each model in a role is.
 func (d *Describe) Status(ctx context.Context) (api.DescribeProgress, error) {
 	st := api.DescribeProgress{Paused: !d.mayRun(), Models: []api.ModelProgress{}}
-	for _, role := range d.roles().Roles() {
+	for _, role := range d.withStores(d.roles().Roles()) {
 		info := role.Info()
 		counts, err := d.lib.CountModelJobs(ctx, info.Producer, info.ID)
 		if err != nil {

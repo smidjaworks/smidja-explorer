@@ -6,7 +6,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import type { Model, ModelsState } from "../api";
+import type { Model, ModelsState, ServedModelState } from "../api";
 import { openSettingsAt, startedApp } from "../test/app";
 import { modelOf, modelsStateOf, packOf } from "../test/fakeModels";
 
@@ -59,7 +59,7 @@ describe("the Models tab", () => {
     expect(panel.getByText("4 of 5 installed")).toBeTruthy();
     for (const role of ["Image similarity", "Tagging", "Photo tagger"]) expect(panel.getByText(role)).toBeTruthy();
     expect(panel.getAllByText("Active")).toHaveLength(2);
-    expect(panel.getByText("Not installed")).toBeTruthy();
+    expect(panel.getAllByText("Not installed")).toHaveLength(2); // a model's row, and llama-server in the Model server block
     expect(panel.getByText(/paused by you/)).toBeTruthy();
     expect(panel.getByRole("button", { name: "Make it active" })).toBeTruthy();
     expect(panel.getByText("Checking for new models is off in this version of the app")).toBeTruthy();
@@ -67,7 +67,7 @@ describe("the Models tab", () => {
 
   it("asks for the licences before a download, and downloads only on Accept and download", async () => {
     const { api, panel } = await drawn([packOf({ state: "ready" }), pixai, wd]);
-    fireEvent.click(panel.getByRole("button", { name: "Download" }));
+    fireEvent.click(panel.getByRole("button", { name: "Accept and download" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Download WD EVA02-Large v3?" }));
     expect(dialog.getByText(/is free\. It is checked before it is used\./)).toBeTruthy();
     expect(dialog.getByText("Use, change and share it for anything, keeping its notices.")).toBeTruthy();
@@ -79,7 +79,10 @@ describe("the Models tab", () => {
   it("asks for the GPU pack and its three licences before the first model", async () => {
     const { api, panel } = await drawn([packOf(), pixai, wd]);
     expect(panel.getByText("The GPU pack is needed first.")).toBeTruthy();
-    fireEvent.click(panel.getByRole("button", { name: "Download" }));
+    // The pack's own row comes first, then the models' rows: WD's is the last.
+    fireEvent.click(
+      panel.getAllByRole("button", { name: "Accept and download" }).at(-1) ?? panel.getByText("WD EVA02-Large v3"),
+    );
     const dialog = within(await screen.findByRole("dialog", { name: "Download the GPU pack?" }));
     expect(dialog.getByText("NVIDIA CUDA Toolkit EULA")).toBeTruthy();
     expect(dialog.getByText("cuDNN")).toBeTruthy();
@@ -132,6 +135,102 @@ describe("the Models tab", () => {
   });
 });
 
+describe("the Models tab by purpose (board 87)", () => {
+  it("groups the roles by purpose, each with its status, and marks the recommended model", async () => {
+    const { panel } = await drawn([packOf({ state: "ready" }), siglip, base, pixai, wd, joy]);
+    const finding = within(panel.getByRole("region", { name: "Finding pictures" }));
+    const tagging = within(panel.getByRole("region", { name: "Tagging" }));
+    expect(finding.getByText(/^Waits without it: find similar/)).toBeTruthy();
+    expect(finding.getByText("SigLIP 2 so400m is active")).toBeTruthy();
+    expect(tagging.getByText("PixAI tagger v0.9 is active")).toBeTruthy();
+    expect(tagging.getByText("Art tagger")).toBeTruthy();
+    expect(tagging.getByText("Recommended")).toBeTruthy();
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    expect(describing.getByText("Off")).toBeTruthy();
+    expect(describing.getByText(/^No description model is offered yet/)).toBeTruthy();
+    expect(describing.queryByRole("button", { name: /Download/ })).toBeNull();
+  });
+
+  it("offers a model the server runs as not offered yet, in its own role in Finding pictures", async () => {
+    const text = modelOf({
+      id: "qwen",
+      name: "Qwen3 Embedding 0.6B",
+      roles: ["embedder:text"],
+      supported: false,
+      served: true,
+    });
+    const { panel } = await drawn([packOf({ state: "ready" }), siglip, text]);
+    const finding = within(panel.getByRole("region", { name: "Finding pictures" }));
+    expect(finding.getByText("Text model")).toBeTruthy();
+    expect(finding.getByText("Not offered yet")).toBeTruthy();
+    expect(finding.queryByText("Needs a newer version of the app")).toBeNull();
+  });
+
+  it("shows what each model is, the app's own text first and the catalogue's for one it does not know", async () => {
+    const known = modelOf({ id: "joytag-v1", name: "JoyTag", roles: ["tagger:image:photo"], about: "Not shown." });
+    const { panel } = await drawn([packOf({ state: "ready" }), known, wd]);
+    expect(panel.getByText(/^JoyTag, a tagger for pictures of every style/)).toBeTruthy();
+    expect(panel.queryByText("Not shown.")).toBeNull();
+    expect(panel.getByText("WD EVA02-Large v3, as the catalogue describes it.")).toBeTruthy();
+  });
+
+  it("opens the licence's page and the model card in the browser", async () => {
+    const { api, panel } = await drawn([packOf({ state: "ready" }), wd]);
+    fireEvent.click(panel.getByRole("button", { name: "Licence" }));
+    await vi.waitFor(() => expect(api.openURL).toHaveBeenCalledWith("https://www.apache.org/licenses/LICENSE-2.0"));
+    fireEvent.click(panel.getByRole("button", { name: "Model card" }));
+    await vi.waitFor(() => expect(api.openURL).toHaveBeenCalledWith("https://example.org/card"));
+  });
+
+  it("offers Accept for files in place, which installs without downloading", async () => {
+    const placed = modelOf({ id: "wd", name: "WD EVA02-Large v3", inPlace: "all" });
+    const { api, panel } = await drawn([packOf({ state: "ready" }), pixai, placed]);
+    expect(panel.getByText("Files in place")).toBeTruthy();
+    const accept = panel.getByRole("button", { name: "Accept" });
+    expect(accept.className).toContain("ap-btn--primary");
+    fireEvent.click(accept);
+    const dialog = within(await screen.findByRole("dialog", { name: "Use WD EVA02-Large v3?" }));
+    expect(dialog.getByText(/^Its 2 files are in .*nothing is downloaded\.$/)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("button", { name: "Accept" }));
+    await vi.waitFor(() => expect(api.downloadModel).toHaveBeenCalledWith("wd", "key-wd"));
+  });
+
+  it("counts the files in place, and shows a file in the way in Explorer", async () => {
+    const some = modelOf({
+      id: "wd",
+      name: "WD EVA02-Large v3",
+      inPlace: "some",
+      files: [
+        { name: "model.onnx", size: 1024, url: "https://huggingface.co/m", sha256: "a".repeat(64), found: "missing" },
+        { name: "tags.csv", size: 10, url: "https://huggingface.co/t", sha256: "b".repeat(64), found: "in_place" },
+      ],
+    });
+    const blocked = modelOf({ id: "joy", name: "JoyTag", roles: ["tagger:image:photo"], inTheWay: "model.onnx" });
+    const { api, panel } = await drawn([packOf({ state: "ready" }), some, blocked]);
+    expect(panel.getByText("1 of 2 files in place")).toBeTruthy();
+    expect(panel.getByText(/^Only model\.onnx is downloaded/)).toBeTruthy();
+    expect(panel.getByText("A file is in the way")).toBeTruthy();
+    fireEvent.click(panel.getByRole("button", { name: "Show in Explorer" }));
+    await vi.waitFor(() => expect(api.showModelFiles).toHaveBeenCalledWith("joy"));
+  });
+
+  it("tells how to get the files by hand, and copies their addresses", async () => {
+    const { api, panel } = await drawn([packOf({ state: "ready" }), wd]);
+    fireEvent.click(panel.getByRole("button", { name: "Get the files by hand" }));
+    expect(panel.getByText("Both files are from the model's own repository.")).toBeTruthy();
+    expect(panel.getByText("D:\\Apps\\reflib\\models\\models\\wd")).toBeTruthy();
+    expect(panel.getByText(/^model\.onnx \(1\.3 GB\)/)).toBeTruthy();
+    fireEvent.click(panel.getByRole("button", { name: "Show in Explorer" }));
+    await vi.waitFor(() => expect(api.showModelFiles).toHaveBeenCalledWith("wd"));
+    fireEvent.click(panel.getByRole("button", { name: "Copy the addresses" }));
+    await vi.waitFor(() => expect(api.copyText).toHaveBeenCalledOnce());
+    const text = api.copyText.mock.calls[0]?.[0] ?? "";
+    expect(text).toContain("https://huggingface.co/wd/model.onnx");
+    expect(text).toContain(`SHA-256 ${"b".repeat(64)}`);
+    expect(await screen.findByText("Copied the addresses of 2 files, with their SHA-256")).toBeTruthy();
+  });
+});
+
 describe("Settings › Models", () => {
   it("shows the folder, and asks before moving it to another drive", async () => {
     const { api, fake } = await startedApp(async () => {
@@ -177,3 +276,127 @@ describe("About › Licences", () => {
     expect(await part.findByText("Apache License")).toBeTruthy();
   });
 });
+
+describe("the Model server block (board 84)", () => {
+  it("says llama-server is not installed while the app runs it and no model is on it, with no download", async () => {
+    const { panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    expect(describing.getByText("Model server")).toBeTruthy();
+    expect(describing.getByRole("button", { name: "Run by the app" }).getAttribute("aria-pressed")).toBe("true");
+    expect(describing.getByText("Not installed")).toBeTruthy();
+    expect(describing.getByText("llama-server comes with the first description or text model")).toBeTruthy();
+  });
+
+  it("refuses an address not on this computer where it is typed, and checks one that is", async () => {
+    const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    fake.descriptions.check = { listed: ["qwen2.5-vl", "gemma"], reason: "" };
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    fireEvent.click(describing.getByRole("button", { name: "Your own server" }));
+    const field = describing.getByRole("textbox", { name: "Address" });
+    fireEvent.input(field, { target: { value: "192.168.1.20:8080" } });
+    fireEvent.click(describing.getByRole("button", { name: "Check" }));
+    expect(
+      await describing.findByText("The model server must be on this computer: 192.168.1.20:8080 is not"),
+    ).toBeTruthy();
+    expect(api.checkServer).not.toHaveBeenCalled();
+    fireEvent.input(field, { target: { value: "127.0.0.1:8080" } });
+    fireEvent.click(describing.getByRole("button", { name: "Check" }));
+    expect(await describing.findByText("Answers")).toBeTruthy();
+    expect(describing.getByText(/^qwen2\.5-vl\W+(and )?gemma$/)).toBeTruthy();
+    expect(api.setServer).toHaveBeenLastCalledWith("127.0.0.1:8080");
+  });
+
+  it("goes back to the app's server on Run by the app", async () => {
+    const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    fake.descriptions.server = {
+      ...fake.descriptions.server,
+      kind: "own",
+      address: "127.0.0.1:8080",
+      reason: "no_answer",
+    };
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    expect(await describing.findByText("Does not answer at 127.0.0.1:8080")).toBeTruthy();
+    fireEvent.click(describing.getByRole("button", { name: "Run by the app" }));
+    await vi.waitFor(() => expect(api.setServer).toHaveBeenCalledWith(""));
+    expect(await describing.findByText("Not installed")).toBeTruthy();
+  });
+
+  it("offers Start again on a model whose server ended by itself twice", async () => {
+    const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    fake.descriptions.server = { ...fake.descriptions.server, models: [servedModel({})] };
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    expect(await describing.findByText("Stopped: it ended by itself twice")).toBeTruthy();
+    expect(describing.getByText("2 times since the app started")).toBeTruthy();
+    fireEvent.click(describing.getByRole("button", { name: "Start again" }));
+    await vi.waitFor(() => expect(api.startServerAgain).toHaveBeenCalled());
+    expect(await describing.findByText("Stopped")).toBeTruthy();
+  });
+
+  it("shows the app's server running, its memory on the cards, and stops it", async () => {
+    const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    const since = new Date(2026, 11, 3, 20, 2).getTime();
+    fake.descriptions.server = {
+      ...fake.descriptions.server,
+      program: "b12774",
+      models: [
+        servedModel({
+          state: "running",
+          reason: "",
+          restarts: 0,
+          address: "127.0.0.1:52184",
+          pid: 4242,
+          sinceMs: since,
+          memoryMb: 3072,
+        }),
+      ],
+    };
+    fake.serverChanged();
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    expect(await describing.findByText("127.0.0.1:52184, on this computer only")).toBeTruthy();
+    expect(describing.getByText("4242")).toBeTruthy();
+    expect(panel.getByText("llama-server b12774, run by the app")).toBeTruthy();
+    expect(panel.getByText(/^The model server holds 3/)).toBeTruthy();
+    fireEvent.click(describing.getByRole("button", { name: "Stop" }));
+    await vi.waitFor(() => expect(api.stopServer).toHaveBeenCalled());
+    expect(await describing.findByText("Stopped by you")).toBeTruthy();
+    fireEvent.click(describing.getByRole("button", { name: "Start" }));
+    await vi.waitFor(() => expect(api.startServer).toHaveBeenCalled());
+    expect(await describing.findAllByText("Starting")).toBeTruthy();
+    fireEvent.click(describing.getByRole("button", { name: "Open the log folder" }));
+    await vi.waitFor(() => expect(api.showLog).toHaveBeenCalled());
+  });
+
+  it("keeps the owner's API key without showing it again", async () => {
+    const { api, fake, panel } = await drawn([packOf({ state: "ready" }), siglip]);
+    fake.descriptions.server = { ...fake.descriptions.server, kind: "own", address: "127.0.0.1:8080" };
+    const describing = within(panel.getByRole("region", { name: "Describing pictures" }));
+    const key = await describing.findByLabelText("API key");
+    expect(key.getAttribute("type")).toBe("password");
+    fireEvent.input(key, { target: { value: "secret" } });
+    fireEvent.click(describing.getByRole("button", { name: "Save key" }));
+    await vi.waitFor(() => expect(api.setServerKey).toHaveBeenCalledWith("secret"));
+    await vi.waitFor(() => expect(key.getAttribute("placeholder")).toBe("A key is kept; type another to change it"));
+    expect(key instanceof HTMLInputElement && key.value).toBe("");
+  });
+});
+
+/** A model on the app's server, ended twice unless told otherwise. */
+function servedModel(o: Partial<ServedModelState>): ServedModelState {
+  return {
+    ...{
+      model: "minicpm",
+      role: "captioner:image",
+      state: "failed",
+      address: "",
+      reason: "ended_twice",
+      restarts: 2,
+      pid: 0,
+      sinceMs: 0,
+      memoryMb: -1,
+      needMb: 2500,
+      stopped: "",
+      stoppedMs: 0,
+    },
+    ...o,
+  };
+}

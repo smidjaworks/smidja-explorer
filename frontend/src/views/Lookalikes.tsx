@@ -21,27 +21,25 @@ import { closeLookalikes, lookalikesShown } from "../tabs";
 import {
   Button,
   Disclosure,
-  EmptyState,
   GridTile,
   Heading,
   SegmentedControl,
-  Status,
   Table,
   type SegmentOption,
   type TableColumn,
 } from "../ui";
 import { GroupPanel } from "./LookalikeGroup";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
 import { alikeText } from "./similarText";
-import { escapeCloses, notForTab } from "./takesKeys";
+import { toolKeys } from "./takesKeys";
 
 /** Escape clears the selection, then closes the tab. */
-const escape = escapeCloses(() => {
+function escape(): void {
   if (sel.size(lk.selection.value) > 0) lk.selection.value = sel.clear(lk.selection.value);
   else closeLookalikes();
-});
+}
 
 /** What each key does; true when it acted, and the key is used. Enter on a button is the button's. */
 const commands: Readonly<Record<LookalikesCommand, (event: KeyboardEvent) => boolean>> = {
@@ -55,12 +53,14 @@ const commands: Readonly<Record<LookalikesCommand, (event: KeyboardEvent) => boo
 };
 
 /** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Enter opens the file under the cursor in the look-only viewer (board 57); Shift+S finds similar; I says why it is in the group; Ctrl+ and Ctrl- step the size of the tiles. */
-function onKey(event: KeyboardEvent): void {
-  if (notForTab(event)) return;
-  escape(event);
-  const command = lookalikesCommandFor(event);
-  if (command !== undefined && commands[command](event)) event.preventDefault();
-}
+const onKey = toolKeys({
+  close: escape,
+  tiles: true,
+  act: (event) => {
+    const command = lookalikesCommandFor(event);
+    if (command !== undefined && commands[command](event)) event.preventDefault();
+  },
+});
 
 /** Shift+S (board 71): find similar on the files selected, else on the one under the cursor. */
 function findFromCursor(): boolean {
@@ -98,34 +98,40 @@ function OpenLookalikes(): JSX.Element {
   return (
     <ToolTab name="lookalikes" onKey={onKey}>
       <Problem />
+      <Failed />
       <Body />
     </ToolTab>
   );
 }
 
+/** A read of the groups that failed, with Try again: in place of the list while none was read, above it after. */
+function Failed(): JSX.Element | null {
+  const failed = lk.loadFailed.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("lookalikes.failed")} error={failed} onRetry={() => void lk.load()} />;
+}
+
 /** While the groups are read, without the model, with none yet, or the list and the group chosen. */
-function Body(): JSX.Element {
+function Body(): JSX.Element | null {
   const list = lk.groups.value;
-  if (list === null) {
+  if (list === null) return lk.loadFailed.value ? null : <ToolState title={t("lookalikes.reading")} />;
+  if (lk.failed.value === api.REASON_NO_EMBEDDER) {
     return (
-      <div class="panel dupes__state">
-        <Status>{t("lookalikes.reading")}</Status>
-      </div>
+      <NeedsModel title={t("lookalikes.needs")} cardTitle={t("lookalikes.needsCard")}>
+        {t("lookalikes.needsBody")}
+      </NeedsModel>
     );
   }
   const group = lk.current();
   if (!group) {
-    const noModel = lk.failed.value === api.REASON_NO_EMBEDDER;
     return (
-      <div class="panel dupes__state">
-        <EmptyState plain icon="layers" title={t("lookalikes.none")}>
-          {t(noModel ? "lookalikes.noModel" : "lookalikes.noneBody")}
-        </EmptyState>
-      </div>
+      <ToolState state="empty" icon="layers" title={t("lookalikes.none")}>
+        {t("lookalikes.noneBody")}
+      </ToolState>
     );
   }
   return (
-    <div class="tagman__body lookalikes__body">
+    <div class="tool__body tool__body--wrap">
       <GroupList groups={list} chosen={group.id} />
       <GroupPanel key={group.id} group={group} />
     </div>
@@ -154,7 +160,7 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
     files: t("lookalikes.files", { count: lk.filesInGroups.value }),
   };
   return (
-    <section class="panel lookalikes__list" aria-label={t("lookalikes.title")}>
+    <section class="panel tool__side lookalikes__list" aria-label={t("lookalikes.title")}>
       <Heading title={t("lookalikes.title")} count={t("lookalikes.count", counts)}>
         {t("lookalikes.body")}
       </Heading>
@@ -206,7 +212,7 @@ function GroupRow({ group, selected }: GroupRowProps): JSX.Element {
   const name = group.show.name;
   return (
     <div
-      class={selected ? "lookalikes__row is-selected" : "lookalikes__row"}
+      class={selected ? "lookalikes__row ap-ring is-selected" : "lookalikes__row ap-ring"}
       role="listitem"
       tabIndex={0}
       aria-current={selected}
@@ -266,6 +272,7 @@ function Against(): JSX.Element {
     <div class="lookalikes__against">
       <Disclosure title={t("lookalikes.vs.title")} defaultOpen={false}>
         <Table
+          wrap
           aria-label={t("lookalikes.vs.title")}
           columns={againstColumns()}
           rows={againstRows()}

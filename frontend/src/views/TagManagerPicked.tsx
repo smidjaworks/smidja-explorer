@@ -16,7 +16,7 @@ import {
   Field,
   Heading,
   MenuButton,
-  pointOf,
+  type Point,
   PropertyList,
   Table,
   type MenuEntry,
@@ -98,10 +98,10 @@ function KeepName({ list, into }: KeptProps): JSX.Element {
       value: tag.id,
       label: tag.name,
       hint: t("tagman.keepName.files", { count: tag.count }),
-      active: !typing && tag.id === into.id,
+      checked: !typing && tag.id === into.id,
     })),
     "-",
-    { value: OTHER, label: t("tagman.keepName.other"), active: typing },
+    { value: OTHER, label: t("tagman.keepName.other"), checked: typing },
   ];
   const choose = (id: number): void => {
     if (id !== OTHER) return picks.keep(id);
@@ -219,11 +219,11 @@ const focusButton = (): void => {
   queueMicrotask(() => document.querySelector<HTMLButtonElement>(`.${BUTTON} button`)?.focus());
 };
 
-/** Opens the menu of a picked row at the pointer; another row's right click does nothing. */
-export function openPickedMenu(tag: Tag, event: MouseEvent): void {
+/** Opens the menu of a picked row at the pointer, or at the row for the menu key; another row's does nothing. */
+export function openPickedMenu(tag: Tag, at: Point, event: Event): void {
   if (!picks.picked.value.has(tag.id) || picks.pickedTags().length < 2) return;
   event.preventDefault();
-  picks.openMenu({}, pointOf(event));
+  picks.openMenu({}, at);
 }
 
 type PickedCommand = "merge" | "clear";

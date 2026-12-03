@@ -1,59 +1,49 @@
 // The Batches tab (design board 52): every batch of the library folders,
 // with a find, Site and When, sortable headings, and month groups while
-// sorted by date. Only the rows on screen are drawn, and their pages are
-// read from Go as they come; a row not read yet keeps its place, empty. A
-// click or Enter opens a batch in the tab the list was opened from, Ctrl
-// with either in a new tab; F2 renames its label. Each row ends with the
-// batch's first four pictures; a double-click on one opens the look-only
-// viewer over the batch's files (board 57). The header and the rows are the
-// Table's (board 68); the window of rows stays this list's own.
+// sorted by date. A virtual Table (board 100): only the rows on screen are
+// drawn, and their pages are read from Go as they come; a row not read yet
+// keeps its place, empty. A click chooses a batch; a double click or Enter
+// opens it in the tab the list was opened from, Ctrl Enter in a new tab; F2
+// renames its label. Each row ends with the batch's first four pictures; a
+// double-click on one opens the look-only viewer over the batch's files
+// (board 57).
 
 import type { JSX } from "preact";
 import type { Batch, BatchSort } from "../api";
 import * as bl from "../batchlist";
 import { formatMonthYear, formatNumber, formatShortDateTime, t } from "../i18n";
-import { batchesCommandFor, isTyping, type BatchesCommand } from "../keymap";
+import { batchesCommandFor, type BatchesCommand } from "../keymap";
 import * as src from "../sources";
 import { lookInBatch } from "../looks";
 import { pictureProps } from "../picture";
 import { batchesShown, closeBatches, openListedBatch } from "../tabs";
 import {
-  Badge,
   GridTile,
-  pointOf,
-  Heading,
-  ListRow,
+  KeyHints as Hints,
   Status,
-  TableHead,
-  VirtualGrid,
-  tableCells,
-  tableTracks,
-  type DrawnRange,
-  type GridSection,
+  Table,
   type TableColumn,
+  type TableGroup,
   type TableRow,
   type TableSort,
 } from "../ui";
-import { cx } from "../ui/cx";
 import { BatchesEmpty, BatchesTop } from "./BatchesTop";
 import { BatchMenuAt, type BatchCommand } from "./BatchMenu";
-import { GROUP_HEADING } from "./DateHeader";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
-import { escapeCloses } from "./takesKeys";
+import { ToolFailed, ToolTab } from "./ToolTab";
+import { toolKeys } from "./takesKeys";
 
-/** Date, site, files at the right, and the label or where from, as board 52 draws them; each sorts. */
-const columns = (): TableColumn<BatchSort>[] => [
+type Column = BatchSort | "pictures";
+
+/** Date, site, files at the right, the label or where from, as board 52 draws them, each sorting; then the first pictures. */
+const columns = (): TableColumn<Column>[] => [
   { key: "date", label: t("batches.col.date"), width: "150px", mono: true, sortable: true },
   { key: "site", label: t("batches.col.site"), width: "110px", sortable: true },
   { key: "files", label: t("batches.col.files"), width: "64px", align: "end", mono: true, sortable: true },
   { key: "name", label: t("batches.col.name"), width: "minmax(0, 1fr)", sortable: true },
+  { key: "pictures", label: "", width: "calc(4 * var(--thumb-xs) + 3 * var(--space-1))" },
 ];
-const ROW = 32 + 2; // the `row` token and the space under it
 const PICTURE = 28; // the height of a row's small picture (board 57)
-
-/** Escape goes back. */
-const escape = escapeCloses(closeBatches);
 
 /** Opens the chosen batch: here, in a new tab, or to rename its label. */
 function openChosen(how: "here" | "newTab" | "rename"): void {
@@ -71,14 +61,16 @@ const commands: Readonly<Record<BatchesCommand, (event: KeyboardEvent) => void>>
 };
 
 /** A key of the tab: Ctrl K finds, even in the find field; Up and Down choose, Enter opens, Ctrl Enter in a new tab, F2 renames. */
-function onKey(event: KeyboardEvent): void {
-  escape(event);
-  if (event.defaultPrevented) return;
-  const command = batchesCommandFor(event);
-  if (command === undefined || (command !== "find" && isTyping(event.target))) return;
-  event.preventDefault();
-  commands[command](event);
-}
+const onKey = toolKeys({
+  close: closeBatches,
+  inField: (event) => batchesCommandFor(event) === "find",
+  act: (event) => {
+    const command = batchesCommandFor(event);
+    if (command === undefined) return;
+    event.preventDefault();
+    commands[command](event);
+  },
+});
 
 /** The Batches tab over the browser while it is shown, or nothing. */
 export function Batches(): JSX.Element | null {
@@ -90,6 +82,7 @@ function OpenBatches(): JSX.Element {
   return (
     <ToolTab name="batches" onKey={onKey}>
       <Problem />
+      <LoadFailed />
       <BatchesTop />
       <section class="panel batches__panel" aria-label={t("batches.list")}>
         <BatchesBody />
@@ -100,10 +93,17 @@ function OpenBatches(): JSX.Element {
   );
 }
 
-/** The list, or what stands in for it: reading, no batches, nothing matching. */
-function BatchesBody(): JSX.Element {
+/** A read of the list that failed, with Try again (board 75). */
+function LoadFailed(): JSX.Element | null {
+  const failed = bl.loadFailed.error.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("batches.failed")} error={failed} onRetry={() => void bl.load()} />;
+}
+
+/** The list, or what stands in for it: reading, no batches, nothing matching; nothing while a first read failed. */
+function BatchesBody(): JSX.Element | null {
   const sum = bl.summary.value;
-  if (sum === null) return <Status>{t("batches.reading")}</Status>;
+  if (sum === null) return bl.loadFailed.error.value ? null : <Status>{t("batches.reading")}</Status>;
   if (sum.total === 0) return <BatchesEmpty none={sum.all === 0} />;
   return <BatchTable />;
 }
@@ -114,65 +114,15 @@ function sortOf(): TableSort<BatchSort> {
   return { key: q.sort, dir: q.ascending ? "ascending" : "descending" };
 }
 
-/** The sections of the grid: a month each under its heading, or one flat run. */
-function sectionsOf(runs: readonly bl.Run[]): GridSection<number>[] {
-  return runs.map((run) => ({
-    key: run.key,
-    items: run.places,
-    cellWidth: Infinity,
-    rowHeight: ROW,
-    heading:
-      run.startMs === undefined ? undefined : (
-        <Heading level={4} title={formatMonthYear(run.startMs)} count={formatNumber(run.places.length)} sticky />
-      ),
-    headingHeight: GROUP_HEADING,
-    sticky: true,
-  }));
-}
-
-/** The pages of the rows drawn are read when they were not. */
-function wantDrawn(sections: readonly GridSection<number>[], drawn: readonly DrawnRange[]): void {
-  for (const d of drawn) {
-    const items = sections.find((s) => s.key === d.section)?.items;
-    const first = items?.[d.start];
-    const last = items?.[d.end - 1];
-    if (first !== undefined && last !== undefined) bl.want(first, last + 1);
-  }
-}
-
-/** The table of batches, a screen of rows at a time. */
-function BatchTable(): JSX.Element {
-  const sections = sectionsOf(bl.runs.value);
-  const rows = bl.rows.value;
-  const cursor = bl.cursor.value;
-  const cols = columns();
-  return (
-    <div class="files files--details batches__table" role="table" aria-label={t("batches.list")}>
-      <div class="details-head" role="rowgroup">
-        <TableHead columns={cols} sort={sortOf()} onSort={(k) => void bl.sortBy(k)} />
-      </div>
-      <VirtualGrid
-        sections={sections}
-        listKey={JSON.stringify(bl.query.value)}
-        itemKey={(place) => place}
-        renderItem={(place) => (
-          <BatchLine place={place} batch={rows.get(place)} chosen={place === cursor} columns={cols} />
-        )}
-        cursor={cursor}
-        onMove={(index) => bl.choose(index)}
-        onRange={(drawn) => wantDrawn(sections, drawn)}
-        role="rowgroup"
-      />
-    </div>
-  );
-}
-
-export interface BatchLineProps {
-  place: number;
-  /** Undefined until its page is read. */
-  batch: Batch | undefined;
-  chosen: boolean;
-  columns: readonly TableColumn<BatchSort>[];
+/** The month heading of each place while sorted by date; none in the flat list. */
+function groupsOf(runs: readonly bl.Run[]): (TableGroup | undefined)[] {
+  return runs.flatMap((run) => {
+    const group =
+      run.startMs === undefined
+        ? undefined
+        : { key: run.key, title: formatMonthYear(run.startMs), count: formatNumber(run.places.length) };
+    return run.places.map(() => group);
+  });
 }
 
 /** The cells of a batch: its start, site, files, and its label or folder. */
@@ -183,48 +133,60 @@ const cellsOf = (b: Batch): TableRow["cells"] => [
   b.label !== "" ? b.label : b.place,
 ];
 
-/** One row: a click opens the batch, Ctrl with it in a new tab; a right click opens its menu; its small pictures at the end. Empty until read. */
-function BatchLine({ place, batch, chosen, columns: cols }: BatchLineProps): JSX.Element {
-  const tracks = tableTracks(cols);
-  if (!batch) return <ListRow columns={tracks} cells={["", "", "", ""]} />;
-  const onClick = (e: MouseEvent): void => {
-    bl.choose(place);
-    void openListedBatch(batch, e.ctrlKey ? "newTab" : "here");
-  };
-  const onContextMenu = (e: MouseEvent): void => {
-    e.preventDefault();
-    bl.choose(place);
-    bl.openMenu({ batch }, pointOf(e));
-  };
+/** One batch as a row, empty until its page is read. */
+function drawBatch(place: number, batch: Batch | undefined, group: TableGroup | undefined): TableRow {
+  const cells = batch ? [...cellsOf(batch), { text: <BatchPictures batch={batch} /> }] : ["", "", "", "", ""];
+  return { key: place, cells, ...(group ? { group } : {}) };
+}
+
+/** A right click or the menu key on a row: it is chosen and its menu opens. */
+function rowMenu(place: number, at: { x: number; y: number }): void {
+  bl.choose(place);
+  const batch = bl.rows.value.get(place);
+  if (batch) bl.openMenu({ batch }, at);
+}
+
+/** Opens the batch at a place, once read. */
+function openAt(place: number): void {
+  const batch = bl.rows.value.get(place);
+  if (batch) void openListedBatch(batch, "here");
+}
+
+/** The table of batches, a screen of rows at a time; a new query starts it again at the top. */
+function BatchTable(): JSX.Element {
+  const total = bl.summary.value?.total ?? 0;
+  const places = Array.from({ length: total }, (_, i) => i);
+  const groups = groupsOf(bl.runs.value);
+  const rows = bl.rows.value;
   return (
-    <div
-      class={cx("batches__row", chosen && "is-chosen")}
-      title={src.batchTitle(batch)}
-      aria-label={src.batchName(batch)}
-      onClick={onClick}
-      onContextMenu={onContextMenu}
-    >
-      <span class="batches__cells">
-        <ListRow columns={tracks} cells={tableCells(cellsOf(batch), cols)} selected={chosen} />
-      </span>
-      <BatchPictures place={place} batch={batch} />
-    </div>
+    <Table
+      key={JSON.stringify(bl.query.value)}
+      aria-label={t("batches.list")}
+      virtual
+      columns={columns()}
+      rows={places}
+      draw={(place) => drawBatch(place, rows.get(place), groups[place])}
+      sort={sortOf()}
+      onSort={(k) => {
+        if (k !== "pictures") void bl.sortBy(k);
+      }}
+      chosen={bl.cursor.value}
+      onChoose={(place) => bl.choose(place)}
+      onOpen={openAt}
+      onContextMenu={(place, at) => rowMenu(place, at)}
+      onRange={(first, last) => bl.want(first, last)}
+    />
   );
 }
 
 export interface BatchPicturesProps {
-  place: number;
   batch: Batch;
 }
 
-/** The batch's first pictures, 28 pixels tall. A click chooses the row and stays; a double-click opens the look-only viewer over the batch. */
-function BatchPictures({ place, batch }: BatchPicturesProps): JSX.Element {
-  const onClick = (e: MouseEvent): void => {
-    e.stopPropagation();
-    bl.choose(place);
-  };
+/** The batch's first pictures, 28 pixels tall. A click chooses the row; a double-click opens the look-only viewer over the batch, not the batch. */
+function BatchPictures({ batch }: BatchPicturesProps): JSX.Element {
   return (
-    <span class="batches__pictures" onClick={onClick}>
+    <span class="batches__pictures" onDblClick={(e) => e.stopPropagation()}>
       {(batch.pictures ?? []).map((id) => (
         <BatchPicture key={id} id={id} onOpen={() => void lookInBatch(batch, id, src.batchName(batch))} />
       ))}
@@ -255,26 +217,14 @@ function BatchPicture({ id, onOpen }: BatchPictureProps): JSX.Element {
 
 /** What the keys do, under the list. */
 function KeyHints(): JSX.Element {
-  return (
-    <div class="batches__keys">
-      <span>
-        <Badge variant="key">{t("batches.key.up")}</Badge> <Badge variant="key">{t("batches.key.down")}</Badge>{" "}
-        {t("batches.keys.choose")}
-      </span>
-      <span>
-        <Badge variant="key">{t("key.open")}</Badge> {t("batches.keys.open")}
-      </span>
-      <span>
-        <Badge variant="key">{t("batches.key.openTab")}</Badge> {t("batches.keys.openTab")}
-      </span>
-      <span>
-        <Badge variant="key">{t("key.rename")}</Badge> {t("batches.keys.rename")}
-      </span>
-      <span>
-        <Badge variant="key">{t("key.filter")}</Badge> {t("batches.keys.find")}
-      </span>
-    </div>
-  );
+  const items = [
+    { keys: [t("key.name.up"), t("key.name.down")], text: t("batches.keys.choose") },
+    { keys: [t("key.name.enter")], text: t("batches.keys.open") },
+    { keys: [t("key.name.ctrl"), t("key.name.enter")], text: t("batches.keys.openTab") },
+    { keys: [t("key.rename")], text: t("batches.keys.rename") },
+    { keys: [t("key.name.ctrl"), t("key.name.k")], text: t("batches.keys.find") },
+  ];
+  return <Hints items={items} aria-label={t("batches.keys.label")} />;
 }
 
 /** What a command of a row's menu does: as the sidebar's, from this tab. */

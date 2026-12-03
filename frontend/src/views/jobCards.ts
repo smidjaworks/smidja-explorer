@@ -1,12 +1,13 @@
 // What a card of the Queue holds (board 61): one JobCard per kind of
 // work, its state in one status style, since when, its count and bar, what
-// it does now, and its own buttons: Pause on a kind with a pause of its
-// own, Resume now on a paused card and Run now on a held one, a failure's
-// way out, "N failed" and Open. The models share one pause, on their
+// it does now, and its own buttons: one pause toggle on a kind with a pause
+// of its own (Pause, and a pressed Resume in its place while paused), Run
+// now on a held card, a failure's way out, "N failed" and Open. The models share one pause, on their
 // heading (Q1).
 
-import type * as api from "../api";
+import * as api from "../api";
 import * as exchange from "../exchange";
+import { stoppedText } from "../holds";
 import { formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
@@ -15,7 +16,7 @@ import * as resume from "../resumenow";
 import * as s from "../state";
 import { openCompare, openModels } from "../tabs";
 import * as transfers from "../transfers";
-import type { JobAction, JobCardProps } from "../ui";
+import type { UiAction, JobCardProps } from "../ui";
 import { barOf, cardDetail, cardName, countText, nowText, sinceText, stateText } from "./linesText";
 
 /** The screen of work started elsewhere, for Open (rule 10 of board 6). */
@@ -29,10 +30,13 @@ function openerOf(kind: string): (() => void) | null {
 
 /** The state in words: the line's own, "Paused by you", or the stop's. */
 function statusOf(l: api.JobStatus, state: lines.CardState): string {
-  if (state === "paused") return t("lines.state.paused");
+  if (state === "paused") return t("hold.paused");
+  if (lines.serverStopped(l))
+    return t("stop.stopped", {
+      why: t(`lines.server.${l.reason === api.REASON_NO_PROGRAM ? "no_program" : "ended_twice"}`),
+    });
   const stop = state === "failed" ? lines.stopOf(l, s.worker.value?.state) : null;
-  if (stop === "worker") return t("lines.state.stopped.worker");
-  if (stop) return t(`jobs.stopped.${stop}`);
+  if (stop) return stoppedText(stop);
   return stateText(l);
 }
 
@@ -40,13 +44,16 @@ function statusOf(l: api.JobStatus, state: lines.CardState): string {
 function reasonOf(l: api.JobStatus, state: lines.CardState): string {
   if (state === "paused" || state === "held") return sinceText(l.sinceMs);
   const bg = jobs.background.value;
-  if (state === "working" && jobs.runningNow() && bg && bg.untilMs > 0 && l.kind === "describe")
+  if (state === "working" && jobs.runningNow() && bg && bg.untilMs > 0 && lines.modelLine(l))
     return t("lines.since.runNow", { time: formatTime(bg.untilMs) });
   return "";
 }
 
-/** The way out of a failure: start the worker again, or write again; none for a damaged library. */
-function failAction(l: api.JobStatus): JobAction | null {
+/** The way out of a failure: start the worker or the model server again, open Models for llama-server, or write again; none for a damaged library. */
+function failAction(l: api.JobStatus): UiAction | null {
+  if (l.reason === api.REASON_ENDED_TWICE && lines.serverStopped(l))
+    return { label: t("lines.startAgain"), onClick: () => void s.attempt(() => api.startServerAgain()) };
+  if (lines.serverStopped(l)) return { label: t("lines.openModels"), onClick: openModels };
   const stop = lines.stopOf(l, s.worker.value?.state);
   if (stop === "worker") return { label: t("lines.startAgain"), onClick: () => void jobs.restartWorker() };
   if (stop === "disk_full" || stop === "write_failed")
@@ -54,20 +61,32 @@ function failAction(l: api.JobStatus): JobAction | null {
   return null;
 }
 
-/** Pause; in its place Resume now on a paused card, which ends that kind's pause, and Run now on a held one; the models' Pause is on their heading. */
-function pauseAction(l: api.JobStatus, state: lines.CardState): JobAction | null {
+/** The pause toggle, one button in one place: Pause while the kind can run (working, waiting or up to date), a pressed Resume while paused, which ends that kind's pause; Run now on a held card; the models' Pause is on their heading. */
+function pauseAction(l: api.JobStatus, state: lines.CardState): UiAction | null {
   if (!l.pausable || state === "failed") return null;
   if (state === "paused")
-    return { label: t("lines.resumeNow"), onClick: () => void resume.resumeNow(l.kind, cardName(l)) };
+    return {
+      label: t("jobs.resume"),
+      icon: "play",
+      pressed: true,
+      title: t("lines.resume.title"),
+      onClick: () => void resume.resumeNow(l.kind, cardName(l)),
+    };
   if (state === "held") return { label: t("work.runNow"), onClick: () => void resume.runNow() };
-  if (l.kind === "describe") return null;
-  return { label: t("jobs.pause"), icon: "pause", onClick: () => void jobs.pauseKind(l.kind) };
+  if (lines.modelLine(l)) return null;
+  return {
+    label: t("jobs.pause"),
+    icon: "pause",
+    pressed: false,
+    title: t("lines.pause.title"),
+    onClick: () => void jobs.pauseKind(l.kind),
+  };
 }
 
 /** A card's own buttons, at most three: its pause or its way out, "N failed", Open. */
-export function actionsOf(l: api.JobStatus, state: lines.CardState): JobAction[] {
+export function actionsOf(l: api.JobStatus, state: lines.CardState): UiAction[] {
   const own = state === "failed" ? failAction(l) : pauseAction(l, state);
-  const failed: JobAction | null =
+  const failed: UiAction | null =
     l.failed > 0
       ? {
           label: t("lines.failed", { count: l.failed }),
@@ -76,8 +95,8 @@ export function actionsOf(l: api.JobStatus, state: lines.CardState): JobAction[]
         }
       : null;
   const open = openerOf(l.kind);
-  const opens: JobAction | null = open ? { label: t("lines.open"), onClick: open } : null;
-  return [own, failed, opens].filter((a): a is JobAction => a !== null);
+  const opens: UiAction | null = open ? { label: t("lines.open"), onClick: open } : null;
+  return [own, failed, opens].filter((a): a is UiAction => a !== null);
 }
 
 /** Everything one card shows. */

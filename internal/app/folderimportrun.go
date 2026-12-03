@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/tagkey"
 	"reflib/internal/transfer"
 
@@ -65,8 +66,11 @@ func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.F
 	x.mu.Lock()
 	x.run, x.step = run, 0
 	x.mu.Unlock()
+	// Copying before the copy starts: a tiny copy may end before Start
+	// returns, and finished records a result only while copying.
+	x.set(true, func(f *api.FolderImport) { f.Phase = api.FolderImportCopying })
 	id := k.Transfers.Start(req)
-	x.set(true, func(f *api.FolderImport) { f.Phase, f.Transfer = api.FolderImportCopying, id })
+	x.set(true, func(f *api.FolderImport) { f.Transfer = id })
 	return id, nil
 }
 
@@ -132,12 +136,12 @@ func (k *Core) nameTag(ctx context.Context, run *folderRun, n api.FolderName, a 
 	case api.BecomesNew:
 		return k.tagFor(ctx, run, c.TagType(n.Kind), n.Name, 0)
 	}
-	return 0, fail(api.APIInvalid, api.ReasonImportUnanswered, "A subfolder's name waits for an answer", map[string]string{"name": n.Name})
+	return 0, fail(api.APIInvalid, api.ReasonImportUnanswered, "A subfolder's name waits for an answer", map[string]string{api.ValueName: n.Name})
 }
 
 // typedTag is the tag typed as an answer, read as the tag field reads it.
 func (k *Core) typedTag(ctx context.Context, run *folderRun, text string) (c.TagID, error) {
-	l, err := (&TagService{core: k}).lookup(ctx)
+	l, err := k.tagVocab().lookup(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -154,7 +158,7 @@ func (k *Core) tagFor(ctx context.Context, run *folderRun, kind c.TagType, name 
 	if id != 0 {
 		return id, nil
 	}
-	ts := &TagService{core: k}
+	ts := k.tagVocab()
 	t, err := ts.newTag(string(kind), name)
 	if err != nil {
 		var e *api.APIError
@@ -301,11 +305,7 @@ func (k *Core) putTags(ctx context.Context, step c.StepID, byTag map[c.TagID][]c
 			continue
 		}
 		put[tag] = true
-		files := make([]int64, len(ids))
-		for i, id := range ids {
-			files[i] = int64(id)
-		}
-		k.TagsChanged.Add(files...)
+		k.TagsChanged.Add(conv.Plain(ids)...)
 	}
 }
 
@@ -350,10 +350,7 @@ func (run *folderRun) result(done []transfer.Done) api.FolderImportResult {
 			r.Copied++
 		}
 	}
-	forAll := map[c.TagID]bool{}
-	for _, id := range run.forAll {
-		forAll[id] = true
-	}
+	forAll := conv.Set(run.forAll)
 	for tag := range run.put {
 		r.Tags++
 		if forAll[tag] {

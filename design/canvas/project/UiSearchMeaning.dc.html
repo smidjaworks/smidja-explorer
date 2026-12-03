@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search by meaning: both sources</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1650px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Agreed with the owner and built 2026-12-03 (board 73's sentence), phase 5: a sentence found by the picture and by the description, joined (ADR 0059 §4; board 73) -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built: the tiles' source chips (GridView.tsx, SourceChip without its label), the details view's columns (Details.tsx), the banners (SearchStrip.tsx) and the chips in the viewer (ViewerDescription.tsx); internal/meaning Fused.By, QueryResult.FitBy, SentenceState.Sources and Described, search.Fitting" style="display: flex">Agreed and built</x-import></div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" rounded="{{yes}}" aria-label="Folder path" value="D:\Refs" style="flex: 1 1 160px; min-width: 120px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="" key-hint="Ctrl K" style="flex: 3 1 240px; min-width: 160px; max-width: 520px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Looks like: a knight holding a torn banner at dusk</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="find-similar" icon-only="{{yes}}" aria-label="Search with an image"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="palette" icon-only="{{yes}}" aria-label="Search by colour"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto">
+<div style="display: flex; align-items: center; gap: 4px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Added,Changed,Name,Size" value="Best match" aria-label="Sort by"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" value="Grid" aria-label="View"></x-import>
+</div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="1. The grid: the best estimate on the badge, both sources under the name" style="display: block">The sentence is read by the image similarity model against the pictures and by the text model against the descriptions; the two rankings are joined by reciprocal rank fusion, so a file found by one only still counts. The badge keeps board 73's meaning: the best of the two estimates. Under the name, each source that found it, with its own estimate.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="Whole library" aria-label="Where to search"></x-import>
+<span style="color: var(--mute)">The 200 that fit best, by the pictures and their descriptions, of 148,212 images</span>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Descriptions are made for 12,040 of 148,212 images so far; the others are found by the picture alone.</x-import>
+<div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 16px 10px"><sc-for list="{{results}}" as="t" hint-placeholder-count="20"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.badge}}" name="{{t.name}}" label="{{t.why}}" title="{{t.tip}}" action="{{t.action}}" corner="{{t.corner}}" style="display: block"></x-import></sc-for></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="2. The details view: the scores and the words of the description" style="display: block">Board 37's details view, with the two estimates as columns and the description's sentence that fits best, its words that match the sentence marked.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Results" columns="{{cols}}" rows="{{rows}}" sort="{{sort}}" chosen="r2" style="display: flex"></x-import>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Why: the three cases</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{cases}}" as="t" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" badge="{{t.badge}}" label="{{t.why}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">Both found it; only the picture (no description yet, or the description says otherwise); only the description (what the picture model reads poorly: text in the picture, a count of people, an action). A source that did not find it among its best is left out, never shown as 0%.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Opened in the viewer</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Description" style="display: block"></x-import>
+<span><x-import component-from-global-scope="AtelierPaper.Marked" text="{{viewerText}}" marks="{{viewerMarks}}"></x-import></span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="image" label="By the picture" score="84%"></x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="caption" label="By the description" score="91%"></x-import></div>
+<span style="color: var(--mute)">Board 83's part, with the words that fit marked and the two estimates under it while the viewer walks the results.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. Words, not a sentence</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="banner" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{wordsMatch}}"></x-import>
+<span style="color: var(--mute)">Plain words search the descriptions as text too, through the search index's caption column; board 37's "Where it matched" names Description with the excerpt. No model is needed for that.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. One source only</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Searching by the pictures only: descriptions need the description model and the text model.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Searching by the descriptions only: the image similarity model is not in use.</x-import>
+<span style="color: var(--mute)">One source alone keeps its own order (ADR 0059 §4) and the tiles show its one chip. The banner says which is missing, in TabState's needs words, with Open Models only when the owner has neither.</span>
+</div>
+</div>
+</div>
+
+<div style="flex: 1 1 800px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="New in the design system" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="image" label="By the picture" score="84%"></x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="caption" label="By the description" score="71%"></x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="image" score="84%" title="By the picture: 84%"></x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="caption" score="71%" title="By the description: 71%"></x-import></div>
+<span style="color: var(--mute)">SourceChip gains two sources: image (the picture icon) and caption (the book icon). On a tile only the icon and the estimate show; the tooltip and the viewer say the words.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; ">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner 2026-12-03" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="As built 2026-12-03" style="display: block"></x-import>
+<sc-for list="{{built}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1650}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kids) => (R && A && A[C] ? R.createElement(A[C], props, kids) : null);
+const chip = (src, score) => mk('SourceChip', { key: src, source: src, score: score + '%', title: (src === 'image' ? 'By the picture: ' : 'By the description: ') + score + '%' });
+const why = (img, cap) => (R ? R.createElement('span', { style: { display: 'flex', gap: 4, flexWrap: 'wrap' } }, img ? chip('image', img) : null, cap ? chip('caption', cap) : null) : '');
+const tip = (name, img, cap) => name + ': ' + [img ? 'by the picture ' + img + '%' : 'not among the picture\'s best', cap ? 'by the description ' + cap + '%' : 'not among the descriptions\' best'].join(', ');
+const data = [
+  [91, 84, 'banner_bearer.jpg'], [88, 90, 'crimson_knight_03.jpg'], [null, 89, 'torn_flag_study.png'], [87, 72, 'dusk_patrol.png'], [86, null, 'red_lacquer_armour.jpg'],
+  [83, 80, 'sunset_rider.jpg'], [null, 85, 'standard_bearer_02.jpg'], [81, 64, 'knight_hill_02.png'], [79, 77, 'ronin_dusk.png'], [78, null, 'helm_study.jpg'],
+  [74, 70, 'castle_walk.jpg'], [null, 76, 'retreat_sketch.jpg'], [72, 61, 'samurai_red.jpg'], [70, 69, 'flag_wind_04.jpg'], [69, null, 'armour_side.jpg'],
+  [66, 65, 'march_at_dusk.jpg'], [null, 68, 'battle_aftermath.png'], [63, 58, 'banner_detail.jpg'], [61, null, 'knight_back.jpg'], [58, 60, 'herald_03.jpg'],
+];
+const tones = ['#85665c', '#7d6a85', '#8c7767', '#9a8d7b', '#6b7f93', '#5d7568', '#4f5d72', '#5f7c80'];
+const find = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'find-similar', 'aria-label': 'Find similar', title: 'Find similar (Shift+S)' });
+const heart = mk('Button', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'heart', pressed: false, 'aria-label': 'Favourite', title: 'Add to favourites (S)' });
+const best = (img, cap) => Math.max(img || 0, cap || 0) + '%';
+const results = data.map(([img, cap, name], i) => ({ tone: tones[i % 8], badge: best(img, cap), name, why: why(img, cap), tip: tip(name, img, cap), state: i === 2 ? 'hover' : 'default', action: find, corner: heart }));
+const cases = [
+  { tone: '#85665c', badge: '91%', why: why(91, 84), tip: 'Both' },
+  { tone: '#6b7f93', badge: '86%', why: why(86, null), tip: 'By the picture only' },
+  { tone: '#5d7568', badge: '89%', why: why(null, 89), tip: 'By the description only' },
+];
+const marked = (text, words) => {
+  if (!R || !A) return text;
+  const marks = words.map((w) => { const s = text.indexOf(w); return { start: s, end: s + w.length }; }).filter((m) => m.start >= 0);
+  return R.createElement(A.Marked, { text, marks });
+};
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const cols = [
+  col('name', 'Name', { width: 'minmax(0, 1fr)', sortable: true }),
+  col('best', 'Best match', { width: '96px', align: 'end', mono: true, sortable: true, first: 'descending' }),
+  col('img', 'By the picture', { width: '112px', align: 'end', mono: true, sortable: true, first: 'descending' }),
+  col('cap', 'By the description', { width: '136px', align: 'end', mono: true, sortable: true, first: 'descending' }),
+  col('text', 'From the description', { width: 'minmax(0, 2.4fr)' }),
+];
+const rows = [
+  { key: 'r1', cells: ['banner_bearer.jpg', '91%', '91%', '84%', marked('A knight holds a torn banner on a hill as the sun sets behind him.', ['knight', 'torn banner', 'sun sets'])] },
+  { key: 'r2', cells: ['crimson_knight_03.jpg', '90%', '88%', '90%', marked('The low sun lights the edges of the armour and a torn banner behind him.', ['low sun', 'torn banner'])] },
+  { key: 'r3', cells: ['torn_flag_study.png', '89%', '—', '89%', marked('A study of a torn flag held by an armoured figure, evening light.', ['torn flag', 'armoured', 'evening'])] },
+  { key: 'r4', cells: ['red_lacquer_armour.jpg', '86%', '86%', '—', 'Not described yet'] },
+  { key: 'r5', cells: ['standard_bearer_02.jpg', '85%', '—', '85%', marked('Three soldiers at dusk; the one in front carries a ragged standard.', ['dusk', 'ragged standard'])] },
+];
+const sort = { key: 'best', dir: 'descending' };
+const viewerText = 'The low sun lights the edges of the armour and a torn banner behind him. A knight in red lacquered armour stands on a grassy hill at dusk.';
+const viewerMarks = ['torn banner', 'knight', 'dusk', 'low sun'].map((w) => { const s = viewerText.indexOf(w); return { start: s, end: s + w.length }; });
+const wordsMatch = [
+  { label: 'Name', value: 'banner_detail.jpg' },
+  { label: 'Description', value: '…the one in front carries a ragged banner over his shoulder…' },
+];
+const rules = [
+  { n: '1', text: 'A sentence (like:"…", board 73) is read by both sources when both are in use: the picture by the image similarity model, the description by the text model. The two rankings are joined by reciprocal rank fusion (1 / (60 + rank), summed); ties to the higher estimate.' },
+  { n: '2', text: 'The badge is a file\'s best estimate of the two, as a percentage, as board 73 said; the order is the joined one, so a file found well by both can come before one found best by one.' },
+  { n: '3', text: 'Under the name, a SourceChip per source that found the file among its best, icon and estimate only; the tooltip says both in words. A source that did not find it is left out, never 0%.' },
+  { n: '4', text: 'The details view has a column per source and "From the description": its sentence that fits best, the words that match marked.' },
+  { n: '5', text: 'In the viewer, the Description part marks the same words, and the two chips stand under it while walking the results.' },
+  { n: '6', text: 'Images not described yet are found by the picture alone; a banner counts the descriptions made while the job runs.' },
+  { n: '7', text: 'One source alone keeps its own order and its one chip; the banner says which is missing.' },
+  { n: '8', text: 'Plain words also search the descriptions\' text (the caption column), without a model; "Where it matched" names Description.' },
+  { n: '9', text: 'The chip "Looks like: …" stays; nothing else in the search line changes.' },
+];
+const goSide = [
+  { n: '1', text: 'meaning.Join is built (phase 4d); the descriptions\' Source ranks by the text model\'s vectors in vectors.db (embedder:text).' },
+  { n: '2', text: 'Each result row gains Sources: [{Name image|caption, Estimate}] and Best; the details view\'s excerpt is the description\'s sentence nearest the query, found in Go.' },
+  { n: '3', text: 'The banner\'s counts come with the search, as the image model\'s read count does.' },
+  { n: '4', text: 'Reason codes for one source missing: no_caption_model, no_text_model, no_image_model.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Each tile shows the badge with the best estimate and the two small source chips under its name.' },
+  { n: 'Q2', text: 'The badge is the best of the two estimates, one number as board 73 agreed.' },
+  { n: 'Q3', text: 'No switch to search by one source: both are joined.' },
+  { n: 'Q4', text: 'The excerpt "From the description" shows in the details view: the description\'s sentence that shares the most words with the one searched, those words marked.' },
+];
+const built = [
+  { n: '1', text: 'The source chips, the columns By the picture and By the description, and the chips in the viewer show only while both sources search; with one, the tiles keep the badge alone and a banner says which one searches.' },
+  { n: '2', text: 'The source chip on a tile is the icon and the estimate; its source in words is its tooltip.' },
+  { n: '3', text: 'The details view\'s sentence columns do not sort: Go has no sort key per source yet; the list stays in Best match order.' },
+  { n: '4', text: '"Descriptions are made for 12,040 of 148,212 images so far; the others are found by the picture alone" while the descriptions trail; a file not described yet reads "Not described yet" in From the description.' },
+];
+return { yes: true, results, cases, cols, rows, sort, viewerText, viewerMarks, wordsMatch, rules, goSide, questions, built };
+}
+}
+</script>
+</body>
+</html>

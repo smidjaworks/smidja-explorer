@@ -55,9 +55,9 @@ type lookalikeBuilt struct {
 
 // Lookalikes builds and keeps the groups of the active embedding model.
 type Lookalikes struct {
-	// Held says whether the job must wait: the owner's pause and the
-	// governor's hold of heavy work, as for the classifier; nil holds never.
-	Held func() bool
+	// Held (in jobParts) is the owner's pause and the governor's hold of
+	// heavy work, as for the classifier.
+	jobParts
 	// Settle is how long the job waits after the last batch of new vectors
 	// before it runs, so a backlog being embedded is taken in one go.
 	Settle time.Duration
@@ -91,7 +91,7 @@ func NewLookalikes(core *Core) *Lookalikes {
 func (k *Core) UseLookalikes(l *Lookalikes) {
 	k.Lookalikes = l
 	l.changed.emit = k.emit
-	l.Held = k.heavyOr(l.Held)
+	k.useJob(api.JobLookalike, &l.jobParts, true)
 	if k.Describe != nil {
 		k.Describe.embedded.add(func([]c.FileID) { l.Kick() })
 	}
@@ -99,9 +99,6 @@ func (k *Core) UseLookalikes(l *Lookalikes) {
 		k.Models.OnChange(func(*models.Registry) { l.Kick() })
 	}
 }
-
-// line is the look-alike groups' line of the Queue.
-func (l *Lookalikes) line() *JobLine { return l.core.Jobs.Line(api.JobLookalike, "") }
 
 // Start brings the groups up to date once, then again after each kick
 // once the vectors have settled.
@@ -111,7 +108,7 @@ func (l *Lookalikes) loop(ctx context.Context) {
 	for {
 		if turn(ctx, l.Held) {
 			err := l.Refresh(ctx)
-			l.line().End(err)
+			l.Line.End(err)
 			if err != nil && ctx.Err() == nil {
 				log.Printf("look-alike groups: %v", err)
 			}
@@ -128,7 +125,7 @@ func (l *Lookalikes) waitSettled(ctx context.Context) bool {
 	if !l.wait(ctx, 0) {
 		return false
 	}
-	l.line().Wait(api.JobWaitQuiet)
+	l.Line.Wait(api.JobWaitQuiet)
 	for {
 		switch l.await(ctx, l.Settle) {
 		case wokeStop:
@@ -162,7 +159,7 @@ func (l *Lookalikes) Refresh(ctx context.Context) error {
 	if err != nil || !ok {
 		return err
 	}
-	l.line().Start(0)
+	l.Line.Start(0)
 	lists, err := l.refreshLists(ctx, model, p)
 	if err != nil {
 		return err
@@ -301,7 +298,7 @@ func (l *Lookalikes) keep(ctx context.Context, model string, gr *lookalike.Group
 		return err
 	}
 	l.made = &madeGroups{model: model, grouping: gr}
-	l.line().Made(len(groups))
+	l.Line.Made(len(groups))
 	l.changed.send()
 	return nil
 }

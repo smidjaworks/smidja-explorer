@@ -57,7 +57,7 @@ type AppRequest struct {
 	Kind string `json:"kind"`
 }
 
-// What closing the window does (SettingsDTO.CloseAction).
+// What closing the window does (Settings.CloseAction).
 const (
 	CloseToTray = "tray" // keep running in the tray: the default
 	CloseQuits  = "quit"

@@ -156,8 +156,8 @@ func MergeModels(reg *models.Registry) []merge.ModelTrust {
 	var out []merge.ModelTrust
 	for _, info := range reg.CountedModels() {
 		out = append(out, merge.ModelTrust{Producer: info.Producer, Model: info.ID, Trust: info.Trust, Vocabulary: info.Vocabulary})
-		if info.Producer != c.ProducerEmbedder {
-			continue
+		if info.Producer != c.ProducerEmbedder || !info.Reads(c.ViewImage) {
+			continue // the classifier's rules are on an image embedder only
 		}
 		out = append(out, classify.Trusts(info.ID)...)
 	}
@@ -166,23 +166,57 @@ func MergeModels(reg *models.Registry) []merge.ModelTrust {
 
 // UseModels has the merge count the models in roles, the scheduler run
 // them, held by the core's governor, and the clean-up keep their vectors,
-// each following a change of roles; then builds the registry once. Call it after UseMerge, with the
-// scheduler made and the census, if any.
+// each following a change of roles; then builds the registry once. Call it
+// after UseMerge and UseBacklog, with the scheduler made and the census,
+// if any.
 func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 	k.Models, k.Describe, k.Census = roles, d, census
 	if d != nil {
-		d.Emit = k.emit
+		k.wireDescribe(d)
 	}
-	if d != nil && k.Governor != nil {
+	if census != nil {
+		k.wireCensus(census)
+	}
+	k.followRoles(roles, d, census)
+	if k.Cleanup != nil {
+		roles.Promoted = k.Cleanup.RunNow
+	}
+	if err := roles.Rebuild(context.Background()); err != nil {
+		log.Print("the models in their roles: ", err)
+	}
+}
+
+// wireDescribe gives the scheduler its events, its hold, its lines of the
+// Queue (one per model in a role), the stand-ins and the governor.
+func (k *Core) wireDescribe(d *Describe) {
+	d.Emit = k.emit
+	d.Described = func(files []c.FileID) { k.Described.Add(conv.Plain(files)...) }
+	k.useHold(api.JobDescribe, &d.Held, false) // the governor is read apart, for its reason
+	d.Jobs = k.Jobs
+	k.Jobs.Models = d.Lines
+	if x, ok := d.extractor(); ok {
+		x.standIns = k.standIns()
+		d.extract = x
+	}
+	if k.Governor != nil {
 		d.UseGovernor(k.Governor)
 	}
-	if census != nil && census.Counted == nil {
+}
+
+// wireCensus gives the census its hold, its line and what it tells.
+func (k *Core) wireCensus(census *Census) {
+	k.useJob(api.JobCensus, &census.jobParts, false)
+	if census.Counted == nil {
 		census.Counted = func() { k.Counts.SendReview(context.Background()) }
 	}
-	if census != nil && census.NamesCounted == nil {
+	if census.NamesCounted == nil {
 		census.NamesCounted = k.namesCounted
 	}
-	k.modelLines(d, census)
+}
+
+// followRoles has the merge, the scheduler and the census follow a change
+// of the models in their roles.
+func (k *Core) followRoles(roles *ModelRoles, d *Describe, census *Census) {
 	roles.OnChange(func(reg *models.Registry) {
 		k.Jobs.Changed()
 		if k.Merge != nil {
@@ -197,12 +231,6 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 	})
 	if d != nil {
 		d.SwitchDone = roles.endSwitch
-	}
-	if k.Cleanup != nil {
-		roles.Promoted = k.Cleanup.RunNow
-	}
-	if err := roles.Rebuild(context.Background()); err != nil {
-		log.Print("the models in their roles: ", err)
 	}
 }
 
@@ -232,17 +260,15 @@ func (k *Core) heavyOr(held func() bool) func() bool {
 // the files the scheduler embeds. Call it after UseModels.
 func (k *Core) UseClassifier(cl *Classifier) {
 	k.Classifier = cl
-	cl.Held = k.heavyOr(cl.Held)
+	k.useJob(api.JobClassify, &cl.jobParts, true)
 	roles := k.Models
-	cl.Line = k.Jobs.Line(api.JobClassify, "")
 	cl.Model = func() (ClassifierModel, bool) {
 		reg := roles.Registry()
 		e, ok := reg.Embedder(c.KindImage)
 		if !ok {
 			return ClassifierModel{}, false
 		}
-		s := reg.Scale(e.Info().ID)
-		return ClassifierModel{Embedder: e, Scale: classify.Scale{Logit: s.Logit, Bias: s.Bias}}, true
+		return ClassifierModel{Embedder: e, Scale: scaleOf(reg, e.Info().ID)}, true
 	}
 	if conds := roles.Registry().Conditions(); len(conds) > 0 {
 		cl.Watched = conv.Map(conds, func(w models.When) c.RoleCondition {

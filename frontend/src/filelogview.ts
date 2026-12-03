@@ -7,6 +7,7 @@
 
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import { addDays, midnight } from "./days";
 import { latest } from "./latest";
 import * as s from "./state";
@@ -206,25 +207,33 @@ export function totalOf(sum: api.FileLogSummary | null): number {
 const pages = latest();
 const sums = latest();
 let slowTimer: ReturnType<typeof setTimeout> | undefined;
+/** The reads started, so that only the newest one ends the bar. */
+let started = 0;
 
-/** A read starts: the bar shows if it is slow. */
-function begin(): void {
+/** A read starts: the bar shows if it is slow. Returns the read's number, for end. */
+function begin(): number {
   reading.value = true;
   progress.value = null;
   clearTimeout(slowTimer);
   slowTimer = setTimeout(() => (slow.value = reading.value), SLOW_MS);
+  return ++started;
 }
 
-/** A read ended, taken or not. */
-function end(): void {
+/** A read ended, taken or not; the bar goes only when it was the newest, as a newer one still runs otherwise. */
+function end(mine: number): void {
+  if (mine !== started) return;
   clearTimeout(slowTimer);
   reading.value = false;
   slow.value = false;
   progress.value = null;
 }
 
+/** Why the last read of the first page failed, drawn over the entries with Try again (board 75); null once one works. */
+export const loadFailed = failure();
+
 /** Takes the first page: the entries so far are replaced, the chosen one kept if it is still there. */
 function tookFirst(page: api.FileLogPage): void {
+  loadFailed.dismiss();
   const list = page.entries ?? [];
   entries.value = list;
   next.value = page.next;
@@ -235,7 +244,7 @@ function tookFirst(page: api.FileLogPage): void {
 /** Reads the first page and the summary again, for the days and the filters as they are. */
 export async function load(): Promise<void> {
   listen();
-  begin();
+  const mine = begin();
   const d = days.value;
   const q = queryOf(filters.value, d, step.value, 0);
   const sum = sums.read(
@@ -243,15 +252,15 @@ export async function load(): Promise<void> {
     (now) => (summary.value = now),
     s.complain,
   );
-  await pages.read(() => api.fileLogEntries(q), tookFirst, s.complain);
+  await pages.read(() => api.fileLogEntries(q), tookFirst, loadFailed.fail);
   await sum;
-  end();
+  end(mine);
 }
 
 /** Reads the next older page and puts it under the entries read. */
 export async function more(): Promise<void> {
   if (next.value === 0 || reading.value) return;
-  begin();
+  const mine = begin();
   const q = queryOf(filters.value, days.value, step.value, next.value);
   await pages.read(
     () => api.fileLogEntries(q),
@@ -261,7 +270,7 @@ export async function more(): Promise<void> {
     },
     s.complain,
   );
-  end();
+  end(mine);
 }
 
 /** Shows other days and reads them. */

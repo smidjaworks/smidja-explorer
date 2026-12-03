@@ -205,7 +205,7 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 }
 
 // stepOut is a step as the history lists it.
-func stepOut(st c.Step) api.StepDTO {
+func stepOut(st c.Step) api.Step {
 	args := st.Args
 	if args == nil {
 		args = map[string]string{}
@@ -214,7 +214,7 @@ func stepOut(st c.Step) api.StepDTO {
 	if st.NotUndoable != "" {
 		reason = st.NotUndoable
 	}
-	return api.StepDTO{
+	return api.Step{
 		ID: int64(st.ID), Action: st.Action, Args: args, Files: st.Files, State: string(st.State),
 		Undoable: st.NotUndoable == "", Reason: reason, CreatedMs: ms(st.Created), UndoneMs: ms(st.Undone),
 		HasResult: st.HasResult,

@@ -16,6 +16,7 @@ body{margin:0}
 </style>
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner on board 89 and built (TagSettings.tsx, ChooseTags.tsx, SidebarTags.tsx, TagMenu.tsx, tagdisplay.ts; internal/app/tagdisplay.go): the sidebar column is a tick, among the most used or not; pinned tags are the tags shown first; the sidebar is one flat list" style="display: flex">Agreed and built</x-import></div>
 
 <!-- Settings › Tags -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -32,18 +33,24 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; max-width: 980px">
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
 <sc-for list="{{kinds}}" as="k" hint-placeholder-count="8">
-<div style="display: grid; grid-template-columns: 160px 280px 300px 230px; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-bottom: 1px solid var(--raised)">
+<div style="display: grid; grid-template-columns: 160px 180px 300px 230px; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-bottom: 1px solid var(--raised)">
 <span style="font-weight: 600">{{k.name}}</span>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{sideOpts}}" value="{{k.sidebar}}" aria-label="{{k.sideLabel}}"></x-import>
+<span><sc-for list="{{k.check}}" as="c" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{c.on}}" aria-label="{{c.label}}"></x-import></sc-for></span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{tileOpts}}" value="{{k.tiles}}" aria-label="{{k.tileLabel}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{viewOpts}}" value="{{k.viewer}}" aria-label="{{k.viewLabel}}"></x-import>
 </div>
 </sc-for>
 </div>
-<span style="color: var(--mute); max-width: 980px">Sidebar: All lists the kind's tags under its heading. Pinned only keeps the kind's heading with only its pinned tags under it. Off leaves the kind out, its pinned tags too, and names it on "Hidden here". An old stored on reads as All, an old off as Pinned only. Tiles: None draws no tags on the tiles; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge (board 58), every other kind as small chips under the picture. Viewer: Suggested too shows the suggestions to answer (board 39); Confirmed hides them, and "Review this file" still finds them.</span>
+<span style="color: var(--mute); max-width: 980px">Most used in the sidebar: ticked, the kind's tags are among the most used of "Tags in this view"; a tag you chose shows first whatever its kind. The medium has its own section, Medium, and no tick. An old stored on reads as ticked; an old off and Pinned only as not. Meta is not ticked at first. Tiles: None draws no tags on the tiles; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge (board 58), every other kind as small chips under the picture. Viewer: Suggested too shows the suggestions to answer (board 39); Confirmed hides them, and "Review this file" still finds them.</span>
 <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); max-width: 980px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Pinned in the sidebar" count="3 tags" style="display: block">Pinned tags come first in "Tags in this view", in this order, whenever a file here has them.</x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Unpin hatsune miku">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Unpin armor">armor</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Unpin rim light">rim light</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="plus">Pin a tag</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Shown first in the sidebar" count="3 tags" style="display: block">These tags come first in "Tags in this view", in this order, whenever a file here has them; then the most used here, or nothing.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Stop showing hatsune miku first">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Stop showing armor first">armor</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Stop showing rim light first">rim light</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="plus">Add a tag</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span>Then</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="The 10 most used here,Nothing else" value="The 10 most used here" aria-label="After your tags"></x-import></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); max-width: 980px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Left out of the most used" count="1 tag" style="display: block">These tags are never among the most used of "Tags in this view"; a press on the cross takes one back.</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Take solo back among the most used">solo</x-import></div>
+<span style="color: var(--mute)">Shown only while a tag is left out ("Leave out of the most used" in a tag's menu).</span>
 </div>
 </div>
 </div>
@@ -53,42 +60,39 @@ body{margin:0}
 <div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The sidebar: pinned first, then by kind; General set to Pinned only" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The sidebar: the tags shown first, then the most used" style="display: block"></x-import>
 <div style="width: 228px; box-sizing: border-box; padding: 8px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column">
-<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" open="{{yes}}" toggle-label="Hide tags in this view" style="display: block">
-<sc-for list="{{pinned}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="pin" label="{{r.label}}" count="{{r.count}}" note="{{r.note}}" style="display: block"></x-import></sc-for>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Character" count="4" style="display: block; margin-top: 8px"></x-import>
-<sc-for list="{{chars}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" count="{{r.count}}" style="display: block"></x-import></sc-for>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="General" count="2" style="display: block; margin-top: 8px"></x-import>
-<sc-for list="{{pinnedGeneral}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="pin" label="{{r.label}}" count="{{r.count}}" note="{{r.note}}" style="display: block"></x-import></sc-for>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Hidden here: Artist, Meta" open="{{no}}" toggle-label="Show them here for now" style="display: block; margin-top: 8px"></x-import>
-<div style="height: 6px"></div>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Choose tags" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" count="52" default-open="{{yes}}" end="{{sectionMenu}}" style="display: block">
+<sc-for list="{{pinned}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" title="{{r.title}}" style="display: block"></x-import></sc-for>
+<div style="height: 8px"></div>
+<sc-for list="{{chars}}" as="r" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" title="{{r.title}}" style="display: block"></x-import></sc-for>
+<div style="padding: 2px 10px"><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Show all 52</x-import></div>
 </x-import>
 </div>
-<span style="color: var(--mute)">Pinned tags of the kinds set to All first, with the pin icon, in the same table as the others and with the same two counts (board 53). Then each kind in the kind order under its heading: Character, set to All, with its other tags; General, set to Pinned only, with its pinned tags alone (armor, rim light), in the owner's order. The kinds set to Off, their pinned tags too, are named on one folded line; a click shows them for now, and its small menu opens their rows in Settings › Tags. Headings as on board 65 (level 3). "Choose tags" opens the popover beside.</span>
+<span style="color: var(--mute)">One flat list (board 89): the tags shown first in the owner's order, whatever their kind; an 8px gap; then the most used here, 10 rows in all, from the kinds ticked (Artist and Meta are not, here). Each row has its kind's icon and one count; the tooltip names the kind and splits the count. The section's menu holds Choose tags, what follows, Manage tags and Tags in Settings.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Choose tags: what to pin, what to hide" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Popover" title="Choose tags" width="400" closable="{{yes}}" style="display: flex">
-<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag to pin" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Pinned" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{yes}}" label="hatsune miku"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{yes}}" label="armor"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{yes}}" label="rim light"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Kinds shown here" style="display: block"></x-import>
-<div style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{kindChecks}}" as="c" hint-placeholder-count="8"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span>{{c.name}}</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{sideOpts}}" value="{{c.value}}" aria-label="{{c.label}}"></x-import></div></sc-for></div>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">More in Settings › Tags</x-import>
-</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Choose tags: what comes first, what fills the rest" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Popover" title="Choose tags" width="360" closable="{{yes}}" footer="{{popFooter}}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag to add" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Shown first, in this order" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 4px"><sc-for list="{{pinned}}" as="r" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{yes}}" aria-label="{{r.label}}"></x-import><x-import component-from-global-scope="AtelierPaper.Icon" name="{{r.icon}}"></x-import><span style="flex: 1">{{r.label}}</span></div></sc-for></div>
+<span style="color: var(--mute)">Drag a tag, or press Ctrl Shift Up or Down on it, to change the order.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Then" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="The 10 most used here,Nothing else" value="The 10 most used here" aria-label="After your tags" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Kinds among the most used" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px"><sc-for list="{{kindChecks}}" as="k" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{k.on}}" aria-label="{{k.label}}"><span style="display: inline-flex; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Icon" name="{{k.icon}}"></x-import>{{k.name}}</span></x-import></sc-for></div>
+<span style="color: var(--mute)">Medium is not offered: it has its own section, Medium.</span>
+</div>
+</x-import></div>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="A kind's menu in the sidebar" style="display: block"></x-import>
-<div style="display: flex; align-items: center; gap: 4px; width: 212px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Character" count="4" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" icon="chevron-down" icon-only="{{yes}}" variant="plain" size="xs" aria-label="More for Character" items="{{kindMenu}}" default-open="{{yes}}"></x-import></div>
-<div style="height: 120px"></div>
-<span style="color: var(--mute)">Each kind's header has a small menu button: choose tags, or go to its row in Settings › Tags. There is no quick hide in the sidebar (variant 2).</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The section's menu in the sidebar" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{kindMenu}}" aria-label="Tags in this view"></x-import></div>
+<span style="color: var(--mute)">The kinds have no headings any more (board 89); the section's heading has the one small menu: Choose tags, what follows the tags shown first, Manage tags, and Tags in Settings. There is no quick hide in the sidebar (variant 2).</span>
 </div>
 
 <div style="grid-column: span 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
@@ -116,7 +120,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Applies to, in a tag's menu" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" menu="{{yes}}" menu-open="{{yes}}" menu-label="More for dance" pressable="{{yes}}">dance</x-import></div>
 <div style="display: flex; min-height: 210px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{tagMenu}}" aria-label="dance"></x-import></div>
-<span style="color: var(--mute)">The submenu marks the current choice; "Pin in the sidebar" (or Unpin) and "Applies to" join the menu's other entries, after "Open in the tag manager". The tag list of the tag manager gains an "Applies to" column, sortable, blank for Any.</span>
+<span style="color: var(--mute)">The submenu marks the current choice; "Show first in the sidebar" (marked while the tag is shown first), "Leave out of the most used" and "Applies to" join the menu's other entries, after "Open in the tag manager". The tag list of the tag manager gains an "Applies to" column, sortable, blank for Any.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -144,12 +148,12 @@ body{margin:0}
 class Component extends DCLogic {
 renderVals() {
 const nav = ['Folders', 'Files', 'Tags', 'Data and thumbnails', 'Models', 'Background work', 'Appearance', 'Privacy', 'Keyboard', 'About and diagnostics'].map((label) => ({ label, current: label === 'Tags' }));
-const cols = '160px 280px 300px 230px';
+const cols = '160px 180px 300px 230px';
 const sideOpts = ['All', 'Pinned only', 'Off'];
-const head = ['Kind', 'Sidebar', 'Tiles', 'Viewer'];
+const head = ['Kind', 'Most used in the sidebar', 'Tiles', 'Viewer'];
 const tileOpts = ['None', 'Confirmed', 'Suggested too'];
 const viewOpts = ['Confirmed', 'Suggested too'];
-const k = (name, sidebar, tiles, viewer) => ({ name, sidebar, tiles, viewer, sideLabel: name + ' in the sidebar', tileLabel: name + ' on the tiles', viewLabel: name + ' in the viewer' });
+const k = (name, sidebar, tiles, viewer) => ({ name, sidebar, tiles, viewer, check: name === 'Medium' ? [] : [{ on: sidebar === 'All', label: name + ' among the most used in the sidebar' }], tileLabel: name + ' on the tiles', viewLabel: name + ' in the viewer' });
 const kinds = [
   k('Character', 'All', 'Confirmed', 'Suggested too'),
   k('Series', 'All', 'None', 'Suggested too'),
@@ -157,15 +161,19 @@ const kinds = [
   k('Artist', 'Off', 'Suggested too', 'Suggested too'),
   k('Medium', 'All', 'Suggested too', 'Suggested too'),
   k('Subject', 'All', 'None', 'Suggested too'),
-  k('General', 'Pinned only', 'None', 'Confirmed'),
+  k('General', 'All', 'None', 'Confirmed'),
   k('Meta', 'Off', 'None', 'Confirmed'),
 ];
-const pinned = [{ label: 'hatsune miku', count: '38', note: '' }];
-const pinnedGeneral = [{ label: 'armor', count: '212', note: '' }, { label: 'rim light', count: '96', note: '' }];
-const chars = [{ label: 'raiden shogun', count: '62' }, { label: 'aemeath', count: '41' }, { label: 'shenhe', count: '19' }];
-const general = [{ label: 'long hair', count: '1,204' }, { label: 'outdoors', count: '388' }, { label: 'night', count: '140' }];
-const kindChecks = kinds.map((x) => ({ name: x.name, value: x.sidebar, label: x.name + ' in the sidebar' }));
-const kindMenu = [{ label: 'Choose tags' }, '-', { label: 'Character in Settings › Tags' }];
+const R = window.React;
+const A = window.AtelierPaper;
+const ICON = { Character: 'mask', Series: 'book', Person: 'user', Artist: 'pencil', Subject: 'target', General: 'tag', Meta: 'info' };
+const r = (kind, label, conf, sugg) => ({ icon: ICON[kind], label, count: (conf + sugg).toLocaleString('en-US'), title: kind + ' · ' + conf.toLocaleString('en-US') + ' files here confirmed, ' + sugg.toLocaleString('en-US') + ' only suggested' });
+const pinned = [r('Character', 'hatsune miku', 26, 12), r('General', 'armor', 212, 0), r('General', 'rim light', 84, 12)];
+const chars = [r('General', 'long hair', 1100, 104), r('General', 'outdoors', 300, 88), r('General', 'night', 120, 20), r('Character', 'raiden shogun', 40, 22), r('Character', 'aemeath', 41, 0), r('Character', 'shenhe', 19, 0), r('Series', 'Genshin Impact', 14, 3)];
+const kindChecks = kinds.filter((x) => x.name !== 'Medium').map((x) => ({ name: x.name, icon: ICON[x.name], on: x.sidebar === 'All', label: x.name + ' among the most used in the sidebar' }));
+const kindMenu = [{ label: 'Choose tags…' }, '-', { label: 'My tags, then the 10 most used', active: true }, { label: 'Only my tags' }, '-', { label: 'Manage tags' }, { label: 'Tags in Settings' }];
+const sectionMenu = R && A ? R.createElement(A.MenuButton, { icon: 'chevron-down', iconOnly: true, variant: 'plain', size: 'xs', align: 'end', 'aria-label': 'More for tags in this view', items: kindMenu }) : null;
+const popFooter = R && A ? R.createElement(A.Button, { size: 'sm', variant: 'plain' }, 'More in Settings › Tags') : null;
 const v1Menu = [{ label: 'Hide artists here', active: true }, { label: 'Choose tags' }];
 const v2Menu = [{ label: 'Artist in Settings › Tags', active: true }, { label: 'Choose tags' }];
 const v1 = [
@@ -183,7 +191,8 @@ const v2 = [
 const applies = ['Any', 'Images', 'Videos'];
 const tagMenu = [
   { label: 'Open in the tag manager' },
-  { label: 'Pin in the sidebar' },
+  { label: 'Show first in the sidebar' },
+  { label: 'Leave out of the most used' },
   { label: 'Applies to', open: true, items: [{ label: 'Any' }, { label: 'Images' }, { label: 'Videos', active: true }] },
   '-',
   { label: 'Rename', hint: 'F2' },
@@ -195,8 +204,8 @@ const tileDemo = [
 ];
 const rules = [
   { n: '1', text: 'Settings › Tags is a section of its own, after Files: one row per kind in the kind order, with Sidebar (all, pinned only, off; phase 4c), Tiles (none, confirmed, suggested too) and Viewer (confirmed, suggested too). Back to the defaults restores today\'s behaviour.' },
-  { n: '2', text: 'The sidebar lists the pinned tags of the kinds set to All first, then each kind under a level 3 Heading (board 65): one set to All with its other tags, one set to Pinned only with its pinned tags alone; the kinds set to Off, their pinned tags too, are named on one folded line, so nothing vanishes without a word. A kind is set only by its Settings choice (tagDisplay[kind].sidebar: all, pinned, off), from Settings or from Choose tags; there is no second, sidebar-only hide.' },
-  { n: '3', text: '"Choose tags" is a Popover: find and tick tags to pin, and set each kind to All, Pinned only or Off. The same choices as Settings, nearer at hand.' },
+  { n: '2', text: 'The sidebar is one flat list (board 89): the tags shown first, whatever their kind, then the most used here from the kinds ticked, 10 rows in all, or nothing (Only my tags). A kind is ticked only by its Settings choice (tagDisplay[kind].sidebar: all, off), from Settings or from Choose tags; there is no second, sidebar-only hide. The medium is never listed nor offered.' },
+  { n: '3', text: '"Choose tags" is a Popover from the section\'s menu: find and tick tags to show first, untick them or put them in order (a drag with a drop line, or Ctrl Shift Up and Down), say what follows them, and tick the kinds among the most used. The same choices as Settings, nearer at hand.' },
   { n: '4', text: 'Applies to (any, images, videos) is a SegmentedControl in the tag manager and a submenu of the tag\'s menu; it is one undo step and stops suggestions on the other kind of file.' },
   { n: '5', text: 'Tiles draw tags as small Chips under the picture (two lines at most) and the medium as its MediumBadge; the viewer\'s panel hides suggestions of a kind set to Confirmed.' },
   { n: '6', text: 'Every switch and choice takes effect at once and is saved; none is an undo step.' },
@@ -207,9 +216,9 @@ const agreed = [
   { n: 'Q3', text: 'Tags on tiles as small chips under the picture, as drawn.' },
   { n: 'Q4', text: 'A video-only tag can be added to an image by hand after a question, as drawn.' },
   { n: 'Q5', text: 'The Settings section is called Tags.' },
-  { n: 'Q6', text: 'Decided 2026-12-02: the sidebar choice per kind is All, Pinned only or Off, a SegmentedControl in Settings and in Choose tags, in place of the switch. All lists the kind under its heading; Pinned only keeps the heading with only its pinned tags; Off shows nothing of the kind, its pinned tags hidden too. An old stored on reads as All, an old off as Pinned only.' },
+  { n: 'Q6', text: 'Replaced 2026-12-03 (board 89): the sidebar choice per kind is a tick, among the most used or not; an old All reads as ticked, an old Pinned only or Off as not; meta is not ticked at first.' },
 ];
-return { yes: true, no: false, nav, cols, sideOpts, head, tileOpts, viewOpts, kinds, pinned, pinnedGeneral, chars, general, kindChecks, kindMenu, v1Menu, v2Menu, v1, v2, applies, tagMenu, tileDemo, rules, agreed };
+return { yes: true, no: false, nav, cols, sideOpts, head, tileOpts, viewOpts, kinds, pinned, chars, kindChecks, kindMenu, sectionMenu, popFooter, v1Menu, v2Menu, v1, v2, applies, tagMenu, tileDemo, rules, agreed };
 }
 }
 </script>

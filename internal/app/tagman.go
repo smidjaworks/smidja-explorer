@@ -24,7 +24,7 @@ import (
 
 // Managed lists every tag, counted over every file, hidden ones too, with
 // how many library files have it only suggested.
-func (s *TagService) Managed() ([]api.TagDTO, error) {
+func (s *TagService) Managed() ([]api.Tag, error) {
 	checks, err := s.checks(context.Background())
 	if err != nil {
 		return nil, err
@@ -49,7 +49,7 @@ func (s *TagService) Managed() ([]api.TagDTO, error) {
 
 // Duplicates lists the possible duplicates (ADR 0045 §9), without the pairs
 // answered "Not the same".
-func (s *TagService) Duplicates() ([]api.TagPairDTO, error) {
+func (s *TagService) Duplicates() ([]api.TagPair, error) {
 	ctx := context.Background()
 	tags, err := s.core.Lib.Tags(ctx, "")
 	if err != nil {
@@ -63,8 +63,8 @@ func (s *TagService) Duplicates() ([]api.TagPairDTO, error) {
 	if err != nil {
 		return nil, tagError(err)
 	}
-	return conv.Map(tagalike.Pairs(tags, aliases, notSame), func(p tagalike.Pair) api.TagPairDTO {
-			return api.TagPairDTO{A: int64(p.A), B: int64(p.B), Reason: p.Reason, Across: p.Across}
+	return conv.Map(tagalike.Pairs(tags, aliases, notSame), func(p tagalike.Pair) api.TagPair {
+			return api.TagPair{A: int64(p.A), B: int64(p.B), Reason: p.Reason, Across: p.Across}
 		}),
 
 		nil
@@ -76,7 +76,7 @@ func (s *TagService) NotDuplicates(a, b int64) error {
 		return errTagMergeSelf()
 	}
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, "tag.notSame", 0, tagArg{"tag", c.TagID(a)}, tagArg{"other", c.TagID(b)})
+	info := s.core.tagStep(ctx, "tag.notSame", 0, tagArg{api.ValueTag, c.TagID(a)}, tagArg{"other", c.TagID(b)})
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
 		if err := s.core.Lib.SetNotDuplicate(ctx, step, c.NewTagPair(c.TagID(a), c.TagID(b))); err != nil {
 			return tagError(err)
@@ -93,7 +93,7 @@ func (s *TagService) Rename(tag int64, name string) error {
 		return errTagNameEmpty()
 	}
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, "tag.rename", 0, tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(ctx, "tag.rename", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["name"] = name
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
 		return s.change(step, tag, func(t *c.Tag) error {
@@ -111,7 +111,7 @@ func (s *TagService) SetKind(tag int64, kind string) error {
 		return errTagKindUnknown(kind)
 	}
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, "tag.kind", 0, tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(ctx, "tag.kind", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["kind"] = kind
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
 		return s.change(step, tag, func(t *c.Tag) error {
@@ -132,7 +132,7 @@ func (s *TagService) SetSeries(tag int64, series []int64) error {
 		return err
 	}
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, "tag.series", 0, tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(ctx, "tag.series", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["count"] = strconv.Itoa(len(list))
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
 		return s.vocabularyChanged(s.core.Lib.SetSeries(ctx, step, t.ID, list), t.ID, tagkey.Alias(t.Name))
@@ -175,7 +175,7 @@ func seriesList(vocab map[c.TagID]c.Tag, series []int64) ([]c.TagID, error) {
 // another kind.
 func (s *TagService) AddAlias(tag int64, alias string, anyway bool) error {
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, "tag.alias", 0, tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(ctx, "tag.alias", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["alias"] = tagkey.Alias(alias)
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
 		return s.addAlias(step, tag, alias, aliasRule{origin: c.AliasManual, anyway: anyway})
@@ -190,7 +190,7 @@ type aliasRule struct {
 }
 
 // addAlias gives a tag another name, normalised, as part of a step.
-func (s *TagService) addAlias(step c.StepID, tag int64, alias string, rule aliasRule) error {
+func (s *tagVocab) addAlias(step c.StepID, tag int64, alias string, rule aliasRule) error {
 	text := tagkey.Alias(alias)
 	if text == "" {
 		return errAliasEmpty()
@@ -225,7 +225,7 @@ func (s *TagService) addAlias(step c.StepID, tag int64, alias string, rule alias
 
 // aliasFits refuses an other name of t that names a tag of another kind,
 // or, unless anyway, that the sources state as another kind.
-func (s *TagService) aliasFits(vocab map[c.TagID]c.Tag, t c.Tag, text string, anyway bool) error {
+func (s *tagVocab) aliasFits(vocab map[c.TagID]c.Tag, t c.Tag, text string, anyway bool) error {
 	if other, ok := otherKindNamed(vocab, t, text); ok {
 		return errAliasIsTag(text, other)
 	}
@@ -268,7 +268,7 @@ func (s *TagService) RemoveAlias(tag int64, alias string) error {
 		return err
 	}
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, "tag.unalias", 0, tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(ctx, "tag.unalias", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	info.Args["alias"] = text
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
 		return s.vocabularyChanged(s.core.Lib.DeleteAlias(ctx, step, text), c.TagID(tag), text)
@@ -306,7 +306,7 @@ func (s *TagService) merge(action string, from, into int64, across bool) error {
 		return errTagMergeKind(src, dst)
 	}
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, action, 0, tagArg{"tag", src.ID}, tagArg{"into", dst.ID})
+	info := s.core.tagStep(ctx, action, 0, tagArg{api.ValueTag, src.ID}, tagArg{api.ValueInto, dst.ID})
 	return s.mergeAll(ctx, info, []c.Tag{src}, dst, nil)
 }
 
@@ -362,7 +362,7 @@ func (s *TagService) Delete(tag int64) error {
 		return err
 	}
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, "tag.delete", 0, tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(ctx, "tag.delete", 0, tagArg{api.ValueTag, c.TagID(tag)})
 	// The files of the tag are found while it is there; its name may be a new name after.
 	if err := s.core.vocabularyChanged(ctx, []c.TagID{c.TagID(tag)}, nil); err != nil {
 		return err
@@ -437,7 +437,7 @@ func named(vocab map[c.TagID]c.Tag, t c.Tag) (c.Tag, bool) {
 }
 
 // vocabulary is every tag by ID.
-func (s *TagService) vocabulary() (map[c.TagID]c.Tag, error) {
+func (s *tagVocab) vocabulary() (map[c.TagID]c.Tag, error) {
 	vocab, err := s.core.vocabulary(context.Background())
 	return vocab, tagError(err)
 }
@@ -449,7 +449,7 @@ func (k *Core) vocabulary(ctx context.Context) (map[c.TagID]c.Tag, error) {
 }
 
 // aliasOwner is the tag an alias belongs to; 0 if none.
-func (s *TagService) aliasOwner(text string) (c.TagID, error) {
+func (s *tagVocab) aliasOwner(text string) (c.TagID, error) {
 	aliases, err := s.core.Lib.Aliases(context.Background())
 	if err != nil {
 		return 0, tagError(err)
@@ -465,7 +465,7 @@ func (s *TagService) aliasOwner(text string) (c.TagID, error) {
 // vocabularyChanged tells every view to read its tags again after a change
 // that went through, and has the files it touches merged again: those with
 // a suggestion or an item of the tag, or a new name of one of the keys.
-func (s *TagService) vocabularyChanged(err error, tag c.TagID, keys ...string) error {
+func (s *tagVocab) vocabularyChanged(err error, tag c.TagID, keys ...string) error {
 	if err != nil {
 		return tagError(err)
 	}

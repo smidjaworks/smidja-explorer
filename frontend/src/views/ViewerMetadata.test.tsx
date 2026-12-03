@@ -9,7 +9,7 @@ import { field, photo } from "../test/metadata";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-/** The viewer drawn on file 260, whose metadata is `data`. */
+/** The viewer drawn on file 260, whose metadata is `data`, with the part open: it is folded at first (board 88). */
 async function opened(data?: FileMetadata) {
   const { api, fake } = await freshApi();
   if (data) fake.metadata.set(260, data);
@@ -17,6 +17,7 @@ async function opened(data?: FileMetadata) {
   const v = await import("../viewer");
   const m = await import("../metadata");
   const { Viewer } = await import("./Viewer");
+  m.takePanel({ ...m.panel.value, metadata: true });
   await s.openDir(5);
   v.open(260);
   const view = render(<Viewer />);
@@ -75,13 +76,8 @@ describe("the metadata part", () => {
     expect(api.copyText).toHaveBeenCalledWith(expect.stringMatching(/^Camera: Canon EOS R6\n/));
     fireEvent.click(screen.getByRole("button", { name: "Metadata" }));
     await vi.waitFor(() => expect(screen.queryByText("Canon EOS R6")).toBeNull());
-    expect(api.savePanel).toHaveBeenCalledWith({
-      file: false,
-      metadata: false,
-      navigatorOff: false,
-      why: false,
-      mergeHelp: false,
-    });
+    expect(api.savePanel).toHaveBeenCalledWith(expect.objectContaining({ metadata: false }));
+    expect(screen.getByText(/^Camera \(EXIF\)/, { selector: ".ap-heading__summary" })).toBeTruthy();
   });
 
   it("clamps text in the file to three lines, with Show all and its own Copy", async () => {

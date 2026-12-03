@@ -75,6 +75,21 @@ func (k *Core) matchChunk(ctx context.Context, run *importRun, refs []fileRef) e
 	if !k.exchangeTurn(ctx) {
 		return ctx.Err()
 	}
+	byContent, byPath, err := k.filesFor(ctx, refs)
+	if err != nil {
+		return err
+	}
+	for _, r := range refs {
+		run.decide(r, byContent[c.ContentKey{Size: r.line.Size, MD5: r.line.MD5}], byPath)
+	}
+	done := run.files
+	k.setExchange(false, func(x *api.Exchange) { x.Done = done })
+	return nil
+}
+
+// filesFor reads the stored files a chunk's lines may be: by their size
+// and MD5, and by their paths here (keyed by PathKey).
+func (k *Core) filesFor(ctx context.Context, refs []fileRef) (map[c.ContentKey][]c.FileAt, map[string]c.FileAt, error) {
 	var keys []c.ContentKey
 	paths := make([]string, 0, len(refs))
 	for _, r := range refs {
@@ -85,11 +100,11 @@ func (k *Core) matchChunk(ctx context.Context, run *importRun, refs []fileRef) e
 	}
 	found, err := k.Lib.FilesByContent(ctx, keys)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	at, err := k.Lib.FilesAt(ctx, paths)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	byContent := map[c.ContentKey][]c.FileAt{}
 	for _, f := range found {
@@ -100,12 +115,7 @@ func (k *Core) matchChunk(ctx context.Context, run *importRun, refs []fileRef) e
 	for _, f := range at {
 		byPath[c.PathKey(f.Path)] = f
 	}
-	for _, r := range refs {
-		run.decide(r, byContent[c.ContentKey{Size: r.line.Size, MD5: r.line.MD5}], byPath)
-	}
-	done := run.files
-	k.setExchange(false, func(x *api.Exchange) { x.Done = done })
-	return nil
+	return byContent, byPath, nil
 }
 
 // decide matches one line, or says why not.

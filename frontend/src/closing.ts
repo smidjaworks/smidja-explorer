@@ -5,6 +5,7 @@
 
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
+import { heldText, stoppedText } from "./holds";
 import { formsFor, language, t, type MessageKey } from "./i18n";
 import * as tabs from "./tabs";
 
@@ -26,19 +27,25 @@ export function listen(): () => void {
   return api.onAppRequest(take);
 }
 
-/** The tray's state lines by Go's code (api.Tray*), each with its catalogue key. */
-const lines: Readonly<Record<string, MessageKey>> = {
-  idle: "tray.line.idle",
-  thumbnails: "tray.line.thumbnails",
-  paused: "tray.line.paused",
-  "held.game": "tray.line.held.game",
-  "held.battery": "tray.line.held.battery",
-  failed: "tray.line.failed",
-  "stopped.disk_full": "tray.line.stopped.disk_full",
-  "stopped.write_failed": "tray.line.stopped.write_failed",
-  "stopped.worker": "tray.line.stopped.worker",
-  "stopped.library_damaged": "tray.line.stopped.library_damaged",
-};
+/** A tray line with a count Go fills in: the plural forms of its key. */
+const counted = (key: MessageKey): Readonly<Record<string, string>> => ({ ...formsFor(key) });
+
+/** A tray line without a count: its sentence, under "other" alone. */
+const plain = (text: string): Readonly<Record<string, string>> => ({ other: text });
+
+/** The tray's state lines by Go's code (api.Tray*): the holds and stops in the words the pill uses (holds.ts). */
+const lines = (): Record<string, Readonly<Record<string, string>>> => ({
+  idle: counted("tray.line.idle"),
+  thumbnails: counted("tray.line.thumbnails"),
+  paused: plain(heldText("user_pause")),
+  "held.game": plain(heldText("game")),
+  "held.battery": plain(heldText("battery")),
+  failed: counted("tray.line.failed"),
+  "stopped.disk_full": plain(stoppedText("disk_full")),
+  "stopped.write_failed": plain(stoppedText("write_failed")),
+  "stopped.worker": plain(stoppedText("worker")),
+  "stopped.library_damaged": plain(stoppedText("library_damaged")),
+});
 
 /** The text of the tray icon and its menu in the active language; Go fills in the counts. */
 export function trayText(): api.TrayText {
@@ -50,7 +57,7 @@ export function trayText(): api.TrayText {
     pause: t("tray.pause"),
     resume: t("tray.resume"),
     quit: t("tray.quit"),
-    lines: Object.fromEntries(Object.entries(lines).map(([code, key]) => [code, { ...formsFor(key) }])),
+    lines: lines(),
   };
 }
 

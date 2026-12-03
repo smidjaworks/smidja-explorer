@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // Import from a folder (board 54, ADR 0052): the files of a folder copied
 // into a library folder, keeping its subfolders, with the tags the owner
 // chose and those its subfolders' names give. The folder imported from
@@ -9,6 +11,18 @@ package api
 
 // EvFolderImport says how the import from a folder stands: FolderImport.
 const EvFolderImport = "folderimport.progress"
+
+// EvFolderImportDropped says a folder from outside the library was dropped
+// alone on a library folder (board 90, D2): the UI opens the import's
+// dialog with From and Into filled. The window's drop, not a call.
+// Payload: FolderImportDrop.
+const EvFolderImportDropped = "folderimport.dropped"
+
+// FolderImportDrop is a folder dropped from Explorer to import with tags.
+type FolderImportDrop struct {
+	From string `json:"from"` // the folder dropped
+	Into string `json:"into"` // the library folder it was dropped on
+}
 
 // The phases of an import from a folder.
 const (
@@ -198,7 +212,7 @@ type FolderImport struct {
 type FolderImportAPI interface {
 	// Levels reads the names of From's subfolders by level, with the kinds
 	// chosen last for it (Q6).
-	Levels(from string) (FolderImportLevels, error)
+	Levels(ctx context.Context, from string) (FolderImportLevels, error)
 	// Plan checks the options and starts the look; folderimport.progress
 	// says how far it is, and the plan once it is made.
 	Plan(opts FolderImportOptions) error
@@ -219,6 +233,6 @@ type FolderImportAPI interface {
 	// text; empty when cancelled.
 	SaveSkipped(title, name string) (string, error)
 	// Result reads what an import did, kept with the step of undo it made
-	// for as long as the step is in the history (StepDTO.HasResult).
+	// for as long as the step is in the history (Step.HasResult).
 	Result(step int64) (FolderImportResult, error)
 }

@@ -76,10 +76,8 @@ type OutsideDrop struct {
 // OutsideQuery asks for the files most like an outside image held, as
 // SimilarQuery does for files of the library.
 type OutsideQuery struct {
-	ID    int64  `json:"id"`
-	Scope string `json:"scope"`
-	Dir   int64  `json:"dir"`
-	Limit int    `json:"limit"`
+	ID int64 `json:"id"`
+	ScopeQuery
 }
 
 // OutsideSaved is where "Save it to a folder…" wrote the image: empty when
@@ -90,6 +88,9 @@ type OutsideSaved struct {
 	Folder string `json:"folder"`
 	// Dir is the folder's ID when the library knows it, 0 otherwise.
 	Dir int64 `json:"dir"`
+	// File is the saved file's ID once its folder is listed; 0 when it has
+	// no row, and the tab keeps the image held as its header.
+	File int64 `json:"file"`
 }
 
 // OutsideAPI is the search with an outside image.

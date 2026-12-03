@@ -3,6 +3,8 @@
 // the sections lie one under the other and an item's index counts through
 // all of them. Nothing here touches the DOM or holds the items themselves.
 
+import { clampStep } from "./keys";
+
 /** What a section's place is worked out from. */
 export interface SectionMeasure {
   count: number;
@@ -169,8 +171,7 @@ export function moveIndex(layout: GridLayout, index: number, key: MoveKey, viewH
   if (key === "Home") return 0;
   if (key === "End") return end;
   if (index < 0 || index > end) return 0;
-  if (key === "ArrowLeft") return Math.max(0, index - 1);
-  if (key === "ArrowRight") return Math.min(end, index + 1);
+  if (key === "ArrowLeft" || key === "ArrowRight") return clampStep(index, key === "ArrowLeft" ? -1 : 1, layout.count);
   if (key === "ArrowUp" || key === "ArrowDown") return vertical(layout, index, key === "ArrowUp" ? -1 : 1);
   return page(layout, index, key === "PageUp" ? -1 : 1, viewHeight);
 }

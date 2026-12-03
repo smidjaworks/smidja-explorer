@@ -11,8 +11,10 @@ import * as about from "../about";
 import * as set from "../settings";
 import type { AboutRow, AboutSection } from "../about";
 import type { Problem } from "../api";
-import { errorText, t } from "../i18n";
-import { Banner, Button, Status, Heading, Table, type TableColumn, type TableRow } from "../ui";
+import { t } from "../i18n";
+import { Button, Card, Status, Heading, TabState, Table, type TableColumn, type TableRow } from "../ui";
+import { RefusedBanner } from "./RefusedBanner";
+import { TabFailed } from "./ToolTab";
 import { LibraryCheckCard } from "./LibraryCheck";
 import { LicencesCard } from "./Licences";
 
@@ -53,7 +55,14 @@ export function AboutPage(): JSX.Element {
         </Button>
       </div>
       <p class="hint">{t("about.hint")}</p>
-      {failed ? <Banner tone="warn">{errorText(failed)}</Banner> : null}
+      {failed ? (
+        <TabFailed
+          title={t(info ? "about.failedAgain" : "about.failed")}
+          error={failed}
+          onRetry={() => void about.load()}
+        />
+      ) : null}
+      <RefusedBanner error={about.refused.value} onDismiss={about.dismiss} />
       {info ? (
         <>
           <div class="about__grid">
@@ -65,8 +74,8 @@ export function AboutPage(): JSX.Element {
           <Problems problems={info.problems ?? []} />
           <LicencesCard />
         </>
-      ) : (
-        <p class="hint">{t("about.loading")}</p>
+      ) : failed ? null : (
+        <TabState title={t("about.loading")} />
       )}
     </section>
   );
@@ -79,12 +88,11 @@ export interface AboutCardProps {
 /** One section: its title and its rows of a label and a value. */
 function AboutCard({ section }: AboutCardProps): JSX.Element {
   return (
-    <div class="about__card">
-      <Heading title={section.title} />
+    <Card title={section.title}>
       {section.rows.map((r) => (
         <AboutLine key={r.label} line={r} />
       ))}
-    </div>
+    </Card>
   );
 }
 
@@ -113,8 +121,7 @@ export interface ProblemsProps {
 /** The recent problems, newest first; with none, the table says there were none. */
 function Problems({ problems }: ProblemsProps): JSX.Element {
   return (
-    <div class="about__card">
-      <Heading title={t("about.problems")} />
+    <Card title={t("about.problems")}>
       <Table
         aria-label={t("about.problems")}
         columns={problemColumns()}
@@ -122,6 +129,6 @@ function Problems({ problems }: ProblemsProps): JSX.Element {
         draw={problemRow}
         empty={{ title: t("about.problems.none") }}
       />
-    </div>
+    </Card>
   );
 }

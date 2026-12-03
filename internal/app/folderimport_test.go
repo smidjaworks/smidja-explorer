@@ -27,7 +27,7 @@ func newImportRig(t *testing.T) *importRig {
 	r, wait := newTransferRig(t)
 	must(t, NewSettingsService(r.core).AddLibraryDir(r.root))
 	r.core.Scans.Wait()
-	files, err := r.core.Lib.Unhashed(tctx, nil, 0, c.HashCursor{}, 0)
+	files, err := r.core.Lib.Unhashed(tctx, nil, 0, c.HashCursor{}, -1)
 	must(t, err)
 	for _, f := range files {
 		path, err := r.core.filePath(tctx, int64(f.ID))
@@ -206,7 +206,7 @@ func TestANameOfAnotherKindWaitsForAnAnswer(t *testing.T) {
 	if tr := r.wait(id, "done"); tr.Done != 4 {
 		t.Errorf("with the same file too: %+v", tr)
 	}
-	levels, err := r.svc.Levels(r.from)
+	levels, err := r.svc.Levels(tctx, r.from)
 	must(t, err)
 	if len(levels.Levels) != 1 || len(levels.Levels[0].Names) != 2 || levels.Levels[0].Kind != "artist" || !levels.ByNames {
 		t.Errorf("levels remembered: %+v", levels)
@@ -251,5 +251,26 @@ func TestRedoOfAnImportPutsItsTagsBack(t *testing.T) {
 		if got := tagsAt(rel); got != n {
 			t.Errorf("%s has %d tags after the redo, want %d", rel, got, n)
 		}
+	}
+}
+
+// A look that ends after a copy started never takes the copy's phase
+// away: Stop and the result follow the phase (review GA-1).
+func TestALookEndingAfterTheCopyStartedKeepsCopying(t *testing.T) {
+	var x folderImports
+	x.set(true, func(f *api.FolderImport) { f.Phase = api.FolderImportCopying })
+	x.ready(&importPlan{})
+	x.lookEnded(nil, true)
+	x.lookEnded(errNotAFolder, false)
+	if now := x.state.get(); now.Phase != api.FolderImportCopying || now.Plan != nil {
+		t.Errorf("after a late look: %+v", now)
+	}
+	if x.plan != nil {
+		t.Error("a late look's plan was kept")
+	}
+	x.set(true, func(f *api.FolderImport) { f.Phase = api.FolderImportLooking })
+	x.ready(&importPlan{})
+	if now := x.state.get(); now.Phase != api.FolderImportReady || x.plan == nil {
+		t.Errorf("a look under way did not end ready: %+v", now)
 	}
 }

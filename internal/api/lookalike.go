@@ -20,12 +20,7 @@ const (
 // several "Find images like these" (the mean of their vectors).
 type SimilarQuery struct {
 	Files []int64 `json:"files"`
-	// Scope is where to look, a Scope constant; empty is ScopeLibrary.
-	// ScopeFolder and ScopeBelow need Dir, the open folder.
-	Scope string `json:"scope"`
-	Dir   int64  `json:"dir"`
-	// Limit is how many files at most: 0 is 200, 1000 at most.
-	Limit int `json:"limit"`
+	ScopeQuery
 }
 
 // SimilarResult is the files found, best first, the files asked about
@@ -139,11 +134,11 @@ type LookalikeAPI interface {
 	SimilarReady(files []int64) (SimilarReady, error)
 	// SimilarFolder is the folder a file is in.
 	SimilarFolder(file int64) (SimilarFolder, error)
-	// LookalikeGroups lists the groups from offset, at most limit of them
-	// (20 when limit is 0 or less, 100 at most), in an order of
-	// LookalikesLargest (also for an empty or unknown one) or
-	// LookalikesAlike; ties by size, then by ID.
-	LookalikeGroups(ctx context.Context, offset, limit int, order string) (LookalikePage, error)
+	// LookalikeGroups lists the groups in an order of LookalikesLargest
+	// (also for an empty or unknown one) or LookalikesAlike, ties by size,
+	// then by ID; from offset, at most limit of them (20 when limit is 0
+	// or less, 100 at most).
+	LookalikeGroups(ctx context.Context, order string, offset, limit int) (LookalikePage, error)
 	// LookalikeGroupFiles lists a group's files, by ID, each with its
 	// likeness to the medoid, why it is in the group, and its copies of
 	// one picture in the group.

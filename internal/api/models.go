@@ -1,5 +1,7 @@
 package api
 
+import "context"
+
 // Models: the model manager and downloader (ADR 0014, 0047 §4, §11, §16).
 // The screens come with work package 11; this is the call surface they
 // use.
@@ -26,7 +28,7 @@ type ModelsState struct {
 	Features         Features         `json:"features"`
 	CatalogueVersion int              `json:"catalogueVersion"`
 	Updates          CatalogueUpdates `json:"updates"`
-	Models           []ModelDTO       `json:"models"`
+	Models           []Model          `json:"models"`
 }
 
 // CatalogueUpdates says where the catalogue's updates come from (ADR 0047
@@ -92,9 +94,9 @@ type Features struct {
 	VCMissing []string `json:"vcMissing"`
 }
 
-// ModelDTO is a catalogue entry, or an installed model no longer in the
+// Model is a catalogue entry, or an installed model no longer in the
 // catalogue, with its state.
-type ModelDTO struct {
+type Model struct {
 	ID   string `json:"id"`
 	Kind string `json:"kind"` // "model" or "runtime"
 	Name string `json:"name"`
@@ -104,14 +106,19 @@ type ModelDTO struct {
 	Roles     []string `json:"roles"`
 	Default   bool     `json:"default"`
 	Supported bool     `json:"supported"` // false: needs a newer version of the app
-	SizeBytes int64    `json:"sizeBytes"`
-	VRAMMB    int      `json:"vramMb"`
+	// Served says it runs in the model server (llama-server), not the
+	// worker: the description and text models (ADR 0059 §2). One the app
+	// does not offer yet is not Supported; the screen says it waits for
+	// the model server rather than for a newer app (board 87).
+	Served    bool  `json:"served"`
+	SizeBytes int64 `json:"sizeBytes"`
+	VRAMMB    int   `json:"vramMb"`
 	// Licences are shown before the download; LicenceKey is what Download
 	// takes to say they were accepted. Accepted says the stored acceptance
 	// holds for these texts.
-	Licences   []LicenceDTO `json:"licences"`
-	LicenceKey string       `json:"licenceKey"`
-	Accepted   bool         `json:"accepted"`
+	Licences   []Licence `json:"licences"`
+	LicenceKey string    `json:"licenceKey"`
+	Accepted   bool      `json:"accepted"`
 	// State is "" when not installed, else a model state: "queued", "downloading",
 	// "paused", "checking", "ready", "failed_check", "failed", "disabled".
 	State  string `json:"state"`
@@ -123,15 +130,56 @@ type ModelDTO struct {
 	Pending    []string `json:"pending"`
 	Verified   string   `json:"verified"`   // "downloaded" or "published": where its hashes come from
 	Unverified string   `json:"unverified"` // what was not checked, in English, for the log and the developer
+	// About is the catalogue's English description, shown when the UI's
+	// language has no models.about.<ID>; Homepage is the model card's page
+	// and Manual how its files are got by hand, in English (ADR 0047 §11).
+	About    string `json:"about"`
+	Homepage string `json:"homepage"`
+	Manual   string `json:"manual"`
+	// Folder is where its files go by hand: the entry's folder, or for the
+	// pack the folder its archives go in. Files are those files, named
+	// under Folder.
+	Folder string      `json:"folder"`
+	Files  []ModelFile `json:"files"`
+	// InPlace is what of its files are already in Folder, by size, for an
+	// entry not installed: InPlaceNone, InPlaceSome or InPlaceAll; "" once
+	// it is installed. InTheWay names a file whose name is taken by one of
+	// another size.
+	InPlace  string `json:"inPlace"`
+	InTheWay string `json:"inTheWay"`
 }
 
-// LicenceDTO is one part of an entry's terms.
-type LicenceDTO struct {
+// ModelFile is one download of an entry, for getting it by hand.
+type ModelFile struct {
+	Name   string `json:"name"` // under the entry's Folder, with forward slashes
+	Size   int64  `json:"size"`
+	URL    string `json:"url"`
+	SHA256 string `json:"sha256"`
+	// Found is FileInPlace, FileMissing or FileInTheWay, by size; "" once
+	// the entry is installed.
+	Found string `json:"found"`
+}
+
+// What of an entry's files are in place, by size (Model.InPlace), and
+// what was found of one file (ModelFile.Found).
+const (
+	InPlaceNone  = "none"
+	InPlaceSome  = "some"
+	InPlaceAll   = "all"
+	FileInPlace  = "in_place"
+	FileMissing  = "missing"
+	FileInTheWay = "in_the_way"
+)
+
+// Licence is one part of an entry's terms.
+type Licence struct {
 	Part    string `json:"part"`
 	SPDX    string `json:"spdx"`
 	Summary string `json:"summary"` // the message key of its plain line
 	CardURL string `json:"cardUrl"`
 	Source  string `json:"source"`
+	// LicenceURL is the licence's own page, https.
+	LicenceURL string `json:"licenceUrl"`
 	// Note is "" for a licence the catalogue offers in one click, or
 	// "non_commercial" or "unclear", shown in the warning colour.
 	Note string `json:"note"`
@@ -216,21 +264,115 @@ type ModelAPI interface {
 	DownloadedLicences() ([]DownloadedLicence, error)
 }
 
-// EndpointDTO is a captioner or resolver on the owner's model server
-// (phase 5).
-type EndpointDTO struct {
-	Role    string `json:"role"` // "captioner" or "resolver"
-	BaseURL string `json:"baseUrl"`
-	Model   string `json:"model"`
-	Local   bool   `json:"local"` // derived from the URL; shown, not set
-	// State is "not_set_up", "not_running", "wrong_model" or "connected".
-	State string `json:"state"`
+// The model server (ADR 0059 §2, board 84): the description model and the
+// text model run in llama-server, which the app runs on 127.0.0.1, one
+// process per model; or in the owner's own server, at an address on this
+// computer only.
+const (
+	ServerApp = "app" // the app runs llama-server
+	ServerOwn = "own" // the owner's own server
+)
+
+// EvServerChanged is sent when one of the app's model servers starts, gets
+// ready, ends or is stopped: ServerStatus, the block now.
+const EvServerChanged = "server.changed"
+
+// The states of a model's server (ServedModel.State).
+const (
+	ServerStopped  = "stopped"  // not running: started when there is work
+	ServerStarting = "starting" // the app's server loads its model; up to two minutes
+	ServerRunning  = "running"  // answers
+	ServerFailed   = "failed"   // stays down until StartServerAgain; Reason says why
+)
+
+// Why the app's server last stopped (ServedModel.Stopped).
+const (
+	ServerStopIdle  = "idle"   // the work was done a minute ago, which frees the card
+	ServerStopHeld  = "held"   // the governor held heavy work: a game, the battery, set hours
+	ServerStopByYou = "by_you" // Stop on the Models tab
+)
+
+// The reasons of the model server: the codes of ServerStatus.Reason and
+// ServedModel.Reason, of a describe line that waits for its server, and of
+// an error of EndpointAPI.SetServer. The card's memory is ReasonGPUMemory.
+const (
+	ReasonNotLoopback   = "not_loopback"   // values: address; an address not on this computer is refused
+	ReasonServerAddress = "server_address" // values: address; not a server's address
+	ReasonNoAnswer      = "no_answer"      // the owner's server does not answer its list of models
+	ReasonNoModel       = "no_model"       // the owner's server lists no model
+	ReasonEndedTwice    = "ended_twice"    // the app's server ended by itself twice; it stays down
+	ReasonNoProgram     = "no_program"     // llama-server is not in the models folder
+	ReasonServerDown    = "server_down"    // the server does not answer; the work waits for it
+	ReasonServerStarts  = "server_starts"  // the app's server loads its model; up to two minutes
+)
+
+// ServerStatus is the model server's block (board 84): who runs it, the
+// owner's address, and each model in a role on it.
+type ServerStatus struct {
+	Rev
+	Kind    string `json:"kind"`    // ServerApp or ServerOwn
+	Address string `json:"address"` // the owner's server's address; "" for the app's
+	// KeySet says the owner gave an API key for their server; the key
+	// itself is never sent back.
+	KeySet bool `json:"keySet"`
+	// Program is the version of llama-server installed and ready,
+	// "b12774"; "" while there is none.
+	Program string `json:"program"`
+	// Listed are the models the owner's server lists, after CheckServer.
+	Listed []string `json:"listed"`
+	// Reason is the last check's code (ReasonNoAnswer, ReasonNoModel), ""
+	// when it answered or none was made.
+	Reason string        `json:"reason"`
+	Models []ServedModel `json:"models"`
 }
 
-// EndpointAPI is the model server's call surface (phase 5).
+// ServedModel is a model in a role on the model server.
+type ServedModel struct {
+	Model string `json:"model"` // the model's ID; its catalogue entry names it
+	Role  string `json:"role"`  // captioner:image or embedder:text
+	State string `json:"state"` // a Server state constant
+	// Address is where the app's server of it listens while it runs,
+	// "127.0.0.1:41234"; the owner's for the owner's server.
+	Address string `json:"address"`
+	Reason  string `json:"reason"` // a failed server's reason
+	// Restarts is how many times the app's server of it ended by itself
+	// since the app started.
+	Restarts int `json:"restarts"`
+	// The app's server only. PID is its process while it runs, 0 when
+	// not; SinceMs when it got ready (running) or started (starting).
+	PID     int   `json:"pid"`
+	SinceMs int64 `json:"sinceMs"`
+	// MemoryMB is its memory on the card, as the system's counters read
+	// it, -1 when not known; NeedMB is the catalogue's estimate.
+	MemoryMB int `json:"memoryMb"`
+	NeedMB   int `json:"needMb"`
+	// Stopped is why it last stopped, a ServerStop constant, "" when it
+	// has not stopped since the app started; StoppedMs when.
+	Stopped   string `json:"stopped"`
+	StoppedMs int64  `json:"stoppedMs"`
+}
+
+// EndpointAPI is the model server's call surface (board 84).
 type EndpointAPI interface {
-	Endpoints() ([]EndpointDTO, error)
-	SetEndpoint(e EndpointDTO) error
-	// TestEndpoint sends one small request and reports what came back.
-	TestEndpoint(role string) (string, error)
+	// Server is the server's block now.
+	Server() (ServerStatus, error)
+	// SetServer makes the owner's server at address the one the models
+	// run on, or the app's own again for "". An address not on this
+	// computer is refused with ReasonNotLoopback (ADR 0016).
+	SetServer(address string) (ServerStatus, error)
+	// CheckServer asks the owner's server its list of models (Listed,
+	// Reason); for the app's it reads the state of each.
+	CheckServer(ctx context.Context) (ServerStatus, error)
+	// StartServerAgain lets a server that ended twice start again, and the
+	// descriptions go on ("Start again").
+	StartServerAgain() error
+	// SetServerKey keeps the API key the owner's server takes, "" for
+	// none. It is stored with the settings and never logged or sent back.
+	SetServerKey(key string) (ServerStatus, error)
+	// StopServer stops the app's servers now (board 84's Stop); each
+	// starts again with the next batch.
+	StopServer() (ServerStatus, error)
+	// StartServer starts the app's servers of the models in roles (board
+	// 84's Start); it answers at once, and server.changed says how it goes.
+	StartServer() (ServerStatus, error)
 }

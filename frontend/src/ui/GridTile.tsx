@@ -66,6 +66,11 @@ export interface GridTileProps {
    * presses stay in it, as the corner's do.
    */
   action?: ComponentChildren;
+  /**
+   * The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn
+   * fitted to the tile's box; the thumbnail itself is not made again.
+   */
+  turn?: 0 | 90 | 180 | 270;
 }
 
 export interface TileCornerProps {
@@ -135,6 +140,29 @@ function boxStyle(height: number | undefined, ratio: string, background: string 
   return background ? { ...shape, background } : shape;
 }
 
+export interface TileStandInProps {
+  state: GridTileProps["state"];
+  reason: string | undefined;
+  kind: string | undefined;
+  icon: string | undefined;
+  onIconError: GridTileProps["onIconError"];
+}
+
+/** What stands in for a picture: why it failed or went, the file type's icon, its type. */
+function TileStandIn({ state, reason, kind, icon, onIconError }: TileStandInProps): JSX.Element {
+  const shown = state !== "error";
+  return (
+    <>
+      {state === "error" && has(reason) ? <span>{reason}</span> : null}
+      {state === "gone" && has(reason) ? <span class="ap-tile__gone">{reason}</span> : null}
+      {shown && has(icon) ? (
+        <img class="ap-tile__icon" src={icon} alt="" draggable={false} onError={onIconError} />
+      ) : null}
+      {shown && has(kind) ? <span class="ap-mono">{kind}</span> : null}
+    </>
+  );
+}
+
 /** The image box of a tile: the picture, or what stands in for it. */
 function Picture({
   src,
@@ -165,12 +193,7 @@ function Picture({
         <img src={src} alt={alt} loading="lazy" decoding="async" draggable={false} onError={onPictureError} />
       ) : null}
       {flat ? null : children}
-      {state === "error" && has(reason) ? <span>{reason}</span> : null}
-      {state === "gone" && has(reason) ? <span class="ap-tile__gone">{reason}</span> : null}
-      {state !== "error" && has(icon) ? (
-        <img class="ap-tile__icon" src={icon} alt="" draggable={false} onError={onIconError} />
-      ) : null}
-      {state !== "error" && has(kind) ? <span class="ap-mono">{kind}</span> : null}
+      <TileStandIn state={state} reason={reason} kind={kind} icon={icon} onIconError={onIconError} />
       {badge ? <span class="ap-tile__badge">{badge}</span> : null}
       {flat ? null : (
         <TileMedium medium={medium} state={mediumState} stateLabel={mediumStateLabel} title={mediumTitle} />
@@ -184,12 +207,20 @@ function Picture({
   );
 }
 
+/** The classes and the angle of a turned tile: a quarter turn is measured to fit the box. */
+function turnOf(turn: GridTileProps["turn"]): { classes: string; style: CSSProperties | undefined } {
+  if (!turn) return { classes: "", style: undefined };
+  return { classes: cx("ap-tile--turn", turn % 180 !== 0 && "ap-tile--side"), style: { "--tile-turn": `${turn}deg` } };
+}
+
 /** One image or file in the grid. */
 export function GridTile(props: GridTileProps): JSX.Element {
-  const { state = "default", kind, icon, name, label, title, onDblClick } = props;
+  const { state = "default", kind, icon, name, label, title, onDblClick, turn } = props;
+  const turned = turnOf(turn);
   return (
     <div
-      class={cx("ap-tile", `ap-tile--${state}`, isKind(kind, icon) && "ap-tile--kind")}
+      class={cx("ap-tile", `ap-tile--${state}`, isKind(kind, icon) && "ap-tile--kind", turned.classes)}
+      style={turned.style}
       title={title}
       onDblClick={onDblClick}
     >

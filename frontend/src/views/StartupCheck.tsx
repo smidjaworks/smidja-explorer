@@ -10,7 +10,7 @@ import type { LibraryCheck } from "../api";
 import { errorText, formatDate, formatDateTime, formatSize, t } from "../i18n";
 import * as up from "../startup";
 import type { DamagedChoices } from "../startup";
-import { Button, Dialog, Progress, PropertyList } from "../ui";
+import { Button, Dialog, InlineError, Progress, PropertyList } from "../ui";
 import type { PropertyItem } from "../ui";
 import { Updating } from "./StartupUpdate";
 
@@ -71,7 +71,7 @@ function Damaged({ check }: DamagedProps): JSX.Element {
           <NoCopy check={check} fromExport={choices.fromExport} />
         )}
         {check.canOpen ? null : <span>{t("startup.damaged.noOpen")}</span>}
-        {up.failed.value ? <span class="startup__note">{errorText(up.failed.value)}</span> : null}
+        <InlineError>{up.failed.value ? errorText(up.failed.value) : null}</InlineError>
         <OtherChoices choices={choices} />
       </span>
     </Dialog>

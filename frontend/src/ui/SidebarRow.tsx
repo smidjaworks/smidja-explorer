@@ -7,9 +7,14 @@ export interface SidebarRowProps {
   /** Left of the label; dropped on nested rows. */
   icon?: IconName;
   /** Shown right in count type. */
-  count?: string | number;
+  count?: string;
   /** The place the user is in. */
   current?: boolean;
+  /**
+   * Makes the row a toggle, such as a tag that filters the view: `aria-pressed`, drawn as `current` while true.
+   * Leave out for a place.
+   */
+  pressed?: boolean;
   /** Depth in the folder tree: 0, 1, 2. Each level indents 16px. */
   level?: number;
   /** Show the count as something that needs attention. */
@@ -31,12 +36,13 @@ export interface SidebarRowProps {
 const SIDE = 10; // the row's own side padding in components.css
 const INDENT = 16;
 
-/** One place, folder, tag or saved search in a list. */
+/** One place, folder, tag or saved search in a list; or, with `pressed`, a filter turned on and off. */
 export function SidebarRow({
   label,
   icon,
   count,
   current = false,
+  pressed,
   level = 0,
   alert = false,
   note,
@@ -49,9 +55,10 @@ export function SidebarRow({
   return (
     <button
       type="button"
-      class={cx("ap-row", current && "is-current", muted && "is-muted", tint && `ap-row--${tint}`)}
+      class={cx("ap-row", (current || pressed) && "is-current", muted && "is-muted", tint && `ap-row--${tint}`)}
       style={level ? { paddingLeft: `${SIDE + INDENT * level}px` } : undefined}
       aria-current={current ? "page" : undefined}
+      aria-pressed={pressed}
       title={title}
       onClick={onClick}
       onContextMenu={onContextMenu}

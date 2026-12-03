@@ -31,16 +31,16 @@ type ReviewCount struct {
 	Waiting int `json:"waiting"`
 }
 
-// IgnoredNameDTO is a name the merge drops, by key, and whether it is one
+// IgnoredName is a name the merge drops, by key, and whether it is one
 // of the built-in housekeeping names or the owner's.
-type IgnoredNameDTO struct {
+type IgnoredName struct {
 	Key     string `json:"key"`
 	BuiltIn bool   `json:"builtIn"`
 }
 
-// ReviewGroupDTO is one line of the review screen: the files of one kind
+// ReviewGroup is one line of the review screen: the files of one kind
 // that share a key.
-type ReviewGroupDTO struct {
+type ReviewGroup struct {
 	Kind string `json:"kind"`
 	Key  string `json:"key"`
 	// Tags is the tag of a suggestion or an unsure item, the candidates of
@@ -71,15 +71,15 @@ type ReviewGroupDTO struct {
 	// From is, for a new name, where it came from on the group's first
 	// file: the first piece of evidence behind it, with no score; nil when
 	// none is read.
-	From *NameFromDTO `json:"from"`
+	From *NameFrom `json:"from"`
 	// Pair is, for a new name, the translated name it came with (a pixiv
 	// tag and its translation), by key; empty when none.
 	Pair string `json:"pair"`
 }
 
-// NameFromDTO is where a new name came from, in the codes of EvidenceDTO:
+// NameFrom is where a new name came from, in the codes of Evidence:
 // its producer, the sidecar's format, what of it, and the text as written.
-type NameFromDTO struct {
+type NameFrom struct {
 	Producer string `json:"producer"`
 	Format   string `json:"format"`
 	From     string `json:"from"`
@@ -88,21 +88,21 @@ type NameFromDTO struct {
 
 // ReviewGroupPage is a page of groups with how many there are.
 type ReviewGroupPage struct {
-	Groups []ReviewGroupDTO `json:"groups"`
-	Total  int              `json:"total"`
+	Groups []ReviewGroup `json:"groups"`
+	Total  int           `json:"total"`
 }
 
-// ReviewFileDTO is one file of a group: the item that put it there (0 for
+// ReviewFile is one file of a group: the item that put it there (0 for
 // a suggestion), its confidence, 0 to 1, and the producers behind it,
-// sorted (the codes of EvidenceDTO).
-type ReviewFileDTO struct {
+// sorted (the codes of Evidence).
+type ReviewFile struct {
 	File      int64    `json:"file"`
 	Item      int64    `json:"item"`
 	Score     float64  `json:"score"`
 	Producers []string `json:"producers"`
 }
 
-// EvidenceDTO is one piece of evidence behind a candidate ("Why"): its
+// Evidence is one piece of evidence behind a candidate ("Why"): its
 // producer (a code: "sidecar", "embedded_metadata", "filename", "origin",
 // "source_post"), the sidecar's format ("txt", "json", "yaml"), what of it
 // ("tag", "keyword", "creator", "artist", "name_tag"), the text as written,
@@ -114,7 +114,7 @@ type ReviewFileDTO struct {
 // classifier's adds its rule: Rule "phrase" is the tag's description,
 // "centroid" and "linear" the owner's examples, with Positives confirmed
 // and Negatives rejected.
-type EvidenceDTO struct {
+type Evidence struct {
 	Producer  string  `json:"producer"`
 	Format    string  `json:"format"`
 	From      string  `json:"from"`
@@ -125,50 +125,53 @@ type EvidenceDTO struct {
 	Rule      string  `json:"rule"`
 	Positives int     `json:"positives"`
 	Negatives int     `json:"negatives"`
+	// Source is, for the resolver's, the producer of the new name it read
+	// (Text), Format that source's format: "sidecar" and "txt".
+	Source string `json:"source"`
 }
 
-// CandidateDTO is a tag an item proposes (0 for a new name) with its
+// Candidate is a tag an item proposes (0 for a new name) with its
 // confidence and its evidence.
-type CandidateDTO struct {
-	Tag      int64         `json:"tag"`
-	Score    float64       `json:"score"`
-	Evidence []EvidenceDTO `json:"evidence"`
+type Candidate struct {
+	Tag      int64      `json:"tag"`
+	Score    float64    `json:"score"`
+	Evidence []Evidence `json:"evidence"`
 }
 
-// ReviewEntryDTO is one thing waiting on a file: a suggestion, an unsure
+// ReviewEntry is one thing waiting on a file: a suggestion, an unsure
 // item, a conflict or a new name; or, of kind "ignored", a name of its
 // evidence the merge drops as ignored, with Item and Score 0 and one
 // candidate holding its evidence. Disagreed are the candidates of the same
 // single-valued kind that lost to a suggestion or an unsure item.
-type ReviewEntryDTO struct {
-	Kind       string         `json:"kind"`
-	Key        string         `json:"key"`
-	Item       int64          `json:"item"` // 0 for a suggestion
-	Type       string         `json:"type"`
-	Name       string         `json:"name"` // a new name as found
-	Score      float64        `json:"score"`
-	Candidates []CandidateDTO `json:"candidates"`
-	Disagreed  []CandidateDTO `json:"disagreed"`
+type ReviewEntry struct {
+	Kind       string      `json:"kind"`
+	Key        string      `json:"key"`
+	Item       int64       `json:"item"` // 0 for a suggestion
+	Type       string      `json:"type"`
+	Name       string      `json:"name"` // a new name as found
+	Score      float64     `json:"score"`
+	Candidates []Candidate `json:"candidates"`
+	Disagreed  []Candidate `json:"disagreed"`
 	// Series are, for a new character name a tagger gave, the series its
 	// map proposes.
 	Series []string `json:"series"`
 }
 
-// FileReviewDTO is everything waiting on one file. Due is true while the
+// FileReview is everything waiting on one file. Due is true while the
 // file waits for the merge: with no entries, it is not read yet rather
 // than with nothing waiting.
-type FileReviewDTO struct {
-	File    int64            `json:"file"`
-	Entries []ReviewEntryDTO `json:"entries"`
-	Due     bool             `json:"due"`
+type FileReview struct {
+	File    int64         `json:"file"`
+	Entries []ReviewEntry `json:"entries"`
+	Due     bool          `json:"due"`
 }
 
-// NewTagDTO makes a tag of a new name: its key, and the name and kind the
+// NewTag makes a tag of a new name: its key, and the name and kind the
 // owner settled on (ADR 0049 §3, §9). KeepKey keeps the key as the new
 // tag's other name ("Keep … as another name"), when it differs from the
 // name and the kind is not one a source stated otherwise. Series are a new
 // character's series, by tag ID.
-type NewTagDTO struct {
+type NewTag struct {
 	Key     string  `json:"key"`
 	Name    string  `json:"name"`
 	Kind    string  `json:"kind"`
@@ -194,9 +197,12 @@ type ReviewAPI interface {
 	// limit; Total counts the groups kept.
 	Groups(ctx context.Context, kind string, q ReviewQuery, offset, limit int) (ReviewGroupPage, error)
 	// GroupFiles lists the files of one group, the most confident first.
-	GroupFiles(kind, key string) ([]ReviewFileDTO, error)
+	GroupFiles(kind, key string) ([]ReviewFile, error)
+	// NameRead is what the description model in use read a new name as,
+	// over the name's files (board 92, Q4).
+	NameRead(key string) (NameRead, error)
 	// FileReview lists everything waiting on one file, with its evidence.
-	FileReview(file int64) (FileReviewDTO, error)
+	FileReview(file int64) (FileReview, error)
 	// Confirm confirms a tag on files; Reject rejects it, and it is never
 	// suggested for them again.
 	Confirm(files []int64, tag int64) (int64, error)
@@ -217,12 +223,12 @@ type ReviewAPI interface {
 	// them, in one step. It never takes an existing tag: a name a tag of
 	// that kind has is refused with tag_name_taken, naming it, and nothing
 	// is made (ADR 0049 §3).
-	CreateTags(names []NewTagDTO) ([]TagDTO, error)
+	CreateTags(names []NewTag) ([]Tag, error)
 	// MapToNewTag is the last row of "Another name for…" (board 49): a
 	// tag of the kind and name is made and the new name becomes its other
 	// name, in one step. A name a tag of the kind has is refused with
 	// tag_name_taken, as CreateTags refuses it.
-	MapToNewTag(key, kind, name string) (TagDTO, error)
+	MapToNewTag(key, kind, name string) (Tag, error)
 	// Recheck answers Check again for the tag on files: keep leaves it
 	// confirmed, otherwise it is taken off them; the items go either way.
 	Recheck(files []int64, tag int64, keep bool) (int64, error)
@@ -233,7 +239,7 @@ type ReviewAPI interface {
 	StopIgnoring(key string) error
 	// Ignored lists the ignored names: the owner's, then the built-in
 	// ones, each by key. A name is ignored by hand with NotATag.
-	Ignored() ([]IgnoredNameDTO, error)
+	Ignored() ([]IgnoredName, error)
 }
 
 // ReviewQuery narrows and orders the groups of one kind (board 50).
@@ -267,14 +273,32 @@ const (
 	FromDescription = "description"
 	// FromTaggerModel starts the code of one tagger: "tagger:" and its model's ID.
 	FromTaggerModel = "tagger:"
+	// FromMatcherModel and FromResolverModel start the codes of a
+	// description model's two ways of finding (board 92): what it checked
+	// against a tag's description, and the new names it read as a tag;
+	// each followed by its model's ID.
+	FromMatcherModel  = "matcher:"
+	FromResolverModel = "resolver:"
 )
 
-// ReviewSourcesDTO are the models "Found from" names (board 60): the
+// ReviewSources are the models "Found from" names (board 60): the
 // taggers whose evidence the merge counts, by model ID, and the image
-// model whose embedding the classifier's rules read, "" when none.
-type ReviewSourcesDTO struct {
-	Taggers  []string `json:"taggers"`
-	Embedder string   `json:"embedder"`
+// model whose embedding the classifier's rules read, "" when none; the
+// description model whose checks and readings of new names count, ""
+// when none (board 92).
+type ReviewSources struct {
+	Taggers   []string `json:"taggers"`
+	Embedder  string   `json:"embedder"`
+	Describer string   `json:"describer"`
+}
+
+// NameRead is what the description model read a new name as (board 92,
+// Q4): the model, the tag it read it as on the most of the name's files,
+// and on how many of them; Tag 0 when it read it as none of the tags.
+type NameRead struct {
+	Model string `json:"model"`
+	Tag   int64  `json:"tag"`
+	Files int    `json:"files"`
 }
 
 // The sort keys of a ReviewQuery.

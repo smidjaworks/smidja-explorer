@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/preact"
 import { describe, expect, it, vi } from "vitest";
 import type { FileLogEntry } from "../api";
 import { startedApp } from "../test/app";
+import { rejection } from "../test/fakeApi";
 import { fileLogEntryOf } from "../test/fakeFileWork";
 import { layoutEachTest } from "../test/layout";
 
@@ -61,7 +62,7 @@ async function opened(entries = ENTRIES, step = 0) {
     </>,
   );
   act(() => tabs.openFileLog(step));
-  const table = await screen.findByRole("table", { name: "The entries of the file log" }).catch(() => null);
+  const table = await screen.findByRole("grid", { name: "The entries of the file log" }).catch(() => null);
   return { ...app, tabs, table };
 }
 
@@ -92,7 +93,7 @@ describe("the table", () => {
     expect(texts[1]?.[4]).toBe("Unfinished: still running");
     expect(texts[2]?.[4]).toBe("Failed: open in another program");
     expect(texts[3]?.[2]).toBe("D:\\Refs\\coat ref.jpg to coat_folds.jpg");
-    expect(texts[4]?.slice(4)).toEqual(["Stopped by you", "4.1 sec"]);
+    expect(texts[4]?.slice(4)).toEqual(["Stopped by you", "4.1 s"]);
     expect(rows.map((r) => r.className.match(/ap-lrow--(\w+)/)?.[1] ?? "")).toEqual(["", "warn", "danger", "", "warn"]);
     const heads = within(table).getAllByRole("columnheader");
     expect(heads.map((h) => h.textContent)).toEqual(["Time", "What was done", "File", "By", "Result", "Took"]);
@@ -176,7 +177,7 @@ describe("the ways in and the filters", () => {
     await screen.findByText("Nothing on this day matches");
     expect(screen.getByText("Changed nothing, or the filters leave nothing out of 5 entries.")).toBeDefined();
     fireEvent.click(screen.getAllByRole("button", { name: "Clear the filters" }).at(-1) as HTMLElement);
-    await screen.findByRole("table", { name: "The entries of the file log" });
+    await screen.findByRole("grid", { name: "The entries of the file log" });
   });
 
   it("says the app changed nothing on a day without entries", async () => {
@@ -212,7 +213,7 @@ describe("the day", () => {
     await vi.waitFor(() => expect(api.fileLogSummary).toHaveBeenLastCalledWith(yesterday, yesterday));
     await screen.findByText("Nothing on this day matches");
     fireEvent.click(screen.getByRole("button", { name: "The day after" }));
-    await screen.findByRole("table", { name: "The entries of the file log" });
+    await screen.findByRole("grid", { name: "The entries of the file log" });
   });
 
   it("offers ranges in its menu, and its arrows then step the whole range", async () => {
@@ -221,5 +222,20 @@ describe("the day", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "The last 7 days" }));
     await screen.findByText("On these days, by what was done");
     expect(screen.getByRole("button", { name: "The days before" })).toBeDefined();
+  });
+});
+
+describe("a read of the log that failed", () => {
+  it("shows in the tab with Try again, which reads again (board 75)", async () => {
+    const app = await startedApp();
+    vi.mocked(app.api.fileLogEntries).mockRejectedValueOnce(rejection("internal", ""));
+    const tabs = await import("../tabs");
+    tabs.start(app.s.info.value);
+    const { FileLog } = await import("./FileLog");
+    render(<FileLog />);
+    act(() => tabs.openFileLog(0));
+    expect((await screen.findByRole("alert")).textContent).toContain("The file log could not be read.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });

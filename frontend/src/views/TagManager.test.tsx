@@ -5,6 +5,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
+import { rejection } from "../test/fakeApi";
+import { modelOf, modelsStateOf } from "../test/fakeModels";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -217,5 +219,48 @@ describe("the tag manager's counts (ADR 0051)", () => {
     expect(api.managedTags).not.toHaveBeenCalled();
     fake.countsChanged({ suggested: true });
     await vi.waitFor(() => expect(api.managedTags).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("the tag manager's Taggers (boards 38 and 48)", () => {
+  it("lists each tagging role with its model or Not installed, says the missing photo tagger once, and opens Models", async () => {
+    await startedApp(async () => {
+      const controls = (await import("../test/fakeApi")).controlsOf(await import("../api"));
+      const pixai = modelOf({ id: "pixai-v0.9", name: "PixAI tagger v0.9", state: "ready", active: ["tagger:image"] });
+      controls.models.state = modelsStateOf([pixai]);
+    });
+    await (await import("../models")).load();
+    const tabs = await import("../tabs");
+    const { TagManager } = await import("./TagManager");
+    tabs.openTags();
+    render(<TagManager />);
+    const nav = await screen.findByRole("navigation", { name: "Kind" });
+    expect(within(nav).getByRole("heading", { name: "Taggers" })).toBeTruthy();
+    const main = within(nav).getByRole("button", { name: /^PixAI tagger v0\.9/ });
+    expect(main.textContent).toContain("In use");
+    const photo = within(nav).getByRole("button", { name: /^Photo tagger/ });
+    expect(photo.textContent).toContain("Not installed");
+    expect(photo.title).toBe(
+      "Photos are tagged by the main tagger alone, which knows drawings far better. Opens Models",
+    );
+    fireEvent.click(photo);
+    await vi.waitFor(() => expect(tabs.tabs.value.some((x) => x.kind === "models")).toBe(true));
+  });
+});
+
+describe("a read of the tags that failed", () => {
+  it("shows in the manager with Try again, which reads again (board 75)", async () => {
+    const app = await startedApp();
+    const tags = vi.mocked(app.api.managedTags);
+    const real = tags.getMockImplementation();
+    tags.mockRejectedValue(rejection("internal", ""));
+    const tabs = await import("../tabs");
+    const { TagManager } = await import("./TagManager");
+    tabs.openTags();
+    render(<TagManager />);
+    expect((await screen.findByRole("alert")).textContent).toContain("The tags could not be read.");
+    if (real) tags.mockImplementation(real);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });

@@ -10,13 +10,13 @@ const (
 	EvCollectionsChanged = "collections.changed" // Rev
 )
 
-// The collection the app makes (CollectionDTO.Builtin); the UI names it.
+// The collection the app makes (Collection.Builtin); the UI names it.
 const BuiltinFavourites = "favourites"
 
-// CollectionDTO is one collection as the sidebar draws it. Name is empty for
+// Collection is one collection as the sidebar draws it. Name is empty for
 // a built-in one. Files leaves out the files deleted in the app; Missing
 // counts those of them that are missing ("64 · 2 missing").
-type CollectionDTO struct {
+type Collection struct {
 	ID      int64  `json:"id"`
 	Name    string `json:"name"`
 	Builtin string `json:"builtin"`
@@ -35,10 +35,10 @@ type AddResult struct {
 // library has a row for can be added; a file is never touched on disk.
 type CollectionAPI interface {
 	// Collections lists Favourites, then the owner's in their order.
-	Collections() ([]CollectionDTO, error)
+	Collections() ([]Collection, error)
 	// Create makes a collection at the end with the files in it, as one
 	// step ("New collection…").
-	Create(name string, files []int64) (CollectionDTO, error)
+	Create(name string, files []int64) (Collection, error)
 	// Rename names a collection; Favourites is ReasonCollectionBuiltin.
 	Rename(id int64, name string) error
 	// Move puts a collection at another position; Favourites stays first.
@@ -61,10 +61,10 @@ type CollectionAPI interface {
 	ToggleFavourites(files []int64) (bool, error)
 }
 
-// SavedQueryDTO is what a saved view keeps: the search line as typed, tags
+// SavedQuery is what a saved view keeps: the search line as typed, tags
 // by name, the scope (a Scope constant), the kinds, the order, and the view
 // mode with the tile size as the UI names them.
-type SavedQueryDTO struct {
+type SavedQuery struct {
 	Text  string   `json:"text"`
 	Scope string   `json:"scope"`
 	Kinds []string `json:"kinds"`
@@ -73,34 +73,34 @@ type SavedQueryDTO struct {
 	Size  string   `json:"size"`
 }
 
-// ViewDTO is one saved view. Dir is the folder of a folder or below view, 0
+// View is one saved view. Dir is the folder of a folder or below view, 0
 // when its row is gone or for the whole library; Path is where it is, or
 // was last known to be. Away is UnreachableFolder when the folder is gone
 // ("Not found").
-type ViewDTO struct {
-	ID    int64         `json:"id"`
-	Name  string        `json:"name"`
-	Query SavedQueryDTO `json:"query"`
-	Dir   int64         `json:"dir"`
-	Path  string        `json:"path"`
-	Away  string        `json:"away"`
+type View struct {
+	ID    int64      `json:"id"`
+	Name  string     `json:"name"`
+	Query SavedQuery `json:"query"`
+	Dir   int64      `json:"dir"`
+	Path  string     `json:"path"`
+	Away  string     `json:"away"`
 }
 
 // ViewInput is a view as the owner saves it: its folder by the library's
 // row, 0 for the whole library.
 type ViewInput struct {
-	Name  string        `json:"name"`
-	Query SavedQueryDTO `json:"query"`
-	Dir   int64         `json:"dir"`
+	Name  string     `json:"name"`
+	Query SavedQuery `json:"query"`
+	Dir   int64      `json:"dir"`
 }
 
 // ViewAPI keeps the saved views in the owner's order.
 type ViewAPI interface {
-	Views() ([]ViewDTO, error)
+	Views() ([]View, error)
 	// Save stores a new view at the end. A name another view has, in any
 	// case, is ReasonViewTaken; a folder outside the library is
 	// ReasonViewNotLibrary.
-	Save(v ViewInput) (ViewDTO, error)
+	Save(v ViewInput) (View, error)
 	// Update writes a view again ("Save changes", Rename).
 	Update(id int64, v ViewInput) error
 	Move(id int64, to int) error

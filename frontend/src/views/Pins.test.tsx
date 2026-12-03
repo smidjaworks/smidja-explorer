@@ -82,7 +82,7 @@ describe("the pins", () => {
     await vi.waitFor(() => expect(api.setPinIcon).toHaveBeenCalledWith(pins.list.value[0]?.id, "star", "ink"));
     fireEvent.click(within(picker).getByRole("button", { name: "Clay" }));
     await vi.waitFor(() => expect(api.setPinIcon).toHaveBeenLastCalledWith(pins.list.value[0]?.id, "star", "warm"));
-    expect(row("Art").classList.contains("ap-row--warm")).toBe(true);
+    expect(row("Art").classList.contains("ap-reorder__press--warm")).toBe(true);
   });
 
   it("draw a pin whose folder is gone muted, with Look again in its menu", async () => {
@@ -131,6 +131,10 @@ describe("the pins", () => {
     );
     fireEvent.dragOver(row("Art")); // the lower half of the row: after it
     expect(pins.dropLine.value).toBe(1);
+    // The section is a drop target while the line shows (board 34): the outline, the line after the row, Go's attribute.
+    expect(section().classList.contains("is-over")).toBe(true);
+    expect(section().querySelectorAll(".ap-drop-line")).toHaveLength(1);
+    expect(section().getAttribute("data-drop-pin")).toBe("1");
     fireEvent.drop(row("Art"));
     await vi.waitFor(() => expect(api.pinDir).toHaveBeenLastCalledWith(8, 1));
     await vi.waitFor(() => expect(pins.list.value.map((p) => p.name)).toEqual(["Art", "Poses"]));

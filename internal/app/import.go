@@ -41,7 +41,7 @@ func (k *Core) openExport(ctx context.Context, path string) (io.ReadCloser, exch
 	f, err := k.openToRead(ctx, path)
 	if err != nil {
 		return nil, exchange.Header{}, nil, fail(api.APIFileSystem, api.ReasonExportUnread, "Could not read the export",
-			map[string]string{"path": path, "detail": err.Error()})
+			map[string]string{api.ValuePath: path, api.ValueDetail: err.Error()})
 	}
 	h, r, err := exchange.NewReader(f)
 	var newer *exchange.NewerError
@@ -49,11 +49,11 @@ func (k *Core) openExport(ctx context.Context, path string) (io.ReadCloser, exch
 	case errors.As(err, &newer):
 		_ = f.Close()
 		return nil, h, nil, fail(api.APIInvalid, api.ReasonExportNewer, err.Error(), map[string]string{
-			"path": path, "version": strconv.Itoa(newer.Version), "supported": strconv.Itoa(exchange.Version),
+			api.ValuePath: path, "version": strconv.Itoa(newer.Version), "supported": strconv.Itoa(exchange.Version),
 		})
 	case err != nil:
 		_ = f.Close()
-		return nil, h, nil, fail(api.APIInvalid, api.ReasonNotExport, "The file is not an export of the library", map[string]string{"path": path})
+		return nil, h, nil, fail(api.APIInvalid, api.ReasonNotExport, "The file is not an export of the library", map[string]string{api.ValuePath: path})
 	}
 	return f, h, r, nil
 }
@@ -197,7 +197,7 @@ func (k *Core) eachLine(ctx context.Context, path string, fn func(line exchange.
 		}
 		if err != nil {
 			return fail(api.APIInvalid, api.ReasonExportUnread, "Could not read the export",
-				map[string]string{"path": path, "detail": err.Error()})
+				map[string]string{api.ValuePath: path, api.ValueDetail: err.Error()})
 		}
 		if err := fn(line); err != nil {
 			return err

@@ -10,9 +10,9 @@
 // is read. What waits on the file is read when it is shown, after each
 // answer, and again on tags.changed naming it and on counts.changed with review counts.
 
-import { batch, signal } from "@preact/signals";
+import { batch, computed, signal } from "@preact/signals";
 import * as api from "./api";
-import { latest } from "./latest";
+import { fileRead } from "./fileread";
 import { menuState } from "./menus";
 import * as meta from "./metadata";
 import * as s from "./state";
@@ -35,8 +35,13 @@ export interface Parts {
  */
 export type Standing = "outside" | "reading" | "due" | "none" | "waiting";
 
+/** What waits on the file wanted; only the newest read is taken. */
+const reader = fileRead(
+  (id) => api.fileReview(id),
+  (err) => s.complain(err),
+);
 /** What waits on the file shown; null while it is read, and for a file outside the library. */
-export const shown = signal<api.FileReview | null>(null);
+export const shown = computed<api.FileReview | null>(() => reader.shown.value?.data ?? null);
 /** The file shown is a library file: suggestions are read for it. */
 export const inLibrary = signal(false);
 /** The key of the new name the buttons act on; "" for the first. */
@@ -50,12 +55,8 @@ export const { menu, open: openMenu, close: closeMenu } = menuState<{ tag: numbe
 /** The owner answered on the file shown: its new mark for the merge is not "not read yet". */
 export const answered = signal(false);
 
-/** The file whose suggestions are wanted; an answer for another is dropped. */
-let wanted: number | undefined;
 /** Called with the file after an answer, so the viewer reads its tags again. */
 let afterAnswer: (file: number) => void = () => undefined;
-
-const reads = latest();
 
 /** The tag an entry proposes: its first candidate's. */
 export const tagOf = (e: api.ReviewEntry): number => e.candidates[0]?.tag ?? 0;
@@ -124,52 +125,36 @@ export const kindOf = (type: string): api.TagKind => (isKind(type) ? type : "gen
 
 // ---- reading ----
 
-/** Reads what waits on the wanted file; only the newest read is taken. */
-function fetch(id: number): Promise<void> {
-  return reads.read(
-    () => api.fileReview(id),
-    (r) => {
-      if (wanted === id) shown.value = r;
-    },
-    (err) => {
-      if (wanted === id) s.report(err);
-    },
-  );
-}
-
 /** The viewer shows a file: what waits on it is read when it is a library file. */
 export function read(id: number, library: boolean): void {
-  wanted = id;
-  reads.drop();
   batch(() => {
+    if (library) void reader.read(id);
+    else reader.forget();
     inLibrary.value = library;
-    shown.value = null;
     chosenName.value = "";
     whyTag.value = 0;
     menu.value = null;
     answered.value = false;
   });
-  if (library) void fetch(id);
 }
 
 /** The viewer closed: nothing is wanted. */
 export function forget(): void {
-  wanted = undefined;
-  reads.drop();
   batch(() => {
-    shown.value = null;
+    reader.forget();
     menu.value = null;
   });
 }
 
 /** Tags of files changed (tags.changed): the file shown is read again when it is one of them. */
 export function tagsChanged(files: readonly number[], all: boolean): void {
-  if (wanted !== undefined && inLibrary.value && (all || files.includes(wanted))) void fetch(wanted);
+  const wanted = reader.wanted();
+  if (wanted !== undefined && inLibrary.value && (all || files.includes(wanted))) void reader.again();
 }
 
 /** The review counts changed (counts.changed): what waits on the file shown may have too. */
 export function countsChanged(): void {
-  if (wanted !== undefined && inLibrary.value) void fetch(wanted);
+  if (inLibrary.value) void reader.again();
 }
 
 /** Sets what runs after an answer, with the file: the viewer reads its tags again. */
@@ -181,14 +166,14 @@ export function whenAnswered(fn: (file: number) => void): void {
 
 /** Runs an answer on the file shown, then reads it and its tags again; a refusal shows as the problem. */
 async function answer(call: (file: number) => Promise<unknown>): Promise<void> {
-  const id = wanted;
+  const id = reader.wanted();
   if (id === undefined || !inLibrary.value) return;
   menu.value = null;
   await s.attempt(() => call(id));
-  if (wanted !== id) return;
+  if (reader.wanted() !== id) return;
   answered.value = true;
   afterAnswer(id);
-  await fetch(id);
+  await reader.again();
 }
 
 /** A click on a suggested chip: the tag is confirmed on the file. */

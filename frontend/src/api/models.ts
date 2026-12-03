@@ -7,9 +7,10 @@ import type {
   CatalogueUpdates,
   DownloadedLicence,
   Features as FeaturesDTO,
-  LicenceDTO,
+  Licence as LicenceDTO,
   LicenceText,
-  ModelDTO,
+  Model as ModelDTO,
+  ModelFile,
   ModelProgress,
   ModelsFolder,
   ModelsChanged,
@@ -24,6 +25,7 @@ export type {
   DownloadedLicence,
   LicenceDTO,
   LicenceText,
+  ModelFile,
   ModelProgress,
   ModelsChanged,
   ModelsFolder,
@@ -33,9 +35,11 @@ export interface Features extends Omit<FeaturesDTO, "vcMissing"> {
   vcMissing: string[];
 }
 /** A catalogue entry, or an installed model the catalogue no longer lists, with its state. */
-export interface Model extends Omit<ModelDTO, "roles" | "licences" | "active" | "pending"> {
+export interface Model extends Omit<ModelDTO, "roles" | "licences" | "active" | "pending" | "files"> {
   roles: string[];
   licences: LicenceDTO[];
+  /** Its downloads, for getting them by hand; each with what is in its place, by size, while it is not installed. */
+  files: ModelFile[];
   /** The roles it holds, and those it is switched to once it has read every file. */
   active: string[];
   pending: string[];
@@ -63,6 +67,7 @@ const modelOf = (m: ModelDTO): Model => ({
   ...m,
   roles: m.roles ?? [],
   licences: m.licences ?? [],
+  files: m.files ?? [],
   active: m.active ?? [],
   pending: m.pending ?? [],
 });
@@ -98,6 +103,8 @@ export const moveModelsFolder = (path: string): Promise<ModelsMove> =>
   ModelService.MoveFolder(path).then((r) => ({ path: r.path, trashed: r.trashed, left: r.left ?? [] }));
 /** Shows the models folder in Explorer. */
 export const revealModelsFolder = (): Promise<void> => ModelService.RevealFolder();
+/** Opens in Explorer the folder an entry's files go in by hand, made first when it is not there. */
+export const showModelFiles = (id: string): Promise<void> => ModelService.ShowModelFiles(id);
 /** "Check for new models": looks for a newer catalogue, off while it has no address; nothing downloads. */
 export const checkForModels = (): Promise<CatalogueCheck> => ModelService.CheckForModels();
 /** About › Licences' rows of what was downloaded, read from the models folder. */

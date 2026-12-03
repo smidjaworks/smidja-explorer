@@ -77,11 +77,27 @@ describe("Checkbox", () => {
     expect(screen.getByRole("checkbox", { name: "Tick all" })).toBe(box());
   });
 
+  it("draws children in place of a label, a click on them ticking the box", () => {
+    const changed = vi.fn<(checked: boolean) => void>();
+    render(
+      <Checkbox checked={false} aria-label="Character" onChange={changed}>
+        <span>Character</span>
+      </Checkbox>,
+    );
+    fireEvent.click(screen.getByText("Character"));
+    expect(changed).toHaveBeenCalledWith(true);
+  });
+
   it("does nothing when disabled", () => {
     const changed = vi.fn<(checked: boolean) => void>();
     render(<Checkbox checked="mixed" label="All 38" disabled onChange={changed} />);
     expect(box().disabled).toBe(true);
     fireEvent.click(box());
     expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("takes the panel fill on a picture", () => {
+    const { container } = render(<Checkbox checked={false} onPicture aria-label="Pick this file" />);
+    expect(container.querySelector(".ap-check")?.className).toBe("ap-check ap-check--picture");
   });
 });

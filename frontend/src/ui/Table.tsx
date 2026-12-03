@@ -1,10 +1,14 @@
 import type { JSX, RefObject } from "preact";
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { useControlled } from "./controlled";
 import { cx } from "./cx";
 import { EmptyState } from "./EmptyState";
 import { Heading } from "./Heading";
 import { ListRow, type ListCell, type ListRowProps } from "./ListRow";
+import { pointOf, type Point } from "./place";
 import { nextSort, stepTo, tableTracks, type SortDir, type TableSort } from "./tableSort";
+import type { LayoutRun } from "./tableWindow";
+import { ROW_HEIGHT, useTableWindow, type TableWindow } from "./useTableWindow";
 
 /** One column of a Table. */
 export interface TableColumn<K extends string> {
@@ -65,18 +69,42 @@ export interface TableProps<T, K extends string> {
   onSort?: (key: K, dir: SortDir) => void;
   /** The key of the row chosen; leave out for a table that keeps its own. */
   chosen?: string | number;
-  /** A click on a row, Space, or Up, Down, Home and End in the rows; `extend` when Ctrl was held on the click or the Space, to pick the row beside the others. */
+  /**
+   * A click on a row, Space, or Up, Down, Page Up, Page Down, Home and End in
+   * the rows (without Ctrl). `extend` for Ctrl and a click or Ctrl+Space: the
+   * screen picks the row beside the others, or unpicks it when it was picked;
+   * a table that picks only one chooses it as without.
+   */
   onChoose?: (row: T, extend: boolean) => void;
+  /**
+   * A table that picks several: Shift and a click or Shift and the keys hand
+   * over the rows from the one chosen to that one, Ctrl+A every row. The
+   * screen picks them in place of the others; the choice stays.
+   */
+  onPick?: (rows: readonly T[]) => void;
   /** A double click or Enter on a row. */
   onOpen?: (row: T) => void;
-  /** A right click on a row: its menu at the pointer. */
-  onMenu?: (row: T, event: MouseEvent) => void;
+  /** A right click on a row, or the menu key or Shift+F10 on the focused row: its menu at `at`, the pointer or the row's middle. */
+  onContextMenu?: (row: T, at: Point, event: MouseEvent | KeyboardEvent) => void;
   empty?: TableEmpty;
   onEmptyAction?: () => void;
   /** The header stays on top while the rows scroll. */
   sticky?: boolean;
   /** Height in px past which the table scrolls in its own box. */
   maxHeight?: number;
+  /**
+   * A long list (Batches, the file log, Missing, the details view): only the rows that show are drawn, the rest
+   * stand as room, with the same rows, keys, roles and sorting. The table fills its box (or `maxHeight`) and scrolls
+   * in itself, its header on top; aria-rowcount and aria-rowindex say where a row is. A group's heading stays on top
+   * of its rows under the header.
+   */
+  virtual?: boolean;
+  /** With `virtual`: the height of every row, default the `row` token (32px). Rows that wrap are not virtual. */
+  rowHeight?: number;
+  /** With `virtual`: the rows drawn now changed, from `first` up to, not with, `last`; the screen reads what they need. */
+  onRange?: (first: number, last: number) => void;
+  /** Rows as ListRow `wrap`: cells that are sentences wrap and the row grows. Not with `virtual`. */
+  wrap?: boolean;
   /** Names the table. */
   "aria-label": string;
 }
@@ -106,76 +134,173 @@ export function tableCells<K extends string>(cells: TableRow["cells"], columns: 
   });
 }
 
-/** The rows as drawn, the place of the one chosen, and the ways to choose, open and ask for the menu of one. */
-interface Chosen {
+/**
+ * The rows as drawn and what can be done to them by place. The focus and the
+ * choice are two things, as in Windows Explorer: `at` is the row chosen,
+ * `cur` the row with the focus, which is the chosen one until Ctrl or Shift
+ * moves the focus away.
+ */
+export interface Rows {
   drawn: TableRow[];
   at: number;
+  cur: number;
+  /** Without extend: choose the row alone, the focus with it. With: pick or unpick it beside the others, the focus on it. */
   choose: (place: number, extend: boolean) => void;
+  /** The focus to a row, nothing chosen. */
+  focus: (place: number) => void;
+  /** With onPick: the rows from the chosen one to this one, the focus on it; false without onPick. */
+  range: (place: number) => boolean;
+  /** With onPick: every row; false without. */
+  all: () => boolean;
   open: (place: number) => void;
-  menu: ((place: number, event: MouseEvent) => void) | undefined;
+  menu: ((place: number, at: Point, event: MouseEvent | KeyboardEvent) => void) | undefined;
 }
 
 /** What the rows do, as the parent says. */
 interface RowHandlers<T> {
   onChoose: ((row: T, extend: boolean) => void) | undefined;
+  onPick: ((rows: readonly T[]) => void) | undefined;
   onOpen: ((row: T) => void) | undefined;
-  onMenu: ((row: T, event: MouseEvent) => void) | undefined;
+  onContextMenu: ((row: T, at: Point, event: MouseEvent | KeyboardEvent) => void) | undefined;
 }
 
-/** The row chosen: the parent's when it says, else the table's own. */
-function useChosen<T>(
+/** The rows from place `a` to place `b`, both in, in their order. */
+const between = <T,>(rows: readonly T[], a: number, b: number): readonly T[] =>
+  rows.slice(Math.min(a, b), Math.max(a, b) + 1);
+
+/** The row chosen (the parent's when it says, else the table's own) and the row the focus was moved to. */
+function useRows<T>(
   rows: readonly T[],
   draw: (row: T) => TableRow,
   chosen: string | number | undefined,
   on: RowHandlers<T>,
-): Chosen {
-  const [own, setOwn] = useState<string | number | undefined>(undefined);
+): Rows {
+  const [current, setChosen] = useControlled<string | number | undefined>(chosen, undefined);
+  const [held, setHeld] = useState<string | number | null>(null);
   const drawn = rows.map(draw);
-  const current = chosen ?? own;
   const at = drawn.findIndex((r) => r.key === current);
+  const heldAt = held === null ? -1 : drawn.findIndex((r) => r.key === held);
+  const keyAt = (place: number): string | number | null => drawn[place]?.key ?? null;
   const choose = (place: number, extend: boolean): void => {
     const row = rows[place];
-    const view = drawn[place];
-    if (row === undefined || view === undefined) return;
-    if (!extend) setOwn(view.key);
+    if (row === undefined) return;
+    if (extend) setHeld(keyAt(place));
+    else {
+      setChosen(keyAt(place) ?? undefined);
+      setHeld(null);
+    }
     on.onChoose?.(row, extend);
   };
-  const open = (place: number): void => {
-    const row = rows[place];
-    if (row !== undefined) on.onOpen?.(row);
+  const pick = (picked: readonly T[], place: number): boolean => {
+    if (!on.onPick) return false;
+    setHeld(keyAt(place));
+    on.onPick(picked);
+    return true;
   };
-  const onMenu = on.onMenu;
-  const menu = onMenu
-    ? (place: number, event: MouseEvent): void => {
-        const row = rows[place];
-        if (row !== undefined) onMenu(row, event);
-      }
-    : undefined;
-  return { drawn, at, choose, open, menu };
+  const onMenu = on.onContextMenu;
+  return {
+    drawn,
+    at,
+    cur: heldAt >= 0 ? heldAt : at,
+    choose,
+    focus: (place) => setHeld(keyAt(place)),
+    range: (place) => pick(between(rows, at < 0 ? place : at, place), place),
+    all: () => pick(rows, heldAt >= 0 ? heldAt : Math.max(at, 0)),
+    open: (place) => {
+      const row = rows[place];
+      if (row !== undefined) on.onOpen?.(row);
+    },
+    menu: onMenu
+      ? (place, point, event) => {
+          const row = rows[place];
+          if (row !== undefined) onMenu(row, point, event);
+        }
+      : undefined,
+  };
 }
 
-/** The keys of the rows: Up, Down, Home and End move the choice and the focus, Space chooses (with Ctrl, picks), Enter opens. */
-function rowKeys(c: Chosen, body: RefObject<HTMLDivElement | null>, opens: boolean): (e: KeyboardEvent) => void {
+/** The rows one Page Up or Page Down moves: as many as the box that scrolls shows, less one, at least one. */
+export function pageRows(table: HTMLElement | null): number {
+  const row = table?.querySelector<HTMLElement>(".ap-table__body .ap-lrow");
+  if (!table || !row || row.offsetHeight === 0) return 1;
+  let box: HTMLElement | null = table;
+  while (box && box.scrollHeight <= box.clientHeight) box = box.parentElement;
+  const seen = box ? box.clientHeight : window.innerHeight;
+  return Math.max(1, Math.floor(seen / row.offsetHeight) - 1);
+}
+
+/** The middle of a row on screen, where its menu opens from the keyboard. */
+function middleOfRow(el: Element): Point {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/** Whether the key asks for the row's menu: the menu key, or Shift+F10. */
+const asksMenu = (e: KeyboardEvent): boolean => e.key === "ContextMenu" || (e.shiftKey && e.key === "F10");
+
+/** Whether the key is Ctrl+A. */
+const isAll = (e: KeyboardEvent): boolean => e.ctrlKey && !e.shiftKey && (e.key === "a" || e.key === "A");
+
+/** What the table needs to move the focus among its rows. */
+interface Boxes {
+  table: RefObject<HTMLDivElement | null>;
+  body: RefObject<HTMLDivElement | null>;
+  win: TableWindow;
+}
+
+/** Moves the keyboard focus to the row at `place`; in a virtual table it is scrolled into view, and drawn first. */
+function focusRow(b: Boxes, place: number): void {
+  b.win.reach(place);
+  b.body.current?.querySelector<HTMLElement>(`[data-row="${place}"]`)?.focus();
+}
+
+/** Space, Enter, the menu key and Ctrl+A on the row at `on`; true when the key was one of them. */
+function rowCommand(e: KeyboardEvent, on: number, r: Rows, opens: boolean): boolean {
+  if (asksMenu(e)) {
+    if (!r.menu || !(e.target instanceof Element)) return false;
+    r.menu(on, middleOfRow(e.target), e);
+    return true;
+  }
+  if (e.key === " ") {
+    if (!(e.shiftKey && r.range(on))) r.choose(on, e.ctrlKey);
+    return true;
+  }
+  if (e.key === "Enter" && !e.ctrlKey) {
+    if (opens) r.open(on);
+    return opens;
+  }
+  if (isAll(e)) {
+    if (!r.all()) return false;
+    e.stopPropagation();
+    return true;
+  }
+  return false;
+}
+
+/** Up, Down, Page Up, Page Down, Home and End: the choice and the focus; with Ctrl the focus only; with Shift a range. */
+function rowMove(e: KeyboardEvent, r: Rows, b: Boxes): boolean {
+  const to = stepTo(e.key, r.cur, r.drawn.length, b.win.page ?? pageRows(b.table.current));
+  if (to === undefined) return false;
+  if (e.ctrlKey) r.focus(to);
+  else if (!(e.shiftKey && r.range(to))) r.choose(to, false);
+  focusRow(b, to);
+  return true;
+}
+
+/** The keys of the rows, as Windows Explorer has them; the keys of a control in a cell stay its own. */
+function rowKeys(r: Rows, b: Boxes, opens: boolean): (e: KeyboardEvent) => void {
   return (e: KeyboardEvent): void => {
-    const on = rowPlace(e); // the keys of a control in a cell stay its own
+    const on = rowPlace(e);
     if (on === undefined || e.altKey || e.metaKey) return;
-    if (e.key === " ") {
-      e.preventDefault();
-      c.choose(on, e.ctrlKey);
-      return;
-    }
-    if (e.ctrlKey) return;
-    if (e.key === "Enter") {
-      if (!opens) return;
-      e.preventDefault();
-      c.open(on);
-      return;
-    }
-    const to = stepTo(e.key, c.at, c.drawn.length);
-    if (to === undefined) return;
-    e.preventDefault();
-    c.choose(to, false);
-    body.current?.querySelector<HTMLElement>(`[data-row="${to}"]`)?.focus();
+    if (rowCommand(e, on, r, opens) || rowMove(e, r, b)) e.preventDefault();
+  };
+}
+
+/** A click on a row: with Ctrl it picks, with Shift a range (where the table picks several), else it chooses. */
+function rowClick(r: Rows, place: number): (e: MouseEvent) => void {
+  return (e: MouseEvent): void => {
+    if (e.shiftKey && !e.ctrlKey && r.range(place)) return;
+    r.choose(place, e.ctrlKey);
   };
 }
 
@@ -185,35 +310,56 @@ interface RowContext<K extends string> {
   tracks: string;
   grid: boolean;
   opens: boolean;
-  c: Chosen;
+  /** Rows as ListRow wrap. */
+  wrap: boolean;
+  r: Rows;
+  win: TableWindow;
 }
 
-/** The ListRow of one row: in a grid chosen by a click (with Ctrl, picked) and in the tab order when chosen; opened by a double click. */
+/** The ListRow of one row: in a grid chosen by a click (with Ctrl, picked) and in the tab order when focused; opened by a double click. */
 function rowProps<K extends string>(view: TableRow, place: number, x: RowContext<K>): ListRowProps {
   const props: ListRowProps = { columns: x.tracks, cells: tableCells(view.cells, x.columns), place };
+  if (x.wrap) props.wrap = true;
+  if (x.win.on) props.rowIndex = place + 2;
   if (view.muted) props.muted = true;
   if (view.tone) props.tone = view.tone;
   if (x.grid) {
-    const chosen = place === x.c.at || view.selected === true;
+    const chosen = place === x.r.at || view.selected === true;
     props.selected = chosen;
     props["aria-selected"] = chosen;
-    props.tabIndex = tabStop(place, x.c.at);
-    props.onClick = (e: MouseEvent) => x.c.choose(place, e.ctrlKey);
+    props.tabIndex = tabStop(place, x.r.cur);
+    props.onClick = rowClick(x.r, place);
   }
-  if (x.opens) props.onDblClick = () => x.c.open(place);
-  const menu = x.c.menu;
-  if (menu) props.onContextMenu = (e: MouseEvent) => menu(place, e);
+  if (x.opens) props.onDblClick = () => x.r.open(place);
+  const menu = x.r.menu;
+  if (menu) props.onContextMenu = (e: MouseEvent) => menu(place, pointOf(e), e);
   return props;
 }
 
-/** The one row in the tab order: the one chosen, else the first. */
-const tabStop = (place: number, at: number): number => ((at < 0 ? place === 0 : place === at) ? 0 : -1);
+/** The one row in the tab order: the one with the focus, else the first. */
+const tabStop = (place: number, cur: number): number => ((cur < 0 ? place === 0 : place === cur) ? 0 : -1);
 
 /** A run of rows under one group, with the place of its first row among all the rows. */
 export interface TableRun {
   group: TableGroup | undefined;
   start: number;
   rows: TableRow[];
+}
+
+/** The runs as the window lays them out: where each starts, how long it is, whether it has a heading. */
+export const layoutRuns = (runs: readonly TableRun[]): LayoutRun[] =>
+  runs.map((run) => ({ start: run.start, length: run.rows.length, heading: run.group !== undefined }));
+
+/** The part of each run the window draws; runs outside it go. */
+function windowRuns(runs: readonly TableRun[], win: TableWindow): TableRun[] {
+  if (!win.on) return [...runs];
+  const { first, last } = win.range;
+  return runs
+    .filter((run) => run.start < last && run.start + run.rows.length > first)
+    .map((run) => {
+      const from = Math.max(first, run.start);
+      return { ...run, start: from, rows: run.rows.slice(from - run.start, last - run.start) };
+    });
 }
 
 /** The rows in runs: a new run where the group changes. */
@@ -229,15 +375,19 @@ export function tableRuns(drawn: readonly TableRow[]): TableRun[] {
 
 export interface TableRowsProps<K extends string> {
   x: RowContext<K>;
+  runs: readonly TableRun[];
 }
 
-/** The rows; with groups, each run under its heading. */
-function TableRows<K extends string>({ x }: TableRowsProps<K>): JSX.Element {
+/** The rows drawn; with groups, each run under its heading (in a virtual table the heading of the run cut at the top too). */
+function TableRows<K extends string>({ x, runs }: TableRowsProps<K>): JSX.Element {
   const line = (view: TableRow, place: number): JSX.Element => <ListRow key={view.key} {...rowProps(view, place, x)} />;
-  if (!x.c.drawn.some((r) => r.group !== undefined)) return <>{x.c.drawn.map(line)}</>;
+  const shown = windowRuns(runs, x.win);
+  if (!runs.some((run) => run.group !== undefined)) {
+    return <>{shown.flatMap((run) => run.rows.map((view, i) => line(view, run.start + i)))}</>;
+  }
   return (
     <>
-      {tableRuns(x.c.drawn).map((run) => (
+      {shown.map((run) => (
         <div
           key={`${run.group?.key ?? ""}:${run.start}`}
           class="ap-table__group"
@@ -264,15 +414,20 @@ export interface TableHeadProps<K extends string> {
   columns: readonly TableColumn<K>[];
   sort?: TableSort<K> | undefined;
   onSort?: ((key: K, dir: SortDir) => void) | undefined;
+  /** In a virtual table: 1, the header's place among the rows. */
+  rowIndex?: number;
 }
 
-/**
- * A Table's header alone, for rows a screen draws a window at a time (rule
- * 6): the same cells, widths, sort buttons and arrows. Its rows are ListRows
- * with `tableTracks(columns)` and `tableCells`.
- */
-export function TableHead<K extends string>({ columns, sort, onSort }: TableHeadProps<K>): JSX.Element {
-  return <ListRow header columns={tableTracks(columns)} cells={headCells(columns, sort, onSort)} />;
+/** A Table's header: the same cells, widths, sort buttons and arrows; in a virtual table the first of its rows. Internal to the table. */
+export function TableHead<K extends string>({ columns, sort, onSort, rowIndex }: TableHeadProps<K>): JSX.Element {
+  return (
+    <ListRow
+      header
+      columns={tableTracks(columns)}
+      cells={headCells(columns, sort, onSort)}
+      {...(rowIndex !== undefined ? { rowIndex } : {})}
+    />
+  );
 }
 
 export interface TableEmptyStateProps {
@@ -296,47 +451,86 @@ function TableEmptyState({ empty, onAction }: TableEmptyStateProps): JSX.Element
 
 /**
  * One table: a header whose columns sort, rows to choose, pick and open from
- * the keyboard, numbers at the right, an empty state, a header that stays on
- * top, rows under group headings. With rows to choose or open it is a grid;
- * without, a plain table.
+ * the keyboard as in Windows Explorer, numbers at the right, an empty state,
+ * a header that stays on top, rows under group headings. With rows to choose
+ * or open it is a grid; without, a plain table.
  */
-export function Table<T, K extends string>({
-  columns,
-  rows,
-  draw,
-  sort,
-  onSort,
-  chosen,
-  onChoose,
-  onOpen,
-  onMenu,
-  empty,
-  onEmptyAction,
-  sticky = false,
-  maxHeight,
-  "aria-label": ariaLabel,
-}: TableProps<T, K>): JSX.Element {
-  const body = useRef<HTMLDivElement>(null);
-  const c = useChosen(rows, draw, chosen, { onChoose, onOpen, onMenu });
-  const grid = chosen !== undefined || onChoose !== undefined || onOpen !== undefined;
-  const tracks = tableTracks(columns);
-  const grouped = c.drawn.some((r) => r.group !== undefined);
+export function Table<T, K extends string>(props: TableProps<T, K>): JSX.Element {
+  const { columns, rows, draw, chosen, onChoose, onPick, onOpen, onContextMenu, virtual = false } = props;
+  const table = useRef<HTMLDivElement>(null);
+  const r = useRows(rows, draw, chosen, { onChoose, onPick, onOpen, onContextMenu });
+  const runs = tableRuns(r.drawn);
+  const on = virtual && r.drawn.length > 0;
+  const win = useTableWindow({
+    on,
+    runs: layoutRuns(runs),
+    rowHeight: props.rowHeight ?? ROW_HEIGHT,
+    maxHeight: props.maxHeight,
+    box: table,
+    onRange: props.onRange,
+  });
+  useShowChosen(win, r.at);
+  const boxes: Boxes = { table, body: useRef<HTMLDivElement>(null), win };
+  const grid = chosen !== undefined || onChoose !== undefined || onPick !== undefined || onOpen !== undefined;
+  const x: RowContext<K> = {
+    columns,
+    tracks: tableTracks(columns),
+    grid,
+    opens: onOpen !== undefined,
+    wrap: props.wrap === true && !virtual,
+    r,
+    win,
+  };
+  return <TableBox props={props} boxes={boxes} x={x} runs={runs} />;
+}
+
+/** In a virtual table, the row chosen from outside (the screen's keys) is scrolled into view when it changes. */
+function useShowChosen(win: TableWindow, at: number): void {
+  const show = useRef(win.show);
+  show.current = win.show;
+  useEffect(() => {
+    if (win.on && at >= 0) show.current(at);
+  }, [win.on, at]);
+}
+
+export interface TableBoxProps<T, K extends string> {
+  props: TableProps<T, K>;
+  boxes: Boxes;
+  x: RowContext<K>;
+  runs: readonly TableRun[];
+}
+
+/** The table's box: the header, then the rows or what it says without them. */
+function TableBox<T, K extends string>({ props, boxes, x, runs }: TableBoxProps<T, K>): JSX.Element {
+  const { columns, sort, onSort, empty, onEmptyAction, sticky = false, maxHeight, "aria-label": ariaLabel } = props;
+  const { r, win } = x;
+  const grouped = runs.some((run) => run.group !== undefined);
+  const scrolls = maxHeight !== undefined;
   return (
     <div
-      class={cx("ap-table", sticky && "ap-table--sticky", maxHeight !== undefined && "ap-table--scroll")}
-      role={grid ? "grid" : "table"}
+      ref={boxes.table}
+      class={cx(
+        "ap-table",
+        sticky && "ap-table--sticky",
+        scrolls && "ap-table--scroll",
+        props.virtual && "ap-table--virtual",
+      )}
+      role={x.grid ? "grid" : "table"}
       aria-label={ariaLabel}
-      style={maxHeight !== undefined ? { maxHeight: `${maxHeight}px` } : undefined}
+      aria-rowcount={props.virtual ? r.drawn.length + 1 : undefined}
+      style={scrolls ? { maxHeight: `${maxHeight}px` } : undefined}
+      onScroll={win.onScroll}
     >
-      <TableHead columns={columns} sort={sort} onSort={onSort} />
+      <TableHead columns={columns} sort={sort} onSort={onSort} {...(props.virtual ? { rowIndex: 1 } : {})} />
       <div
-        ref={body}
-        class="ap-table__body"
+        ref={boxes.body}
+        class={cx("ap-table__body", win.on && "ap-table__body--virtual")}
         role={grouped ? undefined : "rowgroup"}
-        onKeyDown={grid ? rowKeys(c, body, onOpen !== undefined) : undefined}
+        style={win.room}
+        onKeyDown={x.grid || r.menu ? rowKeys(r, boxes, x.opens) : undefined}
       >
-        {c.drawn.length === 0 && empty ? <TableEmptyState empty={empty} onAction={onEmptyAction} /> : null}
-        <TableRows x={{ columns, tracks, grid, opens: onOpen !== undefined, c }} />
+        {r.drawn.length === 0 && empty ? <TableEmptyState empty={empty} onAction={onEmptyAction} /> : null}
+        <TableRows x={x} runs={runs} />
       </div>
     </div>
   );

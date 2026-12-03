@@ -56,7 +56,7 @@ export function load(): Promise<void> {
 
 /** Reads the sites Go holds, at once. */
 function readSites(): Promise<void> {
-  return siteReads.read(api.sites, sitesCame, s.report);
+  return siteReads.read(api.sites, sitesCame, s.complain);
 }
 
 /** Reads the latest batches, with how many there are. */
@@ -65,7 +65,7 @@ function readBatches(): Promise<void> {
     batches.value = page.batches;
     total.value = page.total;
   };
-  return batchReads.read(() => api.batches(0, LATEST), take, s.report);
+  return batchReads.read(() => api.batches(0, LATEST), take, s.complain);
 }
 
 /** The sites with their files, as Go counted them (counts.changed, ADR 0051); a read under way, older, is not taken. */
@@ -141,7 +141,7 @@ async function readShown(): Promise<void> {
   try {
     remember(await api.batch(id));
   } catch (err) {
-    if (api.toApiError(err).reason !== api.REASON_BATCH_UNKNOWN) return s.report(err);
+    if (api.toApiError(err).reason !== api.REASON_BATCH_UNKNOWN) return s.complain(err);
     forget(id);
     if (s.filter.value.batch === id) s.toggleBatchFilter(id);
   }

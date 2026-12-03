@@ -23,6 +23,24 @@ describe("Floating", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("is as wide as asked, what it holds filling it, or as wide as what it holds", () => {
+    const { container, rerender } = render(
+      <Floating at={{ x: 10, y: 20 }} width={320} onClose={() => undefined} passThrough>
+        <div>List</div>
+      </Floating>,
+    );
+    const box = container.querySelector<HTMLElement>(".overlay__box");
+    expect(box?.style.width).toBe("320px");
+    expect(box?.classList.contains("overlay__box--fill")).toBe(true);
+    rerender(
+      <Floating at={{ x: 10, y: 20 }} onClose={() => undefined} passThrough>
+        <div>List</div>
+      </Floating>,
+    );
+    expect(box?.style.width).toBe("");
+    expect(box?.classList.contains("overlay__box--fill")).toBe(false);
+  });
+
   it("with passThrough, lets a press outside through and closes, but not for one on what holds it", () => {
     const onClose = vi.fn<() => void>();
     const pressed = vi.fn<() => void>();

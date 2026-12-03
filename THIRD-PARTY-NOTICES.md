@@ -14,8 +14,10 @@ It is a summary, not legal advice. The full list, with the version and the licen
 | [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) | Windows system calls | BSD-3-Clause |
 | [go-ole](https://github.com/go-ole/go-ole) | The shell's recycle bin, to put a file back when a move to the bin is undone ([ADR 0046](docs/adr/0046-phase-3b-views-undo-export-and-update-path.md)) | MIT |
 | [golang.org/x/text](https://pkg.go.dev/golang.org/x/text) | The plural form and the digits of the count in the tray's state line; NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](docs/adr/0045-phase-3-merge-review-and-search.md)) | BSD-3-Clause |
+| [golang.org/x/image](https://pkg.go.dev/golang.org/x/image) | Decoding the WebP thumbnails in Go, for each image's colour palette (`webp`, [ADR 0057](docs/adr/0057-colour-palette-and-search-by-colour.md)) | BSD-3-Clause |
 | [go-sentencepiece](https://github.com/eliben/go-sentencepiece), with [protobuf](https://pkg.go.dev/google.golang.org/protobuf) | SigLIP 2's tokenizer: text into the text model's token IDs (`internal/tokenize`, [ADR 0047](docs/adr/0047-phase-4-fast-models.md) §2); in the generated list once the embedder calls it | Apache-2.0; protobuf BSD-3-Clause |
 | [Preact](https://github.com/preactjs/preact) and `@preact/signals` | The UI | MIT |
+| [Compact ICC Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles): `AdobeCompat-v2.icc` (374 bytes) | Put into the stand-in of a camera raw whose preview is in Adobe RGB, so the worker shows its colours right (`internal/standin`, [ADR 0056](docs/adr/0056-stand-in-images-for-more-formats.md)) | CC0-1.0; the text is `internal/standin/profiles/CC0.txt` |
 | [Geist and Geist Mono](https://github.com/vercel/geist-font) | The interface's fonts, shipped as files | SIL Open Font License 1.1; the text is `frontend/src/ui/fonts/OFL.txt` |
 | The Go and Zig standard libraries | Everything else | BSD-3-Clause; MIT |
 | The mingw-w64 runtime, as Zig builds it into the worker | The worker's start-up and C runtime on Windows | ZPL-2.1, with parts in the public domain |
@@ -30,7 +32,7 @@ These bring further modules with them (listed as indirect in `go.mod` and in `fr
 
 ## Used to build, not shipped
 
-Vite with `@preact/preset-vite`, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's unit tests: Vitest, `@testing-library/preact` and happy-dom (all MIT). For the Go tests: [jsonschema](https://github.com/santhosh-tekuri/jsonschema) (`github.com/santhosh-tekuri/jsonschema/v6`, Apache-2.0), which checks the worker protocol's golden transcripts against its schema. For the worker's tests: the CPU build of [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.32.0 (the NuGet package `Microsoft.ML.OnnxRuntime`, MIT), fetched by `cmd/fetchdeps`; the worker is also compiled against its C header.
+Vite with `@preact/preset-vite`, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's linter: ESLint with `@eslint/js`, typescript-eslint (on TypeScript 6, whose compiler API it reads; the type check runs TypeScript 7) and `eslint-plugin-react-hooks` (MIT; their dependencies MIT, Apache-2.0, ISC, BSD and, for `minimatch`, BlueOak-1.0.0, a permissive licence). For the UI's unit tests: Vitest, `@testing-library/preact` and happy-dom (all MIT). For the Go tests: [jsonschema](https://github.com/santhosh-tekuri/jsonschema) (`github.com/santhosh-tekuri/jsonschema/v6`, Apache-2.0), which checks the worker protocol's golden transcripts against its schema. For the worker's tests: the CPU build of [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.32.0 (the NuGet package `Microsoft.ML.OnnxRuntime`, MIT), fetched by `cmd/fetchdeps`; the worker is also compiled against its C header.
 
 ## Downloaded at run time, not shipped
 
@@ -40,13 +42,7 @@ The app downloads these onto the owner's machine when the owner asks, showing ea
 |---|---|---|---|
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.32.0, the GPU build | Running the models in the worker, part of the GPU pack | MIT | Notice, shown with the pack |
 | CUDA (cuBLAS, cuBLASLt) and cuDNN 9 | The GPU pack's maths, fetched from NVIDIA's archives | NVIDIA's licences | Downloaded onto the user's machine, not shipped or mirrored; to be read again before any release (phase 8) |
-| Models (SigLIP 2, PixAI, WD, JoyTag) | Embeddings and tags | Per model, in the catalogue | Shown before download and under About › Licences |
-
-## Planned, not in a build yet
-
-| Component | Phase | Licence | What it asks of us |
-|---|---|---|---|
-| `llama-server` (llama.cpp), CUDA build | 5 | MIT | Notice; downloaded at run time like the GPU pack |
-| The description models (MiniCPM-V 4.6, Qwen3.5-2B) and the text embedding model | 5 | Per model, checked on each model card | Shown in the catalogue before download |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server`, release b12774, the CUDA 13.5 build for Windows | Running the description model and the text model on `127.0.0.1` ([ADR 0059](docs/adr/0059-model-contracts-and-search-by-meaning.md)); it loads cuBLAS from the GPU pack | MIT; with [nlohmann/json](https://github.com/nlohmann/json) built in (MIT) and LLVM's OpenMP runtime `libomp.dll` (Apache-2.0 WITH LLVM-exception) | Notices: the release carries none of llama.cpp's texts, so the app fetches `LICENSE` and `licenses/LICENSE-jsonhpp` from GitHub at the build's commit and keeps them with the program, beside the OpenMP text from the zip; shown before download and under About › Licences |
+| Models (SigLIP 2, PixAI, WD, JoyTag, Qwen3.5-2B, MiniCPM-V 4.6, Qwen3-Embedding-0.6B) | Embeddings, tags, descriptions and the descriptions' vectors | Per model, in the catalogue (all Apache-2.0) | Shown before download and under About › Licences |
 
 The MIT licence covers this repository's own code only. It does not change the terms of anything above, and a release that includes libvips has to meet the LGPL (2.1, and 3.0 for libheif) for that part.

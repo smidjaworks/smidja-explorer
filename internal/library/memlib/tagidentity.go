@@ -100,7 +100,7 @@ func (l *Library) Related(_ context.Context, tag c.TagID) ([]c.TagCooccurrence, 
 	defer l.mu.Unlock()
 	counts := map[c.TagID]int{}
 	for f, on := range l.assigned {
-		if a, ok := on[tag]; !ok || a.State != c.TagConfirmed || !l.mergedNow(f) {
+		if a, ok := on[tag]; !ok || a.State != c.TagConfirmed || !l.counted(f) {
 			continue
 		}
 		for id, b := range on {

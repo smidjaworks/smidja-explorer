@@ -6,8 +6,8 @@
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
-import type { FolderImport, FolderLevel } from "../api";
-import { errorText, formatSize, t } from "../i18n";
+import type { FolderImport, FolderImportPlan, FolderLevel } from "../api";
+import { errorText, formatSize, namesAndMore, t } from "../i18n";
 import * as fi from "../folderimport";
 import { isKind, KINDS } from "../kinds";
 import {
@@ -17,6 +17,7 @@ import {
   Dialog,
   Field,
   ListRow,
+  InlineError,
   Picker,
   Progress,
   SegmentedControl,
@@ -36,19 +37,33 @@ export function FolderImportDialogs(): JSX.Element | null {
   if (fi.skippedOpen.value) return <SkippedList />;
   if (fi.kept.value) return looking() ? null : <KeptResult />; // read again from History (board 63)
   const now = fi.now.value;
-  if (!now) return null;
+  return now ? <RunDialog now={now} /> : null;
+}
+
+export interface RunDialogProps {
+  now: FolderImport;
+}
+
+/** The dialog of the import under way: while it looks, its plan, or its result. */
+function RunDialog({ now }: RunDialogProps): JSX.Element | null {
   if ((now.phase === "looking" || now.phase === "waiting") && fi.lookShown.value) return <LookDialog now={now} />;
-  if (now.phase === "ready" && now.plan && fi.planOpen.value) {
-    if (fi.typing.value) return <AnotherTag name={fi.typing.value} />;
-    if (now.plan.askSame && now.plan.same.length > 0 && fi.sameAnswer.value === null) {
-      return <SameDialog now={now} />;
-    }
-    return <ImportPreview now={now} plan={now.plan} />;
-  }
+  if (now.phase === "ready" && now.plan && fi.planOpen.value) return <PlanDialog now={now} plan={now.plan} />;
   if (now.phase === "done" && now.result && fi.resultOpen.value && !looking()) {
     return <ImportResult now={now} result={now.result} />; // the look-only viewer over its pictures hides it (board 57)
   }
   return null;
+}
+
+export interface PlanDialogProps {
+  now: FolderImport;
+  plan: FolderImportPlan;
+}
+
+/** The plan: another tag being named, the question about the same files, or the preview. */
+function PlanDialog({ now, plan }: PlanDialogProps): JSX.Element {
+  if (fi.typing.value) return <AnotherTag name={fi.typing.value} />;
+  if (plan.askSame && plan.same.length > 0 && fi.sameAnswer.value === null) return <SameDialog now={now} />;
+  return <ImportPreview now={now} plan={plan} />;
 }
 
 export interface ChoicesDialogProps {
@@ -112,11 +127,7 @@ function PlacePickers({ choices }: ChoicesDialogProps): JSX.Element {
           onClick={() => void fi.chooseInto(t("folderImport.pickInto"))}
         />
       </span>
-      {refused ? (
-        <p class="folder-import__error" role="alert">
-          {errorText(refused)}
-        </p>
-      ) : null}
+      <InlineError>{refused ? errorText(refused) : null}</InlineError>
     </>
   );
 }
@@ -199,9 +210,7 @@ const SHOWN_NAMES = 3;
 
 /** One level: its names, a few and how many more, and its kind. */
 function LevelRow({ index, level, kind }: LevelRowProps): JSX.Element {
-  const shown = level.names.slice(0, SHOWN_NAMES).join(", ");
-  const more = level.names.length - SHOWN_NAMES;
-  const names = more > 0 ? t("folderImport.levelNamesMore", { names: shown, count: more }) : shown;
+  const names = namesAndMore(level.names.slice(0, SHOWN_NAMES), level.names.length);
   return (
     <ListRow
       columns="64px minmax(0, 1fr) 150px"
@@ -222,9 +231,9 @@ export interface KindPickerProps {
 /** A level's kind: a kind of tag, or Not a tag. */
 function KindPicker({ kind, onPick }: KindPickerProps): JSX.Element {
   const items: MenuEntry<string>[] = [
-    ...KINDS.map((k) => ({ value: k, label: t(`tags.kind.${k}`), active: k === kind })),
+    ...KINDS.map((k) => ({ value: k, label: t(`tags.kind.${k}`), checked: k === kind })),
     "-",
-    { value: "", label: t("folderImport.notATag"), active: kind === "" },
+    { value: "", label: t("folderImport.notATag"), checked: kind === "" },
   ];
   return <MenuButton label={t("folderImport.kind")} value={kindLabel(kind)} items={items} onSelect={onPick} />;
 }

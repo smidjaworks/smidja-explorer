@@ -8,8 +8,10 @@ import * as coll from "./collections";
 import type { DirNode } from "./api";
 import { entryAt, pick, type Entry, type Picked } from "./entries";
 import * as del from "./deleting";
+import * as fi from "./folderimport";
 import { stepGroup } from "./grouping";
 import { findSimilarOfFiles } from "./findsimilar";
+import { likePaletteOf } from "./palettelike";
 import { t } from "./i18n";
 import type { Command } from "./keymap";
 import { say } from "./notice";
@@ -142,11 +144,25 @@ export function selectedLibraryDirs(): DirNode[] {
   return s.dirs().filter((d) => ids.has(d.id) && d.library && !d.excluded);
 }
 
-/** The one folder selected, when one entry is selected and it is a folder: what "Copy files from subfolders here…" and "Import a folder here…" act on. */
+/** The one folder selected, when one entry is selected and it is a folder: what "Copy files from subfolders here…" and "Import a folder here, with tags…" act on. */
 export function oneDir(): DirNode | undefined {
   const p = picked();
   if (p.files.length !== 0 || p.dirs.length !== 1) return undefined;
   return s.dirs().find((d) => d.id === p.dirs[0]);
+}
+
+/** Where Ctrl+I imports into (board 90): the one folder selected when it takes an import, else the open folder when it does; undefined outside the library. */
+export function importTarget(): DirNode | undefined {
+  const one = oneDir();
+  if (fi.takesImport(one)) return one;
+  const here = s.location.value?.dir;
+  return fi.takesImport(here) ? here : undefined;
+}
+
+/** Ctrl+I: the import with tags into the folder importTarget names; nothing outside the library (board 90, rule 3). */
+export function importHere(): void {
+  const into = importTarget();
+  if (into) void fi.begin(into.path, t("folderImport.pickFrom"));
 }
 
 /** The files among what is selected. Folders cannot be deleted. */
@@ -280,7 +296,7 @@ export async function newFolder(): Promise<void> {
   try {
     made = await api.newFolder(here, t("rename.newFolder"));
   } catch (err) {
-    s.report(err);
+    s.complain(err);
     return;
   }
   await s.readOpenAgain();
@@ -367,6 +383,7 @@ const commands: Readonly<Record<Command, () => void>> = {
   delete: askDelete,
   rename,
   newFolder: () => void newFolder(),
+  importHere,
   cut: () => clip.cut(selectedItems()),
   copy: () => clip.copy(selectedItems()),
   paste,
@@ -385,7 +402,17 @@ const commands: Readonly<Record<Command, () => void>> = {
   favourite: toggleFavourite,
   saveView: views.askSave,
   similar: findSimilar,
+  palette: likePalette,
 };
+
+/** Shift+C and a picture's menu (board 80): Like this palette on the file under the cursor, or the first selected, in a new tab; the folder open is the scope's. */
+export function likePalette(): void {
+  const rows = selectedFiles()
+    .map(s.row)
+    .filter((r): r is api.FileRow => r !== undefined);
+  const dir = s.location.value?.dir;
+  void likePaletteOf(rows, dir ? { dir: dir.id, name: dir.name } : undefined);
+}
 
 export function run(command: Command): void {
   commands[command]();

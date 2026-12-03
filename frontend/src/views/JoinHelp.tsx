@@ -29,7 +29,7 @@ function JoinPart({ title, body, before, after }: JoinPartProps): JSX.Element {
   ];
   return (
     <div class="join-help__part">
-      <Heading level={3} title={title} />
+      <Heading level={3} flush title={title} />
       <span>{body}</span>
       <PropertyList items={example} />
     </div>

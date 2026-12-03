@@ -1,6 +1,7 @@
 package models
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -124,7 +125,7 @@ func (m *Manager) SetCatalogueAddress(ctx context.Context, addr string) error {
 // httpsAddress says whether addr is an https address with a host.
 func httpsAddress(addr string) bool {
 	u, err := url.Parse(addr)
-	return err == nil && u.Scheme == "https" && u.Host != ""
+	return err == nil && u.Scheme == schemeHTTPS && u.Host != ""
 }
 
 // Updates is where the catalogue's updates come from, for the screen.
@@ -232,6 +233,10 @@ func (m *Manager) failed(reason, detail string) api.CatalogueCheck {
 	return out
 }
 
+// catalogueTime is the longest a fetch of the catalogue may take, all of
+// it: the catalogue is a few hundred kilobytes at most.
+const catalogueTime = 30 * time.Second
+
 // fetchCatalogue is a plain GET through the system's proxy, with nothing
 // about the owner: no cookies, no ID, a generic user agent. It returns the
 // body, or a reason and its detail.
@@ -239,6 +244,10 @@ func (m *Manager) fetchCatalogue(ctx context.Context, addr string) (body []byte,
 	if !httpsAddress(addr) {
 		return nil, api.ReasonCatalogueAddress, addr
 	}
+	// A server that trickles its reply would hold the check, and every
+	// check after it, for good.
+	ctx, cancel := context.WithTimeout(ctx, cmp.Or(m.catalogueFor, catalogueTime))
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, addr, nil)
 	if err != nil {
 		return nil, api.ReasonCatalogueAddress, err.Error()

@@ -6,14 +6,20 @@
 // Rules for everything in this package:
 //   - DTOs use only int64, int, float64, bool, string, slices and nested DTOs.
 //     Times are Unix milliseconds. IDs are int64. No store type crosses.
+//   - Names: a DTO is named for what it is, without a DTO suffix (the
+//     package says it: api.Tag, api.Batch). A DTO's own ID is ID; a field
+//     that holds another's ID is named for the thing (Dir, Tag, File), and
+//     one that holds a path ends in Path (DirPath). Paged calls take the
+//     context first, then the query, then offset and limit. The searches
+//     by likeness share their scope as an embedded ScopeQuery.
 //   - A method is a few lines over the core. No logic lives in a service.
 //   - Errors returned to the UI are *APIError. The app's MarshalError hook
 //     sends it as JSON, which the UI finds in the rejected error's cause.
 //   - A read that can be slow takes a context first and passes it down:
 //     the listings (NavAPI.Open, OpenDir, Children, Stored), LibraryAPI.Query,
 //     PinAPI.Pins, the pages of groups (DuplicateGroups, ReviewAPI.Groups,
-//     LookalikeGroups) and the searches by vector (FindSimilar,
-//     FindSimilarOutside, FindImages). Wails ends the context when the UI
+//     LookalikeGroups), the searches by vector (FindSimilar,
+//     FindSimilarOutside, FindImages) and by palette (PaletteLike). Wails ends the context when the UI
 //     cancels the call; the UI cancels a one-call read that a newer one
 //     replaces (frontend/src/latest.ts). Work that runs on in the
 //     background has a Cancel or Stop call of its own instead.
@@ -102,6 +108,7 @@ const (
 	ReasonThumbSetting       = "thumb_setting"         // values: size, quality; a thumbnail size or quality the settings do not offer
 	ReasonCleanupSetting     = "cleanup_setting"       // values: every; an interval of the thumbnail clean-up the settings do not offer
 	ReasonTileSize           = "tile_size"             // values: size; a tile size the grids do not offer (board 66)
+	ReasonNotColour          = "not_colour"            // values: value; a colour that is not a hex code (board 78)
 	ReasonTagDisplaySetting  = "tag_display_setting"   // values: kind, sidebar, tiles, viewer; where tags show, a value the settings do not offer (ADR 0054)
 	ReasonTagNameTaken       = "tag_name_taken"        // values: tag (the other tag's ID), name, kind; the UI offers to merge into it
 	ReasonTagNameIsAlias     = "tag_name_is_alias"     // values: tag (the tag whose other name it is), name, kind, alias; one text, one tag (ADR 0049 §3)
@@ -148,6 +155,20 @@ type APIError struct {
 }
 
 func (e *APIError) Error() string { return e.Code + ": " + e.Message }
+
+// The names of the values most errors and steps carry (APIError.Values,
+// an undo step's arguments), as the UI's sentences name them: {path},
+// {name}, {tag}, ...
+const (
+	ValuePath   = "path"
+	ValueName   = "name"
+	ValueTag    = "tag" // a tag's ID
+	ValueKind   = "kind"
+	ValueDetail = "detail"
+	ValueAlias  = "alias"
+	ValueCount  = "count"
+	ValueInto   = "into"
+)
 
 // AsAPIError is the error as the UI words it: an *APIError as it is, any
 // other as internal, without its text.

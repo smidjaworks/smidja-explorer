@@ -129,7 +129,7 @@ func (s toServer) RoundTrip(r *http.Request) (*http.Response, error) {
 func updatingManager(t *testing.T, srv *catalogueServer, dataDir string) (*Manager, *time.Time) {
 	t.Helper()
 	m, plat, _ := newTestManager(t)
-	m.http = &http.Client{Transport: toServer{base: newClient(plat).Transport, srv: srv}}
+	m.http = &http.Client{Transport: toServer{base: externalClient(plat).Transport, srv: srv}}
 	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
 	m.clock = func() time.Time { return now }
 	if err := m.SetCatalogueAddress(context.Background(), testAddress); err != nil {
@@ -152,7 +152,7 @@ func TestUpdatesAreOffWithNoAddress(t *testing.T) {
 	proxy := newCatalogueServer(t, nil)
 	m, plat, _ := newTestManager(t)
 	plat.ProxyAddr = proxy.URL
-	m.http = newClient(plat)
+	m.http = externalClient(plat)
 	if CatalogueURL != "" {
 		t.Fatalf("the app's address is %q; it stays empty until the repository is published", CatalogueURL)
 	}
@@ -326,11 +326,14 @@ func TestAnEntryTheAppCannotHonourNeedsANewerVersion(t *testing.T) {
 		family["family"] = "florence"
 		licence := copyOf(t, entries, "joytag-v1", "own-licence")
 		licence["licences"].([]any)[0].(map[string]any)["embedded"] = "Some-Licence"
-		return append(entries, unknown, nested, server, family, licence)
+		// A text the app holds, but not of the bytes the entry names (review MW-27).
+		otherText := copyOf(t, entries, "joytag-v1", "other-text")
+		otherText["licences"].([]any)[0].(map[string]any)["sha256"] = strings.Repeat("ab", 32)
+		return append(entries, unknown, nested, server, family, licence, otherText)
 	}))
 	m, _ := updatingManager(t, srv, "")
 	check(t, m)
-	for _, id := range []string{"unknown-field", "unknown-nested", "on-a-server", "new-family", "own-licence"} {
+	for _, id := range []string{"unknown-field", "unknown-nested", "on-a-server", "new-family", "own-licence", "other-text"} {
 		e, ok := m.Catalogue().Entry(id)
 		if !ok || e.Supported() {
 			t.Errorf("%s: listed %v, supported %v", id, ok, e.Supported())
@@ -373,11 +376,11 @@ func TestTheBuiltInModelsPassTheFetchedRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(refused) != 1 || !strings.Contains(refused[0], "runtime pack") {
-		t.Fatalf("only the pack is refused: %v", refused)
+	if len(refused) != 2 || !strings.Contains(refused[0], "runtime pack") || !strings.Contains(refused[1], "runtime pack") {
+		t.Fatalf("only the two runtimes are refused: %v", refused)
 	}
 	for _, e := range cat.Entries {
-		if !e.Supported() {
+		if e.needsNewer || (!e.Supported() && !e.served()) {
 			t.Errorf("%s needs a newer version", e.ID)
 		}
 	}
@@ -395,7 +398,7 @@ func TestTheFetchGoesThroughTheProxy(t *testing.T) {
 	t.Cleanup(proxy.Close)
 	m, plat, _ := newTestManager(t)
 	plat.ProxyAddr = proxy.URL
-	m.http = newClient(plat)
+	m.http = externalClient(plat)
 	if err := m.SetCatalogueAddress(context.Background(), "https://catalogue.example/catalogue.json"); err != nil {
 		t.Fatal(err)
 	}
@@ -414,4 +417,31 @@ func mustBuiltIn(t *testing.T) Catalogue {
 		t.Fatal(err)
 	}
 	return cat
+}
+
+// A server that sends its headers and then trickles nothing more ends
+// the check at the time limit, and the next check is not held behind it
+// (review MW-6).
+func TestATricklingCatalogueEndsAtTheTimeLimit(t *testing.T) {
+	srv := &catalogueServer{}
+	srv.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"format": 2,`))
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	}))
+	t.Cleanup(srv.Close)
+	m, _ := updatingManager(t, srv, "")
+	m.catalogueFor = 200 * time.Millisecond
+	start := time.Now()
+	if out := check(t, m); out.Status != api.CatalogueFailed || out.Reason != api.ReasonCatalogueNetwork {
+		t.Fatalf("a trickling server: %+v", out)
+	}
+	if took := time.Since(start); took > 10*time.Second {
+		t.Fatalf("the check took %s", took)
+	}
+	if !m.checkMu.TryLock() {
+		t.Fatal("the check is still held")
+	}
+	m.checkMu.Unlock()
 }

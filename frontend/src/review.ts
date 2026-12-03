@@ -113,6 +113,12 @@ export function groupName(g: api.ReviewGroup): string {
 /** The IDs of the group's files, in order. */
 export const fileIds = (): number[] => (files.value ?? []).map((f) => f.file);
 
+/** How many of these files carry each tag: for an artist name, the characters its files show. */
+export const tagCountsOf = (ids: readonly number[]): Promise<api.TagCount[]> => api.tagCounts(ids);
+
+/** What the description model read a new name as, on the most of its files (board 92, Q4). */
+export const nameReadOf = (key: string): Promise<api.NameRead> => api.nameRead(key);
+
 /** Whether a group's files each have a tick: a tag's do, a conflict's and a new name's do not. */
 export const ticksFiles = (g: api.ReviewGroup): boolean =>
   g.kind === "suggested" || g.kind === "unsure" || g.kind === "recheck";
@@ -198,12 +204,13 @@ const paged = pagedGroups({
   until: (g, got) => g.seek === "" || got.some((x) => x.key === g.seek),
   took: tookGroups,
   more: "again",
-  fail: s.complain,
 });
 /** The groups of the kind read so far; null while they are read. */
 export const groups = paged.groups;
 /** How many groups of the kind there are. */
 export const total = paged.total;
+/** Why the last read of the groups failed; null once one succeeds. */
+export const loadFailed = paged.failed;
 
 /** Reads the groups shown again, at least a page, then the files of the group shown. */
 export async function load(): Promise<void> {
@@ -402,6 +409,12 @@ export function choose(key: string, adding = false): Promise<void> {
     forgetGroup();
   });
   return stale ? load() : loadFiles();
+}
+
+/** Picks these new names in place of those picked: Shift and a click or the keys, Ctrl+A (board 76). The name shown stays shown; a run of one is that name alone. Only new names are picked together. */
+export function pickRun(keys: readonly string[]): void {
+  if (kind.value !== "unresolved") return;
+  picked.value = new Set(keys.length > 1 ? keys : []);
 }
 
 /** Shows the next group (1) or the one before (-1); the ends stop it. */
@@ -633,7 +646,7 @@ export function narrowed(): boolean {
 }
 
 /** The models Found from names (board 60); read when the screen opens. */
-export const sources = signal<api.ReviewSources>({ taggers: [], embedder: "" });
+export const sources = signal<api.ReviewSources>({ taggers: [], embedder: "", describer: "" });
 
 /** Reads the models for Found from; a failure leaves the lines it had. */
 async function readSources(): Promise<void> {

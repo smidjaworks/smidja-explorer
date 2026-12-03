@@ -16,7 +16,7 @@ import { Dialog, Field, pointOf, type MenuEntry } from "../ui";
 import { MenuAt } from "./MenuAt";
 import { isUndoCommand, runUndo, undoItems, type UndoCommand } from "./menuParts";
 
-type TagCommand = "filter" | "find" | "describe" | "manage" | "pin" | `media:${TagMedia}` | UndoCommand;
+type TagCommand = "filter" | "find" | "describe" | "manage" | "pin" | "out" | `media:${TagMedia}` | UndoCommand;
 
 /** "Find images for this tag" (board 27), while an image similarity model is in use. */
 const findItem = (): MenuEntry<TagCommand>[] => (scoring.shown() ? [{ value: "find", label: t("tagmatch.find") }] : []);
@@ -30,12 +30,12 @@ function mediaMenu(tag: number): MenuEntry<TagCommand> {
     items: tagging.MEDIA.map((m): MenuEntry<TagCommand> => ({
       value: `media:${m}`,
       label: t(`tags.media.${m}`),
-      active: m === now,
+      checked: m === now,
     })),
   };
 }
 
-/** The items: undo's three (board 42), the filter by the tag, on or off, the description, the tag manager on the tag, the pin in the sidebar and which files it applies to. */
+/** The items: undo's three (board 42), the filter by the tag, on or off, the description, the tag manager on the tag, shown first in the sidebar or not, left out of the most used or not (board 89), and which files it applies to. */
 function items(tag: number): MenuEntry<TagCommand>[] {
   const filtered = s.filter.value.tags.includes(tag);
   return [
@@ -45,7 +45,8 @@ function items(tag: number): MenuEntry<TagCommand>[] {
     "-",
     { value: "describe", label: t("tags.menu.describe") },
     { value: "manage", label: t("tags.menu.manage") },
-    { value: "pin", label: t(show.isPinned(tag) ? "tags.menu.unpin" : "tags.menu.pin") },
+    { value: "pin", label: t("tags.menu.pin"), checked: show.isPinned(tag), toggle: true },
+    { value: "out", label: t("tags.menu.out"), checked: show.isLeftOut(tag), toggle: true },
     mediaMenu(tag),
   ];
 }
@@ -58,6 +59,7 @@ function choose(tag: number, command: TagCommand): void {
   if (isUndoCommand(command)) runUndo(command);
   else if (media) void tagging.setMedia(tag, media);
   else if (command === "pin") void show.togglePin(tag);
+  else if (command === "out") void show.toggleLeftOut(tag);
   else if (command === "filter") s.toggleTagFilter(tag, true);
   else if (command === "manage") openTags(tag);
   else if (command === "find") findImagesFor(tag);

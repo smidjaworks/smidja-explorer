@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path"
 	"path/filepath"
+	"slices"
 
 	"reflib/internal/api"
+	c "reflib/internal/contracts"
 )
 
 // The models folder (ADR 0047 §4): models in the program folder by
@@ -158,15 +161,84 @@ func existing(path string) string {
 	}
 }
 
-// modelDir and packDir are where a model's and a pack's files go.
-func modelDir(root, id string) string { return filepath.Join(root, "models", id) }
+// The folders of the models and the packs in the models folder.
+const (
+	modelsDir  = "models"
+	runtimeDir = "runtime"
+)
 
-func packDir(root, version string) string { return filepath.Join(root, "runtime", version) }
+// modelDir and packDir are where a model's and a pack's files go.
+func modelDir(root, id string) string { return filepath.Join(root, modelsDir, id) }
+
+func packDir(root, version string) string { return filepath.Join(root, runtimeDir, version) }
 
 // entryDir is where an entry's files go under root.
 func entryDir(root string, e CatalogueEntry) string {
-	if e.Kind == KindRuntime {
-		return packDir(root, e.Version)
+	return filepath.Join(root, filepath.FromSlash(e.Folder()))
+}
+
+// Folder is the entry's folder in the models folder, with forward
+// slashes: models/<ID> for a model, runtime/<version> for the GPU pack,
+// llama-server/<version> for llama-server's download.
+func (e CatalogueEntry) Folder() string {
+	switch {
+	case e.Kind != KindRuntime:
+		return path.Join(modelsDir, e.ID)
+	case slices.Contains(e.Roles, c.RoleServerRuntime):
+		return path.Join(llamaDir, e.Version)
 	}
-	return modelDir(root, e.ID)
+	return path.Join(runtimeDir, e.Version)
+}
+
+// Place is where a download is put in the models folder, with forward
+// slashes, for it to be found whole instead of fetched: a model's file
+// under its name in the entry's folder; every download of a runtime (an
+// archive, a licence's text) whole in the folder its parts come into, from
+// which the app takes its files.
+func (e CatalogueEntry) Place(f File) string {
+	if e.Kind == KindRuntime {
+		return path.Join(e.Folder(), archiveDir, f.Name)
+	}
+	return path.Join(e.Folder(), f.Name)
+}
+
+// Where llama-server is kept: its download's folder in the models folder,
+// llama-server\<version>\ (ADR 0059 §2).
+const (
+	llamaDir  = "llama-server"
+	llamaFile = "llama-server.exe" // the CUDA build for Windows
+)
+
+// LlamaProgram is llama-server's program as installed and ready, and the
+// folders it loads its libraries from: the GPU pack's, for cuBLAS. exe is
+// "" while either is not ready, or a file of llama-server's download is
+// not the one its entry names (it is then failed: Download again).
+func (m *Manager) LlamaProgram(ctx context.Context) (exe string, libs []string) {
+	gpu, ok := m.RuntimeParams(ctx)
+	if !ok {
+		return "", nil
+	}
+	row, e, ok := m.readyRuntime(ctx, c.RoleServerRuntime)
+	if !ok {
+		return "", nil
+	}
+	dir := entryDir(m.rootPath(ctx), e)
+	m.packMu.Lock()
+	bad, err := verifyPackFiles(e, dir)
+	m.packMu.Unlock()
+	if err != nil {
+		m.setState(ctx, row.ID, c.ModelFailed, DetailPackFile+bad)
+		return "", nil
+	}
+	return filepath.Join(dir, llamaFile), []string{gpu.Dir}
+}
+
+// ProgramThere says a program is at path, a file: llama-server before the
+// app starts it.
+func ProgramThere(path string) bool {
+	if path == "" {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
 }

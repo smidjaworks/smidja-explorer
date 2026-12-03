@@ -60,7 +60,7 @@ describe("the Medium section", () => {
     await vi.waitFor(() =>
       expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ text: "medium:art" })),
     );
-    expect(art.getAttribute("aria-current")).toBe("page");
+    expect(art.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "Take Art out of the search" })).toBeTruthy();
     fireEvent.click(section.getByRole("button", { name: /^Photo/ }), { ctrlKey: true });
     await vi.waitFor(() => expect(s.filter.value.terms.map((t) => t.value)).toEqual(["art", "photo"]));

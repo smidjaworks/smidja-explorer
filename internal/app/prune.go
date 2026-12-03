@@ -24,6 +24,9 @@ const (
 // the library folders with everything below them, the folders open in a
 // tab or being walked with everything below them, and every folder that
 // holds a file with tags, notes or a source. It returns how many files went.
+// tabFolder is the kind of a folder's tab in the UI's record of the tabs.
+const tabFolder = "folder"
+
 func (k *Core) Prune(ctx context.Context, now time.Time) (int, error) {
 	open := append(k.tabFolders(ctx), k.Walks.Paths()...)
 	removed, err := k.Lib.PruneVisited(ctx, now.Add(-pruneAfter), open)
@@ -53,7 +56,7 @@ func (k *Core) tabFolders(ctx context.Context) []string {
 	}
 	var out []string
 	for _, t := range rec.Tabs {
-		if t.Kind == "folder" && t.Path != "" {
+		if t.Kind == tabFolder && t.Path != "" {
 			out = append(out, t.Path)
 		}
 	}

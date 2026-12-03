@@ -14,16 +14,19 @@ import { pictureProps } from "../picture";
 import * as similar from "../similar";
 import { lookInSimilar } from "../looks";
 import { findSimilarOf } from "../findsimilar";
+import { likePaletteOf } from "../palettelike";
+
 import { closeActive, similarShown } from "../tabs";
-import { Banner, EmptyState, GridTile, Heading, Status, type MenuEntry, MenuButton } from "../ui";
+import { Banner, GridTile, Heading, TabState, type MenuEntry, MenuButton } from "../ui";
 import { FoundTiles } from "./FoundTiles";
 import { MenuAt } from "./MenuAt";
 import { pictureItems, runPicture, type PictureCommand } from "./pictureLines";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { NeedsModel, TabFailed, ToolTab } from "./ToolTab";
 import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarOutside";
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
-import { escapeCloses, notForTab } from "./takesKeys";
+import { toolKeys } from "./takesKeys";
+import { PaletteBody, OwnPalette } from "./PaletteLike";
 
 /** A find similar tab over the browser while one is shown, or nothing. */
 export function Similar(): JSX.Element | null {
@@ -58,19 +61,21 @@ const commands: Readonly<Record<SimilarCommand, (tab: number) => void>> = {
   open: openFirst,
   selectAll: (tab) => similar.selectAll(tab),
   findAgain,
+  palette: (tab) => void likePaletteOf(similar.targets(tab), folderOf(tab)),
 };
 
 /** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A, Enter and Shift+S; Ctrl+ and Ctrl- step the size of the tiles. */
 function keysOf(tab: number): (event: KeyboardEvent) => void {
-  const escape = escapeCloses(() => similar.clearSelection(tab) || closeActive());
-  return (event) => {
-    if (notForTab(event)) return;
-    escape(event);
-    const command = similarCommandFor(event);
-    if (command === undefined) return;
-    event.preventDefault();
-    commands[command](tab);
-  };
+  return toolKeys({
+    close: () => similar.clearSelection(tab) || closeActive(),
+    tiles: true,
+    act: (event) => {
+      const command = similarCommandFor(event);
+      if (command === undefined) return;
+      event.preventDefault();
+      commands[command](tab);
+    },
+  });
 }
 
 /** The open tab. It takes the keyboard while it is open and gives it back after. */
@@ -95,15 +100,18 @@ export interface SearchProps {
 
 /** The heading: the file asked about beside it, or the files asked about under it. */
 function Head({ search }: SearchProps): JSX.Element {
-  if (search.outside) return <OutsideHead search={search} img={search.outside} />;
+  if (search.outside && !(search.saved && search.rows[0])) return <OutsideHead search={search} img={search.outside} />;
   const found = search.found?.files.length;
   const heading = (
-    <Heading
-      title={similarTitle(search)}
-      {...(found === undefined ? {} : { count: t("similar.count", { count: found }) })}
-    >
-      {similarBody(search)}
-    </Heading>
+    <>
+      <Heading
+        title={similarTitle(search)}
+        {...(found === undefined ? {} : { count: t("similar.count", { count: found }) })}
+      >
+        {similarBody(search)}
+      </Heading>
+      {search.palette ? <OwnPalette name={search.name} look={search.palette} /> : null}
+    </>
   );
   const one = search.files.length === 1 ? search.rows[0] : undefined;
   if (one) {
@@ -169,7 +177,7 @@ function ScopeLine({ tab, search }: ScopeLineProps): JSX.Element {
   const items: MenuEntry<api.SimilarScope>[] = similar.scopesOf(search).map((scope) => ({
     value: scope,
     label: scopeName(scope, search.dirName),
-    active: scope === search.scope,
+    checked: scope === search.scope,
   }));
   return (
     <div class="similar__scope">
@@ -180,7 +188,7 @@ function ScopeLine({ tab, search }: ScopeLineProps): JSX.Element {
         items={items}
         onSelect={(scope) => void similar.setScope(tab, scope)}
       />
-      {search.outside ? <OutsideKept /> : null}
+      {search.outside && !search.saved ? <OutsideKept /> : null}
     </div>
   );
 }
@@ -191,29 +199,29 @@ export interface BodyProps extends SearchProps {
 
 /** Why nothing can be looked for, the line while the index loads, nothing found, or the files found. */
 function Body({ tab, search }: BodyProps): JSX.Element {
+  if (search.palette) return <PaletteBody tab={tab} search={search} look={search.palette} folder={folderOf(tab)} />;
   if (search.outside && outsideStops(search, search.outside)) {
     return <OutsideState search={search} img={search.outside} />;
   }
-  if (search.failed === api.REASON_NO_EMBEDDER) return <Banner>{t("similar.noModel")}</Banner>;
-  if (search.failed === api.REASON_NOT_EMBEDDED)
-    return <Banner tone="warn">{t("similar.notRead", { count: search.files.length })}</Banner>;
-  const found = search.found;
-  if (!found) {
+  if (search.failed === api.REASON_NO_EMBEDDER) {
     return (
-      <div class="similar__state">
-        <Status>{t("similar.loading")}</Status>
-      </div>
+      <NeedsModel panel={false} title={t("similar.needs")} cardTitle={t("similar.needsCard")}>
+        {t("tabstate.needsModel")}
+      </NeedsModel>
     );
   }
+  if (search.failed === api.REASON_NOT_EMBEDDED)
+    return <Banner tone="warn">{t("similar.notRead", { count: search.files.length })}</Banner>;
+  if (search.failure) {
+    return <TabFailed title={t("similar.failed")} error={search.failure} onRetry={() => void similar.look(tab)} />;
+  }
+  const found = search.found;
+  if (!found) return <TabState title={t("similar.loading")} />;
   return (
     <>
       {similar.partlyRead(found) ? <Banner tone="warn">{partlyText(found.read, found.inScope)}</Banner> : null}
       {found.files.length === 0 ? (
-        <div class="similar__state">
-          <EmptyState plain icon="images" title={t("similar.none")}>
-            {t("similar.noneBody")}
-          </EmptyState>
-        </div>
+        <Nothing tab={tab} search={search} />
       ) : (
         <FoundTiles
           rows={found.files}
@@ -229,6 +237,21 @@ function Body({ tab, search }: BodyProps): JSX.Element {
         />
       )}
     </>
+  );
+}
+
+/** Nothing alike in the scope: the action that widens it while it is not the whole library (board 75). */
+function Nothing({ tab, search }: BodyProps): JSX.Element {
+  const widen = search.scope !== "library";
+  return (
+    <TabState
+      state="empty"
+      icon="images"
+      title={t("similar.none")}
+      {...(widen ? { action: t("similar.widen"), onAction: () => void similar.setScope(tab, "library") } : {})}
+    >
+      {t("similar.noneBody")}
+    </TabState>
   );
 }
 

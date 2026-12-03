@@ -43,7 +43,7 @@ export async function load(): Promise<void> {
   try {
     limits.value = await api.backgroundLimits();
   } catch (err: unknown) {
-    s.report(err);
+    s.complain(err);
   }
 }
 
@@ -55,10 +55,8 @@ export function parse(text: string): number | null {
 
 /** Marks or clears a field's problem. */
 function mark(key: LimitKey, problem: Problem | null): void {
-  const next = { ...problems.value };
-  if (problem) next[key] = problem;
-  else delete next[key];
-  problems.value = next;
+  const { [key]: _was, ...others } = problems.value;
+  problems.value = problem ? { ...others, [key]: problem } : others;
 }
 
 /**
@@ -82,7 +80,7 @@ export async function set(key: LimitKey, text: string): Promise<boolean> {
   } catch (err: unknown) {
     const e = api.toApiError(err);
     if (e.reason === api.REASON_LIMIT_OUT_OF_RANGE) mark(key, "range");
-    else s.report(err);
+    else s.complain(err);
     return false;
   }
   limits.value = { ...now, values };
@@ -98,7 +96,7 @@ export async function reset(): Promise<void> {
     problems.value = {};
     resets.value += 1;
   } catch (err: unknown) {
-    s.report(err);
+    s.complain(err);
   }
 }
 

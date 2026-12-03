@@ -7,13 +7,14 @@
   "scripts": {
     "dev": "vite",
     "build:dev": "vite build --minify false --mode development",
-    "build": "tsc && vite build --mode production",
-    "typecheck": "tsc",
+    "build": "node node_modules/typescript7/bin/tsc && vite build --mode production",
+    "typecheck": "node node_modules/typescript7/bin/tsc",
     "tokens": "node scripts/tokens.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "fmt": "prettier --write --log-level warn \"src/**/*.{ts,tsx,css}\"",
-    "fmt:check": "prettier --check --log-level warn \"src/**/*.{ts,tsx,css}\""
+    "fmt:check": "prettier --check --log-level warn \"src/**/*.{ts,tsx,css}\"",
+    "lint": "eslint --max-warnings 0 src"
   },
   "dependencies": {
     "@preact/signals": "2.11.4",
@@ -21,11 +22,16 @@
     "preact": "11.2.0"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@preact/preset-vite": "2.10.6",
     "@testing-library/preact": "3.2.6",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "happy-dom": "21.0.4",
     "prettier": "3.10.1",
-    "typescript": "7.0.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "typescript7": "npm:typescript@7.0.2",
     "vite": "^8.2.4",
     "vitest": "5.1.0"
   }

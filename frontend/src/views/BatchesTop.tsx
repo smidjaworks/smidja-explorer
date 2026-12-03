@@ -99,7 +99,7 @@ const siteItem = (s: BatchSiteCount, current: string): MenuEntry<string> => ({
   value: s.site,
   label: src.siteName(s),
   hint: formatNumber(s.batches),
-  active: s.site === current,
+  checked: s.site === current,
 });
 
 /** Site: every site of the batches with its count, "Not known" last. */
@@ -107,7 +107,7 @@ function SitePicker(): JSX.Element {
   const sum = bl.summary.value;
   const current = bl.query.value.site;
   const items: MenuEntry<string>[] = [
-    { value: "", label: t("batches.site.all"), hint: formatNumber(sum?.all ?? 0), active: current === "" },
+    { value: "", label: t("batches.site.all"), hint: formatNumber(sum?.all ?? 0), checked: current === "" },
     ...(sum?.sites ?? []).map((s) => siteItem(s, current)),
   ];
   return (
@@ -123,7 +123,7 @@ function SitePicker(): JSX.Element {
 /** When: today, this week, this month, this year, all. */
 function WhenPicker(): JSX.Element {
   const current = bl.query.value.when;
-  const items = bl.WHENS.map((w): MenuEntry<BatchWhen> => ({ value: w, label: whenName(w), active: w === current }));
+  const items = bl.WHENS.map((w): MenuEntry<BatchWhen> => ({ value: w, label: whenName(w), checked: w === current }));
   return (
     <FilterPicker
       label={t("batches.when")}

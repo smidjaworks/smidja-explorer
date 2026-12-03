@@ -185,7 +185,9 @@ func (f *Fake) GPUUsage(own []int) (contracts.GPUUsage, error) {
 		return u, f.Err
 	}
 	u.OthersPct, u.OthersEncPct, u.OthersMemMB = 0, 0, 0
+	u.ProcMemMB = make(map[int]int, len(f.GPUProcs))
 	for pid, p := range f.GPUProcs {
+		u.ProcMemMB[pid] = p.MemMB
 		if !slices.Contains(own, pid) {
 			u.OthersPct += p.Pct
 			u.OthersEncPct += p.EncPct
@@ -438,6 +440,7 @@ func (f *Fake) DriveKind(path string) (string, error) {
 // HideConsole leaves the command as it is.
 func (f *Fake) HideConsole(*exec.Cmd) {}
 
+// BindLifetime records the process ID in Bound and returns Err.
 func (f *Fake) BindLifetime(pid int) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()

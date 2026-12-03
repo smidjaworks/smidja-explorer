@@ -158,7 +158,7 @@ func testRelatedCountsConfirmedLibraryTags(t *testing.T, l Store) {
 	must(t, l.SetState(ctx, 0, []c.FileID{ids[2]}, abc, c.TagConfirmed))
 	must(t, l.SetState(ctx, 0, []c.FileID{ids[2]}, ganyu, c.TagRejected))
 	must(t, l.SetState(ctx, 0, []c.FileID{ids[3]}, ganyu, c.TagConfirmed)) // not with Shenhe
-	must(t, l.ReplaceSuggestions(ctx, ids[1], c.MergeResult{Assignments: []c.TagAssignment{suggestion(abc, 0.9)}}))
+	must(t, saveMerge(l, ids[1], c.MergeResult{Assignments: []c.TagAssignment{suggestion(abc, 0.9)}}))
 
 	got, err := l.Related(ctx, shenhe)
 	must(t, err)
@@ -203,8 +203,8 @@ func testANewNameKeepsItsKindSource(t *testing.T, l Store) {
 		Kind: c.ReviewUnresolved, Type: c.TagArtist, Key: "xyz", Score: 0.8, KindSource: c.KindStated,
 		Proposed: &c.Tag{Type: c.TagCharacter, Name: "Saber", Series: []c.TagID{4, 9}},
 	}
-	must(t, l.ReplaceSuggestions(ctx, ids[0], c.MergeResult{Review: []c.ReviewItem{item}}))
-	got, err := l.ReviewItems(ctx, c.ReviewUnresolved, 0)
+	must(t, saveMerge(l, ids[0], c.MergeResult{Review: []c.ReviewItem{item}}))
+	got, err := l.ReviewItems(ctx, c.ReviewUnresolved, -1)
 	must(t, err)
 	if len(got) != 1 || got[0].KindSource != c.KindStated || !slices.Equal(got[0].Proposed.Series, []c.TagID{4, 9}) {
 		t.Errorf("review items %+v", got)
@@ -229,7 +229,7 @@ func testCheckAgainOutlivesTheMerge(t *testing.T, l Store) {
 		recheckItem(ids[0], shenhe, "xyz"), recheckItem(ids[1], shenhe, "xyz"), recheckItem(999, shenhe, "xyz"),
 	}))
 	must(t, l.PutRecheck(ctx, []c.ReviewItem{recheckItem(ids[1], shenhe, "xyz")})) // replaces its own
-	must(t, l.ReplaceSuggestions(ctx, ids[0], c.MergeResult{}))
+	must(t, saveMerge(l, ids[0], c.MergeResult{}))
 	_, err := l.SaveMerges(ctx, []c.MergeOutput{{File: ids[1]}})
 	must(t, err)
 

@@ -4,6 +4,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import * as jobs from "./jobs";
 import { listState, sortRows, type Columns, type ListState } from "./listview";
 import * as sel from "./selection";
@@ -36,7 +37,7 @@ export const triesOf = (f: api.JobFailure): number => Math.max(f.attempts, 1);
 export function sortedFailures(step: (kind: string) => string): readonly api.JobFailure[] {
   const columns: Columns<api.JobFailure, FailSort> = {
     file: (f) => f.name,
-    folder: (f) => f.dir,
+    folder: (f) => f.dirPath,
     step: (f) => step(f.kind),
     tries: triesOf,
   };
@@ -67,13 +68,12 @@ export function heading(): Heading {
   return pill;
 }
 
+/** Why the last read of the failed files failed, drawn in place of their table with Try again (board 75); null once one works. */
+export const loadFailed = failure();
+
 /** Reads the failed files again. A failed read leaves the list as it was. */
 export async function load(): Promise<void> {
-  try {
-    failures.value = await api.failuresOf(failKind.value, LIST_LIMIT);
-  } catch (err: unknown) {
-    s.report(err);
-  }
+  await loadFailed.read(failures, () => api.failuresOf(failKind.value, LIST_LIMIT));
 }
 
 /** Puts every failed file back in the queue, then reads the list again. */
@@ -81,7 +81,7 @@ export async function retryAll(): Promise<void> {
   try {
     await api.retryFailedOf(failKind.value);
   } catch (err: unknown) {
-    s.report(err);
+    s.complain(err);
   }
   await load();
 }
@@ -97,7 +97,7 @@ export async function showLog(): Promise<void> {
   try {
     await api.showLog();
   } catch (err: unknown) {
-    s.report(err);
+    s.complain(err);
   }
 }
 
@@ -109,7 +109,7 @@ function lastPart(path: string): string {
 
 /** Opens the file's folder in a new tab with the file selected. */
 export async function showFile(f: api.JobFailure): Promise<void> {
-  await tabs.openFolder(f.dir, lastPart(f.dir));
+  await tabs.openFolder(f.dirPath, lastPart(f.dirPath));
   const at = s.ids.value.indexOf(f.file);
   if (at >= 0) s.selection.value = sel.only(at);
 }

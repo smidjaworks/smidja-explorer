@@ -51,6 +51,19 @@ export function named(text: string, tags: readonly api.Tag[]): api.Tag | undefin
 
 const vocabularyReads = latest();
 
+/** Go's completion of the typed text, while it is typed; a refusal rejects. */
+export const completeTag = (text: string): Promise<api.TagCompletion> => api.completeTag(text);
+
+/** Go's completion of the typed text, for Enter in a tag field; a refusal shows as the window's problem and gives null. */
+export async function completeNow(text: string): Promise<api.TagCompletion | null> {
+  try {
+    return await api.completeTag(text);
+  } catch (err) {
+    s.complain(err);
+    return null;
+  }
+}
+
 /** Gives a character just made the series its tagger proposed: the library's tag of that name, else a new series (board 4, Q2). */
 export async function withSeries(made: readonly api.Tag[], series: string): Promise<void> {
   const character = made[0];
@@ -153,22 +166,8 @@ export async function takeOff(files: readonly number[], tag: number): Promise<bo
 
 // ---- the tags of the open folder: the sidebar's "Tags in this view" ----
 
-/** The tags of the files the open folder shows, its tag filters left out (board 53): confirmed and suggested, by kind, the most files first. */
+/** The tags of the files the open folder shows, its tag filters left out (board 53): confirmed and suggested, by kind, the most files first; the sidebar lays them out (tagdisplay.inViewLayout). */
 export const inView = signal<readonly api.TagInView[]>([]);
-
-/** How many tags of one kind "Tags in this view" lists before "and N more" (board 53, Q3). */
-export const IN_VIEW_FIRST = 8;
-
-/** The tags in view in groups of one kind, in the order Go sent them: the kind order. */
-export function inViewGroups(list: readonly api.TagInView[]): { kind: string; tags: api.TagInView[] }[] {
-  const out: { kind: string; tags: api.TagInView[] }[] = [];
-  for (const tag of list) {
-    const last = out[out.length - 1];
-    if (last && last.kind === tag.kind) last.tags.push(tag);
-    else out.push({ kind: tag.kind, tags: [tag] });
-  }
-  return out;
-}
 
 const counting = latest();
 

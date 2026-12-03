@@ -5,6 +5,8 @@ import (
 	"sort"
 	"time"
 
+	"reflib/internal/conv"
+
 	c "reflib/internal/contracts"
 )
 
@@ -98,7 +100,7 @@ func (l *Library) libraryBatch(id c.BatchID) c.Batch {
 	b := l.batches[id]
 	b.FileCount = 0
 	for f, in := range l.inBatch {
-		if fl := l.files[f]; in == id && l.inLibrary(f) && !fl.Missing && fl.DeletedAt.IsZero() {
+		if in == id && l.counted(f) {
 			b.FileCount++
 		}
 	}
@@ -154,12 +156,7 @@ func (l *Library) BatchPage(_ context.Context, offset, limit int) ([]c.Batch, in
 		}
 		return all[i].ID > all[j].ID
 	})
-	start := min(max(offset, 0), len(all))
-	end := len(all)
-	if limit >= 0 {
-		end = min(start+limit, len(all))
-	}
-	return all[start:end], len(all), nil
+	return conv.Window(all, offset, limit), len(all), nil
 }
 
 func (l *Library) Batch(_ context.Context, id c.BatchID) (c.Batch, bool, error) {

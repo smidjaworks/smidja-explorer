@@ -6,28 +6,57 @@ import type { RowMatch as RowMatchDTO, SearchIndex, SentenceState } from "../../
 import * as LibraryService from "../../bindings/reflib/internal/app/libraryservice";
 import { on } from "./internal";
 
-export type { SearchIndex, SentenceState };
+export type { SearchIndex };
+
+/** A source of a sentence's estimates: the pictures, by the image similarity model, or their descriptions, by the text model (board 86). */
+export type FitSource = "image" | "caption";
+
+/** One source's estimate that a sentence describes a file. */
+export interface SourceFit {
+  source: FitSource;
+  estimate: number;
+}
+
+/** What a search by a sentence did (board 73), with the sources it was searched by (board 86). */
+export interface Sentence extends Omit<SentenceState, "sources"> {
+  sources: FitSource[];
+}
 /** What the text of a filter searched for: a search at all, words (best match is offered), the scope used, the names the library lacks, and a sentence (ADR 0059, board 73). */
 export interface SearchState {
   active: boolean;
   words: boolean;
+  /** A colour a file must have is searched (ADR 0057): best match is offered, the tiles show their palettes. */
+  colours: boolean;
   /** "folder", "below" or "library"; "" when nothing was searched. */
   scope: string;
   unknownTags: string[];
   unknownBatches: string[];
   unknownKinds: string[];
-  sentence: SentenceState;
+  /** color: values that are not hex codes, as typed. */
+  unknownColours: string[];
+  sentence: Sentence;
 }
 /** No sentence asked for, and none can be. */
-const noSentence: SentenceState = { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0 };
+const noSentence: Sentence = {
+  ready: false,
+  asked: false,
+  reason: "",
+  tooLong: false,
+  images: 0,
+  read: 0,
+  sources: [],
+  described: 0,
+};
 /** Nothing searched. */
 export const notSearched: SearchState = {
   active: false,
   words: false,
+  colours: false,
   scope: "",
   unknownTags: [],
   unknownBatches: [],
   unknownKinds: [],
+  unknownColours: [],
   sentence: noSentence,
 };
 /** Where a row matched the words: the field, as a code; a short excerpt, with text cut before or after it; the words in it by UTF-16 offsets. */

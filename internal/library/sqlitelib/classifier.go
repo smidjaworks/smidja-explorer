@@ -7,6 +7,8 @@ import (
 	"math"
 	"slices"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -86,11 +88,8 @@ func (l *Library) MarkClassifierDue(ctx context.Context, tags []c.TagID) error {
 
 func (l *Library) ClassifierDue(ctx context.Context, limit int) ([]c.ClassifierTicket, error) {
 	out := []c.ClassifierTicket{}
-	if limit <= 0 {
-		return out, nil
-	}
 	var rows []classifierDueRow
-	if err := l.db.NewSelect().Model(&rows).Order("cd.seq").Limit(int64(limit)).Scan(ctx); err != nil {
+	if err := l.db.NewSelect().Model(&rows).Order("cd.seq").Apply(sqlitedb.Limit(limit)).Scan(ctx); err != nil {
 		return nil, err
 	}
 	for _, r := range rows {
@@ -160,8 +159,14 @@ func (l *Library) ReplaceCensus(ctx context.Context, files map[string]int) error
 		rows = append(rows, censusRow{Key: key, Files: n, CountedAt: at})
 	}
 	slices.SortFunc(rows, func(a, b censusRow) int { return cmp.Compare(a.Key, b.Key) })
+	return replaceAll(l, ctx, rows)
+}
+
+// replaceAll writes rows in place of every row of their table, in parts of
+// censusChunk, in one transaction: the census and the kinds of the names.
+func replaceAll[T any](l *Library, ctx context.Context, rows []T) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewDelete().Model((*censusRow)(nil)).Where("1 = 1").Exec(ctx); err != nil {
+		if _, err := tx.NewDelete().Model((*T)(nil)).Where("1 = 1").Exec(ctx); err != nil {
 			return err
 		}
 		for start := 0; start < len(rows); start += censusChunk {
@@ -216,13 +221,10 @@ func gated(ctx context.Context, db bun.IDB, items []c.ReviewItem) ([]c.ReviewIte
 }
 
 func (l *Library) EvidenceAfter(ctx context.Context, producer string, after c.FileID, limit int) ([]c.Evidence, error) {
-	if limit <= 0 {
-		return []c.Evidence{}, nil
-	}
 	var files []int64
 	if err := l.db.NewSelect().Model((*evidenceRow)(nil)).Distinct().Column("file_id").
 		Where("producer = ?", producer).Where("file_id > ?", int64(after)).
-		Order("file_id").Limit(int64(limit)).Scan(ctx, &files); err != nil {
+		Order("file_id").Apply(sqlitedb.Limit(limit)).Scan(ctx, &files); err != nil {
 		return nil, err
 	}
 	if len(files) == 0 {

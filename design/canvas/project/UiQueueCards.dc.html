@@ -56,32 +56,32 @@ body{margin:0}
 </div>
 </div>
 
-<!-- Resume now and Run now: asking first, and what they do -->
+<!-- Resume and Run now: asking first, and what they do -->
 <div style="flex: 1 1 980px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Resume now and Run now, when they would override the battery or a full-screen program" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Resume and Run now, when they would override the battery or a full-screen program" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Resume on battery?" confirm="Resume on battery" style="flex: 1 1 420px; display: block">This computer is running on battery. Resuming now lets all background work, not only "Look-alike groups", run on battery and past a full-screen program until 16:40, the run-now limit. The models still wait for a busy graphics card and the set hours.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Resume while a full-screen program is in front?" confirm="Resume now" style="flex: 1 1 420px; display: block">A full-screen program is in front. Resuming now lets all background work run past it, and past the battery, until 16:40, the run-now limit. The program may run slower meanwhile.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Run now on battery?" confirm="Run on battery" style="flex: 1 1 420px; display: block">This computer is running on battery. Running now runs the models whatever the graphics card and the hours say, and all background work on battery and past a full-screen program, until 16:40, the run-now limit. Then it stops on its own.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Run now while a full-screen program is in front?" confirm="Run now" style="flex: 1 1 420px; display: block">A full-screen program is in front. Running now runs the models and all background work past it, and past the battery, until 16:40, the run-now limit. The program may run slower meanwhile.</x-import>
 </div>
-<span style="color: var(--mute)">Asked only when a full-screen program or the battery holds the work now (BackgroundState.Reason game or battery). Otherwise Resume now and Run now act at once. Resume now's question names the kind pressed; both say the override covers all background work until the run-now limit (ADR 0021). Resume now leaves the models their own holds; Run now lifts them.</span>
+<span style="color: var(--mute)">Asked only when a full-screen program or the battery holds the work now (BackgroundState.Reason game or battery). Otherwise Resume and Run now act at once. Resume's question names the kind pressed; both say the override covers all background work until the run-now limit (ADR 0021). Resume leaves the models their own holds; Run now lifts them.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Nothing to override: at once, with a toast" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" closable="{{yes}}">Look-alike groups resumed</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Stop" closable="{{yes}}">Running the models now, until 14:31</x-import></x-import>
-<span style="color: var(--mute)">Resume now on a paused card ends that kind's pause and nothing more; Run now on a held card runs the models now for the run-now limit. Neither is a step of undo; Pause is a press away.</span>
+<span style="color: var(--mute)">Resume on a paused card ends that kind's pause and nothing more; Run now on a held card runs the models now for the run-now limit. Neither is a step of undo; Pause is a press away, in the same place.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="While the override holds" style="display: block"></x-import>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="alert" action="Stop" ground="raised">Running now, on battery too</x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Running now, on battery too" style="display: block">All background work runs past the battery and a full-screen program until 16:40. Stop ends it sooner.</x-import>
-<x-import component-from-global-scope="AtelierPaper.JobCard" name="Image similarity" detail="SigLIP 2 so400m" state="working" status="Working" reason="run now until 16:40" count="41,240 of 150,000" value="41240" max="150000" actions="{{pauseOnly}}" style="display: block"></x-import>
-<span style="color: var(--mute)">OverrideHolds true: the strip's heading, the pill and the Override fact say so, in warn, until UntilMs. After Resume now, with nothing run now, the fact reads "Resumed, on battery too".</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="alert" action="Stop" ground="raised">Running past the hold: the computer is on battery</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Running past the hold: the computer is on battery" style="display: block">All background work runs past the battery and a full-screen program until 16:40. Stop ends it sooner.</x-import>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Image similarity" detail="SigLIP 2 so400m" state="working" status="Working" reason="run now until 16:40" count="41,240 of 150,000" value="41240" max="150000" actions="{{noActions}}" style="display: block"></x-import>
+<span style="color: var(--mute)">OverrideHolds true: the strip's heading, the pill and the Override fact say so, in warn, until UntilMs, naming the hold Go says it runs past now (OverriddenReason) in the hold's own words: "Running past the hold: a full-screen program is in front"; "Running past the holds" while none is in the way. The fact reads "Run now, past the hold: …", or after Resume, with nothing run now, "Resumed, past the hold: …"; Run now alone names the models' own hold it runs past ("Run now, past the hold: another program is using the graphics card").</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -89,7 +89,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
 <sc-for list="{{states}}" as="c" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" detail="{{c.detail}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block"></x-import></sc-for>
 </div>
-<span style="color: var(--mute)">JobCard is new in the design system (round B). Paused by you and failed carry a bar at the left; held and waiting keep their place without one. The words always say why.</span>
+<span style="color: var(--mute)">JobCard is new in the design system (round B). Paused by you and failed carry a bar at the left; held and waiting keep their place without one. The words always say why. Pause and Resume are one toggle in one place: Pause with the pause icon while the kind can run, a pressed Resume (aria-pressed) with the play icon while you paused it; the same size and look, so nothing moves.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -97,7 +97,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="idle">Up to date</x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok">Working</x-import>
-<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Run now">Paused while on battery</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Run now">Held: the computer is on battery</x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Resume">Paused until 15:10</x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok" action="Pause">Thumbnails 380 of 2,410 · 2 kinds paused</x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Resume">2 kinds paused by you</x-import>
@@ -160,12 +160,12 @@ class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Queue', 'Settings'];
 const pauseAll = ['For an hour', 'Until I resume'];
-const P = { label: 'Pause', icon: 'pause' };
-const R = { label: 'Resume now' };
+const P = { label: 'Pause', icon: 'pause', pressed: false, title: 'Keeps new work of this kind from starting until you resume it' };
+const R = { label: 'Resume', icon: 'play', pressed: true, title: 'Ends your pause: this kind of work starts again' };
 const RN = { label: 'Run now' };
 const F = (n) => ({ label: `${n} failed`, variant: 'danger' });
 const O = { label: 'Open' };
-const pauseOnly = [P];
+const noActions = [];
 // One card. state: working | waiting | held | paused | failed | idle.
 const card = (name, state, status, o = {}) => ({
   name, state, status, detail: o.detail || '', reason: o.reason || '', count: o.count || '',
@@ -231,7 +231,7 @@ const limitGroups = [
     lim('Hold at, % of the video encoder', '10', 'For recording and streaming. Default 10, from 1 to 100.'),
     lim('Measured over, seconds', '2', '', 'From 4 to 120 seconds. Default 10.'),
   ] },
-  { title: 'Run now and Resume now', fields: [
+  { title: 'Run now and Resume', fields: [
     lim('Run at most, minutes', '120', 'How long Run now lasts, and how long work runs on battery or past a full-screen program once you allow it. Default 120, from 5 to 1,440.'),
   ] },
   { title: 'Models', fields: [
@@ -242,29 +242,29 @@ const rules = [
   { n: '1', text: 'One JobCard per kind of work (one JobStatus), one per model under Models; always in the same place, in the order the work flows, under level 4 headings. A card never moves or hides for its state; Upkeep folds when all of it is up to date, as on board 6.' },
   { n: '2', text: 'Each card says one state with one Status: Working (ok); Waiting for <what> (idle); Held: <the machine\'s reason> (warn); Paused by you (warn, pause icon); Stopped: <why> (danger, alert icon); Up to date or Passed (idle). The count, the bar and what it does now follow, as on board 6.' },
   { n: '3', text: 'Paused by you and Stopped carry a bar at the left, so what needs the owner stands out in a long list; held and waiting are the machine\'s own and do not.' },
-  { n: '4', text: 'Pause on each card of a kind with a pause of its own: thumbnails, sources, fingerprints, tags from your examples, suggestions, counting names, look-alike groups, search index, clean-up, and the comparison of the taggers. The models are one kind: their pause is on the Models heading. Folder scans, the library check, clearing out records and what is started elsewhere have none (kind_not_pausable); their own screens stop them.' },
-  { n: '5', text: 'Resume now replaces Pause on a paused card: JobAPI.ResumeNow(kind, false). It ends the kind\'s pause and any timed pause, and nothing more: the models keep their own holds. A held card has Run now in its place: JobAPI.RunNow, the models run now until the run-now limit.' },
-  { n: '6', text: 'When a full-screen program or the battery holds the work, Resume now and Run now ask first, naming which. On yes Resume now sends ResumeNow(kind, true) and Run now RunNowPastHolds(): all background work, not only that kind, runs past them until the run-now limit (ADR 0021). The strip, its Override fact and the pill say so in warn, with Stop.' },
-  { n: '7', text: 'The summary strip says the first reason in its heading, as the pill does, then four facts from BackgroundState: Light work (Light, Reason), Models (Heavy, HeavyReason), Paused by you (PausedKinds), Your override (Override, UntilMs, OverrideHolds).' },
+  { n: '4', text: 'Pause on each card of a kind with a pause of its own: thumbnails, sources, fingerprints, tags from your examples, suggestions, counting names, look-alike groups, search index, clean-up, and the comparison of the taggers. On an up-to-date card Pause keeps new files from being processed; its tooltip says so, and the card still says Up to date until there is work it holds. The models are one kind: their pause is on the Models heading. Folder scans, the library check, clearing out records and what is started elsewhere have none (kind_not_pausable); their own screens stop them.' },
+  { n: '5', text: 'Pause and Resume are one toggle in one place: on a paused card the button reads Resume, pressed, with the play icon, and sends JobAPI.ResumeNow(kind, false). It ends the kind\'s pause and any timed pause, and nothing more: the models keep their own holds. A held card has Run now in its place: JobAPI.RunNow, the models run now until the run-now limit.' },
+  { n: '6', text: 'When a full-screen program or the battery holds the work, Resume and Run now ask first, naming which. On yes Resume sends ResumeNow(kind, true) and Run now RunNowPastHolds(): all background work, not only that kind, runs past them until the run-now limit (ADR 0021). The strip, its Override fact and the pill say so in warn, with Stop.' },
+  { n: '7', text: 'The summary strip says the first reason in its heading, as the pill does, then four facts from BackgroundState: Light work (Light, Reason), Models (Heavy, HeavyReason), Paused by you (PausedKinds), Your override (Override, UntilMs, OverrideHolds, OverriddenReason).' },
   { n: '8', text: 'One primary button in the strip: Run now while the models are held, Resume all while all work is paused, none while everything runs. Pause all is a menu: for an hour (PauseFor 60), until I resume (Pause "").' },
   { n: '9', text: 'Resume of one kind while all work is paused leaves the others paused (JobAPI.Resume); its card leaves Paused by you, the strip keeps "Paused".' },
   { n: '10', text: 'The pill keeps one reason. On battery it has Run now, which asks first. Kinds paused one by one show in the pill as "Working · 2 kinds paused".' },
-  { n: '11', text: 'Settings › Background work gains a Limits section after the hours: seven numbers from BackgroundLimitsDTO, each with its words, its default and its range in the hint, checked in Go; Back to the defaults is ResetBackgroundLimits.' },
+  { n: '11', text: 'Settings › Background work gains a Limits section after the hours: seven numbers from BackgroundLimitsState, each with its words, its default and its range in the hint, checked in Go; Back to the defaults is ResetBackgroundLimits.' },
   { n: '12', text: 'The 2 hours written in board 7 and on Run now become "the run-now limit" with its current value.' },
 ];
 const goCalls = [
   { label: 'Cards', value: 'JobAPI.Status and jobs.progress: kind, model, state, reason, done, total, failed, now, lastMs, nextMs, paused, as on board 6' },
-  { label: 'Strip', value: 'JobAPI.Background and its event: light, heavy, reason, untilMs, heavyReason, override, overrideHolds, pausedKinds' },
+  { label: 'Strip', value: 'JobAPI.Background and its event: light, heavy, reason, untilMs, heavyReason, override, overrideHolds, overriddenReason, pausedKinds' },
   { label: 'Pause', value: 'JobAPI.Pause(kind) and Resume(kind); "" for all; kind_not_pausable for the rest' },
-  { label: 'Resume now', value: 'JobAPI.ResumeNow(kind, overrideHolds); the UI asks before it sends true' },
+  { label: 'Resume', value: 'JobAPI.ResumeNow(kind, overrideHolds); the UI asks before it sends true' },
   { label: 'Run now', value: 'JobAPI.RunNow(minutes), or RunNowPastHolds() after the question' },
   { label: 'Limits', value: 'SettingsAPI.BackgroundLimits (values, defaults, min, max), SetBackgroundLimits, ResetBackgroundLimits; limit_out_of_range names the limit, min and max' },
   { label: 'Since', value: 'New: JobStatus.sinceMs, when the card\'s state began (paused, held, waiting), for "since 09:40"' },
 ];
 const questions = [
-  { n: 'Q1', text: 'The models share one pause, on the Models heading; each model card has Run now while held, Resume now while paused, and its failures.' },
+  { n: 'Q1', text: 'The models share one pause, on the Models heading; each model card has Run now while held, Resume while paused, and its failures.' },
   { n: 'Q2', text: '"Since" stays on paused and held cards: Go sends JobStatus.sinceMs.' },
-  { n: 'Q3', text: "A held card has Run now, as the strip does; Resume now is only on a paused card and ends only that kind's pause (the owner, 2026-12-02)." },
+  { n: 'Q3', text: "A held card has Run now, as the strip does; Resume is only on a paused card and ends only that kind's pause (the owner, 2026-12-02)." },
   { n: 'Q4', text: 'The two questions, battery and full-screen program, are worded apart, as drawn.' },
   { n: 'Q5', text: 'Back to the defaults resets all seven at once without asking; no reset per field.' },
   { n: 'Q6', text: "The limits' words as drawn, units in the label." },
@@ -275,17 +275,18 @@ const asBuilt = [
   `Kinds paused one by one follow the pill's own words ("Thumbnails 380 of 2,410 · 2 kinds paused"); with nothing else to say the pill reads "2 kinds paused by you", warn, with Resume (all).`,
   `Go counts crashes per model only inside the worker's supervisor, not in JobStatus: when the worker gives up, every model card says "Stopped: the models' worker crashed too often" with Start again. A failed write or a full drive stops the cards it holds, with Try again; a damaged library has no button.`,
   `Run now is the strip's primary button whenever work is held, also by the battery or a full-screen program; there it asks first and on yes runs past them.`,
-  `The battery question names the kind pressed in quotes: not only "Look-alike groups". The override's heading and pill say "Running now, on battery too", or "Running now, past the full-screen program" when that was the hold.`,
+  `The battery question names the kind pressed in quotes: not only "Look-alike groups". The override's heading, pill and fact name the hold it runs past now, from Go (OverriddenReason), in the words of holds.ts: "Running past the hold: the computer is on battery", "Running past the hold: a full-screen program is in front"; never battery words for another hold.`,
   `Upkeep folded is its heading alone, its note "All up to date · Last finished 09:14"; a paused card unfolds it.`,
   `A limit that is not a whole number says "Type a whole number, such as 10." under its field. A value is stored on Enter or on leaving the field.`,
-  `Run now on a held card says "Running the models now, until 14:31" with Stop; Resume now on a paused card "<name> resumed".`,
+  `Run now on a held card says "Running the models now, until 14:31" with Stop; Resume on a paused card "<name> resumed".`,
+  `Pause and Resume are one toggle (the owner, 2026-12-02): a paused card's button reads Resume with the new play icon, pressed, in Pause's place, size and look; each says in its tooltip what it does.`,
   `The 2 hours in board 7's Run now hint and in the Queue's Run now text are the run-now limit with its value.`,
   `A paused kind leaves the pill: with the thumbnails paused the pill does not count them, and the Queue's heading reads "1 kind paused by you" with the kinds named ("Look-alike groups waits until you resume it. Everything else is up to date.").`,
   `Back to the defaults also clears a refused value from its field.`,
   `Suggestions for review names the folder most of the files it merges now are in: "From new tags of PixAI, in D:\\Refs\\Poses" when a tagger's tags are the newest of them, else "Updating suggestions for review in D:\\Refs\\Poses". Each pass counts the suggestions it adds, for Recent activity ("804 files; 312 new suggestions").`,
   `Folder scans keeps counting once the walk is done: the files a watch adds join "files found" while the card says it watches the library folders ("12,412 files found").`,
 ];
-return { yes: true, no: false, tabs, pauseAll, pauseOnly, facts, groups, states, sections, limitGroups, rules, goCalls, questions, asBuilt };
+return { yes: true, no: false, tabs, pauseAll, noActions, facts, groups, states, sections, limitGroups, rules, goCalls, questions, asBuilt };
 }
 }
 </script>

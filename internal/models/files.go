@@ -158,8 +158,15 @@ func (m *Manager) Remove(ctx context.Context, id string) (api.ModelRemoval, erro
 }
 
 // letGo makes the worker let go of an entry's files: the model unloaded,
-// or, for the pack, the worker started again without the runtime.
+// or, for the pack, the worker started again without the runtime; the
+// app's model servers stopped for llama-server and a model it runs.
 func (m *Manager) letGo(ctx context.Context, e CatalogueEntry) error {
+	if e.RunsIn == RunsInLlama || slices.Contains(e.Roles, c.RoleServerRuntime) {
+		if m.StopServers == nil {
+			return nil
+		}
+		return m.StopServers(ctx)
+	}
 	rt := m.runtime()
 	if rt == nil {
 		return nil

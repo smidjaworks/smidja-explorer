@@ -2,14 +2,14 @@
 // Only the files of this folder talk to Go (ADR 0019).
 
 import { SourcesChanged as SourcesChangedEvent } from "../../bindings/events";
-import type { BatchDTO, FileSource as FileSourceDTO, SiteCount } from "../../bindings/reflib/internal/api/models";
+import type { Batch, FileSource as FileSourceDTO, SiteCount } from "../../bindings/reflib/internal/api/models";
 import * as SourceService from "../../bindings/reflib/internal/app/sourceservice";
 import { on } from "./internal";
 
 /** The site of the files whose sources were read and named none: "Not known". */
 export const SITE_UNKNOWN = "-";
 /** A batch: files saved close together, from one site, into one folder. */
-export type Batch = BatchDTO;
+export type { Batch };
 /** Where a file came from, and its batch. */
 export interface FileSource extends Omit<FileSourceDTO, "sources" | "found" | "batch"> {
   sources: NonNullable<FileSourceDTO["sources"]>;

@@ -24,9 +24,15 @@ import (
 // pins go.
 const keyPinsUsed = "pinsUsed"
 
+// The icons a new pin takes: a folder's, and a file's.
+const (
+	iconFolder = "folder"
+	iconImage  = "image"
+)
+
 // pinIcons are the icons a pin may take, as the design system offers them.
 var pinIcons = []string{
-	"folder", "star", "heart", "bookmark", "pin", "image", "images", "palette", "brush", "pencil", "user", "users",
+	iconFolder, "star", "heart", "bookmark", "pin", iconImage, "images", "palette", "brush", "pencil", "user", "users",
 	"camera", "film", "book", "flag", "tag", "box", "home", "download", "cloud", "sparkle", "eye", "layers",
 }
 
@@ -77,23 +83,23 @@ func (s *PinService) Pins(ctx context.Context) (api.PinList, error) {
 	if err != nil {
 		return api.PinList{}, storeError(err, errNotBuilt())
 	}
-	return api.PinList{Rev: s.core.pins.revs.last(), Pins: conv.Map(pins, func(p c.Pin) api.PinDTO { return s.core.pinOut(ctx, p) }), Used: used || len(pins) > 0}, nil
+	return api.PinList{Rev: s.core.pins.revs.last(), Pins: conv.Map(pins, func(p c.Pin) api.Pin { return s.core.pinOut(ctx, p) }), Used: used || len(pins) > 0}, nil
 }
 
-func (s *PinService) PinDir(dir int64, at int) (api.PinDTO, error) {
+func (s *PinService) PinDir(dir int64, at int) (api.Pin, error) {
 	ctx := browse()
 	d, err := s.core.dir(ctx, dir)
 	if err != nil {
-		return api.PinDTO{}, err
+		return api.Pin{}, err
 	}
 	return s.core.pin(ctx, c.Pin{Kind: c.PinDir, Dir: d.ID, Path: d.Path}, at)
 }
 
-func (s *PinService) PinFile(file int64, at int) (api.PinDTO, error) {
+func (s *PinService) PinFile(file int64, at int) (api.Pin, error) {
 	ctx := browse()
 	path, err := s.core.filePath(ctx, file)
 	if err != nil {
-		return api.PinDTO{}, err
+		return api.Pin{}, err
 	}
 	return s.core.pin(ctx, c.Pin{Kind: c.PinFile, File: c.FileID(file), Path: path}, at)
 }
@@ -130,37 +136,37 @@ func (s *PinService) Move(pin int64, to int) error {
 
 // LookAgain gives a target that is back a row, if it has none, and links
 // the pin to it.
-func (s *PinService) LookAgain(pin int64) (api.PinDTO, error) {
+func (s *PinService) LookAgain(pin int64) (api.Pin, error) {
 	var out c.Pin
 	err := s.core.updatePin(pin, func(p *c.Pin) error {
 		out = *p
 		return s.core.storeTarget(browse(), *p)
 	})
 	if err != nil {
-		return api.PinDTO{}, err
+		return api.Pin{}, err
 	}
 	return s.core.pinByID(browse(), int64(out.ID))
 }
 
 // PointAt refuses a path that is not a folder on disk.
-func (s *PinService) PointAt(pin int64, path string) (api.PinDTO, error) {
+func (s *PinService) PointAt(pin int64, path string) (api.Pin, error) {
 	ctx := browse()
 	if !filepath.IsAbs(path) {
-		return api.PinDTO{}, fail(api.APIInvalid, api.ReasonPathNotFull, "The path is not a full path", nil)
+		return api.Pin{}, fail(api.APIInvalid, api.ReasonPathNotFull, "The path is not a full path", nil)
 	}
 	if e, err := s.core.Files.Stat(ctx, path); err != nil || (!e.Dir && !e.Link) {
-		return api.PinDTO{}, diskError(path, fs.ErrNotExist)
+		return api.Pin{}, diskError(path, fs.ErrNotExist)
 	}
 	d, err := s.core.Lib.EnsureDir(ctx, path)
 	if err != nil {
-		return api.PinDTO{}, storeError(err, errFolderUnknown())
+		return api.Pin{}, storeError(err, errFolderUnknown())
 	}
 	err = s.core.updatePin(pin, func(p *c.Pin) error {
 		p.Kind, p.Path = c.PinDir, d.Path
 		return nil
 	})
 	if err != nil {
-		return api.PinDTO{}, err
+		return api.Pin{}, err
 	}
 	return s.core.pinByID(ctx, pin)
 }
@@ -170,8 +176,8 @@ func errPinUnknown() error {
 }
 
 // pinOut is a pin as the sidebar draws it.
-func (k *Core) pinOut(ctx context.Context, p c.Pin) api.PinDTO {
-	return api.PinDTO{
+func (k *Core) pinOut(ctx context.Context, p c.Pin) api.Pin {
+	return api.Pin{
 		ID: int64(p.ID), Kind: string(p.Kind), Dir: int64(p.Dir), File: int64(p.File), Path: p.Path,
 		Name: pinName(p), Label: p.Label, Icon: p.Icon, Tint: p.Tint, Away: reach(ctx, k.Files, p.Path),
 	}
@@ -187,24 +193,24 @@ func pinName(p c.Pin) string {
 
 // pin stores a new pin, unless its target has one: a folder pin takes the
 // folder icon and a file pin the image icon, in ink.
-func (k *Core) pin(ctx context.Context, p c.Pin, at int) (api.PinDTO, error) {
+func (k *Core) pin(ctx context.Context, p c.Pin, at int) (api.Pin, error) {
 	pins, err := k.Lib.Pins(ctx)
 	if err != nil {
-		return api.PinDTO{}, storeError(err, errNotBuilt())
+		return api.Pin{}, storeError(err, errNotBuilt())
 	}
 	if had := slices.IndexFunc(pins, func(q c.Pin) bool { return samePin(q, p) }); had >= 0 {
 		return k.pinOut(ctx, pins[had]), nil
 	}
-	p.Icon, p.Tint = "image", api.TintInk
+	p.Icon, p.Tint = iconImage, api.TintInk
 	if p.Kind == c.PinDir {
-		p.Icon = "folder"
+		p.Icon = iconFolder
 	}
 	stored, err := k.Lib.AddPin(ctx, p, at)
 	if err != nil {
-		return api.PinDTO{}, storeError(err, errNotBuilt())
+		return api.Pin{}, storeError(err, errNotBuilt())
 	}
 	if err := k.put(ctx, keyPinsUsed, true); err != nil {
-		return api.PinDTO{}, err
+		return api.Pin{}, err
 	}
 	k.pins.send()
 	return k.pinOut(ctx, stored), nil
@@ -288,7 +294,7 @@ func (k *Core) storedPin(ctx context.Context, id int64) (c.Pin, error) {
 }
 
 // pinByID is one pin as the sidebar draws it.
-func (k *Core) pinByID(ctx context.Context, id int64) (api.PinDTO, error) {
+func (k *Core) pinByID(ctx context.Context, id int64) (api.Pin, error) {
 	p, err := k.storedPin(ctx, id)
 	return k.pinOut(ctx, p), err
 }

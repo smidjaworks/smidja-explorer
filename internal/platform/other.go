@@ -97,7 +97,10 @@ func (disk) Trash(context.Context, []string) error             { return ErrNotIm
 func (disk) Restore(context.Context, string, time.Time) error  { return ErrNotImplemented }
 func (disk) Reveal(context.Context, string) error              { return ErrNotImplemented }
 func (native) OpenURL(string) error                            { return ErrNotImplemented }
-func (native) BindLifetime(int) error                          { return ErrNotImplemented }
+
+// BindLifetime does nothing here: Windows comes first (the port is
+// deferred); the worker still exits when its stdin closes.
+func (native) BindLifetime(int) error { return nil }
 
 func (native) ProcessMemory(int) (contracts.MemoryUse, error) {
 	return contracts.MemoryUse{}, ErrNotImplemented

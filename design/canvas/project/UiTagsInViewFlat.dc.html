@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tags in this view: one flat list, the tags you choose</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1150px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's feedback of 2026-12-03, item 3: "the tag section should be simplified, and we should be able to pick tags which we want to see there" -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built (SidebarTags.tsx, ChooseTags.tsx, TagSettings.tsx, TagMenu.tsx, SidebarHeading.tsx, tagdisplay.ts, kinds.ts, ui/Checkbox.tsx; internal/app/tagdisplay.go; the Medium counts in internal/library/sqlitelib/media.go and memlib/media.go). Replaces the kinds' headings of boards 53, 59 and 65" style="display: flex">Agreed and built</x-import></div>
+
+<div style="display: grid; grid-template-columns: 260px 260px 260px minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start">
+
+<!-- A: nothing chosen -->
+<div style="box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 8px">1. Nothing chosen yet: the 10 most used here</span>
+<div style="display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" count="52" default-open="{{yes}}" end="{{sectionMenu}}" style="display: block">
+<sc-for list="{{top}}" as="r" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" title="{{r.title}}" style="display: block"></x-import></sc-for>
+<div style="padding: 2px 10px"><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Show all 52</x-import></div>
+</x-import>
+</div>
+</div>
+
+<!-- B: some chosen -->
+<div style="box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 8px">2. Four chosen: they come first, then the most used</span>
+<div style="display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" count="52" default-open="{{yes}}" end="{{sectionMenu}}" style="display: block">
+<sc-for list="{{chosen}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" title="{{r.title}}" current="{{r.current}}" style="display: block"></x-import></sc-for>
+<div style="height: 8px"></div>
+<sc-for list="{{rest}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" title="{{r.title}}" style="display: block"></x-import></sc-for>
+<div style="padding: 2px 10px"><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Show all 52</x-import></div>
+</x-import>
+</div>
+<span style="color: var(--mute); padding: 0 8px">Yae Miko is pressed: the grid shows only its files. An 8px gap, no heading, parts what you chose from what is used most.</span>
+</div>
+
+<!-- C: only chosen -->
+<div style="box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 8px">3. "Only my tags": nothing else</span>
+<div style="display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" count="4 of 52" default-open="{{yes}}" end="{{sectionMenu}}" style="display: block">
+<sc-for list="{{chosenPlain}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" title="{{r.title}}" style="display: block"></x-import></sc-for>
+<div style="padding: 2px 10px"><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Show all 52</x-import></div>
+</x-import>
+</div>
+<span style="color: var(--mute); padding: 0 8px">A chosen tag that no file here has is left out. With none of them here, one line: "None of your tags is in this view", and Show all.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 8px 8px 0">The section's menu</span>
+<div style="display: flex; padding: 0 8px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{sectionItems}}" aria-label="Tags in this view"></x-import></div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 8px 8px 0">A tag's menu (right click)</span>
+<div style="display: flex; padding: 0 8px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{tagItems}}" aria-label="Yae Miko"></x-import></div>
+</div>
+
+<!-- Choose tags -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. Choose tags: what comes first, and what fills the rest</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Popover" title="Choose tags" closable="{{yes}}" width="{{popWidth}}" footer="{{popFooter}}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag to add" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Shown first, in this order" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 4px"><sc-for list="{{chosenPlain}}" as="r" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{yes}}" aria-label="{{r.label}}"></x-import><x-import component-from-global-scope="AtelierPaper.Icon" name="{{r.icon}}"></x-import><span style="flex: 1">{{r.label}}</span></div></sc-for></div>
+<span style="color: var(--mute)">Drag a tag, or press Ctrl Shift Up or Down on it, to change the order.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Then" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="The 10 most used here,Nothing else" value="The 10 most used here" aria-label="After your tags" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Kinds among the most used" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px"><sc-for list="{{kindChecks}}" as="k" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{k.on}}" aria-label="{{k.label}}"><span style="display: inline-flex; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Icon" name="{{k.icon}}"></x-import>{{k.label}}</span></x-import></sc-for></div>
+<span style="color: var(--mute)">Medium is not offered: it has its own section, Medium.</span>
+</div>
+</x-import></div>
+<span style="color: var(--mute)">The same choices as Settings › Tags, nearer at hand; each takes effect at once and is kept.</span>
+</div>
+
+<!-- Counts and Medium -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. One count, the files a press shows</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{counts}}"></x-import>
+<div style="width: 240px"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="mask" label="Yae Miko" count="1,947" title="Character · 676 files here confirmed, 1,271 only suggested" style="display: block"></x-import></div>
+<span style="color: var(--mute)">Tooltip: "Character · 676 files here confirmed, 1,271 only suggested". The kind is the icon and the first word of the tooltip; a name cut short shows whole there too.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Medium: said once, in its own section</span>
+<div style="display: flex; gap: 16px; align-items: flex-start">
+<div style="flex: 0 0 240px; display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Medium" default-open="{{yes}}" style="display: block"><sc-for list="{{media}}" as="r" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" level="{{r.level}}" style="display: block"></x-import></sc-for></x-import></div>
+<span style="flex: 1; color: var(--mute)">The Medium section is the one place for the media; Tags in this view never lists the medium kind, and Choose tags and Settings › Tags do not offer it. Its counts follow the same rule as the tags': the files a press shows. In the owner's screenshot the section said Art 0 and illustration 0 while Tags in this view counted 2,767 suggested illustrations: those were Not sure suggestions (below the suggestion threshold), which Tags in this view counts as suggested (board 53, Q4) and the medium filter did not. Built: a file with no medium confirmed is in a group by its suggested or Not sure medium (board 58, rule 4), the counts and the filter alike.</span>
+</div>
+</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1150}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
+const KIND = { character: 'mask', series: 'book', person: 'user', artist: 'pencil', subject: 'target', general: 'tag', meta: 'info' };
+const NAME = { character: 'Character', series: 'Series', person: 'Person', artist: 'Artist', subject: 'Subject', general: 'General', meta: 'Meta' };
+const t = (kind, label, conf, sugg, extra) => Object.assign({ icon: KIND[kind], label, count: (conf + sugg).toLocaleString('en-US'), current: false, title: NAME[kind] + ' · ' + conf.toLocaleString('en-US') + ' files here confirmed, ' + sugg.toLocaleString('en-US') + ' only suggested' }, extra || {});
+const top = [
+  t('character', 'Yae Miko', 676, 1271),
+  t('general', 'long hair', 412, 1088),
+  t('character', 'hsin', 142, 498),
+  t('character', 'Ganyu', 38, 458),
+  t('character', 'Hoshimi Miyabi', 79, 361),
+  t('character', 'Shenhe', 42, 340),
+  t('general', 'hsin-cosplay', 139, 333),
+  t('character', 'Jean (Genshin Impact)', 34, 259),
+  t('series', 'Genshin Impact', 201, 44),
+  t('artist', 'zeronis', 59, 24),
+];
+const chosen = [
+  t('character', 'Yae Miko', 676, 1271, { current: true }),
+  t('artist', 'zeronis', 59, 24),
+  t('artist', 'cutesexyrobutts', 21, 58),
+  t('subject', 'cosplay', 340, 120),
+];
+const chosenPlain = chosen.map((r) => Object.assign({}, r, { current: false }));
+const rest = top.filter((r) => !chosen.some((c) => c.label === r.label)).slice(0, 6);
+const sectionItems = [
+  { label: 'Choose tags…' },
+  '-',
+  { label: 'My tags, then the 10 most used', active: true },
+  { label: 'Only my tags' },
+  '-',
+  { label: 'Manage tags' },
+  { label: 'Tags in Settings' },
+];
+const sectionMenu = mk('MenuButton', { icon: 'chevron-down', iconOnly: true, variant: 'plain', size: 'xs', align: 'end', 'aria-label': 'More for tags in this view', items: sectionItems });
+const tagItems = [
+  { label: 'Show files with this tag', active: true },
+  '-',
+  { label: 'Edit description' },
+  { label: 'Manage this tag' },
+  { label: 'Show first in the sidebar', active: true },
+  { label: 'Leave out of the most used' },
+  { label: 'Applies to', items: [{ label: 'Any', active: true }, { label: 'Images' }, { label: 'Videos' }] },
+];
+const popWidth = 360;
+const popFooter = mk('Button', { size: 'sm', variant: 'plain' }, 'More in Settings › Tags');
+const kindChecks = ['character', 'series', 'person', 'artist', 'subject', 'general', 'meta'].map((k) => ({ icon: KIND[k], label: NAME[k], on: k !== 'meta' }));
+const counts = [
+  { label: 'Today', value: 'Two numbers under two icons: the files here with the tag confirmed, then the files here where it is only suggested. Hard to read, and a press shows the sum of both.' },
+  { label: 'Proposed', value: 'One number: the files here with the tag, confirmed or suggested, which is what a press shows. The split is in the tooltip.' },
+];
+const media = [
+  { icon: 'camera', label: 'Photo', count: '2,595', level: 0 },
+  { icon: 'brush', label: 'Art', count: '3,296', level: 0 },
+  { icon: '', label: 'illustration', count: '2,767', level: 1 },
+  { icon: '', label: 'sketch', count: '525', level: 1 },
+  { icon: '', label: '3D render', count: '10,520', level: 1 },
+  { icon: '', label: 'pixel art', count: '4', level: 1 },
+  { icon: 'sparkle', label: 'AI-generated', count: '36,670', level: 0 },
+  { icon: 'image', label: 'Screenshot', count: '86', level: 0 },
+];
+const rules = [
+  { n: '1', text: 'Tags in this view is one flat list: no kind headings, no "Hidden here" line. Each row is a SidebarRow: the kind\'s icon (Icon: character mask, series book, person user, artist pencil, subject target, general tag, meta info), the name, one count.' },
+  { n: '2', text: 'The tags you chose come first, in your order, when a file here has them; then, unless you chose Only my tags, the most used here up to 10 rows in all, from the kinds ticked in Choose tags. Show all lists every tag here, most used first; Show fewer folds back.' },
+  { n: '3', text: 'Before anything is chosen: the 10 most used here, every kind but meta and medium.' },
+  { n: '4', text: 'Choosing: Choose tags (the section\'s menu), or "Show first in the sidebar" in any tag\'s menu, here, in the viewer, the tag manager. Order by dragging in Choose tags, with a drop line, or by Ctrl Shift Up and Down on a tag.' },
+  { n: '5', text: 'One count, the files here a press shows (confirmed or suggested); the tooltip names the kind and splits the count.' },
+  { n: '6', text: 'A press filters on the tag, a second press takes it off, as today. The right click opens the tag\'s menu.' },
+  { n: '7', text: 'Manage tags and Choose tags move into the section\'s menu; the two rows at its foot go.' },
+  { n: '8', text: 'Medium is never in the list: the Medium section is its place.' },
+  { n: '9', text: '"Leave out of the most used" in a tag\'s menu keeps that tag out of the most used; Settings › Tags lists the tags left out, each taken back by its cross.' },
+];
+const goSide = [
+  { n: '1', text: 'sidebarTags (ADR 0054 §2) stays: it holds the chosen tags in order. A chosen tag shows whatever its kind\'s setting.' },
+  { n: '2', text: 'tagDisplay[kind].sidebar is whether the kind is among the most used: all or off; a stored pinned (or the old switch\'s false) reads as off; meta is off by default. A new setting sidebarTagsFill, "top" or "none", default top, stored by Set; sidebarTagsOut, the tags left out of the most used, saved by SaveSidebarTagsOut as SaveSidebarTags saves the chosen ones (ADR 0054).' },
+  { n: '3', text: 'TagsInView already gives each tag its kind, its confirmed and its suggested count; the UI adds them and keeps the top 10. No new call.' },
+  { n: '4', text: 'The medium kind is left out of TagsInView by the UI; the Medium section reads its own counts, a Not sure medium counted as Tags in this view counts it (CountMediaIn and the medium filter, both stores, a shared test).' },
+];
+const decide = [
+  { n: 'D1', text: '10 most used fill the list (built: tagdisplay.MOST_USED).' },
+  { n: 'D2', text: 'One count, what a press shows; the split in the tooltip.' },
+  { n: 'D3', text: 'Choose tags and Manage tags in the section\'s menu only; no rows at the foot.' },
+  { n: 'D4', text: 'Medium only in the Medium section; not in this list, nor in Choose tags.' },
+  { n: 'D5', text: 'An 8px gap between your tags and the most used, no heading.' },
+  { n: 'D6', text: 'Meta off among the most used at first, every other kind on.' },
+];
+return { yes: true, no: false, top, chosen, chosenPlain, rest, sectionItems, sectionMenu, tagItems, popWidth, popFooter, kindChecks, counts, media, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

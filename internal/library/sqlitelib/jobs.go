@@ -6,6 +6,8 @@ import (
 	"sort"
 	"time"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -174,7 +176,27 @@ func (l *Library) candidates(ctx context.Context, db bun.IDB, kinds []c.JobKind,
 	l.mu.Lock()
 	visible := l.visible
 	l.mu.Unlock()
+	byID := map[int64]jobRow{}
+	for _, q := range l.candidateReads(db, kinds, n, visible) {
+		var rows []jobRow
+		if err := q.Scan(ctx, &rows); err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			byID[r.ID] = r
+		}
+	}
+	all := make([]jobRow, 0, len(byID))
+	for _, r := range byID {
+		all = append(all, r)
+	}
+	sort.Slice(all, func(i, j int) bool { return before(visible, all[i], all[j]) })
+	return all, nil
+}
 
+// candidateReads are the reads of the jobs that may run next: up to n
+// that are not suspect, one suspect one, and those of the files on screen.
+func (l *Library) candidateReads(db bun.IDB, kinds []c.JobKind, n int, visible map[c.FileID]int) []*bun.SelectQuery {
 	now := nanos(l.clock())
 	ready := func() *bun.SelectQuery {
 		return db.NewSelect().Model((*jobRow)(nil)).
@@ -193,23 +215,7 @@ func (l *Library) candidates(ctx context.Context, db bun.IDB, kinds []c.JobKind,
 		}
 		reads = append(reads, ready().Where("j.file_id IN (?)", bun.List(onScreen)))
 	}
-
-	byID := map[int64]jobRow{}
-	for _, q := range reads {
-		var rows []jobRow
-		if err := q.Scan(ctx, &rows); err != nil {
-			return nil, err
-		}
-		for _, r := range rows {
-			byID[r.ID] = r
-		}
-	}
-	all := make([]jobRow, 0, len(byID))
-	for _, r := range byID {
-		all = append(all, r)
-	}
-	sort.Slice(all, func(i, j int) bool { return before(visible, all[i], all[j]) })
-	return all, nil
+	return reads
 }
 
 // before is the order jobs are handed out in.
@@ -346,19 +352,11 @@ func (l *Library) CountJobs(ctx context.Context, kind c.JobKind) (c.JobCounts, e
 	return out, err
 }
 
-// FailedJobs takes a negative limit for no limit. A limit of 0 lists none:
-// Bun leaves a LIMIT of 0 out, which would list them all.
 func (l *Library) FailedJobs(ctx context.Context, kind c.JobKind, limit int) ([]c.Job, error) {
-	if limit == 0 {
-		return []c.Job{}, nil
-	}
 	var rows []jobRow
 	q := l.db.NewSelect().Model(&rows).Where("j.kind = ?", kind).Where("j.state = ?", c.JobFailed).
 		OrderExpr("j.id DESC")
-	if limit >= 0 {
-		q = q.Limit(int64(limit))
-	}
-	if err := q.Scan(ctx); err != nil {
+	if err := q.Apply(sqlitedb.Limit(limit)).Scan(ctx); err != nil {
 		return nil, err
 	}
 	return conv.Map(rows, jobRow.job), nil
@@ -377,6 +375,16 @@ func (l *Library) FailedOf(ctx context.Context, kind c.JobKind, files []c.FileID
 		out[c.FileID(r.FileID)] = r.LastError
 	}
 	return out, err
+}
+
+func (l *Library) JobsFor(ctx context.Context, kind c.JobKind, files []c.FileID) ([]c.Job, error) {
+	if len(files) == 0 {
+		return []c.Job{}, nil
+	}
+	var rows []jobRow
+	err := l.db.NewSelect().Model(&rows).Where("j.kind = ?", kind).
+		Where("j.file_id IN (?)", bun.List(files)).OrderExpr("j.id").Scan(ctx)
+	return conv.Map(rows, jobRow.job), err
 }
 
 func (l *Library) RetryFailed(ctx context.Context, kind c.JobKind) (int, error) {

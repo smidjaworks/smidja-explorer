@@ -44,17 +44,17 @@ func errRoleMode(mode string) error {
 }
 
 func errNotLibraryFolder(path string) error {
-	return fail(api.APIInvalid, api.ReasonNotInLibrary, "Only a library folder has a rule: "+path, map[string]string{"path": path})
+	return fail(api.APIInvalid, api.ReasonNotInLibrary, "Only a library folder has a rule: "+path, map[string]string{api.ValuePath: path})
 }
 
 // RoleRules lists every folder's rule, by path, then role.
-func (s *RoleService) RoleRules() ([]api.RoleRuleDTO, error) {
+func (s *RoleService) RoleRules() ([]api.RoleRule, error) {
 	rules, err := s.core.Lib.RoleRules(context.Background())
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
 	}
-	return conv.Map(rules, func(r c.RoleRule) api.RoleRuleDTO {
-			return api.RoleRuleDTO{Dir: int64(r.Dir), Path: r.Path, Role: string(r.Role), Mode: string(r.Mode)}
+	return conv.Map(rules, func(r c.RoleRule) api.RoleRule {
+			return api.RoleRule{Dir: int64(r.Dir), Path: r.Path, Role: string(r.Role), Mode: string(r.Mode)}
 		}),
 
 		nil

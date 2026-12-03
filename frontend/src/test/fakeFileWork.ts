@@ -13,6 +13,7 @@ import type {
   FileLogState,
   FileLogSummary,
   FolderImport,
+  FolderImportDrop,
   FolderImportLevels,
   FolderImportOptions,
   FolderImportPlan,
@@ -216,6 +217,7 @@ export function fakeFileWork() {
   const readings = listenersOf<FileLogReading>();
   const looks = listenersOf<LookProgress>();
   const imports = listenersOf<FolderImport>();
+  const drops = listenersOf<FolderImportDrop>();
   const spies = {
     fileLogInfo: vi.fn(async (): Promise<FileLogInfo> => data.fileLog),
     revealFileLog: vi.fn(async (): Promise<void> => undefined),
@@ -248,6 +250,7 @@ export function fakeFileWork() {
     }),
     saveSkipped: vi.fn(async (_title: string, _name: string): Promise<string> => "C:\\list.txt"),
     onFolderImport: vi.fn(imports.on),
+    onFolderImportDropped: vi.fn(drops.on),
   };
   return {
     spies,
@@ -256,12 +259,14 @@ export function fakeFileWork() {
     fileLogReading: readings.send,
     lookProgress: looks.send,
     folderImported: imports.send,
+    folderDropped: drops.send,
     reset: (): void => {
       Object.assign(data, freshData());
       logs.clear();
       readings.clear();
       looks.clear();
       imports.clear();
+      drops.clear();
     },
   };
 }

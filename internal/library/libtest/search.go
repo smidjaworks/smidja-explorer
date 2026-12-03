@@ -25,6 +25,7 @@ var searchTests = map[string]func(*testing.T, Store){
 	"SearchFindsWordsInTheirScope":       testSearchFindsWordsInTheirScope,
 	"SearchWordsPrefixesPhrasesAndMinus": testSearchWordsPrefixesPhrasesAndMinus,
 	"SearchTagSetsAndBestMatch":          testSearchTagSetsAndBestMatch,
+	"SearchFindsJapaneseAndChinese":      testSearchFindsJapaneseAndChinese,
 }
 
 // words is the words of a search as the field's syntax reads them.
@@ -134,7 +135,7 @@ func testSearchIndexFollowsTheTags(t *testing.T, l Store) {
 	a, b, _ := library(t, l)
 	rim, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
 	must(t, err)
-	must(t, l.ReplaceSuggestions(ctx, b, c.MergeResult{Assignments: []c.TagAssignment{{Tag: rim, Confidence: 0.9}}}))
+	must(t, saveMerge(l, b, c.MergeResult{Assignments: []c.TagAssignment{{Tag: rim, Confidence: 0.9}}}))
 	same(t, "a suggestion is not indexed", due(t, l), nil)
 
 	must(t, l.SetState(ctx, 0, []c.FileID{a}, rim, c.TagConfirmed))
@@ -308,6 +309,47 @@ func testSearchWordsPrefixesPhrasesAndMinus(t *testing.T, l Store) {
 	same(t, "without a word", found(t, l, "arm* -golden"), []c.FileID{b})
 	same(t, "not even in the name", found(t, l, "-b.png"), []c.FileID{a, cc})
 	same(t, "a word in no file", found(t, l, "dragon"), nil)
+}
+
+// Japanese, Chinese and Korean are held as overlapping pairs of
+// characters: any part of a run is found, of one character too, and the
+// same in both stores.
+func testSearchFindsJapaneseAndChinese(t *testing.T, l Store) {
+	a, b, cc := library(t, l)
+	must(t, l.SetNote(ctx, 0, a, "今日の初音ミクさん ｍｉｋｕ初音ミク"))
+	must(t, l.SetNote(ctx, 0, b, "黒い猫と白い犬"))
+	must(t, l.PutEvidence(ctx, []c.Evidence{rawTags(cc, "中文搜索", "한국어 검색", "golden armor")}))
+	indexAll(t, l)
+	cases := []struct {
+		query string
+		want  []c.FileID
+	}{
+		{"初音ミク", []c.FileID{a}},        // kanji and katakana
+		{"ミクさん", []c.FileID{a}},        // katakana and hiragana
+		{"の", []c.FileID{a}},           // one character within a run
+		{"猫", []c.FileID{b}},           // one character at the end of a pair
+		{"犬", []c.FileID{b}},           // one character ending a run
+		{"白い", []c.FileID{b}},          // two characters
+		{"い", []c.FileID{b}},           // one, in two places
+		{"黒い猫と白い犬が好き", nil},            // longer than the text
+		{"猫と犬", nil},                   // not one after another
+		{"miku初音", []c.FileID{a}},      // Latin and kanji in one word
+		{"MIKU 初音ミク", []c.FileID{a}},   // two words, full-width folded in the text
+		{"ｍｉｋｕ", []c.FileID{a}},        // full-width typed
+		{`"miku 初音ミク"`, []c.FileID{a}}, // a phrase across the scripts
+		{"搜索", []c.FileID{cc}},         // Chinese
+		{"中文搜", []c.FileID{cc}},
+		{"국어", []c.FileID{cc}}, // Korean
+		{"初音* -猫", []c.FileID{a}},
+		{"-の", []c.FileID{b, cc}},
+		{"みく", nil}, // hiragana is not katakana
+		{"golden", []c.FileID{cc}},
+	}
+	for _, tc := range cases {
+		same(t, tc.query, found(t, l, tc.query), tc.want)
+	}
+	best := []c.SortBy{{Key: c.SortMatch}}
+	same(t, "ranked", query(t, l, c.Query{Words: words("い"), Order: best}), []c.FileID{b})
 }
 
 func testSearchTagSetsAndBestMatch(t *testing.T, l Store) {

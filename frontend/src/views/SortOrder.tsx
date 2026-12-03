@@ -10,8 +10,7 @@ import type { SortBy, SortKey } from "../api";
 import { t, type MessageKey } from "../i18n";
 import * as ord from "../order";
 import * as s from "../state";
-import { Button, MenuButton, Popover, SegmentedControl, type Point, type SegmentOption } from "../ui";
-import { under } from "./ChooseTags";
+import { Button, MenuButton, Popover, SegmentedControl, type Point, type SegmentOption, under } from "../ui";
 
 type Way = "asc" | "desc";
 type WayKey = Extract<MessageKey, `sort.way.${string}`>;
@@ -76,7 +75,7 @@ function OrderRow({ order, row, by, onChange }: OrderRowProps): JSX.Element {
         <MenuButton
           value={keyName(by.key)}
           menuLabel={t("toolbar.sort.label")}
-          items={ord.keys.map((key) => ({ value: key, label: keyName(key), active: key === by.key }))}
+          items={ord.keys.map((key) => ({ value: key, label: keyName(key), checked: key === by.key }))}
           onSelect={(key) => onChange(ord.setKey(order, row, key))}
         />
         <SegmentedControl

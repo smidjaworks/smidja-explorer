@@ -33,3 +33,27 @@ func TestPageOf(t *testing.T) {
 		t.Errorf("past the end: %v", got)
 	}
 }
+
+func TestFirstAndWindowFollowTheRuleOfALimit(t *testing.T) {
+	s := []int{1, 2, 3, 4}
+	for _, tc := range []struct {
+		offset, limit int
+		want          []int
+	}{
+		{0, 2, []int{1, 2}},
+		{0, 0, []int{}},
+		{0, -1, []int{1, 2, 3, 4}},
+		{0, 9, []int{1, 2, 3, 4}},
+		{3, 5, []int{4}},
+		{9, 1, []int{}},
+		{-2, 1, []int{1}},
+		{2, -5, []int{3, 4}},
+	} {
+		if got := Window(s, tc.offset, tc.limit); !slices.Equal(got, tc.want) {
+			t.Errorf("Window(%d, %d) = %v, want %v", tc.offset, tc.limit, got, tc.want)
+		}
+	}
+	if got := First(s, 0); len(got) != 0 {
+		t.Errorf("First(0) = %v", got)
+	}
+}

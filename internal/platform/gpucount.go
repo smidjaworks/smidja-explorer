@@ -14,6 +14,7 @@ type counted struct {
 	useOK, memOK bool
 	pct, encPct  int
 	memMB        int
+	procMemMB    map[int]int // each process's dedicated memory on the card
 }
 
 // namedValue is one instance of a counter: its name and its value.
@@ -103,6 +104,22 @@ func othersMemory(items []engineUse, own []int, luid string) int {
 		bytes += it.value
 	}
 	return int(bytes / (1 << 20))
+}
+
+// memoryByProcess is each process's dedicated memory on the card luid
+// (any card when empty), in MB, its instances added up.
+func memoryByProcess(items []engineUse, luid string) map[int]int {
+	bytes := map[int]float64{}
+	for _, it := range items {
+		if luid == "" || it.luid == luid {
+			bytes[it.pid] += it.value
+		}
+	}
+	out := make(map[int]int, len(bytes))
+	for pid, b := range bytes {
+		out[pid] = int(b / (1 << 20))
+	}
+	return out
 }
 
 // others are the instances of processes not in own on the card luid.

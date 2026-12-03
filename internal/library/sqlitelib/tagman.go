@@ -47,7 +47,7 @@ func (l *Library) DeleteEmptyTags(ctx context.Context, step c.StepID) (_ []c.Tag
 		_, err := tx.NewDelete().Model((*tagRow)(nil)).Where("id IN (?)", bun.List(ids)).Exec(ctx)
 		return err
 	})
-	return conv.Map(ids, func(id int64) c.TagID { return c.TagID(id) }), err
+	return conv.Typed[c.TagID](ids), err
 }
 
 // stateRank orders the states of a tag on a file for a merge: a choice to
@@ -74,6 +74,9 @@ func (l *Library) MergeTags(ctx context.Context, step c.StepID, from, into c.Tag
 			return err
 		}
 		if err := dropPairs(ctx, tx, src.ID, dst.ID); err != nil {
+			return err
+		}
+		if err := mergeImportTaggings(ctx, tx, src.ID, dst.ID); err != nil {
 			return err
 		}
 		_, err = tx.NewDelete().Model((*tagRow)(nil)).Where("id = ?", src.ID).Exec(ctx)

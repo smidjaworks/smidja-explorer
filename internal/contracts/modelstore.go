@@ -15,6 +15,15 @@ import (
 // acceptance and state are a model's (ADR 0047 §16).
 const RoleRuntime ModelRole = "runtime"
 
+// RoleServerRuntime is the role of llama-server's own download, the
+// program the description and text models run in (ADR 0059 §2): a runtime
+// like the GPU pack, never a model's role.
+const RoleServerRuntime ModelRole = "runtime:llama-server"
+
+// IsRuntime says whether a row's role is a runtime's: the GPU pack's or
+// llama-server's, not a model's.
+func IsRuntime(r ModelRole) bool { return r == RoleRuntime || r == RoleServerRuntime }
+
 // ModelState is where an installed model is (ADR 0047 §16).
 type ModelState string
 
@@ -80,9 +89,6 @@ type ModelStore interface {
 	// AcceptLicence records the owner's acceptance of the licence text with
 	// this SHA-256, at a time.
 	AcceptLicence(ctx context.Context, id, sha256 string, at time.Time) error
-	// CountCrash counts one crash of the worker against the model and
-	// returns how many there are now.
-	CountCrash(ctx context.Context, id string) (int, error)
 	// DeleteModel removes the row and, in the same transaction, every
 	// evidence row of the model, marking those files for the merge, and the
 	// model's jobs. The roles it held are left empty. Its files on disk are
@@ -108,17 +114,29 @@ type DescribeScan struct {
 	Producer string
 	Model    string
 	Kinds    []MediaKind // the file kinds the model reads
-	After    FileID      // the model's cursor: only files with a higher ID
-	Limit    int
+	// Exts are the extensions the worker decodes, as FileExt gives them:
+	// a file of another is never due, since the worker would read it
+	// wrongly or not at all. Empty, like empty Kinds, makes no file due.
+	Exts  []string
+	After FileID // the model's cursor: only files with a higher ID
+	Limit int
+	// Needs is a producer whose evidence a file must have to be due: the
+	// captioner's for the text embedder, which reads the descriptions
+	// (ADR 0059 §4); "" for none.
+	Needs string
+	// NewNames keeps only files with a new name waiting (a review item of
+	// kind unresolved): the leftover resolver's backlog.
+	NewNames bool
 }
 
 // BacklogStore serves the backlog of model work (ADR 0047 §17).
 type BacklogStore interface {
 	// DescribeDue lists, by ID, up to Limit files after the cursor that are
 	// due for the model: in a library folder, on disk, not deleted, of one
-	// of the kinds, with no evidence of the producer and model, and whose
+	// of the kinds and one of the extensions, with no evidence of the producer and model, and whose
 	// new-file claim has settled (ADR 0043): no longer new, and with no
-	// identity choice open.
+	// identity choice open; with Needs, only those with evidence of that
+	// producer; with NewNames, only those with a new name waiting.
 	DescribeDue(ctx context.Context, s DescribeScan) ([]FileID, error)
 	// CountModelJobs says how many describe jobs of one producer and model
 	// are in each state.
@@ -263,8 +281,8 @@ func CensusGated(item ReviewItem) bool {
 }
 
 // CensusStore keeps the census of the taggers' names: how many files each
-// key is on. The merge's results are written through it: SaveMerges and
-// ReplaceSuggestions leave out a CensusGated item whose key is on fewer
+// key is on. The merge's results are written through it: SaveMerges leaves
+// out a CensusGated item whose key is on fewer
 // than CensusMin files.
 type CensusStore interface {
 	// ReplaceCensus stores a new count, replacing the whole census.

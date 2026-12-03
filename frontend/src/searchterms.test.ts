@@ -202,3 +202,40 @@ describe("like: (board 73)", () => {
     expect(st.sentenceTerm('  a  "knight"  at dusk ')).toEqual(like("a knight at dusk"));
   });
 });
+
+describe("colours in the line (board 78)", () => {
+  const colour = (value: string, negated = false): st.SearchTerm => ({ key: "color", value, negated });
+
+  it("reads a hex code of 3 or 6 digits, # or not, written lower case with its #", () => {
+    expect(st.hexCode("#C03030")).toBe("#c03030");
+    expect(st.hexCode("c33")).toBe("#cc3333");
+    expect(st.hexCode("teal")).toBeUndefined();
+    expect(st.hexCode("#12345")).toBeUndefined();
+    expect(st.hexCodes("#c03030,2f6fb5")).toEqual(["#c03030", "#2f6fb5"]);
+    expect(st.hexCodes("#c03030,teal")).toBeUndefined();
+  });
+
+  it("makes a chip of color: or colour: once finished, one per colour, the minus kept", () => {
+    expect(st.complete("harbour colour:2F6FB5 ", [], true)).toEqual({ term: colour("#2f6fb5"), text: "harbour " });
+    expect(st.complete("-color:#151515", [], false)).toEqual({ term: colour("#151515", true), text: "" });
+    expect(st.complete("color:#c03030,#2f6fb5 ", [], true)).toEqual({
+      term: colour("#c03030"),
+      text: "",
+      more: [colour("#2f6fb5")],
+    });
+    expect(st.complete("color:teal ", [], true)).toBeUndefined();
+    expect(st.termText(colour("#151515", true))).toBe("-color:#151515");
+    expect(st.coloursOf([colour("#c03030"), colour("#151515", true)])).toEqual(["#c03030"]);
+  });
+
+  it("offers the recent colours that start with what is typed, and only while color: is typed", () => {
+    const recent = ["#b3402a", "#b34a3c", "#2f3b4a"];
+    expect(st.suggestColours("color:", recent)).toEqual(recent);
+    expect(st.suggestColours("sea color:#b3", recent)).toEqual(["#b3402a", "#b34a3c"]);
+    expect(st.suggestColours("color:#c03030,2f", recent)).toEqual(["#2f3b4a"]);
+    expect(st.suggestColours("tag:b3", recent)).toBeUndefined();
+    expect(st.pickColour("sea -color:#b3", "#b3402a")).toEqual({ term: colour("#b3402a", true), text: "sea " });
+    expect(st.typesColour("sea colour:")).toBe(true);
+    expect(st.typesColour("sea")).toBe(false);
+  });
+});

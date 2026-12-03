@@ -13,6 +13,7 @@ import * as jobs from "../jobs";
 import { runNowMinutes } from "../limits";
 import {
   Button,
+  Card,
   Checkbox,
   Chip,
   EmptyState,
@@ -31,7 +32,7 @@ export function GpuPart(): JSX.Element {
   const rules = bg.rules();
   return (
     <>
-      <Heading level={3} title={t("bg.gpu.title")} />
+      <Heading level={3} flush title={t("bg.gpu.title")} />
       <p class="hint">{t("bg.gpu.hint")}</p>
       <Checkbox label={t("bg.gpu.pause")} checked={rules.gpu} onChange={(on) => void bg.setRules({ gpu: on })} />
       <Reading />
@@ -48,16 +49,16 @@ function Reading(): JSX.Element {
   const r = bg.reading.value;
   if (r && !r.readable) {
     return (
-      <div class="bg-card">
+      <Card>
         <span class="hint">{t("bg.gpu.unreadable")}</span>
-      </div>
+      </Card>
     );
   }
   const mem = r ? bg.memory(r) : null;
   const others = r && r.othersPct >= 0 ? r.othersPct : 0;
   const enc = r && r.othersEncPct >= 0 ? r.othersEncPct : 0;
   return (
-    <div class="bg-card">
+    <Card>
       <Progress
         value={others}
         label={t("bg.gpu.others", { percent: formatPercent(others / 100), encoder: formatPercent(enc / 100) })}
@@ -74,7 +75,7 @@ function Reading(): JSX.Element {
         />
       ) : null}
       <span class="hint">{t(`bg.gpu.source.${sourceOf(r)}`)}</span>
-    </div>
+    </Card>
   );
 }
 

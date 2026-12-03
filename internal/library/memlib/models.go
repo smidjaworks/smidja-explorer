@@ -179,15 +179,6 @@ func (l *Library) AcceptLicence(_ context.Context, id, sha256 string, at time.Ti
 	return editValue(l, l.models, id, func(m *c.InstalledModel) { m.LicenceSHA256, m.LicenceAccepted = sha256, at })
 }
 
-func (l *Library) CountCrash(_ context.Context, id string) (int, error) {
-	var n int
-	err := editValue(l, l.models, id, func(m *c.InstalledModel) {
-		m.Crashes++
-		n = m.Crashes
-	})
-	return n, err
-}
-
 func (l *Library) DeleteModel(_ context.Context, id string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -297,23 +288,45 @@ func (l *Library) settled(id c.FileID) bool {
 func (l *Library) DescribeDue(_ context.Context, s c.DescribeScan) ([]c.FileID, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	described := map[c.FileID]bool{}
+	described, needed := map[c.FileID]bool{}, map[c.FileID]bool{}
 	for _, e := range l.evidence {
 		if e.Producer == s.Producer && e.Model == s.Model {
 			described[e.File] = true
 		}
+		if e.Producer == s.Needs {
+			needed[e.File] = true
+		}
 	}
+	named := l.withNewNames()
 	out := []c.FileID{}
 	for _, id := range l.sortedFiles() {
 		if len(out) >= s.Limit {
 			break
 		}
-		f := l.files[id]
-		if id > s.After && l.mergedNow(id) && slices.Contains(s.Kinds, f.Kind) && l.settled(id) && !described[id] {
+		if l.scanned(s, id) && !described[id] && (s.Needs == "" || needed[id]) && (!s.NewNames || named[id]) {
 			out = append(out, id)
 		}
 	}
 	return out, nil
+}
+
+// scanned says whether a file is one a describe scan reads: after its
+// cursor, merged now, of its kinds and extensions, its claim settled.
+// l.mu is held.
+func (l *Library) scanned(s c.DescribeScan, id c.FileID) bool {
+	f := l.files[id]
+	return id > s.After && l.counted(id) && slices.Contains(s.Kinds, f.Kind) && slices.Contains(s.Exts, c.FileExt(f.Name)) && l.settled(id)
+}
+
+// withNewNames are the files with a new name waiting. l.mu is held.
+func (l *Library) withNewNames() map[c.FileID]bool {
+	out := map[c.FileID]bool{}
+	for _, it := range l.reviews {
+		if it.Kind == c.ReviewUnresolved {
+			out[it.File] = true
+		}
+	}
+	return out
 }
 
 func (l *Library) CountModelJobs(_ context.Context, producer, model string) (c.JobCounts, error) {

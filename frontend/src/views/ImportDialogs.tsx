@@ -5,6 +5,7 @@
 import type { JSX } from "preact";
 import type { Exchange, ExportHeader, SkippedAlias, UnmatchedFile } from "../api";
 import * as ex from "../exchange";
+import { heldFor } from "../holds";
 import { errorText, formatDateTime, formatList, formatNumber, formatSize, t, textFor } from "../i18n";
 import { tagById } from "../tagging";
 import {
@@ -12,6 +13,7 @@ import {
   Checkbox,
   Dialog,
   Heading,
+  InlineError,
   Picker,
   Progress,
   PropertyList,
@@ -20,7 +22,6 @@ import {
   type PropertyItem,
   type TableColumn,
 } from "../ui";
-import { heldText } from "./Exchange";
 import { kindName } from "./kindText";
 
 /** Where a folder was, where it is here, its files at the right; nothing sorts, the export's order. */
@@ -91,7 +92,7 @@ function RootsDialog({ d }: RootsDialogProps): JSX.Element {
           <RootChooser key={r.id} path={r.path} choice={d.choices.find((c) => c.id === r.id)} />
         ))}
         <span class="exchange__hint">{t("exchange.roots.hint")}</span>
-        {d.error ? <span class="exchange__error">{errorText(d.error)}</span> : null}
+        <InlineError>{d.error ? errorText(d.error) : null}</InlineError>
       </div>
     </Dialog>
   );
@@ -141,9 +142,9 @@ export function ImportProgress({ now }: ImportProgressProps): JSX.Element {
   const reading = now.state === "reading" || now.state === "";
   const read = { done: formatNumber(now.hashed), total: formatNumber(now.toHash) };
   const readLabel = now.held
-    ? t("exchange.importing.held", { why: heldText(now.held), ...read })
+    ? t("exchange.importing.held", { why: heldFor(now.held), ...read })
     : t("exchange.importing.reading", read);
-  const values = { done: formatNumber(now.done), total: formatNumber(now.total) };
+  const values = { done: formatNumber(now.done), count: now.total };
   let second = t("exchange.importing.matchWait");
   if (now.state === "matching") second = t("exchange.importing.matching", values);
   if (now.state === "saving") second = t("exchange.importing.saving", values);

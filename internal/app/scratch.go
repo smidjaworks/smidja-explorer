@@ -17,6 +17,9 @@ import (
 //   - A pasted image is written to a file for the worker to read, and
 //     removed once it has (ADR 0055, board 72): the worker reads files, not
 //     bytes.
+//   - A stand-in, the picture an adapter makes of a file the worker does
+//     not decode (ADR 0056), is written to standins\ for the worker to read,
+//     and removed a minute after its last use (standins.go).
 
 // The names of the scratch files: an export's, a pasted image's.
 const (
@@ -78,12 +81,61 @@ func dropPasted(path string) {
 	}
 }
 
+// standInsFolder is the data folder's folder of stand-ins (ADR 0056): the
+// pictures adapters made of files the worker does not decode, for the
+// worker to read.
+const standInsFolder = "standins"
+
+// writeStandIn writes a stand-in's bytes to a new file name in dir, made
+// when missing, and returns its path.
+func writeStandIn(dir, name string, data []byte) (string, error) {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, name)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	if err != nil {
+		return "", err
+	}
+	_, err = f.Write(data)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		dropStandIn(path)
+		return "", err
+	}
+	return path, nil
+}
+
+// dropStandIn removes a stand-in's file.
+func dropStandIn(path string) {
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		log.Printf("stand-ins: %v", err)
+	}
+}
+
+// dropStandIns removes every stand-in in dir: at shutdown, and at the
+// start for those an app that ended early left.
+func dropStandIns(dir string) {
+	left, err := filepath.Glob(filepath.Join(dir, "*"))
+	if err != nil {
+		return
+	}
+	for _, p := range left {
+		dropStandIn(p)
+	}
+}
+
 // DropStaleScratch removes the scratch files an app that ended early left
-// in the data folder: an export's, a pasted image's. Nothing uses one yet
-// when it is called, at the start.
+// in the data folder: an export's, a pasted image's, the stand-ins. Nothing
+// uses one yet when it is called, at the start.
 func DropStaleScratch(dataDir string) {
 	dropStale(dataDir, scratchPattern, "an export's scratch")
 	dropStale(dataDir, pastedPattern, "a pasted image's file")
+	if dataDir != "" {
+		dropStandIns(filepath.Join(dataDir, standInsFolder))
+	}
 }
 
 // dropStale removes the files of the data folder that match pattern; what

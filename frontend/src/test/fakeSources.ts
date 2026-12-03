@@ -29,8 +29,8 @@ export interface SourceData {
 export const batchOf = (b: Partial<Batch> & Pick<Batch, "id">): Batch => ({
   site: "",
   siteName: "",
-  dirId: 5,
-  dir: "C:\\Users\\me\\Pictures\\Art",
+  dir: 5,
+  dirPath: "C:\\Users\\me\\Pictures\\Art",
   place: "Pictures\\Art",
   label: "",
   startMs: new Date(2026, 10, 26, 14, 2).getTime(),
@@ -61,7 +61,7 @@ function picked(all: readonly Batch[], q: BatchListQuery): Batch[] {
     find === "" ||
     b.label.toLowerCase().includes(find) ||
     b.siteName.toLowerCase().includes(find) ||
-    (b.label === "" && b.dir.toLowerCase().includes(find));
+    (b.label === "" && b.dirPath.toLowerCase().includes(find));
   const site = (b: Batch): boolean => q.site === "" || (q.site === "-" ? b.site === "" : b.site === q.site);
   return all.filter((b) => found(b) && site(b));
 }

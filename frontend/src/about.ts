@@ -7,14 +7,19 @@ import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { AboutApp, AboutData, AboutLibrary, AboutWorker, Diagnostics, Problem } from "./api";
 import { failure } from "./apiError";
-import { formatDate, formatDateTime, formatList, formatNumber, formatSize, t, textFor } from "./i18n";
+import { formatDate, formatDateTime, formatDuration, formatList, formatNumber, formatSize, t, textFor } from "./i18n";
 import type { Tone } from "./ui";
 
 /** What Go reported; null until it is read. */
 export const info = signal<Diagnostics | null>(null);
 const reading = failure();
-/** Why it could not be read, or why the last button failed; null when nothing did. */
+const refusal = failure();
+/** Why it could not be read; null once it was. */
 export const failed = reading.error;
+/** Why the last button failed; null when none did. */
+export const refused = refusal.error;
+/** Lets the last refusal go. */
+export const dismiss = refusal.dismiss;
 
 /** One line of a section: what it is, and its value. */
 export interface AboutRow {
@@ -47,12 +52,12 @@ export async function load(): Promise<void> {
 export async function copyDetails(now: number = Date.now()): Promise<void> {
   const d = info.value;
   if (!d) return;
-  await api.failInto(failed, () => api.copyText(detailsText(d, now)));
+  await refusal.run(() => api.copyText(detailsText(d, now)));
 }
 
 /** Opens the folder of the log in the file manager. */
 export async function openLogFolder(): Promise<void> {
-  await api.failInto(failed, api.showLog);
+  await refusal.run(api.showLog);
 }
 
 /** The four sections of the grid, in the board's order. */
@@ -80,19 +85,10 @@ function appRows(a: AboutApp, now: number): AboutRow[] {
     row(t("about.app.webView"), a.webView || unknown),
     row(
       t("about.app.started"),
-      t("about.app.running", { time: formatDateTime(a.startedMs), running: duration(now - a.startedMs) }),
+      t("about.app.running", { time: formatDateTime(a.startedMs), running: formatDuration(now - a.startedMs) }),
       false,
     ),
   ];
-}
-
-/** A span of time in hours and minutes. */
-export function duration(ms: number): string {
-  const minutes = Math.max(0, Math.floor(ms / 60_000));
-  const hours = Math.floor(minutes / 60);
-  return hours > 0
-    ? t("about.duration.hours", { hours, minutes: minutes % 60 })
-    : t("about.duration.minutes", { minutes });
 }
 
 const workerTones: Readonly<Record<string, Tone>> = { ready: "ok", failed: "danger" };

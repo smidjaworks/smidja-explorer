@@ -77,4 +77,16 @@ describe("DownloadRow", () => {
     expect(container.querySelector(".ap-download__actions")).toBeNull();
     expect(container.querySelector(".ap-download__body")).toBeNull();
   });
+
+  it("sets a mark beside the name, apart from the state", () => {
+    const { container, rerender } = render(
+      <DownloadRow name="SigLIP 2 so400m" mark="Recommended" state="done" status="Active" />,
+    );
+    const mark = container.querySelector(".ap-download__mark");
+    expect(mark?.textContent).toBe("Recommended");
+    expect(mark?.previousElementSibling?.textContent).toBe("SigLIP 2 so400m");
+    expect(container.querySelector(".ap-status--ok")?.textContent).toBe("Active");
+    rerender(<DownloadRow name="SigLIP 2 base" mark="" status="Not installed" />);
+    expect(container.querySelector(".ap-download__mark")).toBeNull();
+  });
 });

@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise';
 
 /** The one shape of an action handed to a component (Toast, JobCard). */
 export interface UiAction {
@@ -10,6 +10,10 @@ export interface UiAction {
   /** As Button. Default quiet. */
   variant?: 'primary' | 'quiet' | 'plain' | 'danger';
   icon?: IconName;
+  /** As Button: makes it a toggle, with aria-pressed. */
+  pressed?: boolean;
+  /** Tooltip. */
+  title?: string;
 }
 
 export interface ButtonProps {
@@ -73,11 +77,15 @@ export interface CheckboxProps {
   checked?: boolean | 'mixed';
   defaultChecked?: boolean | 'mixed';
   label?: string;
+  /** In place of label, such as a kind's icon and name in Choose tags (board 89). */
+  children?: ReactNode;
   /** Names the box when it has no label. */
   'aria-label'?: string;
   disabled?: boolean;
   /** Called with the state a click asks for: a mixed box asks for true. */
   onChange?: (checked: boolean) => void;
+  /** The box sits on a picture (Review's tick on a tile): an unticked box gets the panel fill, so it shows on any picture. */
+  onPicture?: boolean;
 }
 export declare function Checkbox(props: CheckboxProps): JSX.Element;
 
@@ -112,6 +120,8 @@ export interface FieldProps {
   icon?: IconName;
   /** Off for paths and other text that is not prose. */
   spellcheck?: boolean;
+  /** A key or another secret: its characters hidden as typed. */
+  secret?: boolean;
   /** Chips shown inside the well before the text, for active filters. */
   children?: ReactNode;
   onChange?: (value: string) => void;
@@ -123,8 +133,8 @@ export interface ChipProps {
   variant?: 'tag' | 'suggested' | 'filter' | 'excluded';
   /** 0 to 100; shown on a suggested tag. */
   confidence?: number;
-  /** How many images carry the tag. */
-  count?: string | number;
+  /** How many images carry the tag, as text the screen formatted (2,104). */
+  count?: string;
   /** For a suggestion below the review threshold. */
   muted?: boolean;
   /** Makes the name a press: a click, Enter or Space. The cross stays a control of its own for the pointer; the chip is one stop for Tab, and Backspace on the press does what the cross does, Delete does not. */
@@ -135,6 +145,8 @@ export interface ChipProps {
   onRemove?: () => void;
   /** Names the remove button. Default Remove tag. */
   removeLabel?: string;
+  /** A colour as #rrggbb: a 12px Swatch before the name, for a colour in the search line. */
+  swatch?: string;
   /** The tag's kind in words, before the name in mute, where tags of several kinds are mixed: artist, person. Never a colour. */
   kind?: string;
   /** A warning mark in warn before the name: something about the tag waits for the owner's answer. */
@@ -151,6 +163,8 @@ export interface ChipProps {
   menuLabel?: string;
   /** The menu is open: aria-expanded on the button. */
   menuOpen?: boolean;
+  /** Cut the name with an ellipsis to the width the chip is given, as on a tile's tags; give the full name as title. */
+  truncate?: boolean;
   /** The tag name. */
   children?: ReactNode;
 }
@@ -159,7 +173,7 @@ export declare function Chip(props: ChipProps): JSX.Element;
 export interface RelationListProps {
   /** The relation, as a label: Drawn by, Cosplayed by, Appears with. */
   title?: string;
-  /** The related tags, the most files first; count is the files they share, detail an optional word in mute such as a kind. */
+  /** The related tags, the most files first; count is the files they share as text the screen formatted, detail an optional word in mute such as a kind. */
   items?: {name, count, detail?}[];
   /** A row is a button: it opens the files with both tags. */
   onOpen?: (index: number) => void;
@@ -180,12 +194,14 @@ export interface TabsProps {
   onChange?: (value: string) => void;
   /** The close button of a tab, and a middle click on it. */
   onClose?: (value: string) => void;
-  /** Names the close button. Default Close tab. */
-  closeLabel?: string;
+  /** Names a tab's close button by the tab: a function of its label (Close Refs), or one text with {name} in it. Default Close {name}. */
+  closeLabel?: string | ((label: string) => string);
   /** The plus button at the end. */
   onNew?: () => void;
   /** Names the plus button. Default New tab. */
   newLabel?: string;
+  /** Past the width of the strip: wrap (default) puts the tabs on a second line; shrink narrows them to tab-min (each at most tab-max), cuts their labels with an ellipsis and the full label as the tooltip, then scrolls the strip; the plus button never shrinks. The window's strip is shrink (ADR 0022). */
+  fit?: 'wrap' | 'shrink';
   /** What the tabs are. */
   'aria-label'?: string;
 }
@@ -195,10 +211,12 @@ export interface SidebarRowProps {
   label?: string;
   /** Left of the label; dropped on nested rows. */
   icon?: IconName;
-  /** Shown right in count type. */
-  count?: string | number;
-  /** The place the user is in. */
+  /** Shown right in count type, as text the screen formatted (2,104). */
+  count?: string;
+  /** The place the user is in: aria-current="page". */
   current?: boolean;
+  /** Makes the row a toggle, such as a tag or a medium that filters the view: aria-pressed, drawn as current while true. Leave out for a place. */
+  pressed?: boolean;
   /** Depth in the folder tree: 0, 1, 2. Each level indents 16px. */
   level?: number;
   /** Show the count as something that needs attention. */
@@ -218,8 +236,8 @@ export interface SidebarRowProps {
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
 
 export interface MenuProps {
-  /** '-' is a divider. Put destructive items last. An item with items opens a submenu of them; open draws its submenu open, for a still board. */
-  items?: (string | {label, value?, hint?, danger?, disabled?, active?, items?, open?} | '-')[];
+  /** '-' is a divider. Put destructive items last. active highlights the command Enter would run (Open). checked makes the item one choice among values, menuitemradio with aria-checked, the current one (true) highlighted; with toggle it is an on/off setting, menuitemcheckbox. An item with items opens a submenu of them; open draws its submenu open, for a still board. swatch, a colour as #rrggbb, draws the item as a 20px Swatch with the label as its code: a colour offered for the search (board 78). The label is always text. */
+  items?: (string | {label, value?, hint?, danger?, disabled?, active?, checked?, toggle?, swatch?, items?, open?} | '-')[];
   /** Gets the value of the item, or its label when it has none. */
   onSelect?: (value: string) => void;
   /** Called on Escape. */
@@ -279,12 +297,14 @@ export interface GridTileProps {
   cornerShown?: boolean;
   /** The tile's own action, left of the corner control in the same corner: Find similar, the smallest plain icon Button with the find-similar icon. Shown only while the pointer is over the tile or the focus is in it, never by cornerShown; its presses stay in it, as the corner's do. */
   action?: ReactNode;
+  /** The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn fitted to the tile's box; the thumbnail itself is not made again. */
+  turn?: 0 | 90 | 180 | 270;
 }
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
 export interface ListRowProps {
-  /** First cell is the name; text is a string or a node, such as a Marked for the words a search matched; mono sets numbers in count type; tone (ok, warn, danger) colours a cell that says a result in words; align: 'end' sets a number at the right edge of its column. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end. */
-  cells?: (string | {text, mono?, tone?, align?, onClick?, sort?})[];
+  /** First cell is the name; in a body row onClick makes the cell's words a press of their own, such as a count that opens Review on that tag (the tag manager), named by pressLabel, its digits where the column's others are; text is a string or a node, such as a Marked for the words a search matched; mono sets numbers in count type; tone (ok, warn, danger) colours a cell that says a result in words; align: 'end' sets a number at the right edge of its column. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end. */
+  cells?: (string | {text, mono?, tone?, align?, onClick?, pressLabel?, sort?})[];
   /** CSS grid columns shared by every row of the table. */
   columns?: string;
   /** The header row. */
@@ -294,6 +314,8 @@ export interface ListRowProps {
   muted?: boolean;
   /** A row that must stand out, such as a failed or unfinished entry of a log: a 3px bar at the left in the tone. Its words still say why. */
   tone?: 'warn' | 'danger';
+  /** Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top (the look-alikes' comparison). Default: one line, cut with an ellipsis. */
+  wrap?: boolean;
 }
 export declare function ListRow(props: ListRowProps): JSX.Element;
 
@@ -336,6 +358,12 @@ export interface TableProps {
   focused?: string | number;
   /** The key of the header holding the keyboard focus, for a still board. */
   focusedColumn?: string;
+  /** A long list (Batches, the file log, Missing): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or maxHeight) and scrolls in itself, its header on top; aria-rowcount and aria-rowindex say where a row is. With group each group's heading stays on top of its rows under the header (Batches' months); a board draws a grouped table whole. */
+  virtual?: boolean;
+  /** With virtual: the height of every row, default the row token (32px). Rows that wrap are not virtual. */
+  rowHeight?: number;
+  /** Rows as ListRow wrap: cells that are sentences wrap and the row grows. Not with virtual. */
+  wrap?: boolean;
   /** Names the table. */
   'aria-label'?: string;
 }
@@ -356,7 +384,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -480,6 +508,8 @@ export interface FolderTileProps {
   title?: string;
   /** Makes the tile a button of its own. */
   onClick?: () => void;
+  /** On the clipboard, waiting for paste: the opacity-cut token, as an image tile's cut. */
+  cut?: boolean;
 }
 export declare function FolderTile(props: FolderTileProps): JSX.Element;
 
@@ -506,6 +536,8 @@ export declare function PropertyList(props: PropertyListProps): JSX.Element;
 export interface DownloadRowProps {
   /** What is downloaded: a model, the GPU pack, a part of it. */
   name?: string;
+  /** A few words beside the name that set it apart, such as Recommended: outlined in line, 12px. Never a state: the state is the status. */
+  mark?: string;
   /** Its sizes in mono type, such as 1.27 GB · 2.5 GB of GPU memory. */
   detail?: string;
   /** Sets the colour of the word and the bar. Default waiting. */
@@ -535,7 +567,7 @@ export interface DownloadRowProps {
 export declare function DownloadRow(props: DownloadRowProps): JSX.Element;
 
 export interface LicenceBlockProps {
-  /** What the licence covers: a model, the runtime, a part of the GPU pack. */
+  /** What the licence covers: a model, the runtime, a part of the GPU pack. Left out inside a row that names it already, as a plain block in a model's DownloadRow. */
   name?: string;
   /** The licence's short name or SPDX ID, such as Apache-2.0. */
   licence?: string;
@@ -555,6 +587,8 @@ export interface LicenceBlockProps {
   onCard?: () => void;
   /** Show the text under the block. */
   open?: boolean;
+  /** No ground and no padding, when it sits inside a raised row, such as a model's DownloadRow on the Models tab. */
+  plain?: boolean;
   /** The licence text, shown as written in a scrolling well while open. */
   children?: ReactNode;
 }
@@ -567,8 +601,8 @@ export interface HeadingProps {
   title?: string | ReactNode;
   /** A few words beside the title, in mute, such as the kind and the place. */
   meta?: string;
-  /** How many, beside the title: count type at levels 1 to 3, a count Badge at level 4. */
-  count?: string | number;
+  /** How many, beside the title, as text the screen formatted (2,104): count type at levels 1 to 3, a count Badge at level 4. */
+  count?: string;
   /** Short text at the right, in mute. */
   note?: string;
   /** With it, or with defaultOpen or onToggle, the heading folds: the chevron and the title are one button. Leave out to let it keep its own state. */
@@ -594,6 +628,8 @@ export interface HeadingProps {
   onClick?: () => void;
   /** Tooltip of the heading. */
   tooltip?: string;
+  /** The title kept whole on one line; the meta, the note and the summary give way, cut with an ellipsis (a role's name on Models). */
+  oneLine?: boolean;
   /** One or two lines under the title, in mute: what it is, or what to do. Levels 1 and 2. */
   children?: ReactNode;
 }
@@ -607,7 +643,7 @@ export interface DisclosureProps {
   /** As Heading. */
   meta?: string;
   /** As Heading. */
-  count?: string | number;
+  count?: string;
   /** Leave out to let it keep its own state. */
   open?: boolean;
   /** Default closed. */
@@ -662,7 +698,7 @@ export declare function Status(props: StatusProps): JSX.Element;
 export interface ToastProps {
   /** What just happened, in one line. */
   children?: ReactNode;
-  /** At most two, each {label, onClick, variant?, icon?} (UiAction, as JobCard's): Undo where the app can undo it, and one more such as Show the result. A toast draws them all alike, so it reads neither variant nor icon. */
+  /** At most two, each {label, onClick, variant?, icon?, pressed?, title?} (UiAction, as JobCard's): Undo where the app can undo it, and one more such as Show the result. A toast draws them all alike, so it reads only label and onClick. */
   actions?: UiAction[];
   /** For a board only: one action by its label. In the app actions is the one way. */
   action?: string;
@@ -787,7 +823,7 @@ export interface JobCardProps {
   max?: number;
   /** What the work is doing now, in mute: the folder, the batch. */
   now?: string;
-  /** Its own buttons at the right of the name, small: Pause, Resume now, 9 failed. At most three, each {label, onClick, variant?, icon?} (UiAction, as Toast's); variant as Button, default quiet. */
+  /** Its own buttons at the right of the name, small: the pause toggle (Pause or Resume), Run now, 9 failed. At most three, each {label, onClick, variant?, icon?, pressed?, title?} (UiAction, as Toast's); variant, pressed and title as Button, default quiet. */
   actions?: UiAction[];
   /** A line under it: what failed, what happens next; on a failed card in danger. */
   children?: ReactNode;
@@ -809,9 +845,9 @@ export interface MediumBadgeProps {
 export declare function MediumBadge(props: MediumBadgeProps): JSX.Element;
 
 export interface SourceChipProps {
-  /** Where it came from; sets the icon. */
-  source?: 'filename' | 'metadata' | 'sidecar' | 'origin' | 'tagger' | 'description' | 'examples' | 'hand' | 'other';
-  /** The source in words: File name, Metadata, Sidecar .txt, Download record, Tagger, Image model (SigLIP). */
+  /** Where it came from; sets the icon. image and caption are the two sources of a search by meaning: the picture itself and its description. */
+  source?: 'filename' | 'metadata' | 'sidecar' | 'origin' | 'tagger' | 'description' | 'examples' | 'image' | 'caption' | 'hand' | 'other';
+  /** The source in words: File name, Metadata, Sidecar .txt, Download record, Tagger, Image model (SigLIP). Left out on a tile of a search by meaning: the icon and the score stand alone, and title says the words (board 86). */
   label?: string;
   /** What more it says, in mute: the model's name, description, your examples, the site. */
   detail?: string;
@@ -833,8 +869,8 @@ export interface DropTargetProps {
   veil?: string;
   /** A line under the veil's words, in mute, such as Hold Shift to move them instead. */
   how?: string;
-  /** The element. Default div. */
-  as?: 'div' | 'span';
+  /** The element. Default div; main for the open folder, the window's main landmark. */
+  as?: 'div' | 'span' | 'main';
   onDragEnter?: (event) => void;
   onDragOver?: (event) => void;
   onDragLeave?: (event) => void;
@@ -869,6 +905,129 @@ export interface LoadFailedProps {
   onAction?: () => void;
 }
 export declare function LoadFailed(props: LoadFailedProps): JSX.Element;
+
+export interface SwatchProps {
+  /** The colour as #rrggbb. Leave out for no colour: a dashed empty square. */
+  color?: string;
+  /** 12, 20, 28 or 40px. xs sits in a Chip, sm in a row of text, md in the viewer's panel, lg in the picker's grid. Default md. */
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  /** Beside it in mono: the hex code, as #b3402a. */
+  label?: string;
+  /** After the label in mute: how much of the image it covers, formatted by the screen: 34%. */
+  share?: string;
+  /** Picked: a check on the colour, in panel or text, whichever reads on it. Makes a pressable swatch a toggle (aria-pressed). */
+  selected?: boolean;
+  /** Makes it a button: search by the colour, or pick it. */
+  onClick?: () => void;
+  /** Tooltip: what a press does, Search by #b3402a. */
+  title?: string;
+  /** Names it when it has no label. */
+  'aria-label'?: string;
+}
+export declare function Swatch(props: SwatchProps): JSX.Element;
+
+export interface PaletteStripProps {
+  /** The palette, largest share first. share in any unit (the API's thousandths); each band is as wide as its share, 4px at least. Empty: a dashed bar, no colour. */
+  colors?: {hex, share, title?}[];
+  /** 8 or 24px tall. sm under a tile, md in a panel or a heading. Default md. */
+  size?: 'sm' | 'md';
+  /** The hex of the band picked: a panel and accent edge inside it. */
+  selected?: string;
+  /** Makes each band a button: search by that colour. */
+  onPick?: (hex: string) => void;
+  /** What the palette is: Palette of dusk_patrol.png. */
+  'aria-label'?: string;
+}
+export declare function PaletteStrip(props: PaletteStripProps): JSX.Element;
+
+export interface PaletteProps {
+  /** The palette, largest share first, at most five. share sizes the band (any unit, the API's thousandths); shareText is the share as the screen formatted it (34%), shown beside the code; title is the band's and the swatch's tooltip. */
+  colors?: {hex, share, shareText?, title?}[];
+  /** md (default): the 24px strip and the codes under it, where the palette is the subject: the viewer's Colours, the head of Like this palette's tab. sm: the 8px strip alone, where it explains a result: under a tile. */
+  size?: 'sm' | 'md';
+  /** The hex of the colour searched by: its band marked, as PaletteStrip's selected. */
+  selected?: string;
+  /** Makes each band and each code a button: search by that colour. */
+  onPick?: (hex: string) => void;
+  /** A right click, the menu key or Shift+F10 on a code: the colour's menu (search by it, copy its code). */
+  onMenu?: (hex: string, event: MouseEvent) => void;
+  /** No colours: the sentence under the dashed strip, such as why there are none. md only. */
+  empty?: string;
+  /** What the palette is: Palette of dusk_patrol.png. */
+  'aria-label'?: string;
+}
+export declare function Palette(props: PaletteProps): JSX.Element;
+
+export interface InlineErrorProps {
+  /** What failed and, when it helps, what still works, as the screen's text (errorText). Nothing is drawn without it. */
+  children?: ReactNode;
+  /** Label of one small plain button after the words, such as Try again. */
+  action?: string;
+  onAction?: () => void;
+}
+export declare function InlineError(props: InlineErrorProps): JSX.Element;
+
+export interface KeyHintsProps {
+  /** The keys, each with what it does. keys are the key names as the screen writes them (Ctrl, Shift, Up): one Badge each, side by side, for a chord or a choice of keys. */
+  items?: {keys: string[], text: string}[];
+  /** row (default): one wrapping line under a list or a review, space-4 between hints. column: one hint under another, at the foot of a panel (the viewer's). */
+  layout?: 'row' | 'column';
+  /** Names the list, such as Keys. */
+  'aria-label'?: string;
+}
+export declare function KeyHints(props: KeyHintsProps): JSX.Element;
+
+export interface ReorderListProps {
+  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it, a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; muted: cannot be opened now. */
+  items?: {key, label, icon?, tint?, count?, note?, title?, current?, muted?}[];
+  /** A drop or Ctrl+Shift+Up or Down: the row key goes to position to. The screen stores the order; the list draws it. */
+  onMove?: (key, to: number) => void;
+  /** A click, Enter or Space on a row, such as opening a pin. */
+  onPress?: (key, event) => void;
+  /** A right click on a row, for its menu (a pin's). */
+  onContextMenu?: (key, event) => void;
+  /** A middle click on a row, such as opening a pin in a new tab. */
+  onMiddleClick?: (key) => void;
+  /** Adds a small cross at the end of each row, such as Stop showing first. */
+  onRemove?: (key) => void;
+  /** Names a row's cross, with {name} in it. Default Remove {name}. */
+  removeLabel?: string;
+  /** How to move a row from the keyboard, in mute under the list and as each row's description, such as Drag, or Ctrl+Shift+Up and Down, to order. */
+  moveHint?: string;
+  /** One line in mute when there are no rows. */
+  empty?: string;
+  /** Where the drop line is when the screen says, for a drag from outside the list (the app's items or Explorer's files over the pins) or a still board: before the row at that position; the length for after the last. A drag of a row within the list draws its own. */
+  dropAt?: number;
+  /** The key of the row being dragged, for a still board: drawn at opacity-cut. */
+  dragging?: string | number;
+  /** Names the list. */
+  'aria-label'?: string;
+}
+export declare function ReorderList(props: ReorderListProps): JSX.Element;
+
+export interface CardProps {
+  /** A level 3 Heading, flush, at the top: what the card is about. */
+  title?: string | ReactNode;
+  /** Short text at the right of the title, in mute. */
+  note?: string;
+  /** One control at the right of the title, such as a MenuButton. */
+  end?: ReactNode;
+  /** Buttons at the foot, space-2 apart: what can be done with this one thing. */
+  actions?: ReactNode;
+  /** Names the card when it has no title. */
+  'aria-label'?: string;
+  /** What the card holds: a picture and its facts, a few settings, a check's result. */
+  children?: ReactNode;
+}
+export declare function Card(props: CardProps): JSX.Element;
+
+export interface FactsProps {
+  /** The facts, in order: a label in the label style over the value; note a line under it in mute; mono for a number; tone (ok, warn, danger) for a value that is a result in words. */
+  items?: {label, value, note?, mono?, tone?}[];
+  /** At most this many columns, such as the Queue's four: as many when they fit, fewer where a column would be narrower than column-xs, so a narrow window needs no rule of its own. Default: as many as fit at column-xs (160px) each. */
+  columns?: number;
+}
+export declare function Facts(props: FactsProps): JSX.Element;
 
 export interface SnippetProps {
   /** The text, exactly as it is copied: a path, a command, a client's settings. */

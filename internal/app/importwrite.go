@@ -73,7 +73,7 @@ func (k *Core) writeImport(ctx context.Context, run *importRun) error {
 	defer k.undo.send()
 	w := &importWriter{run: run, step: step, places: map[int][]placed{}, keyHere: map[string]c.FileID{}}
 	w.result = api.ImportResult{
-		Matched: len(run.matches), LeftOut: run.leftOut, Step: int64(step), SkippedAliases: []api.SkippedAliasDTO{},
+		Matched: len(run.matches), LeftOut: run.leftOut, Step: int64(step), SkippedAliases: []api.SkippedAlias{},
 	}
 	for _, why := range run.missed {
 		countMissed(&w.result, why)

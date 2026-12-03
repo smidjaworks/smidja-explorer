@@ -47,26 +47,35 @@ describe("reading", () => {
 
   it("keeps which parts are open, from the last run on", async () => {
     const { api, m } = await started();
-    expect(m.panel.value).toEqual({ file: false, metadata: true, navigatorOff: false, why: false, mergeHelp: false });
-    m.takePanel({ file: true, metadata: false, navigatorOff: true, why: false, mergeHelp: false });
+    const first = {
+      file: true,
+      view: false,
+      metadata: false,
+      source: true,
+      tags: true,
+      collections: false,
+      colours: true,
+      description: true,
+      navigator: true,
+      why: false,
+      mergeHelp: false,
+      taggers: false,
+      note: false,
+    };
+    expect(m.panel.value).toEqual(first);
+    expect(m.isOpen("source") && m.isOpen("tags") && m.isOpen("colours")).toBe(true);
+    const kept = { ...first, file: false, metadata: true, navigator: false, tags: false };
+    m.takePanel(kept);
     m.takePanel(undefined); // a store from before the setting
-    expect(m.panel.value).toEqual({ file: true, metadata: false, navigatorOff: true, why: false, mergeHelp: false });
-    m.setOpen("metadata", true);
-    expect(api.savePanel).toHaveBeenCalledWith({
-      file: true,
-      metadata: true,
-      navigatorOff: true,
-      why: false,
-      mergeHelp: false,
-    });
-    m.setNavigatorOff(false);
-    expect(api.savePanel).toHaveBeenLastCalledWith({
-      file: true,
-      metadata: true,
-      navigatorOff: false,
-      why: false,
-      mergeHelp: false,
-    });
+    expect(m.panel.value).toEqual(kept);
+    expect(m.isOpen("tags")).toBe(false);
+    m.setOpen("view", true);
+    expect(api.savePanel).toHaveBeenLastCalledWith({ ...kept, view: true });
+    m.setOpen("tags", true);
+    m.setOpen("source", false);
+    expect(api.savePanel).toHaveBeenLastCalledWith({ ...kept, view: true, tags: true, source: false });
+    m.setNavigator(true);
+    expect(m.panel.value.navigator).toBe(true);
   });
 });
 

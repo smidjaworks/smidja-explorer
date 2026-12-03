@@ -234,4 +234,19 @@ describe("GridTile", () => {
       expect(container.querySelector(".ap-tile__medium")).toBeNull();
     });
   });
+
+  describe("turn", () => {
+    it("draws a half turn turned and a quarter turn fitted to its box", () => {
+      const { container, rerender } = render(<GridTile src="a.jpg" turn={180} />);
+      const tile = (): HTMLElement | null => container.querySelector(".ap-tile");
+      expect(tile()?.className).toContain("ap-tile--turn");
+      expect(tile()?.className).not.toContain("ap-tile--side");
+      expect(tile()?.style.getPropertyValue("--tile-turn")).toBe("180deg");
+      rerender(<GridTile src="a.jpg" turn={90} />);
+      expect(tile()?.className).toContain("ap-tile--side");
+      rerender(<GridTile src="a.jpg" turn={0} />);
+      expect(tile()?.className).not.toContain("ap-tile--turn");
+      expect(tile()?.getAttribute("style")).toBeNull();
+    });
+  });
 });

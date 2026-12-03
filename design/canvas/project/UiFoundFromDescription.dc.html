@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Found from: the description model's answers</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- Phase 5: the producers matcher (ADR 0036 step 2) and resolver (ADR 0012 step 3, 0045 §10) in board 60's words; today both fall back to "Another source" -->
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer; built 2026-12-03 (sourceText.ts, reviewText.ts, ReviewNames.tsx)" style="display: flex">Agreed</x-import></div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. On a suggestion: Review's file panel and the viewer (boards 39, 60)</span>
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Suggested" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="check">Confirm all 3</x-import></div>
+<sc-for list="{{items}}" as="i" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" removable="{{yes}}" confidence="{{i.score}}" muted="{{i.muted}}">{{i.name}}</x-import><sc-for list="{{i.sources}}" as="s" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="{{s.source}}" label="{{s.label}}" detail="{{s.detail}}" score="{{s.score}}" title="{{s.title}}"></x-import></sc-for></div>
+</sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 8px">Today</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="60">rim light</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="other" label="Another source" score="60%"></x-import></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Why, in full</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Why rim light" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{whyMatch}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Why armor" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{whyBoth}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Why backlighting" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{whyResolve}}"></x-import>
+<span style="color: var(--mute)">Each source says what it did in a sentence, its score last, as board 60's Why. A chip's tooltip is its Why line.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3. Found from in Review</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.MenuButton" label="Found from" value="Description model (Qwen3.5-2B): checked" items="{{found}}" default-open="{{yes}}"></x-import></div>
+<div style="height: 330px"></div>
+<span style="color: var(--mute)">Two lines per description model, after the image model's, in their own part: what it checked, and the new names it read. The group's heading line (board 60, rule 5) names it once, "Description model", with on how many files in the tooltip.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="color: var(--mute)">Found from</span><sc-for list="{{groupSources}}" as="s" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="{{s.source}}" label="{{s.label}}" detail="{{s.detail}}" score="{{s.score}}" title="{{s.title}}"></x-import></sc-for></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. The evidence, and its words (board 60's table, two rows more)</span>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{evHead}}" columns="150px minmax(0, 1fr)" style="display: block"></x-import>
+<sc-for list="{{evidence}}" as="e" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 30px; padding: 0 10px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{e.code}}</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SourceChip" source="{{e.source}}" label="{{e.label}}" detail="{{e.detail}}" score="{{e.score}}"></x-import></div></div>
+</sc-for>
+<span style="color: var(--mute)">The book icon is the SourceChip's caption source, today the descriptions' source of a search by meaning (board 86): the same model, so the same icon. The label is the description model by its short name (board 60, round C); the detail says which of its two tasks.</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. A new name the description model read, in Review (board 4)</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="rim_lighting" meta="General · a guess" count="12 files" style="display: block">A tag of a .txt sidecar on 12 files.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" title="The description model read it as backlighting on 9 of its 12 files." action="Another name for backlighting" style="display: block">On those 9, backlighting is suggested. Another name for backlighting (general)?</x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="rim_lighting" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Create the tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Another name for…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Later</x-import></div>
+<span style="color: var(--mute)">Board 4's "after an answer" Banner, the one pattern for an offer of another name: one click, never mapped without it. The new name stays for you beside the suggestion; mapping it turns its items into suggestions on every file, as today.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules (ADR 0036, ADR 0045 §10)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Agreed:</span> {{q.rec}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-03</span>
+<span style="color: var(--mute)">The reading of a new name comes from its own call, ReviewAPI.NameRead(key), not a field of the group.</span>
+<span style="color: var(--mute)">The New name read Why line names where the name was found in words: a tag of the .txt sidecar, a keyword in the file, a name in the file name, a tag of the download record or the post, a tagger's tag.</span>
+<span style="color: var(--mute)">A group's chips count the description model once, whether it checked or read a name.</span>
+<span style="color: var(--mute)">The Banner's body carries no count; the count is in its title: "On those, rim light is suggested. Another name for rim light (general)?"</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() {
+const M = 'Description model (Qwen3.5-2B)';
+const S = (source, label, detail, score, title) => ({ source, label, detail: detail || '', score: score || '', title: title || '' });
+const checked = (score) => S('caption', M, 'checked', score, 'Qwen3.5-2B looked at the picture with the tag\'s description, "A bright edge of light along the outline…", and saw it: ' + score);
+const read = (name, from, tag, score) => S('caption', M, 'new name read', score, 'Qwen3.5-2B read the new name "' + name + '" (' + from + ') as ' + tag + ': ' + score);
+const items = [
+  { name: 'rim light', score: '60', muted: false, sources: [checked('60%')] },
+  { name: 'armor', score: '92', muted: false, sources: [S('tagger', 'Tagger', 'PixAI v0.9', '84%'), checked('60%')] },
+  { name: 'backlighting', score: '60', muted: false, sources: [read('rim_lighting', 'Sidecar .txt', 'backlighting', '60%')] },
+];
+const whyMatch = [
+  { label: 'Description model', value: 'Qwen3.5-2B looked at the picture with the tag\'s description and saw it · 60%' },
+  { label: 'Together', value: '60%' },
+];
+const whyBoth = [
+  { label: 'Tagger', value: 'PixAI v0.9 read armor · 84%' },
+  { label: 'Description model', value: 'Qwen3.5-2B looked at the picture with the tag\'s description and saw it · 60%' },
+  { label: 'Together', value: '92%' },
+];
+const whyResolve = [
+  { label: 'New name read', value: 'Qwen3.5-2B read "rim_lighting", a tag of the .txt sidecar, as backlighting · 60%' },
+  { label: 'Together', value: '60%' },
+];
+const found = [
+  { label: 'Any source' },
+  '-',
+  { label: 'File name' },
+  { label: 'Metadata' },
+  { label: 'Sidecar' },
+  { label: 'Download record' },
+  '-',
+  { label: 'Tagger: PixAI v0.9' },
+  { label: 'Image model (SigLIP 2): description' },
+  { label: 'Image model (SigLIP 2): your examples' },
+  '-',
+  { label: 'Description model (Qwen3.5-2B): checked', active: true },
+  { label: 'Description model (Qwen3.5-2B): new names read' },
+];
+const groupSources = [
+  S('caption', 'Description model', '', '', 'On 41 files'),
+  S('description', 'Image model', '', '', 'On 38 files'),
+];
+const evHead = ['Producer', 'Source chip'];
+const evidence = [
+  { code: 'tagger', ...S('tagger', 'Tagger', 'PixAI v0.9', '84%') },
+  { code: 'classifier phrase', ...S('description', 'Image model (SigLIP 2)', 'description', '55%') },
+  { code: 'matcher', ...S('caption', M, 'checked', '60%') },
+  { code: 'resolver', ...S('caption', M, 'new name read', '60%') },
+  { code: 'anything else', ...S('other', 'Another source', '', '50%') },
+];
+const rules = [
+  { n: '1', text: 'The matcher\'s yes is a source on its suggestion: a SourceChip with the book icon, "Description model (short name)", detail "checked", its score (60% alone).' },
+  { n: '2', text: 'The resolver\'s mapping is a source on the tag it read the name as: the same label, detail "new name read"; its score is trust 0.75 times the name\'s own (a sidecar\'s 0.8 gives 60%, a file name\'s 0.5 gives 38%, Not sure).' },
+  { n: '3', text: 'Why says what each did: the matcher with the tag\'s description, the resolver with the name, where the name came from, and the tag.' },
+  { n: '4', text: 'Found from lists both, per description model, in a part after the image model\'s lines.' },
+  { n: '5', text: 'The matcher\'s no is never shown: it is not evidence against the tag. A check against an older description is left out by the merge, so it is not shown either.' },
+  { n: '6', text: 'The new name stays for you; its panel offers the model\'s reading as another name, one click (5).' },
+  { n: '7', text: '"Another source" stays only for a producer the UI does not know.' },
+];
+const goSide = [
+  { n: '1', text: 'The evidence already carries producer matcher or resolver and the model; the UI\'s FOUND_FROM and source words gain them. No new data for 1 to 4.' },
+  { n: '2', text: 'The matcher\'s evidence holds the description\'s hash, not its text: the tooltip reads the tag\'s present description, which a counted check always matches.' },
+  { n: '3', text: 'The resolver\'s Why needs the name it read per tag: in the evidence (names answered, with their tags); the Why DTO carries it as the line\'s detail.' },
+  { n: '4', text: 'For 5: the new name\'s DTO gains the resolver\'s reading, the tag and on how many of its files. Not built.' },
+];
+const decide = [
+  { n: 'Q1', text: 'The SourceChip\'s book icon (source caption, the descriptions\' source of a search by meaning) for both, with no new source in the design system?', rec: 'yes: the same model; its README gains a sentence once agreed.' },
+  { n: 'Q2', text: '"Description model (Qwen3.5-2B)" with the details "checked" and "new name read"?', rec: 'yes: the model\'s role as the Models tab names it, its short name, the task in two words.' },
+  { n: 'Q3', text: 'Two lines in Found from per description model, "checked" and "new names read"?', rec: 'yes: they are two ways of finding, as the image model\'s two rules are.' },
+  { n: 'Q4', text: 'A new name\'s panel says what the description model read it as, with "Another name for backlighting" in board 4\'s Banner?', rec: 'yes: the answer you most often want, one click; never mapped without it.' },
+  { n: 'Q5', text: 'The matcher\'s no shown nowhere?', rec: 'yes.' },
+];
+return { yes: true, items, whyMatch, whyBoth, whyResolve, found, groupSources, evHead, evidence, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

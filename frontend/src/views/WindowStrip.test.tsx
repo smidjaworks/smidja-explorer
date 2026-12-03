@@ -1,6 +1,6 @@
 // The strip at the top of the window, over a fake API.
 
-import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { controlsOf } from "../test/fakeApi";
 
@@ -64,9 +64,9 @@ describe("the strip at the top of the window", () => {
   it("closes the active tab with its close button, and shows another with a click", async () => {
     const { s, tabs } = await drawn();
     tabs.openSettings();
-    const settings = await screen.findByRole("tab", { name: "Settings", selected: true });
-    expect(screen.getAllByRole("button", { name: "Close tab" })).toHaveLength(2);
-    fireEvent.click(within(settings.parentElement ?? document.body).getByRole("button", { name: "Close tab" }));
+    await screen.findByRole("tab", { name: "Settings", selected: true });
+    expect(screen.getAllByRole("button", { name: /^Close / })).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Close Settings" }));
     await vi.waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(1));
     tabs.openSettings();
     await screen.findByRole("tab", { name: "Settings", selected: true });

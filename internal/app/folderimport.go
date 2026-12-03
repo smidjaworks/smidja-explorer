@@ -20,8 +20,7 @@ import (
 
 // folderImports is the import from a folder that runs or ran last.
 type folderImports struct {
-	state published[api.FolderImport, *api.FolderImport] // folderimport.progress
-	look  oneRun
+	state runState[api.FolderImport, *api.FolderImport] // folderimport.progress; its run is the look
 
 	mu   sync.Mutex  // of plan, run and step
 	plan *importPlan // the plan made last
@@ -53,7 +52,7 @@ func (s *FolderImportService) State() (api.FolderImport, error) {
 // Stop ends the look, or the copy: what was copied stays.
 func (s *FolderImportService) Stop() error {
 	x := &s.core.folderImport
-	x.look.stop()
+	x.state.run.stop()
 	now := x.state.get()
 	transfer, copying := now.Transfer, now.Phase == api.FolderImportCopying
 	if copying && transfer != 0 {
@@ -62,8 +61,11 @@ func (s *FolderImportService) Stop() error {
 	return nil
 }
 
-// Plan checks the options and starts the look.
+// Plan checks the options and starts the look; it waits for a Start
+// under way, so a look never replaces a plan being started.
 func (s *FolderImportService) Plan(opts api.FolderImportOptions) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	k := s.core
 	ctx := owner(c.ByImport)
 	opts.From, opts.Into = c.CleanDirPath(opts.From), c.CleanDirPath(opts.Into)
@@ -95,10 +97,10 @@ func (k *Core) importPlaces(ctx context.Context, opts api.FolderImportOptions) (
 	}
 	library := k.libraryRootOf(ctx, opts.Into)
 	if library == "" {
-		return "", fail(api.APIInvalid, api.ReasonImportIntoOutside, "Into is not in a library folder", map[string]string{"path": opts.Into})
+		return "", fail(api.APIInvalid, api.ReasonImportIntoOutside, "Into is not in a library folder", map[string]string{api.ValuePath: opts.Into})
 	}
 	if c.Within(opts.From, opts.Into) || c.Within(opts.Into, opts.From) {
-		return "", fail(api.APIInvalid, api.ReasonImportFromInto, "From is inside Into, or holds it", map[string]string{"path": opts.From})
+		return "", fail(api.APIInvalid, api.ReasonImportFromInto, "From is inside Into, or holds it", map[string]string{api.ValuePath: opts.From})
 	}
 	return library, nil
 }
@@ -120,28 +122,37 @@ func (k *Core) startLook(look func(ctx context.Context) error, opts api.FolderIm
 	if x.state.get().Phase == api.FolderImportCopying {
 		return errImportBusy()
 	}
-	ctx, ok := x.look.begin(c.Acting(context.Background(), c.ByImport, api.JobTransfer))
-	if !ok {
-		return errImportBusy()
-	}
-	x.mu.Lock()
-	x.plan = nil
-	x.mu.Unlock()
-	x.state.change(true, func(now *api.FolderImport) {
-		*now = api.FolderImport{
-			ID: now.ID + 1, Phase: api.FolderImportLooking, From: opts.From, FromName: filepath.Base(opts.From),
-			IntoName: filepath.Base(opts.Into), Library: library,
-		}
+	started := x.state.start(c.Acting(context.Background(), c.ByImport, api.JobTransfer), &k.life, runStart[api.FolderImport]{
+		reset: func(now *api.FolderImport) {
+			*now = api.FolderImport{
+				ID: now.ID + 1, Phase: api.FolderImportLooking, From: opts.From, FromName: filepath.Base(opts.From),
+				IntoName: filepath.Base(opts.Into), Library: library,
+			}
+		},
+		begun: func(api.FolderImport) { x.forgetPlan() },
+		work:  look,
+		ended: x.lookEnded,
 	})
-	if !x.look.in(ctx, &k.life, func(ctx context.Context) { x.lookEnded(look(ctx), ctx.Err() != nil) }) {
-		x.lookEnded(errors.New("the app is stopping"), true)
+	if !started {
+		return errImportBusy()
 	}
 	return nil
 }
 
-// lookEnded records how a look ended; a plan made says so itself.
+// forgetPlan drops the plan made last: a new look makes another.
+func (x *folderImports) forgetPlan() {
+	x.mu.Lock()
+	x.plan = nil
+	x.mu.Unlock()
+}
+
+// lookEnded records how a look ended; a plan made says so itself. Only a
+// look under way changes: a copy started meanwhile keeps its phase.
 func (x *folderImports) lookEnded(err error, stopped bool) {
 	x.state.change(true, func(now *api.FolderImport) {
+		if !looking(now.Phase) {
+			return
+		}
 		switch {
 		case stopped:
 			now.Phase = api.FolderImportStopped
@@ -150,16 +161,27 @@ func (x *folderImports) lookEnded(err error, stopped bool) {
 			now.Phase, now.Failure = api.FolderImportFailed, api.AsAPIError(err)
 		}
 	})
-	x.look.end()
+	x.state.run.end()
 }
 
-// ready keeps the plan made and says so.
+// ready keeps the plan made and says so, while its look is the one under
+// way.
 func (x *folderImports) ready(p *importPlan) {
-	x.mu.Lock()
-	x.plan = p
-	x.mu.Unlock()
 	plan := p.FolderImportPlan
-	x.state.change(true, func(now *api.FolderImport) { now.Phase, now.Plan = api.FolderImportReady, &plan })
+	x.mu.Lock() // held across the change, so Start never sees Ready without the plan
+	defer x.mu.Unlock()
+	x.state.change(true, func(now *api.FolderImport) {
+		if looking(now.Phase) {
+			now.Phase, now.Plan = api.FolderImportReady, &plan
+			x.plan = p
+		}
+	})
+}
+
+// looking says whether phase is a look's: reading From, or waiting for
+// the library folder's MD5s.
+func looking(phase string) bool {
+	return phase == api.FolderImportLooking || phase == api.FolderImportWaiting
 }
 
 // set changes the state and says so, at most every exchangeEvery unless

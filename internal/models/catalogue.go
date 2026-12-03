@@ -22,8 +22,9 @@ import (
 //go:embed catalogue.json
 var builtIn []byte
 
-// catalogueFormat is the shape of catalogue.json this app reads.
-const catalogueFormat = 1
+// catalogueFormat is the shape of catalogue.json this app reads: 2 has
+// each entry's description, page and manual, and each licence's page.
+const catalogueFormat = 2
 
 // The entries' kinds.
 const (
@@ -50,10 +51,19 @@ type CatalogueEntry struct {
 	Roles     []c.ModelRole `json:"roles"`             // the roles it can take
 	Default   bool          `json:"default,omitempty"` // the catalogue's choice for its first role
 	Family    string        `json:"family,omitempty"`  // selects the worker's code
-	RunsIn    string        `json:"runs_in,omitempty"` // "worker"; a server or Go later
+	RunsIn    string        `json:"runs_in,omitempty"` // "worker" or "llama-server"; Go later
 	Files     []File        `json:"files"`
 	Licences  []LicencePart `json:"licences"`
 	VRAMMB    int           `json:"vram_mb,omitempty"` // the card's memory it needs, estimated
+
+	// What a person reads of the entry (ADR 0047 §11): About, one to three
+	// English sentences on what it is and what it is good at, the text the
+	// UI shows when its catalogue has no key models.about.<ID>; Homepage,
+	// the model card's page; Manual, how to get its files by hand, beside
+	// the folder each goes in (Place).
+	About    string `json:"about"`
+	Homepage string `json:"homepage"`
+	Manual   string `json:"manual"`
 
 	FileKinds  []c.MediaKind                `json:"file_kinds,omitempty"`
 	Inputs     []c.ViewKind                 `json:"inputs,omitempty"`
@@ -68,6 +78,7 @@ type CatalogueEntry struct {
 	Trust      float64                      `json:"trust,omitempty"`
 	When       *When                        `json:"when,omitempty"` // the default condition of a conditional role
 	Check      CheckSpec                    `json:"check"`
+	Server     *ServerSpec                  `json:"server,omitempty"` // a model llama-server runs (ADR 0059 §2)
 
 	Version    string `json:"version,omitempty"`     // a runtime pack's: its folder's name
 	OrtVersion string `json:"ort_version,omitempty"` // a runtime pack's ONNX Runtime
@@ -109,8 +120,11 @@ type LicencePart struct {
 	Part    string `json:"part"`
 	SPDX    string `json:"spdx"`
 	Summary string `json:"summary"`
-	CardURL string `json:"card_url"`
+	CardURL string `json:"card_url"` // the page of the part's source
 	Source  string `json:"source"`
+	// LicenceURL is the licence's own page: a standard licence's (Apache's,
+	// SPDX's), or the text of a licence of its own, pinned.
+	LicenceURL string `json:"licence_url"`
 	// Text is where the text is kept, in the entry's folder; it comes from
 	// the app's own copy named by Embedded, or from an archive's Extract.
 	Text     string `json:"text"`
@@ -158,7 +172,13 @@ const (
 )
 
 // allowedHosts are the only hosts a catalogue entry may download from.
-var allowedHosts = []string{"huggingface.co", "api.nuget.org", "developer.download.nvidia.com"}
+// schemeHTTPS is the only scheme a download or a catalogue comes over.
+const schemeHTTPS = "https"
+
+var allowedHosts = []string{
+	"huggingface.co", "api.nuget.org", "developer.download.nvidia.com",
+	"github.com", "raw.githubusercontent.com", // llama.cpp's release and its licence texts
+}
 
 var sha256Text = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
@@ -190,10 +210,16 @@ func (cat Catalogue) Entry(id string) (CatalogueEntry, bool) {
 	return CatalogueEntry{}, false
 }
 
-// Pack is the runtime pack the catalogue offers.
-func (cat Catalogue) Pack() (CatalogueEntry, bool) {
+// Pack is the runtime pack the catalogue offers: the GPU pack.
+func (cat Catalogue) Pack() (CatalogueEntry, bool) { return cat.runtime(c.RoleRuntime) }
+
+// ServerPack is llama-server's download the catalogue offers (ADR 0059 §2).
+func (cat Catalogue) ServerPack() (CatalogueEntry, bool) { return cat.runtime(c.RoleServerRuntime) }
+
+// runtime is the runtime entry of the role.
+func (cat Catalogue) runtime(role c.ModelRole) (CatalogueEntry, bool) {
 	for _, e := range cat.Entries {
-		if e.Kind == KindRuntime {
+		if e.Kind == KindRuntime && slices.Equal(e.Roles, []c.ModelRole{role}) {
 			return e, true
 		}
 	}
@@ -218,14 +244,46 @@ func (e CatalogueEntry) Valid() error {
 	case len(e.Files) == 0 || len(e.Licences) == 0:
 		return fmt.Errorf("%s: no files or no licence", e.ID)
 	}
-	for _, f := range e.Files {
-		if err := f.valid(); err != nil {
+	for _, check := range []func() error{e.filesValid, e.rolesValid, e.describedValid} {
+		if err := check(); err != nil {
 			return fmt.Errorf("%s: %w", e.ID, err)
 		}
 	}
+	return e.serverValid()
+}
+
+// filesValid says what is wrong with the entry's downloads and licences,
+// or nil.
+func (e CatalogueEntry) filesValid() error {
+	for _, f := range e.Files {
+		if err := f.valid(); err != nil {
+			return err
+		}
+	}
 	for _, l := range e.Licences {
-		if l.SPDX == "" || !local(l.Text) || !sha256Text.MatchString(l.SHA256) {
-			return fmt.Errorf("%s: the licence of %s is not whole", e.ID, l.Part)
+		if l.SPDX == "" || !local(l.Text) || !sha256Text.MatchString(l.SHA256) || !page(l.LicenceURL) {
+			return fmt.Errorf("the licence of %s is not whole", l.Part)
+		}
+	}
+	return nil
+}
+
+// rolesValid says what is wrong with the entry's roles, or nil: a runtime
+// has one runtime role (the GPU pack's or llama-server's) and a version, a
+// model at least one role, each a producer's.
+func (e CatalogueEntry) rolesValid() error {
+	if e.Kind == KindRuntime {
+		if len(e.Roles) != 1 || !c.IsRuntime(e.Roles[0]) || !local(e.Version) {
+			return fmt.Errorf("a runtime with the roles %v", e.Roles)
+		}
+		return nil
+	}
+	if len(e.Roles) == 0 {
+		return errors.New("a model with no role")
+	}
+	for _, r := range e.Roles {
+		if producerOf(r) == "" {
+			return fmt.Errorf("a role this app does not know: %q", r)
 		}
 	}
 	return nil
@@ -235,7 +293,7 @@ func (e CatalogueEntry) Valid() error {
 func (f File) valid() error {
 	u, err := url.Parse(f.URL)
 	switch {
-	case err != nil || u.Scheme != "https" || !slices.Contains(allowedHosts, u.Hostname()):
+	case err != nil || u.Scheme != schemeHTTPS || !slices.Contains(allowedHosts, u.Hostname()):
 		return fmt.Errorf("%s: an address not on the allowed hosts", f.Name)
 	case f.Name == "" || f.Size <= 0 || !sha256Text.MatchString(f.SHA256):
 		return fmt.Errorf("%s: not pinned by size and SHA-256", f.Name)
@@ -259,14 +317,15 @@ func local(name string) bool {
 var families = []string{"siglip", "danbooru-tagger"}
 
 // Supported says whether this app can run the entry: a model of a family
-// the worker runs, of images, reading images and text, with nothing in its
-// entry the app does not know. Any other is shown as needing a newer
-// version of the app, and not offered (ADR 0047 §15, §16).
+// the worker runs, of images, reading images and text, or one llama-server
+// runs with its server part whole (ADR 0059 §2), with nothing in its entry
+// the app does not know. Any other is shown as needing a newer version of
+// the app, and not offered (ADR 0047 §15, §16).
 func (e CatalogueEntry) Supported() bool {
 	if e.needsNewer {
 		return false
 	}
-	if e.Kind == KindRuntime {
+	if e.Kind == KindRuntime || e.served() {
 		return true
 	}
 	if e.RunsIn != "worker" || !slices.Contains(families, e.Family) || !slices.Equal(e.FileKinds, []c.MediaKind{c.KindImage}) {

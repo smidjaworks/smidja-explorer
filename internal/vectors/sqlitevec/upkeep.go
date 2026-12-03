@@ -3,6 +3,8 @@ package sqlitevec
 import (
 	"context"
 
+	"reflib/internal/sqlitedb"
+
 	"github.com/uptrace/bun"
 
 	c "reflib/internal/contracts"
@@ -54,7 +56,7 @@ func (s *Store) FilesOf(ctx context.Context, model string, after c.FileID, limit
 	var ids []int64
 	err := s.DB.NewSelect().Model((*vectorRow)(nil)).Distinct().Column("file_id").
 		Where("model_id = ?", model).Where("file_id > ?", int64(after)).
-		Order("file_id").Limit(int64(limit)).
+		Order("file_id").Apply(sqlitedb.Limit(limit)).
 		Scan(ctx, &ids)
 	if err != nil {
 		return nil, err

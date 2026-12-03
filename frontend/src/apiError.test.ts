@@ -49,4 +49,14 @@ describe("failure", () => {
     expect(into.value).toBe(7);
     expect(f.error.value).toBeNull();
   });
+
+  it("keeps a failure handed to it until it is dismissed", () => {
+    const f = failure();
+    f.fail(refusal("gone"));
+    expect(f.error.value?.reason).toBe("gone");
+    f.fail(new Error("plain"));
+    expect(f.error.value).toEqual({ code: "internal", message: "plain" });
+    f.dismiss();
+    expect(f.error.value).toBeNull();
+  });
 });

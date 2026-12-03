@@ -38,6 +38,7 @@ func (l *Library) dropTag(tag c.TagID) {
 	}
 	l.dropPairs(tag)
 	l.dropPhase4Tag(tag)
+	l.moveTaggings(tag, nil)
 	maps.DeleteFunc(l.charSeries, func(k seriesKey, _ bool) bool { return k.character == tag || k.series == tag })
 }
 
@@ -90,6 +91,7 @@ func (l *Library) mergeTags(from, into c.TagID) error {
 	l.mergeAliases(src, dst)
 	l.mergeTagFields(src, dst)
 	l.dropPairs(into)
+	l.moveTaggings(from, &into)
 	l.dropTag(from)
 	return nil
 }
@@ -102,7 +104,7 @@ func (l *Library) SuggestedCounts(_ context.Context) (map[c.TagID]int, error) {
 	defer l.mu.Unlock()
 	out := map[c.TagID]int{}
 	for f, on := range l.assigned {
-		if !l.mergedNow(f) {
+		if !l.counted(f) {
 			continue
 		}
 		for id, a := range on {

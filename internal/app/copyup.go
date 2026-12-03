@@ -36,14 +36,14 @@ type copyUpPlan struct {
 	sources []string
 }
 
-// begin starts a look, unless one runs.
-func (l *looks) begin() (context.Context, func(), error) {
+// begin starts a look under ctx, unless one runs; stop ends it too.
+func (l *looks) begin(ctx context.Context) (context.Context, func(), error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.cancel != nil {
 		return nil, nil, fail(api.APIBusy, api.ReasonLookBusy, "A look through a folder runs already", nil)
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(ctx)
 	l.cancel = cancel
 	end := func() {
 		l.mu.Lock()
@@ -78,10 +78,11 @@ func errPlanGone() error {
 	return fail(api.APIInvalid, api.ReasonPlanGone, "The plan is no longer there; look through the folder again", nil)
 }
 
-// CopyUpPlan looks through a folder's subfolders (board 55, panel 2).
-func (s *FileOpsService) CopyUpPlan(folder int64) (api.CopyUpPlan, error) {
+// CopyUpPlan looks through a folder's subfolders (board 55, panel 2). The
+// look ends when the call is cancelled or StopCopyUpPlan is called.
+func (s *FileOpsService) CopyUpPlan(ctx context.Context, folder int64) (api.CopyUpPlan, error) {
 	k := s.core
-	ctx, end, err := k.look.begin()
+	ctx, end, err := k.look.begin(ctx)
 	if err != nil {
 		return api.CopyUpPlan{}, err
 	}

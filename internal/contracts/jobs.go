@@ -16,7 +16,8 @@ const (
 	JobDescribe  JobKind = "describe"  // one model on one file, every view of it
 	JobClassify  JobKind = "classify"  // categories and known characters from the embedding
 	JobMerge     JobKind = "merge"
-	JobResolve   JobKind = "resolve" // leftover resolver
+	JobResolve   JobKind = "resolve" // the leftover resolver, on the description model's server
+	JobMatch     JobKind = "match"   // the matcher's check of described tags, on the same server
 )
 
 // RunsInWorker reports whether a job runs in the worker process. Only those
@@ -87,10 +88,11 @@ const (
 // The reasons a job keeps beside the worker's error codes (ErrDecodeFailed
 // and the rest), so the queue screen can say them in words.
 const (
-	JobErrTimeout = "timeout"        // the worker took too long over the file and was stopped
-	JobErrCrashed = "worker_crashed" // the worker went down on the file
-	JobErrOther   = "failed"         // anything else; the log has the detail
-	JobErrAway    = "away"           // its library folder cannot be reached; tried again later
+	JobErrTimeout = "timeout"           // the worker took too long over the file and was stopped
+	JobErrCrashed = "worker_crashed"    // the worker went down on the file
+	JobErrOther   = "failed"            // anything else; the log has the detail
+	JobErrAway    = "away"              // its library folder cannot be reached; tried again later
+	JobErrNoRole  = "model_not_running" // its model holds no role that runs; tried again later
 )
 
 // MaxJobAttempts is how many times a job may be retried, or be the one in
@@ -167,14 +169,26 @@ type JobQueue interface {
 	// CountJobs says how many jobs of a kind are in each state.
 	CountJobs(ctx context.Context, kind JobKind) (JobCounts, error)
 	// FailedJobs returns up to limit failed jobs of a kind, the latest
-	// first (by ID, highest first). A negative limit returns them all.
+	// first (by ID, highest first); at most limit (Library: none for 0,
+	// all for a negative limit).
 	FailedJobs(ctx context.Context, kind JobKind, limit int) ([]Job, error)
 	// FailedOf says which of these files have a job of a kind that failed
 	// for good, each with the job's reason. The others are not in the map.
 	FailedOf(ctx context.Context, kind JobKind, files []FileID) (map[FileID]string, error)
+	// JobsFor lists every job of a kind on these files, in any state, by
+	// ID: what the viewer says of a file's description (board 83).
+	JobsFor(ctx context.Context, kind JobKind, files []FileID) ([]Job, error)
 	// RetryFailed puts every failed job of a kind back to pending, from
 	// nothing, as Ensure with retryFailed does, and says how many.
 	RetryFailed(ctx context.Context, kind JobKind) (int, error)
+	// RetryFailedByExtension has the files of these extensions (as
+	// FileExt gives them) read again, when a stand-in adapter for them is
+	// new or reads them better (ADR 0056): their failed thumbnail and
+	// describe jobs go back to pending, from nothing, and they are marked
+	// unread, so the backlog makes their probe and thumbnail again; the
+	// probe's values stay until the new one replaces them. It says how
+	// many jobs went back.
+	RetryFailedByExtension(ctx context.Context, exts []string) (int, error)
 }
 
 // JobCounts is how many jobs of one kind are in each state.

@@ -120,7 +120,7 @@ type StartupChoice struct {
 type BootInfo struct {
 	AppVersion string      `json:"appVersion"`
 	FirstRun   bool        `json:"firstRun"` // no library folder marked yet; the UI shows a hint, not a wizard
-	Settings   SettingsDTO `json:"settings"`
+	Settings   Settings    `json:"settings"`
 	FileCount  int         `json:"fileCount"`
 	Review     int         `json:"review"`
 	DataDrive  string      `json:"dataDrive"` // the drive of the data folder ("C:"), named when it is full

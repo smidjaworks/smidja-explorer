@@ -1,17 +1,19 @@
-// The questions of the model screens (boards 9 and 46): the licences before
-// a download, accepted together, or read later; making a model active; and
-// removing one. Each is drawn only while it is asked.
+// The questions of the model screens (boards 9, 46 and 87): the licences
+// before a download, accepted together, or read later; before files got by
+// hand are taken, nothing downloaded; making a model active; and removing
+// one. Each is drawn only while it is asked.
 
 import type { JSX } from "preact";
 import type { LicenceDTO, Model } from "../api";
+import { SERVER_ROLE } from "../gpupack";
 import { allowDelete } from "../settings";
 import { errorText, formatSize, t } from "../i18n";
 import * as ask from "../licenceask";
 import { folderOf, openPage } from "../modelactions";
 import { activeIn, TAGGER } from "../modelrows";
 import * as models from "../models";
-import { Dialog, LicenceBlock } from "../ui";
-import { partText, spdxText } from "./modelText";
+import { Dialog, InlineError, LicenceBlock } from "../ui";
+import { noteText, partText, spdxText, summaryText } from "./modelText";
 
 /** Every question of the model screens that is asked now. */
 export function ModelDialogs(): JSX.Element {
@@ -24,7 +26,7 @@ export function ModelDialogs(): JSX.Element {
   );
 }
 
-/** The licences of the entry asked about: before its download, or to read. */
+/** The licences of the entry asked about, before its download or before its files in place are taken. */
 function LicenceDialog(): JSX.Element | null {
   const a = ask.asking.value;
   const m = ask.current();
@@ -32,31 +34,36 @@ function LicenceDialog(): JSX.Element | null {
   const failed = ask.failed.value;
   return (
     <Dialog
-      title={titleOf(m, a.read)}
-      {...(a.read ? {} : { confirm: t("models.ask.accept") })}
-      cancel={a.read ? t("models.ask.close") : t("models.ask.cancel")}
+      title={titleOf(m)}
+      confirm={t(inPlace(m) ? "models.ask.acceptInPlace" : "models.ask.accept")}
+      cancel={t("models.ask.cancel")}
       onConfirm={() => void ask.accept()}
       onCancel={ask.cancel}
     >
       <span class="models__dialog">
-        {a.read ? null : <span>{leadOf(m)}</span>}
+        <span>{leadOf(m)}</span>
         {m.licences.map((l) => (
           <Licence key={l.part} model={m} licence={l} />
         ))}
-        {failed ? <span class="models__danger">{errorText(failed)}</span> : null}
-        {a.read ? null : <span class="hint">{t("models.ask.stored")}</span>}
+        <span class="hint">{t("models.ask.stored")}</span>
+        <InlineError>{failed ? errorText(failed) : null}</InlineError>
       </span>
     </Dialog>
   );
 }
 
-function titleOf(m: Model, read: boolean): string {
-  if (read) return t("models.ask.readTitle", { count: m.licences.length, name: m.name });
-  return m.kind === "runtime" ? t("models.ask.packTitle") : t("models.ask.title", { name: m.name });
+/** Whether every file of the entry was got by hand: accepting takes them, downloading nothing (board 87). */
+const inPlace = (m: Model): boolean => m.state === "" && m.inPlace === "all" && m.inTheWay === "";
+
+function titleOf(m: Model): string {
+  if (inPlace(m)) return t("models.ask.inPlaceTitle", { name: m.name });
+  if (m.kind !== "runtime") return t("models.ask.title", { name: m.name });
+  return m.roles.includes(SERVER_ROLE) ? t("models.ask.serverTitle") : t("models.ask.packTitle");
 }
 
-/** What the download takes and where it goes. */
+/** What the download takes and where it goes; for files in place, where they are. */
 function leadOf(m: Model): string {
+  if (inPlace(m)) return t("models.ask.inPlaceLead", { count: m.files.length, path: m.folder });
   const folder = models.state.value?.folder;
   const size = formatSize(m.sizeBytes);
   const path = folder?.path ?? "";
@@ -79,7 +86,7 @@ function Licence({ model, licence }: LicenceProps): JSX.Element {
     <LicenceBlock
       name={partText(model, licence.part)}
       licence={spdxText(licence.spdx)}
-      summary={t(summaryKey(licence.summary))}
+      summary={summaryText(licence.summary)}
       source={licence.source}
       note={noteText(licence.note)}
       readLabel={open ? t("models.licence.hide") : t("models.licence.read")}
@@ -91,25 +98,6 @@ function Licence({ model, licence }: LicenceProps): JSX.Element {
       {text?.text || (text ? t("models.licence.atUrl", { url: text.url }) : null)}
     </LicenceBlock>
   );
-}
-
-/** The warning of a licence the catalogue would not offer in one click; empty for none. */
-function noteText(note: string): string {
-  if (note === "") return "";
-  return t(note === "non_commercial" ? "models.note.nonCommercial" : "models.note.unclear");
-}
-
-const SUMMARIES = [
-  "models.licence.apache2",
-  "models.licence.mit",
-  "models.licence.nvidiaCuda",
-  "models.licence.nvidiaCudnn",
-] as const;
-type SummaryKey = (typeof SUMMARIES)[number] | "models.licence.other";
-
-/** The catalogue's key of a licence's plain line, or the line for one the app does not know. */
-function summaryKey(key: string): SummaryKey {
-  return SUMMARIES.find((k) => k === key) ?? "models.licence.other";
 }
 
 /** "Make it active": what the switch does, by role (Q3). */

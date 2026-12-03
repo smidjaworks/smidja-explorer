@@ -2,7 +2,6 @@ package models
 
 import (
 	"context"
-	"fmt"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/tokenize"
@@ -32,11 +31,11 @@ func (t *WorkerTagger) Tag(ctx context.Context, in []c.Input) ([]c.TagResult, er
 	if err != nil {
 		return nil, err
 	}
-	out := make([]c.TagResult, len(in))
-	for i, input := range in {
-		out[i] = c.TagResult{File: input.File, Ref: input.View.Ref, Tags: tags[i], Err: errs[i]}
-	}
-	return out, nil
+	return results(in, tags, errs, tagResult), nil
+}
+
+func tagResult(in c.Input, tags []c.RawTag, err error) c.TagResult {
+	return c.TagResult{File: in.File, Ref: in.View.Ref, Tags: tags, Err: err}
 }
 
 func (t *WorkerTagger) one(ctx context.Context, in c.Input) ([]c.RawTag, error) {
@@ -75,7 +74,7 @@ func (e *WorkerEmbedder) Info() c.ModelInfo { return e.entry.Info }
 // TextFits reports whether the model reads the whole of a text: false when
 // its tokenizer cuts it (ADR 0059 §3). An embedder without a tokenizer
 // reads no text, and says true.
-func (e *WorkerEmbedder) TextFits(text string) bool { return e.tok == nil || e.tok.Fits(text) }
+func (e *WorkerEmbedder) TextFits(_ context.Context, text string) bool { return e.tok == nil || e.tok.Fits(text) }
 
 // Embed answers a batch with one embed request per input, all at once.
 func (e *WorkerEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResult, error) {
@@ -83,11 +82,11 @@ func (e *WorkerEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResu
 	if err != nil {
 		return nil, err
 	}
-	out := make([]c.EmbedResult, len(in))
-	for i, input := range in {
-		out[i] = c.EmbedResult{File: input.File, Ref: input.View.Ref, Vector: vecs[i], Err: errs[i]}
-	}
-	return out, nil
+	return results(in, vecs, errs, embedResult), nil
+}
+
+func embedResult(in c.Input, vec []float32, err error) c.EmbedResult {
+	return c.EmbedResult{File: in.File, Ref: in.View.Ref, Vector: vec, Err: err}
 }
 
 func (e *WorkerEmbedder) one(ctx context.Context, in c.Input) ([]float32, error) {
@@ -100,11 +99,11 @@ func (e *WorkerEmbedder) one(ctx context.Context, in c.Input) ([]float32, error)
 		return nil, err
 	}
 	vec, err := vectors.Decode(r.VectorF16)
-	if err == nil && len(vec) != e.entry.Info.Dim {
-		err = fmt.Errorf("%d numbers, the entry says %d", len(vec), e.entry.Info.Dim)
-	}
 	if err != nil {
-		return nil, &c.WorkerError{Code: c.ErrInternal, Message: "embed: " + err.Error()}
+		return nil, answerError("embed: %v", err)
+	}
+	if len(vec) != e.entry.Info.Dim {
+		return nil, vectorError(len(vec), e.entry.Info.Dim)
 	}
 	return vec, nil
 }

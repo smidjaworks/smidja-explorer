@@ -6,6 +6,8 @@ import * as closing from "./closing";
 import * as copyup from "./copyup";
 import * as collections from "./collections";
 import * as datafolder from "./datafolder";
+import * as describing from "./describing";
+import * as suggesting from "./suggesting";
 import * as dupes from "./duplicates";
 import * as exchange from "./exchange";
 import * as filelog from "./filelog";
@@ -29,6 +31,7 @@ import * as models from "./models";
 import * as pins from "./pins";
 import * as review from "./review";
 import * as savedviews from "./savedviews";
+import * as palettes from "./palettes";
 import * as searching from "./searching";
 import * as sources from "./sources";
 import * as state from "./state";
@@ -75,6 +78,7 @@ function listenToWork(): void {
   pins.start();
   void sources.load();
   searching.listen();
+  palettes.listen(); // the palette job's steps: the viewer's colours and the colour search's banner (boards 78, 79)
   collections.listen();
   savedviews.listen();
   undo.listen();
@@ -84,6 +88,8 @@ function listenToWork(): void {
   folderimport.listen(transfers.wasWatched);
   // Phase 4 (WP11b): the models' backlog, the photo tagger's folder rules, how tags are scored
   modelwork.start();
+  describing.listen(); // the viewer's description, read again when it is written (board 83)
+  suggesting.listen(); // the description model's checks: the pill and the toast when they run out (board 91)
   photorules.listen();
   void photorules.load();
   void tagscoring.load();
@@ -150,4 +156,6 @@ export function readShownAgain(): void {
   void tagscoring.load();
   void models.load();
   findsimilar.forget();
+  lookalikes.changed();
+  if (tabs.batchesShown()) void batchlist.load();
 }

@@ -5,6 +5,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { activityOf, controlsOf, pathOf } from "../test/fakeApi";
+import { rejection } from "../test/fakeApi";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -72,14 +73,14 @@ describe("the queue", () => {
     await openFromPill(fake);
     const title = (): string => screen.getByRole("heading", { level: 1 }).textContent ?? "";
     fake.governor("game");
-    await vi.waitFor(() => expect(title()).toBe("Paused: a game is running"));
+    await vi.waitFor(() => expect(title()).toBe("Held: a full-screen program is in front"));
     fake.governor("disk_full");
     await vi.waitFor(() => expect(title()).toBe("Stopped: the data drive is full"));
     expect(screen.getByText(/Free some space on C:/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(api.tryWritesAgain).toHaveBeenCalled();
     fake.workerState("failed");
-    await vi.waitFor(() => expect(title()).toBe("Worker not running"));
+    await vi.waitFor(() => expect(title()).toBe("Stopped: the worker crashed too often"));
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(api.restartWorker).toHaveBeenCalled();
   });
@@ -106,8 +107,8 @@ describe("the queue", () => {
 
 describe("the files that could not be processed", () => {
   const rows = [
-    { file: 401, name: "pose.jpg", dir: pathOf(8), dirId: 8, kind: "thumbnail", code: "decode_failed", attempts: 0 },
-    { file: 301, name: "scan.tif", dir: pathOf(7), dirId: 7, kind: "thumbnail", code: "timeout", attempts: 3 },
+    { file: 401, name: "pose.jpg", dirPath: pathOf(8), dir: 8, kind: "thumbnail", code: "decode_failed", attempts: 0 },
+    { file: 301, name: "scan.tif", dirPath: pathOf(7), dir: 7, kind: "thumbnail", code: "timeout", attempts: 3 },
   ];
 
   it("lists each with its reason in words, and puts them all back with Retry all", async () => {
@@ -120,6 +121,17 @@ describe("the files that could not be processed", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry all" }));
     expect(api.retryFailedOf).toHaveBeenCalledWith("all");
     expect(await screen.findByText("Every file was processed.")).toBeTruthy();
+  });
+
+  it("says a file without an embedded preview in its own words, not as an unsupported format (board 81)", async () => {
+    const { fake } = await drawn();
+    fake.fail([
+      { file: 402, name: "bare.nef", dirPath: pathOf(8), dir: 8, kind: "thumbnail", code: "no_preview", attempts: 0 },
+    ]);
+    await openFromPill(fake);
+    expect(await screen.findByText("bare.nef")).toBeTruthy();
+    expect(screen.getByText("No embedded preview")).toBeTruthy();
+    expect(screen.queryByText("This format is not supported")).toBeNull();
   });
 
   it("heads the list with its count, Retry all and the log folder as on board 68", async () => {
@@ -195,8 +207,8 @@ describe("every line of background work (board 6)", () => {
     { kind: "prune", lastMs: 1 },
   ];
   const rows = [
-    { file: 401, name: "pose.jpg", dir: pathOf(8), dirId: 8, kind: "thumbnail", code: "decode_failed", attempts: 0 },
-    { file: 302, name: "sheet.png", dir: pathOf(7), dirId: 7, kind: "sources", code: "timeout", attempts: 1 },
+    { file: 401, name: "pose.jpg", dirPath: pathOf(8), dir: 8, kind: "thumbnail", code: "decode_failed", attempts: 0 },
+    { file: 302, name: "sheet.png", dirPath: pathOf(7), dir: 7, kind: "sources", code: "timeout", attempts: 1 },
   ];
 
   it("folds Upkeep to one line while it is up to date, and unfolds it while a line of it runs", async () => {
@@ -282,5 +294,17 @@ describe("every line of background work (board 6)", () => {
     fake.activity(activityOf({ kind: "check" }));
     expect((await screen.findByText("Passed")).className).toBe("ap-lrow__cell--ok");
     expect(screen.getByText("Look-alike groups")).toBeTruthy();
+  });
+});
+
+describe("a read of the failed files that failed", () => {
+  it("shows in place of their table with Try again, which reads again (board 75)", async () => {
+    const { api, fake } = await drawn();
+    api.failuresOf.mockRejectedValueOnce(rejection("internal", ""));
+    await openFromPill(fake);
+    expect((await screen.findByRole("alert")).textContent).toContain("The list of failed files could not be read.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Every file was processed.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

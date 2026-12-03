@@ -30,40 +30,62 @@ func (m *Manager) State(ctx context.Context) (api.ModelsState, error) {
 		return api.ModelsState{}, err
 	}
 	cat := m.Catalogue()
-	out := api.ModelsState{Folder: folder, Features: m.Features(), CatalogueVersion: cat.Version, Updates: m.Updates(ctx), Models: []api.ModelDTO{}}
+	out := api.ModelsState{Folder: folder, Features: m.Features(), CatalogueVersion: cat.Version, Updates: m.Updates(ctx), Models: []api.Model{}}
+	root := m.rootPath(ctx)
+	for _, s := range m.shown(ctx, cat, rows) {
+		d := modelDTO(s.entry, s.row, s.installed, roles)
+		withFiles(&d, s.entry, root)
+		out.Models = append(out.Models, d)
+	}
+	return out, nil
+}
+
+// shownModel is an entry the screen shows, with its row when installed.
+type shownModel struct {
+	entry     CatalogueEntry
+	row       c.InstalledModel
+	installed bool
+}
+
+// shown are the catalogue's entries with their rows, then the installed
+// models the catalogue no longer lists, as installed.
+func (m *Manager) shown(ctx context.Context, cat Catalogue, rows []c.InstalledModel) []shownModel {
 	byID := map[string]c.InstalledModel{}
 	for _, row := range rows {
 		byID[row.ID] = row
 	}
+	out := make([]shownModel, 0, len(cat.Entries))
 	for _, e := range cat.Entries {
 		row, ok := byID[e.ID]
-		out.Models = append(out.Models, modelDTO(e, row, ok, roles))
+		out = append(out, shownModel{entry: e, row: row, installed: ok})
 		delete(byID, e.ID)
 	}
 	for _, row := range rows {
 		if _, left := byID[row.ID]; left {
 			if _, e, err := m.installed(ctx, row.ID); err == nil {
-				out.Models = append(out.Models, modelDTO(e, row, true, roles))
+				out = append(out, shownModel{entry: e, row: row, installed: true})
 			}
 		}
 	}
-	return out, nil
+	return out
 }
 
 // modelDTO is an entry as the screen shows it, with its row when there is
 // one.
-func modelDTO(e CatalogueEntry, row c.InstalledModel, installed bool, roles []c.RoleSlot) api.ModelDTO {
-	d := api.ModelDTO{
-		ID: e.ID, Kind: e.Kind, Name: e.Name, ShortName: e.Short(), Roles: []string{}, Default: e.Default, Supported: e.Supported(),
-		SizeBytes: e.Size(), VRAMMB: e.VRAMMB, Licences: []api.LicenceDTO{}, LicenceKey: e.LicenceKey(),
+func modelDTO(e CatalogueEntry, row c.InstalledModel, installed bool, roles []c.RoleSlot) api.Model {
+	d := api.Model{
+		ID: e.ID, Kind: e.Kind, Name: e.Name, ShortName: e.Short(), Roles: []string{}, Default: e.Default, Supported: e.Supported(), Served: e.served(),
+		SizeBytes: e.Size(), VRAMMB: e.VRAMMB, Licences: []api.Licence{}, LicenceKey: e.LicenceKey(),
 		Active: []string{}, Pending: []string{}, Verified: e.Verified, Unverified: e.Unverified, Total: e.Size(),
+		About: e.About, Homepage: e.Homepage, Manual: e.Manual,
 	}
 	for _, r := range e.Roles {
 		d.Roles = append(d.Roles, string(r))
 	}
 	for _, l := range e.Licences {
-		d.Licences = append(d.Licences, api.LicenceDTO{
-			Part: l.Part, SPDX: l.SPDX, Summary: l.Summary, CardURL: l.CardURL, Source: l.Source, Note: licenceNote(l.SPDX),
+		d.Licences = append(d.Licences, api.Licence{
+			Part: l.Part, SPDX: l.SPDX, Summary: l.Summary, CardURL: l.CardURL, Source: l.Source, LicenceURL: l.LicenceURL,
+			Note: licenceNote(l.SPDX),
 		})
 	}
 	if installed {
@@ -85,7 +107,7 @@ func modelDTO(e CatalogueEntry, row c.InstalledModel, installed bool, roles []c.
 // the owner use a model for anything, with no terms passed on to what it
 // makes (ADR 0047 §11). NVIDIA's are the runtime's, shown and accepted.
 var permissive = []string{
-	"Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unlicense", "CC0-1.0",
+	"Apache-2.0", "Apache-2.0 WITH LLVM-exception", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unlicense", "CC0-1.0",
 	"LicenseRef-NVIDIA-CUDA-EULA", "LicenseRef-NVIDIA-cuDNN-SLA",
 }
 
@@ -163,7 +185,7 @@ func (m *Manager) Select(ctx context.Context, role c.ModelRole, id string) error
 	switch {
 	case err != nil:
 		return errUnknown(id)
-	case !slices.Contains(e.Roles, role) || role == c.RoleRuntime:
+	case !slices.Contains(e.Roles, role) || c.IsRuntime(role):
 		return errRole(id, string(role))
 	case row.State != c.ModelReady:
 		return errState(id, string(row.State))

@@ -99,6 +99,7 @@ type Library struct {
 	steps       []*memStep // the undo log, oldest first (ADR 0046)
 	nextStep    c.StepID
 	taggings    map[string]map[c.TagID]bool // the copies of imports waiting for their tags (ADR 0052); made on first use
+	palettes    map[c.FileID]c.Palette      // each file's palette (ADR 0057); made on first use
 
 	phase4 // the models, their roles and the classifier's tables (ADR 0047); models.go
 
@@ -520,26 +521,21 @@ func (l *Library) dropFile(id c.FileID) {
 	delete(l.fresh, id)
 	delete(l.choices, id)
 	delete(l.due, id)
+	delete(l.palettes, id)
 	maps.DeleteFunc(l.inColl, func(k member, _ memberRow) bool { return k.file == id })
+	delete(l.reads, id)
 	l.dropAnswers(id)
 	l.dropPhase4File(id)
-	kept := l.evidence[:0]
-	for _, e := range l.evidence {
-		if e.File != id {
-			kept = append(kept, e)
-		}
-	}
-	l.evidence = kept
-	for rid, r := range l.reviews {
-		if r.File == id {
-			delete(l.reviews, rid)
-		}
-	}
-	for jid, j := range l.jobs {
-		if j.File == id {
-			delete(l.jobs, jid)
-		}
-	}
+	l.dropFileRows(id)
+}
+
+// dropFileRows drops the rows of a file kept by their own IDs: its
+// evidence, review items, jobs and sent log, as SQLite's cascades do.
+func (l *Library) dropFileRows(id c.FileID) {
+	l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool { return e.File == id })
+	l.sent = slices.DeleteFunc(l.sent, func(r c.SentRecord) bool { return r.File == id })
+	maps.DeleteFunc(l.reviews, func(_ c.ReviewID, r c.ReviewItem) bool { return r.File == id })
+	maps.DeleteFunc(l.jobs, func(_ c.JobID, j *c.Job) bool { return j.File == id })
 }
 
 // ---- files ----
@@ -578,9 +574,11 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 }
 
 // contentChanged clears the probe of a file whose content changed and
-// drops the evidence read from its bytes (c.ContentProducers).
+// drops the evidence read from its bytes (c.ContentProducers) and its
+// palette (ADR 0057), made again from the new thumbnail.
 func (l *Library) contentChanged(f *c.File) {
 	f.Probed, f.ProbeInfo = false, c.ProbeInfo{}
+	delete(l.palettes, f.ID)
 	l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool {
 		return e.File == f.ID && slices.Contains(c.ContentProducers, e.Producer)
 	})

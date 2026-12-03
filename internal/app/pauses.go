@@ -55,12 +55,12 @@ func pausesFrom(text string) Pauses {
 }
 
 // pausesIn is what the UI asks for.
-func pausesIn(next api.SettingsDTO) Pauses {
+func pausesIn(next api.Settings) Pauses {
 	return Pauses{FullScreen: next.PauseFullScreen, Battery: next.PauseOnBattery, GPU: next.PauseGPU}
 }
 
 // pausesOut adds the switches to what the UI gets.
-func pausesOut(s *api.SettingsDTO, p Pauses) {
+func pausesOut(s *api.Settings, p Pauses) {
 	s.PauseFullScreen, s.PauseOnBattery, s.PauseGPU = p.FullScreen, p.Battery, p.GPU
 }
 
@@ -78,7 +78,7 @@ func (k *Core) LoadPauses(ctx context.Context) error {
 
 // putPauses stores the switches and hands them to the governor, which
 // follows them at its next look.
-func (k *Core) putPauses(ctx context.Context, next api.SettingsDTO) error {
+func (k *Core) putPauses(ctx context.Context, next api.Settings) error {
 	p := pausesIn(next)
 	if err := k.put(ctx, keyPauses, p); err != nil {
 		return err
@@ -137,7 +137,7 @@ func (k *Core) PutBackgroundRules(ctx context.Context, r BackgroundRules) error 
 }
 
 // rulesIn are the rules the UI asks for.
-func rulesIn(next api.SettingsDTO) BackgroundRules {
+func rulesIn(next api.Settings) BackgroundRules {
 	return BackgroundRules{
 		Mode: next.BackgroundMode, Hours: [2]int{next.BackgroundFrom, next.BackgroundTo},
 		Programs: next.BackgroundPrograms,
@@ -145,7 +145,7 @@ func rulesIn(next api.SettingsDTO) BackgroundRules {
 }
 
 // rulesOut adds the rules to what the UI gets.
-func rulesOut(s *api.SettingsDTO, r BackgroundRules) {
+func rulesOut(s *api.Settings, r BackgroundRules) {
 	s.BackgroundMode, s.BackgroundFrom, s.BackgroundTo = r.Mode, r.Hours[0], r.Hours[1]
 	s.BackgroundPrograms = append([]string{}, r.Programs...)
 }

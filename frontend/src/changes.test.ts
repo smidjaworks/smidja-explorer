@@ -104,7 +104,7 @@ describe("tags.changed", () => {
     await new Promise((r) => setTimeout(r, 10));
     expect(v.fileTags.value?.tags).toEqual([]);
     fake.tagsChanged([260]);
-    await vi.waitFor(() => expect(v.fileTags.value?.tags.map((t) => t.tagId)).toEqual([red.id]));
+    await vi.waitFor(() => expect(v.fileTags.value?.tags.map((t) => t.tag)).toEqual([red.id]));
   });
 
   it("lists a folder filtered by a tag again, as files may have left it", async () => {
@@ -128,6 +128,20 @@ describe("a missed event", () => {
     await vi.waitFor(() => expect(s.ids.value).toContain(270));
     expect(picture.failedPictures.value.size).toBe(0);
     expect(api.missingCount).toHaveBeenCalled();
+  });
+});
+
+describe("a missed lookalikes.changed or sources.changed", () => {
+  it("counts the look-alike groups again, and reads the Batches tab again while it is shown", async () => {
+    const { api, fake } = await started();
+    const tabs = await import("./tabs");
+    tabs.openBatches();
+    await vi.waitFor(() => expect(api.batchList).toHaveBeenCalled());
+    api.batchList.mockClear();
+    api.lookalikeGroups.mockClear();
+    fake.missedEvent();
+    await vi.waitFor(() => expect(api.batchList).toHaveBeenCalled());
+    expect(api.lookalikeGroups).toHaveBeenCalled();
   });
 });
 

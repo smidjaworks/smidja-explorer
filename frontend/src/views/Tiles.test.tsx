@@ -44,10 +44,26 @@ describe("Grid tiles", () => {
     await api.setTurn(first, 1);
     await api.setTurn(second, 2);
     s.reread([first, second]);
-    await vi.waitFor(() => expect(view.container.querySelectorAll(".tile-turn")).toHaveLength(2));
-    const side = view.container.querySelector<HTMLElement>(".tile-turn--side");
+    await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--turn")).toHaveLength(2));
+    const side = view.container.querySelector<HTMLElement>(".ap-tile--side");
     expect(side?.style.getPropertyValue("--tile-turn")).toBe("90deg");
     expect(side?.querySelector(".ap-tile__badge")?.textContent).toBe("90°");
-    expect(view.container.querySelectorAll(".tile-turn--side")).toHaveLength(1);
+    expect(view.container.querySelectorAll(".ap-tile--side")).toHaveLength(1);
+  });
+
+  it("show the format on the badge of a file drawn from its embedded preview, and say so in the tooltip (board 81)", async () => {
+    const { fake, s } = await startedApp();
+    const { Folder } = await import("./Folder");
+    const view = render(<Folder />);
+    await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--loading")).toHaveLength(0));
+    const [first] = s.ids.value;
+    if (first === undefined) throw new Error("no files");
+    fake.standIns.set(first, { source: "embedded-jpeg", width: 1620, height: 1080, adapter: "" });
+    s.reread([first]);
+    const name = s.row(first)?.name ?? "";
+    await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile__badge")).toHaveLength(1));
+    const tile = view.container.querySelector(".ap-tile__badge")?.closest(".ap-tile");
+    expect(view.container.querySelector(".ap-tile__badge")?.textContent).toBe("PNG");
+    expect(tile?.getAttribute("title")).toBe(`${name}, from the file's embedded preview`);
   });
 });

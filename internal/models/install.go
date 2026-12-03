@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -22,15 +23,6 @@ import (
 
 // manifestName is the entry as installed, kept beside the model's files.
 const manifestName = "manifest.json"
-
-// The details of a stopped or failed download, as the model's
-// state_detail.
-const (
-	DetailDiskFull = "disk_full"
-	DetailNetwork  = "network"
-	DetailInTheWay = "file_in_the_way" // a file of other bytes has the name
-	DetailFolder   = "folder"          // the models folder cannot be used
-)
 
 // Download accepts an entry's licences, by the key the owner was shown
 // with them, stores the acceptance with the model's row, and queues the
@@ -57,8 +49,7 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 	if err != nil {
 		return err
 	}
-	row := c.InstalledModel{ID: id, Role: e.Roles[0], Manifest: manifest, State: c.ModelQueued, BytesTotal: e.Size()}
-	if err := m.store.PutModel(ctx, row); err != nil {
+	if err := m.store.PutModel(ctx, newRow(e, manifest)); err != nil {
 		return err
 	}
 	if err := m.store.AcceptLicence(ctx, id, licenceKey, m.clock()); err != nil {
@@ -66,6 +57,12 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 	}
 	m.enqueue(ctx, id)
 	return nil
+}
+
+// newRow is the row of an entry whose download is queued: its first role,
+// its manifest, its size.
+func newRow(e CatalogueEntry, manifest []byte) c.InstalledModel {
+	return c.InstalledModel{ID: e.ID, Role: e.Roles[0], Manifest: manifest, State: c.ModelQueued, BytesTotal: e.Size()}
 }
 
 // canDownload refuses an entry this app cannot run, one that runs or is
@@ -135,7 +132,7 @@ func (m *Manager) Resume(ctx context.Context, id string) error {
 func (m *Manager) install(ctx context.Context, id string) error {
 	_, e, err := m.installed(ctx, id)
 	if err != nil {
-		m.setState(ctx, id, c.ModelFailed, "manifest")
+		m.setState(ctx, id, c.ModelFailed, DetailManifest)
 		return err
 	}
 	root, err := m.root(ctx)
@@ -147,6 +144,10 @@ func (m *Manager) install(ctx context.Context, id string) error {
 	if err := m.prepare(e, dir); err != nil {
 		m.stopWith(ctx, id, e, dir, err)
 		return err
+	}
+	if allInPlace(e, handDir(root, e)) {
+		// Files got by hand: each is hashed and taken, nothing is fetched.
+		m.setState(ctx, id, c.ModelDownloading, DetailInPlace)
 	}
 	if err := m.fetchAll(ctx, id, e, dir); err != nil {
 		m.stopWith(ctx, id, e, dir, err)
@@ -179,15 +180,15 @@ func (m *Manager) prepare(e CatalogueEntry, dir string) error {
 func (m *Manager) finish(ctx context.Context, id string, e CatalogueEntry, dir string) error {
 	if e.Kind == KindRuntime {
 		if err := recordPack(e, dir); err != nil {
-			m.setState(ctx, id, c.ModelFailed, "record")
+			m.setState(ctx, id, c.ModelFailed, DetailRecord)
 			return err
 		}
 		m.setState(ctx, id, c.ModelReady, "")
-		m.recheckAll(ctx)
+		m.recheckAfter(ctx, e)
 		return nil
 	}
 	if err := m.storeLabels(ctx, id, e, dir); err != nil {
-		m.setState(ctx, id, c.ModelFailed, "labels")
+		m.setState(ctx, id, c.ModelFailed, DetailLabels)
 		return err
 	}
 	m.setState(ctx, id, c.ModelChecking, "")
@@ -203,10 +204,10 @@ func (m *Manager) stopWith(ctx context.Context, id string, e CatalogueEntry, dir
 	case errors.Is(err, context.Canceled):
 		// Pause stores paused itself; the app's end keeps downloading, to
 		// go on at the next start.
-	case errors.As(err, &bad) && bad.got != "" && fileExists(filepath.Join(dir, filepath.FromSlash(bad.name))):
-		m.setState(ctx, id, c.ModelFailed, DetailInTheWay+":"+bad.name)
+	case errors.As(err, &bad) && bad.inTheWay != "":
+		m.setState(ctx, id, c.ModelFailed, DetailInTheWay+":"+inEntry(dir, bad.inTheWay))
 	case errors.As(err, &bad):
-		m.setState(ctx, id, c.ModelFailed, "sha256:"+bad.name)
+		m.setState(ctx, id, c.ModelFailed, DetailHash+bad.name)
 	case isDiskFull(err) || m.roomFor(e, dir) != nil:
 		m.setState(ctx, id, c.ModelPaused, DetailDiskFull)
 	case isFileError(err):
@@ -214,6 +215,16 @@ func (m *Manager) stopWith(ctx context.Context, id string, e CatalogueEntry, dir
 	default:
 		m.setState(ctx, id, c.ModelPaused, DetailNetwork)
 	}
+}
+
+// inEntry is path as the entry's folder dir names it, with slashes: an
+// archive's is below download/.
+func inEntry(dir, path string) string {
+	rel, err := filepath.Rel(dir, path)
+	if err != nil || !filepath.IsLocal(rel) {
+		return filepath.Base(path)
+	}
+	return filepath.ToSlash(rel)
 }
 
 // isDiskFull is the error of a drive without the room.
@@ -242,9 +253,12 @@ func (m *Manager) fetchAll(ctx context.Context, id string, e CatalogueEntry, dir
 	for _, f := range e.Files {
 		d := &fetcher{client: m.http, progress: func(n int64) { prog.at(n) }, stall: m.stallAfter}
 		var err error
-		if len(f.Extract) > 0 {
+		switch {
+		case len(f.Extract) > 0:
 			err = fetchArchive(ctx, d, f, dir)
-		} else {
+		case e.Kind == KindRuntime:
+			err = fetchCopied(ctx, d, f, dir)
+		default:
 			err = d.fetch(ctx, f, filepath.Join(dir, filepath.FromSlash(f.Name)))
 		}
 		if err != nil {
@@ -306,7 +320,7 @@ func remaining(e CatalogueEntry, dir string) int64 {
 }
 
 func partSize(path string) int64 {
-	info, err := os.Stat(path + ".part")
+	info, err := os.Stat(path + partSuffix)
 	if err != nil {
 		return 0
 	}
@@ -379,22 +393,36 @@ func (m *Manager) checkJob(ctx context.Context, id string) error {
 	return m.check(ctx, id)
 }
 
-// recheckAll runs the check again of every model installed, since another
-// runtime could compute differently (ADR 0047 §16).
-func (m *Manager) recheckAll(ctx context.Context) {
+// recheckAfter runs the checks a new runtime calls for: after the GPU
+// pack every model's again, since another runtime could compute
+// differently (ADR 0047 §16); after llama-server's, those of the models it
+// runs that wait for it.
+func (m *Manager) recheckAfter(ctx context.Context, e CatalogueEntry) {
 	rows, err := m.store.Models(ctx)
 	if err != nil {
 		log.Printf("models: the models to check again: %v", err)
 		return
 	}
+	server := slices.Contains(e.Roles, c.RoleServerRuntime)
 	for _, row := range rows {
-		switch row.State {
-		case c.ModelReady, c.ModelFailedCheck, c.ModelChecking:
-			if row.Role == c.RoleRuntime {
-				continue
-			}
-			m.setState(ctx, row.ID, c.ModelChecking, "")
-			m.begin(row.ID, m.checkJob)
+		if c.IsRuntime(row.Role) || !recheckable(row, server) {
+			continue
 		}
+		m.setState(ctx, row.ID, c.ModelChecking, "")
+		m.begin(row.ID, m.checkJob)
 	}
+}
+
+// recheckable says whether a model's check runs again after a new
+// runtime: any checked or checking after the GPU pack, only one waiting
+// for the server after llama-server's.
+func recheckable(row c.InstalledModel, server bool) bool {
+	if server {
+		return row.State == c.ModelChecking && row.StateDetail == DetailWaitingServer
+	}
+	switch row.State {
+	case c.ModelReady, c.ModelFailedCheck, c.ModelChecking:
+		return true
+	}
+	return false
 }

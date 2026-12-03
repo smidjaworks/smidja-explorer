@@ -16,7 +16,6 @@ export interface PollOptions<T> {
 
 /** Asks `read` every so often and hands each answer to `take`. Returns the function that stops it. */
 export function poll<T>(read: () => Promise<T>, take: (answer: T) => void, o: PollOptions<T>): () => void {
-  let timer: ReturnType<typeof setInterval> | undefined;
   const ask = (): void => {
     read().then(
       (answer) => {
@@ -26,7 +25,7 @@ export function poll<T>(read: () => Promise<T>, take: (answer: T) => void, o: Po
       (err: unknown) => o.fail?.(err),
     );
   };
+  const timer = setInterval(ask, o.every);
   if (o.now ?? true) ask();
-  timer = setInterval(ask, o.every);
   return () => clearInterval(timer);
 }

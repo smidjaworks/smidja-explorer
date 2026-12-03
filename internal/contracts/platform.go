@@ -84,13 +84,16 @@ var ErrWatchNotSupported = errors.New("watching folders is not supported on this
 // programs use of it, per process where the system tells, and the card as a
 // whole. A number not known is -1.
 type GPUUsage struct {
-	OthersPct    int    // use by every process not among the app's own, percent
-	OthersEncPct int    // their use of the video encoder, percent
-	OthersMemMB  int    // their dedicated memory
-	WholePct     int    // the whole card, the app's own use included
-	MemFreeMB    int    // the card's memory free
-	MemTotalMB   int    // the card's memory
-	Source       string // where the per-process numbers came from: GPUFromNVML, GPUFromCounters or GPUFromWhole
+	OthersPct    int // use by every process not among the app's own, percent
+	OthersEncPct int // their use of the video encoder, percent
+	OthersMemMB  int // their dedicated memory
+	WholePct     int // the whole card, the app's own use included
+	MemFreeMB    int // the card's memory free
+	MemTotalMB   int // the card's memory
+	// ProcMemMB is the dedicated memory of each process on the card, by
+	// its ID, where the system tells (its GPU counters); nil when not.
+	ProcMemMB map[int]int
+	Source    string // where the per-process numbers came from: GPUFromNVML, GPUFromCounters or GPUFromWhole
 }
 
 // Where GPUUsage's per-process numbers came from.
@@ -256,7 +259,9 @@ type Platform interface {
 	// the app has a window. With a link, it offers OK and Cancel, and OK
 	// opens the link in the browser.
 	Tell(title, text, link string)
-	// BindLifetime makes a child process die with this one.
+	// BindLifetime makes a child process die with this one, however this
+	// one ends: on Windows a job object that kills its processes when the
+	// app's handle to it closes. Elsewhere it does nothing yet.
 	BindLifetime(pid int) error
 	// ProcessMemory says how much memory a process holds: this app or its
 	// worker, for the measured targets (cmd/measure).

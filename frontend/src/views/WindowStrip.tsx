@@ -5,7 +5,7 @@
 // the snap layouts on the maximise button. The marks are CSS in style.css.
 
 import type { JSX } from "preact";
-import * as api from "../api";
+import * as frame from "../windowframe";
 import * as closing from "../closing";
 import * as drag from "../dragging";
 import { t } from "../i18n";
@@ -27,11 +27,11 @@ import { Icon, Status, Tabs, type TabItem, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
 import { ExchangePill } from "./Exchange";
-import { isModelPill, ModelPill, withPaused } from "./ModelPill";
+import { WorkPill } from "./WorkPill";
 import { ResumeAsk } from "./ResumeAsk";
-import * as resume from "../resumenow";
+import { CheckPill } from "./CheckPill";
+import { SuggestAsk } from "./SuggestAsk";
 
-/** The strip: the tabs, the drag area, the pill and the window buttons. */
 /** While the search index is first filled and no other background work shows (board 37): how far it is, with the pause button. */
 function IndexPill(): JSX.Element | null {
   const idx = searching.index.value;
@@ -53,16 +53,19 @@ export function WindowStrip(): JSX.Element {
         value={tabs.active.value}
         onChange={tabs.activate}
         onClose={tabs.close}
-        closeLabel={t("tabs.close")}
+        closeLabel={(name) => t("tabs.close", { name })}
         onNew={tabs.newTab}
         newLabel={t("tabs.new")}
         aria-label={t("tabs.label")}
+        fit="shrink"
       />
       <span class="window-strip__drag" />
       <TransferPill />
       <ExchangePill />
       <BackgroundWork />
+      <CheckPill />
       <ResumeAsk />
+      <SuggestAsk />
       <IndexPill />
       <WindowButtons />
     </header>
@@ -108,27 +111,32 @@ function namedBy(f: Filter): string | undefined {
   return f.savedView !== 0 ? views.list.value.find((v) => v.id === f.savedView)?.name : undefined;
 }
 
-/** What a tab of find similar or of a look-alike group shows (boards 25 and 11), or of the look-alikes; undefined for any other. */
+/** What a tab of find similar shows (board 25); undefined for any other. */
 function similarLabel(tab: tabs.Tab): string | undefined {
-  if (tab.kind === "lookalikes") return t("lookalikes.tab");
   if (tab.kind !== "similar") return undefined;
   const search = similar.searchOf(tab.id);
   return search ? similarTitle(search) : t("tabs.starting");
 }
 
-/** What a tab shows: the tool's title, the collection's or the view's name, or the folder's name; the open folder's for the active tab. */
+/** The title of each tool's tab; Images for a tag names its tag. */
+const TOOL_TITLES: Readonly<Record<tabs.ToolKind, () => string>> = {
+  settings: () => t("settings.title"),
+  queue: () => t("queue.title"),
+  tags: () => t("tagman.title"),
+  duplicates: () => t("dupes.title"),
+  review: () => t("review.title"),
+  history: () => t("history.title"),
+  filelog: () => t("filelog.title"),
+  batches: () => t("batches.title"),
+  tagmatch: () => t("tagmatch.tab", { name: tagName(tagmatch.tag.value) }),
+  models: () => t("models.title"),
+  compare: () => t("compare.tab"),
+  lookalikes: () => t("lookalikes.tab"),
+};
+
+/** What a tab shows: the tool's title, the search's, the collection's or the view's name, or the folder's name; the open folder's for the active tab. */
 function labelOf(tab: tabs.Tab): string {
-  if (tab.kind === "settings") return t("settings.title");
-  if (tab.kind === "queue") return t("queue.title");
-  if (tab.kind === "tags") return t("tagman.title");
-  if (tab.kind === "duplicates") return t("dupes.title");
-  if (tab.kind === "review") return t("review.title");
-  if (tab.kind === "history") return t("history.title");
-  if (tab.kind === "filelog") return t("filelog.title");
-  if (tab.kind === "batches") return t("batches.title");
-  if (tab.kind === "tagmatch") return t("tagmatch.tab", { name: tagName(tagmatch.tag.value) });
-  if (tab.kind === "models") return t("models.title");
-  if (tab.kind === "compare") return t("compare.tab");
+  if (tab.kind !== "folder" && tab.kind !== "similar") return TOOL_TITLES[tab.kind]();
   const tool = similarLabel(tab);
   if (tool !== undefined) return tool;
   const named = tabNamedBy(tab);
@@ -153,69 +161,10 @@ function onTabKey(event: KeyboardEvent): void {
   else tabs.step(command === "tab.next" ? 1 : -1);
 }
 
-/** How far the thumbnails are, with the pause button, or why they wait; nothing when there is no backlog. */
+/** How far the work is, with its one button, or why it waits; nothing when there is no backlog. */
 function BackgroundWork(): JSX.Element | null {
   const pill = jobs.pill(s.worker.value?.state);
-  if (!pill) return null;
-  if (isModelPill(pill)) return <ModelPill pill={pill} />;
-  if (pill.kind === "stopped") {
-    const text = t(`jobs.stopped.${pill.stop}`);
-    // A worker that gave up has nothing paused to show: a dot, not the pause sign.
-    return pill.stop === "worker" ? (
-      <Status shape="pill" tone="danger" onOpen={tabs.openQueue}>
-        {text}
-      </Status>
-    ) : (
-      <Status shape="pill" tone="danger" icon="pause" onOpen={tabs.openQueue}>
-        {text}
-      </Status>
-    );
-  }
-  if (pill.kind === "paused") {
-    return (
-      <Status
-        shape="pill"
-        tone="warn"
-        icon="pause"
-        action={t("jobs.resume")}
-        onAction={() => void jobs.resume()}
-        onOpen={tabs.openQueue}
-      >
-        {t("jobs.paused")}
-      </Status>
-    );
-  }
-  if (pill.kind === "failed") {
-    return (
-      <Status shape="pill" tone="danger" onOpen={tabs.openQueue}>
-        {t("jobs.failed", { count: pill.count })}
-      </Status>
-    );
-  }
-  if (pill.kind === "held") {
-    // On battery the pill offers Run now, which asks first (board 61, rule 10).
-    return pill.reason === "battery" ? (
-      <Status
-        shape="pill"
-        tone="warn"
-        icon="pause"
-        action={t("work.runNow")}
-        onAction={() => void resume.runNow()}
-        onOpen={tabs.openQueue}
-      >
-        {t("jobs.held.battery")}
-      </Status>
-    ) : (
-      <Status shape="pill" tone="warn" icon="pause" onOpen={tabs.openQueue}>
-        {t(`jobs.held.${pill.reason}`)}
-      </Status>
-    );
-  }
-  return (
-    <Status shape="pill" tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={tabs.openQueue}>
-      {withPaused(t("jobs.thumbnails", { done: pill.done, total: pill.total }))}
-    </Status>
-  );
+  return pill ? <WorkPill pill={pill} /> : null;
 }
 
 /** Minimise, maximise and close. A click reaches them through the system, which also shows the snap layouts. */
@@ -226,23 +175,23 @@ function WindowButtons(): JSX.Element {
         type="button"
         class="window-button window-button--min"
         aria-label={t("window.minimise")}
-        onClick={() => void api.minimiseWindow()}
+        onClick={() => void frame.minimise()}
       >
-        <span class="window-button__min" />
+        <Icon name="minimise" />
       </button>
       <button
         type="button"
         class="window-button window-button--max"
         aria-label={t("window.maximise")}
-        onClick={() => void api.toggleMaximiseWindow()}
+        onClick={() => void frame.toggleMaximise()}
       >
-        <span class="window-button__max" />
+        <Icon name="maximise" />
       </button>
       <button
         type="button"
         class="window-button window-button--close"
         aria-label={t("window.close")}
-        onClick={() => void api.closeWindow()}
+        onClick={() => void frame.close()}
       >
         <Icon name="close" size={12} />
       </button>

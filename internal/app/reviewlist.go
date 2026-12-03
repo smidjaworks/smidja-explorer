@@ -3,7 +3,6 @@ package app
 import (
 	"cmp"
 	"context"
-	"math"
 	"slices"
 	"strings"
 
@@ -31,6 +30,14 @@ var foundFrom = map[string][]string{
 	api.FromTagger:   {c.ProducerTagger},
 }
 
+// modelFrom are the producers the codes of one model's "found from" start
+// with: a tagger, and the description model's two ways (board 92).
+var modelFrom = map[string]string{
+	api.FromTaggerModel:   c.ProducerTagger,
+	api.FromMatcherModel:  c.ProducerMatcher,
+	api.FromResolverModel: c.ProducerResolver,
+}
+
 // The classifier's rules behind "description" and "your examples".
 var (
 	descriptionRules = []c.RuleKind{c.RulePhrase}
@@ -51,8 +58,10 @@ func reviewFilter(k c.ReviewKind, q api.ReviewQuery) c.ReviewFilter {
 // one tagger its model, for description or your examples their rules
 // (board 60). An unknown code keeps everything.
 func fromFilter(from string) ([]string, []string, []c.RuleKind) {
-	if model, ok := strings.CutPrefix(from, api.FromTaggerModel); ok && model != "" {
-		return []string{c.ProducerTagger}, []string{model}, nil
+	for prefix, producer := range modelFrom {
+		if model, ok := strings.CutPrefix(from, prefix); ok && model != "" {
+			return []string{producer}, []string{model}, nil
+		}
 	}
 	switch from {
 	case api.FromDescription:
@@ -76,7 +85,7 @@ func (s *ReviewService) reviewGroups(ctx context.Context, k c.ReviewKind, q api.
 	if !sortsHere(q) {
 		return s.core.Lib.ReviewGroups(ctx, k, f, offset, limit)
 	}
-	all, _, err := s.core.Lib.ReviewGroups(ctx, k, f, 0, math.MaxInt32)
+	all, _, err := s.core.Lib.ReviewGroups(ctx, k, f, 0, -1)
 	if err != nil {
 		return nil, 0, err
 	}

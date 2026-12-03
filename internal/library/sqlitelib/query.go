@@ -16,7 +16,7 @@ import (
 // full-text index (ADR 0045). Semantic and SimilarTo come with phase 4 and
 // give ErrNotSupported until then.
 func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
-	sel, err := l.matching(q)
+	sel, err := l.sortable(q)
 	if err != nil {
 		return nil, err
 	}
@@ -36,7 +36,7 @@ type datedRow struct {
 // QueryDated is QueryIDs with the date of the order's first key beside
 // each file; zero when that key is not a date.
 func (l *Library) QueryDated(ctx context.Context, q c.Query) ([]c.DatedFile, error) {
-	sel, err := l.matching(q)
+	sel, err := l.sortable(q)
 	if err != nil {
 		return nil, err
 	}
@@ -55,16 +55,26 @@ func (l *Library) QueryDated(ctx context.Context, q c.Query) ([]c.DatedFile, err
 	return out, nil
 }
 
-// matching selects the IDs of the files a query matches, in no order.
+// sortable is matching for a query that is put in its order: the order of
+// similarity is not one SQL can give.
+func (l *Library) sortable(q c.Query) (*bun.SelectQuery, error) {
+	if q.Sorts(c.SortSimilarity) {
+		return nil, c.ErrNotSupported
+	}
+	return l.matching(q)
+}
+
+// matching selects the IDs of the files a query matches, in no order: the
+// query's order is not read, so a count or a scope takes any order.
 func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
-	if q.Semantic || q.SimilarTo != 0 || q.Sorts(c.SortSimilarity) {
+	if q.Semantic || q.SimilarTo != 0 {
 		return nil, c.ErrNotSupported
 	}
 	sel := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.deleted_at = 0")
 	if q.Collection == 0 {
 		sel = sel.Where("f.missing = ?", q.Missing) // a collection keeps its missing files in their place
 	}
-	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySuggestedTags, byMedia, bySource, byWords} {
+	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySuggestedTags, byMedia, bySource, byWords, byColours} {
 		sel = filter(sel, q)
 	}
 	return sel, nil
@@ -228,7 +238,11 @@ func inOrder(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	for _, by := range order {
 		switch by.Key {
 		case c.SortMatch:
-			sel = byRank(sel, q, by.Ascending)
+			if q.Ranked() {
+				sel = byRank(sel, q, by.Ascending)
+			} else {
+				sel = byCover(sel, q, by.Ascending)
+			}
 		case c.SortPosition:
 			sel = sel.OrderExpr(inCollection+direction(by.Ascending), int64(q.Collection))
 		default:

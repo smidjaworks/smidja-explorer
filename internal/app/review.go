@@ -60,7 +60,7 @@ func (s *ReviewService) Groups(ctx context.Context, kind string, q api.ReviewQue
 		return api.ReviewGroupPage{}, storeError(err, errTagUnknown())
 	}
 	series := s.core.seriesProposer()
-	out := conv.Map(groups, func(g c.ReviewGroup) api.ReviewGroupDTO { return groupDTO(g, series) })
+	out := conv.Map(groups, func(g c.ReviewGroup) api.ReviewGroup { return groupDTO(g, series) })
 	if k == c.ReviewUnresolved {
 		if err := s.nameOrigins(ctx, groups, out); err != nil {
 			return api.ReviewGroupPage{}, err
@@ -71,8 +71,8 @@ func (s *ReviewService) Groups(ctx context.Context, kind string, q api.ReviewQue
 
 // groupDTO is a group as the UI gets it, a new character with the series
 // the taggers propose.
-func groupDTO(g c.ReviewGroup, series func(string) []string) api.ReviewGroupDTO {
-	out := api.ReviewGroupDTO{
+func groupDTO(g c.ReviewGroup, series func(string) []string) api.ReviewGroup {
+	out := api.ReviewGroup{
 		Kind: string(g.Kind), Key: g.Key, Tags: conv.Plain(c.ReviewKeyTags(g.Key)),
 		Name: g.Name, Type: string(g.Type), Files: g.Files, Score: share(float64(g.Score)),
 		Site: g.Site, SiteName: siteName(g.Site), Series: []string{}, KindSource: string(g.KindSource),
@@ -87,7 +87,7 @@ func groupDTO(g c.ReviewGroup, series func(string) []string) api.ReviewGroupDTO 
 // of evidence behind it on the group's first file), the rule its kind was
 // guessed by and the translated name it came with (ADR 0049 §9): the merge
 // keeps none of them, so the sample file is merged again here.
-func (s *ReviewService) nameOrigins(ctx context.Context, groups []c.ReviewGroup, out []api.ReviewGroupDTO) error {
+func (s *ReviewService) nameOrigins(ctx context.Context, groups []c.ReviewGroup, out []api.ReviewGroup) error {
 	samples := conv.Map(groups, func(g c.ReviewGroup) c.FileID { return g.Sample })
 	inputs, err := s.core.Lib.MergeInputs(ctx, slices.Compact(slices.Sorted(slices.Values(samples))))
 	if err != nil {
@@ -121,9 +121,9 @@ func newNameIn(cands []merge.Candidate, key string) (merge.Candidate, bool) {
 
 // fillOrigin puts where a new name came from, its kind's rule and its pair
 // on its group.
-func fillOrigin(g *api.ReviewGroupDTO, cand merge.Candidate) {
+func fillOrigin(g *api.ReviewGroup, cand merge.Candidate) {
 	p := cand.Pieces[0]
-	g.From = &api.NameFromDTO{Producer: p.Producer, Format: p.Format, From: p.From, Text: p.Text}
+	g.From = &api.NameFrom{Producer: p.Producer, Format: p.Format, From: p.From, Text: p.Text}
 	if cand.KindSource == c.KindGuessed {
 		g.KindReason = string(cand.KindReason)
 	}
@@ -135,7 +135,7 @@ func fillOrigin(g *api.ReviewGroupDTO, cand merge.Candidate) {
 	}
 }
 
-func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFileDTO, error) {
+func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFile, error) {
 	k := c.ReviewKind(kind)
 	if !slices.Contains(reviewKinds, k) {
 		return nil, errReviewKind(kind)
@@ -144,8 +144,8 @@ func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFileDTO, error
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
-	return conv.Map(entries, func(e c.ReviewEntry) api.ReviewFileDTO {
-			return api.ReviewFileDTO{
+	return conv.Map(entries, func(e c.ReviewEntry) api.ReviewFile {
+			return api.ReviewFile{
 				File: int64(e.File), Item: int64(e.Item), Score: share(float64(e.Score)), Producers: orEmpty(e.Producers),
 			}
 		}),
@@ -157,12 +157,12 @@ func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFileDTO, error
 func share(p float64) float64 { return math.Round(p*1000) / 1000 }
 
 func (s *ReviewService) Confirm(files []int64, tag int64) (int64, error) {
-	info := s.core.tagStep(context.Background(), "review.confirm", len(files), tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(context.Background(), "review.confirm", len(files), tagArg{api.ValueTag, c.TagID(tag)})
 	return s.answer(info, files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagConfirmed}})
 }
 
 func (s *ReviewService) Reject(files []int64, tag int64) (int64, error) {
-	info := s.core.tagStep(context.Background(), "review.reject", len(files), tagArg{"tag", c.TagID(tag)})
+	info := s.core.tagStep(context.Background(), "review.reject", len(files), tagArg{api.ValueTag, c.TagID(tag)})
 	return s.answer(info, files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagRejected}})
 }
 
@@ -174,7 +174,7 @@ func (s *ReviewService) ConfirmFile(file int64, tags []int64) (int64, error) {
 		return c.TagDecision{Tag: c.TagID(t), State: c.TagConfirmed}
 	})
 
-	info := s.core.tagStep(context.Background(), "review.confirmFile", 1, tagArg{"tag", decisions[0].Tag})
+	info := s.core.tagStep(context.Background(), "review.confirmFile", 1, tagArg{api.ValueTag, decisions[0].Tag})
 	info.Args["count"] = strconv.Itoa(len(decisions))
 	return s.answer(info, []int64{file}, decisions)
 }
@@ -191,7 +191,7 @@ func (s *ReviewService) Pick(files []int64, key string, chosen int64) (int64, er
 		return c.TagDecision{Tag: t, State: c.TagRejected}
 	})
 
-	info := s.core.tagStep(context.Background(), "review.pick", len(files), tagArg{"tag", c.TagID(chosen)})
+	info := s.core.tagStep(context.Background(), "review.pick", len(files), tagArg{api.ValueTag, c.TagID(chosen)})
 	return s.answer(info, files, decisions)
 }
 
@@ -247,11 +247,11 @@ func (s *ReviewService) mapName(key string, tag int64) error {
 	if stated != "" && !merge.SameFamily(stated, t.Type) {
 		return errAliasKindMismatch(key, stated, t)
 	}
-	info := s.core.tagStep(ctx, "review.alias", 0, tagArg{"tag", t.ID})
+	info := s.core.tagStep(ctx, "review.alias", 0, tagArg{api.ValueTag, t.ID})
 	info.Args["name"] = key
 	// The alias has the files of the name merged again.
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
-		return NewTagService(s.core).addAlias(step, tag, key, aliasRule{origin: c.AliasReview, anyway: true})
+		return s.core.tagVocab().addAlias(step, tag, key, aliasRule{origin: c.AliasReview, anyway: true})
 	})
 }
 
@@ -280,7 +280,7 @@ func stated(item c.ReviewItem) bool { return item.KindSource == c.KindStated }
 
 // CreateTags makes a tag of each new name, in one step; a name taken in its
 // kind is refused before anything is made (ADR 0049 §3).
-func (s *ReviewService) CreateTags(names []api.NewTagDTO) ([]api.TagDTO, error) {
+func (s *ReviewService) CreateTags(names []api.NewTag) ([]api.Tag, error) {
 	ctx := context.Background()
 	plans, err := s.plan(ctx, names)
 	if err != nil {
@@ -295,23 +295,23 @@ func (s *ReviewService) CreateTags(names []api.NewTagDTO) ([]api.TagDTO, error) 
 
 // MapToNewTag makes a tag of the kind and name and the new name its other
 // name, in one step: the last row of "Another name for…" (board 49).
-func (s *ReviewService) MapToNewTag(key, kind, name string) (api.TagDTO, error) {
+func (s *ReviewService) MapToNewTag(key, kind, name string) (api.Tag, error) {
 	ctx := context.Background()
-	plans, err := s.plan(ctx, []api.NewTagDTO{{Key: key, Name: name, Kind: kind, KeepKey: true}})
+	plans, err := s.plan(ctx, []api.NewTag{{Key: key, Name: name, Kind: kind, KeepKey: true}})
 	if err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	info := stepOf("review.aliasNew", 0, "name", plans[0].key, "tag", plans[0].tag.Name, "tagKind", kind)
 	made, err := s.createAll(ctx, info, plans)
 	if err != nil || len(made) == 0 {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	return made[0], nil
 }
 
 // createAll makes the tags planned as one step, then has the files of
 // their names merged again.
-func (s *ReviewService) createAll(ctx context.Context, info c.StepInfo, plans []newTag) ([]api.TagDTO, error) {
+func (s *ReviewService) createAll(ctx context.Context, info c.StepInfo, plans []newTag) ([]api.Tag, error) {
 	made, err := asStep(ctx, s.core, info, func(step c.StepID) ([]c.Tag, error) {
 		made := make([]c.Tag, 0, len(plans))
 		for _, p := range plans {
@@ -328,7 +328,7 @@ func (s *ReviewService) createAll(ctx context.Context, info c.StepInfo, plans []
 	}
 	keys := conv.Map(plans, func(p newTag) string { return p.key })
 	err = s.core.vocabularyChanged(ctx, conv.Map(made, func(t c.Tag) c.TagID { return t.ID }), keys)
-	return conv.Map(made, func(t c.Tag) api.TagDTO { return tagDTO(t, 0) }), err
+	return conv.Map(made, func(t c.Tag) api.Tag { return tagDTO(t, 0) }), err
 }
 
 // newTag is a new name's tag as checked: its kind, name and series, its
@@ -340,7 +340,7 @@ type newTag struct {
 }
 
 // plan checks every new name before anything is made.
-func (s *ReviewService) plan(ctx context.Context, names []api.NewTagDTO) ([]newTag, error) {
+func (s *ReviewService) plan(ctx context.Context, names []api.NewTag) ([]newTag, error) {
 	vocab, err := s.core.vocabulary(ctx)
 	if err != nil {
 		return nil, tagError(err)
@@ -364,7 +364,7 @@ func (s *ReviewService) plan(ctx context.Context, names []api.NewTagDTO) ([]newT
 
 // planOne checks one new name: a known kind, a name no tag of the kind
 // has, series only for a character, and whether its key is kept.
-func (s *ReviewService) planOne(ctx context.Context, vocab map[c.TagID]c.Tag, n api.NewTagDTO) (newTag, error) {
+func (s *ReviewService) planOne(ctx context.Context, vocab map[c.TagID]c.Tag, n api.NewTag) (newTag, error) {
 	p := newTag{tag: c.Tag{Type: c.TagType(n.Kind), Name: tagName(n.Name)}, key: tagkey.Alias(n.Key)}
 	switch {
 	case !knownKind(p.tag.Type):
@@ -417,7 +417,7 @@ func (s *ReviewService) create(ctx context.Context, step c.StepID, p newTag) (c.
 	}
 	if p.keep {
 		rule := aliasRule{origin: c.AliasReview, anyway: true}
-		if err := NewTagService(s.core).addAlias(step, int64(id), p.key, rule); err != nil {
+		if err := s.core.tagVocab().addAlias(step, int64(id), p.key, rule); err != nil {
 			return c.Tag{}, err
 		}
 	}
@@ -433,7 +433,7 @@ func (s *ReviewService) Recheck(files []int64, tag int64, keep bool) (int64, err
 func (s *ReviewService) recheck(files []int64, tag int64, keep bool) error {
 	ctx := context.Background()
 	if !keep {
-		info := s.core.tagStep(ctx, "review.recheck", len(files), tagArg{"tag", c.TagID(tag)})
+		info := s.core.tagStep(ctx, "review.recheck", len(files), tagArg{api.ValueTag, c.TagID(tag)})
 		err := s.core.inStep(ctx, info, func(step c.StepID) error {
 			return tagError(s.core.Lib.TakeOff(ctx, step, conv.Typed[c.FileID](files), c.TagID(tag)))
 		})
@@ -500,17 +500,17 @@ func (s *ReviewService) StopIgnoring(key string) error {
 	return s.core.vocabularyChanged(ctx, nil, nil)
 }
 
-func (s *ReviewService) Ignored() ([]api.IgnoredNameDTO, error) {
+func (s *ReviewService) Ignored() ([]api.IgnoredName, error) {
 	v, err := readVocabulary(context.Background(), s.core.Lib)
 	if err != nil {
 		return nil, tagError(err)
 	}
-	out := conv.Map(v.IgnoredKeys(), func(key string) api.IgnoredNameDTO {
-		return api.IgnoredNameDTO{Key: key, BuiltIn: merge.BuiltIn(key)}
+	out := conv.Map(v.IgnoredKeys(), func(key string) api.IgnoredName {
+		return api.IgnoredName{Key: key, BuiltIn: merge.BuiltIn(key)}
 	})
 
 	// The owner's first, then the built-in ones; each stays by key.
-	slices.SortStableFunc(out, func(a, b api.IgnoredNameDTO) int { return cmpBool(a.BuiltIn, b.BuiltIn) })
+	slices.SortStableFunc(out, func(a, b api.IgnoredName) int { return cmpBool(a.BuiltIn, b.BuiltIn) })
 	return out, nil
 }
 
@@ -541,26 +541,26 @@ func (k *Core) vocabularyChanged(ctx context.Context, tags []c.TagID, keys []str
 
 // FileReview lists everything waiting on one file, with its evidence
 // worked out again from what is stored.
-func (s *ReviewService) FileReview(file int64) (api.FileReviewDTO, error) {
+func (s *ReviewService) FileReview(file int64) (api.FileReview, error) {
 	ctx := context.Background()
 	id := c.FileID(file)
 	assigned, err := s.core.Lib.Assignments(ctx, id)
 	if err != nil {
-		return api.FileReviewDTO{}, storeError(err, errFileUnknown())
+		return api.FileReview{}, storeError(err, errFileUnknown())
 	}
 	items, err := s.core.Lib.ReviewOf(ctx, id)
 	if err != nil {
-		return api.FileReviewDTO{}, storeError(err, errFileUnknown())
+		return api.FileReview{}, storeError(err, errFileUnknown())
 	}
 	why, err := s.explain(ctx, id)
 	if err != nil {
-		return api.FileReviewDTO{}, err
+		return api.FileReview{}, err
 	}
 	due, err := s.core.Lib.IsMergeDue(ctx, id)
 	if err != nil {
-		return api.FileReviewDTO{}, storeError(err, errFileUnknown())
+		return api.FileReview{}, storeError(err, errFileUnknown())
 	}
-	out := api.FileReviewDTO{File: file, Entries: []api.ReviewEntryDTO{}, Due: due}
+	out := api.FileReview{File: file, Entries: []api.ReviewEntry{}, Due: due}
 	for _, a := range assigned {
 		if a.State == c.TagSuggested {
 			out.Entries = append(out.Entries, why.suggestion(a))

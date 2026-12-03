@@ -2,8 +2,7 @@ package app
 
 import (
 	"context"
-	"encoding/json"
-	"strconv"
+	"slices"
 
 	"reflib/internal/conv"
 	"reflib/internal/models"
@@ -25,14 +24,17 @@ func (d *Describe) fill(ctx context.Context, running []models.Role) error {
 			return err
 		}
 	}
-	return nil
+	if err := d.fillLeftovers(ctx, running); err != nil {
+		return err
+	}
+	return d.fillMatches(ctx, running)
 }
 
 // conditionModel is the embedding model whose condition scores count: the
 // active embedder's.
 func conditionModel(running []models.Role) string {
 	for _, role := range running {
-		if role.Embedder != nil && !role.Pending {
+		if role.Embedder != nil && !role.Pending && role.ReadsImages() {
 			return role.Info().ID
 		}
 	}
@@ -44,7 +46,7 @@ func conditionModel(running []models.Role) string {
 // first file at the next kick.
 func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) error {
 	info := role.Info()
-	if d.isCaught(info.ID) || (role.Embedder != nil && d.vectors == nil) {
+	if d.isCaught(info.ID) || (role.Embedder != nil && d.vectorsOf(info) == nil) {
 		return nil
 	}
 	counts, err := d.lib.CountModelJobs(ctx, info.Producer, info.ID)
@@ -56,7 +58,8 @@ func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) e
 		return err
 	}
 	files, err := d.lib.DescribeDue(ctx, c.DescribeScan{
-		Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, After: after, Limit: describeRead,
+		Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, Exts: d.exts,
+		After: after, Limit: describeRead, Needs: needs(role),
 	})
 	if err != nil {
 		return err
@@ -73,10 +76,14 @@ func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) e
 	return d.setCursor(ctx, info.ID, next)
 }
 
-// ensure makes the jobs of the files for a role: of those that match its
-// condition when it has one.
+// ensure makes the jobs of the files for a role: of those the worker
+// decodes that match its condition when it has one.
 func (d *Describe) ensure(ctx context.Context, role models.Role, cond string, files []c.FileID, priority c.Priority) error {
-	files, err := d.matching(ctx, role, cond, files)
+	files, err := d.decodable(ctx, files)
+	if err != nil {
+		return err
+	}
+	files, err = d.matching(ctx, role, cond, files)
 	if err != nil || len(files) == 0 {
 		return err
 	}
@@ -90,6 +97,26 @@ func (d *Describe) ensure(ctx context.Context, role models.Role, cond string, fi
 	}
 	d.jobLoop.Kick()
 	return nil
+}
+
+// decodable are the files of an extension the worker decodes: libvips
+// reads a camera raw as its small preview or not at all, and a describe
+// job would store that poor reading as the file's evidence.
+func (d *Describe) decodable(ctx context.Context, ids []c.FileID) ([]c.FileID, error) {
+	if len(ids) == 0 {
+		return ids, nil
+	}
+	files, err := d.lib.Files(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	var out []c.FileID
+	for _, f := range files {
+		if slices.Contains(d.exts, c.FileExt(f.Name)) {
+			out = append(out, f.ID)
+		}
+	}
+	return out, nil
 }
 
 // matching are the files a role runs on: every one for a role without a
@@ -120,7 +147,7 @@ func roleCondition(w *models.When, model string) c.RoleCondition {
 // once, at PriorityNew, outside the cursors: each model in a role that
 // reads them and has no evidence of them yet (ADR 0047 §17).
 func (d *Describe) EnsureFiles(ctx context.Context, files []c.FileID) error {
-	running := d.roles().Running(c.KindImage)
+	running := d.running()
 	if len(running) == 0 || len(files) == 0 {
 		return nil
 	}
@@ -173,16 +200,20 @@ func (d *Describe) setCaught(model string) {
 }
 
 // cursor is the last file the model's filler read, 0 for none.
+// A cursor that does not read starts from the first file.
 func (d *Describe) cursor(ctx context.Context, model string) (c.FileID, error) {
-	raw, ok, err := d.lib.Setting(ctx, settingCursor+model)
-	if err != nil || !ok {
-		return 0, err
-	}
-	var id int64
-	_ = json.Unmarshal([]byte(raw), &id) // a cursor that does not read starts from the first file
-	return c.FileID(id), nil
+	return readSetting[c.FileID](ctx, d.lib, settingCursor+model)
 }
 
 func (d *Describe) setCursor(ctx context.Context, model string, id c.FileID) error {
-	return d.lib.PutSetting(ctx, settingCursor+model, strconv.FormatInt(int64(id), 10))
+	return writeSetting(ctx, d.lib, settingCursor+model, id)
+}
+
+// needs is the producer whose evidence a file must have before the role
+// reads it: the text model reads the descriptions.
+func needs(role models.Role) string {
+	if role.ReadsDescriptions() {
+		return c.ProducerCaptioner
+	}
+	return ""
 }

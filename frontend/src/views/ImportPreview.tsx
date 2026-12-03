@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { useRef, useState } from "preact/hooks";
 import type { FolderImport, FolderImportPlan, FolderName, FolderNameAnswer } from "../api";
 import * as fi from "../folderimport";
-import { formatSize, t } from "../i18n";
+import { formatList, formatNumber, formatSize, t } from "../i18n";
 import { kindOf } from "../kinds";
 import type { Point } from "../ui";
 import {
@@ -22,6 +22,7 @@ import {
   type TableColumn,
   type TableRow,
   type MenuEntry,
+  under,
 } from "../ui";
 import { kindLabel } from "./FolderImport";
 import { MenuAt } from "./MenuAt";
@@ -106,7 +107,7 @@ function planItems(
     },
   ];
   if (plan.tags.length > 0)
-    items.push({ label: t("folderImport.plan.forAll"), value: plan.tags.map(typedName).join(", ") });
+    items.push({ label: t("folderImport.plan.forAll"), value: formatList(plan.tags.map(typedName)) });
   if (plan.names.length > 0) items.push({ label: t("folderImport.plan.fromNames"), value: fromNames(plan) });
   return items;
 }
@@ -257,8 +258,7 @@ function NameChip({ name, given }: NameChipProps): JSX.Element {
   const close = (): void => setAt(null);
   const waits = name.becomes === "other_kind" && !given;
   const open = (): void => {
-    const r = box.current?.getBoundingClientRect();
-    setAt(r ? { x: r.left, y: r.bottom + 4 } : null);
+    setAt(box.current ? under(box.current) : null);
   };
   return (
     <span ref={box}>
@@ -333,7 +333,7 @@ function Tree({ plan, into }: TreeProps): JSX.Element | null {
           icon="folder"
           label={f.label}
           level={f.level}
-          count={f.files}
+          count={formatNumber(f.files)}
           {...(f.new ? { note: t("folderImport.tree.new") } : {})}
         />
       ))}

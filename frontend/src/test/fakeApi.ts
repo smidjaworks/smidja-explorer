@@ -14,11 +14,13 @@
 
 import { vi } from "vitest";
 import type {
+  CheckProgress,
   ComparisonProgress,
   CountsChange,
   FileLogReading,
   FileLogState,
   FolderImport,
+  FolderImportDrop,
   LookProgress,
   ModelProgress,
   ModelsChanged,
@@ -71,6 +73,9 @@ import type {
 } from "../api";
 import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
+import { describeConstants, fakeDescribe, type DescribeData } from "./fakeDescribe";
+import { fakeSuggest, suggestConstants, type SuggestData } from "./fakeSuggest";
+import type { DescriptionDTO } from "../api";
 import { fakeCollections, fakeViews } from "./fakeCollections";
 import { fakeExchange, type ExchangeData } from "./fakeExchange";
 import { fakeFileWork, type FileWorkData } from "./fakeFileWork";
@@ -83,6 +88,7 @@ import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
 import { fakeOutside, type OutsideData } from "./fakeOutside";
+import { fakePalette, type PaletteData } from "./fakePalette";
 import type { OutsideImage } from "../api";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
@@ -152,6 +158,16 @@ export interface Controls {
   limits: LimitsData;
   /** Sends describe.progress to whoever listens. */
   describe: (now: DescribeProgress) => void;
+  /** Each file's description, what Describe now asks first, and the model server's block (boards 83, 84). */
+  descriptions: DescribeData;
+  /** Sends descriptions.changed for these files. */
+  descriptionsChanged: (files: number[], all?: boolean) => void;
+  /** What "Suggest tags", a tag's check, the whole-library switch and a new name's reading answer (boards 91 to 93). */
+  checks: SuggestData;
+  /** Sends suggest.progress with these values. */
+  checkProgress: (p: Partial<CheckProgress>) => void;
+  /** Sends server.changed with the model server's block as it is now. */
+  serverChanged: () => void;
   /** Records a step of undo, as a part of the Go side does after a change. */
   made: (m: Made) => void;
   /** The next undo or redo answers this: refused, or done in part. */
@@ -206,6 +222,8 @@ export interface Controls {
   offered: Set<number>;
   /** Files whose thumbnail failed for good, each with the job's code. */
   thumbFailed: Map<number, string>;
+  /** Files shown from a stand-in (board 81), each with what the viewer is told of it. */
+  standIns: Map<number, FileDetail["standIn"]>;
   /** Sends a thumbs.ready event: these files' thumbnails were stored, or all when too many to name. */
   thumbsReady: (files: number[], all?: boolean) => void;
   /** Sends a tags.changed event: these files' tags changed, or all when too many to name. */
@@ -246,6 +264,8 @@ export interface Controls {
   lookalikesChanged: () => void;
   /** What the search with an outside image answers (board 72). */
   outside: OutsideData;
+  /** The colour palettes (boards 78, 79, 80), as a test sets them. */
+  palette: PaletteData;
   /** Sends similar.outside: files dropped on the search field, or the reason they were not taken. */
   outsideDropped: (over: Partial<OutsideImage>, reason?: string) => void;
   /** The export and the import: what the calls answer. */
@@ -262,6 +282,8 @@ export interface Controls {
   lookProgress: (p: LookProgress) => void;
   /** Sends folderimport.progress. */
   folderImported: (now: FolderImport) => void;
+  /** Sends folderimport.dropped: a folder dropped from Explorer on a library folder (board 90). */
+  folderDropped: (drop: FolderImportDrop) => void;
   /** Sends counts.changed with the review counts of what the review holds now, as of the writes so far or of an older one. */
   reviewCount: (asOf?: number) => void;
   /** Sends counts.changed with what is given: the sites, tagUses, suggested, inView. */
@@ -321,6 +343,7 @@ const gone = new Set<number>();
 const away = new Map<number, string>();
 const offered = new Set<number>();
 const thumbFailed = new Map<number, string>();
+const standIns = new Map<number, FileDetail["standIn"]>();
 /** Folders a test made library folders. */
 const libraryRoots = new Set<number>();
 /** Folders a test left unlisted. */
@@ -417,6 +440,7 @@ export function fileRow(id: number): FileRow {
     hasSource: false,
     review: 0,
     previewed: false,
+    standIn: standIns.get(id)?.source ?? "",
     tags: [],
     suggested: [],
     turn: 0,
@@ -606,6 +630,7 @@ function fakeFolders({ act }: Refusals) {
     away.clear();
     offered.clear();
     thumbFailed.clear();
+    standIns.clear();
     listings.reset();
     walks.reset();
     libraryRoots.clear();
@@ -646,7 +671,7 @@ function tagStore() {
       idsOn(id)
         .map((tag) => vocabulary.get(tag))
         .filter((t): t is Tag => t !== undefined)
-        .map((t) => ({ tagId: t.id, name: t.name, type: t.type, state: "confirmed", score: 1, producers: ["manual"] }))
+        .map((t) => ({ tag: t.id, name: t.name, type: t.type, state: "confirmed", score: 1, producers: ["manual"] }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     /** Whether a file carries every tag a listing asks for: the fake has no suggestions, so a tag suggested too is one carried. */
     carriesAll: (id: number, listing: Listing): boolean =>
@@ -989,8 +1014,10 @@ function fakeSettings({ act }: Refusals) {
   let autostart = false; // off until the owner turns it on, as in the app
   let atBoot: string[] = [];
   let gpuRules: Partial<Pick<Settings, BackgroundRuleKey>> = {}; // phase 4's rules, once a test has stored them
-  let tagShown: Pick<Settings, "tagDisplay" | "sidebarTags"> | null = null; // which tags show where, once a test has stored it
+  let tagShown: Partial<Pick<Settings, "tagDisplay" | "sidebarTags" | "sidebarTagsOut" | "sidebarTagsFill">> | null =
+    null; // which tags show where, once a test has stored it
   let tileSize = 0; // the size of the tiles, once a test has stored one
+  let recentColours: string[] = []; // the colours searched by, newest first (board 78)
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> &
@@ -1008,7 +1035,10 @@ function fakeSettings({ act }: Refusals) {
         | "startWithWindows"
         | "tagDisplay"
         | "sidebarTags"
+        | "sidebarTagsOut"
+        | "sidebarTagsFill"
         | "tileSize"
+        | "recentColours"
         | BackgroundRuleKey
       >
     > => ({
@@ -1023,6 +1053,7 @@ function fakeSettings({ act }: Refusals) {
     ...gpuRules,
     ...(tagShown ?? {}),
     ...(tileSize ? { tileSize } : {}),
+    ...(recentColours.length > 0 ? { recentColours } : {}),
     defaultOrder,
   });
   const spies = {
@@ -1047,6 +1078,7 @@ function fakeSettings({ act }: Refusals) {
               | "dateGroups"
               | "closeAction"
               | "tagDisplay"
+              | "sidebarTagsFill"
               | BackgroundRuleKey
             >
           >,
@@ -1061,16 +1093,26 @@ function fakeSettings({ act }: Refusals) {
         if (next.showHidden !== undefined) showHidden = next.showHidden;
         if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
         if (next.closeAction) closeAction = next.closeAction;
-        if (next.tagDisplay) tagShown = { sidebarTags: [], ...tagShown, tagDisplay: next.tagDisplay };
+        if (next.tagDisplay) tagShown = { ...tagShown, tagDisplay: next.tagDisplay };
+        if (next.sidebarTagsFill) tagShown = { ...tagShown, sidebarTagsFill: next.sidebarTagsFill };
       },
     ),
     saveSidebarTags: vi.fn(async (tags: readonly number[]): Promise<void> => {
       await act();
-      tagShown = { tagDisplay: null, ...tagShown, sidebarTags: [...new Set(tags)] };
+      tagShown = { ...tagShown, sidebarTags: [...new Set(tags)] };
+    }),
+    saveSidebarTagsOut: vi.fn(async (tags: readonly number[]): Promise<void> => {
+      await act();
+      tagShown = { ...tagShown, sidebarTagsOut: [...new Set(tags)] };
     }),
     saveTileSize: vi.fn(async (px: number): Promise<void> => {
       await act();
       tileSize = px;
+    }),
+    saveRecentColour: vi.fn(async (hex: string): Promise<string[]> => {
+      await act();
+      recentColours = [hex, ...recentColours.filter((h) => h !== hex)].slice(0, 8);
+      return recentColours;
     }),
     setStartWithWindows: vi.fn(async (on: boolean): Promise<void> => {
       await act();
@@ -1100,6 +1142,7 @@ function fakeSettings({ act }: Refusals) {
     atBoot = [];
     gpuRules = {};
     tagShown = null;
+    recentColours = [];
     changed.clear();
   };
   const askAtBoot = (kinds: string[]): void => {
@@ -1290,6 +1333,7 @@ function fakeEvents() {
     heavyReason: "",
     override: "",
     overrideHolds: false,
+    overriddenReason: "",
     pausedKinds: [],
   };
   let last = idleBackground;
@@ -1298,10 +1342,13 @@ function fakeEvents() {
     last = state;
     background.send(state);
   };
-  /** Sends background.state with these fields changed, the rest as last sent. */
+  /** Sends background.state with these fields changed, the rest as last sent; a run past the holds says the one it overrides, as Go does. */
   const patchBackground = (patch: Partial<BackgroundState>): void => {
     rev++;
-    sendBackground({ ...last, ...patch, rev });
+    const past = [last.reason, last.heavyReason].find((r) => r === "game" || r === "battery") ?? "";
+    const overridden =
+      patch.overrideHolds === true && patch.overriddenReason === undefined ? { overriddenReason: past } : {};
+    sendBackground({ ...last, ...patch, ...overridden, rev });
   };
   const workers = listeners<[WorkerState]>();
   const thumbs = listeners<[number[], boolean]>();
@@ -1329,6 +1376,7 @@ function fakeEvents() {
           heavyReason: "",
           override: "",
           overrideHolds: false,
+          overriddenReason: "",
           pausedKinds: [],
         }
       : {
@@ -1340,6 +1388,7 @@ function fakeEvents() {
           heavyReason: "",
           override: "",
           overrideHolds: false,
+          overriddenReason: "",
           pausedKinds: [],
         };
     sendBackground(state);
@@ -1357,13 +1406,14 @@ function fakeEvents() {
       heavyReason: "",
       override: "",
       overrideHolds: false,
+      overriddenReason: "",
       pausedKinds: [],
     });
   };
-  /** Sends background.state with the models held, or an override, as phase 4's governor does. */
+  /** Sends background.state with the models held, or an override and the hold it runs past, as phase 4's governor does. */
   const heavy = (h: HeavyState): void => {
     rev++;
-    sendBackground({ rev, reason: "", overrideHolds: false, pausedKinds: [], ...h });
+    sendBackground({ rev, reason: "", overrideHolds: false, overriddenReason: "", pausedKinds: [], ...h });
   };
   const spies = {
     onDirsChanged: vi.fn(dirs.on),
@@ -1424,6 +1474,7 @@ function fakeEvents() {
       heavyReason: "",
       override: "",
       overrideHolds: false,
+      overriddenReason: "",
       pausedKinds: [],
     })),
     pauseBackground: vi.fn(() => pauseAll(true)),
@@ -1499,6 +1550,7 @@ function fakeFiles(
   tags: ReturnType<typeof fakeTags>,
   inCollection: (id: number) => readonly number[] | undefined,
   searchData: SearchData,
+  describeOf: (id: number) => DescriptionDTO,
 ) {
   const notes = new Map<number, string>();
   const turns = new Map<number, number>();
@@ -1510,11 +1562,11 @@ function fakeFiles(
       const nothing = search.unknownTags.length > 0 || search.sentence.reason !== "";
       const found = nothing ? [] : await filesIn(dir, listing, inCollection);
       const carried = found.filter((id) => tags.carriesAll(id, listing));
-      const { ids, fit } = search.sentence.asked
+      const { ids, fit, fitBy } = search.sentence.asked
         ? sentenceFound(carried, listing, searchData)
-        : { ids: carried, fit: [] };
+        : { ids: carried, fit: [], fitBy: [] };
       const first = listing.order[0]?.key ?? "created";
-      return { ids, times: datesOf(ids, first), search, fit };
+      return { ids, times: datesOf(ids, first), search, fit, fitBy };
     }),
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
     folderFiles: vi.fn(async (dir: number): Promise<number[]> => subtree(dir).flatMap(filesOf)),
@@ -1526,8 +1578,9 @@ function fakeFiles(
       originUrl: "",
       sources: [],
       tags: tags.on(id),
-      caption: "",
       batch: 0,
+      standIn: standIns.get(id) ?? { source: "", width: 0, height: 0, adapter: "" },
+      description: describeOf(id),
     })),
     setVisible: vi.fn((_ids: readonly number[]): Promise<void> => Promise.resolve()),
     setNote: vi.fn(async (id: number, note: string): Promise<void> => {
@@ -1554,7 +1607,7 @@ function fakeFiles(
   };
 }
 
-const NOT_IN_NAMES = '<>:"/\|?*';
+const NOT_IN_NAMES = '<>:"/\\|?*';
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
 
 /** Windows' rules, as Go checks them. */
@@ -1730,7 +1783,9 @@ export function fakeApi() {
   const collections = fakeCollections(hooks);
   const views = fakeViews(hooks);
   const search = fakeSearch();
-  const files = fakeFiles(refused, tags, collections.filesOf, search.data);
+  const describing = fakeDescribe((reason, values) => rejection("invalid", reason, values));
+  const suggesting = fakeSuggest((reason) => rejection("invalid", reason));
+  const files = fakeFiles(refused, tags, collections.filesOf, search.data, describing.of);
   const settings = fakeSettings(refused);
   const library = fakeLibrary(refused);
   const events = fakeEvents();
@@ -1743,6 +1798,7 @@ export function fakeApi() {
   const duplicates = fakeDuplicates(refused.act);
   const lookalikes = fakeLookalikes(hooks);
   const outside = fakeOutside(refused.act, rejection);
+  const palettes = fakePalette();
   const review = fakeReview(refused.act);
   const exchange = fakeExchange();
   const fileWork = fakeFileWork();
@@ -1751,6 +1807,8 @@ export function fakeApi() {
   const queueParts = fakeQueue(rejection, events.patchBackground);
   const storageParts = fakeStorage();
   const parts = [
+    describing,
+    suggesting,
     storageParts,
     queueParts,
     modelParts,
@@ -1771,6 +1829,7 @@ export function fakeApi() {
     duplicates,
     lookalikes,
     outside,
+    palettes,
     search,
     review,
     undo,
@@ -1795,6 +1854,9 @@ export function fakeApi() {
     ...duplicates.spies,
     ...lookalikes.spies,
     ...outside.spies,
+    ...palettes.spies,
+    ...describing.spies,
+    ...suggesting.spies,
     ...search.spies,
     ...review.spies,
     ...undo.spies,
@@ -1831,6 +1893,7 @@ export function fakeApi() {
     away,
     offered,
     thumbFailed,
+    standIns,
     listing: dirs.listing,
     walked: dirs.walked,
     thumbsReady: events.thumbsReady,
@@ -1848,6 +1911,7 @@ export function fakeApi() {
     lookalikes: lookalikes.data,
     lookalikesChanged: lookalikes.changed,
     outside: outside.data,
+    palette: palettes.data,
     outsideDropped: outside.dropped,
     search: search.data,
     searchIndex: search.send,
@@ -1861,6 +1925,7 @@ export function fakeApi() {
     fileLogReading: fileWork.fileLogReading,
     lookProgress: fileWork.lookProgress,
     folderImported: fileWork.folderImported,
+    folderDropped: fileWork.folderDropped,
     suggest: tags.suggest,
     identity: tags.identity,
     unlisted,
@@ -1877,6 +1942,11 @@ export function fakeApi() {
     limits: queueParts.data,
     compared: compareParts.send,
     storageMeasured: storageParts.measured,
+    descriptions: describing.data,
+    descriptionsChanged: describing.changed,
+    checks: suggesting.data,
+    checkProgress: suggesting.send,
+    serverChanged: describing.serverChanged,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());
@@ -1884,17 +1954,30 @@ export function fakeApi() {
   };
   return {
     ...spies,
+    ...describeConstants,
+    ...suggestConstants,
     SITE_UNKNOWN: "-",
     FAVOURITES: "favourites",
     REASON_BATCH_UNKNOWN: "batch_unknown",
     notSearched: {
       active: false,
       words: false,
+      colours: false,
       scope: "",
       unknownTags: [],
       unknownBatches: [],
       unknownKinds: [],
-      sentence: { ready: false, asked: false, reason: "", tooLong: false, images: 0, read: 0 },
+      unknownColours: [],
+      sentence: {
+        ready: false,
+        asked: false,
+        reason: "",
+        tooLong: false,
+        images: 0,
+        read: 0,
+        sources: [],
+        described: 0,
+      },
     },
     REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved", "recheck"],
     PAIR_REASONS: ["alike", "kind", "alias"],
@@ -1907,6 +1990,17 @@ export function fakeApi() {
     REASON_DISK_FULL: "disk_full",
     REASON_WRITE_FAILED: "write_failed",
     REASON_LIBRARY_DAMAGED: "library_damaged",
+    REASON_GPU_BUSY: "gpu_busy",
+    REASON_SCHEDULE: "schedule",
+    REASON_MANUAL: "manual",
+    REASON_GPU_MEMORY: "gpu_memory",
+    JOB_WAITS_FOR: "waits:",
+    JOB_WAIT_MORE_TAGS: "more_tags",
+    JOB_WAIT_QUIET: "quiet",
+    JOB_WAIT_SCHEDULE: "schedule",
+    JOB_WAIT_WATCHING: "watching",
+    JOB_CHECK_PASSED: "passed",
+    JOB_NOT_ASKED: "not_asked",
     WORKER_FAILED: "failed",
     ASK_CLOSE: "ask_close",
     ASK_QUIT: "ask_quit",
@@ -1919,18 +2013,23 @@ export function fakeApi() {
     REASON_LOOKALIKE_GROUP: "lookalike_group",
     NAME_PROBLEMS: ["name_empty", "name_chars", "name_end", "name_reserved", "name_long", "name_taken"],
     REASON_PROGRAM: "program:",
+    THUMB_NO_PREVIEW: "no_preview",
     OVERRIDE_RUN_NOW: "run_now",
     OVERRIDE_PAUSE: "pause",
     RUN_NOW_MINUTES: 120,
     PAUSE_MINUTES: 60,
     BACKGROUND_MODES: ["auto", "scheduled", "manual"],
+    ROLE_TAGGER: "tagger:image",
     ROLE_PHOTO: "tagger:image:photo",
     LINE_KINDS: [
       "scan",
       "thumbnail",
       "sources",
       "hash",
+      "palette",
       "describe",
+      "match",
+      "resolve",
       "classify",
       "merge",
       "census",

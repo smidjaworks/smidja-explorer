@@ -20,6 +20,12 @@ describe("Menu", () => {
     expect(onSelect.mock.calls).toEqual([["delete"]]);
   });
 
+  it("draws an item's colour as a swatch before its label", () => {
+    const { container } = render(<Menu items={[{ value: "copy", label: "#b3402a", swatch: "#b3402a" }]} />);
+    expect(item("#b3402a").querySelector(".ap-swatch__colour")).not.toBeNull();
+    expect(container.querySelector(".ap-swatch__label")?.textContent).toBe("#b3402a");
+  });
+
   it("starts on the active item, moves with the arrows and closes on Escape", () => {
     const onClose = vi.fn<() => void>();
     render(<Menu autoFocus items={ITEMS} onClose={onClose} />);
@@ -28,6 +34,35 @@ describe("Menu", () => {
     expect(document.activeElement).toBe(item("Delete"));
     fireEvent.keyDown(item("Delete"), { key: "Escape" });
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("says a choice among values as menuitemradio with aria-checked, starts on the current one, and arrows reach it", () => {
+    const sizes: readonly MenuEntry<string>[] = [
+      { value: "s", label: "Small", checked: false },
+      { value: "m", label: "Medium", checked: true },
+      { value: "l", label: "Large", checked: false },
+    ];
+    render(<Menu autoFocus items={sizes} />);
+    const medium = screen.getByRole("menuitemradio", { name: "Medium" });
+    expect(medium.getAttribute("aria-checked")).toBe("true");
+    expect(medium.classList.contains("is-active")).toBe(true);
+    expect(screen.getByRole("menuitemradio", { name: "Small" }).getAttribute("aria-checked")).toBe("false");
+    expect(document.activeElement).toBe(medium);
+    fireEvent.keyDown(medium, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(screen.getByRole("menuitemradio", { name: "Large" }));
+  });
+
+  it("says an on/off item as menuitemcheckbox, and a command as menuitem without aria-checked", () => {
+    render(
+      <Menu
+        items={[
+          { value: "open", label: "Open", active: true },
+          { value: "pin", label: "Show first", checked: true, toggle: true },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("menuitemcheckbox", { name: "Show first" }).getAttribute("aria-checked")).toBe("true");
+    expect(item("Open").hasAttribute("aria-checked")).toBe(false);
   });
 
   it("gives the focus back to what had it when it goes", () => {

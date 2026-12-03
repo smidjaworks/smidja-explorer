@@ -29,6 +29,10 @@ import (
 
 const version = "0.1.0"
 
+// appName is the app's name where Windows shows it: the window's title,
+// the start-up window, the single-instance lock.
+const appName = "Reference library"
+
 // The built UI. frontend/dist holds a placeholder file in git so the module
 // builds before the UI has been built once.
 //
@@ -36,17 +40,20 @@ const version = "0.1.0"
 var assets embed.FS
 
 func init() {
-	// Registered events get typed bindings on the UI side.
+	// Registered events get typed bindings on the UI side. Each is its own
+	// call with its name written out: the binding generator reads them so.
 	application.RegisterEvent[api.WorkerState](api.EvWorkerState)
 	application.RegisterEvent[api.ScanStatus](api.EvLibraryScan)
 	application.RegisterEvent[api.IDsChanged](api.EvDirsChanged)
 	application.RegisterEvent[api.IDsChanged](api.EvThumbsReady)
 	application.RegisterEvent[api.IDsChanged](api.EvTagsChanged)
 	application.RegisterEvent[api.IDsChanged](api.EvSourcesChanged)
+	application.RegisterEvent[api.IDsChanged](api.EvDescriptions)
 	application.RegisterEvent[api.FilesChanged](api.EvFilesChanged)
 	application.RegisterEvent[api.JobsProgress](api.EvJobsProgress)
 	application.RegisterEvent[api.Activity](api.EvJobsActivity)
 	application.RegisterEvent[api.DescribeProgress](api.EvDescribeProgress)
+	application.RegisterEvent[api.SuggestProgress](api.EvSuggestProgress)
 	application.RegisterEvent[api.ComparisonProgress](api.EvComparisonProgress)
 	application.RegisterEvent[api.BackgroundState](api.EvBackgroundState)
 	application.RegisterEvent[api.Transfer](api.EvTransfer)
@@ -64,9 +71,11 @@ func init() {
 	application.RegisterEvent[api.FileLogReading](api.EvFileLogReading)
 	application.RegisterEvent[api.LookProgress](api.EvCopyUp)
 	application.RegisterEvent[api.FolderImport](api.EvFolderImport)
+	application.RegisterEvent[api.FolderImportDrop](api.EvFolderImportDropped)
 	application.RegisterEvent[api.CountsChanged](api.EvCountsChanged)
 	application.RegisterEvent[api.SearchIndex](api.EvSearchIndex)
 	application.RegisterEvent[api.ModelsChanged](api.EvModelsChanged)
+	application.RegisterEvent[api.ServerStatus](api.EvServerChanged)
 	// Find similar and the look-alike groups (WP11c)
 	application.RegisterEvent[api.Rev](api.EvLookalikesChanged)
 	application.RegisterEvent[api.OutsideDrop](api.EvOutsideImage)
@@ -96,10 +105,34 @@ func main() {
 	if startupFirst(folder) || databasesFirst(folder, plat, gw.files, sessions) {
 		return
 	}
-	dataDir := folder.Path
-	sh := &shell{dataDir: dataDir, folder: folder, webView: webView, sessions: sessions, gw: gw}
-	sh.wails = application.New(application.Options{
-		Name:        "Reference library",
+	sh := &shell{dataDir: folder.Path, folder: folder, webView: webView, sessions: sessions, gw: gw}
+	if err := sh.run(plat, placed); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// run makes the Wails app, builds the parts, opens the first window and
+// runs until the app quits.
+func (sh *shell) run(plat contracts.Platform, placed string) error {
+	opts := sh.options()
+	backgroundApp(&opts, sh.dataDir)
+	sh.wails = application.New(opts)
+	sh.begin(placed)
+	if err := sh.build(plat); err != nil {
+		return err
+	}
+	sh.firstWindow(slices.Contains(os.Args[1:], app.TrayArg))
+	sh.start()
+	err := sh.wails.Run()
+	sh.shutdown() // once more, in case Run ended another way than Quit
+	return err
+}
+
+// options are the Wails app's: the UI, the routes, one copy per data
+// folder, and the tray once the window is closed.
+func (sh *shell) options() application.Options {
+	return application.Options{
+		Name:        appName,
 		Description: "File explorer and reference-image library",
 		Logger:      sh.wailsLogger(),
 		Assets: application.AssetOptions{
@@ -111,7 +144,7 @@ func main() {
 		// window and exits inside New, before it opens a database. One that
 		// Windows starts in the tray shows nothing.
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: instanceID(dataDir),
+			UniqueID: instanceID(sh.dataDir),
 			OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
 				if !slices.Contains(d.Args, app.TrayArg) {
 					go sh.showWindow()
@@ -121,17 +154,6 @@ func main() {
 		// The app goes on in the tray with no window (ADR 0040).
 		Windows:    application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
 		OnShutdown: sh.shutdown,
-	})
-	sh.begin(placed)
-	if err := sh.build(plat); err != nil {
-		log.Fatal(err)
-	}
-	sh.firstWindow(slices.Contains(os.Args[1:], app.TrayArg))
-	sh.start()
-	err = sh.wails.Run()
-	sh.shutdown() // once more, in case Run ended another way than Quit
-	if err != nil {
-		log.Fatal(err)
 	}
 }
 
@@ -170,6 +192,7 @@ type stores struct {
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	vectors *sqlitevec.Store
+	texts   *sqlitevec.Store // textvectors.db: the descriptions' vectors
 	// thumbsRemade says thumbs.db was damaged and set aside, and an empty
 	// one started.
 	thumbsRemade bool
@@ -192,7 +215,14 @@ func openStores(ctx context.Context, dir string) (stores, error) {
 		_ = lib.Close()
 		return stores{}, fmt.Errorf("open the embeddings in %s: %w", dir, err)
 	}
-	return stores{lib: lib, thumbs: thumbs, vectors: vecs, thumbsRemade: remade}, nil
+	texts, _, err := openRemakeable(ctx, filepath.Join(dir, sqlitevec.TextFileName), sqlitevec.Open)
+	if err != nil {
+		_ = vecs.Close()
+		_ = thumbs.Close()
+		_ = lib.Close()
+		return stores{}, fmt.Errorf("open the descriptions' embeddings in %s: %w", dir, err)
+	}
+	return stores{lib: lib, thumbs: thumbs, vectors: vecs, texts: texts, thumbsRemade: remade}, nil
 }
 
 // openRemakeable opens thumbs.db or vectors.db. One that SQLite says is

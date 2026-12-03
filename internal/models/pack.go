@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -41,8 +42,6 @@ const (
 	minDriver          = 580 // CUDA 13 needs R580 or newer
 	minComputeMajor    = 7   // and a card of compute capability 7.5 (Turing) or more
 	minComputeMinor    = 5
-	detailPackFile     = "pack_file:"
-	detailOrtVersion   = "ort_version:" // the worker's ONNX Runtime is another version
 	licencesFolderName = "licences/"
 )
 
@@ -90,14 +89,20 @@ func (m *Manager) RuntimeParams(ctx context.Context) (c.LoadRuntimeParams, bool)
 	return c.LoadRuntimeParams{Dir: packDir(m.rootPath(ctx), e.Version)}, true
 }
 
-// readyPack is the pack's row and entry, when one is ready.
+// readyPack is the GPU pack's row and entry, when one is ready.
 func (m *Manager) readyPack(ctx context.Context) (c.InstalledModel, CatalogueEntry, bool) {
+	return m.readyRuntime(ctx, c.RoleRuntime)
+}
+
+// readyRuntime is the row and entry of the runtime of the role, when one
+// is ready.
+func (m *Manager) readyRuntime(ctx context.Context, role c.ModelRole) (c.InstalledModel, CatalogueEntry, bool) {
 	rows, err := m.store.Models(ctx)
 	if err != nil {
 		return c.InstalledModel{}, CatalogueEntry{}, false
 	}
 	for _, row := range rows {
-		if row.Role == c.RoleRuntime && row.State == c.ModelReady {
+		if row.Role == role && row.State == c.ModelReady {
 			if _, e, err := m.installed(ctx, row.ID); err == nil {
 				return row, e, true
 			}
@@ -111,21 +116,20 @@ func (m *Manager) readyPack(ctx context.Context) (c.InstalledModel, CatalogueEnt
 // that changed since it was checked and now hashes differently, makes the
 // pack failed ("Download again"), and load_runtime is not sent. The
 // supervisor calls it (worker.Supervisor.SetPackCheck).
-func (m *Manager) VerifyPack(p c.LoadRuntimeParams) error {
+func (m *Manager) VerifyPack(ctx context.Context, p c.LoadRuntimeParams) error {
 	m.packMu.Lock()
 	defer m.packMu.Unlock()
-	ctx := context.Background()
 	row, e, ok := m.readyPack(ctx)
 	if !ok {
 		return errors.New("no runtime pack is installed and ready")
 	}
 	bad, err := verifyPackFiles(e, p.Dir)
 	if err != nil {
-		m.setState(ctx, row.ID, c.ModelFailed, detailPackFile+bad)
+		m.setState(ctx, row.ID, c.ModelFailed, DetailPackFile+bad)
 		return err
 	}
 	if built := m.workerOrt(); built != "" && e.OrtVersion != "" && !sameMinor(built, e.OrtVersion) {
-		m.setState(ctx, row.ID, c.ModelFailed, detailOrtVersion+built)
+		m.setState(ctx, row.ID, c.ModelFailed, DetailOrtVersion+built)
 		return fmt.Errorf("the pack has ONNX Runtime %s, the worker was built against %s", e.OrtVersion, built)
 	}
 	return nil
@@ -253,6 +257,58 @@ func fetchArchive(ctx context.Context, d *fetcher, f File, dir string) error {
 	return nil
 }
 
+// fetchCopied fetches a runtime's plain file, a licence's text, into the
+// folder its archives come into, where a file got by hand is put too, and
+// copies it to its place in the runtime's folder.
+func fetchCopied(ctx context.Context, d *fetcher, f File, dir string) error {
+	target := filepath.Join(dir, filepath.FromSlash(f.Name))
+	if ok, err := whole(f, target); ok || err != nil {
+		return err
+	}
+	got := filepath.Join(dir, archiveDir, filepath.FromSlash(f.Name))
+	if err := os.MkdirAll(filepath.Dir(got), 0o755); err != nil {
+		return err
+	}
+	if err := d.fetch(ctx, f, got); err != nil {
+		return err
+	}
+	return copyChecked(got, File{Name: f.Name, Size: f.Size, SHA256: f.SHA256}, target)
+}
+
+// copyChecked copies the file at from to target through its part,
+// checked against f.
+func copyChecked(from string, f File, target string) error {
+	src, err := os.Open(from)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	return writeChecked(src, f, target)
+}
+
+// writeChecked writes what src holds to target through a part file, kept
+// only when its size and SHA-256 are f's.
+func writeChecked(src io.Reader, f File, target string) error {
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	p, err := newPart(target)
+	if err != nil {
+		return err
+	}
+	h := sha256.New()
+	n, err := io.Copy(io.MultiWriter(p.File(), h), src)
+	if err != nil {
+		p.Abandon()
+		return err
+	}
+	if sum := hex.EncodeToString(h.Sum(nil)); n != f.Size || sum != f.SHA256 {
+		p.Abandon()
+		return &hashError{name: f.Name, want: f.SHA256, got: sum}
+	}
+	return p.Finish()
+}
+
 func extractFrom(path string, f File, dir string) error {
 	file, err := os.Open(path)
 	if err != nil {
@@ -279,7 +335,8 @@ func extractAll(r io.ReaderAt, f File, dir string) error {
 // extractOne writes one file through its part and checks it.
 func extractOne(zr *zip.Reader, x Extract, dir string) error {
 	target := filepath.Join(dir, filepath.FromSlash(x.To))
-	if ok, err := whole(File{Name: x.To, Size: x.Size, SHA256: x.SHA256}, target); ok || err != nil {
+	f := File{Name: x.To, Size: x.Size, SHA256: x.SHA256}
+	if ok, err := whole(f, target); ok || err != nil {
 		return err
 	}
 	zf, err := zr.Open(x.From)
@@ -287,36 +344,32 @@ func extractOne(zr *zip.Reader, x Extract, dir string) error {
 		return fmt.Errorf("%s: %w", x.From, err)
 	}
 	defer zf.Close()
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return err
-	}
-	p, err := newPart(target)
-	if err != nil {
-		return err
-	}
-	h := sha256.New()
-	n, err := io.Copy(io.MultiWriter(p.File(), h), zf)
-	if err != nil {
-		p.Abandon()
-		return err
-	}
-	if sum := hex.EncodeToString(h.Sum(nil)); n != x.Size || sum != x.SHA256 {
-		p.Abandon()
-		return &hashError{name: x.To, want: x.SHA256, got: sum}
-	}
-	return p.Finish()
+	return writeChecked(zf, f, target)
 }
 
 // extracted says whether every file of the archive is in dir and right:
-// hashed again unless the record has it as it is.
+// hashed again unless the record has it as it is. Each file found right is
+// recorded at once, so the checks of room and the retries of a download
+// that stops part way hash it only once.
 func extracted(f File, dir string) bool {
 	rec := readRecord(dir)
+	ok, changed := true, false
 	for _, x := range f.Extract {
-		if _, err := verifyOne(x, dir, rec[x.To]); err != nil {
-			return false
+		now, err := verifyOne(x, dir, rec[x.To])
+		if err != nil {
+			ok = false
+			continue
+		}
+		if now != rec[x.To] {
+			rec[x.To], changed = now, true
 		}
 	}
-	return true
+	if changed {
+		if err := writeRecord(dir, rec); err != nil {
+			log.Printf("models: the pack's record: %v", err)
+		}
+	}
+	return ok
 }
 
 func extractSize(f File) int64 {
@@ -334,12 +387,9 @@ func writeLicences(e CatalogueEntry, dir string) error {
 		if l.Embedded == "" {
 			continue // it comes with an archive
 		}
-		text, err := licenceTexts.ReadFile(licencesFolderName + l.Embedded + ".txt")
+		text, err := heldText(l)
 		if err != nil {
-			return fmt.Errorf("the app holds no text of %s", l.Embedded)
-		}
-		if sum := sha256.Sum256(text); hex.EncodeToString(sum[:]) != l.SHA256 {
-			return fmt.Errorf("the app's text of %s is not the one the catalogue names", l.Embedded)
+			return err
 		}
 		target := filepath.Join(dir, filepath.FromSlash(l.Text))
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -353,14 +403,27 @@ func writeLicences(e CatalogueEntry, dir string) error {
 }
 
 // embeddedText is the app's own copy of a licence's text, "" when it has
-// none.
+// none, or none of the bytes the catalogue names.
 func embeddedText(l LicencePart) string {
-	if l.Embedded == "" {
-		return ""
-	}
-	text, err := licenceTexts.ReadFile(licencesFolderName + l.Embedded + ".txt")
+	text, err := heldText(l)
 	if err != nil {
 		return ""
 	}
 	return string(text)
+}
+
+// heldText is the app's own copy of a licence's text, when it holds one
+// whose SHA-256 is the catalogue's.
+func heldText(l LicencePart) ([]byte, error) {
+	if l.Embedded == "" {
+		return nil, fmt.Errorf("the app holds no text of %s", l.SPDX)
+	}
+	text, err := licenceTexts.ReadFile(licencesFolderName + l.Embedded + ".txt")
+	if err != nil {
+		return nil, fmt.Errorf("the app holds no text of %s", l.Embedded)
+	}
+	if sum := sha256.Sum256(text); hex.EncodeToString(sum[:]) != l.SHA256 {
+		return nil, fmt.Errorf("the app's text of %s is not the one the catalogue names", l.Embedded)
+	}
+	return text, nil
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Step, UndoHistory } from "./api";
 import { startedApp } from "./test/app";
+import { rejection } from "./test/fakeApi";
 import * as undo from "./undo";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -139,5 +140,16 @@ describe("undo and redo", () => {
     expect(api.undoStep).toHaveBeenCalledTimes(2);
     expect(heard).toHaveBeenCalledTimes(2);
     stop();
+  });
+});
+
+describe("a read of the history that failed", () => {
+  it("is kept to show with Try again, and goes once a read works", async () => {
+    const { u, api } = await started();
+    vi.mocked(api.undoHistory).mockRejectedValueOnce(rejection("internal", ""));
+    await u.load();
+    expect(u.loadFailed.error.value?.code).toBe("internal");
+    await u.load();
+    expect(u.loadFailed.error.value).toBeNull();
   });
 });

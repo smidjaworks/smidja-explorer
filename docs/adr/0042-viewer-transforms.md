@@ -27,7 +27,8 @@ The viewer of phase 1a showed a file fitted to the stage or at 100%, with a hori
 - **Double-click** goes from Fit to 100% at the point clicked, and back.
 - **Pan**: drag while the picture is larger than the stage (the pointer a hand); the wheel pans, Shift and the wheel sideways. The picture never leaves a gap at an edge it could fill, and is centred when smaller than the stage.
 - **On the next file**, Fit, Fill and 100% are kept; a typed or stepped zoom goes back to Fit.
-- **The navigator**: while the picture is larger than the stage, a small panel at the bottom right shows the whole picture (its thumbnail, turned and flipped like the stage) with a frame around the part on screen; a press or a drag in it pans there. N hides and shows it; the choice is kept with the folds of the panel (`PanelDTO.navigatorOff`, saved by `SavePanel`).
+- **The navigator**: while the picture is larger than the stage, a small panel at the bottom right shows the whole picture (its thumbnail, turned and flipped like the stage) with a frame around the part on screen; a press or a drag in it pans there. N hides and shows it; the choice is kept with the folds of the panel (`Panel.Navigator`, saved by `SavePanel`; the setting keeps it as `navigatorOff`).
+- **The note** is a fold of the panel too (board 20): open whenever the file shown has a note, so a note is never hidden (folding it there holds while that file is shown, its first line beside the heading); for a file without a note, closed at first and as the owner last left it (`Panel.Note`).
 - The picture is drawn with one CSS transform (`frontend/src/transform.ts`): centred, translated by the pan, then scaled with the flips as signs (`scale(±s, ±s)`) after the turn, so the flips are along the screen's sides whatever the turn. The arithmetic of the zoom and the pan is in `frontend/src/zoom.ts`, its state in `viewzoom.ts`, both tested. The original comes from the `/file/` route as before; above 200% the pixels are drawn sharp (`image-rendering: pixelated`) so they can be studied.
 - **The zoom field** shows the zoom as a percentage; a click selects it to type over and opens a list under it (Fit, Fill, 100%, then 10, 25, 50, 200, 400, 800 and 1600%); Enter applies a typed number, Escape leaves it as it was.
 
@@ -51,7 +52,7 @@ Kept: Left and Right, F (fit), 1 (100%), H (flip), G (grey), T (tag), Delete, Es
 
 ## Consequences
 
-- One migration and one store method with its tests; the file row DTO gains `turn`, the panel's DTO `navigatorOff`.
+- One migration and one store method with its tests; the file row DTO gains `turn`, the panel's setting `navigatorOff` (`Panel.Navigator`).
 - The grid's tile and the viewer's strip draw a turned file turned, by the stylesheet.
 - The design system gains the icons of the tools (`rotate-left`, `rotate-right`, `flip-horizontal`, `flip-vertical`, `zoom-in`, `zoom-out`, `full-screen`, `exit-full-screen`), ported with tests.
 - Built in phase 1d of the [plan](../plan.md).

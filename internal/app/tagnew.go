@@ -18,10 +18,10 @@ import (
 
 // Create makes a tag on no file, of the kind its prefix names, else of the
 // kind given, General for none (ADR 0049 §6).
-func (s *TagService) Create(kind, text string) (api.TagDTO, error) {
+func (s *TagService) Create(kind, text string) (api.Tag, error) {
 	t, err := s.newTag(kind, text)
 	if err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	ctx := context.Background()
 	info := stepOf("tag.new", 0, "tag", t.Name, "tagKind", string(t.Type))
@@ -29,22 +29,22 @@ func (s *TagService) Create(kind, text string) (api.TagDTO, error) {
 		return s.core.Lib.PutTag(ctx, step, t)
 	})
 	if errors.Is(err, c.ErrTagTaken) {
-		return api.TagDTO{}, s.takenNow(t)
+		return api.Tag{}, s.takenNow(t)
 	}
 	if err != nil {
-		return api.TagDTO{}, tagError(err)
+		return api.Tag{}, tagError(err)
 	}
 	t.ID = id
 	// A new name of that text waits in Review: its files are merged again.
 	if err := s.vocabularyChanged(nil, id, tagkey.Alias(t.Name)); err != nil {
-		return api.TagDTO{}, err
+		return api.Tag{}, err
 	}
 	return tagDTO(t, 0), nil
 }
 
 // newTag reads the text of a new tag and checks it: a known kind, a name,
 // none a tag of the kind has, and none that is another tag's other name.
-func (s *TagService) newTag(kind, text string) (c.Tag, error) {
+func (s *tagVocab) newTag(kind, text string) (c.Tag, error) {
 	prefix, name := search.SplitKind(text)
 	t := c.Tag{Type: cmp.Or(prefix, c.TagType(kind), c.TagGeneral), Name: tagName(name)}
 	switch {
@@ -65,7 +65,7 @@ func (s *TagService) newTag(kind, text string) (c.Tag, error) {
 
 // notAnOtherName refuses a name that is the other name of a tag but this
 // one (0 for none): one text, one tag.
-func (s *TagService) notAnOtherName(vocab map[c.TagID]c.Tag, name string, this c.TagID) error {
+func (s *tagVocab) notAnOtherName(vocab map[c.TagID]c.Tag, name string, this c.TagID) error {
 	text := tagkey.Alias(name)
 	owner, err := s.aliasOwner(text)
 	if err != nil || owner == 0 || owner == this {
@@ -94,7 +94,7 @@ func (s *TagService) RenameKeeping(tag int64, name string) error {
 		return err
 	}
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, "tag.renameKeep", 0, tagArg{"tag", was.ID})
+	info := s.core.tagStep(ctx, "tag.renameKeep", 0, tagArg{api.ValueTag, was.ID})
 	info.Args["name"] = name
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
 		if err := s.change(step, tag, func(t *c.Tag) error { t.Name = name; return nil }); err != nil {

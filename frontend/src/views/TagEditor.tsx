@@ -1,61 +1,14 @@
-// Tags by hand (design boards 24, 26 and 39): the "Tags" part of the
-// viewer's panel, for one file, grouped by kind; and the tag editor, for a
-// selection, where kinds are mixed and each chip says its kind in words. The only markup
-// written here is layout.
+// Tags by hand (design boards 24 and 26): the tag editor, for a selection,
+// where kinds are mixed and each chip says its kind in words; the viewer's
+// Tags part is ViewerTags.tsx. The only markup written here is layout.
 
 import type { JSX } from "preact";
-import type { Tag, TagOnFile } from "../api";
+import type { Tag } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as tagging from "../tagging";
 import { Chip, Dialog, Heading } from "../ui";
-import * as v from "../viewer";
-import { KindRows } from "./KindRows";
 import { kindWord } from "./kindText";
 import { TagField } from "./TagField";
-import { SuggestionsLine } from "./ViewerSuggestions";
-import { onTagContextMenu } from "./TagMenu";
-
-export interface FileTagProps {
-  tag: TagOnFile;
-}
-
-/** A tag on the file shown, with the cross that takes it off. */
-function FileTag({ tag }: FileTagProps): JSX.Element {
-  return (
-    <Chip
-      onRemove={() => void v.untag(tag.tagId)}
-      removeLabel={t("tags.takeOff", { name: tag.name })}
-      onContextMenu={onTagContextMenu(tag.tagId)}
-    >
-      {tag.name}
-    </Chip>
-  );
-}
-
-/** The tags of the file in the viewer's panel, and the field that adds one. */
-export function ViewerTags(): JSX.Element {
-  const tags = v.fileTags.value?.tags ?? [];
-  return (
-    <section class="viewer__tags" aria-label={t("tags.title")}>
-      <Heading level={3} title={t("tags.title")} />
-      {tags.length > 0 ? (
-        <KindRows
-          items={tags}
-          typeOf={(x) => x.type}
-          nameOf={(x) => x.name}
-          keyOf={(x) => x.tagId}
-          render={(x) => <FileTag tag={x} />}
-        />
-      ) : null}
-      <TagField
-        on={new Set(tags.map((x) => x.tagId))}
-        onAdd={(tag) => void v.tag(tag)}
-        onEmptyBackspace={v.untagLast}
-      />
-      <SuggestionsLine />
-    </section>
-  );
-}
 
 export interface HeldTagProps {
   held: tagging.Held;
@@ -100,7 +53,7 @@ function HeldTags({ label, held, some = false }: HeldTagsProps): JSX.Element | n
   if (held.length === 0) return null;
   return (
     <div class="tag-editor__part">
-      <Heading level={3} title={label} />
+      <Heading level={3} flush title={label} />
       <div class="tag-list">
         {held.map((h) => (
           <HeldTag key={h.tag.id} held={h} some={some} />

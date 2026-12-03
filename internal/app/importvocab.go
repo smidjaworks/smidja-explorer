@@ -35,7 +35,7 @@ type importVocab struct {
 	tagHere   map[int]c.TagID
 	batchHere map[int]c.BatchID
 	// skipped are the other names not added here (ADR 0049 §3).
-	skipped []api.SkippedAliasDTO
+	skipped []api.SkippedAlias
 }
 
 // keep keeps a vocabulary line; one of a type this version does not know is
@@ -155,15 +155,31 @@ func (k *Core) settleSeries(ctx context.Context, step c.StepID, v *importVocab, 
 // settleAliases adds each alias no tag has here and that names no tag of
 // another kind here; the others are counted as skipped (ADR 0049 §3).
 func (k *Core) settleAliases(ctx context.Context, step c.StepID, run *importRun) error {
-	have, err := k.Lib.Aliases(ctx)
+	g, err := k.aliasGateNow(ctx)
 	if err != nil {
 		return err
+	}
+	v := &run.vocab
+	v.skipped = []api.SkippedAlias{}
+	for _, t := range v.tags {
+		if err := k.settleTagAliases(ctx, step, &g, v, t); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// aliasGateNow is the gate over the aliases and tags stored now.
+func (k *Core) aliasGateNow(ctx context.Context) (aliasGate, error) {
+	g := aliasGate{owner: map[string]c.TagID{}, named: map[string][]c.Tag{}, kinds: map[c.TagID]c.TagType{}}
+	have, err := k.Lib.Aliases(ctx)
+	if err != nil {
+		return g, err
 	}
 	tags, err := k.Lib.Tags(ctx, "")
 	if err != nil {
-		return err
+		return g, err
 	}
-	g := aliasGate{owner: map[string]c.TagID{}, named: map[string][]c.Tag{}, kinds: map[c.TagID]c.TagType{}}
 	for _, a := range have {
 		g.owner[a.Text] = a.Tag
 	}
@@ -171,23 +187,25 @@ func (k *Core) settleAliases(ctx context.Context, step c.StepID, run *importRun)
 		g.named[tagkey.Alias(t.Name)] = append(g.named[tagkey.Alias(t.Name)], t)
 		g.kinds[t.ID] = t.Type
 	}
-	v := &run.vocab
-	v.skipped = []api.SkippedAliasDTO{}
-	for _, t := range v.tags {
-		here := v.tagHere[t.ID]
-		for _, text := range t.Aliases {
-			text = tagkey.Alias(text)
-			reason, add := g.admit(text, here)
-			if reason != "" {
-				v.skipped = append(v.skipped, api.SkippedAliasDTO{Text: text, Tag: int64(here), Kind: string(g.kinds[here]), Reason: reason})
-			}
-			if !add {
-				continue
-			}
-			g.owner[text] = here
-			if err := k.Lib.PutAlias(ctx, step, c.Alias{Text: text, Tag: here, Origin: c.AliasImport}); err != nil {
-				return err
-			}
+	return g, nil
+}
+
+// settleTagAliases stores the aliases of one imported tag the gate lets
+// on, and notes those it skips, with why.
+func (k *Core) settleTagAliases(ctx context.Context, step c.StepID, g *aliasGate, v *importVocab, t exchange.Tag) error {
+	here := v.tagHere[t.ID]
+	for _, text := range t.Aliases {
+		text = tagkey.Alias(text)
+		reason, add := g.admit(text, here)
+		if reason != "" {
+			v.skipped = append(v.skipped, api.SkippedAlias{Text: text, Tag: int64(here), Kind: string(g.kinds[here]), Reason: reason})
+		}
+		if !add {
+			continue
+		}
+		g.owner[text] = here
+		if err := k.Lib.PutAlias(ctx, step, c.Alias{Text: text, Tag: here, Origin: c.AliasImport}); err != nil {
+			return err
 		}
 	}
 	return nil

@@ -1,4 +1,4 @@
-// Which tags show where (ADR 0054, board 59): the setting read with its
+// Which tags show where (ADR 0054, boards 59 and 89): the setting read with its
 // defaults, what the sidebar, the tiles and the viewer make of it, and
 // the changes stored over a fake API.
 
@@ -23,7 +23,7 @@ const tag = (id: number, name: string, type: string): Tag => ({
   media: "any",
 });
 
-const use = (id: number, kind: string): TagInView => ({ tag: id, kind, count: 1, suggested: 0 });
+const use = (id: number, kind: string, count = 1, suggested = 0): TagInView => ({ tag: id, kind, count, suggested });
 
 /** The defaults with some kinds changed. */
 const withKinds = (change: Partial<Record<string, Partial<show.KindShow>>>): show.Display => {
@@ -32,78 +32,83 @@ const withKinds = (change: Partial<Record<string, Partial<show.KindShow>>>): sho
 };
 
 describe("the setting", () => {
-  it("is as before until changed: every kind in the sidebar, none on the tiles, suggested too in the viewer", () => {
+  it("is at first every kind but meta among the most used, none on the tiles, suggested too in the viewer", () => {
     const d = show.displayOf(null);
     expect(Object.keys(d)).toEqual(["character", "series", "person", "artist", "medium", "subject", "general", "meta"]);
     expect(d.artist).toEqual({ sidebar: "all", tiles: "none", viewer: "suggested" });
+    expect(d.meta).toEqual({ sidebar: "off", tiles: "none", viewer: "suggested" });
+    expect(show.amongMostUsed(d, "artist")).toBe(true);
+    expect(show.amongMostUsed(d, "meta")).toBe(false);
+    expect(show.amongMostUsed(d, "medium")).toBe(false);
     expect(show.isDefault(d)).toBe(true);
     expect(show.tilesHaveChips(d)).toBe(false);
   });
 
-  it("reads a value no longer offered as the default, and a kind left out as the default", () => {
+  it("reads the old pinned only as off, a value no longer offered as the default, and a kind left out as the default", () => {
     const d = show.displayOf({
       artist: { sidebar: "pinned", tiles: "all", viewer: "confirmed" },
       meta: { sidebar: "some", tiles: "none", viewer: "confirmed" },
     });
-    expect(d.artist).toEqual({ sidebar: "pinned", tiles: "none", viewer: "confirmed" });
-    expect(d.meta).toEqual({ sidebar: "all", tiles: "none", viewer: "confirmed" });
+    expect(d.artist).toEqual({ sidebar: "off", tiles: "none", viewer: "confirmed" });
+    expect(d.meta).toEqual({ sidebar: "off", tiles: "none", viewer: "confirmed" });
     expect(d.general).toEqual(show.DEFAULT_SHOW);
     expect(show.isDefault(d)).toBe(false);
   });
 });
 
 describe("the sidebar's tags in view", () => {
-  const list = [use(1, "character"), use(2, "artist"), use(3, "general"), use(4, "general"), use(5, "meta")];
+  const list = [
+    use(1, "character", 5, 1),
+    use(2, "artist", 1, 0),
+    use(3, "general", 2, 8),
+    use(4, "general", 3, 0),
+    use(5, "meta", 50, 0),
+    use(6, "medium", 90, 0),
+  ];
+  const at = (change: Partial<show.InViewChoices> = {}): show.InViewChoices => ({
+    display: show.displayOf(null),
+    chosen: [],
+    fill: "top",
+    leftOut: [],
+    all: false,
+    ...change,
+  });
+  const ids = (us: readonly TagInView[]): number[] => us.map((u) => u.tag);
 
-  it("lists the pinned tags first in the owner's order, and not again under their kind", () => {
-    const out = show.inViewLayout(list, show.displayOf(null), [4, 9, 2], false);
-    expect(out.pinned.map((u) => u.tag)).toEqual([4, 2]);
-    expect(out.groups.map((g) => [g.kind, g.tags.map((u) => u.tag)])).toEqual([
-      ["character", [1]],
-      ["general", [3]],
-      ["meta", [5]],
-    ]);
-    expect(out.groups.every((g) => !g.pinnedOnly)).toBe(true);
-    expect(out.hidden).toEqual([]);
+  it("lists the most used first, by the files a press shows, without meta at first and never a medium", () => {
+    const out = show.inViewLayout(list, at());
+    expect(ids(out.chosen)).toEqual([]);
+    expect(ids(out.rest)).toEqual([3, 1, 4, 2]);
+    expect(out.total).toBe(5);
+    expect(out.more).toBe(true);
   });
 
-  it("keeps the heading of a kind set to Pinned only, with its pinned tags alone, in the owner's order", () => {
-    const more = [...list, use(6, "general")];
-    const d = withKinds({ general: { sidebar: "pinned" } });
-    const out = show.inViewLayout(more, d, [6, 1, 4], false);
-    expect(out.pinned.map((u) => u.tag)).toEqual([1]);
-    expect(out.groups.map((g) => [g.kind, g.tags.map((u) => u.tag), g.pinnedOnly])).toEqual([
-      ["artist", [2], false],
-      ["general", [6, 4], true],
-      ["meta", [5], false],
-    ]);
-    expect(out.hidden).toEqual([]);
+  it("lists the chosen tags first, in the owner's order and whatever their kind, then the most used, 10 rows in all", () => {
+    const many = [...list, ...Array.from({ length: 12 }, (_, i) => use(100 + i, "general", 1, 0))];
+    const out = show.inViewLayout(many, at({ chosen: [5, 9, 2] }));
+    expect(ids(out.chosen)).toEqual([5, 2]);
+    expect(out.rest).toHaveLength(show.MOST_USED - 2);
+    expect(ids(out.rest).slice(0, 3)).toEqual([3, 1, 4]);
   });
 
-  it("keeps the heading of a kind set to Pinned only when none of its tags here is pinned", () => {
-    const d = withKinds({ general: { sidebar: "pinned" } });
-    const out = show.inViewLayout(list, d, [], false);
-    expect(out.groups.find((g) => g.kind === "general")).toEqual({ kind: "general", tags: [], pinnedOnly: true });
+  it("lists only the chosen ones when nothing else is asked for", () => {
+    const out = show.inViewLayout(list, at({ chosen: [4], fill: "none" }));
+    expect(ids(out.chosen)).toEqual([4]);
+    expect(out.rest).toEqual([]);
+    expect(out.more).toBe(true);
   });
 
-  it("names the kinds set to Off, and lists them only while shown for now", () => {
-    const d = withKinds({ artist: { sidebar: "off" }, meta: { sidebar: "off" }, series: { sidebar: "off" } });
-    const out = show.inViewLayout(list, d, [], false);
-    expect(out.groups.map((g) => g.kind)).toEqual(["character", "general"]);
-    expect(out.hidden).toEqual(["artist", "meta"]);
-    const now = show.inViewLayout(list, d, [], true);
-    expect(now.groups.map((g) => g.kind)).toEqual(["character", "artist", "general", "meta"]);
-    expect(now.hidden).toEqual(["artist", "meta"]);
+  it("leaves out the kinds not among the most used and the tags left out", () => {
+    const d = withKinds({ general: { sidebar: "off" }, meta: { sidebar: "all" } });
+    const out = show.inViewLayout(list, at({ display: d, leftOut: [2] }));
+    expect(ids(out.rest)).toEqual([5, 1]);
   });
 
-  it("leaves out the pinned tags of a kind set to Off too, and lists them under it while shown for now", () => {
-    const d = withKinds({ artist: { sidebar: "off" } });
-    const out = show.inViewLayout(list, d, [2, 1], false);
-    expect(out.pinned.map((u) => u.tag)).toEqual([1]);
-    expect(out.groups.map((g) => g.kind)).toEqual(["general", "meta"]);
-    expect(out.hidden).toEqual(["artist"]);
-    const now = show.inViewLayout(list, d, [2, 1], true);
-    expect(now.groups.find((g) => g.kind === "artist")?.tags.map((u) => u.tag)).toEqual([2]);
+  it("lists every tag here but the media with Show all, the chosen ones first", () => {
+    const out = show.inViewLayout(list, at({ chosen: [2], fill: "none", all: true }));
+    expect(ids(out.chosen)).toEqual([2]);
+    expect(ids(out.rest)).toEqual([5, 3, 1, 4]);
+    expect(out.more).toBe(false);
   });
 });
 
@@ -173,7 +178,7 @@ describe("changes", () => {
     expect(fresh.isDefault(fresh.display())).toBe(true);
   });
 
-  it("pin and unpin tags with their own call, in order", async () => {
+  it("choose tags to show first with their own call, in order, and move one", async () => {
     const { api } = await startedApp(async (fake) => {
       await fake.addNewTag([102], "dusk");
       await fake.addNewTag([103], "pose");
@@ -183,8 +188,31 @@ describe("changes", () => {
     await fresh.togglePin(1);
     expect(fresh.pinned()).toEqual([2, 1]);
     expect(fresh.isPinned(1)).toBe(true);
+    await fresh.movePinnedTo(1, 0);
+    expect(fresh.pinned()).toEqual([1, 2]);
+    await fresh.movePinnedTo(1, 1);
+    expect(fresh.pinned()).toEqual([2, 1]);
+    await fresh.movePinnedTo(1, 2); // past the end: nothing
+    expect(fresh.pinned()).toEqual([2, 1]);
+    await fresh.movePinnedTo(1, -1);
+    expect(fresh.pinned()).toEqual([2, 1]);
     await fresh.togglePin(2);
     expect(api.saveSidebarTags).toHaveBeenLastCalledWith([1]);
     expect(fresh.pinned()).toEqual([1]);
+  });
+
+  it("store what follows the chosen tags, and the tags left out with their own call", async () => {
+    const { api } = await startedApp(async (fake) => {
+      await fake.addNewTag([102], "dusk");
+    });
+    const fresh = await import("./tagdisplay");
+    expect(fresh.fill()).toBe("top");
+    await fresh.setFill("none");
+    expect(fresh.fill()).toBe("none");
+    await fresh.toggleLeftOut(1);
+    expect(api.saveSidebarTagsOut).toHaveBeenLastCalledWith([1]);
+    expect(fresh.isLeftOut(1)).toBe(true);
+    await fresh.toggleLeftOut(1);
+    expect(fresh.leftOut()).toEqual([]);
   });
 });

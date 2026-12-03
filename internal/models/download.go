@@ -10,13 +10,11 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
-
-	c "reflib/internal/contracts"
 )
 
 // The downloader (ADR 0047 §4): each file through its part, resumed with
@@ -25,9 +23,12 @@ import (
 // is removed, and the file is fetched once more from nothing; a second
 // wrong hash fails the download.
 
-// hashError is a file whose bytes are not the catalogue's.
+// hashError is a file whose bytes are not the catalogue's. inTheWay, its
+// full path, is set when the file was already there, at its final name,
+// before the download: not ours to replace.
 type hashError struct {
 	name, want, got string
+	inTheWay        string
 }
 
 func (e *hashError) Error() string {
@@ -37,20 +38,18 @@ func (e *hashError) Error() string {
 // errShort is a download that ended before its size.
 var errShort = errors.New("the download ended early")
 
+// errLong is a reply with more bytes than the file's size.
+var errLong = errors.New("the server sent more than the file")
+
+// errRange is a part of the file other than the one asked for.
+var errRange = errors.New("the server sent another part of the file")
+
 // errStalled is a download whose server sent nothing for the stall time.
 var errStalled = errors.New("the download stalled")
 
 // stallAfter is how long a download waits for its next bytes, or for the
 // server's answer, before it stops, to be resumed from its part.
 const stallAfter = time.Minute
-
-// newClient is an HTTP client through the system's proxy.
-func newClient(plat c.Platform) *http.Client {
-	tr := http.DefaultTransport.(*http.Transport).Clone()
-	tr.Proxy = func(r *http.Request) (*url.URL, error) { return plat.Proxy(r.URL) }
-	tr.ResponseHeaderTimeout = stallAfter
-	return &http.Client{Transport: tr}
-}
 
 // fetcher downloads files; progress is told the bytes of the file so far.
 // A body that sends nothing for stall (stallAfter when zero) stops it.
@@ -104,7 +103,7 @@ func whole(f File, path string) (bool, error) {
 		return false, err
 	}
 	if size != f.Size || sum != f.SHA256 {
-		return false, &hashError{name: f.Name, want: f.SHA256, got: sum}
+		return false, &hashError{name: f.Name, want: f.SHA256, got: sum, inTheWay: path}
 	}
 	return true, nil
 }
@@ -188,21 +187,57 @@ func (d *fetcher) request(ctx context.Context, f File, p *partFile, h hash.Hash,
 		return err
 	}
 	defer resp.Body.Close()
-	switch {
-	case resp.StatusCode == http.StatusOK && have > 0:
-		have = restart(p, h) // the server sends the whole file
-	case resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent:
-		return fmt.Errorf("%s: %s", f.Name, resp.Status)
-	}
-	w := &counting{done: have, progress: d.progress}
-	n, err := io.Copy(io.MultiWriter(p.File(), h, w), watch.reader(resp.Body))
+	have, err = replyFrom(resp, f, p, h, have)
 	if err != nil {
 		return err
 	}
-	if have+n != f.Size {
+	// One byte past the size is read, to know the server sends too many;
+	// no more is written, so a wrong reply cannot fill the drive.
+	w := &counting{done: have, progress: d.progress}
+	n, err := io.Copy(io.MultiWriter(p.File(), h, w), io.LimitReader(watch.reader(resp.Body), f.Size-have+1))
+	switch {
+	case err != nil:
+		return err
+	case have+n > f.Size:
+		return fmt.Errorf("%s: %w: more than %d bytes", f.Name, errLong, f.Size)
+	case have+n != f.Size:
 		return fmt.Errorf("%s: %w at %d of %d bytes", f.Name, errShort, have+n, f.Size)
 	}
 	return nil
+}
+
+// replyFrom is where the reply's bytes go in the part: at have, or at 0
+// when the server sends the whole file (the part emptied first). A part
+// of the file from elsewhere, or another status, is an error.
+func replyFrom(resp *http.Response, f File, p *partFile, h hash.Hash, have int64) (int64, error) {
+	switch resp.StatusCode {
+	case http.StatusOK:
+		if have > 0 {
+			return restart(p, h), nil
+		}
+		return 0, nil
+	case http.StatusPartialContent:
+		start, ok := rangeStart(resp.Header.Get("Content-Range"))
+		switch {
+		case ok && start == have:
+			return have, nil
+		case ok && start == 0:
+			return restart(p, h), nil
+		}
+		return 0, fmt.Errorf("%s: %w: %q, asked from %d", f.Name, errRange, resp.Header.Get("Content-Range"), have)
+	}
+	return 0, fmt.Errorf("%s: %s", f.Name, resp.Status)
+}
+
+// rangeStart is the first byte of a Content-Range, "bytes 100-199/200".
+func rangeStart(v string) (int64, bool) {
+	rest, ok := strings.CutPrefix(v, "bytes ")
+	first, _, cut := strings.Cut(rest, "-")
+	if !ok || !cut {
+		return 0, false
+	}
+	n, err := strconv.ParseInt(first, 10, 64)
+	return n, err == nil && n >= 0
 }
 
 // stallWatch calls its stalled func when no read brought bytes for its

@@ -11,7 +11,7 @@ import { lookInDuplicates } from "../looks";
 import { showMenu } from "../picturemenu";
 import { pointOf } from "../ui";
 import { tileAction } from "./TileFind";
-import { formatDate, formatList, formatNumber, formatSize, t, textFor } from "../i18n";
+import { formatDate, formatList, formatNumber, formatSize, namesAndMore, t, textFor } from "../i18n";
 import { pictureProps } from "../picture";
 import { allowDelete, section } from "../settings";
 import { openSettings } from "../tabs";
@@ -20,6 +20,7 @@ import * as tiles from "../tilesize";
 import {
   Banner,
   Button,
+  Card,
   Dialog,
   GridTile,
   Heading,
@@ -47,7 +48,7 @@ export interface GroupPanelProps {
 export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
   const kept = dupes.keptOf(group);
   return (
-    <section class="panel dupes__group" aria-label={heading(group)}>
+    <section class="panel tool__main dupes__group" aria-label={heading(group)}>
       <Heading title={heading(group)}>{t(group.exact ? "dupes.group.exactBody" : "dupes.group.nearBody")}</Heading>
       <span class="hint">{t("dupes.copy.about")}</span>
       {allowDelete() ? null : <DeletingOff exact={group.exact} />}
@@ -95,7 +96,7 @@ export interface CopyCardProps {
 function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
   const gone = dupes.isBinned(copy.id);
   const under = !gone && copy.id === dupes.cursorCopy(group);
-  const cls = `dupes__card${under ? " dupes__card--under" : ""}`;
+  const cls = `dupes__copy ap-ring-inset${under ? " is-focus" : ""}`;
   const height = tiles.size.value;
   const picture = pictureProps(copy.row, tiles.wantsLargeAt(height));
   const tile = gone ? "gone" : copy.id === kept ? "selected" : "default";
@@ -113,18 +114,19 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
       onFocus={() => (gone ? undefined : (dupes.cursor.value = copy.id))}
       onContextMenu={onMenu}
     >
-      <GridTile
-        height={height}
-        {...picture}
-        state={tile}
-        {...(gone ? { reason: t("dupes.copy.binned") } : {})}
-        name={copy.row.name}
-        title={copy.row.name}
-        {...(gone ? {} : { onDblClick: () => lookInDuplicates(copy.id), ...tileAction(copy.row) })}
-      />
-      <CopyStatus group={group} copy={copy} kept={kept} />
-      <PropertyList items={facts(copy)} />
-      {gone ? null : <CopyActions group={group} copy={copy} kept={kept} />}
+      <Card {...(gone ? {} : { actions: <CopyActions group={group} copy={copy} kept={kept} /> })}>
+        <GridTile
+          height={height}
+          {...picture}
+          state={tile}
+          {...(gone ? { reason: t("dupes.copy.binned") } : {})}
+          name={copy.row.name}
+          title={copy.row.name}
+          {...(gone ? {} : { onDblClick: () => lookInDuplicates(copy.id), ...tileAction(copy.row) })}
+        />
+        <CopyStatus group={group} copy={copy} kept={kept} />
+        <PropertyList items={facts(copy)} />
+      </Card>
     </div>
   );
 }
@@ -134,7 +136,7 @@ function CopyActions({ group, copy, kept }: CopyCardProps): JSX.Element {
   const marked = copy.id === kept;
   const binWhy = marked ? t("dupes.copy.markOther") : allowDelete() ? "" : t("dupes.copy.binOff");
   return (
-    <div class="dupes__card-actions">
+    <>
       <Button
         size="sm"
         variant="quiet"
@@ -170,7 +172,7 @@ function CopyActions({ group, copy, kept }: CopyCardProps): JSX.Element {
         </Button>
       )}
       {binWhy ? <span class="hint dupes__card-why">{binWhy}</span> : null}
-    </div>
+    </>
   );
 }
 
@@ -310,11 +312,11 @@ function resultText(r: dupes.Result): string {
 }
 
 /** The names of the first copies, and how many more there are. */
-function named(copies: readonly DuplicateCopy[]): string {
-  const names = copies.slice(0, NAMES_SHOWN).map((c) => c.row.name);
-  const more = copies.length - names.length;
-  return more > 0 ? t("dupes.ask.more", { names: formatList(names), count: more }) : formatList(names);
-}
+const named = (copies: readonly DuplicateCopy[]): string =>
+  namesAndMore(
+    copies.slice(0, NAMES_SHOWN).map((c) => c.row.name),
+    copies.length,
+  );
 
 /** The question before the others go to the recycle bin; Cancel comes first. Nothing while it is not asked. */
 export function RemoveDialog(): JSX.Element | null {

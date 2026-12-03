@@ -82,6 +82,20 @@ func TestTheBestEstimateAmongTheSourcesIsKept(t *testing.T) {
 	}
 }
 
+func TestEachRankingThatFoundAFileKeepsItsOwnEstimate(t *testing.T) {
+	got := Join([][]Scored{{{File: 1, Score: 0.3}, {File: 2, Score: 0.2}}, {{File: 1, Score: 0.7}}}, 10)
+	byFile := map[c.FileID][]Ranked{}
+	for _, f := range got {
+		byFile[f.File] = f.By
+	}
+	if want := []Ranked{{0, 0.3}, {1, 0.7}}; !reflect.DeepEqual(byFile[1], want) {
+		t.Errorf("file 1 by %+v, want %+v", byFile[1], want)
+	}
+	if want := []Ranked{{0, 0.2}}; !reflect.DeepEqual(byFile[2], want) {
+		t.Errorf("file 2 by %+v, want only the ranking that found it, %+v", byFile[2], want)
+	}
+}
+
 func TestJoinStopsAtTheLimit(t *testing.T) {
 	if got := Join([][]Scored{scored(1, 2, 3)}, 2); len(got) != 2 {
 		t.Errorf("%d files", len(got))
@@ -236,13 +250,13 @@ func TestReadsTextNeedsImagesTextAndACalibration(t *testing.T) {
 
 func TestFitsAsksTheEmbedder(t *testing.T) {
 	plain := ImageSpace{Embedder: modeltest.NewFakeEmbedder(imageInfo())}
-	if !plain.Fits("a very long sentence indeed") {
+	if !plain.Fits(context.Background(), "a very long sentence indeed") {
 		t.Error("an embedder without a limit cuts")
 	}
 	emb := modeltest.NewFakeEmbedder(imageInfo())
 	emb.TextLimit = 5
 	cut := ImageSpace{Embedder: emb}
-	if cut.Fits("a knight") || !cut.Fits("dusk") {
+	if cut.Fits(context.Background(), "a knight") || !cut.Fits(context.Background(), "dusk") {
 		t.Error("the embedder's limit is not asked")
 	}
 }

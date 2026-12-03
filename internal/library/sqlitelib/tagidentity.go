@@ -140,7 +140,7 @@ func (l *Library) Characters(ctx context.Context, series c.TagID) ([]c.TagID, er
 	var ids []int64
 	err := l.db.NewSelect().Model((*seriesRow)(nil)).Column("character_id").
 		Where("series_id = ?", int64(series)).Order("character_id").Scan(ctx, &ids)
-	return conv.Map(ids, func(id int64) c.TagID { return c.TagID(id) }), err
+	return conv.Typed[c.TagID](ids), err
 }
 
 // CheckAlias keeps the owner's "It is the same" on an alias.
@@ -174,18 +174,7 @@ func (l *Library) PutNameKinds(ctx context.Context, kinds []c.NameKind) error {
 			rows = append(rows, nameKindRow{Key: k.Key, Kind: string(k.Kind), Files: k.Files})
 		}
 	}
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if _, err := tx.NewDelete().Model((*nameKindRow)(nil)).Where("1 = 1").Exec(ctx); err != nil {
-			return err
-		}
-		for start := 0; start < len(rows); start += censusChunk {
-			part := rows[start:min(start+censusChunk, len(rows))]
-			if _, err := tx.NewInsert().Model(&part).Exec(ctx); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	return replaceAll(l, ctx, rows)
 }
 
 // NameKinds reads the stated kinds of the keys.

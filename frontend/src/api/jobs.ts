@@ -14,7 +14,10 @@ export type LineKind =
   | "thumbnail"
   | "sources"
   | "hash"
+  | "palette"
   | "describe"
+  | "match"
+  | "resolve"
   | "classify"
   | "merge"
   | "census"
@@ -33,7 +36,10 @@ export const LINE_KINDS: readonly LineKind[] = [
   "thumbnail",
   "sources",
   "hash",
+  "palette",
   "describe",
+  "match",
+  "resolve",
   "classify",
   "merge",
   "census",
@@ -51,6 +57,15 @@ export const LINE_KINDS: readonly LineKind[] = [
 /** A line's state (api.JobWorking, ...). */
 export type LineState = "working" | "waiting" | "held" | "paused" | "idle";
 export const LINE_STATES: readonly LineState[] = ["working", "waiting", "held", "paused", "idle"];
+/** What a line waits for besides another line (api.JobWait*), and the check that passed (api.JobCheckPassed). */
+export const JOB_WAITS_FOR = "waits:";
+export const JOB_WAIT_MORE_TAGS = "more_tags";
+export const JOB_WAIT_QUIET = "quiet";
+export const JOB_WAIT_SCHEDULE = "schedule";
+export const JOB_WAIT_WATCHING = "watching";
+export const JOB_CHECK_PASSED = "passed";
+/** An idle Tag checks line has checked only what was asked: the whole-library switch is off (board 93, Q7). */
+export const JOB_NOT_ASKED = "not_asked";
 /** The results of a pass. */
 export type ActivityResult = "done" | "stopped" | "failed";
 /** How many passes Recent activity keeps. */
@@ -58,7 +73,7 @@ export const ACTIVITY_KEPT = 20;
 /** The failures of every kind. */
 export const ALL_KINDS = "all";
 
-/** The files a job of the kind could not be done for, the latest first: "" the thumbnails, "all" every kind, "describe:<model>" one model. */
+/** The files a job of the kind could not be done for, the latest first: "" the thumbnails, "all" every kind, "describe:<model>" one model, "match:<model>" and "resolve:<model>" the description model's tag checks and new names. */
 export const failuresOf = (kind: string, limit: number): Promise<JobFailure[]> =>
   JobService.Failures(kind, limit).then((f) => f ?? []);
 /** Puts every failed job of the kind back in the queue. */

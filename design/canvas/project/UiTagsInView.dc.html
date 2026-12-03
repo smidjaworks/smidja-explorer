@@ -16,6 +16,7 @@ body{margin:0}
 </style>
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner on board 89 and built (SidebarTags.tsx, tagdisplay.ts): one flat list, each kind as an icon, the tags the owner chooses first, one count, the split in the tooltip; the kinds&#39; headings and the two count columns are gone" style="display: flex">Agreed and built</x-import></div>
 
 <!-- The owner's case: a folder the tagger has read, nothing confirmed yet -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -42,15 +43,10 @@ body{margin:0}
 <div style="flex: 1; display: flex; gap: 8px; min-height: 0">
 <div style="flex: 0 0 248px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Library folders" open="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Refs" count="148,212" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="cosplay" level="1" count="1,204" current="{{yes}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="poses" level="1" count="8,300" style="display: block"></x-import></div>
-<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags in this view" open="{{yes}}" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
-<sc-for list="{{onlySugg}}" as="g" hint-placeholder-count="4">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.kind}}"></x-import>
-<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
-</sc-for>
-<div style="height: 6px"></div>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import>
-</div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" count="212" default-open="{{yes}}" end="{{sectionMenu}}" style="display: block">
+<sc-for list="{{onlySugg}}" as="r" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" title="{{r.title}}" style="display: block"></x-import></sc-for>
+<div style="padding: 2px 10px"><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Show all 212</x-import></div>
+</x-import></div>
 </div>
 
 <div style="flex: 1 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -65,22 +61,16 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A mix: confirmed and suggested</span>
-<div style="display: flex; flex-direction: column; gap: 2px">
-<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}"></x-import>
-<sc-for list="{{mixed}}" as="g" hint-placeholder-count="4">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.kind}}"></x-import>
-<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}"></x-import></sc-for>
-</sc-for>
-<div style="height: 6px"></div>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{mixed}}" as="r" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" title="{{r.title}}" style="display: block"></x-import></sc-for>
 </div>
-<span style="color: var(--mute)">Refs\References: most tags confirmed, a few only suggested. A count of 0 is left blank.</span>
+<span style="color: var(--mute)">Refs\References: most tags confirmed, a few only suggested. One count, the files a press shows; the tooltip splits it: "General · 402 files here confirmed, 36 only suggested".</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">After a click on hatsune miku</span>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" key-hint="Ctrl K" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}" title="Files with hatsune miku confirmed or suggested">hatsune miku, confirmed or suggested</x-import></x-import>
-<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{clicked}}" selected="{{yes}}" columns="{{cols}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="mask" label="hatsune miku" count="38" current="{{yes}}" title="Character · 0 files here confirmed, 38 only suggested" style="display: block"></x-import>
 <span style="color: var(--mute)">The view keeps the files that have the tag confirmed or suggested and not rejected: 38 here. The row is shown as chosen; a second click, or the chip's cross, takes the filter off. Several tags narrow the view, each by itself.</span>
 </div>
 
@@ -95,14 +85,14 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">While a search is shown</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags in the results" open="{{yes}}" style="display: block"></x-import>
-<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}"></x-import><sc-for list="{{results}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{cols}}"></x-import></sc-for></div>
+<div style="display: flex; flex-direction: column"><sc-for list="{{results}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{r.icon}}" label="{{r.label}}" count="{{r.count}}" title="{{r.title}}" style="display: block"></x-import></sc-for></div>
 <span style="color: var(--mute)">The same, over the results (board 37). A typed <span style="font-family: 'Geist Mono', monospace; font-size: 12px">tag:</span> still finds confirmed tags only (board 37, rule 6); only the chip from this list takes suggested files in.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">No tags in this view</span>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import>
-<span style="color: var(--mute)">With no tag confirmed or suggested on any file here, the list is empty and only "Manage tags" shows; with no tag in the library at all, the section is hidden, as today.</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Tags in this view" default-open="{{yes}}" end="{{sectionMenu}}" style="display: block"></x-import>
+<span style="color: var(--mute)">With no tag confirmed or suggested on any file here, the section is its heading and its menu (Choose tags, Manage tags); with no tag in the library at all, the section is hidden, as today.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
@@ -126,71 +116,48 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1400}}'>
 class Component extends DCLogic {
 renderVals() {
-// The suggested count in the lighter style, as a node (ListRow takes a node as a cell's text).
-const light = (text) => {
-  const R = window.React;
-  if (!R || !text) return { text, mono: true };
-  return { text: right(text, 'var(--mute)'), mono: true };
-};
-// A count at the right of its column; the two count columns are as wide as their numbers.
-const right = (text, color) => {
-  const R = window.React;
-  if (!R) return text;
-  return R.createElement('span', { style: { display: 'block', textAlign: 'right', color } }, text);
-};
-const n = (text) => ({ text: right(text), mono: true });
-// A count column's header: an icon, named by its label and with the label as its tooltip.
-const icon = (name, label) => {
-  const R = window.React;
-  const AP = window.AtelierPaper;
-  if (!R || !AP) return label;
-  return R.createElement('span', { title: label, style: { display: 'flex', justifyContent: 'flex-end' } }, R.createElement(AP.Icon, { name, label }));
-};
-const cols = 'minmax(0, 1fr) 36px 36px';
-const head = ['Tag', { text: icon('images', 'Files') }, { text: icon('sparkle', 'Suggested') }];
-const t = (name, files, sugg, selected) => ({ selected: !!selected, cells: [name, n(files), light(sugg)] });
+const R = window.React;
+const A = window.AtelierPaper;
+const KIND = { character: 'mask', series: 'book', person: 'user', artist: 'pencil', subject: 'target', general: 'tag', meta: 'info' };
+const NAME = { character: 'Character', series: 'Series', person: 'Person', artist: 'Artist', subject: 'Subject', general: 'General', meta: 'Meta' };
+const t = (kind, label, conf, sugg) => ({ icon: KIND[kind], label, count: (conf + sugg).toLocaleString('en-US'), title: NAME[kind] + ' · ' + conf.toLocaleString('en-US') + ' files here confirmed, ' + sugg.toLocaleString('en-US') + ' only suggested' });
 const onlySugg = [
-  { kind: 'Character', rows: [t('raiden shogun', '', '214'), t('shenhe', '', '96'), t('hatsune miku', '', '38')] },
-  { kind: 'Medium', rows: [t('photo', '', '1,180')] },
-  { kind: 'General', rows: [t('cosplay', '', '1,096'), t('solo', '', '902'), t('long hair', '', '611'), t('outdoors', '', '377')] },
+  t('general', 'cosplay', 0, 1096), t('general', 'solo', 0, 902), t('general', 'long hair', 0, 611), t('general', 'outdoors', 0, 377),
+  t('character', 'raiden shogun', 0, 214), t('general', 'standing', 0, 188), t('general', 'smile', 0, 140),
+  t('character', 'shenhe', 0, 96), t('general', 'night', 0, 61), t('character', 'hatsune miku', 0, 38),
 ];
 const mixed = [
-  { kind: 'Character', rows: [t('aemeath', '1,190', '24'), t('frieren', '88', '6')] },
-  { kind: 'Artist', rows: [t('some-artist', '19', ''), t('wlop', '', '11')] },
-  { kind: 'General', rows: [t('full body', '402', '36'), t('portrait', '377', '12'), t('rim light', '96', ''), t('backlighting', '', '55')] },
+  t('character', 'aemeath', 1190, 24), t('general', 'full body', 402, 36), t('general', 'portrait', 377, 12), t('general', 'rim light', 96, 0),
+  t('character', 'frieren', 88, 6), t('general', 'backlighting', 0, 55), t('artist', 'some-artist', 19, 0), t('artist', 'wlop', 0, 11),
 ];
-const clicked = ['hatsune miku', n(''), light('38')];
-const results = [
-  ['rim light', n('96'), light('12')],
-  ['armor', n('64'), light('')],
-  ['backlighting', n(''), light('55')],
-];
+const results = [t('general', 'rim light', 96, 12), t('general', 'armor', 64, 0), t('general', 'backlighting', 0, 55)];
+const sectionMenu = R && A ? R.createElement(A.MenuButton, { icon: 'chevron-down', iconOnly: true, variant: 'plain', size: 'xs', align: 'end', 'aria-label': 'More for tags in this view', items: [{ label: 'Choose tags…' }, '-', { label: 'My tags, then the 10 most used', active: true }, { label: 'Only my tags' }, '-', { label: 'Manage tags' }, { label: 'Tags in Settings' }] }) : null;
 const chipMenu = [
   { label: 'Confirmed or suggested', active: true },
   { label: 'Confirmed only' },
 ];
 const goCalls = [
-  { label: 'In view', value: 'Changed: each tag in view comes with two counts, confirmed and suggested, and its kind; one query over the files of the view' },
+  { label: 'In view', value: 'Each tag in view comes with two counts, confirmed and suggested, and its kind; one query over the files of the view. The sidebar adds them into one count (board 89)' },
   { label: 'Filter', value: 'New: a tag filter that takes suggested files too, beside the one for confirmed only' },
   { label: 'Suggested', value: 'Counted as the tag manager\'s Suggested column counts: suggested and not answered (board 38)' },
 ];
 const rules = [
-  { n: '1', text: '"Tags in this view" lists every tag on the files of the view, confirmed or suggested, with two counts: Files (confirmed) and Suggested, the second in the lighter style.' },
-  { n: '2', text: 'The tags are grouped by kind in the viewer\'s order (character, series, person, artist, medium, subject, general, meta); within a kind, the most files first, confirmed and suggested together.' },
+  { n: '1', text: '"Tags in this view" lists the tags on the files of the view, confirmed or suggested, as one flat list (board 89): each row a SidebarRow with the kind\'s icon, the name and one count, the files a press shows.' },
+  { n: '2', text: 'The tags the owner chose first, then the 10 most used here, the most files first, confirmed and suggested together; Show all lists the rest. The media are in the Medium section only.' },
   { n: '3', text: 'A click filters the view on files with the tag confirmed or suggested; the chip says so: "hatsune miku, confirmed or suggested". A second click takes it off.' },
   { n: '4', text: 'A tag only suggested is listed like any other, so a folder the tagger has read shows its tags before anything is confirmed.' },
   { n: '5', text: 'A rejected tag does not count on that file.' },
-  { n: '6', text: '"Manage tags" stays at the end of the list.' },
+  { n: '6', text: '"Manage tags" and "Choose tags" are in the section\'s menu; no rows at the foot (board 89, D3).' },
   { n: '7', text: 'The typed search keeps its meaning: tag: finds confirmed tags only (board 37).' },
-  { n: '8', text: 'The two counts are as wide as their numbers, at the right, under an icon each: images for Files, sparkle for Suggested, each named by its tooltip. The name has the rest of the row; a name still cut short shows in full as a tooltip.' },
+  { n: '8', text: 'The tooltip names the kind and splits the count: "Character · 676 files here confirmed, 1,271 only suggested"; a name cut short shows whole there too.' },
 ];
 const questions = [
   { n: 'Q1', text: 'Should a click have a way to narrow to confirmed only? Proposed: the chip\'s menu has "Confirmed or suggested" and "Confirmed only"; a click always starts with both.' },
-  { n: 'Q2', text: 'The two counts sit in two columns under a small header (drawn), rather than one sidebar row with the suggested count as its note.' },
-  { n: 'Q3', text: 'With suggestions a view can hold hundreds of general tags. Each kind shows its first 8, then "and 212 more" unfolds the rest of that kind.' },
+  { n: 'Q2', text: 'Replaced 2026-12-03 (board 89, D2): one count, the files a press shows, the split in the tooltip.' },
+  { n: 'Q3', text: 'Replaced 2026-12-03 (board 89, D1): the chosen tags and the 10 most used, then Show all.' },
   { n: 'Q4', text: '"Not sure" suggestions (below 60 %) count as suggested here too.' },
 ];
-return { yes: true, cols, head, onlySugg, mixed, clicked, results, chipMenu, goCalls, rules, questions, tiles: Array.from({ length: 18 }, (_, i) => ({ tone: ['#8c7767', '#85665c', '#9a8d7b', '#7f6b5c', '#998473', '#86705f'][i % 6] })) };
+return { yes: true, onlySugg, mixed, results, sectionMenu, chipMenu, goCalls, rules, questions, tiles: Array.from({ length: 18 }, (_, i) => ({ tone: ['#8c7767', '#85665c', '#9a8d7b', '#7f6b5c', '#998473', '#86705f'][i % 6] })) };
 }
 }
 </script>
