@@ -180,6 +180,50 @@ describe("Processed files (board 95)", () => {
     if (!row) throw new Error("no row");
     fireEvent.contextMenu(row);
     fireEvent.click(await screen.findByRole("menuitem", { name: "Try again" }));
-    await vi.waitFor(() => expect(api.tryWorkAgain).toHaveBeenCalledWith(202, "describe", "qwen"));
+    await vi.waitFor(() =>
+      expect(api.retryWork).toHaveBeenCalledWith([{ file: 202, kind: "describe", model: "qwen" }]),
+    );
+  });
+
+  it("picks several rows and tries only the failed ones again from the bar (board 108)", async () => {
+    const { api, fake } = await opened();
+    fake.sendWork(lanes(), rows());
+    const done = await screen.findByRole("region", { name: "Processed files" });
+    const rowOf = async (name: string): Promise<HTMLElement> => {
+      const row = (await within(done).findByText(name)).closest<HTMLElement>("[role=row]");
+      if (!row) throw new Error("no row");
+      return row;
+    };
+    fireEvent.click(await rowOf("file201.jpg"));
+    fireEvent.click(await rowOf("file202.jpg"), { ctrlKey: true });
+    const bar = within(done).getByRole("toolbar", { name: "The processed files picked" });
+    expect(within(bar).getByText("2 of 2 picked")).toBeTruthy();
+    fireEvent.click(within(bar).getByRole("button", { name: "Try the 1 failed again" }));
+    await vi.waitFor(() =>
+      expect(api.retryWork).toHaveBeenCalledWith([{ file: 202, kind: "describe", model: "qwen" }]),
+    );
+  });
+
+  it("greys Try again while nothing picked failed, saying why", async () => {
+    const { fake } = await opened();
+    const ok = (i: number) =>
+      workRowOf({
+        id: 10 + i,
+        file: 210 + i,
+        name: `ok${i}.jpg`,
+        kind: "describe",
+        role: "captioner:image",
+        model: "qwen",
+      });
+    fake.sendWork(lanes(), [ok(0), ok(1)]);
+    const done = await screen.findByRole("region", { name: "Processed files" });
+    const first = (await within(done).findByText("ok0.jpg")).closest<HTMLElement>("[role=row]");
+    const second = within(done).getByText("ok1.jpg").closest<HTMLElement>("[role=row]");
+    if (!first || !second) throw new Error("no row");
+    fireEvent.click(first);
+    fireEvent.click(second, { shiftKey: true });
+    const button = within(done).getByRole("button", { name: "Try again" });
+    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.getAttribute("title")).toBe("Nothing picked failed");
   });
 });

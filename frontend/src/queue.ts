@@ -7,9 +7,9 @@ import * as api from "./api";
 import { failure } from "./apiError";
 import * as jobs from "./jobs";
 import { listState, sortRows, type Columns, type ListState } from "./listview";
-import * as sel from "./selection";
+import * as picks from "./queuepicks";
+import { showInFolder } from "./queuefiles";
 import * as s from "./state";
-import * as tabs from "./tabs";
 
 /** How many failed files the screen lists at most. */
 export const LIST_LIMIT = 200;
@@ -89,6 +89,7 @@ export async function retryAll(): Promise<void> {
 /** Shows the failures of one line, or all ("N failed" on a line, or the choice above the list). */
 export async function showFailures(kind: string): Promise<void> {
   failKind.value = kind;
+  picks.reset("failed");
   await load();
 }
 
@@ -101,15 +102,16 @@ export async function showLog(): Promise<void> {
   }
 }
 
-/** The last part of a folder's path, for the tab's name until the folder is open. */
-function lastPart(path: string): string {
-  const parts = path.split(/[\\/]/).filter((p) => p !== "");
-  return parts[parts.length - 1] ?? path;
+/** The key of a failed file's row: a file can fail in two steps. */
+export const failKey = (f: api.JobFailure): string => `${f.kind}:${f.file}`;
+
+/** Sorts the failed files by a column; the picks go (rule 1). */
+export function sortFailures(key: FailSort, dir: "ascending" | "descending"): void {
+  failList.press(key, dir);
+  picks.reset("failed");
 }
 
-/** Opens the file's folder in a new tab with the file selected. */
-export async function showFile(f: api.JobFailure): Promise<void> {
-  await tabs.openFolder(f.dirPath, lastPart(f.dirPath));
-  const at = s.ids.value.indexOf(f.file);
-  if (at >= 0) s.selection.value = sel.only(at);
+/** Opens the file's folder in a new tab with the file selected: the row's Show in its folder. */
+export function showFile(f: api.JobFailure): Promise<void> {
+  return showInFolder(f.dirPath, [f.file]);
 }

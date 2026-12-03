@@ -216,19 +216,46 @@ function onRange(list: readonly ReviewFile[]): (drawn: readonly DrawnRange[]) =>
   return (drawn) => void review.needRows(drawn.flatMap((d) => list.slice(d.start, d.end).map((f) => f.file)));
 }
 
-/** The files of the group, the most confident first; the cursor follows the arrow keys and a click. */
+/** Ctrl+A in the files: every file of the group ticked, as the box All N; the window's Ctrl+A does not hear it (board 109). */
+function tickAllKey(e: KeyboardEvent): void {
+  if (!e.ctrlKey || e.shiftKey || e.altKey || (e.key !== "a" && e.key !== "A")) return;
+  e.preventDefault();
+  e.stopPropagation();
+  review.tickAll(true);
+}
+
+/** A click on a tile: with Shift a run of ticks, with Ctrl its tick as its box; the cursor goes there (board 109). */
+function tileClick(index: number, file: number, ticks: boolean): (e: MouseEvent) => void {
+  return (e) => {
+    if (ticks && e.shiftKey) return void review.tickRun(index);
+    if (ticks && e.ctrlKey) review.toggleTick(file);
+    void review.moveTo(index);
+  };
+}
+
+/** A click on a tile's box: with Shift a run in place of its own tick; the cursor goes there, and the tile's click does not follow. */
+function boxClick(index: number): (e: MouseEvent) => void {
+  return (e) => {
+    e.stopPropagation();
+    if (!e.shiftKey) return void review.moveTo(index);
+    e.preventDefault();
+    void review.tickRun(index);
+  };
+}
+
+/** The files of the group, the most confident first; the cursor follows the arrow keys and a click; Shift ticks a run (board 109). */
 function Files({ group, ticks }: FilesProps): JSX.Element | null {
   const list = review.files.value;
   if (list === null) return <div class="review__files grid-fill" />;
   const tile = size.value;
   return (
-    <div class="review__files grid-fill">
+    <div class="review__files grid-fill" onKeyDown={ticks ? tickAllKey : undefined}>
       <VirtualGrid
         sections={[{ key: group.key, items: list, cellWidth: cellWidth(tile), fixed: true, rowHeight: rowOf(tile) }]}
         listKey={group.key}
         itemKey={(f) => f.file}
         cursor={review.cursor.value}
-        onMove={(i) => void review.moveTo(i)}
+        onMove={(i, e) => void (ticks && e.shiftKey ? review.tickPassing(i) : review.moveTo(i))}
         onRange={onRange(list)}
         aria-label={t("review.grid", { name: review.groupName(group) })}
         renderItem={(f, i) => <FileTile file={f} index={i} ticks={ticks} />}
@@ -243,7 +270,7 @@ export interface FileTileProps {
   ticks: boolean;
 }
 
-/** One file: its picture, its tick at the top left, how sure on the tile's badge. A click puts the cursor on it; a double-click opens it in the look-only viewer (board 57). */
+/** One file: its picture, its tick at the top left, how sure on the tile's badge. A click puts the cursor on it, with Ctrl ticks it, with Shift ticks a run; a double-click opens it in the look-only viewer (board 57). */
 function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
   const row = review.rows.value.get(file.file);
   const height = size.value;
@@ -256,7 +283,7 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
     if (row) showMenu({ at: pointOf(e), rows: [row], open: () => lookInReview(file.file) });
   };
   return (
-    <div class="review__tile" onClick={() => void review.moveTo(index)} onContextMenu={onMenu}>
+    <div class="review__tile" onClick={tileClick(index, file.file, ticks)} onContextMenu={onMenu}>
       <GridTile
         state={state}
         height={height}
@@ -267,7 +294,7 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
         {...picture}
       >
         {ticks ? (
-          <span class="review__over">
+          <span class="review__over" onClickCapture={boxClick(index)}>
             <Checkbox
               onPicture
               checked={review.ticked.value.has(file.file)}
@@ -281,12 +308,20 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
   );
 }
 
+/** The keys that tick (board 109): Space, a run with Shift and a click or Shift and the arrows, every file with Ctrl+A. */
+const tickHints = (): KeyHint[] => [
+  { keys: [t("key.name.space")], text: t("review.keys.tick") },
+  { keys: [t("key.name.shift"), t("key.name.click")], text: t("review.keys.run") },
+  { keys: [t("key.name.shift"), t("key.name.arrows")], text: t("review.keys.runKeys") },
+  { keys: [t("key.name.ctrl"), t("key.name.a")], text: t("review.keys.all") },
+];
+
 /** The keys of the screen, as the board's hints say; Space, A and R only where files are ticked. */
 function ReviewKeys({ group }: ReviewGroupProps): JSX.Element {
   const tags = group.kind === "suggested" || group.kind === "unsure";
   const recheck = group.kind === "recheck";
   const items: KeyHint[] = [
-    ...(tags || recheck ? [{ keys: [t("key.name.space")], text: t("review.keys.tick") }] : []),
+    ...(tags || recheck ? tickHints() : []),
     ...(tags ? [{ keys: [t("key.name.a")], text: t("review.keys.confirm") }] : []),
     ...(tags ? [{ keys: [t("key.name.r")], text: t("review.keys.reject") }] : []),
     {

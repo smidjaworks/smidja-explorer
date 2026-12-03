@@ -5,6 +5,7 @@ import type {
   DuplicateCopy as DuplicateCopyDTO,
   DuplicateGroup as DuplicateGroupDTO,
   FileRow,
+  RemoveDuplicatesResult,
 } from "../../bindings/reflib/internal/api/models";
 import * as LibraryService from "../../bindings/reflib/internal/app/libraryservice";
 import type { Stoppable } from "./core";
@@ -75,6 +76,14 @@ export const keepCopy = (id: number): Promise<void> => LibraryService.KeepCopy(i
 export const unkeepCopy = (id: number): Promise<void> => LibraryService.UnkeepCopy(id);
 /** Takes one copy out of its group for good: not a duplicate (not for the same file); one step of undo. */
 export const notADuplicate = (id: number): Promise<void> => LibraryService.NotADuplicate(id);
+/** Keeps several copies of one group beside the others (board 107); one step of undo. */
+export const keepCopies = (ids: readonly number[]): Promise<void> => LibraryService.KeepCopies([...ids]);
+/** Takes several copies of one group out of it for good (not for the same file, nor every copy); one step of undo. */
+export const notDuplicateCopies = (ids: readonly number[]): Promise<void> => LibraryService.NotDuplicates([...ids]);
+/** Keeps the copies picked and moves the other open pairs of `mark` to the recycle bin (board 107); one step of undo. */
+export async function keepOnlyCopies(mark: number, keep: readonly number[]): Promise<DuplicateRemoval[]> {
+  return removals(await LibraryService.KeepOnlyCopies(mark, [...keep]));
+}
 /** How many groups there are. It finds them all: a quarter of a second at 150,000 files. */
 export const duplicateCount = (): Promise<number> => LibraryService.DuplicateCount();
 /** Remembers that every one of the files is kept: they are not offered together again. */
@@ -82,6 +91,9 @@ export const keepAllDuplicates = (ids: readonly number[]): Promise<void> => Libr
 
 /** Keeps one file and moves each of the others to the recycle bin, one at a time; each gets its own result. */
 export async function removeDuplicates(keep: number, remove: readonly number[]): Promise<DuplicateRemoval[]> {
-  const res = await LibraryService.RemoveDuplicates(keep, [...remove]);
-  return (res.files ?? []).map((f) => ({ id: f.id, recycled: f.recycled, reason: f.reason ?? "" }));
+  return removals(await LibraryService.RemoveDuplicates(keep, [...remove]));
 }
+
+/** What became of each copy of a removal. */
+const removals = (res: RemoveDuplicatesResult): DuplicateRemoval[] =>
+  (res.files ?? []).map((f) => ({ id: f.id, recycled: f.recycled, reason: f.reason ?? "" }));
