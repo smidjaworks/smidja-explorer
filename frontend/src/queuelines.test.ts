@@ -41,15 +41,16 @@ describe("the Queue's lines", () => {
       ...upkeep,
     ]);
     const shown = lines.groups();
-    expect(shown.map((g) => g.id)).toEqual(["files", "models", "found", "upkeep"]); // export idle: not shown
+    expect(shown.map((g) => g.id)).toEqual(["files", "models", "found", "upkeep", "elsewhere"]);
     expect(shown[0]?.lines.map((l) => l.kind)).toEqual(["scan", "thumbnail"]);
     expect(shown[1]?.lines.map((l) => l.model)).toEqual(["siglip", "pixai"]);
     expect(shown[2]?.lines.map((l) => l.kind)).toEqual(["merge", "census"]);
-    expect(shown[3]?.folded).toBe(true);
+    expect(shown[3]?.lines).toHaveLength(4); // Upkeep never folds (board 94)
+    expect(shown[4]?.lines).toEqual([]); // an idle export is not shown; the group keeps its heading
     expect(lines.lastOf(shown[3]?.lines ?? [])).toBe(9);
   });
 
-  it("unfolds Upkeep while a line of it runs or has failed, and shows work started elsewhere while it runs", async () => {
+  it("shows every Upkeep card whatever its state, and work started elsewhere while it runs", async () => {
     const { fake, lines } = await started();
     fake.lines(1, [
       ...upkeep.slice(1),
@@ -58,7 +59,7 @@ describe("the Queue's lines", () => {
       { kind: "compare", state: "held", reason: "gpu_busy" },
     ]);
     const shown = lines.groups();
-    expect(shown.find((g) => g.id === "upkeep")?.folded).toBe(false);
+    expect(shown.find((g) => g.id === "upkeep")?.lines).toHaveLength(4);
     expect(shown.find((g) => g.id === "elsewhere")?.lines.map((l) => l.kind)).toEqual(["transfer", "compare"]);
   });
 
@@ -86,9 +87,38 @@ describe("the Queue's lines", () => {
   it("keeps the last 20 passes, newest first", async () => {
     const { api, fake, lines } = await started();
     await vi.waitFor(() => expect(api.activity).toHaveBeenCalled());
-    for (let i = 0; i < 25; i++) fake.activity(activityOf({ kind: "scan", files: i }));
+    for (let i = 0; i < 25; i++) fake.activity(activityOf({ kind: "scan", files: i, startMs: i }));
     expect(lines.passes.value).toHaveLength(20);
     expect(lines.passes.value[0]?.files).toBe(24);
+  });
+
+  it("puts a row again in place of the one it joined (board 94)", async () => {
+    const { api, fake, lines } = await started();
+    await vi.waitFor(() => expect(api.activity).toHaveBeenCalled());
+    fake.activity(activityOf({ kind: "search", startMs: 5, files: 4 }));
+    fake.activity(activityOf({ kind: "merge", startMs: 6 }));
+    fake.activity(activityOf({ kind: "search", startMs: 5, files: 8, passes: 2 }));
+    expect(lines.passes.value.map((p) => [p.kind, p.files])).toEqual([
+      ["search", 8],
+      ["merge", 0],
+    ]);
+  });
+
+  it("names the asked work in the heading first, then the models, then new files; Upkeep never (board 94)", async () => {
+    const { fake, lines } = await started();
+    fake.lines(1, [
+      { kind: "thumbnail", state: "working" },
+      { kind: "search", state: "working" },
+    ]);
+    expect(lines.busyLine()?.kind).toBe("thumbnail");
+    fake.lines(2, [
+      { kind: "thumbnail", state: "working" },
+      { kind: "describe", model: "pixai", role: "tagger:image", state: "working" },
+      { kind: "match", model: "qwen", state: "working", now: { code: "picked", path: "", count: 3, model: "" } },
+    ]);
+    expect(lines.busyLine()?.kind).toBe("match");
+    fake.lines(3, [{ kind: "search", state: "working" }]);
+    expect(lines.busyLine()).toBeNull();
   });
 });
 
@@ -132,12 +162,10 @@ describe("a card's state (board 61)", () => {
     if (!search) throw new Error("no line");
     expect(lines.cardState(search)).toBe("paused");
     expect(lines.pausedLines().map((l) => l.kind)).toEqual(["search"]);
-    expect(lines.groups().find((g) => g.id === "upkeep")?.folded).toBe(false); // a paused card unfolds Upkeep
     const check = lines.lines.value.find((l) => l.kind === "check");
     expect(check && lines.pausedByYou(check)).toBe(false); // check has no pause of its own
     await jobs.resumeKind("search");
     expect(lines.cardState(search)).toBe("idle");
-    expect(lines.groups().find((g) => g.id === "upkeep")?.folded).toBe(true);
   });
 
   it("knows the models' one pause", async () => {

@@ -295,8 +295,8 @@ Bugs (branch `fix/stop-and-select`):
 
 Work and descriptions (boards 94 to 97, agreed 2026-12-03, branch `design/work-and-descriptions`):
 
-- [ ] Upkeep and the Queue steady: the cause of their flicker found and fixed.
-- [ ] The worker's activity: the file it works on now and a history of what it processed.
+- [x] Upkeep and the Queue steady (board 94): a card shows Working once its pass has run 2 s and goes idle 5 s after its last, settled in Go (`internal/app/jobsettle.go`); Upkeep never folds; Recent activity joins passes of one line under a minute apart; the heading never names Upkeep; a role without a model keeps a Not in use card.
+- [x] The worker's activity (board 95): Now, a card per process with the files in hand, and Processed files, the last 200 per process in this run (`internal/app/worklog.go`, `WorkService`).
 - [ ] A Descriptions view, with search over the descriptions.
 - [ ] Descriptions on demand, for files, folders and tags; describing the whole library off by default.
 
