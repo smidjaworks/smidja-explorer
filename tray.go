@@ -57,7 +57,7 @@ func (sh *shell) showTray() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	v := t.state.View()
-	if !v.Ready || sh.quitting.Load() {
+	if !v.Ready || sh.quitting.Load() || !wantsTray() {
 		return
 	}
 	if t.tray == nil {
@@ -74,6 +74,13 @@ func (sh *shell) showTray() {
 		t.menu.Update()
 	}
 	t.shown = v
+}
+
+// wantsTray says whether the icon by the clock is drawn: never in a run
+// in the background, a check on test folders, so the owner sees no icon
+// of a copy they did not start (docs/build.md).
+func wantsTray() bool {
+	return !inBackground()
 }
 
 // menuChanged says whether the menu shows something else in v.
