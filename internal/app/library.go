@@ -179,6 +179,9 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	for _, tag := range tags {
 		d.Row.Tags = append(d.Row.Tags, tag.TagID)
 	}
+	if d.Description, err = s.core.description(ctx, f.ID); err != nil {
+		return api.FileDetail{}, storeError(err, errFileUnknown())
+	}
 	return d, nil
 }
 

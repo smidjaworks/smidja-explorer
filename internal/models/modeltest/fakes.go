@@ -197,7 +197,11 @@ func NewFakeCaptioner(info c.ModelInfo) *FakeCaptioner {
 }
 
 func (f *FakeCaptioner) Describe(ctx context.Context, in []c.Input) ([]c.CaptionResult, error) {
-	caps, errs, err := answer(ctx, &f.fake, in, func(_ c.Input, key string) c.Caption { return Caption(key) })
+	caps, errs, err := answer(ctx, &f.fake, in, func(_ c.Input, key string) c.Caption {
+		cp := Caption(key)
+		cp.Prompt = f.info.PromptVersion
+		return cp
+	})
 	if err != nil {
 		return nil, err
 	}

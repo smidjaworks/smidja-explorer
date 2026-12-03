@@ -194,3 +194,28 @@ func (e CatalogueEntry) Place(f File) string {
 	}
 	return path.Join(e.Folder(), f.Name)
 }
+
+// Where llama-server is kept: in its own folder of the models folder
+// (ADR 0059 §2). Its download comes with the description models' entries,
+// after the spike; until then it is put there by hand, or the owner's own
+// server is used.
+const (
+	llamaDir  = "llama-server"
+	llamaFile = "llama-server.exe" // the CUDA build for Windows
+)
+
+// LlamaExe is where llama-server's program is in the models folder now,
+// whether it is there or not.
+func (m *Manager) LlamaExe(ctx context.Context) string {
+	return filepath.Join(m.rootPath(ctx), llamaDir, llamaFile)
+}
+
+// ProgramThere says a program is at path, a file: llama-server before the
+// app starts it.
+func ProgramThere(path string) bool {
+	if path == "" {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
+}

@@ -122,8 +122,10 @@ type FileDetail struct {
 	OriginURL string      `json:"originUrl"`
 	Sources   []SourceDTO `json:"sources"`
 	Tags      []TagOnFile `json:"tags"`
-	Caption   string      `json:"caption"`
 	Batch     int64       `json:"batch"`
+	// Description is the description model's description of the file and
+	// how far it is (board 83).
+	Description DescriptionDTO `json:"description"`
 	// StandIn says the viewer shows a stand-in for a format the worker does
 	// not decode, and what it is (ADR 0056); its Source is empty otherwise.
 	StandIn StandInDTO `json:"standIn"`

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/library/memlib"
+	"reflib/internal/models/modeltest"
 	"reflib/internal/thumbs"
 	"reflib/internal/worker"
 	"reflib/internal/worker/workertest"
@@ -16,7 +17,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	if workertest.Main() {
+	if workertest.Main() || modeltest.LlamaMain() {
 		return
 	}
 	os.Exit(m.Run())

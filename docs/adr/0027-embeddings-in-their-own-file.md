@@ -8,13 +8,14 @@ Embeddings of 150,000 images take 110 to 230 MB and are rewritten when the model
 
 ## Decision
 
-Embeddings live in a third SQLite file, `vectors.db`, in the data folder.
+The images' embeddings live in a third SQLite file, `vectors.db`, in the data folder; the descriptions' (phase 5, [0059](0059-model-contracts-and-search-by-meaning.md) §4) in a fourth, `textvectors.db`, of the same schema and store.
 
 | File | Holds | Can be made again | Backed up |
 |---|---|---|---|
 | `library.db` | Files, tags, evidence, notes, sources, jobs, settings | Partly | Yes |
 | `thumbs.db` | Thumbnail bytes | Yes | No |
-| `vectors.db` | Embeddings | Yes, with GPU time | No |
+| `vectors.db` | The images' embeddings, the look-alike groups | Yes, with GPU time | No |
+| `textvectors.db` | The descriptions' embeddings by the text model | Yes, from the descriptions in `library.db` | No |
 
 - **One table**: model ID, file ID, view, and the vector as a blob at reduced precision, keyed by model, file and view.
 - **Its own `VectorStore`**, opened apart from the `Library` ([0031](0031-stores-for-thumbnails-and-vectors.md)).
@@ -24,7 +25,8 @@ Embeddings live in a third SQLite file, `vectors.db`, in the data folder.
 - **Deleted files**: a sweep removes vectors whose file is gone, as for thumbnails.
 - **Changing the model**: new vectors are written beside the old under their own model ID; after the swap the old rows are deleted and the file compacted. `library.db` is untouched.
 - **In memory**: the vectors of the active model are loaded on first use (find similar, a classifier score, a description match, a group build), searched by a plain scan in Go, and let go after the window has been hidden 5 minutes ([0047](0047-phase-4-fast-models.md) §5). Background jobs stream them from the file when they are not loaded.
-- **Moving the data folder** moves all three files.
+- **The descriptions' vectors apart**: at 1,024 numbers a description they take about 300 MB for 150,000 images; they are made again from the text in `library.db` without the images, cleared whole when the text model changes, and kept apart from the look-alike work and find similar on `vectors.db`. The same store code (`sqlitevec`) opens it, with its look-alike tables unused; each file has its own repair and clean-up, each of the models whose vectors it holds.
+- **Moving the data folder** moves all four files.
 
 ## Alternatives considered
 
@@ -34,5 +36,5 @@ Rejected: `library.db` (backups carry what can be remade; a model change churns 
 
 - The backup is smaller and does not change when a model does.
 - Deleting `vectors.db` by hand is safe and forces a full re-embed.
-- Three files to open, move, measure and show in diagnostics.
+- Four files to open, move, measure and show in diagnostics.
 - Embeddings fill the file from phase 4.

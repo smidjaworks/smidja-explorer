@@ -160,12 +160,14 @@ func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
 	}
 	want := []string{
 		"siglip2-so400m-16-384-v1", "siglip2-base-16-384-v1", "pixai-tagger-v0.9",
-		"wd-eva02-large-tagger-v3", "joytag-v1", "gpu-pack-1.32.0",
+		"wd-eva02-large-tagger-v3", "joytag-v1", "qwen3-embedding-0.6b-q8-v1", "gpu-pack-1.32.0",
 	}
 	var got []string
 	for _, e := range cat.Entries {
 		got = append(got, e.ID)
-		if err := e.Valid(); err != nil || !e.Supported() {
+		// A model llama-server runs is read once installed, not offered
+		// until llama-server's download comes (ADR 0059 §2).
+		if err := e.Valid(); err != nil || (!e.Supported() && !e.served()) {
 			t.Errorf("%s: %v, supported %v", e.ID, err, e.Supported())
 		}
 		if e.Verified != "downloaded" && e.Unverified == "" {
@@ -317,7 +319,7 @@ func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !st.Features.On || len(st.Models) != 6 || st.Models[0].State != "" || st.Models[0].LicenceKey == "" {
+	if !st.Features.On || len(st.Models) != 7 || st.Models[0].State != "" || st.Models[0].LicenceKey == "" {
 		t.Fatalf("%+v", st)
 	}
 	for _, d := range st.Models {

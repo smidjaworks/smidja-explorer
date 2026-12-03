@@ -55,6 +55,8 @@ type JobNow struct {
 	Code  string `json:"code"`
 	Path  string `json:"path"`
 	Count int    `json:"count"`
+	// Done is how many of Count are done, for NowPicked.
+	Done  int    `json:"done,omitempty"`
 	Model string `json:"model"`
 }
 
@@ -111,6 +113,7 @@ const (
 	NowFromModel = "fromModel" // the merge updates the suggestions in the folder Path from new tags of the model Model
 	NowFitting   = "fitting"   // the classifier fits Count tags again
 	NowBatch     = "batch"     // a model reads a batch of Count files
+	NowPicked    = "picked"    // the description model describes the Count files picked by "Describe now", Done of them so far, then the backlog
 	NowCompare   = "compare"   // the comparison reads with tagger Count (0 the active one), the candidate Path
 	NowFile      = "file"      // an export or import writes or reads the file Path
 	NowCopying   = "copying"   // a transfer copies Count files to the folder Path

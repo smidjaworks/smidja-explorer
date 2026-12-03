@@ -249,3 +249,75 @@ func TestWithASentenceTheCountsAreOfTheFilesShown(t *testing.T) {
 		t.Errorf("the counts embedded the sentence again: %d embeds", n)
 	}
 }
+
+// useTextModel puts the fake text model "t" in its role, run on a fake
+// server, with the descriptions' vectors held: knight_a's description is
+// the sentence's, though its image is far from it (ADR 0059 §4).
+func (s *sentenceLib) useTextModel(t *testing.T) {
+	t.Helper()
+	k := s.core
+	for _, m := range []c.InstalledModel{
+		{ID: "m", Role: c.RoleEmbedderImage}, {ID: "t", Role: c.RoleEmbedderText},
+	} {
+		m.State, m.Manifest = c.ModelReady, json.RawMessage(`{}`)
+		must(t, k.Lib.PutModel(tctx, m))
+		must(t, k.Lib.SetActive(tctx, m.Role, m.ID))
+	}
+	infos := map[string]c.ModelInfo{
+		"m": {ID: "m", Producer: c.ProducerEmbedder, FileKinds: []c.MediaKind{c.KindImage}, Inputs: []c.ViewKind{c.ViewImage, c.ViewText}, Dim: sentenceDim, Trust: 1},
+		"t": {ID: "t", Producer: c.ProducerEmbedder, FileKinds: []c.MediaKind{c.KindImage}, Inputs: []c.ViewKind{c.ViewText}, Dim: sentenceDim, Trust: 1},
+	}
+	read := func(m c.InstalledModel) (models.Installed, error) {
+		in := models.Installed{Entry: models.Entry{Info: infos[m.ID]}, Scale: calibrate}
+		if m.ID == "t" {
+			in.Scale = models.Scale{}
+			in.Server = &models.ServerModel{Entry: models.CatalogueEntry{ID: "t"}}
+		}
+		return in, nil
+	}
+	run := models.Runners{
+		Embedder: func(e models.Entry) c.Embedder { return modeltest.NewFakeEmbedder(e.Info) },
+		Server: func(m models.ServerModel) (models.Served, error) {
+			return models.Served{Embedder: modeltest.NewFakeEmbedder(infos[m.Entry.ID]), Server: &fakeModelServer{}}, nil
+		},
+	}
+	k.Models = NewModelRoles(k.Lib, read, run)
+	must(t, k.Models.Rebuild(tctx))
+	texts := vectors.NewMemory()
+	k.TextHeld = vectors.NewLoader(texts)
+	k.Texts = k.TextHeld.Watch(texts)
+	for name, f := range s.byName {
+		vec := modeltest.Vector("the description of "+name, sentenceDim)
+		if name == "knight_a.png" {
+			vec = modeltest.Vector(sentence, sentenceDim)
+		}
+		must(t, k.Texts.PutVector(tctx, "t", f, c.ViewRef{Kind: c.ViewText}, vec))
+	}
+}
+
+func TestASentenceFindsPicturesByTheirDescriptionsToo(t *testing.T) {
+	s := newSentenceLib(t, calibrate)
+	s.useTextModel(t)
+	res := s.query(t, `like:"`+sentence+`"`, bestMatch, byName)
+	if len(res.IDs) != 8 {
+		t.Fatalf("%d files", len(res.IDs))
+	}
+	top := conv.Typed[c.FileID](res.IDs[:3])
+	if !slices.Contains(top, s.byName["knight_a.png"]) || !slices.Contains(top, s.byName["knight_c.png"]) {
+		t.Errorf("the best three %v lack the picture found by its description or by its image", top)
+	}
+	if !res.Search.Sentence.Ready {
+		t.Error("not ready")
+	}
+}
+
+func TestTheDescriptionsAloneSearchASentence(t *testing.T) {
+	s := newSentenceLib(t, models.Scale{}) // the image model has no calibration
+	s.useTextModel(t)
+	must(t, s.core.Lib.SetActive(tctx, c.RoleEmbedderImage, ""))
+	must(t, s.core.Models.Rebuild(tctx))
+	res := s.query(t, `like:"`+sentence+`"`, bestMatch)
+	if len(res.IDs) == 0 || c.FileID(res.IDs[0]) != s.byName["knight_a.png"] || res.Fit[0] < 0.99 {
+		t.Errorf("found %v %v; want knight_a first by its description", res.IDs, res.Fit)
+	}
+}

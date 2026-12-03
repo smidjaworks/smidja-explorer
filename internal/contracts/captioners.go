@@ -4,6 +4,15 @@ import "context"
 
 // Captioners (ADR 0008, 0059 §1)
 
+// The codes of a model server's answer that fail one input alone (ADR
+// 0059 §2, board 85), kept on the input's job as its reason. A server
+// that cannot be reached or is not ready fails the whole batch instead.
+const (
+	ErrCut        = "cut"        // the answer was cut at the token limit
+	ErrUnreadable = "unreadable" // the answer could not be read: not JSON, not the schema's object, empty
+	ErrRefused    = "refused"    // the server refused the request for this input
+)
+
 // CaptionResult is a captioner's answer for one input, in the order given.
 // Its Caption (evidence.go) is the description, English, two to four
 // sentences, and the other fields the entry's output schema asks for, by

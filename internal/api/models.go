@@ -257,21 +257,75 @@ type ModelAPI interface {
 	DownloadedLicences() ([]DownloadedLicence, error)
 }
 
-// EndpointDTO is a captioner or resolver on the owner's model server
-// (phase 5).
-type EndpointDTO struct {
-	Role    string `json:"role"` // "captioner" or "resolver"
-	BaseURL string `json:"baseUrl"`
-	Model   string `json:"model"`
-	Local   bool   `json:"local"` // derived from the URL; shown, not set
-	// State is "not_set_up", "not_running", "wrong_model" or "connected".
-	State string `json:"state"`
+// The model server (ADR 0059 §2, board 84): the description model and the
+// text model run in llama-server, which the app runs on 127.0.0.1, one
+// process per model; or in the owner's own server, at an address on this
+// computer only.
+const (
+	ServerApp = "app" // the app runs llama-server
+	ServerOwn = "own" // the owner's own server
+)
+
+// The states of a model's server (ServedModel.State).
+const (
+	ServerStopped = "stopped" // not running: started when there is work
+	ServerRunning = "running" // answers
+	ServerFailed  = "failed"  // stays down until StartServerAgain; Reason says why
+)
+
+// The reasons of the model server: the codes of ServerStatus.Reason and
+// ServedModel.Reason, of a describe line that waits for its server, and of
+// an error of EndpointAPI.SetServer. The card's memory is ReasonGPUMemory.
+const (
+	ReasonNotLoopback   = "not_loopback"   // values: address; an address not on this computer is refused
+	ReasonServerAddress = "server_address" // values: address; not a server's address
+	ReasonNoAnswer      = "no_answer"      // the owner's server does not answer its list of models
+	ReasonNoModel       = "no_model"       // the owner's server lists no model
+	ReasonEndedTwice    = "ended_twice"    // the app's server ended by itself twice; it stays down
+	ReasonNoProgram     = "no_program"     // llama-server is not in the models folder
+	ReasonServerDown    = "server_down"    // the server does not answer; the work waits for it
+	ReasonServerStarts  = "server_starts"  // the app's server loads its model; up to two minutes
+)
+
+// ServerStatus is the model server's block (board 84): who runs it, the
+// owner's address, and each model in a role on it.
+type ServerStatus struct {
+	Kind    string `json:"kind"`    // ServerApp or ServerOwn
+	Address string `json:"address"` // the owner's server's address; "" for the app's
+	// Listed are the models the owner's server lists, after CheckServer.
+	Listed []string `json:"listed"`
+	// Reason is the last check's code (ReasonNoAnswer, ReasonNoModel), ""
+	// when it answered or none was made.
+	Reason string        `json:"reason"`
+	Models []ServedModel `json:"models"`
 }
 
-// EndpointAPI is the model server's call surface (phase 5).
+// ServedModel is a model in a role on the model server.
+type ServedModel struct {
+	Model string `json:"model"` // the model's ID; its catalogue entry names it
+	Role  string `json:"role"`  // captioner:image or embedder:text
+	State string `json:"state"` // a Server state constant
+	// Address is where the app's server of it listens while it runs,
+	// "127.0.0.1:41234"; the owner's for the owner's server.
+	Address string `json:"address"`
+	Reason  string `json:"reason"` // a failed server's reason
+	// Restarts is how many times the app's server of it ended by itself
+	// since the app started.
+	Restarts int `json:"restarts"`
+}
+
+// EndpointAPI is the model server's call surface (board 84).
 type EndpointAPI interface {
-	Endpoints() ([]EndpointDTO, error)
-	SetEndpoint(e EndpointDTO) error
-	// TestEndpoint sends one small request and reports what came back.
-	TestEndpoint(role string) (string, error)
+	// Server is the server's block now.
+	Server() (ServerStatus, error)
+	// SetServer makes the owner's server at address the one the models
+	// run on, or the app's own again for "". An address not on this
+	// computer is refused with ReasonNotLoopback (ADR 0016).
+	SetServer(address string) (ServerStatus, error)
+	// CheckServer asks the owner's server its list of models (Listed,
+	// Reason); for the app's it reads the state of each.
+	CheckServer() (ServerStatus, error)
+	// StartServerAgain lets a server that ended twice start again, and the
+	// descriptions go on ("Start again").
+	StartServerAgain() error
 }

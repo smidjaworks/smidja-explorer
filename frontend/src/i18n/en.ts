@@ -145,6 +145,7 @@ export const en = defineMessages({
   "search.field.prompt": "Prompt",
   "search.field.sidecar_tag": "Sidecar",
   "search.field.sidecar_artist": "Sidecar artist",
+  "search.field.described": "Description",
 
   // The three ways to draw a folder
   "view.grid": "Grid",
@@ -2301,6 +2302,9 @@ export const en = defineMessages({
   "queue.reason.worker_crashed": "The worker stopped on this file",
   "queue.reason.other": "The file could not be processed",
   "queue.reason.away": "Its drive or folder cannot be reached; it is tried again when it is back",
+  "queue.reason.cut": "The answer was cut at the token limit",
+  "queue.reason.unreadable": "The answer could not be read",
+  "queue.reason.refused": "The model server refused the image",
 
   // "Check for new models", by the status and reason Go sends (api.CatalogueCheck)
   "models.catalogue.off": "Checking for new models is off in this version of the app",
@@ -2341,6 +2345,9 @@ export const en = defineMessages({
   "error.search_unavailable": "This search is not available yet",
   "error.not_built": "Not built yet",
   "error.no_embedder": "No model for finding similar images is in use",
+  "error.no_description_model": "No description model is in use",
+  "error.not_loopback": "The model server must be on this computer: {address} is not",
+  "error.server_address": "{address} is not the address of a model server",
   "error.no_picture": "The clipboard holds no picture",
   "error.not_image": "Only an image can be searched with",
   "error.too_many": "Up to {most} images can be searched with together; these are {count}",

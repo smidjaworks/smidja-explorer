@@ -47,6 +47,7 @@ func init() {
 	application.RegisterEvent[api.IDsChanged](api.EvThumbsReady)
 	application.RegisterEvent[api.IDsChanged](api.EvTagsChanged)
 	application.RegisterEvent[api.IDsChanged](api.EvSourcesChanged)
+	application.RegisterEvent[api.IDsChanged](api.EvDescriptions)
 	application.RegisterEvent[api.FilesChanged](api.EvFilesChanged)
 	application.RegisterEvent[api.JobsProgress](api.EvJobsProgress)
 	application.RegisterEvent[api.Activity](api.EvJobsActivity)
@@ -177,6 +178,7 @@ type stores struct {
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	vectors *sqlitevec.Store
+	texts   *sqlitevec.Store // textvectors.db: the descriptions' vectors
 	// thumbsRemade says thumbs.db was damaged and set aside, and an empty
 	// one started.
 	thumbsRemade bool
@@ -199,7 +201,14 @@ func openStores(ctx context.Context, dir string) (stores, error) {
 		_ = lib.Close()
 		return stores{}, fmt.Errorf("open the embeddings in %s: %w", dir, err)
 	}
-	return stores{lib: lib, thumbs: thumbs, vectors: vecs, thumbsRemade: remade}, nil
+	texts, _, err := openRemakeable(ctx, filepath.Join(dir, sqlitevec.TextFileName), sqlitevec.Open)
+	if err != nil {
+		_ = vecs.Close()
+		_ = thumbs.Close()
+		_ = lib.Close()
+		return stores{}, fmt.Errorf("open the descriptions' embeddings in %s: %w", dir, err)
+	}
+	return stores{lib: lib, thumbs: thumbs, vectors: vecs, texts: texts, thumbsRemade: remade}, nil
 }
 
 // openRemakeable opens thumbs.db or vectors.db. One that SQLite says is

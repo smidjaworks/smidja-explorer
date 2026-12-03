@@ -82,7 +82,7 @@ var reads = []string{
 	"CollectionFiles", "Collections", "CollectionsOf", "ConditionScores", "CountAnswered", "CountJobs",
 	"CountMarkers", "CountMediaIn", "CountMergeDue", "CountModelJobs", "CountTagUsesIn", "CountTags", "CountTagsIn", "CountUnhashed",
 	"DescribeDue", "Dir", "DirByPath", "DuplicateAnswers", "DuplicateHashes", "EvidenceAfter", "EvidenceFor", "EvidenceOf",
-	"ExcludedDirs", "ExistingFiles", "ExportFiles", "ExtSpace", "ExportIDs", "FailedJobs", "FailedOf", "FileCounts",
+	"ExcludedDirs", "ExistingFiles", "ExportFiles", "ExtSpace", "ExportIDs", "FailedJobs", "FailedOf", "JobsFor", "FileCounts",
 	"FileNames", "Files", "FilesAnswered", "FilesAt", "FilesByContent", "FilesMatching", "FilesToEnrich",
 	"FilesWithEvidence", "HasChildren", "ImportResult", "ImportTaggings", "HashCounts", "IdentityChoices", "IgnoredNames", "IsMergeDue",
 	"LibraryDirs", "LookalikeDismissed", "MarkedFiles", "MarkerModels", "MergeDue", "MergeInputs", "Model",

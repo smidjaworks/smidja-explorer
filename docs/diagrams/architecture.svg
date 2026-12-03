@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 790" width="1700" height="790" role="img" aria-label="The Go app owns the UI, the three databases, the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 790" width="1700" height="790" role="img" aria-label="The Go app owns the UI, the four databases (the descriptions' vectors in textvectors.db, phase 5), the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
 <title>Reference library: Processes and data</title>
 <style>
 .bg{fill:#fbfbfd}
@@ -123,7 +123,7 @@ text{fill:#e7ebf3}
 <path class="store" d="M955 626 A60 6 0 0 1 1075 626 V694 A60 6 0 0 1 955 694 Z"/>
 <path class="lip" d="M955 626 A60 6 0 0 0 1075 626"/>
 <text x="1015" y="660" class="s strong" text-anchor="middle">vectors.db (SQLite)</text>
-<text x="1015" y="678" class="s" text-anchor="middle">embeddings</text>
+<text x="1015" y="678" class="s" text-anchor="middle">and textvectors.db</text>
 <path d="M990 300 V600 H1015 V621" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="998" y="592" class="l">embeddings</text>
 

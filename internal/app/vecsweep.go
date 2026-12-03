@@ -29,19 +29,24 @@ type vectorSweep struct {
 // UseVectors makes each clean-up sweep vectors.db too, after thumbs.db.
 // keep says which models' data stays; nil keeps them all.
 func (u *Cleanup) UseVectors(store c.VectorStore, keep KeepModels) {
-	u.vectors = &vectorSweep{
-		store: store, keep: keep,
-		sweep: sweeper{lib: u.lib, store: store, drop: store.DeleteFileVectors, name: "vectors.db", turn: u.turn, now: time.Now},
-	}
+	u.UseVectorFile("vectors.db", store, keep)
 }
 
-// sweepVectors sweeps vectors.db once, when there is one.
+// UseVectorFile makes each clean-up sweep a file of vectors named name,
+// after thumbs.db and those added before: vectors.db, textvectors.db.
+func (u *Cleanup) UseVectorFile(name string, store c.VectorStore, keep KeepModels) {
+	u.vectors = append(u.vectors, &vectorSweep{
+		store: store, keep: keep,
+		sweep: sweeper{lib: u.lib, store: store, drop: store.DeleteFileVectors, name: name, turn: u.turn, now: time.Now},
+	})
+}
+
+// sweepVectors sweeps each file of vectors once.
 func (u *Cleanup) sweepVectors(ctx context.Context) {
-	if u.vectors == nil {
-		return
-	}
-	if err := u.vectors.run(ctx); err != nil && ctx.Err() == nil {
-		log.Printf("clean-up of vectors.db: %v", err)
+	for _, v := range u.vectors {
+		if err := v.run(ctx); err != nil && ctx.Err() == nil {
+			log.Printf("clean-up of %s: %v", v.sweep.name, err)
+		}
 	}
 }
 
@@ -54,7 +59,7 @@ func (v *vectorSweep) run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	log.Printf("clean-up: vectors of %d files deleted, %d KB freed", run.Files, run.Bytes>>10)
+	log.Printf("clean-up of %s: vectors of %d files deleted, %d KB freed", v.sweep.name, run.Files, run.Bytes>>10)
 	return nil
 }
 
