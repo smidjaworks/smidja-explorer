@@ -33,6 +33,8 @@ export interface FieldProps {
   icon?: IconName;
   /** Off for paths and other text that is not prose. */
   spellcheck?: boolean;
+  /** A key or another secret: its characters hidden as typed. */
+  secret?: boolean;
   /** Chips shown inside the well before the text, for active filters. */
   children?: ComponentChildren;
   /** Called on every change of the text. */
@@ -65,6 +67,7 @@ function TextBox({
   error,
   multiline = false,
   spellcheck,
+  secret = false,
   onChange,
   id,
   describedBy,
@@ -81,6 +84,7 @@ function TextBox({
     defaultValue: onChange ? undefined : value,
   };
   if (multiline) return <textarea {...box} onInput={(e) => onChange?.(e.currentTarget.value)} />;
+  if (secret) return <input type="password" {...box} onInput={(e) => onChange?.(e.currentTarget.value)} />;
   return <input type="text" {...box} onInput={(e) => onChange?.(e.currentTarget.value)} />;
 }
 

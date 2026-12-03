@@ -90,7 +90,7 @@ func testPruneKeepsSourcesAndTheOwnersTags(t *testing.T, l Store) {
 	must(t, err)
 	must(t, l.SetState(ctx, 0, []c.FileID{byName["confirmed"]}, tag, c.TagConfirmed))
 	must(t, l.SetState(ctx, 0, []c.FileID{byName["rejected"]}, tag, c.TagRejected))
-	must(t, l.ReplaceSuggestions(ctx, byName["suggested"], c.MergeResult{Assignments: []c.TagAssignment{
+	must(t, saveMerge(l, byName["suggested"], c.MergeResult{Assignments: []c.TagAssignment{
 		{Tag: tag, Confidence: 0.5, Producers: []string{c.ProducerTagger}},
 	}}))
 

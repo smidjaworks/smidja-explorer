@@ -523,25 +523,19 @@ func (l *Library) dropFile(id c.FileID) {
 	delete(l.due, id)
 	delete(l.palettes, id)
 	maps.DeleteFunc(l.inColl, func(k member, _ memberRow) bool { return k.file == id })
+	delete(l.reads, id)
 	l.dropAnswers(id)
 	l.dropPhase4File(id)
-	kept := l.evidence[:0]
-	for _, e := range l.evidence {
-		if e.File != id {
-			kept = append(kept, e)
-		}
-	}
-	l.evidence = kept
-	for rid, r := range l.reviews {
-		if r.File == id {
-			delete(l.reviews, rid)
-		}
-	}
-	for jid, j := range l.jobs {
-		if j.File == id {
-			delete(l.jobs, jid)
-		}
-	}
+	l.dropFileRows(id)
+}
+
+// dropFileRows drops the rows of a file kept by their own IDs: its
+// evidence, review items, jobs and sent log, as SQLite's cascades do.
+func (l *Library) dropFileRows(id c.FileID) {
+	l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool { return e.File == id })
+	l.sent = slices.DeleteFunc(l.sent, func(r c.SentRecord) bool { return r.File == id })
+	maps.DeleteFunc(l.reviews, func(_ c.ReviewID, r c.ReviewItem) bool { return r.File == id })
+	maps.DeleteFunc(l.jobs, func(_ c.JobID, j *c.Job) bool { return j.File == id })
 }
 
 // ---- files ----

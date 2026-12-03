@@ -85,18 +85,9 @@ func setFileAside(ctx context.Context, tx bun.Tx, dir int64, k string) error {
 func (l *Library) MoveDir(ctx context.Context, id, parent c.DirID, name string) (err error) {
 	defer l.changes.Told(c.AreaFiles, &err)
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		var row, up dirRow
-		if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
-			return found(err)
-		}
-		if err := tx.NewSelect().Model(&up).Where("id = ?", int64(parent)).Scan(ctx); err != nil {
-			return found(err)
-		}
-		if row.ParentID == 0 {
-			return fmt.Errorf("move %s: a drive keeps its name and place", row.Path)
-		}
-		if c.Within(up.Path, row.Path) {
-			return fmt.Errorf("move %s into %s: %w", row.Path, up.Path, c.ErrIntoItself)
+		row, up, err := movedDirs(ctx, tx, id, parent)
+		if err != nil {
+			return err
 		}
 		newPath := c.CleanDirPath(filepath.Join(up.Path, name))
 		if newKey := c.PathKey(newPath); newKey != row.PathKey {
@@ -104,14 +95,8 @@ func (l *Library) MoveDir(ctx context.Context, id, parent c.DirID, name string) 
 				return err
 			}
 		}
-		if _, err := tx.NewUpdate().Model((*dirRow)(nil)).Set("name = ?", name).Set("parent_id = ?", up.ID).
-			Where("id = ?", row.ID).Exec(ctx); err != nil {
+		if err := placeDir(ctx, tx, row, up, name); err != nil {
 			return err
-		}
-		if up.ID != row.ParentID { // it may come into the library or go out of it
-			if err := markSubtree(ctx, tx, row.ID); err != nil {
-				return err
-			}
 		}
 		if err := movePaths(ctx, tx, row.Path, newPath); err != nil {
 			return err
@@ -121,6 +106,38 @@ func (l *Library) MoveDir(ctx context.Context, id, parent c.DirID, name string) 
 		}
 		return syncPinPaths(ctx, tx)
 	})
+}
+
+// movedDirs reads the folder to move and its new parent, and refuses a
+// move of a drive or into the folder itself or below it.
+func movedDirs(ctx context.Context, tx bun.Tx, id, parent c.DirID) (row, up dirRow, err error) {
+	if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
+		return row, up, found(err)
+	}
+	if err := tx.NewSelect().Model(&up).Where("id = ?", int64(parent)).Scan(ctx); err != nil {
+		return row, up, found(err)
+	}
+	if row.ParentID == 0 {
+		return row, up, fmt.Errorf("move %s: a drive keeps its name and place", row.Path)
+	}
+	if c.Within(up.Path, row.Path) {
+		return row, up, fmt.Errorf("move %s into %s: %w", row.Path, up.Path, c.ErrIntoItself)
+	}
+	return row, up, nil
+}
+
+// placeDir gives the folder its new name and parent; a folder that changes
+// parent has its subtree marked, since it may come into the library or go
+// out of it.
+func placeDir(ctx context.Context, tx bun.Tx, row, up dirRow, name string) error {
+	if _, err := tx.NewUpdate().Model((*dirRow)(nil)).Set("name = ?", name).Set("parent_id = ?", up.ID).
+		Where("id = ?", row.ID).Exec(ctx); err != nil {
+		return err
+	}
+	if up.ID != row.ParentID {
+		return markSubtree(ctx, tx, row.ID)
+	}
+	return nil
 }
 
 // subtree is the folder at the key and every folder below it.

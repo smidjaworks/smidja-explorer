@@ -43,19 +43,16 @@ const settingMergeRules = "merge.rules"
 type Merge struct {
 	lib   c.Library
 	rules merge.Rules
-	// Held says whether background work is held; nil holds never. Set it before Start.
-	Held func() bool
 	// Changed is told the files whose suggestions or items changed, at most
 	// every mergeCountEvery and at the end of a pass. nil calls nothing.
 	// Set it before Start.
 	Changed func(files []c.FileID)
-	// Line is the merge's line of the Queue. nil reports to no one.
-	Line *JobLine
 	// Leftovers is told the files whose merge changed and left a new name
 	// the leftover resolver has not been asked about (ADR 0012 step 3).
 	// nil tells no one. Set it before Start.
-	Leftovers func(files []c.FileID)
+	Leftovers func(ctx context.Context, files []c.FileID)
 
+	jobParts
 	jobLoop
 	every time.Duration // mergeCountEvery; tests shorten or lengthen it
 
@@ -83,19 +80,16 @@ func (m *Merge) VocabularyChanged() {
 }
 
 func (m *Merge) loop(ctx context.Context) {
-	for {
-		if err := m.checkRules(ctx); err != nil && ctx.Err() == nil {
-			log.Printf("merge: the rules: %v", err)
-		}
-		err := m.pass(ctx)
-		m.Line.End(err)
-		if err != nil && ctx.Err() == nil {
-			log.Printf("merge: %v", err)
-		}
-		if !m.wait(ctx, mergePoll) {
-			return
-		}
+	m.polls(ctx, "merge", m.Line, mergePoll, mergePoll, m.checkedPass)
+}
+
+// checkedPass is a pass after a look at the rules, whose failure is logged
+// on its own.
+func (m *Merge) checkedPass(ctx context.Context) error {
+	if err := m.checkRules(ctx); err != nil && ctx.Err() == nil {
+		log.Printf("merge: the rules: %v", err)
 	}
+	return m.pass(ctx)
 }
 
 // checkRules marks every library file due when the library was merged
@@ -182,14 +176,14 @@ func (m *Merge) chunk(ctx context.Context) (int, []c.FileID, error) {
 	}
 	changed, err := m.save(ctx, files, out)
 	if err == nil {
-		m.tellLeftovers(byFile, out, changed)
+		m.tellLeftovers(ctx, byFile, out, changed)
 	}
 	return len(tickets), changed, err
 }
 
 // tellLeftovers tells Leftovers of the changed files with a new name not
 // asked about.
-func (m *Merge) tellLeftovers(in map[c.FileID]c.MergeInput, out []c.MergeOutput, changed []c.FileID) {
+func (m *Merge) tellLeftovers(ctx context.Context, in map[c.FileID]c.MergeInput, out []c.MergeOutput, changed []c.FileID) {
 	if m.Leftovers == nil || len(changed) == 0 {
 		return
 	}
@@ -200,7 +194,7 @@ func (m *Merge) tellLeftovers(in map[c.FileID]c.MergeInput, out []c.MergeOutput,
 		}
 	}
 	if len(due) > 0 {
-		m.Leftovers(due)
+		m.Leftovers(ctx, due)
 	}
 }
 
@@ -305,10 +299,7 @@ func vocabularyWith(ctx context.Context, lib c.Library, put *c.Alias) (*merge.Vo
 // the library's marks. Call it after UseEvents and UseBacklog.
 func (k *Core) UseMerge(m *Merge) {
 	k.Merge = m
-	m.Line = k.Jobs.Line(api.JobMerge, "")
-	if k.Backlog != nil {
-		m.Held = k.Backlog.HeldFor(api.JobMerge)
-	}
+	k.useJob(api.JobMerge, &m.jobParts, false)
 	m.Changed = func(files []c.FileID) { k.TagsChanged.Add(conv.Plain(files)...) }
 }
 

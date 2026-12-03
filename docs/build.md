@@ -59,6 +59,7 @@ There is no CI; the checks run on the owner's machine.
 | `AdobeCompat-v2.icc` of [Compact ICC Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles), a profile compatible with Adobe RGB (1998), 374 bytes, embedded by `internal/standin` for the stand-ins of Adobe RGB raw previews ([ADR 0056](adr/0056-stand-in-images-for-more-formats.md)) | App | The file in `internal/standin/profiles/`, with its licence | CC0-1.0 |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8, `@preact/preset-vite` | UI | npm | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | UI tests only | npm | MIT |
+| ESLint 10 with `@eslint/js`, typescript-eslint 8 (on TypeScript 6, aliased beside TypeScript 7 as `typescript7` for the type check) and `eslint-plugin-react-hooks` | UI lint only (`wails3 task lint`), not shipped | npm | MIT; dependencies MIT, Apache-2.0, ISC, BSD; `minimatch` BlueOak-1.0.0 (permissive) |
 | `github.com/santhosh-tekuri/jsonschema/v6` | Go tests only: the protocol's golden transcripts against `schema.json` (`internal/worker/schema_test.go`) | Go module proxy | Apache-2.0 |
 | Zig standard library, mingw-w64 runtime | Worker | Come with Zig | MIT; ZPL-2.1 |
 
@@ -81,7 +82,7 @@ There is no CI; the checks run on the owner's machine.
 | Program | Purpose | From | Fetched | Licence |
 |---|---|---|---|---|
 | ffmpeg | Video frames, later | A prebuilt Windows build | With video support | LGPL or GPL by build |
-| `llama-server` (llama.cpp), phase 5 | Image descriptions on a loopback address, started and stopped by the app ([ADR 0008](adr/0008-two-tier-image-description.md)) | llama.cpp's CUDA release | Run, like the GPU pack | MIT |
+| `llama-server` (llama.cpp) b12774 | The description model and the text model on a loopback address, started and stopped by the app ([ADR 0008](adr/0008-two-tier-image-description.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md)) | llama.cpp's release zip for CUDA 13.5 on Windows; its two licence texts from GitHub at the build's commit | Run, like the GPU pack, after its licence is shown (catalogue entry `llama-server-b12774`) | MIT; nlohmann/json MIT; `libomp.dll` Apache-2.0 WITH LLVM-exception |
 
 ### Models
 
@@ -229,11 +230,14 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
 <models folder>/             models beside the app unless changed in Settings; can be large
   runtime/<version>/         the GPU pack: onnxruntime.dll, CUDA provider, CUDA and cuDNN DLLs
   models/<model id>/         ONNX files, tag lists, manifest; GGUF files of a model llama-server runs
-  llama-server/              phase 5: llama-server.exe (CUDA build) and its DLLs; until its download is built
-                             (after the spike) put here by hand, or the owner's own server is used
+  llama-server/<version>/    llama-server.exe (the CUDA 13.5 build), its 22 DLLs (llama, ggml, the CUDA backend,
+                             14 CPU backends loaded by name, libomp), licences/ and pack.json; download/ keeps
+                             the zip got by hand and the two licence texts
 ```
 
-`llama-server` runs one process per model in use (the description model, later the text model), on `127.0.0.1` with a free port, without a console, its output in `reflib.log` with its name and process ID. The app starts it when the description job has work, and stops it a minute after the work is done, when a full-screen program or another hold frees the card, and at the end (ADR 0059 §2).
+`llama-server` comes as a runtime of its own (catalogue entry `llama-server-b12774`, role `runtime:llama-server`), downloaded and checked like the GPU pack: the 24 files of section 11 of the [phase 5 spike](phase5-spike.md#11-the-llama-server-pack-entry) taken out of llama.cpp's zip and each checked by size and SHA-256, llama.cpp's MIT text and nlohmann/json's fetched from GitHub at the build's commit; about 278 MB on disk. It needs the GPU pack: it loads `cublas64_13.dll` and `cublasLt64_13.dll` from the pack's folder, which the app puts first on its `PATH`, so NVIDIA's cudart zip of the release is not needed. Its files are checked by size before each start (and hashed again when one changed); one that is not the catalogue's fails the download ("Download again").
+
+It runs one process per model in use (the description model, the text model), on `127.0.0.1` with a free port, without a console, its output in `reflib.log` with its name and process ID, with `--parallel 1 --cache-ram 0`, `--reasoning off` for a description model, and locked down: `--no-webui`, `--cors-origins localhost --no-cors-credentials`, and a random API key at each start in its environment (`LLAMA_API_KEY`), which the app's requests carry. The app starts it when the description job has work, and stops it a minute after the work is done, when a full-screen program or another hold frees the card, and at the end (ADR 0059 §2).
 
 ## The GPU pack
 
@@ -248,6 +252,7 @@ The list users see is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), and `
 | This repository | MIT ([LICENSE](../LICENSE)) | The notice with every copy |
 | libvips and the decoders in `libvips-42.dll` | LGPL-2.1+ (libheif LGPL-3.0+; FriBidi, GLib, libexif, librsvg LGPL-2.1+; Pango, proxy-libintl LGPL-2.0+); cairo MPL-1.1; FreeType FTL; the rest permissive | A separate, replaceable DLL; their licences shipped |
 | CUDA, cuDNN | NVIDIA licences | Downloaded from NVIDIA onto the user's machine after its licence is shown; not shipped, not mirrored |
+| `llama-server` (llama.cpp b12774), nlohmann/json, LLVM OpenMP | MIT, MIT, Apache-2.0 WITH LLVM-exception | Downloaded onto the user's machine after its licences are shown, their texts kept with it and listed under About › Licences; not shipped |
 | Geist and Geist Mono | SIL OFL 1.1 | `frontend/src/ui/fonts/OFL.txt` with the fonts; not sold on their own |
 | Go modules, npm packages, ONNX Runtime, mingw-w64 (`build/licenses/mingw-w64.txt`) | MIT, BSD, Apache-2.0, ZPL-2.1 | Notice |
 | Build and test tools (Vite, TypeScript, Prettier, Vitest, jsonschema and the like) | MIT, Apache-2.0, BSD | None: not shipped |

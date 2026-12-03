@@ -122,7 +122,7 @@ func TestDeletingAFolderTakesItsRowsAlong(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "gone")
 	must(t, lib.UpsertScan(ctx, dir, []c.ScanEntry{{Name: "x.png", Kind: c.KindImage, CreatedAt: now, ModifiedAt: now}}))
 	ids, _ := lib.QueryIDs(ctx, c.Query{})
-	must(t, lib.SetOrigin(ctx, ids[0], c.Origin{HostURL: "https://example.test/x.png"}))
+	must(t, lib.SaveSourceRead(ctx, c.SourceRead{File: ids[0], Origin: c.Origin{HostURL: "https://example.test/x.png"}, HasOrigin: true}))
 	must(t, lib.PutEvidence(ctx, []c.Evidence{{File: ids[0], Producer: c.ProducerMetadata, Kind: c.EvidenceMetadata, Payload: []byte(`{}`)}}))
 	must(t, lib.Ensure(ctx, []c.Job{{File: ids[0], Kind: c.JobThumbnail}}, false))
 

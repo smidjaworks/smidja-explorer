@@ -268,6 +268,7 @@ export const en = defineMessages({
   "batches.col.name": "Label or where from",
   "batches.list": "Batches",
   "batches.reading": "Reading the batches",
+  "batches.failed": "The batches could not be read.",
   "batches.none.title": "No batches yet",
   "batches.none.body": "Files that come into a library folder together, from a download or a copy, make a batch.",
   "batches.nomatch.find": 'No batch matches "{find}"',
@@ -1020,6 +1021,7 @@ export const en = defineMessages({
 
   // The tag manager, first version (board 32)
   "tagman.title": "Tags",
+  "tagman.failed": "The tags could not be read.",
   "tagman.back": "Back",
   "tagman.search": "Find a tag or another name",
   "tagman.kinds": "Kind",
@@ -2335,6 +2337,7 @@ export const en = defineMessages({
   "queue.failed.reason": "Reason",
   "queue.failed.tries": "Tries",
   "queue.failed.none": "Every file was processed.",
+  "queue.failed.loadFailed": "The list of failed files could not be read.",
   "queue.failed.hint":
     "A damaged or unsupported file is listed at once; any other is tried three times first. Double-click a row to show the file in its folder.",
   "queue.failed.more": "Showing the latest {shown} of {count}.",
@@ -2349,6 +2352,8 @@ export const en = defineMessages({
   "queue.reason.cut": "The answer was cut at the token limit",
   "queue.reason.unreadable": "The answer could not be read",
   "queue.reason.refused": "The model server refused the image",
+  "queue.reason.model_not_running":
+    "The model for this work was not running; it is tried again once the model is in use",
 
   // "Check for new models", by the status and reason Go sends (api.CatalogueCheck)
   "models.catalogue.off": "Checking for new models is off in this version of the app",
@@ -2718,6 +2723,7 @@ export const en = defineMessages({
   "history.state": "State",
   "history.empty": "Nothing changed yet",
   "history.empty.hint": "Tags, answers, collections, views, renames and moves show here as you make them.",
+  "history.failed": "The history could not be read.",
   "history.left.title": {
     one: '{count} file of "{step}" was left as it was.',
     other: '{count} files of "{step}" were left as they were.',
@@ -2878,6 +2884,7 @@ export const en = defineMessages({
     other: "Changed nothing, or the filters leave nothing out of {count} entries.",
   },
   "filelog.empty.none": "The app changed none of your files then.",
+  "filelog.loadFailed": "The file log could not be read.",
   "filelog.entry.none": "Choose an entry to see all the log says of it.",
   "filelog.entry.label": "The chosen entry",
   "filelog.entry.done": "It was done.",
@@ -3560,6 +3567,12 @@ export const en = defineMessages({
   "models.card.driver": "Driver {driver}",
   "models.card.pack": "GPU pack",
   "models.card.folder": "Models folder",
+  "models.card.server": "Model server",
+  "models.card.server.app": "llama-server {version}, run by the app",
+  "models.card.server.own": "Your own server at {address}",
+  "models.card.server.none": "llama-server is not installed",
+  "models.card.server.facts": "{address} · {size} of GPU memory",
+  "models.card.serverMemory": "The model server holds {size}",
   "models.folder.change": "Change",
   "models.folder.choose": "Choose a folder",
   "models.folder.reveal": "Show in Explorer",
@@ -3613,12 +3626,32 @@ export const en = defineMessages({
   "models.server.kind.app": "Run by the app",
   "models.server.kind.own": "Your own server",
   "models.server.notInstalled": "Not installed",
-  "models.server.notInstalled.detail": "llama-server comes with the first description model",
+  "models.server.notInstalled.detail": "llama-server comes with the first description or text model",
   "models.server.running": "Running",
   "models.server.stopped": "Stopped",
   "models.server.failed": "Stopped: it ended by itself twice",
-  "models.server.detail.running": "on this computer only",
   "models.server.detail.stopped": "starts when there is work",
+  "models.server.starting": "Starting",
+  "models.server.loading": "loading {name}",
+  "models.server.since": "since {time}",
+  "models.server.stopped.idle": "Stopped: the work is done",
+  "models.server.stopped.held": "Held: the graphics card is needed",
+  "models.server.stopped.by_you": "Stopped by you",
+  "models.server.stoppedAt": "at {time}; starts again when there is work",
+  "models.server.stop": "Stop",
+  "models.server.start": "Start",
+  "models.server.app.note":
+    "The app starts llama-server when there is work and stops it a minute after, or while the work is held: the card's memory is free again. Stop ends it now; it starts again with the next batch. Its output is in the app's log.",
+  "models.server.memory.about": "about {size}, estimated",
+  "models.server.address.local": "{address}, on this computer only",
+  "models.server.fact.process": "Process ID",
+  "models.server.fact.memory": "GPU memory",
+  "models.server.key": "API key",
+  "models.server.key.none": "No key",
+  "models.server.key.set": "A key is kept; type another to change it",
+  "models.server.key.hint":
+    "Only if your server asks for one. Kept with the settings, never shown again or written to the log; save an empty field to forget it.",
+  "models.server.key.save": "Save key",
   "models.server.startAgain": "Start again",
   "models.server.fact.model": "Model",
   "models.server.fact.address": "Address",
@@ -3649,6 +3682,14 @@ export const en = defineMessages({
     "SmilingWolf's Danbooru tagger for anime images and illustrations, an EVA02-Large model trained on Danbooru images with their tags as of February 2024. Its 10,861 tags are 8,106 general tags, 2,751 characters and 4 ratings, and no series. PixAI v0.9 was built from it.",
   "models.about.joytag-v1":
     "JoyTag, a tagger for pictures of every style from hand-drawn to photographic, trained on Danbooru 2021 and a set of its own. It gives 5,813 Danbooru tag names in one list, without kinds, and its card reports an F1 of 0.578 at a threshold of 0.4. A smaller model than the anime taggers; the app runs it on photos, where those do poorly.",
+  "models.about.qwen3.5-2b-q8-v1":
+    "Alibaba's Qwen3.5 vision and language model in its 2B size, read from Unsloth's 8-bit GGUF conversion with its vision projector. It writes two to four sentences and five fields for each picture: the subject, the setting, the style, the text in it and the people. It reads text in pictures well, counts people, and names what a search would type; about 0.6 seconds a picture and 3.4 GB of the card's memory. It runs in llama-server.",
+  "models.about.minicpm-v-4.6-q8-v1":
+    "OpenBMB's MiniCPM-V 4.6, a small vision and language model built on SigLIP 2 and Qwen3.5-0.8B, read from OpenBMB's own 8-bit GGUF file with its vision projector. It writes the same description and fields as the default with about 1 GB less of the card's memory (2.5 GB), at about 0.7 seconds a picture, but less precisely: more general words, and now and then a sentence that contradicts its fields. The choice for a card short of memory. It runs in llama-server.",
+  "models.about.qwen3-embedding-0.6b-q8-v1":
+    "Alibaba's Qwen3 Embedding in its 0.6B size, a text encoder that places a sentence and a passage in one space, read from its 8-bit GGUF file. It turns each picture's description into a vector, so a sentence searched finds pictures by what their descriptions say, beside what the image similarity model sees. Small and fast; it runs in llama-server beside the description model.",
+  "models.about.llama-server-b12774":
+    "llama.cpp's server, the program the description model and the text model run in, built for CUDA 13 on Windows: release b12774 (v1.1.0). The app runs it on this computer only, one process per model, started when there is work and stopped when it is done. It loads cuBLAS from the GPU pack, which it needs.",
   "models.about.gpu-pack-1.32.0":
     "Microsoft's ONNX Runtime 1.32.0 with its CUDA provider, and NVIDIA's cuBLAS 13.1 and cuDNN 9.28 for CUDA 13: what every model above runs on. It needs an NVIDIA card of compute capability 7.5 (Turing) or newer and driver 580 or newer.",
   "models.size.vram": "{size} · about {memory} of GPU memory",
@@ -3698,6 +3739,7 @@ export const en = defineMessages({
   "models.progress.checking": "Testing it on the reference images",
   "models.progress.checkWorker": "Waiting for the worker to test it",
   "models.progress.checkPack": "Waiting for the GPU pack to test it",
+  "models.progress.checkServer": "Waiting for llama-server to test it",
   "models.progress.checkCard": "Waiting for room on the graphics card to test it",
   "models.progress.trying": "Trying the pack on the graphics card",
   "models.progress.inPlace": "Checking the files in place; nothing is downloaded",
@@ -3744,10 +3786,14 @@ export const en = defineMessages({
   "models.part.onnxruntime": "ONNX Runtime with its CUDA provider",
   "models.part.cuda": "cuBLAS",
   "models.part.cudnn": "cuDNN",
+  "models.part.llama.cpp": "llama.cpp's llama-server",
+  "models.part.json": "nlohmann/json, built into llama-server",
+  "models.part.openmp": "LLVM's OpenMP runtime",
   "models.remove": "Remove",
   "models.compare": "Compare taggers",
   "models.ask.title": "Download {name}?",
   "models.ask.packTitle": "Download the GPU pack?",
+  "models.ask.serverTitle": "Download llama-server?",
   "models.ask.lead": "{size} into {path}. It is checked before it is used.",
   "models.ask.leadFree": "{size} into {path}. {free} is free. It is checked before it is used.",
   "models.ask.packLead": {

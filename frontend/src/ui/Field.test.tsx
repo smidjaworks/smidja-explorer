@@ -87,4 +87,9 @@ describe("Field", () => {
     render(<Field aria-label="Search" hint="Read in part." />);
     expect(screen.getByText("Read in part.").parentElement?.classList.contains("ap-field--float")).toBe(false);
   });
+
+  it("hides a secret's characters as they are typed", () => {
+    const { container } = render(<Field aria-label="Key" secret value="abc" onChange={() => undefined} />);
+    expect(container.querySelector("input")?.getAttribute("type")).toBe("password");
+  });
 });

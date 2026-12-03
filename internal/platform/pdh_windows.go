@@ -94,6 +94,7 @@ func (q *pdhQuery) read(own []int) counted {
 	if len(mem) > 0 {
 		c.memOK = true
 		c.memMB = othersMemory(mem, own, card)
+		c.procMemMB = memoryByProcess(mem, card)
 	}
 	if use := parseEngines(q.items(q.engines)); len(use) > 0 {
 		c.useOK = true

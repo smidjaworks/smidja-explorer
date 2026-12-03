@@ -106,6 +106,52 @@ function ChipMenuButton({ label, open, pressable, onMenu }: ChipMenuButtonProps)
   );
 }
 
+export interface ChipBodyProps {
+  kind: string | undefined;
+  warning: boolean;
+  warningLabel: string | undefined;
+  swatch: string | undefined;
+  count: string | undefined;
+  confidence: string | undefined;
+  children: ComponentChildren;
+}
+
+/** What the chip shows: its kind, the warning mark, the swatch, the name, then the count and the confidence. */
+function ChipBody({ kind, warning, warningLabel, swatch, count, confidence, children }: ChipBodyProps): JSX.Element {
+  return (
+    <>
+      {has(kind) ? <span class="ap-chip__kind">{kind}</span> : null}
+      {warning ? <ChipMark label={warningLabel} /> : null}
+      {has(swatch) ? <Swatch color={swatch} size="xs" /> : null}
+      {children}
+      {has(count) ? <span class="ap-chip__conf">{count}</span> : null}
+      {has(confidence) ? <span class="ap-chip__conf">{confidence}</span> : null}
+    </>
+  );
+}
+
+export interface ChipRemoveProps {
+  label: string | undefined;
+  /** The chip is pressable: the cross is left out of Tab, Delete on the press removes. */
+  pressable: boolean;
+  onRemove: () => void;
+}
+
+/** The cross that takes the chip off. */
+function ChipRemove({ label, pressable, onRemove }: ChipRemoveProps): JSX.Element {
+  return (
+    <button
+      type="button"
+      class="ap-chip__x"
+      aria-label={label}
+      tabIndex={pressable ? -1 : undefined}
+      onClick={onRemove}
+    >
+      <Icon name="close" size={10} />
+    </button>
+  );
+}
+
 /** A tag, or a filter built from one. */
 export function Chip({
   variant = "tag",
@@ -127,23 +173,15 @@ export function Chip({
   menuOpen = false,
   children,
 }: ChipProps): JSX.Element {
-  const body = (
-    <>
-      {has(kind) ? <span class="ap-chip__kind">{kind}</span> : null}
-      {warning ? <ChipMark label={warningLabel} /> : null}
-      {has(swatch) ? <Swatch color={swatch} size="xs" /> : null}
-      {children}
-      {has(count) ? <span class="ap-chip__conf">{count}</span> : null}
-      {has(confidence) ? <span class="ap-chip__conf">{confidence}</span> : null}
-    </>
-  );
+  const body = <ChipBody {...{ kind, warning, warningLabel, swatch, count, confidence }}>{children}</ChipBody>;
+  const pressable = onClick !== undefined;
   return (
     <span
       class={cx(
         "ap-chip",
         `ap-chip--${variant}`,
         muted && "is-muted",
-        onClick && "is-pressable",
+        pressable && "is-pressable",
         warning && "has-warning",
       )}
       title={title}
@@ -156,18 +194,8 @@ export function Chip({
       ) : (
         body
       )}
-      {onMenu ? <ChipMenuButton label={menuLabel} open={menuOpen} pressable={!!onClick} onMenu={onMenu} /> : null}
-      {onRemove ? (
-        <button
-          type="button"
-          class="ap-chip__x"
-          aria-label={removeLabel}
-          tabIndex={onClick ? -1 : undefined}
-          onClick={onRemove}
-        >
-          <Icon name="close" size={10} />
-        </button>
-      ) : null}
+      {onMenu ? <ChipMenuButton label={menuLabel} open={menuOpen} pressable={pressable} onMenu={onMenu} /> : null}
+      {onRemove ? <ChipRemove label={removeLabel} pressable={pressable} onRemove={onRemove} /> : null}
     </span>
   );
 }

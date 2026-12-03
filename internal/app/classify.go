@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"log"
 	"maps"
 	"slices"
 	"strconv"
@@ -76,8 +75,6 @@ type Classifier struct {
 	// Model is the embedding model in its role now; false when there is
 	// none, and nothing runs. Set it before Start.
 	Model func() (ClassifierModel, bool)
-	// Held says whether heavy work is held; nil holds never.
-	Held func() bool
 	// Watched are the tags a role's condition names (ADR 0047 §3): each
 	// file's score for them is kept in condition_scores, low ones too, the
 	// mark the photo tagger's routing reads. Only the kind and name count.
@@ -86,10 +83,9 @@ type Classifier struct {
 	// the scheduler looks at their conditional roles again at once. nil
 	// tells no one. Set it before Start.
 	Conditioned func(files []c.FileID)
-	// Line is the classifier's line of the Queue. nil reports to no one.
-	Line *JobLine
 
 	clock func() time.Time
+	jobParts
 	jobLoop
 
 	mu     sync.Mutex
@@ -131,16 +127,7 @@ func (k *Classifier) Enqueue(files []c.FileID) {
 }
 
 func (k *Classifier) loop(ctx context.Context) {
-	for {
-		err := k.pass(ctx)
-		k.Line.End(err)
-		if err != nil && ctx.Err() == nil {
-			log.Printf("classifier: %v", err)
-		}
-		if !k.wait(ctx, classifyPoll) {
-			return
-		}
-	}
+	k.polls(ctx, "classifier", k.Line, classifyPoll, classifyPoll, k.pass)
 }
 
 // pass fits the tags due, then scores the new vectors, a batch at a time

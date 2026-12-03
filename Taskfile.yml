@@ -100,12 +100,13 @@ tasks:
       - npm --prefix frontend run -s fmt
 
   lint:
-    summary: Runs the Go linters, the UI format check and the UI type check; fails on any finding
+    summary: Runs the Go linters, the UI format check, the UI type check and the UI linter (ESLint); fails on any finding
     cmds:
       - golangci-lint fmt --diff
       - golangci-lint run
       - npm --prefix frontend run -s fmt:check
       - npm --prefix frontend run -s typecheck
+      - npm --prefix frontend run -s lint
 
   test:
     summary: Runs the Go, the worker and the UI tests; the long scale tests of the thumbnail and vector stores are left to test:full

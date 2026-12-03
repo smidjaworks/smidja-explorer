@@ -91,17 +91,6 @@ func (l *Library) Assignments(ctx context.Context, file c.FileID) ([]c.TagAssign
 	return rowsOfFile(ctx, l.db, file, "tag_id", assignmentRow.assignment)
 }
 
-func (l *Library) ReplaceSuggestions(ctx context.Context, file c.FileID, r c.MergeResult) (err error) {
-	defer l.changes.Told(c.AreaSuggestions, &err)
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if err := mustExist(ctx, tx, "files", int64(file)); err != nil {
-			return err
-		}
-		_, err := l.replaceMerge(ctx, tx, file, r)
-		return err
-	})
-}
-
 // suggest writes the suggested tags of a file. A tag the owner has confirmed
 // or rejected is already there and is never changed: the insert skips it.
 func (l *Library) suggest(ctx context.Context, tx bun.Tx, file c.FileID, proposed []c.TagAssignment) error {
@@ -378,7 +367,6 @@ SELECT u.tag_id, SUM(u.confirmed) AS confirmed, SUM(u.suggested) AS suggested FR
 // CountTagUsesIn counts, per tag, the files a query matches that have it
 // confirmed, and those that have it only suggested or Not sure (board 53).
 func (l *Library) CountTagUsesIn(ctx context.Context, q c.Query) (map[c.TagID]c.TagUse, error) {
-	q.Order = nil
 	sel, err := l.matching(q)
 	if err != nil {
 		return nil, err
@@ -436,7 +424,7 @@ func (l *Library) FilesAnswered(ctx context.Context, t c.TagType) ([]c.FileID, e
 		OrderExpr("a.file_id").Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
-	return conv.Map(ids, func(id int64) c.FileID { return c.FileID(id) }), nil
+	return conv.Typed[c.FileID](ids), nil
 }
 
 // Aliases lists every alias, by text.

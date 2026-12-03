@@ -128,6 +128,8 @@ func (f *fakeModelServer) Stop(context.Context) error {
 
 func (f *fakeModelServer) Health(context.Context) error { return nil }
 
+func (f *fakeModelServer) APIKey() string { return "" }
+
 func (f *fakeModelServer) BaseURL() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()

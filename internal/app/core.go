@@ -107,6 +107,8 @@ type Core struct {
 	// Servers are the model servers the description model runs on (ADR
 	// 0059 §2). nil means none: set it with UseServers.
 	Servers *ModelServers
+	// serverRevs orders the server.changed events.
+	serverRevs sequence
 	// Comparison compares the active tagger with another on the owner's
 	// answers (ADR 0047 §3); nil until UseComparison.
 	Comparison *Comparison
@@ -348,16 +350,22 @@ func (k *Core) dirNode(ctx context.Context, d c.Dir) (api.DirNode, error) {
 	return nodes[0], nil
 }
 
-// dirNodes are folders as the UI gets them. Which of them have subfolders
-// is one read for all of them, and the kind of drive is asked once per
-// drive.
-func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
+// listedIDs are the IDs of the folders listed at least once.
+func listedIDs(dirs []c.Dir) []c.DirID {
 	listed := []c.DirID{}
 	for _, d := range dirs {
 		if !d.ListedAt.IsZero() {
 			listed = append(listed, d.ID)
 		}
 	}
+	return listed
+}
+
+// dirNodes are folders as the UI gets them. Which of them have subfolders
+// is one read for all of them, and the kind of drive is asked once per
+// drive.
+func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
+	listed := listedIDs(dirs)
 	kids, err := k.Lib.HasChildren(ctx, listed, k.showsHidden())
 	if err != nil {
 		return nil, err
@@ -438,12 +446,7 @@ func (k *Core) folderTiles(ctx context.Context, parent c.DirID) ([]api.DirNode, 
 	if err != nil {
 		return nil, err
 	}
-	listed := []c.DirID{}
-	for _, d := range kids {
-		if !d.ListedAt.IsZero() {
-			listed = append(listed, d.ID)
-		}
-	}
+	listed := listedIDs(kids)
 	counts, err := k.Lib.FileCounts(ctx, listed, k.showsHidden())
 	if err != nil {
 		return nil, err

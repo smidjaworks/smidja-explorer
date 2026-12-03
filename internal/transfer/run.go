@@ -404,31 +404,11 @@ func (lk look) identity(path string) (os.FileInfo, error) {
 // choose asks the owner what to do with a clash, and waits for the answer.
 // "" means the transfer was stopped.
 func (e *Engine) choose(ctx context.Context, j *job, st step, here c.Entry) Choice {
-	e.mu.Lock()
-	all := j.all
-	e.mu.Unlock()
-	if all == Replace && !e.lib.MayReplace(ctx) {
-		all = ""
-	}
-	if all == "" && (j.Ahead == Skip || j.Ahead == KeepBoth) {
-		all = j.Ahead
-	}
-	if all != "" {
+	if all := e.answeredAhead(ctx, j); all != "" {
 		return all
 	}
 	j.asked++
-	keep, err := e.look(ctx).freeName(st.to)
-	if err == nil {
-		keep = filepath.Base(keep)
-	}
-	clash := &Clash{
-		Seq:      j.asked,
-		Name:     filepath.Base(st.to),
-		Dir:      filepath.Base(filepath.Dir(st.to)),
-		Here:     Stat{Size: here.Size, Mod: here.Changed},
-		Arriving: Stat{Size: st.size, Mod: st.mod},
-		KeepName: keep, // none when no name is free
-	}
+	clash := e.clashOf(ctx, j, st, here)
 	e.update(j, func(s *State) {
 		s.Phase, s.Clash, s.ClashesLeft = Asking, clash, max(j.clashes-j.asked, 0)
 		j.asking = clash.Seq
@@ -441,6 +421,38 @@ func (e *Engine) choose(ctx context.Context, j *job, st step, here c.Entry) Choi
 	case <-ctx.Done():
 	}
 	return ""
+}
+
+// answeredAhead is the answer for all the clashes, or the one given ahead
+// (Skip or Keep both); "" when the owner is to be asked. Replace for all
+// holds only while replacing is let.
+func (e *Engine) answeredAhead(ctx context.Context, j *job) Choice {
+	e.mu.Lock()
+	all := j.all
+	e.mu.Unlock()
+	if all == Replace && !e.lib.MayReplace(ctx) {
+		all = ""
+	}
+	if all == "" && (j.Ahead == Skip || j.Ahead == KeepBoth) {
+		all = j.Ahead
+	}
+	return all
+}
+
+// clashOf is the question about a step whose name is taken by here.
+func (e *Engine) clashOf(ctx context.Context, j *job, st step, here c.Entry) *Clash {
+	keep, err := e.look(ctx).freeName(st.to)
+	if err == nil {
+		keep = filepath.Base(keep)
+	}
+	return &Clash{
+		Seq:      j.asked,
+		Name:     filepath.Base(st.to),
+		Dir:      filepath.Base(filepath.Dir(st.to)),
+		Here:     Stat{Size: here.Size, Mod: here.Changed},
+		Arriving: Stat{Size: st.size, Mod: st.mod},
+		KeepName: keep, // none when no name is free
+	}
 }
 
 func (e *Engine) fail(ctx context.Context, j *job, st step, err error) {

@@ -15,6 +15,15 @@ import (
 // acceptance and state are a model's (ADR 0047 §16).
 const RoleRuntime ModelRole = "runtime"
 
+// RoleServerRuntime is the role of llama-server's own download, the
+// program the description and text models run in (ADR 0059 §2): a runtime
+// like the GPU pack, never a model's role.
+const RoleServerRuntime ModelRole = "runtime:llama-server"
+
+// IsRuntime says whether a row's role is a runtime's: the GPU pack's or
+// llama-server's, not a model's.
+func IsRuntime(r ModelRole) bool { return r == RoleRuntime || r == RoleServerRuntime }
+
 // ModelState is where an installed model is (ADR 0047 §16).
 type ModelState string
 
@@ -80,9 +89,6 @@ type ModelStore interface {
 	// AcceptLicence records the owner's acceptance of the licence text with
 	// this SHA-256, at a time.
 	AcceptLicence(ctx context.Context, id, sha256 string, at time.Time) error
-	// CountCrash counts one crash of the worker against the model and
-	// returns how many there are now.
-	CountCrash(ctx context.Context, id string) (int, error)
 	// DeleteModel removes the row and, in the same transaction, every
 	// evidence row of the model, marking those files for the merge, and the
 	// model's jobs. The roles it held are left empty. Its files on disk are
@@ -275,8 +281,8 @@ func CensusGated(item ReviewItem) bool {
 }
 
 // CensusStore keeps the census of the taggers' names: how many files each
-// key is on. The merge's results are written through it: SaveMerges and
-// ReplaceSuggestions leave out a CensusGated item whose key is on fewer
+// key is on. The merge's results are written through it: SaveMerges leaves
+// out a CensusGated item whose key is on fewer
 // than CensusMin files.
 type CensusStore interface {
 	// ReplaceCensus stores a new count, replacing the whole census.

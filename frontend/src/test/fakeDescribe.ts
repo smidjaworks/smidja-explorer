@@ -33,7 +33,7 @@ export const noDescription = (): DescriptionDTO => ({
 const empty = (): DescribeData => ({
   descriptions: new Map(),
   ask: "",
-  server: { kind: "app", address: "", listed: [], reason: "", models: [] },
+  server: { rev: 0, kind: "app", address: "", keySet: false, program: "", listed: [], reason: "", models: [] },
   check: { listed: [], reason: "" },
 });
 
@@ -45,6 +45,7 @@ export function fakeDescribe(reject: (reason: string, values?: Record<string, st
   const data: DescribeData = empty();
   const listeners = new Set<(files: number[], all: boolean) => void>();
   const changed = (files: number[], all = false): void => listeners.forEach((fn) => fn(files, all));
+  const serverListeners = new Set<(st: ServerStatus) => void>();
   const spies = {
     describeNow: vi.fn(async (files: readonly number[], pastHolds: boolean): Promise<DescribeNow> => {
       await Promise.resolve();
@@ -75,11 +76,38 @@ export function fakeDescribe(reject: (reason: string, values?: Record<string, st
       await Promise.resolve();
       data.server = { ...data.server, models: data.server.models.map((m) => ({ ...m, state: "stopped", reason: "" })) };
     }),
+    setServerKey: vi.fn(async (key: string): Promise<ServerStatus> => {
+      await Promise.resolve();
+      data.server = { ...data.server, keySet: key.trim() !== "" };
+      return data.server;
+    }),
+    stopServer: vi.fn(async (): Promise<ServerStatus> => {
+      await Promise.resolve();
+      const models = data.server.models.map((m) => ({
+        ...m,
+        state: "stopped" as const,
+        pid: 0,
+        stopped: "by_you" as const,
+      }));
+      data.server = { ...data.server, models };
+      return data.server;
+    }),
+    startServer: vi.fn(async (): Promise<ServerStatus> => {
+      await Promise.resolve();
+      data.server = { ...data.server, models: data.server.models.map((m) => ({ ...m, state: "starting" as const })) };
+      return data.server;
+    }),
+    onServerChanged: vi.fn((fn: (st: ServerStatus) => void): (() => void) => {
+      serverListeners.add(fn);
+      return () => serverListeners.delete(fn);
+    }),
   };
   return {
     spies,
     data,
     changed,
+    /** Sends server.changed with the block as the fake holds it. */
+    serverChanged: (): void => serverListeners.forEach((fn) => fn(data.server)),
     of: (file: number): DescriptionDTO => data.descriptions.get(file) ?? noDescription(),
     reset: () => Object.assign(data, empty()),
   };

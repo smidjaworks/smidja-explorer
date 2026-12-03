@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"log"
 	"time"
 
@@ -18,8 +17,7 @@ const exchangeEvery = 250 * time.Millisecond
 
 // exchanges is the export or import that runs or ran last.
 type exchanges struct {
-	state published[api.Exchange, *api.Exchange] // exchange.progress
-	run   oneRun
+	state runState[api.Exchange, *api.Exchange] // exchange.progress
 	// unmatched is the file of the lines the last import did not match.
 	unmatched guarded[string]
 }
@@ -32,19 +30,17 @@ func errExchangeBusy() error {
 // startExchange runs a job of the kind on the core's background work,
 // unless one runs. run reports what it did through the state it is given.
 func (k *Core) startExchange(asked context.Context, kind, path string, run func(ctx context.Context) error) error {
-	x := &k.exch
-	ctx, ok := x.run.begin(context.WithoutCancel(asked)) // the actor of the action that asked
-	if !ok {
+	started := k.exch.state.start(context.WithoutCancel(asked), &k.life, runStart[api.Exchange]{ // the actor of the action that asked
+		reset: func(now *api.Exchange) {
+			*now = api.Exchange{ID: now.ID + 1, Kind: kind, Path: path, StartedMs: time.Now().UnixMilli()}
+		},
+		begun: func(now api.Exchange) { k.exchangeLine(now, true) },
+		work:  run,
+		ended: k.endExchange,
+	})
+	if !started {
 		return errExchangeBusy()
 	}
-	started := x.state.update(func(now *api.Exchange) {
-		*now = api.Exchange{ID: now.ID + 1, Kind: kind, Path: path, StartedMs: time.Now().UnixMilli()}
-	})
-	k.exchangeLine(started, true)
-	if !x.run.in(ctx, &k.life, func(ctx context.Context) { k.endExchange(run(ctx), ctx.Err() != nil) }) {
-		k.endExchange(errors.New("the app is stopping"), true)
-	}
-	x.state.send(true)
 	return nil
 }
 
@@ -63,7 +59,7 @@ func (k *Core) endExchange(err error, stopped bool) {
 			now.State = api.ExchangeDone
 		}
 	})
-	x.run.end()
+	x.state.run.end()
 	k.exchangeEnded(ended)
 	x.state.send(true)
 }
@@ -72,7 +68,7 @@ func (k *Core) endExchange(err error, stopped bool) {
 // every exchangeEvery unless now.
 func (k *Core) setExchange(now bool, change func(x *api.Exchange)) {
 	x := k.exch.state.update(change)
-	k.exchangeLine(x, k.exch.run.running())
+	k.exchangeLine(x, k.exch.state.run.running())
 	k.exch.state.send(now)
 }
 
@@ -80,7 +76,7 @@ func (k *Core) setExchange(now bool, change func(x *api.Exchange)) {
 func (k *Core) exchangeNow() api.Exchange { return k.exch.state.snapshot() }
 
 // stopExchange stops the job that runs, between two chunks.
-func (k *Core) stopExchange() { k.exch.run.stop() }
+func (k *Core) stopExchange() { k.exch.state.run.stop() }
 
 // heldReason is why background work is held, or "" while it runs. An
 // export of a damaged library is not held: it is the owner's way to save

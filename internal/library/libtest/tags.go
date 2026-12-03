@@ -26,7 +26,7 @@ func testTakingATagOff(t *testing.T, l Store) {
 	mine, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "mine"})
 	seen, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "seen"})
 	must(t, l.SetState(ctx, 0, []c.FileID{a, b}, mine, c.TagConfirmed))
-	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{Assignments: []c.TagAssignment{
+	must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{
 		{Tag: seen, Confidence: 0.8, Producers: []string{c.ProducerTagger}},
 	}}))
 	must(t, l.SetState(ctx, 0, []c.FileID{a}, seen, c.TagConfirmed))
@@ -49,7 +49,7 @@ func testTakingATagOff(t *testing.T, l Store) {
 	if got := states(t, l, cc); len(got) != 0 {
 		t.Errorf("c had no tag and got %v", got)
 	}
-	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: seen}}}))
+	must(t, saveMerge(l, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: seen}}}))
 	if got := states(t, l, a)[seen]; got != c.TagRejected {
 		t.Errorf("a rejected tag came back as %q", got)
 	}
@@ -91,6 +91,13 @@ func testCountingTags(t *testing.T, l Store) {
 	if want := map[c.TagID]int{red: 3, blue: 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("in the library: got %v, want %v", got, want)
 	}
+	bySimilarity := c.Query{Order: []c.SortBy{{Key: c.SortSimilarity}}}
+	if got, err := l.CountTagsIn(ctx, bySimilarity); err != nil || !reflect.DeepEqual(got, map[c.TagID]int{red: 3, blue: 1}) {
+		t.Errorf("a count reads no order: got %v, %v", got, err)
+	}
+	if uses, err := l.CountTagUsesIn(ctx, bySimilarity); err != nil || uses[red].Confirmed != 3 {
+		t.Errorf("uses read no order: got %v, %v", uses, err)
+	}
 	aliases, err := l.Aliases(ctx)
 	must(t, err)
 	if want := []c.Alias{{Text: "crimson", Tag: red}}; !reflect.DeepEqual(aliases, want) {
@@ -106,7 +113,7 @@ func testCountingAnswers(t *testing.T, l Store) {
 	must(t, l.SetState(ctx, 0, []c.FileID{a, b}, red, c.TagConfirmed))
 	must(t, l.SetState(ctx, 0, []c.FileID{a}, blue, c.TagRejected))
 	must(t, l.SetState(ctx, 0, []c.FileID{cc}, miku, c.TagRejected))
-	must(t, l.ReplaceSuggestions(ctx, cc, c.MergeResult{Assignments: []c.TagAssignment{
+	must(t, saveMerge(l, cc, c.MergeResult{Assignments: []c.TagAssignment{
 		{File: cc, Tag: blue, State: c.TagSuggested, Confidence: 0.6, Producers: []string{"tagger"}},
 	}}))
 	got, err := l.CountAnswered(ctx)

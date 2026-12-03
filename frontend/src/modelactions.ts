@@ -6,6 +6,7 @@
 
 import * as api from "./api";
 import type { Model } from "./api";
+import { SERVER_ROLE } from "./gpupack";
 import * as ask from "./licenceask";
 import type { RowAction } from "./modelrows";
 import * as models from "./models";
@@ -47,7 +48,8 @@ export function run(action: RowAction, m: Model, role: string, pickTitle: string
 /** Where an entry's files are kept: its folder under the models folder. */
 export function folderOf(m: Model): string {
   const root = models.state.value?.folder.path ?? "";
-  return m.kind === "runtime" ? `${root}\\runtime` : `${root}\\models\\${m.id}`;
+  if (m.kind !== "runtime") return `${root}\\models\\${m.id}`;
+  return m.roles.includes(SERVER_ROLE) ? `${root}\\llama-server` : `${root}\\runtime`;
 }
 
 /** Whether an address is one the model screens open: an https page (the catalogue holds no other). */

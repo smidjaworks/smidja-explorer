@@ -100,12 +100,12 @@ func (d *Describe) fillLeftovers(ctx context.Context, running []models.Role) err
 
 // LeftoversChanged gives files the merge left a new name not asked about
 // a resolve job, at the new files' priority.
-func (d *Describe) LeftoversChanged(files []c.FileID) {
+func (d *Describe) LeftoversChanged(ctx context.Context, files []c.FileID) {
 	role, ok := captionerOf(d.running())
 	if !ok || role.Resolver == nil || len(files) == 0 {
 		return
 	}
-	if err := d.ensureTask(context.Background(), role, c.JobResolve, files, c.PriorityNew, ""); err != nil {
+	if err := d.ensureTask(ctx, role, c.JobResolve, files, c.PriorityNew, ""); err != nil {
 		log.Printf("describe: the leftovers of %d files: %v", len(files), err)
 	}
 }

@@ -33,7 +33,7 @@ export interface ViewerTaggersProps {
 export function ViewerTaggers({ id }: ViewerTaggersProps): JSX.Element | null {
   const now = fm.shown.value;
   if (!sugg.inLibrary.value || !now || now.file !== id) return null;
-  const listed = now.models.filter((m) => m.state !== "not_present" || fm.conditional(m));
+  const listed = now.data.filter((m) => m.state !== "not_present" || fm.conditional(m));
   if (listed.length === 0) return null;
   const open = meta.panel.value.taggers;
   return (

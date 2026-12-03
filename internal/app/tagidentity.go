@@ -224,7 +224,7 @@ func (s *TagService) splitOf(tag int64, alias, kind, name string) (split, error)
 
 // carriers are the library files that carry a tag in any state, and those
 // that have it confirmed.
-func (s *TagService) carriers(ctx context.Context, tag c.TagID) (all, confirmed []c.FileID, err error) {
+func (s *tagVocab) carriers(ctx context.Context, tag c.TagID) (all, confirmed []c.FileID, err error) {
 	q := c.Query{WholeLibrary: true, ShowHidden: true, AnyTags: []c.TagID{tag}}
 	q.TagStates = []c.TagState{c.TagConfirmed, c.TagSuggested, c.TagRejected}
 	if all, err = s.core.Lib.QueryIDs(ctx, q); err != nil {
@@ -255,7 +255,7 @@ func (s *TagService) splitIn(ctx context.Context, step c.StepID, sp split) (c.Ta
 
 // recheckLost writes Check again where the old tag is confirmed and the
 // evidence gave it with the old vocabulary but not with the new one.
-func (s *TagService) recheckLost(ctx context.Context, before *merge.Vocabulary, sp split, confirmed []c.FileID) error {
+func (s *tagVocab) recheckLost(ctx context.Context, before *merge.Vocabulary, sp split, confirmed []c.FileID) error {
 	if len(confirmed) == 0 {
 		return nil
 	}
@@ -303,7 +303,7 @@ func (k *Core) splitRedone(ctx context.Context, st c.Step) error {
 	if err != nil {
 		return err
 	}
-	tags := NewTagService(k)
+	tags := k.tagVocab()
 	_, confirmed, err := tags.carriers(ctx, from.ID)
 	if err != nil {
 		return err

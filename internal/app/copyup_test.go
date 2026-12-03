@@ -43,7 +43,7 @@ func TestCopyUpSkipsTheSameFilesAndCountsTheTakenNames(t *testing.T) {
 		"b/001.jpg": "two", "b/twin.png": "one", "b/c/deep.png": "d",
 	})
 	d := r.dir(t, folder)
-	plan, err := r.ops.CopyUpPlan(d.ID)
+	plan, err := r.ops.CopyUpPlan(tctx, d.ID)
 	must(t, err)
 	if plan.Found != 5 || plan.Subfolders != 3 || plan.Same != 2 || plan.Copy != 3 || plan.Taken != 1 || plan.Bytes != 7 {
 		t.Fatalf("plan: %+v", plan)
@@ -73,7 +73,7 @@ func TestCopyUpRefusesAnAnswerItDoesNotKnow(t *testing.T) {
 	r, _ := newTransferRig(t)
 	folder := filepath.Join(t.TempDir(), "f")
 	putFiles(t, folder, map[string]string{"a/1.png": "1"})
-	plan, err := r.ops.CopyUpPlan(r.dir(t, folder).ID)
+	plan, err := r.ops.CopyUpPlan(tctx, r.dir(t, folder).ID)
 	must(t, err)
 	if _, err := r.ops.CopyUp(plan.ID, "replace"); reason(err) != api.ReasonBadChoice {
 		t.Errorf("replace ahead: %v", err)

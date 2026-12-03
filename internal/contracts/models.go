@@ -69,4 +69,8 @@ type ModelServer interface {
 	// BaseURL is the address of its OpenAI-style API,
 	// "http://127.0.0.1:41234/v1"; empty while one the app runs is stopped.
 	BaseURL() string
+	// APIKey is the key its requests carry as a bearer token: the random
+	// one the app gives its own server at each start, the owner's for
+	// theirs; "" sends none. It is never logged.
+	APIKey() string
 }

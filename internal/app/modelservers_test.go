@@ -3,9 +3,12 @@ package app
 import (
 	"context"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"slices"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -91,14 +94,14 @@ func TestTheOwnersAddressIsOnThisComputerAndKept(t *testing.T) {
 
 func TestTheAppsServerNeedsItsProgramAndTheMemory(t *testing.T) {
 	s := NewModelServers(memlib.New())
-	s.Exe = func() string { return filepath.Join(t.TempDir(), "llama-server.exe") }
+	s.Program = func() (string, []string) { return filepath.Join(t.TempDir(), "llama-server.exe"), nil }
 	a := appServerOf(t, s, serverModel(t))
 	if err := a.Start(tctx); !errors.Is(err, errNoProgram) {
 		t.Errorf("without the program: %v", err)
 	}
 	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s = NewModelServers(memlib.New())
-	s.Exe = func() string { return exe }
+	s.Program = func() (string, []string) { return exe, nil }
 	asked := 0
 	s.CanLoad = func(need int) (bool, string) { asked = need; return false, reasonGPU }
 	a = appServerOf(t, s, serverModel(t))
@@ -113,7 +116,7 @@ func TestTheAppsServerNeedsItsProgramAndTheMemory(t *testing.T) {
 func TestTheAppsServerStopsWhenTheWorkIsDone(t *testing.T) {
 	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s := NewModelServers(memlib.New())
-	s.Exe = func() string { return exe }
+	s.Program = func() (string, []string) { return exe, nil }
 	now := time.Now()
 	s.clock = func() time.Time { return now }
 	a := appServerOf(t, s, serverModel(t))
@@ -144,16 +147,16 @@ func TestTheAppsServerStopsWhenTheWorkIsDone(t *testing.T) {
 func TestTheAppsEndWaitsForAServerBeingStopped(t *testing.T) {
 	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
 	s := NewModelServers(memlib.New())
-	s.Exe = func() string { return exe }
+	s.Program = func() (string, []string) { return exe, nil }
 	a := appServerOf(t, s, serverModel(t))
 	ctx, cancel := context.WithTimeout(tctx, 30*time.Second)
 	defer cancel()
 	must(t, a.Start(ctx))
-	pid := a.srv.PID()
+	pid := a.server().PID()
 	s.Keep(models.NewRegistry(nil, nil, nil, models.Runners{}))
 	s.StopAll(ctx)
-	if a.BaseURL() != "" || a.srv.PID() != 0 || pid == 0 {
-		t.Errorf("still running after the app's end: %q, pid %d of %d", a.BaseURL(), a.srv.PID(), pid)
+	if a.BaseURL() != "" || a.server().PID() != 0 || pid == 0 {
+		t.Errorf("still running after the app's end: %q, pid %d of %d", a.BaseURL(), a.server().PID(), pid)
 	}
 	if len(s.appServers()) != 0 {
 		t.Error("the server is still kept")
@@ -185,15 +188,100 @@ func TestCheckServerListsTheOwnersModels(t *testing.T) {
 	if st.Kind != api.ServerOwn {
 		t.Errorf("kind %q", st.Kind)
 	}
-	st, err = svc.CheckServer()
+	st, err = svc.CheckServer(tctx)
 	must(t, err)
 	if !slices.Equal(st.Listed, []string{"fake"}) || st.Reason != "" {
 		t.Errorf("listed %v, %q", st.Listed, st.Reason)
 	}
 	hs.Close()
-	if st, _ = svc.CheckServer(); st.Reason != api.ReasonNoAnswer {
+	if st, _ = svc.CheckServer(tctx); st.Reason != api.ReasonNoAnswer {
 		t.Errorf("a server that is gone: %q", st.Reason)
 	}
 }
 
 var _ c.ModelServer = (*fakeModelServer)(nil)
+
+// The owner's server's API key is kept in the settings, carried by its
+// requests, and never sent back: the block says only that one is set.
+func TestTheOwnersKeyIsKeptAndSent(t *testing.T) {
+	const key = "owner-key"
+	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+key {
+			http.Error(w, "no key", http.StatusUnauthorized)
+			return
+		}
+		modeltest.NewFakeServer(16).ServeHTTP(w, r)
+	}))
+	t.Cleanup(hs.Close)
+	core, _, _ := newCore(t)
+	core.Servers = NewModelServers(core.Lib)
+	svc := NewServerService(core)
+	_, err := svc.SetServer(hs.URL + "/v1")
+	must(t, err)
+	if st, _ := svc.CheckServer(t.Context()); st.Reason != api.ReasonNoAnswer || st.KeySet {
+		t.Errorf("without the key: %q, key set %v", st.Reason, st.KeySet)
+	}
+	st, err := svc.SetServerKey(" " + key + " ")
+	must(t, err)
+	if !st.KeySet {
+		t.Error("the key is not said to be set")
+	}
+	if st, _ = svc.CheckServer(t.Context()); st.Reason != "" || len(st.Listed) != 1 {
+		t.Errorf("with the key: %q %v", st.Reason, st.Listed)
+	}
+	again := NewModelServers(core.Lib)
+	must(t, again.Load(tctx))
+	if own, ok := again.Own(); !ok || own.APIKey() != key {
+		t.Error("the key is not kept")
+	}
+}
+
+// The app's server says its live state (board 84): starting and running
+// with its process, port and since when; stopped and why; each change
+// told (the server.changed event).
+func TestTheAppsServerSaysItsState(t *testing.T) {
+	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	s := NewModelServers(memlib.New())
+	s.Program = func() (string, []string) { return exe, nil }
+	var told atomic.Int32
+	s.OnChange = func() { told.Add(1) }
+	a := appServerOf(t, s, serverModel(t))
+	if f := a.facts(); f.PID != 0 || f.Ready {
+		t.Fatalf("before a start: %+v", f)
+	}
+	ctx, cancel := context.WithTimeout(tctx, 30*time.Second)
+	defer cancel()
+	must(t, a.Start(ctx))
+	f := a.facts()
+	if !f.Ready || f.PID == 0 || f.Since.IsZero() || !strings.HasPrefix(f.Base, "http://127.0.0.1:") {
+		t.Fatalf("running: %+v", f)
+	}
+	must(t, s.StopNow(ctx))
+	if f := a.facts(); f.PID != 0 || f.stopped != api.ServerStopByYou || f.stoppedAt.IsZero() {
+		t.Errorf("stopped by the owner: %+v", f)
+	}
+	must(t, a.Start(ctx))
+	must(t, s.Stop(ctx)) // the governor's hold
+	if f := a.facts(); f.stopped != api.ServerStopHeld {
+		t.Errorf("held: %q", f.stopped)
+	}
+	eventually(t, "each start, ready and stop told", func() bool { return told.Load() >= 6 })
+}
+
+// A server's process is the app's at once, for the governor: its use of
+// the card never holds the work it does (gpu_busy).
+func TestTheAppsServersProcessesAreKnownAtOnce(t *testing.T) {
+	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	s := NewModelServers(memlib.New())
+	s.Program = func() (string, []string) { return exe, nil }
+	a := appServerOf(t, s, serverModel(t))
+	if len(s.PIDs()) != 0 {
+		t.Fatalf("processes before a start: %v", s.PIDs())
+	}
+	ctx, cancel := context.WithTimeout(tctx, 30*time.Second)
+	defer cancel()
+	must(t, a.Start(ctx))
+	if pids := s.PIDs(); len(pids) != 1 || pids[0] != a.facts().PID {
+		t.Errorf("processes %v, the server's %d", pids, a.facts().PID)
+	}
+}

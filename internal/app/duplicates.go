@@ -95,7 +95,7 @@ func (s *LibraryService) readPage(ctx context.Context, page []dupes.Group) (*pag
 	for _, g := range page {
 		all = append(all, g.Files...)
 	}
-	rows, err := s.Rows(conv.Plain(all))
+	rows, err := s.core.rows(ctx, all)
 	if err != nil {
 		return nil, err
 	}
@@ -292,33 +292,14 @@ func (k *Core) onDisk(ctx context.Context, id c.FileID) (c.File, error) {
 // File when the ID asked for has no row. The switch is read again for
 // each copy.
 func (k *Core) removeCopy(ctx context.Context, rm *removal, f c.File, asked int64) api.DuplicateRemoval {
-	out := api.DuplicateRemoval{ID: asked}
-	switch {
-	case f.ID == 0:
-		out.Reason = api.ReasonFileUnknown
-	case f.ID == rm.kept.ID || !rm.group.Paired(rm.kept.ID, f.ID):
-		out.Reason = api.ReasonNotDuplicate
-	case !k.deleteAllowed(ctx):
-		out.Reason = api.ReasonDeleteOff
-	}
+	out := api.DuplicateRemoval{ID: asked, Reason: k.removable(ctx, rm, f)}
 	if out.Reason != "" {
 		return out
 	}
-	ready := k.unchanged(ctx, []c.File{f})
-	if len(ready) == 0 {
-		out.Reason = api.ReasonChangedOnDisk
+	out.Reason, out.Recycled = k.recycleCopy(ctx, rm, f)
+	if !out.Recycled {
 		return out
 	}
-	moved, err := k.recycle(ctx, ready)
-	if len(moved) == 0 {
-		log.Printf("duplicates: the recycle bin refused %s: %v", ready[0].path, err)
-		out.Reason = reasonOf(trashError(err))
-		return out
-	}
-	out.Recycled = true
-	rm.changes = append(rm.changes, c.PathChange{
-		Kind: c.PathFile, ID: int64(f.ID), Before: ready[0].path, Size: f.Size, Modified: f.ModifiedAt, At: rm.at,
-	})
 	if err := k.Lib.MergeDuplicate(ctx, rm.step, f.ID, rm.kept.ID); err != nil {
 		log.Printf("duplicates: moving what %d had onto %d: %v", f.ID, rm.kept.ID, err)
 		out.Reason = api.ReasonFoldFailed
@@ -326,6 +307,39 @@ func (k *Core) removeCopy(ctx context.Context, rm *removal, f c.File, asked int6
 	}
 	rm.folded = true
 	return out
+}
+
+// removable is why a copy may not go, "" when it may: unknown, not a copy
+// of the one kept, or deleting turned off.
+func (k *Core) removable(ctx context.Context, rm *removal, f c.File) string {
+	switch {
+	case f.ID == 0:
+		return api.ReasonFileUnknown
+	case f.ID == rm.kept.ID || !rm.group.Paired(rm.kept.ID, f.ID):
+		return api.ReasonNotDuplicate
+	case !k.deleteAllowed(ctx):
+		return api.ReasonDeleteOff
+	}
+	return ""
+}
+
+// recycleCopy sends a copy unchanged since it was listed to the recycle
+// bin and keeps the change for undo; recycled is false, with why, when it
+// did not go.
+func (k *Core) recycleCopy(ctx context.Context, rm *removal, f c.File) (reason string, recycled bool) {
+	ready := k.unchanged(ctx, []c.File{f})
+	if len(ready) == 0 {
+		return api.ReasonChangedOnDisk, false
+	}
+	moved, err := k.recycle(ctx, ready)
+	if len(moved) == 0 {
+		log.Printf("duplicates: the recycle bin refused %s: %v", ready[0].path, err)
+		return reasonOf(trashError(err)), false
+	}
+	rm.changes = append(rm.changes, c.PathChange{
+		Kind: c.PathFile, ID: int64(f.ID), Before: ready[0].path, Size: f.Size, Modified: f.ModifiedAt, At: rm.at,
+	})
+	return "", true
 }
 
 // reasonOf is the Reason code of an error made here; delete_failed for

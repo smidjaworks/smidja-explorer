@@ -8,6 +8,7 @@
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import { latest } from "./latest";
 import * as s from "./state";
 import * as ignoring from "./tagignored";
@@ -47,6 +48,9 @@ export const current = (): api.Tag | undefined => tagById(chosen.value);
 
 const reads = latest();
 
+/** Why the last read of the tags failed, drawn over the manager with Try again (board 75); null once one works. */
+export const loadFailed = failure();
+
 /** Other names to check (ADR 0049 §7), by tag and text. */
 export const checks = signal<readonly api.AliasCheck[]>([]);
 
@@ -55,7 +59,7 @@ const checkReads = latest();
 /** Reads the tags again, with the pairs, the other names to check and the ignored names; an older read that answers late is dropped. */
 export async function load(): Promise<void> {
   await Promise.all([
-    reads.read(api.managedTags, took, s.complain),
+    reads.read(api.managedTags, took, loadFailed.fail),
     checkReads.read(api.aliasesToCheck, (l) => (checks.value = l), s.complain),
     pairing.load(),
     ignoring.load(),
@@ -64,6 +68,7 @@ export async function load(): Promise<void> {
 
 /** The list as read. */
 function took(list: readonly api.Tag[]): void {
+  loadFailed.dismiss();
   tags.value = list;
 }
 

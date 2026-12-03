@@ -12,8 +12,7 @@
 // another name for that tag (board 92).
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
-import * as api from "../api";
+import { useState } from "preact/hooks";
 import type { ReviewGroup, Tag, TagKind } from "../api";
 import { formatNumber, t } from "../i18n";
 import { KINDS, kindOf } from "../kinds";
@@ -26,6 +25,7 @@ import { kindA, kindName, kindWord } from "./kindText";
 import { fromWhere, kindSaid, nameMeta, statedSays } from "./newNameText";
 import { JoinHelp } from "./JoinHelp";
 import { TagField, type NewRow } from "./TagField";
+import { useLatestRead } from "./useLatestRead";
 
 export interface ReviewNameProps {
   group: ReviewGroup;
@@ -365,20 +365,8 @@ function NameRead({ group }: ReviewNameProps): JSX.Element | null {
 /** For an artist name: the characters its files show, the most files first; context, not a reason. */
 function Shows(): JSX.Element {
   const ids = review.fileIds();
-  const [counts, setCounts] = useState<readonly api.TagCount[]>([]);
-  const idsKey = ids.join(",");
-  useEffect(() => {
-    let live = true;
-    if (ids.length > 0)
-      void api.tagCounts(ids).then(
-        (c) => live && setCounts(c),
-        () => undefined,
-      );
-    return () => {
-      live = false;
-    };
-  }, [idsKey]);
-  const items = counts
+  const got = useLatestRead(ids.join(","), ids.length > 0 ? () => review.tagCountsOf(ids) : null);
+  const items = (got?.value ?? [])
     .map((c) => ({ tag: tagById(c.tag), count: c.count }))
     .filter((c) => c.tag?.type === "character")
     .sort((a, b) => b.count - a.count)

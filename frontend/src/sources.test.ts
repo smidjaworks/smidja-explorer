@@ -120,9 +120,9 @@ describe("the batches, as they change", () => {
 
   it("name a batch's folder by its place in its library folder", async () => {
     const { src } = await fresh(0);
-    const b = batchOf({ id: 1, siteName: "Pixiv", place: "Refs\Armor" });
-    expect(src.batchTitle(b)).toMatch(/ · Pixiv · Refs\Armor$/);
-    expect(src.batchWhere(b)).toBe("Pixiv · Refs\Armor");
+    const b = batchOf({ id: 1, siteName: "Pixiv", place: "Refs\\Armor" });
+    expect(src.batchTitle(b)).toMatch(/ · Pixiv · Refs\\Armor$/);
+    expect(src.batchWhere(b)).toBe("Pixiv · Refs\\Armor");
   });
 });
 

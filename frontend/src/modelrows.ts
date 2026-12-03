@@ -61,6 +61,7 @@ export type Look =
   | "checkWorker"
   | "checkPack"
   | "checkCard"
+  | "checkServer"
   | "trying"
   | "ready"
   | "active"
@@ -104,6 +105,7 @@ function checkingLook(m: Model): Look {
   if (m.kind === "runtime") return "trying";
   if (m.detail === "waiting_worker") return "checkWorker";
   if (m.detail === "waiting_runtime") return "checkPack";
+  if (m.detail === "waiting_server") return "checkServer";
   return codeOf(m.detail) === "waiting" ? "checkCard" : "checking";
 }
 
@@ -163,6 +165,7 @@ const STATES: Readonly<Record<Look, DownloadState>> = {
   checkWorker: "checking",
   checkPack: "checking",
   checkCard: "checking",
+  checkServer: "checking",
   trying: "checking",
   ready: "done",
   active: "done",

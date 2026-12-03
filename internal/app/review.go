@@ -251,7 +251,7 @@ func (s *ReviewService) mapName(key string, tag int64) error {
 	info.Args["name"] = key
 	// The alias has the files of the name merged again.
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
-		return NewTagService(s.core).addAlias(step, tag, key, aliasRule{origin: c.AliasReview, anyway: true})
+		return s.core.tagVocab().addAlias(step, tag, key, aliasRule{origin: c.AliasReview, anyway: true})
 	})
 }
 
@@ -417,7 +417,7 @@ func (s *ReviewService) create(ctx context.Context, step c.StepID, p newTag) (c.
 	}
 	if p.keep {
 		rule := aliasRule{origin: c.AliasReview, anyway: true}
-		if err := NewTagService(s.core).addAlias(step, int64(id), p.key, rule); err != nil {
+		if err := s.core.tagVocab().addAlias(step, int64(id), p.key, rule); err != nil {
 			return c.Tag{}, err
 		}
 	}

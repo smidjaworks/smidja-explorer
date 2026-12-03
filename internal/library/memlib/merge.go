@@ -46,7 +46,7 @@ func (l *Library) MarkAllMergeDue(_ context.Context) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, id := range l.sortedFiles() {
-		if l.mergedNow(id) {
+		if l.counted(id) {
 			l.markDue(false, id)
 		}
 	}
@@ -63,9 +63,9 @@ func (l *Library) sortedFiles() []c.FileID {
 	return ids
 }
 
-// mergedNow says whether the merge reads a file: on disk, not deleted, in
-// a library folder. The lock is held.
-func (l *Library) mergedNow(id c.FileID) bool {
+// counted says whether the counts and the merge take a file: on disk, not
+// deleted, in a library folder (sqlitelib's countedFile). The lock is held.
+func (l *Library) counted(id c.FileID) bool {
 	f := l.files[id]
 	return f != nil && !f.Missing && f.DeletedAt.IsZero() && l.inLibrary(id)
 }
@@ -111,7 +111,7 @@ func (l *Library) IsMergeDue(_ context.Context, file c.FileID) (bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	_, marked := l.due[file]
-	return marked && l.mergedNow(file), nil
+	return marked && l.counted(file), nil
 }
 
 func (l *Library) CountMergeDue(context.Context) (int, error) {
@@ -119,7 +119,7 @@ func (l *Library) CountMergeDue(context.Context) (int, error) {
 	defer l.mu.Unlock()
 	n := 0
 	for id := range l.due {
-		if l.mergedNow(id) {
+		if l.counted(id) {
 			n++
 		}
 	}
@@ -131,7 +131,7 @@ func (l *Library) MergeDue(_ context.Context, limit int) ([]c.MergeTicket, error
 	defer l.mu.Unlock()
 	all := make([]c.MergeTicket, 0, len(l.due))
 	for id, m := range l.due {
-		if !l.mergedNow(id) {
+		if !l.counted(id) {
 			delete(l.due, id)
 			continue
 		}
@@ -291,8 +291,22 @@ func (l *Library) ReviewCounts(_ context.Context) (c.ReviewCounts, error) {
 	defer l.mu.Unlock()
 	var out c.ReviewCounts
 	waiting := map[c.FileID]bool{}
+	l.countSuggested(&out, waiting)
+	l.countItems(&out, waiting)
+	out.Files = len(waiting)
+	for _, g := range l.groups(c.ReviewUnresolved) {
+		if g.Site != "" {
+			out.NewNamesFromSites++
+		}
+	}
+	return out, nil
+}
+
+// countSuggested counts the suggested tags of the counted files, marking
+// those files waiting. The lock is held.
+func (l *Library) countSuggested(out *c.ReviewCounts, waiting map[c.FileID]bool) {
 	for f, on := range l.assigned {
-		if !l.mergedNow(f) {
+		if !l.counted(f) {
 			continue
 		}
 		for _, a := range on {
@@ -302,9 +316,14 @@ func (l *Library) ReviewCounts(_ context.Context) (c.ReviewCounts, error) {
 			}
 		}
 	}
+}
+
+// countItems counts the review items of the counted files by kind, and
+// the new names once each, marking those files waiting. The lock is held.
+func (l *Library) countItems(out *c.ReviewCounts, waiting map[c.FileID]bool) {
 	names := map[string]bool{}
 	for _, item := range l.reviews {
-		if !l.mergedNow(item.File) || item.Kind == c.ReviewNewTag {
+		if !l.counted(item.File) || item.Kind == c.ReviewNewTag {
 			continue
 		}
 		waiting[item.File] = true
@@ -319,13 +338,7 @@ func (l *Library) ReviewCounts(_ context.Context) (c.ReviewCounts, error) {
 			out.Recheck++
 		}
 	}
-	out.NewNames, out.Files = len(names), len(waiting)
-	for _, g := range l.groups(c.ReviewUnresolved) {
-		if g.Site != "" {
-			out.NewNamesFromSites++
-		}
-	}
-	return out, nil
+	out.NewNames = len(names)
 }
 
 func (l *Library) ReviewGroups(_ context.Context, kind c.ReviewKind, f c.ReviewFilter, offset, limit int) ([]c.ReviewGroup, int, error) {
@@ -353,43 +366,58 @@ func (l *Library) ReviewGroups(_ context.Context, kind c.ReviewKind, f c.ReviewF
 
 // groups is every group of one kind, unsorted. The lock is held.
 func (l *Library) groups(kind c.ReviewKind) []c.ReviewGroup {
-	byKey := map[string]*c.ReviewGroup{}
-	sums := map[string]float64{}
-	sites := map[string]map[string]int{}
-	add := func(e keyedEntry, t c.TagType, name string, from c.KindSource) {
-		key := e.key
-		g := byKey[key]
-		if g == nil {
-			g = &c.ReviewGroup{Kind: kind, Key: key, Type: t, Name: name, Sample: e.File}
-			byKey[key] = g
-			sites[key] = map[string]int{}
-		}
-		g.Files++
-		g.Sample = min(g.Sample, e.File)
-		g.KindSource = max(g.KindSource, from)
-		sums[key] += float64(e.Score)
-		if r, ok := l.reads[e.File]; ok && kind != c.ReviewSuggested {
-			sites[key][r.Site]++
-		}
-		if t < g.Type {
-			g.Type = t
-		}
-		if name != "" && (g.Name == "" || name < g.Name) {
-			g.Name = name
-		}
-	}
+	t := groupTally{l: l, kind: kind, byKey: map[string]*c.ReviewGroup{}, sums: map[string]float64{}, sites: map[string]map[string]int{}}
 	for _, e := range l.entries(kind, "") {
 		if kind == c.ReviewSuggested {
-			add(e, l.tags[c.ReviewKeyTags(e.key)[0]].Type, "", "")
+			t.add(e, l.tags[c.ReviewKeyTags(e.key)[0]].Type, "", "")
 			continue
 		}
 		item := l.reviews[e.Item]
-		add(e, item.Type, itemName(item), item.KindSource)
+		t.add(e, item.Type, itemName(item), item.KindSource)
 	}
-	out := make([]c.ReviewGroup, 0, len(byKey))
-	for key, g := range byKey {
-		g.Score = float32(sums[key] / float64(g.Files))
-		g.Site = commonSite(sites[key])
+	return t.list()
+}
+
+// groupTally gathers the groups of one kind, entry by entry. The lock is
+// held.
+type groupTally struct {
+	l     *Library
+	kind  c.ReviewKind
+	byKey map[string]*c.ReviewGroup
+	sums  map[string]float64        // the scores' sum per key
+	sites map[string]map[string]int // the files per site, per key
+}
+
+// add counts one entry in its group, made on first use.
+func (t *groupTally) add(e keyedEntry, typ c.TagType, name string, from c.KindSource) {
+	key := e.key
+	g := t.byKey[key]
+	if g == nil {
+		g = &c.ReviewGroup{Kind: t.kind, Key: key, Type: typ, Name: name, Sample: e.File}
+		t.byKey[key] = g
+		t.sites[key] = map[string]int{}
+	}
+	g.Files++
+	g.Sample = min(g.Sample, e.File)
+	g.KindSource = max(g.KindSource, from)
+	t.sums[key] += float64(e.Score)
+	if r, ok := t.l.reads[e.File]; ok && t.kind != c.ReviewSuggested {
+		t.sites[key][r.Site]++
+	}
+	if typ < g.Type {
+		g.Type = typ
+	}
+	if name != "" && (g.Name == "" || name < g.Name) {
+		g.Name = name
+	}
+}
+
+// list is the groups with their mean score and common site, unsorted.
+func (t *groupTally) list() []c.ReviewGroup {
+	out := make([]c.ReviewGroup, 0, len(t.byKey))
+	for key, g := range t.byKey {
+		g.Score = float32(t.sums[key] / float64(g.Files))
+		g.Site = commonSite(t.sites[key])
 		out = append(out, *g)
 	}
 	return out
@@ -437,7 +465,7 @@ func (l *Library) entries(kind c.ReviewKind, key string) []keyedEntry {
 		for f, on := range l.assigned {
 			for _, a := range on {
 				k := c.ReviewKey([]c.TagID{a.Tag})
-				if a.State == c.TagSuggested && l.mergedNow(f) && (key == "" || key == k) {
+				if a.State == c.TagSuggested && l.counted(f) && (key == "" || key == k) {
 					e := c.ReviewEntry{File: f, Score: a.Confidence, Producers: sortedProducers(a.Producers)}
 					out = append(out, keyedEntry{e, k, []c.TagID{a.Tag}})
 				}
@@ -446,7 +474,7 @@ func (l *Library) entries(kind c.ReviewKind, key string) []keyedEntry {
 		return out
 	}
 	for _, item := range l.reviews {
-		if item.Kind == kind && l.mergedNow(item.File) && (key == "" || key == item.Key) {
+		if item.Kind == kind && l.counted(item.File) && (key == "" || key == item.Key) {
 			e := c.ReviewEntry{File: item.File, Item: item.ID, Score: item.Score, Producers: c.ItemProducers(item.Candidates)}
 			out = append(out, keyedEntry{e, item.Key, candidateTags(item.Candidates)})
 		}

@@ -228,17 +228,24 @@ func (d *Describe) loop(ctx context.Context) {
 			log.Printf("describe: %v", err)
 		}
 		d.progress(n == 0)
-		if n == 0 && d.Drained != nil {
-			d.Drained()
-		}
 		if n == 0 {
-			d.endSwitches(ctx, running)
-			d.endPasses()
-			d.asked(api.JobNow{})
+			d.drained(ctx, running)
 		}
-		if n == 0 && d.await(ctx, describePoll) == wokeTime {
-			d.Kick()
-		}
+	}
+}
+
+// drained is the end of a turn that found no job: the drained hook, the
+// switches and passes done, the picked work asked for ended, then a wait for a kick or describePoll, after
+// which the loop looks again.
+func (d *Describe) drained(ctx context.Context, running []models.Role) {
+	if d.Drained != nil {
+		d.Drained()
+	}
+	d.endSwitches(ctx, running)
+	d.endPasses()
+	d.asked(api.JobNow{})
+	if d.await(ctx, describePoll) == wokeTime {
+		d.Kick()
 	}
 }
 

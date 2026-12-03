@@ -21,7 +21,7 @@ import (
 // the folder list and read every file of the library and its tags.
 func onLibraryDisk(q *bun.SelectQuery, fileColumn string) *bun.SelectQuery {
 	return q.Join("CROSS JOIN files AS f ON f.id = " + fileColumn).
-		Where("NOT f.missing").Where("f.deleted_at = 0").Where("f.dir_id IN " + inLibraries)
+		Where(countedFile)
 }
 
 // kindCount is the items of one kind: how many, and how many keys.

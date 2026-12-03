@@ -25,7 +25,7 @@ import { Problem } from "./Problem";
 import { NeedsModel, TabFailed, ToolTab } from "./ToolTab";
 import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarOutside";
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
-import { escapeCloses, notForTab } from "./takesKeys";
+import { toolKeys } from "./takesKeys";
 import { PaletteBody, OwnPalette } from "./PaletteLike";
 
 /** A find similar tab over the browser while one is shown, or nothing. */
@@ -66,15 +66,16 @@ const commands: Readonly<Record<SimilarCommand, (tab: number) => void>> = {
 
 /** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A, Enter and Shift+S; Ctrl+ and Ctrl- step the size of the tiles. */
 function keysOf(tab: number): (event: KeyboardEvent) => void {
-  const escape = escapeCloses(() => similar.clearSelection(tab) || closeActive());
-  return (event) => {
-    if (notForTab(event)) return;
-    escape(event);
-    const command = similarCommandFor(event);
-    if (command === undefined) return;
-    event.preventDefault();
-    commands[command](tab);
-  };
+  return toolKeys({
+    close: () => similar.clearSelection(tab) || closeActive(),
+    tiles: true,
+    act: (event) => {
+      const command = similarCommandFor(event);
+      if (command === undefined) return;
+      event.preventDefault();
+      commands[command](tab);
+    },
+  });
 }
 
 /** The open tab. It takes the keyboard while it is open and gives it back after. */

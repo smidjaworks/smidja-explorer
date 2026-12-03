@@ -59,19 +59,13 @@ func replaceAll[R any](ctx context.Context, db *bun.DB, model string, rows []R) 
 	})
 }
 
-// insertBatch is how many rows one INSERT takes, below SQLite's limit of
-// bound values.
-const insertBatch = 1_000
-
-// insertRows inserts rows in batches, replacing a row with the same key.
+// insertRows inserts rows in parts of sqlitedb.Chunk, replacing a row with
+// the same key.
 func insertRows[R any](ctx context.Context, tx bun.Tx, rows []R) error {
-	for start := 0; start < len(rows); start += insertBatch {
-		batch := rows[start:min(start+insertBatch, len(rows))]
-		if _, err := tx.NewInsert().Model(&batch).Replace().Exec(ctx); err != nil {
-			return err
-		}
-	}
-	return nil
+	return sqlitedb.EachChunk(rows, func(part []R) error {
+		_, err := tx.NewInsert().Model(&part).Replace().Exec(ctx)
+		return err
+	})
 }
 
 func (s *Store) PutCells(ctx context.Context, model string, centres [][]float32) error {
@@ -135,21 +129,24 @@ func (s *Store) EachNeighbours(ctx context.Context, model string, fn func(c.Neig
 // NeighboursOf reads the lists of the files given, a chunk at a time.
 func (s *Store) NeighboursOf(ctx context.Context, model string, files []c.FileID) ([]c.Neighbours, error) {
 	out := []c.Neighbours{}
-	for start := 0; start < len(files); start += insertBatch {
+	err := sqlitedb.EachChunk(files, func(part []c.FileID) error {
 		var rows []neighbourRow
 		err := s.DB.NewSelect().Model(&rows).Where("model_id = ?", model).
-			Where("file_id IN (?)", bun.List(conv.Plain(files[start:min(start+insertBatch, len(files))]))).
-			Scan(ctx)
+			Where("file_id IN (?)", bun.List(conv.Plain(part))).Scan(ctx)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		for _, row := range rows {
 			list, err := vectors.DecodeNeighbours(row.List)
 			if err != nil {
-				return nil, err
+				return err
 			}
 			out = append(out, c.Neighbours{File: c.FileID(row.FileID), Cell: int(row.Cell), List: list})
 		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	slices.SortFunc(out, func(a, b c.Neighbours) int { return cmp.Compare(a.File, b.File) })
 	return out, nil

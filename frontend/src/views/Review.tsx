@@ -20,7 +20,7 @@ import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ReviewFile } from "./ReviewFile";
 import { ReviewGroup } from "./ReviewGroup";
 import { ReviewGroups } from "./ReviewGroups";
-import { escapeCloses, notForTab } from "./takesKeys";
+import { toolKeys } from "./takesKeys";
 
 /** What each key of the key hints does. */
 const commands: Readonly<Record<Exclude<ReviewCommand, "similar">, () => void>> = {
@@ -35,8 +35,6 @@ const commands: Readonly<Record<Exclude<ReviewCommand, "similar">, () => void>> 
   },
 };
 
-const escape = escapeCloses(closeReview);
-
 /** Space and Enter on a button are the button's. */
 const isButton = (target: EventTarget | null): boolean => target instanceof HTMLButtonElement;
 
@@ -50,9 +48,10 @@ function findCursor(event: KeyboardEvent): void {
 }
 
 /** Escape goes back; Shift+S finds similar; the keys of the key hints act, and Ctrl+ and Ctrl- step the size of the tiles, unless a question is open or the key is a field's or a button's. */
-function onKey(event: KeyboardEvent): void {
-  escape(event);
-  if (notForTab(event)) return;
+const onKey = toolKeys({ close: closeReview, tiles: true, act: onHintKey });
+
+/** A key of the key hints, or Shift+S. */
+function onHintKey(event: KeyboardEvent): void {
   const command = reviewCommandFor(event);
   if (command === "similar") return findCursor(event);
   if (command === undefined || ((command === "tick" || command === "open") && isButton(event.target))) return;

@@ -166,6 +166,8 @@ export interface Controls {
   checks: SuggestData;
   /** Sends suggest.progress with these values. */
   checkProgress: (p: Partial<CheckProgress>) => void;
+  /** Sends server.changed with the model server's block as it is now. */
+  serverChanged: () => void;
   /** Records a step of undo, as a part of the Go side does after a change. */
   made: (m: Made) => void;
   /** The next undo or redo answers this: refused, or done in part. */
@@ -1605,7 +1607,7 @@ function fakeFiles(
   };
 }
 
-const NOT_IN_NAMES = '<>:"/\|?*';
+const NOT_IN_NAMES = '<>:"/\\|?*';
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
 
 /** Windows' rules, as Go checks them. */
@@ -1944,6 +1946,7 @@ export function fakeApi() {
     descriptionsChanged: describing.changed,
     checks: suggesting.data,
     checkProgress: suggesting.send,
+    serverChanged: describing.serverChanged,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());

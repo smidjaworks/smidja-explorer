@@ -9,6 +9,7 @@ import (
 	"reflib/internal/classify"
 	"reflib/internal/conv"
 	"reflib/internal/meaning"
+	"reflib/internal/models"
 	"reflib/internal/search"
 	"reflib/internal/vectors"
 
@@ -32,8 +33,7 @@ func (k *Core) imageSpace() (meaning.ImageSpace, bool) {
 	if !ok {
 		return meaning.ImageSpace{}, false
 	}
-	s := reg.Scale(e.Info().ID)
-	scale := classify.Scale{Logit: s.Logit, Bias: s.Bias}
+	scale := scaleOf(reg, e.Info().ID)
 	if !meaning.ReadsText(e.Info(), scale) {
 		return meaning.ImageSpace{}, false
 	}
@@ -52,9 +52,8 @@ func (k *Core) descriptionsSource() (meaning.Descriptions, bool) {
 	if !ok || role.Pending || role.Embedder == nil {
 		return meaning.Descriptions{}, false
 	}
-	s := reg.Scale(role.Info().ID)
 	src := meaning.Descriptions{
-		Embedder: role.Embedder, Scale: classify.Scale{Logit: s.Logit, Bias: s.Bias},
+		Embedder: role.Embedder, Scale: scaleOf(reg, role.Info().ID),
 		Vectors: k.TextHeld.Get, Remember: &k.sentences,
 	}
 	if p, ok := role.Embedder.(interface{ QueryPrefix() string }); ok {
@@ -233,4 +232,10 @@ func (k *Core) shownOnly(ctx context.Context, f api.Filter, q c.Query) (out c.Qu
 		q.Only[i] = c.FileID(id)
 	}
 	return q, false, nil
+}
+
+// scaleOf is a model's calibrated scale as the classifier reads it.
+func scaleOf(reg *models.Registry, model string) classify.Scale {
+	s := reg.Scale(model)
+	return classify.Scale{Logit: s.Logit, Bias: s.Bias}
 }

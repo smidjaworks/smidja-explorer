@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/tagkey"
 	"reflib/internal/transfer"
 
@@ -140,7 +141,7 @@ func (k *Core) nameTag(ctx context.Context, run *folderRun, n api.FolderName, a 
 
 // typedTag is the tag typed as an answer, read as the tag field reads it.
 func (k *Core) typedTag(ctx context.Context, run *folderRun, text string) (c.TagID, error) {
-	l, err := (&TagService{core: k}).lookup(ctx)
+	l, err := k.tagVocab().lookup(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -157,7 +158,7 @@ func (k *Core) tagFor(ctx context.Context, run *folderRun, kind c.TagType, name 
 	if id != 0 {
 		return id, nil
 	}
-	ts := &TagService{core: k}
+	ts := k.tagVocab()
 	t, err := ts.newTag(string(kind), name)
 	if err != nil {
 		var e *api.APIError
@@ -304,11 +305,7 @@ func (k *Core) putTags(ctx context.Context, step c.StepID, byTag map[c.TagID][]c
 			continue
 		}
 		put[tag] = true
-		files := make([]int64, len(ids))
-		for i, id := range ids {
-			files[i] = int64(id)
-		}
-		k.TagsChanged.Add(files...)
+		k.TagsChanged.Add(conv.Plain(ids)...)
 	}
 }
 
@@ -353,10 +350,7 @@ func (run *folderRun) result(done []transfer.Done) api.FolderImportResult {
 			r.Copied++
 		}
 	}
-	forAll := map[c.TagID]bool{}
-	for _, id := range run.forAll {
-		forAll[id] = true
-	}
+	forAll := conv.Set(run.forAll)
 	for tag := range run.put {
 		r.Tags++
 		if forAll[tag] {

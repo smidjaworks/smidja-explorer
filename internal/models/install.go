@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -187,7 +188,7 @@ func (m *Manager) finish(ctx context.Context, id string, e CatalogueEntry, dir s
 			return err
 		}
 		m.setState(ctx, id, c.ModelReady, "")
-		m.recheckAll(ctx)
+		m.recheckAfter(ctx, e)
 		return nil
 	}
 	if err := m.storeLabels(ctx, id, e, dir); err != nil {
@@ -256,9 +257,12 @@ func (m *Manager) fetchAll(ctx context.Context, id string, e CatalogueEntry, dir
 	for _, f := range e.Files {
 		d := &fetcher{client: m.http, progress: func(n int64) { prog.at(n) }, stall: m.stallAfter}
 		var err error
-		if len(f.Extract) > 0 {
+		switch {
+		case len(f.Extract) > 0:
 			err = fetchArchive(ctx, d, f, dir)
-		} else {
+		case e.Kind == KindRuntime:
+			err = fetchCopied(ctx, d, f, dir)
+		default:
 			err = d.fetch(ctx, f, filepath.Join(dir, filepath.FromSlash(f.Name)))
 		}
 		if err != nil {
@@ -393,22 +397,36 @@ func (m *Manager) checkJob(ctx context.Context, id string) error {
 	return m.check(ctx, id)
 }
 
-// recheckAll runs the check again of every model installed, since another
-// runtime could compute differently (ADR 0047 §16).
-func (m *Manager) recheckAll(ctx context.Context) {
+// recheckAfter runs the checks a new runtime calls for: after the GPU
+// pack every model's again, since another runtime could compute
+// differently (ADR 0047 §16); after llama-server's, those of the models it
+// runs that wait for it.
+func (m *Manager) recheckAfter(ctx context.Context, e CatalogueEntry) {
 	rows, err := m.store.Models(ctx)
 	if err != nil {
 		log.Printf("models: the models to check again: %v", err)
 		return
 	}
+	server := slices.Contains(e.Roles, c.RoleServerRuntime)
 	for _, row := range rows {
-		switch row.State {
-		case c.ModelReady, c.ModelFailedCheck, c.ModelChecking:
-			if row.Role == c.RoleRuntime {
-				continue
-			}
-			m.setState(ctx, row.ID, c.ModelChecking, "")
-			m.begin(row.ID, m.checkJob)
+		if c.IsRuntime(row.Role) || !recheckable(row, server) {
+			continue
 		}
+		m.setState(ctx, row.ID, c.ModelChecking, "")
+		m.begin(row.ID, m.checkJob)
 	}
+}
+
+// recheckable says whether a model's check runs again after a new
+// runtime: any checked or checking after the GPU pack, only one waiting
+// for the server after llama-server's.
+func recheckable(row c.InstalledModel, server bool) bool {
+	if server {
+		return row.State == c.ModelChecking && row.StateDetail == DetailWaitingServer
+	}
+	switch row.State {
+	case c.ModelReady, c.ModelFailedCheck, c.ModelChecking:
+		return true
+	}
+	return false
 }

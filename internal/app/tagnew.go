@@ -44,7 +44,7 @@ func (s *TagService) Create(kind, text string) (api.TagDTO, error) {
 
 // newTag reads the text of a new tag and checks it: a known kind, a name,
 // none a tag of the kind has, and none that is another tag's other name.
-func (s *TagService) newTag(kind, text string) (c.Tag, error) {
+func (s *tagVocab) newTag(kind, text string) (c.Tag, error) {
 	prefix, name := search.SplitKind(text)
 	t := c.Tag{Type: cmp.Or(prefix, c.TagType(kind), c.TagGeneral), Name: tagName(name)}
 	switch {
@@ -65,7 +65,7 @@ func (s *TagService) newTag(kind, text string) (c.Tag, error) {
 
 // notAnOtherName refuses a name that is the other name of a tag but this
 // one (0 for none): one text, one tag.
-func (s *TagService) notAnOtherName(vocab map[c.TagID]c.Tag, name string, this c.TagID) error {
+func (s *tagVocab) notAnOtherName(vocab map[c.TagID]c.Tag, name string, this c.TagID) error {
 	text := tagkey.Alias(name)
 	owner, err := s.aliasOwner(text)
 	if err != nil || owner == 0 || owner == this {

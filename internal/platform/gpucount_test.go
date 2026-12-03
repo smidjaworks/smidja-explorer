@@ -27,6 +27,9 @@ func TestTheCountersAreSummedForTheOtherProcessesOnTheCard(t *testing.T) {
 	if mb := othersMemory(memory, []int{10}, card); mb != 512 {
 		t.Errorf("others' memory %d MB, want 512", mb)
 	}
+	if per := memoryByProcess(memory, card); per[10] != 2048 || per[20] != 512 || len(per) != 2 {
+		t.Errorf("each process's memory on the card: %v, want 10: 2048, 20: 512", per)
+	}
 	if pct, _ := othersUse(engines, nil, ""); pct != 100 {
 		t.Errorf("every engine of every card: %d%%, want it held to 100", pct)
 	}

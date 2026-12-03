@@ -44,7 +44,7 @@ func (d *Describe) matchBatch(ctx context.Context, b modelBatch) error {
 		return err
 	}
 	asked, inputs := d.matchInputs(ctx, files, checks)
-	defer d.suggestProgress()
+	defer d.suggestProgress(ctx)
 	if len(asked) == 0 {
 		return nil
 	}
@@ -262,12 +262,14 @@ func (d *Describe) checkState(counts c.JobCounts) (state, reason string) {
 	return api.JobWorking, ""
 }
 
-// suggestProgress sends suggest.progress.
-func (d *Describe) suggestProgress() {
+// suggestProgress sends suggest.progress; nothing once ctx ended.
+func (d *Describe) suggestProgress(ctx context.Context) {
 	d.sugRevs.send(d.Emit, api.EvSuggestProgress, func(rev api.Rev) (any, bool) {
-		st, err := d.Checking(context.Background())
+		st, err := d.Checking(ctx)
 		if err != nil {
-			log.Printf("describe: the checks: %v", err)
+			if ctx.Err() == nil {
+				log.Printf("describe: the checks: %v", err)
+			}
 			return nil, false
 		}
 		st.Rev = rev

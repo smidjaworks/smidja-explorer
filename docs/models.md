@@ -2,7 +2,7 @@
 
 <!-- Written by cmd/modeldocs from internal/models/catalogue.json; do not edit. Run `wails3 task models:docs`. -->
 
-What the app can download, by what it is for: the catalogue built into the app, format 2, version 3 ([ADR 0047](adr/0047-phase-4-fast-models.md) §11, §16). Every file is pinned by its size and SHA-256; the app checks both. The GPU memory is the catalogue's estimate of what a model holds on the card while it runs.
+What the app can download, by what it is for: the catalogue built into the app, format 2, version 4 ([ADR 0047](adr/0047-phase-4-fast-models.md) §11, §16). Every file is pinned by its size and SHA-256; the app checks both. The GPU memory is the catalogue's estimate of what a model holds on the card while it runs.
 
 ## Getting the files by hand
 
@@ -148,6 +148,56 @@ JoyTag, a tagger for pictures of every style from hand-drawn to photographic, tr
 
 ## Describing pictures
 
+### Qwen3.5-2B, Q8_0
+
+Alibaba's Qwen3.5 vision and language model in its 2B size, read from Unsloth's 8-bit GGUF conversion with its vision projector. It writes two to four sentences and five fields for each picture: the subject, the setting, the style, the text in it and the people. It reads text in pictures well, counts people, and names what a search would type; about 0.6 seconds a picture and 3.4 GB of the card's memory. It runs in llama-server.
+
+| | |
+|---|---|
+| ID | `qwen3.5-2b-q8-v1` |
+| Roles | description (the default) |
+| GPU memory | about 3,400 MB, estimated |
+| Download | 2.68 GB (2,680,240,064 bytes) in 2 files |
+| Folder | `models/qwen3.5-2b-q8-v1` in the models folder |
+| Model card | [huggingface.co/Qwen/Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B) |
+| Sizes and hashes | Hashed from a download, and equal to the host's records |
+
+| Put it at | Size | SHA-256 | Address |
+|---|---|---|---|
+| `models/qwen3.5-2b-q8-v1/Qwen3.5-2B-Q8_0.gguf` | 2.01 GB (2,012,012,800 bytes) | `1b04acba824817554f4ce23639bc8495ff70453b8fcb047900c731521021f2c1` | [huggingface.co/…/Qwen3.5-2B-Q8_0.gguf](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q8_0.gguf) |
+| `models/qwen3.5-2b-q8-v1/mmproj-F16.gguf` | 668.2 MB (668,227,264 bytes) | `7035e9cb8d7c6a9681d07eef9a364783e86ea4cd73faab2eabb4f43a101830c7` | [huggingface.co/…/mmproj-F16.gguf](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/mmproj-F16.gguf) |
+
+| Part | Licence | What it allows | Licence | Source |
+|---|---|---|---|---|
+| model | `Apache-2.0` | Use, change and share it for anything, keeping its notices. | [www.apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0) | [huggingface.co/Qwen/Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B): Qwen/Qwen3.5-2B at 15852e8c16360a2fea060d615a32b45270f8a8fc; GGUF by unsloth/Qwen3.5-2B-GGUF at f6d5376be1edb4d416d56da11e5397a961aca8ae |
+
+**By hand.** Qwen publishes no GGUF of this model: both files are Unsloth's conversion of Qwen's weights, the model at 8 bits and its vision projector at 16.
+
+### MiniCPM-V 4.6, Q8_0
+
+OpenBMB's MiniCPM-V 4.6, a small vision and language model built on SigLIP 2 and Qwen3.5-0.8B, read from OpenBMB's own 8-bit GGUF file with its vision projector. It writes the same description and fields as the default with about 1 GB less of the card's memory (2.5 GB), at about 0.7 seconds a picture, but less precisely: more general words, and now and then a sentence that contradicts its fields. The choice for a card short of memory. It runs in llama-server.
+
+| | |
+|---|---|
+| ID | `minicpm-v-4.6-q8-v1` |
+| Roles | description |
+| GPU memory | about 2,500 MB, estimated |
+| Download | 1.92 GB (1,920,338,560 bytes) in 2 files |
+| Folder | `models/minicpm-v-4.6-q8-v1` in the models folder |
+| Model card | [huggingface.co/openbmb/MiniCPM-V-4.6](https://huggingface.co/openbmb/MiniCPM-V-4.6) |
+| Sizes and hashes | Hashed from a download, and equal to the host's records |
+
+| Put it at | Size | SHA-256 | Address |
+|---|---|---|---|
+| `models/minicpm-v-4.6-q8-v1/MiniCPM-V-4_6-Q8_0.gguf` | 811.6 MB (811,591,616 bytes) | `5cc8be0b5fb0c5bd3ad4e017000a9055a4e7dd09ca41a068dfb245e43d7422e4` | [huggingface.co/…/MiniCPM-V-4_6-Q8_0.gguf](https://huggingface.co/openbmb/MiniCPM-V-4.6-gguf/resolve/ac0c3e0252360919973176bf63a2dbffdc67d6bd/MiniCPM-V-4_6-Q8_0.gguf) |
+| `models/minicpm-v-4.6-q8-v1/mmproj-model-f16.gguf` | 1.11 GB (1,108,746,944 bytes) | `ca931d861d0801d9003e50697cd764721a334107c0e0415a51168ee1938462de` | [huggingface.co/…/mmproj-model-f16.gguf](https://huggingface.co/openbmb/MiniCPM-V-4.6-gguf/resolve/ac0c3e0252360919973176bf63a2dbffdc67d6bd/mmproj-model-f16.gguf) |
+
+| Part | Licence | What it allows | Licence | Source |
+|---|---|---|---|---|
+| model | `Apache-2.0` | Use, change and share it for anything, keeping its notices. | [www.apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0) | [huggingface.co/openbmb/MiniCPM-V-4.6](https://huggingface.co/openbmb/MiniCPM-V-4.6): openbmb/MiniCPM-V-4.6 at 97328f3c2d70c4645b6a35594807eb6932068635; GGUF by openbmb/MiniCPM-V-4.6-gguf at ac0c3e0252360919973176bf63a2dbffdc67d6bd |
+
+**By hand.** Both files are from OpenBMB's own GGUF repository: the model at 8 bits and its vision projector at 16.
+
 ### Qwen3 Embedding 0.6B, Q8_0
 
 Alibaba's Qwen3 Embedding in its 0.6B size, a text encoder that places a sentence and a passage in one space, read from its 8-bit GGUF file. It turns each picture's description into a vector, so a sentence searched finds pictures by what their descriptions say, beside what the image similarity model sees. Small and fast; it runs in llama-server beside the description model.
@@ -156,11 +206,11 @@ Alibaba's Qwen3 Embedding in its 0.6B size, a text encoder that places a sentenc
 |---|---|
 | ID | `qwen3-embedding-0.6b-q8-v1` |
 | Roles | text embedder (the default) |
-| GPU memory | about 1,200 MB, estimated |
+| GPU memory | about 1,300 MB, estimated |
 | Download | 639.2 MB (639,150,592 bytes) in 1 files |
 | Folder | `models/qwen3-embedding-0.6b-q8-v1` in the models folder |
 | Model card | [huggingface.co/Qwen/Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) |
-| Sizes and hashes | From the host's records. Size and SHA-256 from Hugging Face's LFS records, not downloaded; no known answers. The licence is stated in the model card (Apache-2.0); the repository holds no licence file. |
+| Sizes and hashes | Hashed from a download, and equal to the host's records |
 
 | Put it at | Size | SHA-256 | Address |
 |---|---|---|---|
@@ -224,3 +274,61 @@ The app takes these out of the archives, into `runtime/1.32.0`:
 | cudnn | `LicenseRef-NVIDIA-cuDNN-SLA` | Proprietary, with terms like CUDA's: for use on this computer with an NVIDIA graphics card, not to be shared further. | [docs.nvidia.com/deeplearning/cudnn/sla](https://docs.nvidia.com/deeplearning/cudnn/sla/) | [docs.nvidia.com/deeplearning/cudnn/sla](https://docs.nvidia.com/deeplearning/cudnn/sla/): NVIDIA's redistributable archive of cuDNN 9.28.1.4 for CUDA 13 |
 
 **By hand.** Put the three archives whole in the pack's download folder: the app takes the DLLs and the licence texts out of them and leaves the archives there. NVIDIA's archives come only from NVIDIA.
+
+## Runtime: llama-server
+
+### llama-server b12774 for CUDA
+
+llama.cpp's server, the program the description model and the text model run in, built for CUDA 13 on Windows: release b12774 (v1.1.0). The app runs it on this computer only, one process per model, started when there is work and stopped when it is done. It loads cuBLAS from the GPU pack, which it needs.
+
+| | |
+|---|---|
+| ID | `llama-server-b12774` |
+| Roles | model server (the default) |
+| Download | 227.0 MB (226,957,332 bytes) in 3 files |
+| Folder | `llama-server/b12774` in the models folder |
+| Home page | [github.com/ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) |
+| Sizes and hashes | Hashed from a download, and equal to the host's records |
+
+| Put it at | Size | SHA-256 | Address |
+|---|---|---|---|
+| `llama-server/b12774/download/llama-b12774-bin-win-cuda-13.5-x64.zip` | 227.0 MB (226,955,179 bytes) | `28ebbb62c43039b54e3e0b6da9c2cf869c5747ddb5731070684a2c5ec106638f` | [github.com/…/llama-b12774-bin-win-cuda-13.5-x64.zip](https://github.com/ggml-org/llama.cpp/releases/download/b12774/llama-b12774-bin-win-cuda-13.5-x64.zip) |
+| `llama-server/b12774/download/licences/llama.cpp-LICENSE.txt` | 1,078 bytes | `94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d` | [raw.githubusercontent.com/…/LICENSE](https://raw.githubusercontent.com/ggml-org/llama.cpp/171527522610996f5f0acf12334e185156ca8f44/LICENSE) |
+| `llama-server/b12774/download/licences/llama.cpp-LICENSE-jsonhpp.txt` | 1,075 bytes | `c0d068392ea65358b798b8c165103560f06e9e3b38c4ab4e2d8810a7b931af86` | [raw.githubusercontent.com/…/LICENSE-jsonhpp](https://raw.githubusercontent.com/ggml-org/llama.cpp/171527522610996f5f0acf12334e185156ca8f44/licenses/LICENSE-jsonhpp) |
+
+The app takes these out of the archives, into `llama-server/b12774`:
+
+| File | From | Size | SHA-256 |
+|---|---|---|---|
+| `llama-server.exe` | `llama-server.exe` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 10,240 bytes | `e5c47db6b4fe11fab4892da887d77afe358e1b3f90f0425307972d4711ab6da3` |
+| `llama-server-impl.dll` | `llama-server-impl.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 9.9 MB (9,923,584 bytes) | `db162747c9b0936f41a8d907e7ef6020b7431c5b0cff779754a0125f62719dd9` |
+| `llama-common.dll` | `llama-common.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 8.7 MB (8,748,032 bytes) | `842187e84dd1dbf1c6c810b4f61807cd23c006dcc6fe2761b9059237cd841599` |
+| `llama.dll` | `llama.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 4.3 MB (4,271,104 bytes) | `99cce170a625d228983c3fa7fc3429ffc41779c3f8839883611a5d57d27531bb` |
+| `mtmd.dll` | `mtmd.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 3.1 MB (3,052,032 bytes) | `c03b6d1fc850d9a345cb4e554aaac2dc1b4cdc05ac1f819e07dac473a93aa70e` |
+| `ggml.dll` | `ggml.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 78,848 bytes | `3def3e6741d886efd04c541f27549000517f43ea27e87bd6dba4618d8c094657` |
+| `ggml-base.dll` | `ggml-base.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 849,920 bytes | `3a8cfdb34d404cb2ec844a184e857b60336de407ca018ec37b3c10882eb59a67` |
+| `ggml-cuda.dll` | `ggml-cuda.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 217.3 MB (217,337,856 bytes) | `366f698c7e754eee5785058e57f7dc77006def932cdba37de1e780e2b31b5bcf` |
+| `libomp.dll` | `libomp.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 856,064 bytes | `1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40` |
+| `ggml-cpu-alderlake.dll` | `ggml-cpu-alderlake.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 1.5 MB (1,502,720 bytes) | `2246b3d61947cc77fc8c053bcd0015dfff39d1ebb38b9c7a75c40caec666fb53` |
+| `ggml-cpu-cannonlake.dll` | `ggml-cpu-cannonlake.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 1.7 MB (1,737,728 bytes) | `ef40121189b72020aec77e67a2388fec76088a9068b2ff2de0ac3ea2c06f2661` |
+| `ggml-cpu-cascadelake.dll` | `ggml-cpu-cascadelake.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 1.7 MB (1,706,496 bytes) | `581897158c338521d2d685c37f2fd194c6074eb444fc50b20f1f6527b0045a5d` |
+| `ggml-cpu-cooperlake.dll` | `ggml-cpu-cooperlake.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 1.7 MB (1,715,712 bytes) | `4f7f463c14f1ca6d16e8c6a2b2f957809b9e4be37c005918b2d97a3fb196111d` |
+| `ggml-cpu-haswell.dll` | `ggml-cpu-haswell.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 1.5 MB (1,508,352 bytes) | `f06fd1895b6b0af11fc0112f4d690aa317826261202d6aa891f17c6720e61c8e` |
+| `ggml-cpu-icelake.dll` | `ggml-cpu-icelake.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 1.7 MB (1,715,200 bytes) | `b0ea1fb51cce3cdc3c370109ee23c485e256b77f8326c7b8d29fc6c51cb3871a` |
+| `ggml-cpu-ivybridge.dll` | `ggml-cpu-ivybridge.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 1.4 MB (1,376,768 bytes) | `a1b2e99f4ee0c4028d29c7ae9e08773f5a5402a064f03fc503a143f8e38ea8aa` |
+| `ggml-cpu-piledriver.dll` | `ggml-cpu-piledriver.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 1.4 MB (1,371,136 bytes) | `7a8191c82bd64fe1bcd0cc95675ba6af7094f07de07eb55192805515fedc5b0a` |
+| `ggml-cpu-sandybridge.dll` | `ggml-cpu-sandybridge.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 1.3 MB (1,346,048 bytes) | `a0fefbd9bb2ef138075bc012f5dd6c88fbe820898636b1fc14f1aca3bbe7ee03` |
+| `ggml-cpu-sapphirerapids.dll` | `ggml-cpu-sapphirerapids.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 2.0 MB (1,994,752 bytes) | `dd4947f2c500038444de4e2d202c3d54a9f10bbc3ca662351082cf910c3e4d19` |
+| `ggml-cpu-skylakex.dll` | `ggml-cpu-skylakex.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 1.7 MB (1,729,024 bytes) | `13d486e0a15fd3d7523914435809595b9f808f6e188456e612874e2f40b037fd` |
+| `ggml-cpu-sse42.dll` | `ggml-cpu-sse42.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 968,704 bytes | `fe3ac0798aa2ffa711fc2ef5b62f2fdd701cf0a53f76df58b61c2bd7abffd9ca` |
+| `ggml-cpu-x64.dll` | `ggml-cpu-x64.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 961,536 bytes | `9f2c6a8b87f24f03bbde96a50cbe6587e91752614b171ca505d6c7f92c06aba3` |
+| `ggml-cpu-zen4.dll` | `ggml-cpu-zen4.dll` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 1.7 MB (1,724,416 bytes) | `85e8f1b7aff02fbfece3eea7cfa14ea076ff2862fd4805fee4eeb6b784a3f665` |
+| `licences/LICENSE-LLVM-OpenMP.txt` | `LICENSE-LLVM-OpenMP` in `llama-b12774-bin-win-cuda-13.5-x64.zip` | 19,741 bytes | `fdad1758a9e1f9d5a81e18879b3406772115edc92c24bfa36b70c654f325e8e4` |
+
+| Part | Licence | What it allows | Licence | Source |
+|---|---|---|---|---|
+| llama.cpp | `MIT` | Use, change and share it for anything, keeping its notices. Its third-party notices come with it. | [spdx.org/licenses/MIT.html](https://spdx.org/licenses/MIT.html) | [github.com/ggml-org/llama.cpp/releases/tag/b12774](https://github.com/ggml-org/llama.cpp/releases/tag/b12774): ggml-org/llama.cpp release b12774 (v1.1.0) at 171527522610996f5f0acf12334e185156ca8f44 |
+| json | `MIT` | Use, change and share it for anything, keeping its notices. Its third-party notices come with it. | [spdx.org/licenses/MIT.html](https://spdx.org/licenses/MIT.html) | [github.com/nlohmann/json](https://github.com/nlohmann/json): nlohmann/json, built into llama-server; its text from ggml-org/llama.cpp at 171527522610996f5f0acf12334e185156ca8f44 |
+| openmp | `Apache-2.0 WITH LLVM-exception` | Use, change and share it for anything, keeping its notices. | [spdx.org/licenses/LLVM-exception.html](https://spdx.org/licenses/LLVM-exception.html) | [openmp.llvm.org](https://openmp.llvm.org/): LLVM's OpenMP runtime (libomp.dll), shipped in llama.cpp's release b12774 |
+
+**By hand.** Put the zip and the two licence texts in the download folder, the texts in its licences folder: the app takes llama-server and its libraries out of the zip and leaves the zip there. Only the CUDA 13.5 build for Windows is used; NVIDIA's cudart zip of the same release is not needed.

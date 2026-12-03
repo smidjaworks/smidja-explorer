@@ -140,7 +140,7 @@ export const fromName = (from: v.ViewerFrom): string => t(`viewer.from.${from}`)
 
 /** The bar over the stage: the full viewer's, or the look-only one's. */
 export function ViewerBar({ id, index }: OpenViewerProps): JSX.Element {
-  s.rowsVersion.value; // the name comes with the row
+  void s.rowsVersion.value; // the name comes with the row
   const from = v.list.value.from;
   return from === undefined ? <FullBar id={id} index={index} /> : <LookBar id={id} index={index} from={from} />;
 }

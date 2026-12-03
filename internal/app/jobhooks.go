@@ -22,9 +22,6 @@ var (
 	errDownloadFailed = errors.New("the download failed")
 )
 
-// sourcesLine is the line of the reading of sources.
-func (k *Core) sourcesLine() *JobLine { return k.Jobs.Line(api.JobSources, "") }
-
 // UseLines gives the lines of the Queue to the parts built beside the
 // core (the clean-up, the library check) and reads when each line last
 // finished. Call it once they are set, before the jobs start.
@@ -39,18 +36,6 @@ func (k *Core) UseLines(ctx context.Context) error {
 		}
 	}
 	return k.Jobs.Load(ctx)
-}
-
-// modelLines gives the models' work its lines: one per model in a role,
-// and the census'.
-func (k *Core) modelLines(d *Describe, census *Census) {
-	if d != nil {
-		d.Jobs = k.Jobs
-		k.Jobs.Models = d.Lines
-	}
-	if census != nil {
-		census.Line = k.Jobs.Line(api.JobCensus, "")
-	}
 }
 
 // lineStarts starts the scans' line on a walk of path, one of the library

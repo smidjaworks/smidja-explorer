@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -15,7 +17,8 @@ import (
 )
 
 // The model server's call surface (board 84): who runs it, the owner's
-// address, each model in a role on it, and "Start again".
+// address and key, each model in a role on it with the app's server's
+// live state, Stop and Start, and "Start again".
 
 // ServerService is api.EndpointAPI.
 type ServerService struct{ core *Core }
@@ -46,7 +49,7 @@ func (s *ServerService) Server() (api.ServerStatus, error) {
 	if s.core.Servers == nil {
 		return api.ServerStatus{}, errNoServers()
 	}
-	return s.core.serverStatus(), nil
+	return s.core.serverNow(), nil
 }
 
 // SetServer makes the owner's server at address the one the models run
@@ -58,7 +61,7 @@ func (s *ServerService) SetServer(address string) (api.ServerStatus, error) {
 	}
 	address = strings.TrimSpace(address)
 	if address != "" {
-		_, err := models.NewOwnServer(address)
+		_, err := models.NewOwnServer(address, "")
 		switch {
 		case errors.Is(err, models.ErrRemoteServer):
 			return api.ServerStatus{}, errNotLoopback(address)
@@ -69,20 +72,53 @@ func (s *ServerService) SetServer(address string) (api.ServerStatus, error) {
 	if err := srv.SetAddress(context.Background(), address); err != nil {
 		return api.ServerStatus{}, storeError(err, errNotBuilt())
 	}
-	return s.core.serverStatus(), nil
+	return s.core.serverNow(), nil
 }
 
 // CheckServer asks the owner's server its list of models; the app's are
-// only read.
-func (s *ServerService) CheckServer() (api.ServerStatus, error) {
+// only read. The question ends when the call is cancelled.
+func (s *ServerService) CheckServer(ctx context.Context) (api.ServerStatus, error) {
 	if s.core.Servers == nil {
 		return api.ServerStatus{}, errNoServers()
 	}
-	st := s.core.serverStatus()
+	st := s.core.serverNow()
 	if own, ok := s.core.Servers.Own(); ok {
-		st.Listed, st.Reason = listModels(own.BaseURL())
+		st.Listed, st.Reason = listModels(ctx, own.BaseURL(), own.APIKey())
 	}
 	return st, nil
+}
+
+// SetServerKey keeps the owner's server's API key, "" for none.
+func (s *ServerService) SetServerKey(key string) (api.ServerStatus, error) {
+	if s.core.Servers == nil {
+		return api.ServerStatus{}, errNoServers()
+	}
+	if err := s.core.Servers.SetKey(context.Background(), strings.TrimSpace(key)); err != nil {
+		return api.ServerStatus{}, storeError(err, errNotBuilt())
+	}
+	return s.core.serverNow(), nil
+}
+
+// StopServer stops the app's servers now; each starts again with the
+// next batch.
+func (s *ServerService) StopServer() (api.ServerStatus, error) {
+	if s.core.Servers == nil {
+		return api.ServerStatus{}, errNoServers()
+	}
+	if err := s.core.Servers.StopNow(context.Background()); err != nil {
+		log.Printf("the model servers, stopped: %v", err)
+	}
+	return s.core.serverNow(), nil
+}
+
+// StartServer starts the app's servers of the models in roles, in the
+// background.
+func (s *ServerService) StartServer() (api.ServerStatus, error) {
+	if s.core.Servers == nil {
+		return api.ServerStatus{}, errNoServers()
+	}
+	s.core.Servers.StartNow()
+	return s.core.serverNow(), nil
 }
 
 // StartServerAgain lets a server that ended twice start again, and the
@@ -91,17 +127,27 @@ func (s *ServerService) StartServerAgain() error {
 	if s.core.Servers == nil {
 		return errNoServers()
 	}
-	s.core.Servers.StopAll(context.Background()) // a stop forgets the two ends
+	s.core.Servers.Reset(context.Background()) // a stop forgets the two ends
 	if s.core.Describe != nil {
 		s.core.Describe.ServerAgain()
 	}
 	return nil
 }
 
-// serverStatus is the block: the kind, the address, and each model in a
-// role on a server, its state as the app knows it.
+// serverNow is the block with the revision of the last server.changed.
+func (k *Core) serverNow() api.ServerStatus {
+	st := k.serverStatus()
+	st.Rev = k.serverRevs.last()
+	return st
+}
+
+// serverStatus is the block: the kind, the address, the program, and
+// each model in a role on a server, its state as the app knows it.
 func (k *Core) serverStatus() api.ServerStatus {
-	st := api.ServerStatus{Kind: api.ServerApp, Listed: []string{}, Models: []api.ServedModel{}}
+	st := api.ServerStatus{
+		Kind: api.ServerApp, KeySet: k.Servers.KeySet(), Program: programVersion(k.Servers),
+		Listed: []string{}, Models: []api.ServedModel{},
+	}
 	if addr := k.Servers.Address(); addr != "" {
 		st.Kind, st.Address = api.ServerOwn, addr
 	}
@@ -112,26 +158,66 @@ func (k *Core) serverStatus() api.ServerStatus {
 		if role.Server == nil {
 			continue
 		}
-		st.Models = append(st.Models, servedModel(role))
+		st.Models = append(st.Models, k.servedModel(role))
 	}
 	return st
 }
 
-// servedModel is one role's model on its server.
-func servedModel(role models.Role) api.ServedModel {
-	m := api.ServedModel{Model: role.Info().ID, Role: string(role.Name), State: api.ServerStopped}
-	if base := role.Server.BaseURL(); base != "" {
-		m.State, m.Address = api.ServerRunning, hostOf(base)
+// programVersion is the version of llama-server ready: the name of its
+// download's folder, llama-server\<version>; "" for none.
+func programVersion(s *ModelServers) string {
+	exe, _ := s.program()
+	if !models.ProgramThere(exe) {
+		return ""
 	}
+	return filepath.Base(filepath.Dir(exe))
+}
+
+// servedModel is one role's model on its server.
+func (k *Core) servedModel(role models.Role) api.ServedModel {
+	m := api.ServedModel{Model: role.Info().ID, Role: string(role.Name), State: api.ServerStopped, MemoryMB: -1}
 	a, ok := role.Server.(*appServer)
 	if !ok {
+		if base := role.Server.BaseURL(); base != "" {
+			m.State, m.Address = api.ServerRunning, hostOf(base)
+		}
 		return m
 	}
-	m.Restarts = a.srv.Ended()
-	if err := a.srv.Failed(); err != nil {
-		m.State, m.Reason = api.ServerFailed, serverReason(err)
+	f := a.facts()
+	m.NeedMB, m.Restarts, m.Stopped, m.StoppedMs = a.vramMB, f.Ended, f.stopped, unixMs(f.stoppedAt)
+	switch {
+	case f.Failed != nil:
+		m.State, m.Reason = api.ServerFailed, serverReason(f.Failed)
+	case f.PID != 0:
+		m.State, m.Address, m.PID, m.SinceMs = api.ServerStarting, hostOf(f.Base), f.PID, unixMs(f.Since)
+		if f.Ready {
+			m.State = api.ServerRunning
+		}
+		if k.Governor != nil {
+			m.MemoryMB = k.Governor.MemoryOf(f.PID)
+		}
 	}
 	return m
+}
+
+// unixMs is t in Unix milliseconds, 0 for the zero time.
+func unixMs(t time.Time) int64 {
+	if t.IsZero() {
+		return 0
+	}
+	return t.UnixMilli()
+}
+
+// sendServer sends the block now as server.changed.
+func (k *Core) sendServer() {
+	if k.Servers == nil {
+		return
+	}
+	k.serverRevs.send(k.emit, api.EvServerChanged, func(rev api.Rev) (any, bool) {
+		st := k.serverStatus()
+		st.Rev = rev
+		return st, true
+	})
 }
 
 // hostOf is the host and port of an address.
@@ -145,12 +231,15 @@ func hostOf(base string) string {
 
 // listModels asks an OpenAI-style server's /models: the IDs it lists, or
 // why it could not tell.
-func listModels(base string) ([]string, string) {
-	ctx, cancel := context.WithTimeout(context.Background(), checkLimit)
+func listModels(ctx context.Context, base, key string) ([]string, string) {
+	ctx, cancel := context.WithTimeout(ctx, checkLimit)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/models", nil)
 	if err != nil {
 		return []string{}, api.ReasonNoAnswer
+	}
+	if key != "" {
+		req.Header.Set("Authorization", "Bearer "+key)
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

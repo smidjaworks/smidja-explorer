@@ -26,11 +26,11 @@ import {
   type ListCell,
 } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
-import { escapeCloses } from "./takesKeys";
+import { toolKeys } from "./takesKeys";
 import { ToolTab } from "./ToolTab";
 
 /** Escape goes back. */
-const onKey = escapeCloses(() => closeModelTool("compare"));
+const onKey = toolKeys({ close: () => closeModelTool("compare") });
 
 /** The columns of the report's table (board 47). */
 const COLUMNS = "minmax(0, 1fr) 120px repeat(4, 180px)";
