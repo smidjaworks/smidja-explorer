@@ -1333,6 +1333,21 @@ export const en = defineMessages({
     'The merge drops an ignored name: no file gets it suggested, and it does not wait in New names. Built-in names are site housekeeping and come with the app; "You" are the names answered "Not a tag" or added here. Stopping one merges the library again in the background.',
 
   // The names of the keys, as the keyboard help, the menus and the fields show them
+  // The names of single keys, written once for every strip of KeyHints (board 100, rule 4).
+  "key.name.enter": "Enter",
+  "key.name.space": "Space",
+  "key.name.up": "Up",
+  "key.name.down": "Down",
+  "key.name.left": "Left",
+  "key.name.right": "Right",
+  "key.name.esc": "Esc",
+  "key.name.ctrl": "Ctrl",
+  "key.name.shift": "Shift",
+  "key.name.a": "A",
+  "key.name.r": "R",
+  "key.name.j": "J",
+  "key.name.k": "K",
+  "key.name.t": "T",
   "key.open": "Enter",
   "key.copyPath": "Ctrl Shift C",
   "key.refresh": "F5",

@@ -41,6 +41,12 @@ export interface TabsProps<V extends string | number> {
   newLabel?: string;
   /** What the tabs are. */
   "aria-label"?: string;
+  /**
+   * Past the width of the strip: `wrap` (default) puts the tabs on a second line; `shrink` narrows them to `tab-min`
+   * (each at most `tab-max`), cuts their labels with an ellipsis and the full label as the tooltip, then scrolls the
+   * strip; the plus button never shrinks. The window's strip is `shrink`.
+   */
+  fit?: "wrap" | "shrink";
 }
 
 export interface TabProps {
@@ -51,6 +57,8 @@ export interface TabProps {
   active: boolean;
   /** The one tab the Tab key stops at; the arrow keys reach the others. */
   reachable: boolean;
+  /** The label is cut to the tab's width: the full label as the tooltip. */
+  cut: boolean;
   closeLabel: string | undefined;
   onSelect: () => void;
   onClose: (() => void) | undefined;
@@ -83,7 +91,7 @@ function middleClose(onClose: (() => void) | undefined): (event: MouseEvent) => 
  * room unless the tab is active, under the pointer or holds the focus (CSS), so no tab moves; a middle click closes
  * the tab too, the active one as well.
  */
-function Tab({ id, label, drop, active, reachable, closeLabel, onSelect, onClose }: TabProps): JSX.Element {
+function Tab({ id, label, drop, active, reachable, cut, closeLabel, onSelect, onClose }: TabProps): JSX.Element {
   const target = useDrop<HTMLDivElement>(drop ? { ...drop, files: drop.attributes } : undefined);
   return (
     <div
@@ -102,6 +110,7 @@ function Tab({ id, label, drop, active, reachable, closeLabel, onSelect, onClose
         class="ap-tab__label"
         aria-selected={active}
         tabIndex={reachable ? 0 : -1}
+        title={cut ? label : undefined}
         onClick={onSelect}
       >
         {label}
@@ -128,12 +137,13 @@ export function Tabs<V extends string | number>({
   onNew,
   newLabel,
   "aria-label": ariaLabel,
+  fit = "wrap",
 }: TabsProps<V>): JSX.Element {
   const reachable = items.some((item) => item.value === value) ? value : items[0]?.value;
   const base = useId();
   const idOf = (i: number): string => `${base}-tab${i}`;
   return (
-    <div class="ap-tabs" onKeyDown={(e) => moveFocus(e, TAB, LEFT_RIGHT)}>
+    <div class={cx("ap-tabs", fit === "shrink" && "ap-tabs--shrink")} onKeyDown={(e) => moveFocus(e, TAB, LEFT_RIGHT)}>
       <div
         class="ap-tabs__list"
         role="tablist"
@@ -148,6 +158,7 @@ export function Tabs<V extends string | number>({
           drop={item.drop}
           active={item.value === value}
           reachable={item.value === reachable}
+          cut={fit === "shrink"}
           closeLabel={closeLabel?.(item.label)}
           onSelect={() => onChange?.(item.value)}
           onClose={onClose ? () => onClose(item.value) : undefined}

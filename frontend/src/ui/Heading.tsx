@@ -37,6 +37,8 @@ export interface HeadingProps {
   sticky?: boolean;
   /** Level 3 only: the label without its padding, its words in line with what is under it, for a group inside a panel, a card or a box of facts. In a sidebar it keeps the padding. */
   flush?: boolean;
+  /** The title kept whole on one line; the meta, the note and the summary give way, cut with an ellipsis (a role's name on Models). */
+  oneLine?: boolean;
   /** Level 4: makes the whole header a button. The event tells whether Ctrl or Shift was held. Not with a fold. */
   onClick?: (event: MouseEvent) => void;
   /** Tooltip of the heading. */
@@ -147,7 +149,8 @@ function HeadingLine({
 
 /** One heading, four levels: a tab's page, a panel, a group of a sidebar or a panel, a group of items. Any level can fold. */
 export function Heading(props: HeadingProps): JSX.Element {
-  const { level = 2, open, defaultOpen, onToggle, sticky = false, flush = false, onClick, tooltip, children } = props;
+  const { level = 2, open, defaultOpen, onToggle, sticky = false, flush = false, oneLine = false } = props;
+  const { onClick, tooltip, children } = props;
   const fold = useFold(open, defaultOpen, onToggle);
   const press = !fold.folds && onClick !== undefined;
   const body = children === undefined || children === null ? null : <p class="ap-heading__body">{children}</p>;
@@ -159,6 +162,7 @@ export function Heading(props: HeadingProps): JSX.Element {
     fold.folds && !fold.open && "is-closed",
     sticky && "ap-heading--sticky",
     press && "ap-heading--button",
+    oneLine && "ap-heading--oneline",
   );
   if (press) {
     return (

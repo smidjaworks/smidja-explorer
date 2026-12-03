@@ -500,3 +500,4 @@
 .ap-fact__value--warn{color:var(--warn, #8a5a00)}
 .ap-fact__value--danger{color:var(--danger, #b3261e);font-weight:600}
 .ap-fact__note{color:var(--mute, #5a5a5a)}
+.ap-table--virtual .ap-table__group>.ap-heading--sticky{top:var(--row, 32px)}

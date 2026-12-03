@@ -66,6 +66,11 @@ export interface GridTileProps {
    * presses stay in it, as the corner's do.
    */
   action?: ComponentChildren;
+  /**
+   * The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn
+   * fitted to the tile's box; the thumbnail itself is not made again.
+   */
+  turn?: 0 | 90 | 180 | 270;
 }
 
 export interface TileCornerProps {
@@ -202,12 +207,20 @@ function Picture({
   );
 }
 
+/** The classes and the angle of a turned tile: a quarter turn is measured to fit the box. */
+function turnOf(turn: GridTileProps["turn"]): { classes: string; style: CSSProperties | undefined } {
+  if (!turn) return { classes: "", style: undefined };
+  return { classes: cx("ap-tile--turn", turn % 180 !== 0 && "ap-tile--side"), style: { "--tile-turn": `${turn}deg` } };
+}
+
 /** One image or file in the grid. */
 export function GridTile(props: GridTileProps): JSX.Element {
-  const { state = "default", kind, icon, name, label, title, onDblClick } = props;
+  const { state = "default", kind, icon, name, label, title, onDblClick, turn } = props;
+  const turned = turnOf(turn);
   return (
     <div
-      class={cx("ap-tile", `ap-tile--${state}`, isKind(kind, icon) && "ap-tile--kind")}
+      class={cx("ap-tile", `ap-tile--${state}`, isKind(kind, icon) && "ap-tile--kind", turned.classes)}
+      style={turned.style}
       title={title}
       onDblClick={onDblClick}
     >

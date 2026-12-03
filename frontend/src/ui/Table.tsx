@@ -7,6 +7,8 @@ import { Heading } from "./Heading";
 import { ListRow, type ListCell, type ListRowProps } from "./ListRow";
 import { pointOf, type Point } from "./place";
 import { nextSort, stepTo, tableTracks, type SortDir, type TableSort } from "./tableSort";
+import type { LayoutRun } from "./tableWindow";
+import { ROW_HEIGHT, useTableWindow, type TableWindow } from "./useTableWindow";
 
 /** One column of a Table. */
 export interface TableColumn<K extends string> {
@@ -90,6 +92,19 @@ export interface TableProps<T, K extends string> {
   sticky?: boolean;
   /** Height in px past which the table scrolls in its own box. */
   maxHeight?: number;
+  /**
+   * A long list (Batches, the file log, Missing, the details view): only the rows that show are drawn, the rest
+   * stand as room, with the same rows, keys, roles and sorting. The table fills its box (or `maxHeight`) and scrolls
+   * in itself, its header on top; aria-rowcount and aria-rowindex say where a row is. A group's heading stays on top
+   * of its rows under the header.
+   */
+  virtual?: boolean;
+  /** With `virtual`: the height of every row, default the `row` token (32px). Rows that wrap are not virtual. */
+  rowHeight?: number;
+  /** With `virtual`: the rows drawn now changed, from `first` up to, not with, `last`; the screen reads what they need. */
+  onRange?: (first: number, last: number) => void;
+  /** Rows as ListRow `wrap`: cells that are sentences wrap and the row grows. Not with `virtual`. */
+  wrap?: boolean;
   /** Names the table. */
   "aria-label": string;
 }
@@ -230,11 +245,14 @@ const isAll = (e: KeyboardEvent): boolean => e.ctrlKey && !e.shiftKey && (e.key 
 interface Boxes {
   table: RefObject<HTMLDivElement | null>;
   body: RefObject<HTMLDivElement | null>;
+  win: TableWindow;
 }
 
-/** Moves the keyboard focus to the row at `place`. */
-const focusRow = (b: Boxes, place: number): void =>
+/** Moves the keyboard focus to the row at `place`; in a virtual table it is scrolled into view, and drawn first. */
+function focusRow(b: Boxes, place: number): void {
+  b.win.reach(place);
   b.body.current?.querySelector<HTMLElement>(`[data-row="${place}"]`)?.focus();
+}
 
 /** Space, Enter, the menu key and Ctrl+A on the row at `on`; true when the key was one of them. */
 function rowCommand(e: KeyboardEvent, on: number, r: Rows, opens: boolean): boolean {
@@ -261,7 +279,7 @@ function rowCommand(e: KeyboardEvent, on: number, r: Rows, opens: boolean): bool
 
 /** Up, Down, Page Up, Page Down, Home and End: the choice and the focus; with Ctrl the focus only; with Shift a range. */
 function rowMove(e: KeyboardEvent, r: Rows, b: Boxes): boolean {
-  const to = stepTo(e.key, r.cur, r.drawn.length, pageRows(b.table.current));
+  const to = stepTo(e.key, r.cur, r.drawn.length, b.win.page ?? pageRows(b.table.current));
   if (to === undefined) return false;
   if (e.ctrlKey) r.focus(to);
   else if (!(e.shiftKey && r.range(to))) r.choose(to, false);
@@ -292,12 +310,17 @@ interface RowContext<K extends string> {
   tracks: string;
   grid: boolean;
   opens: boolean;
+  /** Rows as ListRow wrap. */
+  wrap: boolean;
   r: Rows;
+  win: TableWindow;
 }
 
 /** The ListRow of one row: in a grid chosen by a click (with Ctrl, picked) and in the tab order when focused; opened by a double click. */
 function rowProps<K extends string>(view: TableRow, place: number, x: RowContext<K>): ListRowProps {
   const props: ListRowProps = { columns: x.tracks, cells: tableCells(view.cells, x.columns), place };
+  if (x.wrap) props.wrap = true;
+  if (x.win.on) props.rowIndex = place + 2;
   if (view.muted) props.muted = true;
   if (view.tone) props.tone = view.tone;
   if (x.grid) {
@@ -323,6 +346,22 @@ export interface TableRun {
   rows: TableRow[];
 }
 
+/** The runs as the window lays them out: where each starts, how long it is, whether it has a heading. */
+export const layoutRuns = (runs: readonly TableRun[]): LayoutRun[] =>
+  runs.map((run) => ({ start: run.start, length: run.rows.length, heading: run.group !== undefined }));
+
+/** The part of each run the window draws; runs outside it go. */
+function windowRuns(runs: readonly TableRun[], win: TableWindow): TableRun[] {
+  if (!win.on) return [...runs];
+  const { first, last } = win.range;
+  return runs
+    .filter((run) => run.start < last && run.start + run.rows.length > first)
+    .map((run) => {
+      const from = Math.max(first, run.start);
+      return { ...run, start: from, rows: run.rows.slice(from - run.start, last - run.start) };
+    });
+}
+
 /** The rows in runs: a new run where the group changes. */
 export function tableRuns(drawn: readonly TableRow[]): TableRun[] {
   const out: TableRun[] = [];
@@ -336,15 +375,19 @@ export function tableRuns(drawn: readonly TableRow[]): TableRun[] {
 
 export interface TableRowsProps<K extends string> {
   x: RowContext<K>;
+  runs: readonly TableRun[];
 }
 
-/** The rows; with groups, each run under its heading. */
-function TableRows<K extends string>({ x }: TableRowsProps<K>): JSX.Element {
+/** The rows drawn; with groups, each run under its heading (in a virtual table the heading of the run cut at the top too). */
+function TableRows<K extends string>({ x, runs }: TableRowsProps<K>): JSX.Element {
   const line = (view: TableRow, place: number): JSX.Element => <ListRow key={view.key} {...rowProps(view, place, x)} />;
-  if (!x.r.drawn.some((r) => r.group !== undefined)) return <>{x.r.drawn.map(line)}</>;
+  const shown = windowRuns(runs, x.win);
+  if (!runs.some((run) => run.group !== undefined)) {
+    return <>{shown.flatMap((run) => run.rows.map((view, i) => line(view, run.start + i)))}</>;
+  }
   return (
     <>
-      {tableRuns(x.r.drawn).map((run) => (
+      {shown.map((run) => (
         <div
           key={`${run.group?.key ?? ""}:${run.start}`}
           class="ap-table__group"
@@ -371,15 +414,20 @@ export interface TableHeadProps<K extends string> {
   columns: readonly TableColumn<K>[];
   sort?: TableSort<K> | undefined;
   onSort?: ((key: K, dir: SortDir) => void) | undefined;
+  /** In a virtual table: 1, the header's place among the rows. */
+  rowIndex?: number;
 }
 
-/**
- * A Table's header alone, for rows a screen draws a window at a time (rule
- * 6): the same cells, widths, sort buttons and arrows. Its rows are ListRows
- * with `tableTracks(columns)` and `tableCells`.
- */
-export function TableHead<K extends string>({ columns, sort, onSort }: TableHeadProps<K>): JSX.Element {
-  return <ListRow header columns={tableTracks(columns)} cells={headCells(columns, sort, onSort)} />;
+/** A Table's header: the same cells, widths, sort buttons and arrows; in a virtual table the first of its rows. */
+export function TableHead<K extends string>({ columns, sort, onSort, rowIndex }: TableHeadProps<K>): JSX.Element {
+  return (
+    <ListRow
+      header
+      columns={tableTracks(columns)}
+      cells={headCells(columns, sort, onSort)}
+      {...(rowIndex !== undefined ? { rowIndex } : {})}
+    />
+  );
 }
 
 export interface TableEmptyStateProps {
@@ -407,45 +455,67 @@ function TableEmptyState({ empty, onAction }: TableEmptyStateProps): JSX.Element
  * a header that stays on top, rows under group headings. With rows to choose
  * or open it is a grid; without, a plain table.
  */
-export function Table<T, K extends string>({
-  columns,
-  rows,
-  draw,
-  sort,
-  onSort,
-  chosen,
-  onChoose,
-  onPick,
-  onOpen,
-  onContextMenu,
-  empty,
-  onEmptyAction,
-  sticky = false,
-  maxHeight,
-  "aria-label": ariaLabel,
-}: TableProps<T, K>): JSX.Element {
-  const boxes: Boxes = { table: useRef<HTMLDivElement>(null), body: useRef<HTMLDivElement>(null) };
+export function Table<T, K extends string>(props: TableProps<T, K>): JSX.Element {
+  const { columns, rows, draw, chosen, onChoose, onPick, onOpen, onContextMenu, virtual = false } = props;
+  const table = useRef<HTMLDivElement>(null);
   const r = useRows(rows, draw, chosen, { onChoose, onPick, onOpen, onContextMenu });
+  const runs = tableRuns(r.drawn);
+  const on = virtual && r.drawn.length > 0;
+  const win = useTableWindow({
+    on,
+    runs: layoutRuns(runs),
+    rowHeight: props.rowHeight ?? ROW_HEIGHT,
+    maxHeight: props.maxHeight,
+    box: table,
+    onRange: props.onRange,
+  });
+  const boxes: Boxes = { table, body: useRef<HTMLDivElement>(null), win };
   const grid = chosen !== undefined || onChoose !== undefined || onPick !== undefined || onOpen !== undefined;
-  const opens = onOpen !== undefined;
-  const grouped = r.drawn.some((row) => row.group !== undefined);
+  const x: RowContext<K> = {
+    columns,
+    tracks: tableTracks(columns),
+    grid,
+    opens: onOpen !== undefined,
+    wrap: props.wrap === true && !virtual,
+    r,
+    win,
+  };
+  return <TableBox props={props} boxes={boxes} x={x} runs={runs} />;
+}
+
+export interface TableBoxProps<T, K extends string> {
+  props: TableProps<T, K>;
+  boxes: Boxes;
+  x: RowContext<K>;
+  runs: readonly TableRun[];
+}
+
+/** The table's box: the header, then the rows or what it says without them. */
+function TableBox<T, K extends string>({ props, boxes, x, runs }: TableBoxProps<T, K>): JSX.Element {
+  const { columns, sort, onSort, empty, onEmptyAction, sticky = false, maxHeight, "aria-label": ariaLabel } = props;
+  const { r, win } = x;
+  const grouped = runs.some((run) => run.group !== undefined);
+  const scrolls = maxHeight !== undefined;
   return (
     <div
       ref={boxes.table}
-      class={cx("ap-table", sticky && "ap-table--sticky", maxHeight !== undefined && "ap-table--scroll")}
-      role={grid ? "grid" : "table"}
+      class={cx("ap-table", sticky && "ap-table--sticky", scrolls && "ap-table--scroll", props.virtual && "ap-table--virtual")}
+      role={x.grid ? "grid" : "table"}
       aria-label={ariaLabel}
-      style={maxHeight !== undefined ? { maxHeight: `${maxHeight}px` } : undefined}
+      aria-rowcount={props.virtual ? r.drawn.length + 1 : undefined}
+      style={scrolls ? { maxHeight: `${maxHeight}px` } : undefined}
+      onScroll={win.onScroll}
     >
-      <TableHead columns={columns} sort={sort} onSort={onSort} />
+      <TableHead columns={columns} sort={sort} onSort={onSort} {...(props.virtual ? { rowIndex: 1 } : {})} />
       <div
         ref={boxes.body}
-        class="ap-table__body"
+        class={cx("ap-table__body", win.on && "ap-table__body--virtual")}
         role={grouped ? undefined : "rowgroup"}
-        onKeyDown={grid || r.menu ? rowKeys(r, boxes, opens) : undefined}
+        style={win.room}
+        onKeyDown={x.grid || r.menu ? rowKeys(r, boxes, x.opens) : undefined}
       >
         {r.drawn.length === 0 && empty ? <TableEmptyState empty={empty} onAction={onEmptyAction} /> : null}
-        <TableRows x={{ columns, tracks: tableTracks(columns), grid, opens, r }} />
+        <TableRows x={x} runs={runs} />
       </div>
     </div>
   );

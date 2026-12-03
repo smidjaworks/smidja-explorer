@@ -4,6 +4,7 @@ export { type UiAction } from "./action";
 export { Badge, type BadgeProps } from "./Badge";
 export { Banner, type BannerProps } from "./Banner";
 export { Breadcrumbs, type BreadcrumbsProps } from "./Breadcrumbs";
+export { Card, type CardProps } from "./Card";
 export { Button, buttonClass, type ButtonLook, type ButtonProps } from "./Button";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
 export { Chip, type ChipProps } from "./Chip";
@@ -22,14 +23,17 @@ export {
 } from "./drop";
 export { DownloadRow, type DownloadRowProps, type DownloadState } from "./DownloadRow";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
+export { Facts, type FactItem, type FactsProps } from "./Facts";
 export { Field, type FieldProps } from "./Field";
 export { Floating, type FloatingProps } from "./Floating";
 export { FolderTile, type FolderTileProps } from "./FolderTile";
 export { GridTile, type GridTileProps } from "./GridTile";
 export { Heading, type HeadingLevel, type HeadingProps } from "./Heading";
 export { Icon, type IconName, type IconProps } from "./Icon";
+export { InlineError, type InlineErrorProps } from "./InlineError";
 export { JobCard, type JobCardProps, type JobState } from "./JobCard";
 export { IconPicker, type IconPickerProps, type IconTint, type TintOption } from "./IconPicker";
+export { KeyHints, type KeyHint, type KeyHintsProps } from "./KeyHints";
 export { LoadFailed, type LoadFailedProps } from "./LoadFailed";
 export { LicenceBlock, type LicenceBlockProps } from "./LicenceBlock";
 export { ListRow, type ListCell, type ListRowProps } from "./ListRow";
@@ -58,6 +62,7 @@ export {
   Table,
   TableHead,
   tableCells,
+  layoutRuns,
   type TableColumn,
   type TableEmpty,
   type TableGroup,

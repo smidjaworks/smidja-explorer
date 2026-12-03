@@ -38,6 +38,8 @@ export interface ChipProps {
   menuLabel?: string;
   /** The menu is open. */
   menuOpen?: boolean;
+  /** Cut the name with an ellipsis to the width the chip is given, as on a tile's tags; give the full name as `title`. */
+  truncate?: boolean;
   /** The tag name. */
   children?: ComponentChildren;
 }
@@ -113,17 +115,27 @@ export interface ChipBodyProps {
   swatch: string | undefined;
   count: string | undefined;
   confidence: string | undefined;
+  truncate: boolean;
   children: ComponentChildren;
 }
 
 /** What the chip shows: its kind, the warning mark, the swatch, the name, then the count and the confidence. */
-function ChipBody({ kind, warning, warningLabel, swatch, count, confidence, children }: ChipBodyProps): JSX.Element {
+function ChipBody({
+  kind,
+  warning,
+  warningLabel,
+  swatch,
+  count,
+  confidence,
+  truncate,
+  children,
+}: ChipBodyProps): JSX.Element {
   return (
     <>
       {has(kind) ? <span class="ap-chip__kind">{kind}</span> : null}
       {warning ? <ChipMark label={warningLabel} /> : null}
       {has(swatch) ? <Swatch color={swatch} size="xs" /> : null}
-      {children}
+      {truncate ? <span class="ap-chip__name">{children}</span> : children}
       {has(count) ? <span class="ap-chip__conf">{count}</span> : null}
       {has(confidence) ? <span class="ap-chip__conf">{confidence}</span> : null}
     </>
@@ -171,15 +183,17 @@ export function Chip({
   onMenu,
   menuLabel,
   menuOpen = false,
+  truncate = false,
   children,
 }: ChipProps): JSX.Element {
-  const body = <ChipBody {...{ kind, warning, warningLabel, swatch, count, confidence }}>{children}</ChipBody>;
+  const body = <ChipBody {...{ kind, warning, warningLabel, swatch, count, confidence, truncate }}>{children}</ChipBody>;
   const pressable = onClick !== undefined;
   return (
     <span
       class={cx(
         "ap-chip",
         `ap-chip--${variant}`,
+        truncate && "ap-chip--truncate",
         muted && "is-muted",
         pressable && "is-pressable",
         warning && "has-warning",
