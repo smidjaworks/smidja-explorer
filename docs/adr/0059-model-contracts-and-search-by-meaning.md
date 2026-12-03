@@ -1,6 +1,6 @@
 # 0059: Model contracts, their implementations, and search by meaning
 
-Status: Proposed (the owner agreed the direction on 2026-12-02); the image-space source and the joiner are built in phase 4d; the contracts, the servers and the server runners with their conformance tests are built against fakes in phase 5, before the spike; the UI of boards 83 to 87 (the viewer's description, the Model server block, the Queue's cards, search by both sources) is agreed with the owner and built (2026-12-03); after the [spike](../phase5-spike.md), the catalogue offers the description models, the text model and `llama-server` b12774, the install's check runs through the server, and the Model server block shows each server's live state (built); the rest with phase 5
+Status: Accepted; the image-space source and the joiner are built in phase 4d; the contracts, the servers and the server runners with their conformance tests are built against fakes in phase 5, before the spike; the UI of boards 83 to 87 (the viewer's description, the Model server block, the Queue's cards, search by both sources) is agreed with the owner and built (2026-12-03); after the [spike](../phase5-spike.md), the catalogue offers the description models, the text model and `llama-server` b12774, the install's check runs through the server, and the Model server block shows each server's live state (built); the rest with phase 5
 
 ## Context
 

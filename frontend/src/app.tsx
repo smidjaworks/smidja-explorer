@@ -10,6 +10,7 @@ import * as describing from "./describing";
 import * as suggesting from "./suggesting";
 import * as dupes from "./duplicates";
 import * as exchange from "./exchange";
+import * as filedrag from "./filedrag";
 import * as filelog from "./filelog";
 import * as filemodels from "./filemodels";
 import * as findsimilar from "./findsimilar";
@@ -73,6 +74,7 @@ function listenToWork(): void {
   missing.listen();
   dupes.listen(tabs.duplicatesShown);
   lookalikes.listen();
+  filedrag.listen(); // files dragged in from Explorer, which Go takes for the web view (boards 23, 72)
   outside.listen(); // a drop on the search field, and whether an image can be searched with (board 72)
   review.listen();
   pins.start();

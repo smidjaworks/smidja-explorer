@@ -79,7 +79,7 @@ body{margin:0}
 <sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -158,12 +158,12 @@ const rules = [
   { n: '8', text: 'A popover may hold a copy of a section\'s most used choices (Choose tags); each choice saves at once, as in the section.' },
 ];
 const decide = [
-  { n: 'D1', text: 'Models becomes Settings › Models, whole, and the Models tab goes; every Open Models opens that section. Recommended: one place for the models, no copy of the folder. (Else: Models stays a tab and Settings › Models goes, with the folder only on the tab.)' },
-  { n: 'D2', text: 'Settings loses its Back bar and closes as every tab does. Recommended.' },
-  { n: 'D3', text: 'The section list in four groups (Library, Models and work, Data, App), drawn. Recommended; Sidebar and Viewer join Library.' },
-  { n: 'D4', text: 'Compare the taggers becomes a sub-page of Settings › Models with Breadcrumbs. Recommended: it is about choosing a model; it opens from Models and from the tag manager\'s Taggers.' },
-  { n: 'D5', text: 'Queue, Tag manager and File log stay tabs, each with a plain Settings button that opens its section (Background work, Models, Files). Recommended.' },
-  { n: 'D6', text: 'Choose tags stays as the popover near at hand, its foot naming Settings › Tags. Recommended.' },
+  { n: 'D1', text: 'Models becomes Settings › Models, whole, and the Models tab goes; every Open Models opens that section. Agreed: one place for the models, no copy of the folder.' },
+  { n: 'D2', text: 'Settings loses its Back bar and closes as every tab does. Agreed.' },
+  { n: 'D3', text: 'The section list in four groups (Library, Models and work, Data, App), drawn. Agreed; Sidebar and Viewer join Library.' },
+  { n: 'D4', text: 'Compare the taggers becomes a sub-page of Settings › Models with Breadcrumbs. Agreed: it is about choosing a model; it opens from Models and from the tag manager\'s Taggers.' },
+  { n: 'D5', text: 'Queue, Tag manager and File log stay tabs, each with a plain Settings button that opens its section (Background work, Models, Files). Agreed.' },
+  { n: 'D6', text: 'Choose tags stays as the popover near at hand, its foot naming Settings › Tags. Agreed.' },
 ];
 return { yes: true, invCols, invRows, findings, tabs, rail, glance, crumbs, popW, popFoot, rules, decide };
 }
