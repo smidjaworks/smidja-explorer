@@ -120,17 +120,6 @@ func (l *Library) Assignments(_ context.Context, file c.FileID) ([]c.TagAssignme
 	return out, nil
 }
 
-func (l *Library) ReplaceSuggestions(_ context.Context, file c.FileID, r c.MergeResult) (err error) {
-	defer l.changes.Told(c.AreaSuggestions, &err)
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.files[file] == nil {
-		return c.ErrNoRow
-	}
-	l.replaceMerge(file, r)
-	return nil
-}
-
 func (l *Library) setState(files []c.FileID, tag c.TagID, s c.TagState) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()

@@ -80,9 +80,6 @@ type ModelStore interface {
 	// AcceptLicence records the owner's acceptance of the licence text with
 	// this SHA-256, at a time.
 	AcceptLicence(ctx context.Context, id, sha256 string, at time.Time) error
-	// CountCrash counts one crash of the worker against the model and
-	// returns how many there are now.
-	CountCrash(ctx context.Context, id string) (int, error)
 	// DeleteModel removes the row and, in the same transaction, every
 	// evidence row of the model, marking those files for the merge, and the
 	// model's jobs. The roles it held are left empty. Its files on disk are
@@ -275,8 +272,8 @@ func CensusGated(item ReviewItem) bool {
 }
 
 // CensusStore keeps the census of the taggers' names: how many files each
-// key is on. The merge's results are written through it: SaveMerges and
-// ReplaceSuggestions leave out a CensusGated item whose key is on fewer
+// key is on. The merge's results are written through it: SaveMerges leaves
+// out a CensusGated item whose key is on fewer
 // than CensusMin files.
 type CensusStore interface {
 	// ReplaceCensus stores a new count, replacing the whole census.

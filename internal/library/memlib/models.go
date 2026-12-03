@@ -179,15 +179,6 @@ func (l *Library) AcceptLicence(_ context.Context, id, sha256 string, at time.Ti
 	return editValue(l, l.models, id, func(m *c.InstalledModel) { m.LicenceSHA256, m.LicenceAccepted = sha256, at })
 }
 
-func (l *Library) CountCrash(_ context.Context, id string) (int, error) {
-	var n int
-	err := editValue(l, l.models, id, func(m *c.InstalledModel) {
-		m.Crashes++
-		n = m.Crashes
-	})
-	return n, err
-}
-
 func (l *Library) DeleteModel(_ context.Context, id string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()

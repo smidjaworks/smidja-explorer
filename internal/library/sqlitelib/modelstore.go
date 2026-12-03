@@ -168,18 +168,6 @@ func (l *Library) AcceptLicence(ctx context.Context, id, sha256 string, at time.
 	})
 }
 
-func (l *Library) CountCrash(ctx context.Context, id string) (int, error) {
-	var n int
-	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if err := changed(tx.NewUpdate().Model((*modelRow)(nil)).Set("crashes = crashes + 1").
-			Where("id = ?", id).Exec(ctx)); err != nil {
-			return err
-		}
-		return tx.NewSelect().Model((*modelRow)(nil)).Column("crashes").Where("id = ?", id).Scan(ctx, &n)
-	})
-	return n, err
-}
-
 func (l *Library) DeleteModel(ctx context.Context, id string) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var files []int64

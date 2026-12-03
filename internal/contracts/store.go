@@ -302,7 +302,6 @@ type FileStore interface {
 
 // SourceStore holds origins, sources and batches.
 type SourceStore interface {
-	SetOrigin(ctx context.Context, file FileID, o Origin) error
 	OriginOf(ctx context.Context, file FileID) (o Origin, ok bool, err error)
 
 	PutSource(ctx context.Context, s Source) (SourceID, error)
@@ -312,8 +311,6 @@ type SourceStore interface {
 	// recorded, each once, sorted, empty ones left out: the site accounts
 	// Other names to check looks for (ADR 0049 §7).
 	SourceAuthors(ctx context.Context) ([]string, error)
-	// FilesToEnrich lists files that have a post URL but no fetched source.
-	FilesToEnrich(ctx context.Context, limit int) ([]FileID, error)
 
 	CreateBatch(ctx context.Context, b Batch, files []FileID) (BatchID, error)
 	Batches(ctx context.Context) ([]Batch, error)
@@ -442,11 +439,6 @@ type TagStore interface {
 	SetNotDuplicate(ctx context.Context, step StepID, p TagPair) error
 	Assignments(ctx context.Context, file FileID) ([]TagAssignment, error)
 
-	// ReplaceSuggestions swaps a file's suggested rows and review items for
-	// the new merge output, so suggestions that lost their support disappear.
-	// Confirmed and rejected rows are never changed, nor a new_tag item the
-	// merge does not write. SaveMerges does the same for many files at once.
-	ReplaceSuggestions(ctx context.Context, file FileID, r MergeResult) error
 	// SetState is the owner confirming, rejecting or adding a tag by hand.
 	SetState(ctx context.Context, step StepID, files []FileID, tag TagID, s TagState) error
 	// TakeOff is the owner taking a tag off files by hand (ADR 0034). The tag
