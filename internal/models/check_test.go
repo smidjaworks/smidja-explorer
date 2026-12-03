@@ -42,9 +42,7 @@ func newAnswering(t *testing.T) *answering {
 	}
 	a := &answering{images: map[string]map[string]json.RawMessage{}, phrases: known.Phrases, runtime: worker.RuntimeOff}
 	for _, img := range known.Images {
-		var name string
-		_ = json.Unmarshal(img["file"], &name)
-		a.images[name] = img
+		a.images[img.File] = img.Answers
 	}
 	return a
 }

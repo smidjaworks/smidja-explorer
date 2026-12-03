@@ -3,14 +3,12 @@ package models
 import (
 	"context"
 	"errors"
-	"math"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/vectors"
 )
 
 // The check of a model llama-server runs, at install (ADR 0059 §2): run
@@ -99,20 +97,12 @@ func checkTextEmbedder(ctx context.Context, emb *ServerEmbedder, dim int) (strin
 	if err != nil {
 		return "", err
 	}
-	texts := make([]string, len(known.Phrases))
-	for i, p := range known.Phrases {
-		texts[i] = p.Text
-	}
-	vecs, err := EmbedTexts(ctx, emb, texts)
-	var failedText *TextFailed
-	switch {
-	case errors.As(err, &failedText):
-		return detailError + detailPhrase + strconv.Itoa(failedText.At), nil
-	case err != nil:
-		return "", err
+	vecs, detail, err := embedPhrases(ctx, emb, known.Phrases)
+	if detail != "" || err != nil {
+		return detail, err
 	}
 	for i, v := range vecs {
-		if len(v) != dim || math.Abs(math.Sqrt(float64(vectors.Dot32(v, v)))-1) > 0.01 {
+		if !unitVector(v, dim) {
 			return detailVector + detailPhrase + strconv.Itoa(i), nil
 		}
 	}

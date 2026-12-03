@@ -36,8 +36,28 @@ const knownDir = "testdata/known-answer"
 // knownAnswers is expected.json: the phrases and, per image, each
 // reference model's answer under its key.
 type knownAnswers struct {
-	Phrases []knownPhrase                `json:"phrases"`
-	Images  []map[string]json.RawMessage `json:"images"`
+	Phrases []knownPhrase `json:"phrases"`
+	Images  []knownRecord `json:"images"`
+}
+
+// knownRecord is one image in expected.json: its file, its SHA-256, and
+// each reference model's answer under its key.
+type knownRecord struct {
+	File, SHA256 string
+	Answers      map[string]json.RawMessage
+}
+
+func (r *knownRecord) UnmarshalJSON(b []byte) error {
+	if err := json.Unmarshal(b, &r.Answers); err != nil {
+		return err
+	}
+	if err := json.Unmarshal(r.Answers["file"], &r.File); err != nil {
+		return fmt.Errorf("a known image without its file: %w", err)
+	}
+	if sum, ok := r.Answers["sha256"]; ok {
+		return json.Unmarshal(sum, &r.SHA256)
+	}
+	return nil
 }
 
 type knownPhrase struct {
@@ -191,19 +211,15 @@ func writeCheckImages(out, ref string) ([]knownImage, error) {
 	}
 	images := make([]knownImage, 0, len(known.Images))
 	for _, img := range known.Images {
-		var name string
-		if err := json.Unmarshal(img["file"], &name); err != nil {
-			return nil, err
-		}
-		data, err := knownFS.ReadFile(knownDir + "/" + name)
+		data, err := knownFS.ReadFile(knownDir + "/" + img.File)
 		if err != nil {
 			return nil, err
 		}
-		path := filepath.Join(out, name)
+		path := filepath.Join(out, img.File)
 		if err := os.WriteFile(path, data, 0o644); err != nil {
 			return nil, err
 		}
-		images = append(images, knownImage{name: name, path: path, answer: img[ref]})
+		images = append(images, knownImage{name: img.File, path: path, answer: img.Answers[ref]})
 	}
 	return images, nil
 }
@@ -254,7 +270,7 @@ func vectorDiffers(r c.EmbedResult, img knownImage, e CatalogueEntry) string {
 		return detailError + img.name
 	}
 	if e.Check.Kind == CheckSanity || len(img.answer) == 0 {
-		if len(r.Vector) != e.Dim || math.Abs(math.Sqrt(float64(vectors.Dot32(r.Vector, r.Vector)))-1) > 0.01 {
+		if !unitVector(r.Vector, e.Dim) {
 			return detailVector + img.name
 		}
 		return ""
@@ -271,26 +287,41 @@ func vectorDiffers(r c.EmbedResult, img knownImage, e CatalogueEntry) string {
 	return ""
 }
 
+// unitVector says whether v is a vector of dim numbers and of length one:
+// the sanity check of a vector without a reference.
+func unitVector(v []float32, dim int) bool {
+	return len(v) == dim && math.Abs(math.Sqrt(float64(vectors.Dot32(v, v)))-1) <= 0.01
+}
+
+// embedPhrases embeds the known phrases: their vectors, or the detail of
+// the phrase the model failed on.
+func embedPhrases(ctx context.Context, emb c.Embedder, phrases []knownPhrase) ([][]float32, string, error) {
+	texts := make([]string, len(phrases))
+	for i, p := range phrases {
+		texts[i] = p.Text
+	}
+	vecs, err := EmbedTexts(ctx, emb, texts)
+	var failedText *TextFailed
+	if errors.As(err, &failedText) {
+		return nil, detailError + detailPhrase + strconv.Itoa(failedText.At), nil
+	}
+	return vecs, "", err
+}
+
 // checkPhrases compares the phrases' token IDs and vectors.
 func checkPhrases(ctx context.Context, emb *WorkerEmbedder, tok *tokenize.Tokenizer, e CatalogueEntry) (string, error) {
 	known, err := readKnown()
 	if err != nil {
 		return "", err
 	}
-	texts := make([]string, len(known.Phrases))
 	for i, p := range known.Phrases {
 		if !slices.Equal(tok.Encode(p.Text), p.IDs) {
 			return detailTokens + strconv.Itoa(i), nil
 		}
-		texts[i] = p.Text
 	}
-	vecs, err := EmbedTexts(ctx, emb, texts)
-	var failedText *TextFailed
-	if errors.As(err, &failedText) {
-		return detailError + detailPhrase + strconv.Itoa(failedText.At), nil
-	}
-	if err != nil {
-		return "", err
+	vecs, detail, err := embedPhrases(ctx, emb, known.Phrases)
+	if detail != "" || err != nil {
+		return detail, err
 	}
 	for i, vec := range vecs {
 		if cos := vectors.Cosine(vec, known.Phrases[i].Embedding); cos < e.Check.MinCosine {
@@ -371,15 +402,12 @@ func knownImageSums() (map[string][2]string, error) {
 	}
 	out := map[string][2]string{}
 	for _, img := range known.Images {
-		var name, want string
-		_ = json.Unmarshal(img["file"], &name)
-		_ = json.Unmarshal(img["sha256"], &want)
-		data, err := knownFS.ReadFile(knownDir + "/" + name)
+		data, err := knownFS.ReadFile(knownDir + "/" + img.File)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
+			return nil, fmt.Errorf("%s: %w", img.File, err)
 		}
 		sum := sha256.Sum256(data)
-		out[name] = [2]string{want, hex.EncodeToString(sum[:])}
+		out[img.File] = [2]string{img.SHA256, hex.EncodeToString(sum[:])}
 	}
 	return out, nil
 }
