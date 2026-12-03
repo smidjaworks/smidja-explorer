@@ -45,7 +45,7 @@ Sentence case everywhere.
 
 ## Components
 
-Fifty-one coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Fifty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
@@ -53,7 +53,7 @@ Fifty-one coded components, each with a live example, its rules and its props on
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
 | Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, Progress, Icon |
-| Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DownloadRow, JobCard |
+| Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
 
@@ -67,9 +67,9 @@ Rules that hold across all of them:
 - Shadows appear only on things that float: menus, dialogs and toasts, each from its elevation token (`shadow-float`, `shadow-dialog`, `shadow-toast`).
 - Keyboard focus is a 2px `panel` gap and a 2px `accent` ring, the `ring` token. A screen's own focus target takes the class `ap-ring` (the ring on `:focus-visible`, or with `is-focus` on a board); in a box that scrolls, where the ring outside would be cut, `ap-ring-inset` (`ring-inset`, inside the edge). A view never draws its own outline.
 - What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
-- A drop is one look, DropTarget: the dashed outline in `text`.
+- A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side. A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 ## Icons

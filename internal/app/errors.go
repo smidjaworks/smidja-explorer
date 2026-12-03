@@ -100,6 +100,10 @@ func errTagNotSeries(name string) error {
 	return fail(api.APIInvalid, api.ReasonTagNotSeries, name+" is not a series", map[string]string{api.ValueName: name})
 }
 
+func errTagNotMedium(name string) error {
+	return fail(api.APIInvalid, api.ReasonTagNotMedium, name+" is not a medium", map[string]string{api.ValueName: name})
+}
+
 func errTagMergeSelf() error {
 	return fail(api.APIInvalid, api.ReasonTagMergeSelf, "A tag cannot be merged into itself", nil)
 }

@@ -1,7 +1,7 @@
 // The keyboard help (design board 13): every key the app answers to, in the
-// six groups of the board, and the search over them. The texts are in the
-// catalogue, what each does under help.* and its key under key.*; this
-// module holds only their order.
+// six groups of the board and Mouse, the drags (board 104), and the search
+// over them. The texts are in the catalogue, what each does under help.*
+// and its key under key.*; this module holds only their order.
 
 import { signal } from "@preact/signals";
 
@@ -44,6 +44,8 @@ export const groups = [
     ],
   },
   { id: "view", rows: ["views", "size", "saveView", "settings", "quit"] },
+  // The drops, so they are found (board 104)
+  { id: "mouse", rows: ["dragMove", "dragCopy", "dragIn", "dragInMove", "dragTag"] },
 ] as const;
 
 export type Group = (typeof groups)[number];

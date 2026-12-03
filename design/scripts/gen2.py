@@ -22,7 +22,7 @@ T = {
     "sfour": "var(--space-4, 16px)", "shead": "var(--space-heading, 16px)", "ctlxs": "var(--control-xs, 24px)",
     "tabmin": "var(--tab-min, 72px)", "tabmax": "var(--tab-max, 220px)", "colxs": "var(--column-xs, 160px)",
     "cut": "var(--opacity-cut, 0.45)",
-    "lraised": "var(--layer-raised, 1)", "ldrop": "var(--layer-drop, 4)", "lfloat": "var(--layer-float, 10)", "ltoast": "var(--layer-toast, 20)",
+    "lraised": "var(--layer-raised, 1)", "ldrop": "var(--layer-drop, 4)", "lfloat": "var(--layer-float, 10)", "ltoast": "var(--layer-toast, 20)", "ldrag": "var(--layer-drag, 30)",
 }
 
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
@@ -481,6 +481,10 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-drop__what{font-size:15px;line-height:22px;font-weight:600}
 .ap-drop__how{color:$mute}
 .ap-drop-line{height:2px;margin:0 8px;border-radius:1px;background:$accent}
+.ap-draghint{display:inline-flex;flex-direction:column;gap:$shalf;max-width:360px;padding:6px 10px;border-radius:$rmd;background:$panel;box-shadow:$sfloat;color:$text;pointer-events:none}
+.ap-draghint--at{position:fixed;z-index:$ldrag}
+.ap-draghint__what{font-weight:600}
+.ap-draghint__how{color:$mute}
 .ap-tabstate{display:flex;flex-direction:column;align-items:center;min-width:0;padding:48px 24px}
 .ap-tabstate .ap-empty{max-width:440px;padding:0}
 .ap-snippet{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -752,6 +756,7 @@ add("ListRow", "Content", 170, [
     ("muted", "boolean", "For files the library does not manage."),
     ("tone", "'warn' | 'danger'", "A row that must stand out, such as a failed or unfinished entry of a log: a 3px bar at the left in the tone. Its words still say why."),
     ("wrap", "boolean", "Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top (the look-alikes' comparison). Default: one line, cut with an ellipsis."),
+    ("drop", "{over, onDragEnter?, onDragOver?, onDragLeave?, onDrop?}", "Makes a body row a DropTarget (edge inside), with DropTarget's props: the dashed outline while `over`. The tag manager's rows take files dropped on a tag this way (board 104)."),
 ], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:[{text:'Name',sort:'ascending',onClick:function(){}},{text:'Size',align:'end',onClick:function(){}},{text:'Changed',onClick:function(){}}]}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true,align:'end'},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true,align:'end'},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true,align:'end'},'12 Oct 2026']}),h(A.ListRow,{tone:'danger',cells:['scan_0412.psd',{text:'Failed',tone:'danger'},'Today']}),h(A.ListRow,{cells:['hatsune miku',{text:'38',mono:true,align:'end',onClick:function(){},pressLabel:'Review 38 suggestions of hatsune miku'},'Character']}),h(A.ListRow,{wrap:true,columns:'120px minmax(0,1fr) minmax(0,1fr)',cells:['Colours','Both mostly teal and grey, the same three hues in the same order','One warm accent the other lacks']}))""")
 
 add("Marked", "Content", 130, [
@@ -766,7 +771,7 @@ add("Marked", "Content", 130, [
 
 add("Table", "Content", 520, [
     ("columns", "{key, label, width?, align?, mono?, sortable?, first?}[]", "The columns, in order. `width` is a CSS grid track (`120px`, `minmax(0, 2fr)`); without it the first column takes `minmax(0, 2fr)` and the others `minmax(0, 1fr)`. `align: 'end'` with `mono` for a number: at the right, in `count` type, its header at the right too. `sortable` makes the header a button; `first` is the order its first press gives: `ascending` for names and dates, `descending` for counts and sizes. Default `ascending`."),
-    ("rows", "{key, cells, selected?, muted?, tone?, group?}[]", "The rows. `cells` as ListRow takes them, one per column; `key` names the row for `chosen`, `onChoose` and `onOpen`. `selected` marks a row picked beside the one chosen, as Ctrl and a click pick. `muted` and `tone` as ListRow. `group` (`{key, title, count?, note?}`) puts a level 4 Heading with its count or its note before the first row of each run of rows with one group; it stays on top while its rows scroll, and the keys move across the groups."),
+    ("rows", "{key, cells, selected?, muted?, tone?, group?}[]", "The rows. `cells` as ListRow takes them, one per column; `key` names the row for `chosen`, `onChoose` and `onOpen`. `selected` marks a row picked beside the one chosen, as Ctrl and a click pick. `muted`, `tone` and `drop` as ListRow. `group` (`{key, title, count?, note?}`) puts a level 4 Heading with its count or its note before the first row of each run of rows with one group; it stays on top while its rows scroll, and the keys move across the groups."),
     ("sort", "{key, dir}", "The column the rows are in the order of, and which way (`ascending` or `descending`): its header in the strong weight with the arrow, and `aria-sort` on it. The table never sorts rows itself: the screen does, in Go or in its state."),
     ("onSort", "(key, dir) => void", "A press on a sortable header: the first press on a column gives its `first`, a press on the column already sorted turns it."),
     ("chosen", "string | number", "The key of the row chosen: the `chip` fill and the `accent` bar, and the row in the tab order. Leave out, with `defaultChosen`, for a table that keeps its own."),
@@ -1239,6 +1244,19 @@ add("DropTarget", "Feedback", 330, [
      "Dashed in `line` still means suggested or pending (a chip, a badge); dashed in `text` means a drop. The two never meet on one element.",
      "The words are the screen's: the target writes no text of its own."])
 
+add("DragHint", "Feedback", 200, [
+    ("what", "string", "What the drop there does, in a whole sentence with the count: `Tag 14 files Yae Miko`, `Copy 3 items to Characters`; over a place that will not take the drag, why: `These files are not in the library`."),
+    ("how", "string", "A line under it in `mute`: the key that changes the drop (`Hold Shift to move them instead`), what is left out and why (`2 are not in the library and are left as they are`), or what to do (`Copy them into a library folder first`)."),
+    ("x", "number", "Where the pointer is, in the window's pixels: the label follows it, 16px right of and below it, fixed over everything (`layer-drag`). Leave out with `y` for a still board: drawn in place."),
+    ("y", "number", ""),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,alignItems:'flex-start'}},h(A.DragHint,{what:'Tag 14 files Yae Miko',how:'Ctrl+Z undoes it'}),h(A.DragHint,{what:'Tag 3 of 5 files Yae Miko',how:'2 are not in the library and are left as they are'}),h(A.DragHint,{what:'Move 2 items to Characters',how:'Hold Ctrl to copy instead'}),h(A.DragHint,{what:'These files are not in the library',how:'Copy them into a library folder first'}))""",
+    "The label by the pointer while something is dragged: what the drop there does, and the key that changes it or why some are left out. One label for every drag.",
+    ["Every drag says what a drop would do by the pointer, with this one label: onto a folder, a tab, the pins, a collection, the search field, a tag, a medium (boards 23, 34, 72, 104). A view never draws its own.",
+     "The first line is a whole sentence with the count, in the strong weight; the second, in `mute`, is the key that turns the drop into the other one, or which are left out and why. Both come from the screen: it writes no text of its own.",
+     "Over a place that will not take the drag it says why, and the place gains no outline (DropTarget); the pointer shows no drop.",
+     "It floats: `panel` with the `shadow-float` elevation, `radius-md`, 16px right of and below the pointer, over everything (`layer-drag`), never in the way of a press (`pointer-events: none`).",
+     "Over the open folder, which takes the veil (DropTarget `veil`), the label is not drawn: the veil says it."])
+
 add("TabState", "Feedback", 420, [
     ("state", "'loading' | 'empty' | 'needs'", "`loading`: the content is on its way. `empty`: there is nothing to show yet, and why. `needs`: the tab needs something first, a model, a supported graphics card or a switch in Settings. Default `loading`."),
     ("title", "string", "One sentence: `Loading the duplicate groups…`, `No duplicates found`, `Look-alike groups need the image similarity model`."),
@@ -1471,7 +1489,7 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Fifty-one coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Fifty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
@@ -1479,7 +1497,7 @@ Fifty-one coded components, each with a live example, its rules and its props on
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
 | Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, Progress, Icon |
-| Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DownloadRow, JobCard |
+| Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
 
@@ -1493,9 +1511,9 @@ Rules that hold across all of them:
 - Shadows appear only on things that float: menus, dialogs and toasts, each from its elevation token (`shadow-float`, `shadow-dialog`, `shadow-toast`).
 - Keyboard focus is a 2px `panel` gap and a 2px `accent` ring, the `ring` token. A screen's own focus target takes the class `ap-ring` (the ring on `:focus-visible`, or with `is-focus` on a board); in a box that scrolls, where the ring outside would be cut, `ap-ring-inset` (`ring-inset`, inside the edge). A view never draws its own outline.
 - What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
-- A drop is one look, DropTarget: the dashed outline in `text`.
+- A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side. A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """

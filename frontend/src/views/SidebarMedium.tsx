@@ -5,8 +5,10 @@
 // a click on one chosen takes it out. With no medium in view yet, the
 // groups stay at 0 under a short note. Shown, as the sites and batches
 // are, while a library folder is open: only library files have tags. The
-// heading folds, and the fold is kept. The only markup written here is
-// layout.
+// heading folds, and the fold is kept. Files dragged onto a medium take it
+// as their medium, in place of what it was; Art, a group of several kinds,
+// says to drop on one of them (board 104, tagdrop.ts). The only markup
+// written here is layout.
 
 import type { JSX } from "preact";
 import { formatNumber, t } from "../i18n";
@@ -14,8 +16,10 @@ import * as medium from "../medium";
 import type { MediumKey } from "../searchterms";
 import { applies } from "../sources";
 import * as s from "../state";
+import * as tagdrop from "../tagdrop";
 import * as tagging from "../tagging";
-import { EmptyState, SidebarRow, type IconName } from "../ui";
+import { EmptyState, SidebarRow, useDrop, type DropProps, type IconName } from "../ui";
+import { cx } from "../ui/cx";
 import { SidebarSection } from "./SidebarHeading";
 
 /** Each group's icon, as board 58 draws it. */
@@ -33,21 +37,41 @@ export interface MediumRowProps {
   count: number;
   icon?: IconName;
   level?: number;
+  /** What a drag of files over it does: a medium takes them, a group of several kinds says to drop on one (board 104). */
+  drop?: DropProps;
 }
 
-/** A group or a tag: a click filters on it, with Ctrl beside the media chosen. */
-function MediumRow({ value, label, count, icon, level = 0 }: MediumRowProps): JSX.Element {
+/** A group or a tag: a click filters on it, with Ctrl beside the media chosen; files dropped on it take it as their medium. */
+function MediumRow({ value, label, count, icon, level = 0, drop }: MediumRowProps): JSX.Element {
+  const dropping = useDrop<HTMLDivElement>(drop);
   return (
-    <SidebarRow
-      label={label}
-      count={formatNumber(count)}
-      level={level}
-      pressed={medium.isChosen(s.filter.value, value)}
-      title={t("medium.add.hint")}
-      onClick={(event) => medium.pick(value, event.ctrlKey)}
-      {...(icon ? { icon } : {})}
-    />
+    <div
+      ref={dropping.ref}
+      {...dropping.attributes}
+      {...dropping.handlers}
+      class={cx("sidebar__medium", dropping.classes)}
+    >
+      <SidebarRow
+        label={label}
+        count={formatNumber(count)}
+        level={level}
+        pressed={medium.isChosen(s.filter.value, value)}
+        title={t("medium.add.hint")}
+        onClick={(event) => medium.pick(value, event.ctrlKey)}
+        {...(icon ? { icon } : {})}
+      />
+    </div>
   );
+}
+
+/** A medium tag as a place that takes files, under the name the row shows. */
+const placeOf = (tag: number, name: string): tagdrop.TagPlace => ({ key: `medium:${tag}`, tag, name, medium: true });
+
+/** What a group's row does with a drag: its one medium takes the files; Art, a group of kinds, says to drop on one; a group with no tag yet, nothing. */
+function groupDrop(group: medium.MediumGroup, name: string): DropProps | undefined {
+  if (group.key === "art") return group.tags.length > 0 ? tagdrop.groupDrop(name) : undefined;
+  const only = group.tags[0];
+  return only ? tagdrop.tagDrop(placeOf(only.tag, name)) : undefined;
 }
 
 export interface MediumGroupRowsProps {
@@ -57,12 +81,22 @@ export interface MediumGroupRowsProps {
 /** A group, and under Art its tags one level in. */
 function MediumGroupRows({ group }: MediumGroupRowsProps): JSX.Element {
   const tags = group.key === "art" ? group.tags : [];
+  const name = medium.groupName(group.key);
+  const drop = groupDrop(group, name);
   return (
     <>
-      <MediumRow value={group.key} label={medium.groupName(group.key)} count={group.count} icon={ICONS[group.key]} />
+      <MediumRow
+        value={group.key}
+        label={name}
+        count={group.count}
+        icon={ICONS[group.key]}
+        {...(drop ? { drop } : {})}
+      />
       {tags.map((use) => {
-        const name = tagging.tagById(use.tag)?.name;
-        return name ? <MediumRow key={use.tag} value={name} label={name} count={use.count} level={1} /> : null;
+        const tag = tagging.tagById(use.tag)?.name;
+        if (!tag) return null;
+        const at = tagdrop.tagDrop(placeOf(use.tag, tag));
+        return <MediumRow key={use.tag} value={tag} label={tag} count={use.count} level={1} drop={at} />;
       })}
     </>
   );

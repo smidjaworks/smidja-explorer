@@ -100,7 +100,11 @@ describe("the ways into the import with tags", () => {
       return <Folder />;
     });
     await s.openDir(6);
-    expect(await screen.findByText("Files you add here appear by themselves.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Files you add here appear by themselves. Drop files here from Explorer to copy them in; hold Shift to move them.",
+      ),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Import a folder here, with tags…" })).toBeNull();
   });
 

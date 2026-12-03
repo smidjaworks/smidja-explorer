@@ -2,6 +2,7 @@ import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useControlled } from "./controlled";
 import { cx } from "./cx";
+import type { DropProps } from "./drop";
 import { EmptyState } from "./EmptyState";
 import { Heading } from "./Heading";
 import { ListRow, type ListCell, type ListRowProps } from "./ListRow";
@@ -36,6 +37,8 @@ export interface TableRow {
   readonly selected?: boolean;
   readonly muted?: boolean;
   readonly tone?: "warn" | "danger";
+  /** Makes the row a drop target, as ListRow's `drop`. */
+  readonly drop?: DropProps;
   /** The group the row is under: a heading before the first row of each run of rows with one group. */
   readonly group?: TableGroup;
 }
@@ -323,6 +326,7 @@ function rowProps<K extends string>(view: TableRow, place: number, x: RowContext
   if (x.win.on) props.rowIndex = place + 2;
   if (view.muted) props.muted = true;
   if (view.tone) props.tone = view.tone;
+  if (view.drop) props.drop = view.drop;
   if (x.grid) {
     const chosen = place === x.r.at || view.selected === true;
     props.selected = chosen;
