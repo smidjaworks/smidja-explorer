@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review: ticking a run of files</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The owner's list of 2026-12-03: "Review's files: Shift+click ticks the range, as in the browser." Board 4 with a run ticked -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-03 from the owner's list; nothing built yet" style="display: flex">To be agreed</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Review" default-value="Review"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Review" style="display: block"></x-import>
+<span style="color: var(--mute)">Tags found beside and inside 612 files in the library folders</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Check again 6" default-value="Not sure 212" aria-label="What to review" style="margin-left: auto"></x-import>
+</div>
+
+<div style="flex: 1; display: flex; gap: 8px; min-height: 0">
+<div style="flex: 0 0 280px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Tags not sure" columns="{{groupCols}}" rows="{{groups}}" chosen="plate" style="display: flex"></x-import>
+</div>
+
+<div style="flex: 1 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="plate armor" meta="General" style="flex: 1 1 320px; display: block">Not sure for 24 files, 41% to 62%. Found from: PixAI tagger on 24.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="check">Confirm 7 ticked</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Reject 7 ticked</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="All 24" checked="{{mixed}}"></x-import>
+<span style="color: var(--mute)">17 unticked stay not sure</span>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="margin-left: auto">Manage this tag</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="24">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" badge="{{t.score}}" title="{{t.name}}" style="display: block"><div style="position: absolute; top: 8px; left: 8px; display: flex"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" checked="{{t.ticked}}" aria-label="{{t.name}}"></x-import></div></x-import>
+</sc-for>
+</div>
+<span style="color: var(--mute)">A click on the box of the 3rd file ticked it; Shift and a click on the 9th ticked the 3rd to the 9th, across the end of the row, in the grid's order. The cursor is on the 9th.</span>
+<x-import component-from-global-scope="AtelierPaper.KeyHints" items="{{keys}}" aria-label="Keys of the review" style="display: block; margin-top: auto"></x-import>
+</div>
+</div>
+</div>
+
+<!-- Step by step, then the rules -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="6">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{s.title}}</span>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px"><sc-for list="{{s.tiles}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" title="{{t.name}}" style="display: block"><div style="position: absolute; top: 4px; left: 4px; display: flex"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" checked="{{t.ticked}}" aria-label="{{t.name}}"></x-import></div></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="{{s.all}}" checked="{{s.allState}}"></x-import>
+<span style="color: var(--mute)">{{s.note}}</span>
+</div>
+</sc-for>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The three lists that pick several, side by side</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Ways of picking" columns="{{cmpCols}}" rows="{{cmpRows}}" wrap="{{yes}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">A selection replaces; ticks keep what is outside the run. Review's ticks start on for a suggestion and are the owner's answer in the making, so a run never throws the rest away.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (board 4, ADR 0045 §7, Checkbox)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+const groupCols = [{ key: 'tag', label: 'Tag', width: 'minmax(0, 1fr)' }, { key: 'files', label: 'Files', width: '56px', align: 'end', mono: true }];
+const groups = [
+  { key: 'plate', cells: ['plate armor', '24'] },
+  { key: 'gauntlets', cells: ['gauntlets', '18'] },
+  { key: 'chainmail', cells: ['chainmail', '11'] },
+  { key: 'cape', cells: ['cape', '9'] },
+  { key: 'helmet', cells: ['helmet', '7'] },
+];
+const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80', '#7a7a6a', '#6a7f74'];
+const tone = (i) => tones[i % tones.length];
+// The 24 files: the 3rd to the 9th ticked, the cursor on the 9th.
+const tiles = Array.from({ length: 24 }, (_, i) => ({
+  bg: tone(i), name: 'plate_' + String(i + 1).padStart(2, '0') + '.jpg',
+  score: (62 - i) + '%', ticked: i >= 2 && i <= 8, state: i === 8 ? 'focus' : 'default',
+}));
+const keys = [
+  { keys: ['Space'], text: 'Tick or untick' },
+  { keys: ['Shift', 'Click'], text: 'Tick or untick a run' },
+  { keys: ['Shift', 'Arrows'], text: 'The same as you go' },
+  { keys: ['Ctrl', 'A'], text: 'Tick all' },
+  { keys: ['A'], text: 'Confirm ticked' },
+  { keys: ['R'], text: 'Reject ticked' },
+  { keys: ['J', 'K'], text: 'Next or previous tag' },
+  { keys: ['Enter'], text: 'Open the file' },
+];
+// Eight files of a group, ticks given as a string of 1 and 0, the cursor's place.
+const strip = (ticks, cursor) => Array.from({ length: 8 }, (_, i) => ({
+  bg: tone(i + 3), name: 'file ' + (i + 1), ticked: ticks[i] === '1', state: i === cursor ? 'focus' : 'default',
+}));
+const steps = [
+  { title: '1. A click on a box: one tick, the run starts there', tiles: strip('00100000', 2), all: 'All 8', allState: 'mixed',
+    note: 'Not sure starts with nothing ticked. A click on the 3rd box ticks it; the 3rd is where the next run starts. A click on the tile itself only moves the cursor, as built.' },
+  { title: '2. Shift and a click: the run takes that state', tiles: strip('00111110', 6), all: 'All 8', allState: 'mixed',
+    note: 'Shift and a click on the 7th: the 3rd to the 7th are ticked, as the 3rd is. The 1st, 2nd and 8th keep what they had.' },
+  { title: '3. Shift and an arrow: the same as you go', tiles: strip('00111111', 7), all: 'All 8', allState: 'mixed',
+    note: 'Shift+Right from the 7th: the cursor goes to the 8th and ticks it. Up and Down with Shift tick the whole row passed. Going back leaves the ticks as they are.' },
+  { title: '4. A suggestion: unticking a run', tiles: strip('10000111', 4), all: 'All 8', allState: 'mixed',
+    note: 'Suggested starts all ticked. A click on the 2nd box unticks it; Shift and a click on the 5th unticks the 2nd to the 5th, as the 2nd is. Confirm then takes the 1st and the 6th to 8th.' },
+  { title: '5. Ctrl+A: every file ticked', tiles: strip('11111111', 4), all: 'All 8', allState: true,
+    note: 'Ctrl+A ticks every file of the group, as a click on All N does; the cursor stays. A alone still confirms.' },
+  { title: '6. Ctrl and a click on a tile: one tick', tiles: strip('11101111', 3), all: 'All 8', allState: 'mixed',
+    note: 'Ctrl and a click anywhere on the tile ticks or unticks it as its box does, and the next run starts there: as Ctrl and a click picks in the browse grid.' },
+];
+const cmpCols = [
+  { key: 'list', label: 'List', width: 'minmax(0, 1fr)' },
+  { key: 'shift', label: 'Shift and a click', width: 'minmax(0, 1.6fr)' },
+  { key: 'esc', label: 'Esc', width: 'minmax(0, 1fr)' },
+];
+const cmpRows = [
+  { key: 'grid', cells: ['The browse grid, Duplicates\' copies, the tables (boards 107, 108)', 'The run from the anchor, and nothing else', 'Nothing picked'] },
+  { key: 'review', cells: ['Review\'s files (ticks)', 'The run takes the anchor\'s state; the rest keep theirs', 'Nothing: ticks stay'] },
+  { key: 'match', cells: ['Images for a tag (board 27, as built)', 'Picks the run, adding to the picked', 'Nothing'] },
+];
+const rules = [
+  { n: '1', text: 'The anchor is the file whose tick was set last by a click on its box, Ctrl and a click on its tile, or Space; a Shift run does not move it. Before any, the file under the cursor.' },
+  { n: '2', text: 'Shift and a click on a file gives every file from the anchor to it, in the grid\'s order, the anchor\'s state; the cursor goes there. Files outside the run keep their ticks.' },
+  { n: '3', text: 'Shift with Left, Right, Up, Down, Page Up, Page Down, Home or End moves the cursor and gives every file it passes the anchor\'s state.' },
+  { n: '4', text: 'Ctrl+A ticks every file of the group (the box All N ticked); it is the window\'s Ctrl+A only while the focus is in the files.' },
+  { n: '5', text: 'Esc does not untick: a suggestion\'s ticks start on, and unticking all of them is the box All N.' },
+  { n: '6', text: 'The run covers the files listed, read or not: a file still loading gets its tick, and its row is read as it comes on screen.' },
+  { n: '7', text: 'For a tag to check again the same keys tick; conflicts and new names have no ticks on their files. New names are picked together in the list of groups (Table onPick, as built).' },
+  { n: '8', text: 'Confirm, Reject, Keep and Take it off count the ticks after each run.' },
+];
+const decide = [
+  { n: 'D1', text: 'Shift and a click gives the run the state of the anchor (ticked or unticked), and files outside the run keep theirs, rather than replacing the ticks as the browse grid replaces a selection?', rec: 'yes: ticks are an answer being made; a suggestion starts all ticked, so unticking a run must work too, and nothing else should be lost.' },
+  { n: 'D2', text: 'The anchor is the file ticked or unticked last by a click or Space, and a run does not move it?', rec: 'yes, as Windows and every list with ticks: two Shift clicks from one start.' },
+  { n: 'D3', text: 'Shift and an arrow ticks (or unticks) as the cursor goes; going back does not take the ticks back?', rec: 'yes: a tick is the owner\'s; Space or a run of the other state takes it back.' },
+  { n: 'D4', text: 'Ctrl+A ticks every file of the group; Esc unticks nothing?', rec: 'yes: Ctrl+A as everywhere; Esc unticking 300 prepared answers would lose work. The box All N unticks all.' },
+  { n: 'D5', text: 'Ctrl and a click on a tile ticks or unticks it as its box, a plain click on a tile only moves the cursor as built?', rec: 'yes: Ctrl and a click toggles one, as in the browse grid.' },
+  { n: 'D6', text: 'The run follows the grid\'s order, across the end of a row, not a rectangle?', rec: 'yes, as the browse grid and Explorer stretch a selection.' },
+  { n: 'D7', text: 'Images for a tag (board 27, built today: Shift adds the run) follows D1 too, so a run unpicks when its anchor was unpicked?', rec: 'yes: one rule for every list with ticks or picks that start some on; nothing starts picked there, so today\'s use does not change.' },
+];
+return { yes: true, mixed: 'mixed', groupCols, groups, tiles, keys, steps, cmpCols, cmpRows, rules, decide };
+}
+}
+</script>
+</body>
+</html>

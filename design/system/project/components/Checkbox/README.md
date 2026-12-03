@@ -4,6 +4,7 @@ A choice that applies when a button is pressed, or one of several selected items
 - Mixed is `accent` with an `on-accent` dash, for a box that stands for several items when some are ticked and some not, such as "All 38". It says `aria-checked="mixed"`.
 - A click on a mixed box ticks it, and so all it stands for; the next click unticks them all. Space does the same.
 - The label sits to the right and is part of the click target.
+- Ticks on pictures (Review's files, board 109) are a list's multi-selection where the screen starts some ticked: a click on the box, Ctrl and a click on the tile, or Space ticks or unticks one; Shift and a click gives every picture from the one ticked or unticked last to this one that same state, so a run is ticked or unticked alike; Shift with an arrow key gives it to each picture the cursor passes; Ctrl+A ticks every one. Pictures outside the run keep their ticks, and Esc never unticks: ticks are answers being made, not a selection.
 - On a picture (`onPicture`) an unticked box has the `panel` fill; a screen never fills it in its own stylesheet.
 
 ## Props
