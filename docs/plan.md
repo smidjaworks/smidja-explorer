@@ -289,7 +289,7 @@ In this order: the owner's list of 2026-12-03, then phases 7 and 8. Every item o
 
 Bugs (branch `fix/stop-and-select`):
 
-- [ ] Quitting while a batch runs takes too long.
+- [x] Quitting while a batch runs takes too long: every background part is halted at once, the backlog's thumbnail in hand ends with it, the worker and `llama-server` stop together ([wails.md](wails.md#shutdown-order), [failure paths](failure-paths.md)).
 - [x] Shift-selecting draws the outline of the container: a grid never rings its own box; while it has the focus the item under the cursor is ringed inside its cell (`ring-inset`), the same in the file grid, find similar, the palette and look-alike results; Review's cursor tile keeps its focus state.
 - [ ] Selecting several items: what each screen does, listed and made alike.
 

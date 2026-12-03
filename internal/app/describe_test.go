@@ -76,6 +76,9 @@ type modelRig struct {
 	embedder *modeltest.FakeEmbedder
 	onEmbed  func() // called after each batch the embedder answers
 	embedErr error  // when set, each batch of the embedder fails with it
+	// inEmbed, when set, is called as each batch reaches the embedder, with
+	// the batch's context; its error fails the batch, as a model call does.
+	inEmbed func(ctx context.Context) error
 	// The models on a server: the fake captioner, the fake server.
 	captioner *modeltest.FakeCaptioner
 	server    *fakeModelServer
@@ -160,7 +163,12 @@ func (r *modelRig) tagger(e models.Entry) c.Tagger {
 
 func (r *modelRig) embed(e models.Entry) c.Embedder {
 	r.embedder = modeltest.NewFakeEmbedder(e.Info)
-	return hookedEmbedder{r.embedder, func() error {
+	return hookedEmbedder{r.embedder, func(ctx context.Context) error {
+		if r.inEmbed != nil {
+			return r.inEmbed(ctx)
+		}
+		return nil
+	}, func() error {
 		if r.onEmbed != nil {
 			r.onEmbed()
 		}
@@ -168,13 +176,18 @@ func (r *modelRig) embed(e models.Entry) c.Embedder {
 	}}
 }
 
-// hookedEmbedder calls after once each batch is answered.
+// hookedEmbedder calls before as each batch comes and after once it is
+// answered.
 type hookedEmbedder struct {
 	*modeltest.FakeEmbedder
-	after func() error
+	before func(ctx context.Context) error
+	after  func() error
 }
 
 func (h hookedEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResult, error) {
+	if err := h.before(ctx); err != nil {
+		return nil, err
+	}
 	out, err := h.FakeEmbedder.Embed(ctx, in)
 	if failed := h.after(); failed != nil {
 		return nil, failed
@@ -637,5 +650,40 @@ func TestTheAppsEndDuringABatchLeavesNoJobRunning(t *testing.T) {
 	has, err := r.vecs.HasVectors(tctx, siglipID, r.files)
 	if err != nil || len(has) != 4 {
 		t.Errorf("the batch's vectors: %v, %v", has, err)
+	}
+}
+
+// The app's end halts the scheduler while a batch waits on the model: the
+// call ends with the halt, the loop ends at once, and the batch's jobs go
+// back as they were, none running, none costing an attempt.
+func TestAHaltEndsTheBatchOnTheModelAtOnce(t *testing.T) {
+	r := newModelRig(t, 4)
+	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
+	asked := make(chan struct{})
+	var once sync.Once
+	r.inEmbed = func(ctx context.Context) error {
+		once.Do(func() { close(asked) })
+		<-ctx.Done() // a model call that would take long
+		return ctx.Err()
+	}
+	r.describe.Start()
+	t.Cleanup(r.describe.Stop)
+	select {
+	case <-asked:
+	case <-time.After(10 * time.Second):
+		t.Fatal("no batch reached the model")
+	}
+	began := time.Now()
+	r.describe.Halt()
+	r.describe.Stop()
+	if took := time.Since(began); took > time.Second {
+		t.Errorf("the scheduler took %s to stop with a batch on the model", took)
+	}
+	jobs, err := r.lib.Jobs(tctx)
+	must(t, err)
+	for _, j := range jobs {
+		if j.Model == siglipID && (j.State != c.JobPending || j.Attempts != 0) {
+			t.Errorf("a job of the batch the halt cut: %+v", j)
+		}
 	}
 }

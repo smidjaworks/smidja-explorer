@@ -90,6 +90,9 @@ func (p *Pruner) line() *JobLine { return p.core.Jobs.Line(api.JobPrune, "") }
 // Stop waits for it. Start does nothing after it.
 func (p *Pruner) Stop() { p.runs.Stop() }
 
+// Halt ends a pass running without waiting for it; Stop waits.
+func (p *Pruner) Halt() { p.runs.Halt() }
+
 // run prunes once and says what went.
 func (p *Pruner) run(ctx context.Context) {
 	p.line().Start(0)
