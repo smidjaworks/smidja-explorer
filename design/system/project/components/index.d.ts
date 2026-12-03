@@ -368,6 +368,8 @@ export interface TableProps {
   rowHeight?: number;
   /** Rows as ListRow wrap: cells that are sentences wrap and the row grows. Not with virtual. */
   wrap?: boolean;
+  /** The rows on their way, for a first read slower than the wait-slow token (board 110): with no rows, that many flat bars (at most ten) stand in their places in place of the empty state, and the table is aria-busy. 0 draws nothing and still holds back the empty state. Leave out once the rows are read. */
+  loading?: number;
   /** Names the table. */
   'aria-label'?: string;
 }
@@ -700,6 +702,22 @@ export interface StatusProps {
   children?: ReactNode;
 }
 export declare function Status(props: StatusProps): JSX.Element;
+
+export interface StatusBarProps {
+  /** The segments at the right, in a fixed order: each a Status (tone, icon, the label in a word or two, its detail in mute), a rule between them. With onOpen the segment is a button: a click, Enter or Space opens the place that says the rest (the Queue at its section); title is its tooltip, a fact to a line. A segment with nothing to say is left out; the others keep their order. */
+  items?: {key, tone, icon?, label, detail?, title?, onOpen?}[];
+  /** The screen's own counts at the left, in mute: the open folder's folders, files and selected (Browse). Nothing on other screens. */
+  start?: ReactNode;
+  /** The app's version at the right, in count type. */
+  end?: string;
+  /** The key of the segment under the pointer, for a still board. */
+  hovered?: string;
+  /** The key of the segment holding the keyboard focus, for a still board. */
+  focused?: string;
+  /** Names the line: Status bar. */
+  'aria-label'?: string;
+}
+export declare function StatusBar(props: StatusBarProps): JSX.Element;
 
 export interface ToastProps {
   /** What just happened, in one line. */

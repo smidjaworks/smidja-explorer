@@ -211,13 +211,18 @@ describe("every line of background work (board 6)", () => {
     { file: 302, name: "sheet.png", dirPath: pathOf(7), dir: 7, kind: "sources", code: "timeout", attempts: 1 },
   ];
 
-  it("shows Upkeep's cards whatever their state, and Started elsewhere with nothing running (board 94)", async () => {
+  it("folds Upkeep while it is up to date and opens it on a press or by itself, and says Started elsewhere has nothing running (boards 94, 110)", async () => {
     const { fake } = await drawn();
     await openFromPill(fake);
     fake.lines(2, [{ kind: "thumbnail", state: "working", done: 1, total: 2 }, ...upkeep]);
-    expect(await screen.findByText("Search index")).toBeTruthy();
-    expect(screen.getByText("Light work, on its own schedule")).toBeTruthy();
+    expect(await screen.findByText("Light work, on its own schedule")).toBeTruthy();
     expect(screen.getByText("Nothing running now")).toBeTruthy();
+    expect(screen.queryByText("Search index")).toBeNull();
+    const kinds = within(screen.getByRole("region", { name: "Background work" }));
+    fireEvent.click(kinds.getByRole("button", { name: /^Upkeep/ }));
+    expect(await screen.findByText("Search index")).toBeTruthy();
+    fireEvent.click(kinds.getByRole("button", { name: /^Upkeep/ }));
+    await vi.waitFor(() => expect(screen.queryByText("Search index")).toBeNull());
     fake.lines(3, [
       { kind: "thumbnail", state: "working", done: 1, total: 2 },
       ...upkeep.slice(1),

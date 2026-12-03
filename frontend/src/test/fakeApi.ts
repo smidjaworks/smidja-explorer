@@ -516,6 +516,7 @@ const worker: WorkerState = {
   lowered: true,
   runtime: "",
   models: [],
+  disabled: [],
 };
 
 /** An action on a file or folder, shared by the parts: it fails once after `refuse`. */
@@ -1392,7 +1393,16 @@ function fakeEvents() {
   let workerRev = 1;
   const workerState = (state: string): void => {
     workerRev++;
-    workers.send({ rev: workerRev, state, restarts: 0, stop: "", lowered: true, runtime: "", models: [] });
+    workers.send({
+      rev: workerRev,
+      state,
+      restarts: 0,
+      stop: "",
+      lowered: true,
+      runtime: "",
+      models: [],
+      disabled: [],
+    });
   };
   /** Sends background.state as the Go side does after a pause or a resume. */
   const pauseAll = async (on: boolean): Promise<void> => {
@@ -1554,6 +1564,7 @@ function fakeEvents() {
       lowered: true,
       runtime: "cuda",
       models,
+      disabled: [],
     });
   };
   return {

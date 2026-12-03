@@ -580,22 +580,6 @@ textarea {
   background: var(--raised);
 }
 
-/* ---- status line ---- */
-
-.status-line {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: 0 var(--space-2);
-  color: var(--mute);
-}
-
-.status-line__start,
-.status-line__end {
-  display: flex;
-  gap: var(--space-3);
-}
-
 /* ---- the screens over the browser, under the toast: the viewer, the settings ---- */
 
 .viewer,
@@ -1176,8 +1160,41 @@ textarea {
 
 /* ---- the queue (design boards 6, 29 and 61; placed with the viewer, above) ---- */
 
+/* The sections at the left (board 110), as Settings' list, then the one page that scrolls. */
 .queue {
+  flex-direction: row;
+  overflow: hidden;
+}
+
+.queue__sections {
+  display: flex;
+  flex: 0 0 var(--rail);
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  padding: var(--space-2);
+  overflow-y: auto;
+}
+
+.queue__sections-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.queue__page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
   overflow: auto;
+  outline: none;
+}
+
+.queue__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 /* The summary strip (board 61): the heading with its buttons, then four facts. */

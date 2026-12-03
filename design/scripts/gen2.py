@@ -23,7 +23,7 @@ T = {
     "shalf": "var(--space-half, 2px)", "sone": "var(--space-1, 4px)", "stwo": "var(--space-2, 8px)", "sthree": "var(--space-3, 12px)",
     "sfour": "var(--space-4, 16px)", "shead": "var(--space-heading, 16px)", "ctlxs": "var(--control-xs, 24px)",
     "tabmin": "var(--tab-min, 72px)", "tabmax": "var(--tab-max, 220px)", "colxs": "var(--column-xs, 160px)",
-    "cut": "var(--opacity-cut, 0.45)",
+    "cut": "var(--opacity-cut, 0.45)", "mquick": "var(--motion-quick, 120ms ease-out)",
     "lraised": "var(--layer-raised, 1)", "ldrop": "var(--layer-drop, 4)", "lfloat": "var(--layer-float, 10)", "ltoast": "var(--layer-toast, 20)", "ldrag": "var(--layer-drag, 30)",
 }
 
@@ -191,6 +191,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile{display:flex;flex-direction:column;gap:6px;min-width:0}
 .ap-tile__img{position:relative;display:flex;align-items:center;justify-content:center;border-radius:$rsm;background:$cool;color:$mute;overflow:hidden}
 .ap-tile__img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ap-tile__img>img:not(.ap-tile__icon){opacity:0;transition:opacity $mquick}
+.ap-tile__img>img[data-loaded]{opacity:1}
 .ap-tile--hover .ap-tile__img,.ap-tile--default:hover .ap-tile__img{box-shadow:0 0 0 2px $line}
 .ap-tile--selected .ap-tile__img{box-shadow:0 0 0 3px $accent}
 .ap-tile--focus .ap-tile__img{box-shadow:$ring}
@@ -466,6 +468,19 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-table__body>.ap-lrow:not(.is-selected):hover,.ap-table__body>.ap-lrow.is-hover:not(.is-selected),.ap-table__group>.ap-lrow:not(.is-selected):hover,.ap-table__group>.ap-lrow.is-hover:not(.is-selected){background:$raised}
 .ap-table__body>.ap-lrow:focus-visible,.ap-table__body>.ap-lrow.is-focus,.ap-table__group>.ap-lrow:focus-visible,.ap-table__group>.ap-lrow.is-focus{outline:$ringin;outline-offset:-2px}
 .ap-table__body>.ap-empty{padding:16px}
+.ap-table__loading{display:flex;flex-direction:column}
+.ap-table__ghost{flex:none;height:$rowh;display:flex;align-items:center;padding:0 10px}
+.ap-table__ghost::before{content:"";flex:1;height:12px;border-radius:$rsm;background:$chip}
+.ap-statusbar{display:flex;align-items:center;min-width:0;height:$ctlsm;padding:0 $stwo;background:$raised;border-top:1px solid $line;color:$mute;font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;container-type:inline-size}
+.ap-statusbar__start{display:flex;gap:$sfour;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ap-statusbar__seg{display:flex;align-items:center;flex:none;height:100%;padding:0 10px;border:0;border-left:1px solid $line;border-radius:0;background:transparent;color:$text;font:inherit;cursor:default}
+button.ap-statusbar__seg{cursor:pointer}
+button.ap-statusbar__seg:hover,.ap-statusbar__seg.is-hover{background:$chip}
+.ap-statusbar__seg:focus-visible,.ap-statusbar__seg.is-focus{outline:$ringin;outline-offset:-2px}
+.ap-statusbar__seg .ap-status__detail{font-variant-numeric:tabular-nums}
+.ap-statusbar__end{flex:none;padding-left:10px;border-left:1px solid $line}
+@container (max-width: 720px){.ap-statusbar__seg .ap-status__detail{display:none}}
+@container (max-width: 480px){.ap-statusbar__start{display:none}}
 .ap-dialog--wide{max-width:none}
 .ap-dialog--wide .ap-dialog__body{color:$text}
 
@@ -793,8 +808,9 @@ add("Table", "Content", 520, [
     ("virtual", "boolean", "A long list (Batches, the file log, Missing): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or `maxHeight`) and scrolls in itself, its header on top; `aria-rowcount` and `aria-rowindex` say where a row is. With `group` each group's heading stays on top of its rows under the header (Batches' months); a board draws a grouped table whole."),
     ("rowHeight", "number", "With `virtual`: the height of every row, default the `row` token (32px). Rows that wrap are not virtual."),
     ("wrap", "boolean", "Rows as ListRow `wrap`: cells that are sentences wrap and the row grows. Not with `virtual`."),
+    ("loading", "number", "The rows on their way, for a first read slower than the `wait-slow` token (board 110): with no rows, that many flat bars (at most ten) stand in their places in place of the empty state, and the table is `aria-busy`. `0` draws nothing and still holds back the empty state. Leave out once the rows are read."),
     ("aria-label", "string", "Names the table."),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:16,maxWidth:640}},h(A.Table,{'aria-label':'All batches',virtual:true,maxHeight:160,chosen:3,columns:[{key:'when',label:'When',sortable:true},{key:'site',label:'Site'},{key:'files',label:'Files',width:'64px',align:'end',mono:true,sortable:true,first:'descending'}],sort:{key:'when',dir:'descending'},rows:Array.from({length:6000},function(_,i){return {key:i,cells:['Batch '+(6000-i),i%3?'pixiv':'danbooru',String(12+i%40)]}})}),h(A.Table,{'aria-label':'Could not be processed',columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step',sortable:true},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true,sortable:true,first:'descending'}],sort:{key:'tries',dir:'descending'},chosen:'b',hovered:'c',sticky:true,maxHeight:200,rows:[{key:'a',cells:['scan_0412.psd','Thumbnails',3]},{key:'b',cells:['armor_sheet.tif','Thumbnails',2]},{key:'c',cells:['dusk_knight.jpg','Tags',1]},{key:'d',cells:['clip_0031.mp4','Fingerprints',1]},{key:'e',cells:['notes.heic','Thumbnails',1]},{key:'f',cells:['pose_ref_12.webp','Image similarity',1]}]}),h(A.Table,{columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step'},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true}],rows:[],empty:{title:'Every file was processed.'}}))""",
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:16,maxWidth:640}},h(A.Table,{'aria-label':'Could not be processed, on its way',columns:[{key:'file',label:'File'},{key:'step',label:'Step'},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true}],rows:[],loading:3,empty:{title:'Every file was processed.'}}),h(A.Table,{'aria-label':'All batches',virtual:true,maxHeight:160,chosen:3,columns:[{key:'when',label:'When',sortable:true},{key:'site',label:'Site'},{key:'files',label:'Files',width:'64px',align:'end',mono:true,sortable:true,first:'descending'}],sort:{key:'when',dir:'descending'},rows:Array.from({length:6000},function(_,i){return {key:i,cells:['Batch '+(6000-i),i%3?'pixiv':'danbooru',String(12+i%40)]}})}),h(A.Table,{'aria-label':'Could not be processed',columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step',sortable:true},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true,sortable:true,first:'descending'}],sort:{key:'tries',dir:'descending'},chosen:'b',hovered:'c',sticky:true,maxHeight:200,rows:[{key:'a',cells:['scan_0412.psd','Thumbnails',3]},{key:'b',cells:['armor_sheet.tif','Thumbnails',2]},{key:'c',cells:['dusk_knight.jpg','Tags',1]},{key:'d',cells:['clip_0031.mp4','Fingerprints',1]},{key:'e',cells:['notes.heic','Thumbnails',1]},{key:'f',cells:['pose_ref_12.webp','Image similarity',1]}]}),h(A.Table,{columns:[{key:'file',label:'File',sortable:true},{key:'step',label:'Step'},{key:'tries',label:'Tries',width:'64px',align:'end',mono:true}],rows:[],empty:{title:'Every file was processed.'}}))""",
     "One table: a header whose columns sort, rows to choose and open from the keyboard, numbers at the right, an empty state, and a header that stays on top. Its rows are ListRows.",
     ["Every list of rows with columns is a Table: the Queue's lists, the tag manager, Review's names, Duplicates, the file log, Batches, the settings' lists of folders. A view never lays out a header and rows by hand.",
      "A sortable header is a button in the tab order; the column the rows are in is in the strong weight with an arrow (up ascending, down descending) and carries `aria-sort`. A first press sorts names A to Z and counts most first; a second press turns it (board 50). The screen sorts; the table draws.",
@@ -805,6 +821,7 @@ add("Table", "Content", 520, [
      "Picked rows look as the chosen row (`chip`, the `accent` bar). The focus is the inset ring (`ring-inset`) on its own, so a focused row that is not picked shows the ring and no fill.",
      "Rows in groups (the tag manager's possible duplicates by why, Review's tags by kind): one header over all, a level 4 Heading with its count before each group's rows, staying on top while they scroll.",
      "With no rows the header stays and a plain EmptyState under it says why; a find that matched nothing offers to clear it.",
+     "Never an empty state before the first answer (board 110): while the rows are on their way the screen gives `loading`. A read faster than `wait-slow` (150 ms) shows nothing; past it, flat bars in the rows' places, as many as the screen knows are coming (a count it already has), so nothing under the table moves when they come. A list read again keeps its rows until the new ones replace them.",
      "`sticky` keeps the header on top while the rows scroll, in the panel or in the table's own box (`maxHeight`).",
      "A long list is `virtual` (board 100): the table draws only the rows that show and keeps the room of the others, with the same keys, roles and sorting; a view never builds a long table from a grid of its own. Every row is one `row` tall.",
      "A cell may hold what acts on its row: a small plain Button (Remove, Include again) in the last column, a Status, or in a table of settings the row's SegmentedControl. Tab reaches those controls after the row.",
@@ -1080,6 +1097,23 @@ add("Status", "Content", 170, [
      "One or two words: `Up to date`, `Paused`, `Failed`, `Waiting`. A `detail` in `mute` may say why; one small plain button may follow.",
      "`shape: 'pill'` is the window's one summary of the background work, at the right of the tab strip, with at most one button.",
      "Round A: a Badge never shows a state; raw coloured words (`color: var(--ok)`) in a view become a Status. Round 4c: the old name StatusPill is removed; the pill is `shape: 'pill'`."])
+
+add("StatusBar", "Content", 200, [
+    ("items", "{key, tone, icon?, label, detail?, title?, onOpen?}[]", "The segments at the right, in a fixed order: each a Status (`tone`, `icon`, the `label` in a word or two, its `detail` in `mute`), a rule between them. With `onOpen` the segment is a button: a click, Enter or Space opens the place that says the rest (the Queue at its section); `title` is its tooltip, a fact to a line. A segment with nothing to say is left out; the others keep their order."),
+    ("start", "ReactNode", "The screen's own counts at the left, in `mute`: the open folder's folders, files and selected (Browse). Nothing on other screens."),
+    ("end", "string", "The app's version at the right, in `count` type."),
+    ("hovered", "string", "The key of the segment under the pointer, for a still board."),
+    ("focused", "string", "The key of the segment holding the keyboard focus, for a still board."),
+    ("aria-label", "string", "Names the line: Status bar."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12}},h(A.StatusBar,{'aria-label':'Status bar',start:[h('span',{key:1},'3 folders, 412 files'),h('span',{key:2},'2 selected')],end:'0.9.4',hovered:'models',items:[{key:'light',tone:'ok',label:'Thumbnails',detail:'1,204 of 3,310',onOpen:function(){}},{key:'models',tone:'warn',icon:'pause',label:'Models held',detail:'a full-screen program',onOpen:function(){}},{key:'worker',tone:'ok',label:'Worker',detail:'2 models loaded',onOpen:function(){}},{key:'server',tone:'idle',label:'Model server',detail:'stopped',onOpen:function(){}},{key:'failed',tone:'danger',icon:'alert',label:'37 failed',onOpen:function(){}}]}),h(A.StatusBar,{'aria-label':'Status bar',end:'0.9.4',focused:'worker',items:[{key:'light',tone:'idle',label:'Up to date',detail:'last at 21:52',onOpen:function(){}},{key:'worker',tone:'danger',icon:'alert',label:'Worker',detail:'stopped after 3 crashes',onOpen:function(){}}]}))""",
+    "The window's last line, under every tab: the screen's counts at the left, a segment per part of the background work, the version at the right.",
+    ["One line, `control-sm` tall, `raised` ground with a rule above, 12px `mute` type; it never wraps and never grows a second row (board 110).",
+     "Segments in a fixed order: light work, the models (a hold of the graphics card is their reason, not a segment), the worker, the model server, the files that failed, work started elsewhere. One with nothing to say leaves; the others never move. Counts are tabular figures, so a count that grows a digit moves nothing.",
+     "Each segment is a Status in a button with `onOpen`: `chip` under the pointer, the inset ring (`ring-inset`) with the keyboard focus; a click, Enter or Space opens the Queue at its section. A segment never acts by itself: Pause, Resume and Run now stay on the pill (Status `shape: 'pill'`) and in the Queue.",
+     "The words are the Queue's, from the screen; the bar writes no text of its own. Its tooltip gives the facts the section's heading gives.",
+     "Narrow: under 720px the details go, under 480px the counts at the left; a segment's word and dot or sign always stay, colour never alone.",
+     "It is a `footer` landmark, not a live region: the pill is the window's status, so a screen reader is not read every count.",
+     "Replaces the browser's status line, drawn by hand before; one pattern, one component."])
 
 add("Toast", "Feedback", 150, [
     ("children", "ReactNode", "What just happened, in one line."),
@@ -1492,14 +1526,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Fifty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Fifty-three coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, StatusBar, Progress, Icon |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DragHint, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -1514,9 +1548,10 @@ Rules that hold across all of them:
 - Shadows appear only on things that float: menus, dialogs and toasts, each from its elevation token (`shadow-float`, `shadow-dialog`, `shadow-toast`).
 - Keyboard focus is a 2px `panel` gap and a 2px `accent` ring, the `ring` token. A screen's own focus target takes the class `ap-ring` (the ring on `:focus-visible`, or with `is-focus` on a board); in a box that scrolls, where the ring outside would be cut, `ap-ring-inset` (`ring-inset`, inside the edge). A view never draws its own outline.
 - What lies over what is a layer token: `layer-raised`, `layer-edit`, `layer-drop`, `layer-screen`, `layer-fullscreen`, `layer-float`, `layer-toast`, `layer-drag`. A view never types a z-index.
+- Motion is a token, and rare: `motion-quick` (120 ms, ease-out) fades a picture in once it has loaded (GridTile), and nothing else moves; with reduced motion it is 0. A read shows that it waits only past `wait-slow` (150 ms): before, nothing; after, the old content stays until the new replaces it, or a first read draws its rows' places (Table `loading`). Never an empty state before the first answer (board 110).
 - A drop is one look, DropTarget: the dashed outline in `text`; what it does is said by the pointer, DragHint.
 - An action handed to a component is a UiAction, `{label, onClick, variant?, icon?, pressed?, title?}` (Toast, JobCard); a component with one button takes `action` and `onAction`. `onMenu` is a menu button's press (Chip's chevron); `onContextMenu` is a right click or the menu key (Table, ListRow, SidebarRow, Chip).
-- One pattern, one component: one Heading (four levels, one fold), one Status, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side. A view never draws its own copy.
+- One pattern, one component: one Heading (four levels, one fold), one Status, one StatusBar for the window's last line, one MenuButton to open a menu, one Table for rows with columns, one ToastHost, one TabState and one LoadFailed for a tab's states, one DropTarget and one DragHint, one Swatch for a colour and one Palette for a picture's palette (its strip is PaletteStrip), one InlineError for a form's or a dialog's failure, one KeyHints for the keys a screen answers to, one ReorderList for a list the owner puts in order, one Card for a raised box of one thing, one Facts for facts side by side. A view never draws its own copy.
 - Values are tokens: a screen's stylesheet places components (flex, grid, its columns from the `column-*` and `measure` tokens) and never restyles them; a look a screen needs is a prop or a variant here first (board 101).
 
 """

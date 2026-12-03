@@ -13,23 +13,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 body{margin:0}
-.sb{display:flex;align-items:center;gap:0;height:28px;padding:0 8px;background:var(--raised);border-top:1px solid var(--line);font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden}
-.sb__start{display:flex;gap:16px;flex:1;min-width:0}
-.sb__seg{display:flex;align-items:center;height:28px;padding:0 10px;border-left:1px solid var(--line);border-radius:0}
-.sb__seg--focus{box-shadow:inset 0 0 0 2px var(--text)}
-.sb__seg--hover{background:var(--chip)}
-.sb__ver{padding-left:10px;border-left:1px solid var(--line);font-family:'Geist Mono',monospace}
 .proposed{border:1px dashed var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--panel)}
 .lbl{font-size:12px;font-weight:600;color:var(--mute)}
 .mono{font-family:'Geist Mono',monospace;font-size:12px;color:var(--mute)}
-.skel{background:var(--chip);border-radius:6px;height:20px}
 </style>
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The owner's ideas.md: "make the queues easier to navigate (maybe also have a proper status bar with all the components running worker, llama cpp etc..)" and "make the loadings smoother". A spike: nothing built. -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-03 from the owner's ideas; a proposal, nothing built" style="display: flex">To be agreed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer (D12 later: the list of sections first), and built: StatusBar, Table loading, GridTile's fade, motion-quick and wait-slow in the design system; WindowStatus.tsx, statusSegments.ts, QueueSections.tsx, queuenav.ts, Ctrl+J; WorkerState.Disabled" style="display: flex">Agreed and built</x-import></div>
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" action="Run now">Models held: a full-screen program is in front</x-import>
@@ -40,13 +33,16 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 760px">
 <nav style="box-sizing: border-box; padding: 12px 8px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px" aria-label="Queue sections">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Queue" style="display: block; padding: 0 8px 4px"></x-import>
-<sc-for list="{{rail}}" as="r" hint-placeholder-count="11"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" count="{{r.count}}" alert="{{r.alert}}" note="{{r.note}}" level="{{r.level}}" current="{{r.current}}" muted="{{r.muted}}" style="display: block"></x-import></sc-for>
+<sc-for list="{{railBefore}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" count="{{r.count}}" alert="{{r.alert}}" note="{{r.note}}" current="{{r.current}}" muted="{{r.muted}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Kinds of work" style="display: block; padding-top: 8px"></x-import>
+<sc-for list="{{railKinds}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" count="{{r.count}}" alert="{{r.alert}}" note="{{r.note}}" current="{{r.current}}" muted="{{r.muted}}" style="display: block"></x-import></sc-for>
+<div style="height: 8px"></div>
+<sc-for list="{{railAfter}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" count="{{r.count}}" alert="{{r.alert}}" note="{{r.note}}" current="{{r.current}}" muted="{{r.muted}}" style="display: block"></x-import></sc-for>
 <div style="margin-top: auto; padding: 8px"><x-import component-from-global-scope="AtelierPaper.KeyHints" layout="column" items="{{railKeys}}" aria-label="Keys of the Queue" style="display: block"></x-import></div>
 </nav>
 <div style="box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Models" meta="Shown: the section chosen at the left, scrolled to its top" style="display: block; flex: 1">The other sections are above and below it on one page, as today; the list at the left says where you are as you scroll.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Checkbox" label="Only what needs you" checked="{{no}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Run now</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Pause</x-import>
 </div>
@@ -58,15 +54,7 @@ body{margin:0}
 </div>
 </div>
 <!-- The proposed StatusBar: the window's last line, on every tab -->
-<div class="sb" role="status" aria-label="Status bar">
-<span class="sb__start"><span>3 folders, 412 files</span><span>2 selected</span></span>
-<span class="sb__seg"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="1,204 of 3,310">Thumbnails</x-import></span>
-<span class="sb__seg sb__seg--hover"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" icon="pause" detail="a full-screen program">Models held</x-import></span>
-<span class="sb__seg"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2 models loaded">Worker</x-import></span>
-<span class="sb__seg"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="stopped, frees the card">Model server</x-import></span>
-<span class="sb__seg"><x-import component-from-global-scope="AtelierPaper.Status" tone="danger" icon="alert">37 failed</x-import></span>
-<span class="sb__ver">0.9.4</span>
-</div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{mainBar}}" start="3 folders, 412 files, 2 selected" end="0.9.4" hovered="models" style="display: block"></x-import>
 </div>
 <span style="color: var(--mute); padding: 0 4px">The status bar takes the place of the browser's status line and moves to the window, under every tab (D1). Each segment is a button: a click opens the Queue at its section (D2); its tooltip gives the facts the section's heading gives. The pill stays: one reason and one button (D3).</span>
 
@@ -75,7 +63,7 @@ body{margin:0}
 <span class="lbl">The status bar in each state, right part only (Browse adds the counts at the left)</span>
 <sc-for list="{{bars}}" as="b" hint-placeholder-count="8"><div style="display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 12px; align-items: center">
 <span><span style="font-weight: 600">{{b.name}}</span><br><span style="color: var(--mute); font-size: 12px">{{b.note}}</span></span>
-<div class="sb" style="justify-content: flex-end; border: 1px solid var(--line); border-radius: 6px"><sc-for list="{{b.segs}}" as="g" hint-placeholder-count="4"><span class="sb__seg"><x-import component-from-global-scope="AtelierPaper.Status" tone="{{g.tone}}" icon="{{g.icon}}" detail="{{g.detail}}">{{g.word}}</x-import></span></sc-for><span class="sb__ver">0.9.4</span></div>
+<x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{b.items}}" end="0.9.4" style="display: block"></x-import>
 </div></sc-for>
 </div>
 
@@ -85,7 +73,7 @@ body{margin:0}
 <div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div class="proposed" style="grid-column: span 3">
-<span class="lbl">Proposed for the design system: StatusBar (the window's last line; today a one-off in StatusLine.tsx and drawn by hand on boards such as 2 and 22)</span>
+<span class="lbl">StatusBar, now in the design system (the window's last line; before, a one-off in StatusLine.tsx and drawn by hand on boards such as 2 and 22)</span>
 <sc-for list="{{props}}" as="p" hint-placeholder-count="6"><span><span class="mono">{{p.n}}</span> {{p.text}}</span></sc-for>
 </div>
 
@@ -108,7 +96,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span class="lbl">A narrow window</span>
-<div class="sb" style="border: 1px solid var(--line); border-radius: 6px; justify-content: flex-end"><span class="sb__seg"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Thumbnails</x-import></span><span class="sb__seg"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" icon="pause">Models</x-import></span><span class="sb__seg"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Worker</x-import></span><span class="sb__seg"><x-import component-from-global-scope="AtelierPaper.Status" tone="danger" icon="alert">37</x-import></span></div>
+<div style="max-width: 460px"><x-import component-from-global-scope="AtelierPaper.StatusBar" aria-label="Status bar" items="{{narrowBar}}" style="display: block"></x-import></div>
 <span style="color: var(--mute)">Under column-sm the details go first, then the counts at the left; a word and its dot or sign always stay (colour never alone).</span>
 </div>
 
@@ -125,18 +113,17 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span class="lbl">Proposed: faster than 150 ms, nothing; slower, the rows' places</span>
+<span class="lbl">Faster than 150 ms, nothing; slower, the rows' places (Table loading)</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Could not be processed" count="37" style="display: block"></x-import>
-<div style="display: flex; flex-direction: column; gap: 6px"><div class="skel"></div><div class="skel" style="opacity: .8"></div><div class="skel" style="opacity: .6"></div><div class="skel" style="opacity: .4"></div></div>
-<span style="color: var(--mute)">The count is known from jobs.progress, so the table holds that many rows' height (at most its 296 px) until they come: nothing below moves. Proposed for the system: Table's loading, the rows as flat bars (D9).</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Could not be processed, on its way" columns="{{keptCols}}" rows="{{none}}" loading="4" style="display: flex"></x-import>
+<span style="color: var(--mute)">The count is known from jobs.progress, so the table holds that many rows' height (at most its 296 px) until they come: nothing below moves. Table's loading, the rows as flat bars (D9).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span class="lbl">Proposed: a list read again keeps its rows</span>
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Duplicates" meta="Looking again" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Progress" aria-label="Looking again" style="display: block"></x-import>
-<div style="opacity: .6"><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Groups" columns="{{keptCols}}" rows="{{keptRows}}" style="display: flex"></x-import></div>
-<span style="color: var(--mute)">As the folder does (state.ts): the old list stays, dimmed after 150 ms, with a bar over it; the new one replaces it in one step. TabState's Reading… only for a first read slower than 150 ms.</span>
+<span class="lbl">A list read again keeps its rows</span>
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Duplicates" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" disabled="{{yes}}">Looking again</x-import></div>
+<div><x-import component-from-global-scope="AtelierPaper.Table" aria-label="Groups" columns="{{keptCols}}" rows="{{keptRows}}" style="display: flex"></x-import></div>
+<span style="color: var(--mute)">As the folder does (state.ts): the old list stays and the new one replaces it in one step; past 150 ms the button says Looking again, as on Missing files. TabState's Reading… only for a first read slower than 150 ms.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -165,19 +152,22 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2600}}'>
 class Component extends DCLogic {
 renderVals() {
-const rail = [
-  { label: 'Summary', count: '', note: '', level: 0 },
-  { label: 'Now', count: '3', note: '', level: 0 },
-  { label: 'Kinds of work', count: '', note: '', level: 0 },
-  { label: 'New and changed files', count: '1', note: '', level: 1 },
-  { label: 'Models', count: '', note: 'held', level: 1, current: true },
-  { label: 'What the models found', count: '', note: '', level: 1 },
-  { label: 'Upkeep', count: '', note: '', level: 1, muted: true },
-  { label: 'Started elsewhere', count: '', note: '', level: 1, muted: true },
-  { label: 'Could not be processed', count: '37', alert: true, note: '', level: 0 },
-  { label: 'Recent activity', count: '', note: '', level: 0 },
-  { label: 'Processed files', count: '1,204', note: '', level: 0 },
-  { label: 'Worker and model server', count: '', note: '', level: 0 },
+const railBefore = [
+  { label: 'Summary', count: '', note: '' },
+  { label: 'Now', count: '3', note: '' },
+];
+const railKinds = [
+  { label: 'New and changed files', count: '', note: 'working' },
+  { label: 'Models', count: '', note: 'held', current: true },
+  { label: 'From what the models found', count: '', note: '' },
+  { label: 'Upkeep', count: '', note: '', muted: true },
+  { label: 'Started elsewhere', count: '', note: '', muted: true },
+];
+const railAfter = [
+  { label: 'Could not be processed', count: '37', alert: true, note: '' },
+  { label: 'Recent activity', count: '', note: '' },
+  { label: 'Processed files', count: '', note: '' },
+  { label: 'Worker and model server', count: '', note: '' },
 ];
 const railKeys = [
   { keys: ['Ctrl', 'J'], text: 'Open the Queue, from any tab' },
@@ -201,7 +191,8 @@ const foundCards = [
   card('Look-alike groups', 'idle', 'Up to date', { count: 'Last finished 20:58' }),
   card('Duplicates', 'idle', 'Up to date', { count: 'Last finished 20:58' }),
 ];
-const S = (tone, word, detail, icon) => ({ tone, word, detail: detail || '', icon: icon || '' });
+let k = 0;
+const S = (tone, word, detail, icon) => ({ key: 's' + (k++), tone, label: word, detail: detail || undefined, icon: icon || undefined, onOpen: () => {} });
 const bars = [
   { name: 'Up to date', note: 'Nothing works or waits', segs: [S('idle', 'Up to date', 'last at 21:52'), S('idle', 'Worker', 'resting'), S('idle', 'Model server', 'stopped')] },
   { name: 'Working', note: 'New files, then the models', segs: [S('ok', 'Thumbnails', '1,204 of 3,310'), S('ok', 'Descriptions', '412 of 900'), S('ok', 'Worker', '2 models loaded'), S('ok', 'Model server', 'Qwen3.5-2B, 2.1 GB')] },
@@ -212,12 +203,15 @@ const bars = [
   { name: 'Stopped', note: 'The drive is full, a write failed', segs: [S('danger', 'Work stopped', 'the data drive is full', 'pause'), S('ok', 'Worker', 'ready')] },
   { name: 'No models installed', note: 'Before the first model', segs: [S('ok', 'Thumbnails', '40 of 212'), S('idle', 'Worker', 'ready'), S('idle', 'No models', 'Open Models')] },
 ];
+for (const b of bars) b.items = b.segs;
+const mainBar = [S('ok', 'Thumbnails and embedded metadata', '1,204 of 3,310'), Object.assign(S('warn', 'Models held', 'a full-screen program', 'pause'), { key: 'models' }), S('ok', 'Worker', '2 models loaded'), S('idle', 'Model server', 'stopped, frees the card'), S('danger', '37 failed', '', 'alert')];
+const narrowBar = [S('ok', 'Thumbnails'), S('warn', 'Models', '', 'pause'), S('ok', 'Worker'), S('danger', '37', '', 'alert')];
 const props = [
   { n: '1', text: 'StatusBar: a 28 px line at the foot of the window, raised ground, a rule above, 12 px mute type. start: the screen\'s own counts (Browse: folders, files, selected). items: segments at the right, each {key, tone, icon?, label, detail?, title?, onOpen?}, drawn as a Status in a button, a rule between them. end: the version, mono.' },
   { n: '2', text: 'A segment is a button when it has onOpen: hover the chip ground, focus the 2 px ring, Enter and Space open. Its title is its tooltip, the facts in a line each.' },
   { n: '3', text: 'Status gains nothing; the segment is StatusBar\'s own part, as a tab is Tabs\'. The pill (Status shape pill) stays in the strip.' },
   { n: '4', text: 'Narrow: the details go first, then start; a segment\'s word and dot or sign stay. No segment wraps; the line never grows a second row.' },
-  { n: '5', text: 'role="status" on the line, aria-live polite only for a change of tone, not for each count, so a screen reader is not read every second.' },
+  { n: '5', text: 'A footer landmark, not a live region: the pill is the window\'s status (role="status"), so a screen reader is not read every count.' },
   { n: '6', text: 'With it: one motion token (motion-quick, 120 ms ease-out) and one wait token (wait-slow, 150 ms) in tokens.json; none exists today (D8, D10).' },
 ];
 const segCols = [
@@ -263,9 +257,9 @@ const loadRows = [
   L('L2', 'Queue: Recent activity, Processed files', 'Each says None until its first read, then fills', 'The same as L1: the places, or nothing under 150 ms', 'QueueActivity.tsx, QueueProcessed.tsx: page?.rows ?? []'),
   L('L3', 'Queue: Now', 'No cards until work.now first answers; the section then grows by a row of cards and everything under it moves down', 'A card per lane from the roles already known (jobs.progress), each its fixed height, filled when work.now comes', 'QueueNow.tsx, worknow.ts lanes = []'),
   L('L4', 'Queue: Model server', 'Missing until its first read, then appears in the side column; read once and never again while the Queue is open, so it can say Stopped while it runs', 'Followed through server.changed from start-up (the status bar needs it anyway); its place kept', 'QueueServer.tsx server.load() once'),
-  L('L5', 'Duplicates, Look-alikes, Review', 'Reading… at once, even for a read of 20 ms: a flash. Look again empties the list first, so the whole list blinks', 'The folder\'s rule: the old list stays, dimmed after 150 ms with a bar; Reading… only for a first read past 150 ms', 'duplicates.ts lookAgain groups = null; Review.tsx, Lookalikes.tsx'),
+  L('L5', 'Duplicates, Look-alikes', 'Each opening of the tab, and Look again, empties the list first, so the whole list blinks and Reading… shows again', 'The old list stays until the new one replaces it; past 150 ms Look again reads Looking again, as Missing files says it', 'duplicates.ts lookAgain, lookalikes.ts open: groups = null'),
   L('L6', 'Thumbnails everywhere', 'A thumbnail pops in over its flat tile; the app has no transition anywhere', 'A 120 ms fade in, only for a thumbnail not already decoded; none with reduced motion', 'ui/GridTile.tsx img; no transition in any stylesheet'),
-  L('L7', 'Two waits', 'The folder shows loading after 150 ms, the file log\'s bar after 500 ms', 'One token, wait-slow 150 ms, for every read', 'state.ts SLOW_MS, filelogview.ts SLOW_MS'),
+  L('L7', 'Three waits', 'The folder shows loading after 150 ms, a tool tab\'s Reading… after 300 ms, the file log\'s bar after 500 ms', 'One token, wait-slow 150 ms, for every read (useWaited)', 'state.ts, TabState.tsx, filelogview.ts'),
   L('L8', 'The status line\'s worker', 'Missing until the worker\'s first state, then the line shifts left', 'The segment drawn from the start as Starting', 'StatusLine.tsx Worker returns null'),
 ];
 const keptCols = [{ key: 'g', label: 'Group' }, { key: 'c', label: 'Copies', width: '72px', align: 'end', mono: true }];
@@ -292,7 +286,7 @@ const rules = [
   { n: '3', text: 'Each segment says one thing in a word or two and its detail, in the Queue\'s words (holds.ts, linesText.ts): the same text, never a second wording.' },
   { n: '4', text: 'A click, Enter or Space on a segment opens the Queue scrolled to its section, the section\'s row current in the list at the left. No segment acts by itself: Pause, Resume and Run now stay on the pill and in the Queue.' },
   { n: '5', text: 'The Queue keeps its one page; the list of sections at its left (SidebarRow, as Settings) jumps to each and follows the scroll. A section\'s row carries its count, failures as alert, held as a note.' },
-  { n: '6', text: 'Only what needs you: shows the sections with something failed, held, paused or stopped, and in them only those cards. Off at each opening.' },
+  { n: '6', text: 'Later (D12), if the list alone leaves the page long: Only what needs you, showing the sections with something failed, held, paused or stopped, and in them only those cards. Off at each opening.' },
   { n: '7', text: 'A count changes in place, at most once a second; a tone changes at once. Nothing in the bar moves when a count grows a digit: the counts are tabular figures.' },
   { n: '8', text: 'A read under 150 ms shows nothing; past it, the old content stays dimmed with a bar, or for a first read the content\'s own places (rows, cards). Never an empty state before the first answer.' },
   { n: '9', text: 'A thumbnail fades in over 120 ms when it was not on screen before; with reduced motion, none.' },
@@ -312,7 +306,7 @@ const decide = [
   { n: 'D11', text: 'Ctrl+J opens the Queue; Ctrl+Up and Down jump between its sections?', rec: 'yes: Ctrl+J is free and is a browser\'s downloads; Ctrl+Up and Down already jump between date groups.' },
   { n: 'D12', text: 'Only what needs you, a checkbox on the Queue, off at each opening?', rec: 'yes, but after the list of sections: try the list alone first and keep this if the page is still long.' },
 ];
-return { yes: true, no: false, rail, railKeys, modelCards, foundCards, bars, props, segCols, segRows, workerTip, serverTip, loadCols, loadRows, keptCols, keptRows, missing, goSide, rules, decide };
+return { yes: true, no: false, none: [], railBefore, railKinds, railAfter, railKeys, modelCards, foundCards, bars, props, segCols, segRows, workerTip, serverTip, loadCols, loadRows, keptCols, keptRows, mainBar, narrowBar, missing, goSide, rules, decide };
 }
 }
 </script>

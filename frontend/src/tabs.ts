@@ -14,6 +14,7 @@ import * as dupes from "./duplicates";
 import type { Filter } from "./filter";
 import * as fv from "./filelogview";
 import * as lookalikes from "./lookalikes";
+import * as queuenav from "./queuenav";
 import * as review from "./review";
 import * as set from "./settings";
 import * as similar from "./similar";
@@ -218,6 +219,12 @@ export function openSettingsAt(section: set.Section, sub: set.Subpage | null = n
 export function openQueue(): void {
   openTool("queue");
   void api.queueSeen().catch(() => undefined); // the tray stops asking for attention
+}
+
+/** Shows the queue at a section (board 110): every segment of the status bar names its section. */
+export function openQueueAt(section: queuenav.Section): void {
+  queuenav.goTo(section);
+  openQueue();
 }
 
 /** Shows the tag manager in its own tab, on a tag when one is given (design board 32). */

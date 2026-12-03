@@ -23,6 +23,7 @@ import {
   type TableEmpty,
   type TableGroup,
   type TableRow,
+  useWaited,
 } from "../ui";
 import { BinDialog, GroupPanel, RemoveDialog } from "./DuplicatesGroup";
 import { ListFind, type FindFilter } from "./ListFind";
@@ -97,11 +98,23 @@ function Bar(): JSX.Element {
       <Heading title={t("dupes.title")} />
       {list && list.length > 0 ? <span class="hint">{t("dupes.summary", { count: dupes.total.value })}</span> : null}
       <span class="dupes__push">
-        <Button size="sm" disabled={list === null} onClick={() => void dupes.lookAgain()}>
-          {t("dupes.lookAgain")}
-        </Button>
+        <LookAgain disabled={list === null} />
       </span>
     </div>
+  );
+}
+
+export interface LookAgainProps {
+  disabled: boolean;
+}
+
+/** Look again; past the wait of a look, Looking again, as Missing files says it (board 110). */
+function LookAgain({ disabled }: LookAgainProps): JSX.Element {
+  const looking = useWaited(dupes.looking.value);
+  return (
+    <Button size="sm" disabled={disabled || dupes.looking.value} onClick={() => void dupes.lookAgain()}>
+      {t(looking ? "dupes.lookingAgain" : "dupes.lookAgain")}
+    </Button>
   );
 }
 

@@ -5,7 +5,7 @@
 // own, opened from the pill. The only markup written here is layout.
 
 import type { JSX } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import type { JobFailure } from "../api";
 import * as bg from "../bgrules";
 import { heldText, stoppedText } from "../holds";
@@ -27,6 +27,7 @@ import {
   type TableColumn,
   type TableRow,
   type Tone,
+  useWaited,
 } from "../ui";
 import { cardName, lastText, lineName, stateText, stepText } from "./linesText";
 import { Problem } from "./Problem";
@@ -37,6 +38,7 @@ import { QueueNow } from "./QueueNow";
 import { QueueProcessed } from "./QueueProcessed";
 import { QueueServer } from "./QueueServer";
 import { QueueFacts } from "./QueueFacts";
+import { followScroll, QueueSections, useJump, useQueueKeys } from "./QueueSections";
 import {
   HeadingText,
   HeavyHeading,
@@ -63,19 +65,27 @@ function OpenQueue(): JSX.Element {
   useEffect(() => bg.watch(), []); // the card's reading, for why the models are held and its memory
   useEffect(() => queue.failList.restore(), []); // the failed files' sort, as kept
   useEffect(() => work.watch(), []); // the files in hand and processed, only while shown (board 95)
+  const page = useRef<HTMLDivElement>(null);
+  useJump(page);
+  useQueueKeys(page);
   return (
     <div class="queue">
-      <Problem />
-      <QueueHeading />
-      <QueueNow />
-      <QueueLines />
-      <div class="queue__body">
-        <Failures />
-        <div class="queue__side">
-          <QueueActivity />
-          <QueueProcessed />
-          <Worker />
-          <QueueServer />
+      <QueueSections />
+      <div ref={page} class="queue__page" tabIndex={-1} onScroll={() => followScroll(page.current)}>
+        <Problem />
+        <QueueHeading />
+        <QueueNow />
+        <QueueLines />
+        <div class="queue__body">
+          <Failures />
+          <div class="queue__side">
+            <QueueActivity />
+            <QueueProcessed />
+            <div class="queue__part" data-section="worker">
+              <Worker />
+              <QueueServer />
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -85,7 +95,7 @@ function OpenQueue(): JSX.Element {
 /** The summary strip: what the work is doing, in a sentence, with the one thing to do about it; then the four facts. */
 function QueueHeading(): JSX.Element {
   return (
-    <div class="panel queue__strip">
+    <div class="panel queue__strip" data-section="summary">
       <div class="queue__heading">{headingParts(queue.heading())}</div>
       <QueueFacts />
     </div>
@@ -268,7 +278,7 @@ function Failures(): JSX.Element {
   const list = queue.failures.value ?? [];
   const count = Math.max(failedShown(), list.length);
   return (
-    <section class="panel queue__failures" aria-label={t("queue.failed")}>
+    <section class="panel queue__failures" aria-label={t("queue.failed")} data-section="failed">
       <div class="queue__failures-head">
         <div class="queue__failures-title">
           <Heading title={t("queue.failed")} count={formatNumber(count)} />
@@ -290,7 +300,7 @@ function Failures(): JSX.Element {
           onRetry={() => void queue.load()}
         />
       ) : (
-        <FailureTable />
+        <FailureTable count={count} />
       )}
       {count > list.length ? <p class="queue__mute">{t("queue.failed.more", { shown: list.length, count })}</p> : null}
       <p class="queue__hint">{t("queue.failed.hint")}</p>
@@ -330,8 +340,15 @@ const failRow = (f: JobFailure): TableRow => ({
 /** The height past which the failed files scroll under their header (board 68). */
 const FAIL_HEIGHT = 296;
 
-/** The failed files, sorted by a press on a header; a double click or Enter on a row shows the file in its folder. */
-function FailureTable(): JSX.Element {
+export interface FailureTableProps {
+  /** How many failed, as the lines say, for the rows' places before the first read. */
+  count: number;
+}
+
+/** The failed files, sorted by a press on a header; a double click or Enter on a row shows the file in its folder. Before the first read, past the wait, their places (board 110). */
+function FailureTable({ count }: FailureTableProps): JSX.Element {
+  const reading = queue.failures.value === null;
+  const waited = useWaited(reading);
   return (
     <Table
       aria-label={t("queue.failed")}
@@ -344,6 +361,7 @@ function FailureTable(): JSX.Element {
       }}
       onOpen={(f) => void queue.showFile(f)}
       empty={{ title: t("queue.failed.none") }}
+      {...(reading ? { loading: waited ? count : 0 } : {})}
       sticky
       maxHeight={FAIL_HEIGHT}
     />

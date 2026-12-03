@@ -19,12 +19,12 @@ import { footText, laneNote, laneStatus, laneTitle, secondsText } from "./nowTex
 /** The processes that read files, and what each has in hand this second. */
 export function QueueNow(): JSX.Element {
   return (
-    <section class="panel queue__now" aria-label={t("now.title")}>
+    <section class="panel queue__now" aria-label={t("now.title")} data-section="now">
       <Heading title={t("now.title")} meta={t("now.meta")}>
         {t("now.body")}
       </Heading>
       <div class="queue__cards">
-        {work.lanes.value.map((lane) => (
+        {work.lanesShown().map((lane) => (
           <LaneCard key={lane.key} lane={lane} />
         ))}
       </div>

@@ -10,7 +10,7 @@ import * as closing from "../closing";
 import * as drag from "../dragging";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
-import { tabCommandAt } from "../keymap";
+import { tabCommandAt, type TabCommand } from "../keymap";
 import * as searching from "../searching";
 import * as similar from "../similar";
 import * as s from "../state";
@@ -145,20 +145,27 @@ function labelOf(tab: tabs.Tab): string {
   return name || t("tabs.starting");
 }
 
-/** Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+, Ctrl+Shift+D and Ctrl+Q, and Ctrl+Z and Ctrl+Y outside a text field, on every tab, unless a question is asked. */
+/** What each tab command does. */
+const tabActions: Readonly<Record<TabCommand, () => void>> = {
+  "edit.undo": () => void undo.undo(),
+  "edit.redo": () => void undo.redo(),
+  "tab.new": () => tabs.newTab(),
+  "tab.close": () => tabs.closeActive(),
+  "tab.settings": () => tabs.openSettings(),
+  "tab.descriptions": () => tabs.openDescriptions(),
+  "tab.queue": () => tabs.openQueue(),
+  "app.quit": () => void closing.quit(),
+  "tab.next": () => tabs.step(1),
+  "tab.previous": () => tabs.step(-1),
+};
+
+/** Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+, Ctrl+Shift+D, Ctrl+J and Ctrl+Q, and Ctrl+Z and Ctrl+Y outside a text field, on every tab, unless a question is asked. */
 function onTabKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen()) return;
   const command = tabCommandAt(event, event.target);
   if (command === undefined) return;
   event.preventDefault();
-  if (command === "edit.undo") void undo.undo();
-  else if (command === "edit.redo") void undo.redo();
-  else if (command === "tab.new") tabs.newTab();
-  else if (command === "tab.close") tabs.closeActive();
-  else if (command === "tab.settings") tabs.openSettings();
-  else if (command === "tab.descriptions") tabs.openDescriptions();
-  else if (command === "app.quit") void closing.quit();
-  else tabs.step(command === "tab.next" ? 1 : -1);
+  tabActions[command]();
 }
 
 /** How far the work is, with its one button, or why it waits; nothing when there is no backlog. */

@@ -58,6 +58,7 @@ export { Slider, type SliderProps } from "./Slider";
 export { Snippet, type SnippetProps } from "./Snippet";
 export { SourceChip, type Source, type SourceChipProps } from "./SourceChip";
 export { Status, type StatusProps, type Tone } from "./Status";
+export { StatusBar, type StatusBarItem, type StatusBarProps } from "./StatusBar";
 export { Swatch, type SwatchProps, type SwatchSize } from "./Swatch";
 export { Switch, type SwitchProps } from "./Switch";
 export {
@@ -71,6 +72,7 @@ export {
 } from "./Table";
 export { nextSort, stepTo, tableTracks, type SortColumn, type SortDir, type TableSort } from "./tableSort";
 export { TabState, TAB_LOADING_DELAY_MS, type TabStateProps } from "./TabState";
+export { useWaited, WAIT_SLOW_MS } from "./wait";
 export { Tabs, type TabDrop, type TabItem, type TabsProps } from "./Tabs";
 export { Toast, type ToastProps } from "./Toast";
 export { ToastHost, TOASTS_SHOWN, type ToastHostProps } from "./ToastHost";

@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Table"},{"name":"Marked"},{"name":"Heading"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusBar"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"},{"name":"DropTarget"},{"name":"DragHint"},{"name":"TabState"},{"name":"LoadFailed"},{"name":"Swatch"},{"name":"PaletteStrip"},{"name":"Palette"},{"name":"InlineError"},{"name":"KeyHints"},{"name":"ReorderList"},{"name":"Card"},{"name":"Facts"},{"name":"Snippet"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -213,6 +213,22 @@
       h('span', null, p.children),
       has(p.detail) ? h('span', { className: 'ap-status__detail' }, p.detail) : null,
       p.action ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onAction }, p.action) : null);
+  }
+
+  // The window's last line, under every tab (board 110): the screen's own counts at the left, then a segment per
+  // part of the background work, each a Status in a button that opens the Queue at its section, then the version.
+  function StatusBar(p) {
+    var items = list(p.items);
+    return h('footer', { className: cx('ap-statusbar', p.className), 'aria-label': p['aria-label'] },
+      h('span', { className: 'ap-statusbar__start' }, p.start),
+      items.map(function (it) {
+        var inner = h(Status, { tone: it.tone, icon: it.icon, detail: it.detail }, it.label);
+        var cls = cx('ap-statusbar__seg', p.hovered !== undefined && p.hovered === it.key && 'is-hover', p.focused !== undefined && p.focused === it.key && 'is-focus');
+        return it.onOpen || p.hovered !== undefined || p.focused !== undefined
+          ? h('button', { key: it.key, type: 'button', className: cls, title: it.title, onClick: it.onOpen }, inner)
+          : h('span', { key: it.key, className: cls, title: it.title }, inner);
+      }),
+      has(p.end) ? h('span', { className: 'ap-statusbar__end ap-mono' }, p.end) : null);
   }
 
   // What a file is, on its tile or in its panel: Photo, Art, AI-generated, Screenshot. Filled when a person
@@ -513,6 +529,10 @@
       })) : null);
   }
 
+  // A picture fades in over motion-quick once it has loaded; one already decoded shows at once (board 110).
+  function loaded(e) { e.currentTarget.setAttribute('data-loaded', ''); }
+  function shown(el) { if (el && el.complete && el.naturalWidth) el.setAttribute('data-loaded', ''); }
+
   function GridTile(p) {
     var state = p.state || 'default';
     var kind = has(p.kind) || has(p.icon);
@@ -524,7 +544,7 @@
     var turn = [90, 180, 270].indexOf(Number(p.turn)) >= 0 ? Number(p.turn) : 0;
     return h('div', { className: cx('ap-tile', 'ap-tile--' + state, kind && 'ap-tile--kind', turn && 'ap-tile--turn', turn % 180 && 'ap-tile--side', p.className), style: turn ? { '--tile-turn': turn + 'deg' } : undefined, title: p.title, onDoubleClick: p.onDblClick },
       h('div', { className: 'ap-tile__img', style: style },
-        p.src && !flat ? h('img', { src: p.src, alt: p.alt || '', onError: p.onPictureError }) : null,
+        p.src && !flat ? h('img', { src: p.src, alt: p.alt || '', ref: shown, onLoad: loaded, onError: p.onPictureError }) : null,
         flat ? null : p.children,
         state === 'error' ? h('span', null, p.reason || 'No preview') : null,
         state === 'gone' && has(p.reason) ? h('span', { className: 'ap-tile__gone' }, p.reason) : null,
@@ -682,10 +702,14 @@
       return h('div', { key: (run.g ? run.g.key : '') + ':' + run.start, className: 'ap-table__group', role: 'rowgroup', 'aria-label': run.g ? run.g.title : undefined },
         run.g ? h(Heading, { level: 4, sticky: true, title: run.g.title, count: run.g.count, note: run.g.note }) : null, run.rows);
     }) : drawn;
-    var empty = !rows.length && p.empty ? h(EmptyState, { plain: true, title: p.empty.title, action: p.empty.action, onAction: p.onEmptyAction }, p.empty.body) : null;
+    var ghosts = has(p.loading) ? Math.min(Number(p.loading) || 0, 10) : -1;
+    var waiting = ghosts >= 0 && !rows.length ? h('div', { className: 'ap-table__loading', 'aria-hidden': true }, Array.from({ length: ghosts }, function (_, i) {
+      return h('div', { key: i, className: 'ap-table__ghost' });
+    })) : null;
+    var empty = waiting ? waiting : !rows.length && p.empty ? h(EmptyState, { plain: true, title: p.empty.title, action: p.empty.action, onAction: p.onEmptyAction }, p.empty.body) : null;
     return h('div', {
       ref: box, className: cx('ap-table', p.sticky && 'ap-table--sticky', has(p.maxHeight) && 'ap-table--scroll', win.on && 'ap-table--virtual', p.className),
-      role: grid ? 'grid' : 'table', 'aria-label': p['aria-label'], 'aria-rowcount': win.on ? rows.length + 1 : undefined,
+      role: grid ? 'grid' : 'table', 'aria-label': p['aria-label'], 'aria-busy': waiting ? true : undefined, 'aria-rowcount': win.on ? rows.length + 1 : undefined,
       style: has(p.maxHeight) ? { maxHeight: parseFloat(p.maxHeight) } : undefined, onScroll: win.on ? win.onScroll : undefined
     },
       rowOf({ header: true, cells: head, columns: tracks }, cols, win.on ? { 'aria-rowindex': 1 } : null),
@@ -1150,7 +1174,7 @@
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Table: Table, Marked: Marked,
     Badge: Badge, Status: Status, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, PropertyList: PropertyList,
-    Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
+    StatusBar: StatusBar, Heading: Heading, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
     ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard,
     DropTarget: DropTarget, DragHint: DragHint, TabState: TabState, LoadFailed: LoadFailed, Swatch: Swatch, PaletteStrip: PaletteStrip, Palette: Palette,
     InlineError: InlineError, KeyHints: KeyHints, ReorderList: ReorderList, Card: Card, Facts: Facts, Snippet: Snippet

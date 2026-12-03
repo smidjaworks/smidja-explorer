@@ -22,6 +22,7 @@ import {
   type Point,
   type TableColumn,
   type TableRow,
+  useWaited,
 } from "../ui";
 import * as work from "../worknow";
 import { MenuAt } from "./MenuAt";
@@ -97,7 +98,7 @@ function countText(page: api.WorkPage | null): string {
 export function QueueProcessed(): JSX.Element {
   const page = work.page.value;
   return (
-    <section class="panel queue__activity" aria-label={t("done.title")}>
+    <section class="panel queue__activity" aria-label={t("done.title")} data-section="processed">
       <Heading title={t("done.title")} meta={t("done.meta")}>
         {t("done.body")}
       </Heading>
@@ -111,17 +112,23 @@ export function QueueProcessed(): JSX.Element {
         <Checkbox label={t("done.onlyFailed")} checked={work.failedOnly.value} onChange={work.onlyFailed} />
         <span class="queue__mute queue__done-count">{countText(page)}</span>
       </div>
-      <ProcessedTable rows={page?.rows ?? []} />
+      <ProcessedTable rows={page?.rows ?? []} reading={page === null} />
     </section>
   );
 }
 
 export interface ProcessedTableProps {
   rows: readonly api.WorkDone[];
+  /** Before the first read: past the wait, the rows' places (board 110). */
+  reading: boolean;
 }
 
+/** The rows' places while the first read comes. */
+const PLACES = 3;
+
 /** The rows, virtual, in Go's order; the menu of a row at the pointer. */
-function ProcessedTable({ rows }: ProcessedTableProps): JSX.Element {
+function ProcessedTable({ rows, reading }: ProcessedTableProps): JSX.Element {
+  const waited = useWaited(reading);
   const [menu, setMenu] = useState<{ row: api.WorkDone; at: Point } | null>(null);
   const sort = work.sort.value;
   return (
@@ -140,6 +147,7 @@ function ProcessedTable({ rows }: ProcessedTableProps): JSX.Element {
         onOpen={(row) => void work.openFile(row)}
         onContextMenu={(row, at) => setMenu({ row, at })}
         empty={{ title: t("done.none") }}
+        {...(reading ? { loading: waited ? PLACES : 0 } : {})}
       />
       {menu ? (
         <MenuAt

@@ -145,7 +145,7 @@ func (h *WorkerHost) State() api.WorkerState {
 	super := h.super
 	h.mu.Unlock()
 	if super == nil {
-		return api.WorkerState{Rev: rev, State: worker.StateStarting, Runtime: worker.RuntimeOff, Models: []string{}}
+		return api.WorkerState{Rev: rev, State: worker.StateStarting, Runtime: worker.RuntimeOff, Models: []string{}, Disabled: []string{}}
 	}
 	return h.toState(super.State(), rev)
 }
@@ -242,7 +242,7 @@ func (h *WorkerHost) report(st worker.State) {
 }
 
 // toState is what the UI is told of a state: the restarts since the app
-// started, and the priority the worker runs at.
+// started, the priority the worker runs at, and the models it gave up on.
 func (h *WorkerHost) toState(st worker.State, rev api.Rev) api.WorkerState {
 	h.mu.Lock()
 	before, lowered := h.before, h.lowered
@@ -251,5 +251,6 @@ func (h *WorkerHost) toState(st worker.State, rev api.Rev) api.WorkerState {
 		Rev: rev, State: st.State, Restarts: before + st.Restarts,
 		Stop: st.Stop, Lowered: lowered,
 		Runtime: st.Runtime, Models: append([]string{}, st.Models...),
+		Disabled: append([]string{}, st.Disabled...),
 	}
 }

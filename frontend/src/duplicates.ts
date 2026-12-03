@@ -161,10 +161,17 @@ export const loadFailed = paged.failed;
 /** Reads the groups shown again, at least a page; the group shown stays while it is there. */
 export const load = (): Promise<void> => paged.load();
 
-/** Looks for the groups afresh, showing that it looks: on opening and on "Look again". */
-export function lookAgain(): Promise<void> {
-  groups.value = null;
-  return load();
+/** Whether a look again is under way: the list shown stays until the new one replaces it (board 110). */
+export const looking = signal(false);
+
+/** Looks for the groups afresh, on opening and on "Look again": the old list stays until the new one comes, so it never blinks. */
+export async function lookAgain(): Promise<void> {
+  looking.value = true;
+  try {
+    await load();
+  } finally {
+    looking.value = false;
+  }
 }
 
 /** Shows 20 more groups. */

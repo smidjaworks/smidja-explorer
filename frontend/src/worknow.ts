@@ -7,6 +7,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import * as lines from "./queuelines";
 import * as s from "./state";
 import * as tabs from "./tabs";
 import * as v from "./viewer";
@@ -14,6 +15,31 @@ import type { TableSort } from "./ui";
 
 /** The lanes as Go last sent them; empty until read. */
 export const lanes = signal<readonly api.Lane[]>([]);
+/** Whether the lanes were read: until then Now draws a card per lane the lines already name (board 110). */
+export const lanesRead = signal(false);
+
+/** A lane with nothing in hand, for a line the lanes are not read for yet. */
+const restingLane = (key: string, l: api.JobStatus | null): api.Lane => ({
+  key,
+  role: l?.role ?? "",
+  model: l?.model ?? "",
+  where: "worker",
+  doing: "",
+  batch: 0,
+  asked: { code: "", path: "", count: 0, model: "" },
+  files: [],
+  last: { file: 0, name: "", dir: 0, dirPath: "", sentMs: 0, endMs: 0 },
+  lost: [],
+  perSecond: 0,
+});
+
+/** The lanes to draw: as Go sent them, or before the first answer one per process the lines name, each its card's fixed height, so nothing under them moves when they come. */
+export function lanesShown(): readonly api.Lane[] {
+  if (lanesRead.value) return lanes.value;
+  const models = lines.lines.value.filter((l) => l.kind === "describe" && !lines.notInUse(l));
+  return [restingLane(api.LANE_THUMBNAIL, null), ...models.map((l) => restingLane(l.model, l))];
+}
+
 /** The rows of Processed files as last read; null until read. */
 export const page = signal<api.WorkPage | null>(null);
 /** The time now, once a second while the Queue is shown: the seconds a file has been in hand. */
@@ -87,17 +113,23 @@ export function sortBy(key: api.WorkSort, dir: "ascending" | "descending"): void
   void reload();
 }
 
+/** Takes the lanes Go sent. */
+function took(now: readonly api.Lane[]): void {
+  lanes.value = now;
+  lanesRead.value = true;
+}
+
 /** Follows the lanes while the Queue is shown: work.now, the rows again when files ended, the clock each second. Returns the function that stops it. */
 export function watch(): () => void {
   const off = api.onWorkNow((now) => {
-    lanes.value = now.lanes;
+    took(now.lanes);
     if (now.ended > 0) void reload();
   });
   const ticks = setInterval(() => (clock.value = Date.now()), 1000);
   void api.watchWork(true).catch(() => undefined);
   void api
     .workNow()
-    .then((now) => (lanes.value = now.lanes))
+    .then((now) => took(now.lanes))
     .catch(() => undefined);
   void reload();
   return () => {
@@ -128,6 +160,7 @@ export async function tryAgain(row: api.WorkDone): Promise<void> {
 /** Back to nothing read: for tests. */
 export function reset(): void {
   lanes.value = [];
+  lanesRead.value = false;
   page.value = null;
   choice.value = "all";
   failedOnly.value = false;

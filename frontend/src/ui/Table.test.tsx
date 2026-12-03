@@ -216,6 +216,25 @@ describe("Table", () => {
     expect(clear).toHaveBeenCalledTimes(1);
   });
 
+  it("holds the rows' places while they are on their way, never the empty state, at most ten (board 110)", () => {
+    const empty = { title: "Every file was processed." };
+    const { rerender } = render(
+      <Table aria-label="Tags" columns={columns} rows={[]} draw={draw} empty={empty} loading={37} />,
+    );
+    const table = screen.getByRole("table");
+    expect(table.getAttribute("aria-busy")).toBe("true");
+    expect(table.querySelectorAll(".ap-table__ghost")).toHaveLength(10);
+    expect(screen.queryByText("Every file was processed.")).toBeNull();
+    rerender(<Table aria-label="Tags" columns={columns} rows={[]} draw={draw} empty={empty} loading={0} />);
+    expect(table.querySelectorAll(".ap-table__ghost")).toHaveLength(0);
+    expect(screen.queryByText("Every file was processed.")).toBeNull();
+    rerender(<Table aria-label="Tags" columns={columns} rows={tags} draw={draw} empty={empty} loading={3} />);
+    expect(table.getAttribute("aria-busy")).toBeNull();
+    expect(table.querySelectorAll(".ap-table__ghost")).toHaveLength(0);
+    rerender(<Table aria-label="Tags" columns={columns} rows={[]} draw={draw} empty={empty} />);
+    expect(screen.getByText("Every file was processed.")).toBeTruthy();
+  });
+
   it("scrolls in its own box under a sticky header", () => {
     render(<Table aria-label="Tags" columns={columns} rows={tags} draw={draw} sticky maxHeight={296} />);
     const table = screen.getByRole("table");

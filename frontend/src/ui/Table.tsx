@@ -91,6 +91,12 @@ export interface TableProps<T, K extends string> {
   onContextMenu?: (row: T, at: Point, event: MouseEvent | KeyboardEvent) => void;
   empty?: TableEmpty;
   onEmptyAction?: () => void;
+  /**
+   * The rows on their way, for a first read slower than the wait-slow token: with no rows, that many flat bars (at
+   * most ten) stand in their places in place of the empty state, and the table is aria-busy. 0 draws nothing and still
+   * holds back the empty state. Leave out once the rows are read (board 110).
+   */
+  loading?: number;
   /** The header stays on top while the rows scroll. */
   sticky?: boolean;
   /** Height in px past which the table scrolls in its own box. */
@@ -439,6 +445,37 @@ export interface TableEmptyStateProps {
   onAction: (() => void) | undefined;
 }
 
+/** The most bars a table on its way draws. */
+const MOST_GHOSTS = 10;
+
+export interface TableLoadingProps {
+  count: number;
+}
+
+/** The rows' places while they are on their way: flat bars, hidden from a screen reader (the table is aria-busy). */
+function TableLoading({ count }: TableLoadingProps): JSX.Element {
+  const bars = Array.from({ length: Math.max(0, Math.min(count, MOST_GHOSTS)) }, (_, i) => i);
+  return (
+    <div class="ap-table__loading" aria-hidden="true">
+      {bars.map((i) => (
+        <div key={i} class="ap-table__ghost" />
+      ))}
+    </div>
+  );
+}
+
+export interface TableNoRowsProps {
+  loading: number | undefined;
+  empty: TableEmpty | undefined;
+  onAction: (() => void) | undefined;
+}
+
+/** What the table shows with no rows: their places while they come, else what it says. */
+function TableNoRows({ loading, empty, onAction }: TableNoRowsProps): JSX.Element | null {
+  if (loading !== undefined) return <TableLoading count={loading} />;
+  return empty ? <TableEmptyState empty={empty} onAction={onAction} /> : null;
+}
+
 /** What the table says with no rows. */
 function TableEmptyState({ empty, onAction }: TableEmptyStateProps): JSX.Element {
   return (
@@ -504,6 +541,10 @@ export interface TableBoxProps<T, K extends string> {
   runs: readonly TableRun[];
 }
 
+/** The table's classes: sticky header, its own scroll, virtual rows. */
+const tableClass = (sticky: boolean, scrolls: boolean, virtual: boolean): string =>
+  cx("ap-table", sticky && "ap-table--sticky", scrolls && "ap-table--scroll", virtual && "ap-table--virtual");
+
 /** The table's box: the header, then the rows or what it says without them. */
 function TableBox<T, K extends string>({ props, boxes, x, runs }: TableBoxProps<T, K>): JSX.Element {
   const { columns, sort, onSort, empty, onEmptyAction, sticky = false, maxHeight, "aria-label": ariaLabel } = props;
@@ -513,14 +554,10 @@ function TableBox<T, K extends string>({ props, boxes, x, runs }: TableBoxProps<
   return (
     <div
       ref={boxes.table}
-      class={cx(
-        "ap-table",
-        sticky && "ap-table--sticky",
-        scrolls && "ap-table--scroll",
-        props.virtual && "ap-table--virtual",
-      )}
+      class={tableClass(sticky, scrolls, props.virtual === true)}
       role={x.grid ? "grid" : "table"}
       aria-label={ariaLabel}
+      aria-busy={r.drawn.length === 0 && props.loading !== undefined ? true : undefined}
       aria-rowcount={props.virtual ? r.drawn.length + 1 : undefined}
       style={scrolls ? { maxHeight: `${maxHeight}px` } : undefined}
       onScroll={win.onScroll}
@@ -533,7 +570,7 @@ function TableBox<T, K extends string>({ props, boxes, x, runs }: TableBoxProps<
         style={win.room}
         onKeyDown={x.grid || r.menu ? rowKeys(r, boxes, x.opens) : undefined}
       >
-        {r.drawn.length === 0 && empty ? <TableEmptyState empty={empty} onAction={onEmptyAction} /> : null}
+        {r.drawn.length === 0 ? <TableNoRows loading={props.loading} empty={empty} onAction={onEmptyAction} /> : null}
         <TableRows x={x} runs={runs} />
       </div>
     </div>
