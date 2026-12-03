@@ -12,7 +12,7 @@ import type { JSX } from "preact";
 import type { Batch, BatchSort } from "../api";
 import * as bl from "../batchlist";
 import { formatMonthYear, formatNumber, formatShortDateTime, t } from "../i18n";
-import { batchesCommandFor, isTyping, type BatchesCommand } from "../keymap";
+import { batchesCommandFor, type BatchesCommand } from "../keymap";
 import * as src from "../sources";
 import { lookInBatch } from "../looks";
 import { pictureProps } from "../picture";
@@ -39,8 +39,8 @@ import { BatchesEmpty, BatchesTop } from "./BatchesTop";
 import { BatchMenuAt, type BatchCommand } from "./BatchMenu";
 import { GROUP_HEADING } from "./DateHeader";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
-import { escapeCloses } from "./takesKeys";
+import { ToolFailed, ToolTab } from "./ToolTab";
+import { toolKeys } from "./takesKeys";
 
 /** Date, site, files at the right, and the label or where from, as board 52 draws them; each sorts. */
 const columns = (): TableColumn<BatchSort>[] => [
@@ -51,9 +51,6 @@ const columns = (): TableColumn<BatchSort>[] => [
 ];
 const ROW = 32 + 2; // the `row` token and the space under it
 const PICTURE = 28; // the height of a row's small picture (board 57)
-
-/** Escape goes back. */
-const escape = escapeCloses(closeBatches);
 
 /** Opens the chosen batch: here, in a new tab, or to rename its label. */
 function openChosen(how: "here" | "newTab" | "rename"): void {
@@ -71,14 +68,16 @@ const commands: Readonly<Record<BatchesCommand, (event: KeyboardEvent) => void>>
 };
 
 /** A key of the tab: Ctrl K finds, even in the find field; Up and Down choose, Enter opens, Ctrl Enter in a new tab, F2 renames. */
-function onKey(event: KeyboardEvent): void {
-  escape(event);
-  if (event.defaultPrevented) return;
-  const command = batchesCommandFor(event);
-  if (command === undefined || (command !== "find" && isTyping(event.target))) return;
-  event.preventDefault();
-  commands[command](event);
-}
+const onKey = toolKeys({
+  close: closeBatches,
+  inField: (event) => batchesCommandFor(event) === "find",
+  act: (event) => {
+    const command = batchesCommandFor(event);
+    if (command === undefined) return;
+    event.preventDefault();
+    commands[command](event);
+  },
+});
 
 /** The Batches tab over the browser while it is shown, or nothing. */
 export function Batches(): JSX.Element | null {
@@ -90,6 +89,7 @@ function OpenBatches(): JSX.Element {
   return (
     <ToolTab name="batches" onKey={onKey}>
       <Problem />
+      <LoadFailed />
       <BatchesTop />
       <section class="panel batches__panel" aria-label={t("batches.list")}>
         <BatchesBody />
@@ -100,10 +100,17 @@ function OpenBatches(): JSX.Element {
   );
 }
 
-/** The list, or what stands in for it: reading, no batches, nothing matching. */
-function BatchesBody(): JSX.Element {
+/** A read of the list that failed, with Try again (board 75). */
+function LoadFailed(): JSX.Element | null {
+  const failed = bl.loadFailed.error.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("batches.failed")} error={failed} onRetry={() => void bl.load()} />;
+}
+
+/** The list, or what stands in for it: reading, no batches, nothing matching; nothing while a first read failed. */
+function BatchesBody(): JSX.Element | null {
   const sum = bl.summary.value;
-  if (sum === null) return <Status>{t("batches.reading")}</Status>;
+  if (sum === null) return bl.loadFailed.error.value ? null : <Status>{t("batches.reading")}</Status>;
   if (sum.total === 0) return <BatchesEmpty none={sum.all === 0} />;
   return <BatchTable />;
 }

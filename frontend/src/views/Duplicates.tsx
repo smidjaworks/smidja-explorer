@@ -29,7 +29,7 @@ import { ListFind, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
-import { escapeCloses, notForTab } from "./takesKeys";
+import { toolKeys } from "./takesKeys";
 
 /** What each key does to the group shown (board 51): Left and Right choose a copy, K keeps it, Delete moves it to the bin, N says not a duplicate, Up and Down show another group, Enter opens the copy in the look-only viewer (board 57). */
 const copyCommands: Readonly<Record<Exclude<DupesCommand, "similar">, () => void>> = {
@@ -49,8 +49,6 @@ function onCursor(act: (id: number) => void): void {
   if (g) act(dupes.cursorCopy(g));
 }
 
-const escape = escapeCloses(closeDuplicates);
-
 /** Shift+S (board 71): find similar on the copy under the cursor; the group stays as it was. */
 function findCursor(event: KeyboardEvent): void {
   const group = dupes.current();
@@ -61,9 +59,10 @@ function findCursor(event: KeyboardEvent): void {
 }
 
 /** Escape goes back; Ctrl+ and Ctrl- step the size of the tiles; the keys of a copy act unless a question is open, a key is a field's, or a modifier is held. */
-function onKey(event: KeyboardEvent): void {
-  escape(event);
-  if (notForTab(event)) return;
+const onKey = toolKeys({ close: closeDuplicates, tiles: true, act: onCopyKey });
+
+/** A key of the copy under the cursor, or Shift+S. */
+function onCopyKey(event: KeyboardEvent): void {
   const command = dupesCommandFor(event);
   if (command === "similar") return findCursor(event);
   if (command === undefined || (command === "open" && event.target instanceof HTMLButtonElement)) return;

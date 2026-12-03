@@ -5,6 +5,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
+import { rejection } from "../test/fakeApi";
 import { modelOf, modelsStateOf } from "../test/fakeModels";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -244,5 +245,22 @@ describe("the tag manager's Taggers (boards 38 and 48)", () => {
     );
     fireEvent.click(photo);
     await vi.waitFor(() => expect(tabs.tabs.value.some((x) => x.kind === "models")).toBe(true));
+  });
+});
+
+describe("a read of the tags that failed", () => {
+  it("shows in the manager with Try again, which reads again (board 75)", async () => {
+    const app = await startedApp();
+    const tags = vi.mocked(app.api.managedTags);
+    const real = tags.getMockImplementation();
+    tags.mockRejectedValue(rejection("internal", ""));
+    const tabs = await import("../tabs");
+    const { TagManager } = await import("./TagManager");
+    tabs.openTags();
+    render(<TagManager />);
+    expect((await screen.findByRole("alert")).textContent).toContain("The tags could not be read.");
+    if (real) tags.mockImplementation(real);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });

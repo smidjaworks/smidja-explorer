@@ -6,6 +6,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import { latest } from "./latest";
 import { menuState } from "./menus";
 import { say } from "./notice";
@@ -58,8 +59,12 @@ export function madeSince(before: api.UndoHistory | null, now: api.UndoHistory, 
   return saidByCaller.has(top.action) ? undefined : top;
 }
 
+/** Why the last read of the history failed, drawn over it with Try again (board 75); null once one works. */
+export const loadFailed = failure();
+
 /** Takes a read history: announces a step made since, and remembers the newest. */
 function took(now: api.UndoHistory): void {
+  loadFailed.dismiss();
   const made = madeSince(history.value, now, seen);
   history.value = now;
   seen = Math.max(seen, now.steps[0]?.id ?? 0);
@@ -67,7 +72,7 @@ function took(now: api.UndoHistory): void {
 }
 
 /** Reads the history again; only the newest answer is taken. */
-export const load = (): Promise<void> => reads.read(() => api.undoHistory(HISTORY), took, s.complain);
+export const load = (): Promise<void> => reads.read(() => api.undoHistory(HISTORY), took, loadFailed.fail);
 
 let listening = false;
 

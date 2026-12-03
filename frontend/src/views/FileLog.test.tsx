@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/preact"
 import { describe, expect, it, vi } from "vitest";
 import type { FileLogEntry } from "../api";
 import { startedApp } from "../test/app";
+import { rejection } from "../test/fakeApi";
 import { fileLogEntryOf } from "../test/fakeFileWork";
 import { layoutEachTest } from "../test/layout";
 
@@ -221,5 +222,20 @@ describe("the day", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "The last 7 days" }));
     await screen.findByText("On these days, by what was done");
     expect(screen.getByRole("button", { name: "The days before" })).toBeDefined();
+  });
+});
+
+describe("a read of the log that failed", () => {
+  it("shows in the tab with Try again, which reads again (board 75)", async () => {
+    const app = await startedApp();
+    vi.mocked(app.api.fileLogEntries).mockRejectedValueOnce(rejection("internal", ""));
+    const tabs = await import("../tabs");
+    tabs.start(app.s.info.value);
+    const { FileLog } = await import("./FileLog");
+    render(<FileLog />);
+    act(() => tabs.openFileLog(0));
+    expect((await screen.findByRole("alert")).textContent).toContain("The file log could not be read.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });

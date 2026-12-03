@@ -122,6 +122,12 @@ export function similarShown(): number | undefined {
   return tab?.kind === "similar" ? tab.id : undefined;
 }
 
+/** A tool lies over the browser: the settings, or a tab other than a folder's (a tool or a find similar). */
+export function toolShown(): boolean {
+  const kind = activeTab()?.kind;
+  return set.open.value || (kind !== undefined && kind !== "folder");
+}
+
 /** The active folder tab as it is now: its folder and its order. */
 function described(t: Tab): Tab {
   if (t.kind !== "folder" || t.id !== active.value) return t;
