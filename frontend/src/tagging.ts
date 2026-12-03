@@ -51,6 +51,9 @@ export function named(text: string, tags: readonly api.Tag[]): api.Tag | undefin
 
 const vocabularyReads = latest();
 
+/** Go's completion of the typed text, while it is typed; a refusal rejects. */
+export const completeTag = (text: string): Promise<api.TagCompletion> => api.completeTag(text);
+
 /** Go's completion of the typed text, for Enter in a tag field; a refusal shows as the window's problem and gives null. */
 export async function completeNow(text: string): Promise<api.TagCompletion | null> {
   try {

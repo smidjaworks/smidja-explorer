@@ -7,6 +7,7 @@
 
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import { addDays, midnight } from "./days";
 import { latest } from "./latest";
 import * as s from "./state";
@@ -227,8 +228,12 @@ function end(mine: number): void {
   progress.value = null;
 }
 
+/** Why the last read of the first page failed, drawn over the entries with Try again (board 75); null once one works. */
+export const loadFailed = failure();
+
 /** Takes the first page: the entries so far are replaced, the chosen one kept if it is still there. */
 function tookFirst(page: api.FileLogPage): void {
+  loadFailed.dismiss();
   const list = page.entries ?? [];
   entries.value = list;
   next.value = page.next;
@@ -247,7 +252,7 @@ export async function load(): Promise<void> {
     (now) => (summary.value = now),
     s.complain,
   );
-  await pages.read(() => api.fileLogEntries(q), tookFirst, s.complain);
+  await pages.read(() => api.fileLogEntries(q), tookFirst, loadFailed.fail);
   await sum;
   end(mine);
 }

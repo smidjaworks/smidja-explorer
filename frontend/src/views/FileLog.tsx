@@ -10,7 +10,7 @@ import type { JSX } from "preact";
 import type { FileLogEntry } from "../api";
 import * as fv from "../filelogview";
 import { t } from "../i18n";
-import { fileLogCommandFor, isTyping } from "../keymap";
+import { fileLogCommandFor } from "../keymap";
 import { closeFileLog, fileLogShown } from "../tabs";
 import {
   Button,
@@ -28,8 +28,8 @@ import { FileLogChosen } from "./FileLogChosen";
 import { FileLogTop } from "./FileLogTop";
 import { cellsOf, toneOf } from "./fileLogText";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
-import { escapeCloses } from "./takesKeys";
+import { ToolFailed, ToolTab } from "./ToolTab";
+import { toolKeys } from "./takesKeys";
 
 type Column = "time" | "what" | "file" | "by" | "result" | "took";
 
@@ -48,18 +48,16 @@ const columns = (): TableColumn<Column>[] => [
 ];
 const ROW = 32 + 2; // the `row` token and the space under it
 
-/** Escape goes back. */
-const escape = escapeCloses(closeFileLog);
-
 /** A key of the tab: Up and Down choose an entry, Escape goes back. */
-function onKey(event: KeyboardEvent): void {
-  escape(event);
-  if (event.defaultPrevented || isTyping(event.target)) return;
-  const command = fileLogCommandFor(event);
-  if (command === undefined) return;
-  event.preventDefault();
-  fv.choose(fv.cursor.value + (command === "next" ? 1 : -1));
-}
+const onKey = toolKeys({
+  close: closeFileLog,
+  act: (event) => {
+    const command = fileLogCommandFor(event);
+    if (command === undefined) return;
+    event.preventDefault();
+    fv.choose(fv.cursor.value + (command === "next" ? 1 : -1));
+  },
+});
 
 /** The file log over the browser while its tab is shown, or nothing. */
 export function FileLog(): JSX.Element | null {
@@ -71,6 +69,7 @@ function OpenFileLog(): JSX.Element {
   return (
     <ToolTab name="filelog" onKey={onKey}>
       <Problem />
+      <LoadFailed />
       <div class="tool__body">
         <section class="panel filelog__panel" aria-label={t("filelog.title")}>
           <FileLogTop />
@@ -82,6 +81,13 @@ function OpenFileLog(): JSX.Element {
       </div>
     </ToolTab>
   );
+}
+
+/** A read of the log that failed, with Try again (board 75). */
+function LoadFailed(): JSX.Element | null {
+  const failed = fv.loadFailed.error.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("filelog.loadFailed")} error={failed} onRetry={() => void fv.load()} />;
 }
 
 /** The bar of a read that takes longer than half a second: how many of the log files are read. */

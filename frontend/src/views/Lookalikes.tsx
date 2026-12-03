@@ -33,13 +33,13 @@ import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
 import { alikeText } from "./similarText";
-import { escapeCloses, notForTab } from "./takesKeys";
+import { toolKeys } from "./takesKeys";
 
 /** Escape clears the selection, then closes the tab. */
-const escape = escapeCloses(() => {
+function escape(): void {
   if (sel.size(lk.selection.value) > 0) lk.selection.value = sel.clear(lk.selection.value);
   else closeLookalikes();
-});
+}
 
 /** What each key does; true when it acted, and the key is used. Enter on a button is the button's. */
 const commands: Readonly<Record<LookalikesCommand, (event: KeyboardEvent) => boolean>> = {
@@ -53,12 +53,14 @@ const commands: Readonly<Record<LookalikesCommand, (event: KeyboardEvent) => boo
 };
 
 /** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Enter opens the file under the cursor in the look-only viewer (board 57); Shift+S finds similar; I says why it is in the group; Ctrl+ and Ctrl- step the size of the tiles. */
-function onKey(event: KeyboardEvent): void {
-  if (notForTab(event)) return;
-  escape(event);
-  const command = lookalikesCommandFor(event);
-  if (command !== undefined && commands[command](event)) event.preventDefault();
-}
+const onKey = toolKeys({
+  close: escape,
+  tiles: true,
+  act: (event) => {
+    const command = lookalikesCommandFor(event);
+    if (command !== undefined && commands[command](event)) event.preventDefault();
+  },
+});
 
 /** Shift+S (board 71): find similar on the files selected, else on the one under the cursor. */
 function findFromCursor(): boolean {

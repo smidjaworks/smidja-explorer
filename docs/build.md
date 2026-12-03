@@ -59,6 +59,7 @@ There is no CI; the checks run on the owner's machine.
 | `AdobeCompat-v2.icc` of [Compact ICC Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles), a profile compatible with Adobe RGB (1998), 374 bytes, embedded by `internal/standin` for the stand-ins of Adobe RGB raw previews ([ADR 0056](adr/0056-stand-in-images-for-more-formats.md)) | App | The file in `internal/standin/profiles/`, with its licence | CC0-1.0 |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8, `@preact/preset-vite` | UI | npm | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | UI tests only | npm | MIT |
+| ESLint 10 with `@eslint/js`, typescript-eslint 8 (on TypeScript 6, aliased beside TypeScript 7 as `typescript7` for the type check) and `eslint-plugin-react-hooks` | UI lint only (`wails3 task lint`), not shipped | npm | MIT; dependencies MIT, Apache-2.0, ISC, BSD; `minimatch` BlueOak-1.0.0 (permissive) |
 | `github.com/santhosh-tekuri/jsonschema/v6` | Go tests only: the protocol's golden transcripts against `schema.json` (`internal/worker/schema_test.go`) | Go module proxy | Apache-2.0 |
 | Zig standard library, mingw-w64 runtime | Worker | Come with Zig | MIT; ZPL-2.1 |
 

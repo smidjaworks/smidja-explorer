@@ -134,6 +134,19 @@ describe("the settings' tab", () => {
   });
 });
 
+describe("a tool over the browser", () => {
+  it("is any tab but a folder's, and the settings", async () => {
+    const { tabs } = await started();
+    expect(tabs.toolShown()).toBe(false);
+    tabs.openQueue();
+    expect(tabs.toolShown()).toBe(true);
+    tabs.activate(tabs.tabs.value[0]?.id ?? 0);
+    expect(tabs.toolShown()).toBe(false);
+    tabs.openSettings();
+    expect(tabs.toolShown()).toBe(true);
+  });
+});
+
 describe("between runs", () => {
   it("stores every tab's folder a moment after a change", async () => {
     const { api, s, tabs } = await started();

@@ -68,7 +68,9 @@ export interface Failure {
   run(call: () => Promise<unknown>, then?: () => unknown): Promise<boolean>;
   /** Reads into a signal; a failure stays until a read works. Resolves to whether this one did. */
   read<T>(into: { value: T }, call: () => Promise<T>): Promise<boolean>;
-  /** Lets the failure go: the note on it is closed. */
+  /** Keeps why a read made another way failed (through latest()), until `dismiss`. */
+  fail(err: unknown): void;
+  /** Lets the failure go: the note on it is closed, or a read worked. */
   dismiss(): void;
 }
 
@@ -87,6 +89,9 @@ export function failure(): Failure {
       const ok = await failInto(error, async () => (into.value = await call()));
       if (ok) error.value = null;
       return ok;
+    },
+    fail(err) {
+      error.value = toApiError(err);
     },
     dismiss() {
       error.value = null;

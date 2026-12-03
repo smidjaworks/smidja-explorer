@@ -151,7 +151,7 @@ function useStageSize(): RefObject<HTMLDivElement | null> {
 
 /** The picture under previous and next, the line of changes and the navigator, over the strip. */
 export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
-  s.rowsVersion.value; // rows arrive after the viewer opens
+  void s.rowsVersion.value; // rows arrive after the viewer opens
   const last = v.ids().length - 1;
   const row = v.row(id);
   const measure = useStageSize();

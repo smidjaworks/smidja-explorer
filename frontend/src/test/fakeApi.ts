@@ -1599,7 +1599,7 @@ function fakeFiles(
   };
 }
 
-const NOT_IN_NAMES = '<>:"/\|?*';
+const NOT_IN_NAMES = '<>:"/\\|?*';
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
 
 /** Windows' rules, as Go checks them. */

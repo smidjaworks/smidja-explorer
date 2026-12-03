@@ -191,7 +191,7 @@ export const isExpanded = (): boolean => expands(location.value);
  * signals and props, so one waiting for its row must listen for it itself.
  */
 export function row(id: number): api.FileRow | undefined {
-  rowsVersion.value;
+  void rowsVersion.value;
   return rowCache.get(id) ?? staleRows.get(id);
 }
 

@@ -9,7 +9,7 @@ import * as api from "../api";
 import * as fs from "../findsimilar";
 import { t } from "../i18n";
 import { likePaletteOf, paletteOffered } from "../palettelike";
-import { complain } from "../state";
+import * as s from "../state";
 import type { MenuEntry } from "../ui";
 import { offHint } from "./similarText";
 
@@ -80,6 +80,6 @@ export function runPicture(command: PictureCommand, { rows, open, folder, leave 
     void likePaletteOf(rows, folder);
   } else {
     const first = rows[0];
-    if (first) void api.reveal(first.id).catch(complain);
+    if (first) void s.revealFile(first.id);
   }
 }

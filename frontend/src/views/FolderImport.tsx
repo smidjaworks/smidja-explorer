@@ -6,7 +6,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
-import type { FolderImport, FolderLevel } from "../api";
+import type { FolderImport, FolderImportPlan, FolderLevel } from "../api";
 import { errorText, formatSize, namesAndMore, t } from "../i18n";
 import * as fi from "../folderimport";
 import { isKind, KINDS } from "../kinds";
@@ -36,19 +36,33 @@ export function FolderImportDialogs(): JSX.Element | null {
   if (fi.skippedOpen.value) return <SkippedList />;
   if (fi.kept.value) return looking() ? null : <KeptResult />; // read again from History (board 63)
   const now = fi.now.value;
-  if (!now) return null;
+  return now ? <RunDialog now={now} /> : null;
+}
+
+export interface RunDialogProps {
+  now: FolderImport;
+}
+
+/** The dialog of the import under way: while it looks, its plan, or its result. */
+function RunDialog({ now }: RunDialogProps): JSX.Element | null {
   if ((now.phase === "looking" || now.phase === "waiting") && fi.lookShown.value) return <LookDialog now={now} />;
-  if (now.phase === "ready" && now.plan && fi.planOpen.value) {
-    if (fi.typing.value) return <AnotherTag name={fi.typing.value} />;
-    if (now.plan.askSame && now.plan.same.length > 0 && fi.sameAnswer.value === null) {
-      return <SameDialog now={now} />;
-    }
-    return <ImportPreview now={now} plan={now.plan} />;
-  }
+  if (now.phase === "ready" && now.plan && fi.planOpen.value) return <PlanDialog now={now} plan={now.plan} />;
   if (now.phase === "done" && now.result && fi.resultOpen.value && !looking()) {
     return <ImportResult now={now} result={now.result} />; // the look-only viewer over its pictures hides it (board 57)
   }
   return null;
+}
+
+export interface PlanDialogProps {
+  now: FolderImport;
+  plan: FolderImportPlan;
+}
+
+/** The plan: another tag being named, the question about the same files, or the preview. */
+function PlanDialog({ now, plan }: PlanDialogProps): JSX.Element {
+  if (fi.typing.value) return <AnotherTag name={fi.typing.value} />;
+  if (plan.askSame && plan.same.length > 0 && fi.sameAnswer.value === null) return <SameDialog now={now} />;
+  return <ImportPreview now={now} plan={plan} />;
 }
 
 export interface ChoicesDialogProps {

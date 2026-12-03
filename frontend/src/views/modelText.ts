@@ -119,16 +119,23 @@ export function progressText(look: Look, m: Model, samples: readonly Sample[]): 
   return undefined;
 }
 
+/** The lines under a row that name nothing. */
+const PLAIN_BODY = {
+  unsupported: "models.body.unsupported",
+  notOffered: "models.body.notOffered",
+  filesInPlace: "models.body.filesInPlace",
+  failedTest: "models.body.failedTest",
+  notLoaded: "models.body.notLoaded",
+  failed: "models.body.failed",
+} as const;
+
+const isPlainBody = (look: Look): look is keyof typeof PLAIN_BODY => look in PLAIN_BODY;
+
 /** The line under a row: what failed, what it waits for, or nothing. `before` names the download it waits for. */
 export function bodyText(look: Look, m: Model, before: string): string | undefined {
+  if (isPlainBody(look)) return t(PLAIN_BODY[look]);
   const value = detailValue(m.detail);
   switch (look) {
-    case "unsupported":
-      return t("models.body.unsupported");
-    case "notOffered":
-      return t("models.body.notOffered");
-    case "filesInPlace":
-      return t("models.body.filesInPlace");
     case "someInPlace":
       return someText(m);
     case "blocked":
@@ -139,18 +146,12 @@ export function bodyText(look: Look, m: Model, before: string): string | undefin
       return t("models.body.badFile", { file: value });
     case "inTheWay":
       return t("models.body.inTheWay", { file: value });
-    case "failedTest":
-      return t("models.body.failedTest");
-    case "notLoaded":
-      return t("models.body.notLoaded");
     case "loadFailed":
       return t("models.body.loadFailed", { code: value });
     case "packFile":
       return t("models.body.packFile", { file: value });
     case "ortVersion":
       return t("models.body.ortVersion", { version: value });
-    case "failed":
-      return t("models.body.failed");
     default:
       return m.detail === "unreferenced" ? t("models.body.unreferenced") : undefined;
   }

@@ -13,16 +13,15 @@
 // moves while one types (round C); a press outside hides it until the text
 // changes.
 
-import type { ComponentChildren, JSX } from "preact";
+import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import * as api from "../api";
 import type { Tag, TagKind } from "../api";
 import { formatNumber, t } from "../i18n";
-import { latest } from "../latest";
 import * as tagging from "../tagging";
 import { chooseOffer, fromCompletion, type Choice, type NewTag, type Offer } from "../tagfield";
 import { Field, Floating, Menu, type IconName, type MenuEntry } from "../ui";
 import { useFoot } from "./fieldFoot";
+import { useLatestRead } from "./useLatestRead";
 import { kindName, kindWord } from "./kindText";
 
 export interface TagFieldProps {
@@ -93,29 +92,23 @@ function lines(text: string, offer: Offer, row: NewRow | null): MenuEntry<Choice
 /** The name typed in a field that chooses, as the row of a name no tag has takes it: one space between words. */
 const typedName = (text: string): string => text.trim().replace(/\s+/g, " ");
 
+/** What a field that chooses offers besides the vocabulary: one kind only, or one kind first. */
+interface Choosing {
+  allowNew: boolean;
+  only: TagKind | undefined;
+  first: TagKind | undefined;
+}
+
+const NOTHING: Offer = { tags: [], others: 0, newTag: null, first: undefined };
+
 /** What the field offers for the text: Go's answer for a field that adds, the vocabulary for one that chooses. */
-function useOffer(text: string, on: ReadonlySet<number>, props: TagFieldProps): Offer {
-  const typed = props.allowNew !== false;
-  const [answer, setAnswer] = useState<{ text: string; c: api.TagCompletion } | null>(null);
-  const reads = useRef(latest());
-  useEffect(() => {
-    if (!typed || text.trim() === "") return;
-    void reads.current.read(
-      () => api.completeTag(text),
-      (c) => setAnswer({ text, c }),
-      () => undefined,
-    );
-  }, [text, typed]);
+function useOffer(text: string, on: ReadonlySet<number>, { allowNew, only, first }: Choosing): Offer {
+  const asked = allowNew && text.trim() !== "";
+  const answer = useLatestRead(text, asked ? () => tagging.completeTag(text) : null);
   const vocabulary = tagging.vocabulary.value;
-  if (text.trim() === "") return { tags: [], others: 0, newTag: null, first: undefined };
-  if (!typed)
-    return chooseOffer(text, vocabulary, on, {
-      ...(props.only ? { only: props.only } : {}),
-      ...(props.first ? { first: props.first } : {}),
-    });
-  return answer && answer.text === text
-    ? fromCompletion(answer.c, vocabulary, on)
-    : { tags: [], others: 0, newTag: null, first: undefined };
+  if (text.trim() === "") return NOTHING;
+  if (!allowNew) return chooseOffer(text, vocabulary, on, { ...(only ? { only } : {}), ...(first ? { first } : {}) });
+  return answer && answer.key === text ? fromCompletion(answer.value, vocabulary, on) : NOTHING;
 }
 
 /** Go's offer for the text at Enter; null when Go refused, which the window's problem line says. */
@@ -124,45 +117,84 @@ async function completedOffer(typed: string, on: ReadonlySet<number>): Promise<O
   return got ? fromCompletion(got, tagging.vocabulary.value, on) : null;
 }
 
-/** The field and, while something is typed, its list. */
-export function TagField(props: TagFieldProps): JSX.Element {
-  const { on, onAdd, onEmptyBackspace, autoFocus = false, placeholder, label, allowNew = true } = props;
-  const { labelShown = false, icon = "plus", children } = props;
+/** What the field holds: the text, its offer, the row of a name no tag has, and the choice of a line. */
+interface Typing {
+  text: string;
+  setText: (text: string) => void;
+  offer: Offer;
+  row: NewRow | null;
+  choose: (pick: Choice, from?: Offer, typed?: string) => void;
+}
+
+/** The text typed, what it offers, and the choice of a line, which empties the field and keeps the cursor in it. */
+function useTyping(
+  on: ReadonlySet<number>,
+  choosing: Choosing,
+  newRow: TagFieldProps["newRow"],
+  onAdd: TagFieldProps["onAdd"],
+  input: () => HTMLInputElement | null,
+): Typing {
   const [text, setText] = useState("");
-  const [hiddenFor, setHiddenFor] = useState<string | null>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
-  useCursor(input, autoFocus);
-  const foot = useFoot(box);
-  const offer = useOffer(text, on, props);
-  const row = !allowNew && props.newRow && typedName(text) !== "" ? props.newRow(typedName(text)) : null;
-  const items = lines(text, offer, row);
+  const offer = useOffer(text, on, choosing);
+  const named = typedName(text);
+  const row = !choosing.allowNew && newRow && named !== "" ? newRow(named) : null;
   const choose = (pick: Choice, from: Offer = offer, typed: string = text): void => {
-    const named = allowNew ? typed : typedName(typed);
-    const tag = pick === "new" ? named : (from.tags.find((x) => x.id === pick) ?? tagging.tagById(pick));
+    const name = choosing.allowNew ? typed : typedName(typed);
+    const tag = pick === "new" ? name : (from.tags.find((x) => x.id === pick) ?? tagging.tagById(pick));
     setText("");
     input()?.focus();
     if (tag !== undefined && tag !== "") onAdd(tag);
   };
-  const enter = async (): Promise<void> => {
-    if (!allowNew) {
-      const first = offer.first ?? (row ? "new" : undefined);
-      if (first !== undefined) choose(first);
-      return;
-    }
-    const typed = text;
-    const fresh = await completedOffer(typed, on);
-    if (fresh?.first !== undefined) choose(fresh.first, fresh, typed);
-  };
+  return { text, setText, offer, row, choose };
+}
+
+/** Enter: the first line of a field that chooses; for one that adds, Go's offer for the text as it is now. */
+async function enterIn(
+  { text, offer, row, choose }: Typing,
+  allowNew: boolean,
+  on: ReadonlySet<number>,
+): Promise<void> {
+  if (!allowNew) {
+    const first = offer.first ?? (row ? "new" : undefined);
+    if (first !== undefined) choose(first);
+    return;
+  }
+  const fresh = await completedOffer(text, on);
+  if (fresh?.first !== undefined) choose(fresh.first, fresh, text);
+}
+
+/** The field and, while something is typed, its list. */
+export function TagField({
+  on,
+  onAdd,
+  onEmptyBackspace,
+  autoFocus = false,
+  placeholder,
+  label,
+  labelShown = false,
+  icon = "plus",
+  children,
+  allowNew = true,
+  only,
+  first,
+  newRow,
+}: TagFieldProps): JSX.Element {
+  const box = useRef<HTMLDivElement>(null);
+  const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
+  useCursor(input, autoFocus);
+  const typing = useTyping(on, { allowNew, only, first }, newRow, onAdd, input);
+  const { text, setText } = typing;
+  const name = label ?? t("tags.add");
   const onKey = (event: KeyboardEvent): void => {
     if (!(event.target instanceof HTMLInputElement)) return;
-    keyInField(event, { text, enter: () => void enter(), clear: () => setText(""), onEmptyBackspace });
+    const enter = (): void => void enterIn(typing, allowNew, on);
+    keyInField(event, { text, enter, clear: () => setText(""), onEmptyBackspace });
     if (event.key === "ArrowDown") box.current?.querySelector<HTMLElement>('.ap-menu [tabindex="0"]')?.focus();
   };
   return (
     <div class="tag-field" ref={box} onKeyDown={onKey}>
       <Field
-        {...(labelShown ? { label: label ?? t("tags.add") } : { "aria-label": label ?? t("tags.add") })}
+        {...(labelShown ? { label: name } : { "aria-label": name })}
         placeholder={placeholder ?? (allowNew ? t("tags.addPlaceholder") : t("tags.add"))}
         icon={icon}
         keyHint={t("key.tag")}
@@ -172,17 +204,31 @@ export function TagField(props: TagFieldProps): JSX.Element {
       >
         {children}
       </Field>
-      {items.length > 0 && hiddenFor !== text ? (
-        <Floating at={foot.at} width={foot.width} onClose={() => setHiddenFor(text)} passThrough>
-          <Menu
-            aria-label={label ?? t("tags.add")}
-            items={items}
-            onSelect={(pick) => choose(pick)}
-            onClose={() => input()?.focus()}
-          />
-        </Floating>
-      ) : null}
+      <OfferMenu box={box} label={name} typing={typing} onClose={() => input()?.focus()} />
     </div>
+  );
+}
+
+export interface OfferMenuProps {
+  /** The field's box: the list floats at its foot. */
+  box: RefObject<HTMLDivElement | null>;
+  label: string;
+  typing: Typing;
+  /** Escape in the list: the cursor goes back to the field. */
+  onClose: () => void;
+}
+
+/** The list under the field while something is typed; a press outside hides it until the text changes. */
+function OfferMenu({ box, label, typing, onClose }: OfferMenuProps): JSX.Element | null {
+  const { text, offer, row, choose } = typing;
+  const [hiddenFor, setHiddenFor] = useState<string | null>(null);
+  const foot = useFoot(box);
+  const items = lines(text, offer, row);
+  if (items.length === 0 || hiddenFor === text) return null;
+  return (
+    <Floating at={foot.at} width={foot.width} onClose={() => setHiddenFor(text)} passThrough>
+      <Menu aria-label={label} items={items} onSelect={(pick) => choose(pick)} onClose={onClose} />
+    </Floating>
   );
 }
 

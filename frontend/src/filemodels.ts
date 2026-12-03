@@ -5,42 +5,32 @@
 // with the panel's other folds (metadata.ts), closed at first; a missing
 // photo tagger is a row in it, never a card in the panel (board 88).
 
-import { signal } from "@preact/signals";
 import * as api from "./api";
-import { latest } from "./latest";
+import { fileRead } from "./fileread";
+
+/** A failure shows no models: the fold then says the file was not read. */
+const reader = fileRead<readonly api.ModelOnFile[]>(
+  (file) => api.fileModels(file),
+  () => {
+    const file = reader.wanted();
+    if (file !== undefined) reader.shown.value = { file, data: [] };
+  },
+);
 
 /** The models of the file shown, with the file's ID; null until read. */
-export const shown = signal<{ file: number; models: readonly api.ModelOnFile[] } | null>(null);
+export const shown = reader.shown;
 
-const reads = latest();
-/** The file whose models are wanted; an answer for another, or after the viewer closed, is dropped. */
-let wanted: number | undefined;
-
-/** Reads the models of a file; an older read that answers late is dropped, a failure shows nothing. */
-export function read(file: number): Promise<void> {
-  wanted = file;
-  const take = (models: readonly api.ModelOnFile[]): void => {
-    if (wanted === file) shown.value = { file, models };
-  };
-  return reads.read(
-    () => api.fileModels(file),
-    take,
-    () => take([]),
-  );
-}
+/** Reads the models of a file; an older read that answers late is dropped, a failure shows none. */
+export const read = (file: number): Promise<void> => reader.read(file);
 
 /** The file's tags changed: its models are read again when it is the one shown. */
 export function tagsChanged(files: readonly number[], all: boolean): void {
   const now = shown.value;
-  if (now && (all || files.includes(now.file))) void read(now.file);
+  if (now && (all || files.includes(now.file))) void reader.again();
 }
 
 /** The viewer closed: nothing is wanted, and a read under way is dropped. */
-export function forget(): void {
-  wanted = undefined;
-  reads.drop();
-  shown.value = null;
-}
+export const forget = (): void => reader.forget();
 
 /** Whether the role reads only some files: the photo tagger. */
 export const conditional = (m: api.ModelOnFile): boolean => m.role === api.ROLE_PHOTO;

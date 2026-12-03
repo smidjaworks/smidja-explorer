@@ -113,6 +113,9 @@ export function groupName(g: api.ReviewGroup): string {
 /** The IDs of the group's files, in order. */
 export const fileIds = (): number[] => (files.value ?? []).map((f) => f.file);
 
+/** How many of these files carry each tag: for an artist name, the characters its files show. */
+export const tagCountsOf = (ids: readonly number[]): Promise<api.TagCount[]> => api.tagCounts(ids);
+
 /** Whether a group's files each have a tick: a tag's do, a conflict's and a new name's do not. */
 export const ticksFiles = (g: api.ReviewGroup): boolean =>
   g.kind === "suggested" || g.kind === "unsure" || g.kind === "recheck";

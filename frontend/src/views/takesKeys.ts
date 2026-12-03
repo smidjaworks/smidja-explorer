@@ -39,13 +39,34 @@ export const escapeCloses =
     close();
   };
 
+/** How a tool tab takes its keys (toolKeys). */
+export interface ToolKeys {
+  /** Escape: goes back, or first undoes what the tab holds (a selection). */
+  close: () => void;
+  /** The tab's own keys, once Escape and the guards have let the key through. */
+  act?: (event: KeyboardEvent) => void;
+  /** The tab shows a grid of pictures: Ctrl+ and Ctrl- step the size of its tiles. */
+  tiles?: boolean;
+  /** A key the tab takes even from a field: Ctrl+K into its find. */
+  inField?: (event: KeyboardEvent) => boolean;
+}
+
 /**
- * A key a tool tab with a grid of pictures leaves alone: something nearer
- * used it, a question is open, or it goes into a text. Ctrl+ and Ctrl- step
- * the size of the tiles here, and are then used too.
+ * The keys of a tool tab, in one order for every tab: Escape first (see
+ * escapeCloses), then the guards (something nearer used the key, a question
+ * is open, the key goes into a text), then Ctrl+ and Ctrl- on a grid of
+ * tiles, then the tab's own keys.
  */
-export const notForTab = (event: KeyboardEvent): boolean =>
-  event.defaultPrevented || questionOpen() || isTyping(event.target) || stepByKey(event);
+export function toolKeys({ close, act, tiles = false, inField }: ToolKeys): (event: KeyboardEvent) => void {
+  const escape = escapeCloses(close);
+  return (event) => {
+    escape(event);
+    if (event.defaultPrevented || questionOpen()) return;
+    if (isTyping(event.target) && !inField?.(event)) return;
+    if (tiles && stepByKey(event)) return;
+    act?.(event);
+  };
+}
 
 /**
  * Focuses the element the returned ref is put on and listens to the
