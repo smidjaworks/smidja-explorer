@@ -48,7 +48,9 @@ func (sh *shell) openWindow() {
 		EnableFileDrop: true,
 	}
 	place, ok := sh.place.get()
-	if ok {
+	if backgroundWindow(&opts) {
+		ok = false // the saved place is the owner's, not a check's
+	} else if ok {
 		b := place.Bounds
 		opts.InitialPosition, opts.X, opts.Y, opts.Width, opts.Height = application.WindowXY, b.X, b.Y, b.Width, b.Height
 	}
@@ -164,7 +166,9 @@ func (sh *shell) showWindow() {
 		win.Restore()
 	}
 	win.Show()
-	win.Focus()
+	if !inBackground() {
+		win.Focus()
+	}
 }
 
 // hideWindow hides the window; the app goes on in the tray. After
