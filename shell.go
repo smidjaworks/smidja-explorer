@@ -2,8 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"io"
 	"log"
 	"log/slog"
@@ -11,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -113,12 +110,6 @@ func (sh *shell) wailsLogger() *slog.Logger {
 type logWriter struct{}
 
 func (logWriter) Write(p []byte) (int, error) { return log.Writer().Write(p) }
-
-// instanceID names the lock that keeps one copy of the app per data folder.
-func instanceID(dataDir string) string {
-	sum := sha256.Sum256([]byte(strings.ToLower(filepath.Clean(dataDir))))
-	return "reflib-" + hex.EncodeToString(sum[:8])
-}
 
 // emit sends an event to the UI once it has booted: through the gate,
 // which Boot opens (docs/wails.md). The tray reads the background work

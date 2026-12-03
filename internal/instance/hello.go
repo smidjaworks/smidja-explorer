@@ -1,0 +1,64 @@
+package instance
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"io"
+)
+
+// The first exchange on the local channel (ADR 0028): rl says what it
+// wants in one line of JSON, the app answers in one line, and then the
+// channel carries that mode's own protocol: for "mcp", MCP's JSON lines,
+// relayed as they are.
+
+// ModeMCP is the MCP server's mode.
+const ModeMCP = "mcp"
+
+// Hello is rl's first line.
+type Hello struct {
+	Mode string `json:"mode"`
+	// Client is the MCP client's name, as its initialize named it, read
+	// by rl before the session starts: a refused attempt names it.
+	Client string `json:"client,omitempty"`
+}
+
+// Answer is the app's first line: OK, or the code of why not.
+type Answer struct {
+	OK   bool   `json:"ok"`
+	Code string `json:"code,omitempty"`
+}
+
+// helloMax is the longest first line read: a hello is short.
+const helloMax = 4 << 10
+
+// ErrHelloTooLong is a first line past helloMax.
+var ErrHelloTooLong = errors.New("the first line is too long")
+
+// WriteLine writes v as one line of JSON.
+func WriteLine(w io.Writer, v any) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	_, err = w.Write(append(b, '\n'))
+	return err
+}
+
+// ReadLine reads one line of JSON into v, at most helloMax bytes.
+func ReadLine(r *bufio.Reader, v any) error {
+	var line []byte
+	for {
+		part, more, err := r.ReadLine()
+		if err != nil {
+			return err
+		}
+		line = append(line, part...)
+		if len(line) > helloMax {
+			return ErrHelloTooLong
+		}
+		if !more {
+			return json.Unmarshal(line, v)
+		}
+	}
+}

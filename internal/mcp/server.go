@@ -1,0 +1,170 @@
+// Package mcp is the MCP server inside the app (ADR 0028): one session per
+// connection to the app's local channel, over the official Go SDK, tools
+// only. It reaches the library only through Library, which the app
+// implements with the privacy rules; it is never given the owner's files,
+// the platform, the settings or the models, and the linter keeps it from
+// importing them.
+package mcp
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"io"
+	"log"
+	"slices"
+	"sync"
+	"time"
+
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"reflib/internal/contracts"
+	"reflib/internal/instance"
+)
+
+// Server serves the sessions of the local channel.
+type Server struct {
+	lib     Library
+	calls   CallLog
+	version string
+
+	// Changed is called when a client connects or leaves, and after each
+	// call; Refused when a session is refused because access is off.
+	// Both may be nil.
+	Changed func()
+	Refused func(client string, at time.Time)
+	Now     func() time.Time
+
+	mu       sync.Mutex
+	sessions []*session
+}
+
+// Connected is a client with a session open now.
+type Connected struct {
+	Client string
+	Since  time.Time
+}
+
+// NewServer is a server over the library, writing its calls to calls.
+func NewServer(lib Library, calls CallLog, version string) *Server {
+	return &Server{lib: lib, calls: calls, version: version, Now: time.Now}
+}
+
+// Serve takes the connections of l, each in its own goroutine, until l
+// closes; ctx ends the sessions.
+func (s *Server) Serve(ctx context.Context, l contracts.LocalListener) error {
+	for {
+		conn, err := l.Accept()
+		if errors.Is(err, contracts.ErrListenerClosed) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		go s.handle(ctx, conn)
+	}
+}
+
+// Connected lists the clients with a session open, the first first.
+func (s *Server) Connected() []Connected {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []Connected{}
+	for _, ss := range s.sessions {
+		out = append(out, Connected{Client: ss.name(), Since: ss.since})
+	}
+	return out
+}
+
+// handle reads rl's hello, refuses the session while access is off, and
+// serves it otherwise.
+func (s *Server) handle(ctx context.Context, conn io.ReadWriteCloser) {
+	defer conn.Close()
+	r := bufio.NewReader(conn)
+	var hello instance.Hello
+	if err := instance.ReadLine(r, &hello); err != nil {
+		return
+	}
+	if hello.Mode != instance.ModeMCP {
+		_ = instance.WriteLine(conn, instance.Answer{Code: CodeInvalid})
+		return
+	}
+	access, err := s.lib.Access(ctx)
+	if err != nil || access.Level == AccessOff || access.Level == "" {
+		s.refuse(conn, clientName(hello.Client))
+		return
+	}
+	if err := instance.WriteLine(conn, instance.Answer{OK: true}); err != nil {
+		return
+	}
+	s.serve(ctx, readCloser{r, conn}, conn, hello.Client)
+}
+
+// refuse tells rl that access is off, and the app who tried.
+func (s *Server) refuse(conn io.Writer, client string) {
+	s.keep(Call{At: s.Now(), Client: client, Args: map[string]any{}, Result: CodeOff})
+	if s.Refused != nil {
+		s.Refused(client, s.Now())
+	}
+	_ = instance.WriteLine(conn, instance.Answer{Code: CodeOff})
+}
+
+// readCloser reads what the hello left buffered, then the connection.
+type readCloser struct {
+	*bufio.Reader
+	io.Closer
+}
+
+// serve runs one MCP session until the client leaves or ctx ends.
+func (s *Server) serve(ctx context.Context, r io.ReadCloser, w io.WriteCloser, client string) {
+	ss := &session{srv: s, lib: s.lib, hello: clientName(client), since: s.Now()}
+	ss.server = sdk.NewServer(&sdk.Implementation{Name: instance.Name, Version: s.version}, &sdk.ServerOptions{
+		Instructions: instructions,
+	})
+	ss.addTools()
+	open, err := ss.server.Connect(ctx, &sdk.IOTransport{Reader: r, Writer: w}, nil)
+	if err != nil {
+		log.Printf("mcp: a session did not start: %v", err)
+		return
+	}
+	ss.open = open
+	s.join(ss)
+	defer s.leave(ss)
+	_ = open.Wait()
+}
+
+// instructions tell the client's assistant what the server is.
+const instructions = "The owner's reference-image library: search it, read files' tags, descriptions, palettes, " +
+	"metadata and sources, see thumbnails, find similar files, and, when the owner allows, put tags on files " +
+	"and answer suggestions. Files are named by their path from a library folder, as a search gives it. " +
+	"No tool moves, renames, deletes or opens a file."
+
+func (s *Server) join(ss *session) {
+	s.mu.Lock()
+	s.sessions = append(s.sessions, ss)
+	s.mu.Unlock()
+	s.changed()
+}
+
+func (s *Server) leave(ss *session) {
+	s.mu.Lock()
+	s.sessions = slices.DeleteFunc(s.sessions, func(o *session) bool { return o == ss })
+	s.mu.Unlock()
+	s.changed()
+}
+
+func (s *Server) changed() {
+	if s.Changed != nil {
+		s.Changed()
+	}
+}
+
+// keep writes a call to the call log. A log that cannot be written is
+// said in the app's log and does not fail the call: the sent list is
+// what must be kept.
+func (s *Server) keep(c Call) {
+	if err := s.calls.Write(c); err != nil {
+		log.Printf("mcp: the call log: %v", err)
+	}
+	s.changed()
+}

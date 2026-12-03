@@ -18,6 +18,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/contracts"
+	"reflib/internal/instance"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
 	"reflib/internal/sqlitedb"
@@ -144,7 +145,7 @@ func (sh *shell) options() application.Options {
 		// window and exits inside New, before it opens a database. One that
 		// Windows starts in the tray shows nothing.
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: instanceID(sh.dataDir),
+			UniqueID: instance.ID(sh.dataDir),
 			OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
 				if !slices.Contains(d.Args, app.TrayArg) {
 					go sh.showWindow()
