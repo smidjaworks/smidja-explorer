@@ -1,0 +1,144 @@
+// Files dragged in from Explorer onto the search field and its button
+// (board 72). Go takes the drag for the web view, which composition hosting
+// leaves without a drop target (ADR 0022), and sends its steps; the page
+// turns each into the drag events it would have had. Here the steps come
+// from the fake API, and the browser's drag events, which happy-dom lacks,
+// are given as Chromium makes them.
+
+import { render } from "@testing-library/preact";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FileDragStep } from "../api";
+import { startedApp } from "../test/app";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+/** The items of a drag as Chromium lists them: a file by its type. */
+class Items extends Array<{ kind: string; type: string }> {
+  add(file: File): void {
+    this.push({ kind: "file", type: file.type });
+  }
+}
+
+/** Chromium's DataTransfer of files: its types say only "Files". */
+class ChromeDataTransfer {
+  dropEffect = "none";
+  effectAllowed = "none";
+  readonly items = new Items();
+  get types(): string[] {
+    return this.items.length > 0 ? ["Files"] : [];
+  }
+}
+
+/** A drag event with its data, as the browser makes them. */
+class ChromeDragEvent extends MouseEvent {
+  readonly dataTransfer: unknown;
+  constructor(type: string, init: MouseEventInit & { dataTransfer?: unknown }) {
+    super(type, init);
+    this.dataTransfer = init.dataTransfer ?? null;
+  }
+}
+
+beforeEach(() => {
+  vi.stubGlobal("DataTransfer", ChromeDataTransfer);
+  vi.stubGlobal("DragEvent", ChromeDragEvent);
+  vi.stubGlobal("devicePixelRatio", 2);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+/** A step of a drag as Go sends it, the pointer at (x, y) in the window's pixels. */
+const at = (phase: string, x: number, y: number, more: Partial<FileDragStep> = {}): FileDragStep => ({
+  phase,
+  paths: [],
+  types: [],
+  x,
+  y,
+  shift: false,
+  ctrl: false,
+  ...more,
+});
+
+/** The app with the search field and its button drawn, the drags listened to; the element under the pointer is `under`. */
+async function started(blocked = "") {
+  const app = await startedApp();
+  app.fake.outside.blocked = blocked;
+  const outside = await import("../outside");
+  outside.listen();
+  await vi.waitFor(() => expect(outside.blocked.value).toBe(blocked));
+  const filedrag = await import("../filedrag");
+  filedrag.listen();
+  const drag = await import("../dragging");
+  const { SearchField } = await import("./SearchField");
+  const { ImageSearchButton } = await import("./ImageSearch");
+  render(
+    <>
+      <SearchField />
+      <ImageSearchButton />
+    </>,
+  );
+  const pointAt = vi.spyOn(document, "elementFromPoint");
+  return { ...app, drag, filedrag, pointAt };
+}
+
+describe("an image dragged from Explorer onto the search field", () => {
+  it("says it would search with it, and on the drop hands the place to Wails", async () => {
+    const app = await started();
+    const field = document.querySelector(".search-field input");
+    if (!field) throw new Error("no search field");
+    app.pointAt.mockReturnValue(field);
+    app.fake.drag(at("enter", 300, 80, { paths: ["C:\\pics\\knight.png"], types: ["image/png"] }));
+    expect(app.pointAt).toHaveBeenLastCalledWith(150, 40); // the window's pixels over the device pixel ratio
+    expect(app.drag.hint.value?.search).toBe("image");
+    expect(app.api.fileDragTaken).toHaveBeenLastCalledWith(true);
+    app.fake.drag(at("drop", 300, 80, { paths: ["C:\\pics\\knight.png"] }));
+    expect(app.drag.hint.value).toBeNull();
+    expect(app.api.dropFilesAt).toHaveBeenCalledWith(["C:\\pics\\knight.png"], 150, 40);
+  });
+
+  it("says a file that is not an image is not searched with", async () => {
+    const app = await started();
+    const field = document.querySelector(".search-field input");
+    if (!field) throw new Error("no search field");
+    app.pointAt.mockReturnValue(field);
+    app.fake.drag(at("enter", 300, 80, { paths: ["C:\\docs\\a.pdf"], types: ["application/pdf"] }));
+    expect(app.drag.hint.value?.search).toBe("notImage");
+  });
+
+  it("forgets the drag when the files leave the window", async () => {
+    const app = await started();
+    const field = document.querySelector(".search-field input");
+    if (!field) throw new Error("no search field");
+    app.pointAt.mockReturnValue(field);
+    app.fake.drag(at("enter", 300, 80, { paths: ["C:\\pics\\knight.png"], types: ["image/png"] }));
+    app.fake.drag(at("leave", 0, 0));
+    expect(app.drag.hint.value).toBeNull();
+    expect(app.api.endFileDrag).toHaveBeenCalled();
+    expect(app.api.fileDragTaken).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe("an image dragged onto the button after the search field", () => {
+  it("says the model is missing while the button is disabled, and the drop is still taken to say why", async () => {
+    const app = await started("no_embedder");
+    const button = document.querySelector("button[disabled]");
+    if (!button) throw new Error("the button is not disabled");
+    app.pointAt.mockReturnValue(button);
+    app.fake.drag(at("enter", 900, 80, { paths: ["C:\\pics\\knight.png"], types: ["image/png"] }));
+    expect(app.drag.hint.value?.search).toBe("noModel");
+    expect(app.api.fileDragTaken).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe("files dragged where nothing takes them", () => {
+  it("leave the pointer showing no drop", async () => {
+    const app = await started();
+    app.pointAt.mockReturnValue(document.body);
+    app.fake.drag(at("enter", 10, 10, { paths: ["C:\\pics\\knight.png"], types: ["image/png"] }));
+    app.fake.drag(at("over", 12, 10));
+    expect(app.drag.hint.value).toBeNull();
+    expect(app.api.fileDragTaken).not.toHaveBeenCalledWith(true);
+  });
+});
