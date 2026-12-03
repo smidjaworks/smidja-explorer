@@ -77,13 +77,23 @@ var kindValues = map[string][]c.MediaKind{
 	"other":    {c.KindDocument, c.KindText, c.KindOther},
 }
 
-// Parse reads the text of the search field.
+// Parse reads the text of the search field. A control character, such as
+// a NUL a paste can carry, is read as a space: none is searchable, and a
+// NUL cannot go into SQL.
 func Parse(text string) Parsed {
 	var p Parsed
-	for _, t := range lex(text) {
+	for _, t := range lex(strings.Map(controlAsSpace, text)) {
 		p.add(t)
 	}
 	return p
+}
+
+// controlAsSpace is r, or a space for a control character.
+func controlAsSpace(r rune) rune {
+	if unicode.IsControl(r) {
+		return ' '
+	}
+	return r
 }
 
 // term is one piece of the text: an optional minus, a key, a value.

@@ -80,7 +80,7 @@ func connect(path string, inBackground bool) (*bun.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	return withSlowLog(bun.NewDB(sqldb, sqlitedialect.New())), nil
+	return withSlowLog(newDB(sqldb)), nil
 }
 
 // mmapSize is how much of a file is read through the memory map: 1 GiB,
@@ -101,7 +101,7 @@ func ConnectReadOnly(path string) (*bun.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	return bun.NewDB(sqldb, sqlitedialect.New()), nil
+	return newDB(sqldb), nil
 }
 
 // connectImmutable opens a file that must be there and that nothing
@@ -118,7 +118,7 @@ func connectImmutable(path string) (*bun.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	return bun.NewDB(sqldb, sqlitedialect.New()), nil
+	return newDB(sqldb), nil
 }
 
 // Exists reports whether a database file is at path: anything there but a
@@ -127,4 +127,9 @@ func connectImmutable(path string) (*bun.DB, error) {
 func Exists(path string) bool {
 	_, err := os.Stat(path)
 	return !errors.Is(err, fs.ErrNotExist)
+}
+
+// newDB is bun over sqldb, with the log of a value bun could not write.
+func newDB(sqldb *sql.DB) *bun.DB {
+	return bun.NewDB(sqldb, sqlitedialect.New()).WithQueryHook(formLog{})
 }

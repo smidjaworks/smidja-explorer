@@ -111,6 +111,9 @@ type ModelStore interface {
 // DescribeScan asks for the next files a model has not described yet: the
 // lazy backlog's filler (ADR 0047 §17).
 type DescribeScan struct {
+	// Producer and Model are the model whose evidence makes a file not
+	// due. An empty Producer keeps every file, whatever evidence it has:
+	// the walk over the whole library.
 	Producer string
 	Model    string
 	Kinds    []MediaKind // the file kinds the model reads
@@ -133,7 +136,7 @@ type DescribeScan struct {
 type BacklogStore interface {
 	// DescribeDue lists, by ID, up to Limit files after the cursor that are
 	// due for the model: in a library folder, on disk, not deleted, of one
-	// of the kinds and one of the extensions, with no evidence of the producer and model, and whose
+	// of the kinds and one of the extensions, with no evidence of the producer and model (any, with no producer), and whose
 	// new-file claim has settled (ADR 0043): no longer new, and with no
 	// identity choice open; with Needs, only those with evidence of that
 	// producer; with NewNames, only those with a new name waiting.
