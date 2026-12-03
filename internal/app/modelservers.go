@@ -416,6 +416,14 @@ func (s *ModelServers) StopAll(ctx context.Context) {
 	s.stops.Stop()
 }
 
+// KillAll kills each of the app's servers and waits for none of them: the
+// app's end, when its parts did not stop in time.
+func (s *ModelServers) KillAll() {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel() // LlamaServer.Stop kills first, then stops waiting at once
+	_ = s.stopEvery(ctx, "")
+}
+
 // Reset stops each of the app's servers, which forgets a server's two
 // ends: "Start again".
 func (s *ModelServers) Reset(ctx context.Context) {

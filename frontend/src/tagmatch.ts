@@ -7,6 +7,7 @@
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
+import * as sel from "./selection";
 import { toggled } from "./sets";
 import * as s from "./state";
 
@@ -26,6 +27,9 @@ export const picked = signal<ReadonlySet<number>>(new Set());
 
 const reads = latest();
 
+/** Where a Shift+click picks from: the place of the file clicked last; -1 before one, and once the list changed. */
+let anchor = -1;
+
 /** The reason of a refusal as the tab says it. */
 function problemOf(err: unknown): "no_embedder" | "not_described" | "failed" {
   const e = api.toApiError(err);
@@ -42,6 +46,7 @@ export function find(id: number): Promise<void> {
     failure.value = null;
     picked.value = new Set();
   });
+  anchor = -1;
   return reads.read(
     () => api.findImages(id, LIMIT),
     (m) => {
@@ -62,6 +67,25 @@ export const again = (): Promise<void> => (tag.value === 0 ? Promise.resolve() :
 /** Picks a file, or takes it out of the pick. */
 export function toggle(file: number): void {
   picked.value = toggled(picked.value, file);
+}
+
+/**
+ * A click on the file at place `at` in the list: picks it or takes it out of the pick, as Ctrl+click
+ * does; with Shift, also picks every file from the one clicked last to it, as the other lists of files
+ * stretch a selection (selection.ts).
+ */
+export function click(at: number, held: { readonly shiftKey: boolean }): void {
+  const files = found.value?.files ?? [];
+  const file = files[at];
+  if (file === undefined) return;
+  if (held.shiftKey && anchor >= 0 && anchor < files.length) {
+    const range = sel.span(anchor, at);
+    const ids = files.filter((_, i) => sel.has(range, i)).map((f) => f.id);
+    picked.value = new Set([...picked.value, ...ids]);
+    return;
+  }
+  anchor = at;
+  toggle(file.id);
 }
 
 /** Picks every file found, or none. */
@@ -91,6 +115,7 @@ export async function addTo(files: readonly number[]): Promise<void> {
   if (!(await s.attempt(() => api.addTag(files, tag.value)))) return;
   const gone = new Set(files);
   const now = found.value;
+  anchor = -1; // the places move up
   batch(() => {
     if (now) found.value = withoutFiles(now, gone);
     picked.value = new Set([...picked.value].filter((id) => !gone.has(id)));

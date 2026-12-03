@@ -18,6 +18,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
 	"reflib/internal/thumbs/sqlitethumbs"
+	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
 )
@@ -115,7 +116,7 @@ func (h *harness) close() {
 	h.core.Open.Stop()
 	h.core.Scans.Stop()
 	h.backlog.Stop()
-	h.host.Stop()
+	h.host.Stop(worker.CloseGrace)
 	if err := h.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)
 	}

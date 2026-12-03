@@ -5,7 +5,9 @@
 //
 // Names script it, by their last element: a thumbnail path, an input path, a model ID or a runtime
 // folder holding "crash" exits the process as a crash would (code 3), and
-// one holding "hang" is never answered. "crash-once" crashes the first time
+// one holding "hang" is never answered; one holding "busy" is never
+// answered either, and the fake then goes on after its input ends, as a
+// worker deep in a long model call does, until it is killed. "crash-once" crashes the first time
 // that name is seen by any fake of the test (it leaves a marker in Dir) and
 // works after; "crash-again" works the first time and crashes after, as a
 // replay that keeps failing. A thumbnail of a file that exists is a few
@@ -48,6 +50,7 @@ const (
 	CrashOnce  = "crash-once"
 	CrashAgain = "crash-again"
 	Hang       = "hang"
+	Busy       = "busy"
 )
 
 // Main runs the fake and reports true when Env is set; a TestMain calls it
@@ -150,7 +153,7 @@ func scripted(name string) (crash, hang bool) {
 	case strings.Contains(name, CrashAgain):
 		return seenBefore(name), false
 	}
-	return strings.Contains(name, Crash), strings.Contains(name, Hang)
+	return strings.Contains(name, Crash), strings.Contains(name, Hang) || strings.Contains(name, Busy)
 }
 
 // seenBefore reports whether a fake of this test saw the name before, and
