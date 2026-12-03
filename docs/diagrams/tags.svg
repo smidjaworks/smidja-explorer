@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 550" width="1360" height="550" role="img" aria-label="A tag added in the viewer or the selection editor becomes a confirmed row in file_tags and one taken off becomes rejected; the tag manager renames, retypes, merges and deletes tags; the tag service then names the changed files, or a reset, to a hub, whose tags.changed event makes every view read its tags and counts again. Suggestions from metadata and models come later and only ever write the suggested state.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 550" width="1360" height="550" role="img" aria-label="A tag added in the viewer or the selection editor becomes a confirmed row in file_tags and one taken off becomes rejected; the tag manager renames, retypes, merges and deletes tags; the tag API then names the changed files, or a reset, to a hub, whose tags.changed event makes every view read its tags and counts again. Suggestions from metadata and models only ever write the suggested state.">
 <title>Reference library: Tags by hand</title>
 <style>
 .bg{fill:#fbfbfd}
@@ -60,8 +60,8 @@ text{fill:#e7ebf3}
 
 <!-- Go -->
 <rect x="490" y="100" width="220" height="70" rx="6" class="node inner"/>
-<text x="600" y="131" class="t" text-anchor="middle">TagService</text>
-<text x="600" y="149" class="s" text-anchor="middle">Add, TakeOff, Merge, Delete</text>
+<text x="600" y="131" class="t" text-anchor="middle">TagAPI</text>
+<text x="600" y="149" class="s" text-anchor="middle">Add, TakeOff, MergeMany, Delete</text>
 <rect x="490" y="210" width="220" height="70" rx="6" class="node inner"/>
 <text x="600" y="241" class="t" text-anchor="middle">ID hub</text>
 <text x="600" y="259" class="s" text-anchor="middle">the changed files, or reset</text>
@@ -76,7 +76,7 @@ text{fill:#e7ebf3}
 <text x="1210" y="152" class="s" text-anchor="middle">tags, aliases, series, file_tags</text>
 <rect x="1100" y="300" width="220" height="50" rx="25" class="ext"/>
 <text x="1210" y="321" class="t" text-anchor="middle">Metadata and models</text>
-<text x="1210" y="339" class="s" text-anchor="middle">phases 2 to 4</text>
+<text x="1210" y="339" class="s" text-anchor="middle">phases 2 to 5</text>
 
 <!-- edges -->
 <path d="M350 120 H490" class="edge" marker-end="url(#arr-tags)"/>

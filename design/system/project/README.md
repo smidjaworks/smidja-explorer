@@ -45,14 +45,14 @@ Sentence case everywhere.
 
 ## Components
 
-Fifty coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Fifty-one coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, Progress, Icon |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.

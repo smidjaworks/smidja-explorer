@@ -482,6 +482,11 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-drop-line{height:2px;margin:0 8px;border-radius:1px;background:$accent}
 .ap-tabstate{display:flex;flex-direction:column;align-items:center;min-width:0;padding:48px 24px}
 .ap-tabstate .ap-empty{max-width:440px;padding:0}
+.ap-snippet{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ap-snippet__label{font-size:12px;line-height:16px;font-weight:600;color:$mute}
+.ap-snippet__well{display:flex;align-items:flex-start;gap:8px;padding:8px 8px 8px 12px;border-radius:$rmd;background:$raised}
+.ap-snippet__text{flex:1;min-width:0;max-height:240px;margin:0;padding:2px 0;overflow:auto;font-family:$mono;font-size:12px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere;color:$text}
+.ap-snippet__copy{flex:none}
 .ap-tabs--shrink{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
 .ap-tabs--shrink .ap-tab{flex:0 1 auto;min-width:$tabmin;max-width:$tabmax}
 .ap-tabs--shrink .ap-tab__label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -627,6 +632,7 @@ add("Field", "Inputs", 250, [
     ("ground", "'panel'", "Use on a `raised` surface, so the well stays visible."),
     ("icon", "IconName", "Icon at the left edge."),
     ("spellcheck", "boolean", "Off for paths and other text that is not prose."),
+    ("secret", "boolean", "A key or another secret: its characters hidden as typed."),
     ("children", "ReactNode", "Chips shown inside the well before the text, for active filters."),
     ("onChange", "(value: string) => void", ""),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'Note',multiline:true,value:'',hint:'Kept with the file. Saved as you type.'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}))""")
@@ -1197,6 +1203,7 @@ add("SourceChip", "Content", 200, [
      "Not a tag: it is never filled or dashed, so it never reads as one. It follows the suggestion it explains.",
      "One chip per source; a suggestion found three ways has three. The words come from the evidence: the image model is named with the embedding model's name, and says whether it matched the tag's description or the owner's examples.",
      "The same words split the Found from filter in Review.",
+     "The book also stands for the description model in Review: `Description model (Qwen3.5-2B)` with `checked` when it looked at the picture with a tag's description, or `new name read` when it read a new name as a tag (board 92).",
      "The words are the screen's: the chip writes no text of its own."])
 
 add("DropTarget", "Feedback", 330, [
@@ -1369,6 +1376,22 @@ add("Facts", "Content", 150, [
      "It is a description list (`dl`): each label a `dt`, its value a `dd`.",
      "Replaces `queue__fact` and `lookalikes__fact`, which drew the same box twice, once with a flush heading and once without (board 100)."])
 
+add("Snippet", "Content", 260, [
+    ("children", "string", "The text, exactly as it is copied: a path, a command, a client's settings."),
+    ("label", "string", "Above the well in `label` type: `Claude Desktop`, `Claude Code`."),
+    ("aria-label", "string", "Names the text when it has no label."),
+    ("copyLabel", "string", "Default `Copy`."),
+    ("copiedLabel", "string", "Shown for two seconds after a copy, with the check icon. Default `Copied`."),
+    ("copied", "boolean", "The copied state, for a still board; leave out to let it keep its own."),
+    ("onCopy", "() => void", "The screen copies the text (Go writes the clipboard) and the button says Copied."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:560}},h(A.Snippet,{label:'Claude Code'},'claude mcp add reflib -- "C:\\\\Program Files\\\\reflib\\\\rl.exe" mcp'),h(A.Snippet,{label:'Claude Desktop',copied:true},'{\\n  "mcpServers": {\\n    "reflib": {\\n      "command": "C:\\\\\\\\Program Files\\\\\\\\reflib\\\\\\\\rl.exe",\\n      "args": ["mcp"]\\n    }\\n  }\\n}'))""",
+    "Text to copy as it is: a path, a command, the settings another program needs. Mono on `raised`, with one Copy button.",
+    ["For text the owner pastes somewhere else, whole: an MCP client's settings, a command, a path to give another program. Text only to read is a PropertyList with `mono`.",
+     "The well is `raised` with `radius-md`; the text is `count` type (mono 12/18), wrapped anywhere, scrolling in itself past 240px. It is focusable, so it can be selected with the keyboard; the ring is inside its edge.",
+     "One quiet `xs` button at the top right, `Copy`; after a press it says `Copied` with the check icon for two seconds, then `Copy` again. A copy that failed is a Toast, not the button.",
+     "The text is the screen's and is copied exactly as shown; the snippet never shortens it. Several snippets for several programs stand one under the other, each with its label.",
+     "Never for anything secret: a key or a password is never shown to be copied."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -1434,14 +1457,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Fifty coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Fifty-one coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
-| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Table, Marked, Heading, PropertyList, RelationList, LicenceBlock, Disclosure, Snippet, Card, Facts, ReorderList, KeyHints, Badge, MediumBadge, SourceChip, Swatch, PaletteStrip, Palette, Status, Progress, Icon |
 | Feedback | SelectionBar, Banner, InlineError, Toast, ToastHost, Popover, Dialog, EmptyState, TabState, LoadFailed, DropTarget, DownloadRow, JobCard |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.

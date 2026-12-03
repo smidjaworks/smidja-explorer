@@ -1,6 +1,6 @@
 # Reference library: implementation plan
 
-Status: phases 0 to 4e are built or closed. Next, in this order: the code review's follow-up, then phases 5, 7 and 8 ([Next](#next)). What is built is described by its ADRs; this plan keeps what is open.
+Status: phases 0 to 5 are built or closed, and the code review of 2026-12-02 is followed up. Next, in this order: the owner's list of 2026-12-03, then phases 7 and 8 ([Next](#next)). What is built is described by its ADRs; this plan keeps what is open.
 
 Companion documents:
 
@@ -11,7 +11,8 @@ Companion documents:
 - [The worker](worker.md): everything written in Zig and C
 - [Worker protocol](design/protocol.md), with its [schema](design/protocol/schema.json) and [golden transcripts](design/protocol/golden)
 - [Failure paths](failure-paths.md): what the code does when something fails under it
-- [Measured targets](measured-targets.md), [phase 4 spike](phase4-spike.md)
+- [Measured targets](measured-targets.md), the spikes of [phase 4](phase4-spike.md), [4e](phase4e-spike.md) and [5](phase5-spike.md)
+- [Models](models.md): every model the app can download
 - [Go interfaces and structures](../internal/contracts)
 - Diagrams: [architecture](diagrams/architecture.svg), [description pipeline](diagrams/pipeline.svg), [dependencies and build](diagrams/dependencies.svg), [UI to app communication](diagrams/ui-bridge.svg), [inside the worker](diagrams/worker.svg), [the Wails part](diagrams/wails-app.svg), [background work](diagrams/background.svg), [the life of a file's row](diagrams/lifecycle.svg), [tags by hand](diagrams/tags.svg), [how the classifier learns from examples](diagrams/classifier.svg)
 
@@ -64,9 +65,9 @@ Three long-running processes ([diagram](diagrams/architecture.svg)):
 |---|---|---|
 | `reflib.exe`, the app | Go, with the Preact UI in a webview | UI, the databases, job queue, sources, merge, model downloads |
 | `rlworker.exe`, the worker | Zig, with two small C shims | Decoding, thumbnails, hashing, ONNX inference on CUDA |
-| `llama-server`, from phase 5 | llama.cpp b12774 for CUDA, downloaded like the GPU pack, with the pack's cuBLAS | The description model and the text model, on a loopback address with a new API key at each start; the app starts and stops it ([0008](adr/0008-two-tier-image-description.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md)) |
+| `llama-server` | llama.cpp b12774 for CUDA, downloaded like the GPU pack, with the pack's cuBLAS | The description model and the text model, on a loopback address with a new API key at each start; the app starts and stops it ([0008](adr/0008-two-tier-image-description.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md)) |
 
-The UI and the app talk over three channels: calls, change events, and plain image requests ([0019](adr/0019-ui-to-app-communication.md)). The app talks to the worker with JSON lines over stdin and stdout, and from phase 5 to `llama-server` over HTTP. It may also run helper programs on demand: ffmpeg later.
+The UI and the app talk over three channels: calls, change events, and plain image requests ([0019](adr/0019-ui-to-app-communication.md)). The app talks to the worker with JSON lines over stdin and stdout, and to `llama-server` over HTTP. It may also run helper programs on demand: ffmpeg later.
 
 ### Components of the Go app
 
@@ -276,112 +277,65 @@ Each line names the decisions that describe what was built; git keeps the work l
 - **Phase 4c, hardening:** [0050](adr/0050-one-gateway-for-file-operations.md), [0051](adr/0051-keep-the-last-count-recount-in-the-background.md), [0052](adr/0052-import-from-a-folder-and-copy-from-subfolders.md), [0053](adr/0053-a-tag-says-which-files-it-is-for.md), [0054](adr/0054-which-tags-show-where.md), [0021](adr/0021-activity-aware-background-work.md), [0048](adr/0048-one-line-per-kind-of-background-work.md); the [failure paths](failure-paths.md) and the [slow paths](measured-targets.md#still-slow-and-what-would-make-it-cheaper).
 - **Phase 4d, find similar everywhere, search by a sentence, merging tags:** [0055](adr/0055-find-similar-from-anywhere.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md) §4, [0047](adr/0047-phase-4-fast-models.md) question 18; boards 71 to 74.
 - **Phase 4e, more formats and colour:** [0056](adr/0056-stand-in-images-for-more-formats.md) (camera raw, PSD and `.clip` through their embedded previews; a file without one says so, `no_preview`), [0057](adr/0057-colour-palette-and-search-by-colour.md), [0045](adr/0045-phase-3-merge-review-and-search.md) §8 (CJK search); [phase4e-spike.md](phase4e-spike.md); boards 78 to 82. The formats not verified for want of samples are a check of phase 7.
-- **The code review of 2026-12-02, rounds 1, 2, 3A and 3B:** in git (the `refactor/round*` merges).
+- **Phase 5, descriptions:** [0008](adr/0008-two-tier-image-description.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md), [0036](adr/0036-tags-with-a-description-matched-on-demand.md); [phase5-spike.md](phase5-spike.md); boards 83 to 93. Its Done-when is a check [on request](#on-request).
+- **The code review of 2026-12-02, rounds 1 to 5:** in git (the `fix/review-*`, `fix/round*`, `refactor/round*` and `refactor/review-*` merges).
+- **The owner's feedback of 2026-12-03 (the first list):** the viewer panel's parts, one palette, the photo tagger's notice in the tag manager, Tags in this view as one flat list, import a folder with tags easy to find; boards 88 to 90, [0047](adr/0047-phase-4-fast-models.md) §12, [0054](adr/0054-which-tags-show-where.md), [0052](adr/0052-import-from-a-folder-and-copy-from-subfolders.md) §3, [0057](adr/0057-colour-palette-and-search-by-colour.md).
 
 ### Next
 
-In this order: the code review's follow-up, then phases 5, 7 and 8.
+In this order: the owner's list of 2026-12-03, then phases 7 and 8. Every item of the list is design-first: its boards are agreed with the owner before code.
 
-#### 1. The code review's follow-up
+#### The owner's list of 2026-12-03
 
-Agreed with the owner on 2026-12-02. Each round is a branch of its own.
+Bugs (branch `fix/stop-and-select`):
 
-Round 3C, the UI's seams:
+- [ ] Quitting while a batch runs takes too long.
+- [ ] Shift-selecting draws the outline of the container.
+- [ ] Selecting several items: what each screen does, listed and made alike.
 
-- [x] `frontend/src/api.ts` (2,256 lines) split per service into `api/*.ts` behind one barrel (`api/index.ts`), still the only modules that call Go.
-- [x] The `ids`, `plain` and `mapSlice` wrappers of `internal/app/convert.go` replaced by `internal/conv` where they are called.
-- [x] Export's and import's toasts moved onto `notice.ts`, and the double toast after an import fixed.
+Work and descriptions (boards 94 to 97, branch `design/work-and-descriptions`):
 
-Round 4, the design system and CSS; each item on its boards or in the design system first:
+- [ ] Upkeep and the Queue steady: the cause of their flicker found and fixed.
+- [ ] The worker's activity: the file it works on now and a history of what it processed.
+- [ ] A Descriptions view, with search over the descriptions.
+- [ ] Descriptions on demand, for files, folders and tags; describing the whole library off by default.
 
-- [x] Lists under a field one way: the search field and the zoom on `Floating passThrough`, as TagField is, at the foot `views/fieldFoot.ts` measures (under a floating error or hint), not absolute CSS and offsets.
-- [x] Heading l3 without padding, restyled 16 times: a `flush` prop in the design system.
-- [x] The focus ring, drawn 7 ways unlike the system's: one ring token or utility in the design system.
-- [x] Missing tokens: 12 z-index values (Floating and the drop overlay both 10), the menu shadow copied by hand, 27 off-scale spacings, three rail widths.
-- [x] The tag manager's layout class (`tagman__body`), reused by four other screens and copied: a neutral `.tool__*` block (bar, body, side, main, row) in style.css.
-- [x] VirtualGrid's "fill" override (three copies): one `grid-fill` class the views set, `grid-fill--ring` for its focus ring; the drop-target outline (five): `DropTarget` and `useDrop` on every target, the open folder's veil, the pins' `ap-drop-line`.
-- [x] Loading, empty and error states alike in every tab ("no image model" three ways; warn against danger): `TabState` and `LoadFailed` in the design system.
-- [x] The Queue's worker panel draws its own `<dl>` and title: `PropertyList` and `Heading` instead.
-- [x] `useControlled<T>` for the four copies of "controlled or own state"; dead props removed (SegmentedControl's `defaultValue` and string options, Toast's `action` and `closable`).
-- [x] Arrow movement written once (four copies); Page Up and Page Down in `Table`, as the windowed tables have.
-- [x] One `usePressOutside` (Popover closes on a right click too); Escape and the held keys written once (three copies).
-- [x] MenuButton built on Button and Picker; Picker's label cut with an ellipsis (its CSS copied twice).
-- [x] One `UiAction` shape for actions: `onMenu` is the chevron in one place and a right click in another, and actions come in four shapes.
-- [x] Pins on a Disclosure with a `DropTarget`, not a Disclosure built by hand for the drop handlers.
-- [x] Picking rows of a Table with the keyboard, as Windows Explorer does: Ctrl+arrow moves the focus without choosing, Ctrl+Space picks or unpicks the focused row; the design system's Table first, then the port (the owner, 2026-12-02).
-- [x] After "Save it to a folder…", the outside image's tab switches to the saved file (board 72): Go lists the folder written to so the file has its row at once; the tab keeps searching with the image held until it closes, the saved file left out.
-- [x] Six patterns the views drew by hand, now in the system (Components, board 100): `Card`, `Facts`, `InlineError`, `KeyHints`, `ReorderList` and `Table` `virtual` (Batches, the file log, Missing files; the details view keeps its own grid); the stylesheet's 47 overrides to variants or placement, its raw values to tokens (version 2), the breakpoints written once, one `formatDuration` (board 101).
+Settings and layout (boards 98, 99 and 102 to 104, branch `design/settings-and-layout`):
 
-Round 5, texts:
+- [ ] One pattern for every section of Settings.
+- [ ] The Models page's sections.
+- [ ] The viewer panel's parts: Source and Colours folded at first, which parts show set by the owner.
+- [ ] The sidebar's order, set in Settings.
+- [ ] Drag and drop: what Wails and the webview allow, then its design.
 
-- [x] One key family per Go code for holds and stops (`hold.<code>`, `stop.<code>`), worded "a full-screen program is in front" (the owner's choice), one `heldText`, the reason constants of `api/` used: `frontend/src/holds.ts` (`holdOf`, `waitOf`, `stopOf`, `heldText`, `stoppedText`), read by the pill, the Queue, its facts and cards, Recent activity, the viewer, the exchange, the transfers and the tray.
-- [x] The unused keys deleted (28, besides the 45 of the old hold and stop families).
-- [x] Plurals for `toast.favourited` (now by `=== 1`), `error.compare_few` (a count Go sends as text is read as a number) and "{done} of {total} files"; `undo.partly` as one sentence; lists through `formatList`, not joined by `", "`; "names and N more" written once (`namesAndMore`).
-- [x] `count` props take a `string` only, so no raw number skips the digit grouping.
+The design canvas:
 
-Then:
+- [ ] Easier to navigate, by flow; after the design branches above are merged, so that `canvas.json` does not conflict.
 
-- [x] The `dupl` (100 tokens) and `goconst` (3 times) linters turned on, and what they find fixed: the background states, the value names of errors and steps (`api.Value*`), the app's name, the file log's operations, the ordered rows of the in-memory library and the census's rewrite written once. Tests, the shared test packages, `cmd/` and the stores' column names are left out of `goconst`, with why in `.golangci.yml`.
-- [x] A test that fails on a key of `en.ts` no code reads (`frontend/src/i18n/unused.test.ts`).
-
-#### 2. The phases
-
-Phases 5, 7 and 8 below, in that order. There is no phase 6: what is left for later or not done is under [Not doing, or later](#not-doing-or-later).
-
-#### 3. The owner's feedback of 2026-12-03 (designs proposed, waiting for the owner)
-
-- [x] The viewer's panel: every part a Disclosure, groups inside a part a flush level 3 Heading; the photo tagger's card out of the panel (board 88; ADR 0047 §12). Agreed 2026-12-03 and built: Taggers on this file a group of Tags, Batch a group of Source, File, Source, Tags and Colours open at first and every fold kept (`Panel`), View folded to its summary with Reset inside.
-- [x] One look for a palette, the design system's `Palette`; Like this palette after Find similar in the viewer's bar (boards 79, 80, 78; ADR 0057). Agreed 2026-12-03 and built: the codes in one wrapping line under the strip.
-- [x] The missing photo tagger said once, in a Taggers group of the tag manager (boards 48, 38); Review does not say it. Agreed 2026-12-03 and built.
-- [x] Tags in this view as one flat list with kind icons, the owner's tags first, then the 10 most used, one count; Medium only in its section, its counts taking a Not sure medium as Tags in this view does (boards 89, 53, 58, 59, 65; ADR 0054).
-- [x] Import a folder with tags: one name and six ways in, agreed and built; the dialog and its Settings row renamed (boards 90, 54, 13; ADR 0052 §3).
-- [ ] The Queue steady: every group and card always shown, Upkeep no longer folded, short passes settled in Go, Recent activity joining a run of passes, a "Not in use" card for a role without a model (board 94, Settings and system). The cause of the flicker is on the board: `queuelines.ts` folds Upkeep whenever its cards are idle, and the search index runs a pass every 3 seconds while other work writes.
-- [ ] Now and Processed files on the Queue: the files the worker and the model server have in hand, a card per process, and the last 200 files of each lane with their result and time, from a `WorkLog` in Go (board 95, Settings and system).
-- [ ] A Descriptions tab: every described picture with its text, searched by words or by meaning, filtered by model, date, folder and state, the owner's edit in place of the model's (board 96, Browse and view).
-- [ ] Describe on demand: pictures, a folder, a tag, with a dialog over 100 pictures, the asks listed in the Queue with Cancel; the whole-library switch in Settings › Background work, off at first (board 97, Browse and view; changes ADR 0059 and 0047 §17 when built).
+The MCP server's scope is in phase 7 below.
 
 ### On request
 
 - [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, the photo condition on real photos, memory in the tray, a borderless-window game held, a run from a copied folder on a clean machine, and the pause seen after a model's first load (likely cuDNN choosing its kernels).
-- [x] Upkeep: the folders under `.claude/worktrees/` that are no longer worktrees removed; those Windows keeps locked listed for the owner.
-
-### Phase 5: descriptions
-
-Image descriptions by a local vision-language model, searchable by words and by meaning ([0008](adr/0008-two-tier-image-description.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md)). The owner chose the models on 2026-12-01. Nothing leaves the machine: the server runs on a loopback address ([0016](adr/0016-privacy-local-and-remote-producers.md)).
-
-- [x] A spike first ([phase5-spike.md](phase5-spike.md), 2026-12-03): MiniCPM-V 4.6 and Qwen3.5-2B in `llama-server` b12774 on the owner's card, seconds per image (0.70 and 0.62 s), memory beside the taggers, the prompt (version 1 and its schema), and their descriptions compared on 32 generated pictures; Qwen3.5-2B recommended as the default and MiniCPM-V 4.6 as the second, agreed by the owner; Qwen3-Embedding-0.6B confirmed as the text model, at context 2,048. `LlamaArgs` must add `--reasoning off` for a captioner and `--parallel 1 --cache-ram 0` for every model; the pack takes `llama-server` from the CUDA 13.5 zip and cuBLAS from the GPU pack.
-- [x] The models in the catalogue (catalogue version 4): Qwen3.5-2B the default and MiniCPM-V 4.6 beside it, with the values of [phase5-spike.md](phase5-spike.md#10-recommendation-and-the-catalogue-values) (context 2,048, all layers on the card, long edge 768, 384 tokens, seed 42, prompt version 1, the schema without `pattern`), and Qwen3-Embedding-0.6B at 2,048 tokens, each licence checked on its card and shown before download, all offered (`Supported`). `llama-server` b12774 for CUDA 13.5 downloaded like the GPU pack (`llama-server-b12774`, role `runtime:llama-server`, into `llama-server12774\`; cuBLAS from the GPU pack through its `PATH`), offered in the same question as the first model it runs; llama.cpp's and nlohmann/json's MIT texts fetched from GitHub at the build's commit, LLVM OpenMP's from the zip, in `THIRD-PARTY-NOTICES.md` and About › Licences. Every server gets `--parallel 1 --cache-ram 0`, a captioner `--reasoning off`; locked down with `--no-webui`, CORS to its own origin and a random API key at each start, which the app sends; the owner's server takes an optional API key (`models.serverKey`, never shown again or logged). The install's check of a served model runs through `llama-server` (a description of each known image, a vector of the right size for each known phrase), not the worker. The Model server block shows each server's live state (starting, running with port, process ID, memory and since when; stopped and why), Stop, Start and Open the log folder, the server's card at the top and its memory in the Graphics card card (`server.changed`).
-- [x] The contracts of [0059](adr/0059-model-contracts-and-search-by-meaning.md), built against fakes: `Captioner` (`Describe`, `CaptionResult`) in `internal/contracts`, `ModelServer` rewritten (`Start`, `Stop`, `Health`, `BaseURL`); `LlamaServer`, `OwnServer`, `ServerEmbedder` and `ServerCaptioner` in `internal/models`, each passing a conformance suite in `modeltest` (`RunCaptioner`, `RunModelServer`); the roles `captioner:image` and `embedder:text`; the entry's `server` part (the GGUF and projector files, context, layers, the prompt, its version, the output schema, the image edge, the token limit and the seed; temperature always 0), validated; `models.HoldServer`, the governor's hold. No real entry yet; shown as "Description model" with the boards.
-- [x] The app starts and stops `llama-server` on a loopback address, one process per model (`app.ModelServers`): the program from the models folder's `llama-server\`, the card's memory asked of the governor first, held by the governor like the taggers (`models.HoldServer`), stopped a minute after the describe work is done and at the end; the owner's own server's address as a setting (`models.serverAddress`), refused when not on this computer; `EndpointAPI` registered (the block, the address, Check, Start again) with reason codes. Built against fakes, then on the real b12774 program. The Models tab's Model server block (board 84): Run by the app or Your own server, the address with Check, each model on the server with its state and Start again (`ModelServer.tsx`).
-- [x] Descriptions as a background job in the describe backlog, newest first, pausable, four images a batch; a server that fails costs no attempt and the line waits with its code; with its line in the Queue (the description model's; the second card, "Descriptions for search by meaning", waits for the text model's vectors); on demand for a selection ("Describe now", `DescribeAPI.Now`, asking first during a full-screen program or on battery, then running past them until done); new files described as they arrive. The Queue's two cards, "Descriptions" and "Descriptions for search by meaning", with the server's waits and stop and the Model server's facts beside the Worker's (board 85); Describe now in the viewer's part, the selection bar and the picture's menu, offered while a description model is in use (board 83).
-- [x] Descriptions in `library.db` as caption evidence (the model, the text, the fields, the prompt's version), in the search index's `caption` column (field `described`), and in `FileDetail.Description` with the job's state (`descriptions.changed` when written). The viewer's Description part (board 83), for images in a library folder: after Metadata, open at first, the text with its fields under it and who made it, its state in the Queue's words with one button, a menu of Copy, Search with this description and Describe again; the words that matched marked when opened from a search (`ViewerDescription.tsx`). `rl info` for phase 7.
-- [x] Description vectors from the text embedding model (`embedder:text`, Qwen3-Embedding-0.6B chosen 2026-12-03, in the catalogue as the default, with its `query_prefix`) in `textvectors.db` (owner 2026-12-03), its own line of the describe backlog, swept and repaired apart from `vectors.db`; the descriptions' meaning source (`meaning.Descriptions`), joined with 4d's image-space source by reciprocal rank fusion in the search line ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §4). The entry is offered for download with `llama-server`'s. The search results (board 86): each file's estimate by source (`QueryResult.FitBy`, `SentenceState.Sources` and `Described`), the tiles' badge with the best and a source chip per source under the name, the details view's columns By the picture, By the description and From the description (`search.Fitting`, the sentence of the description sharing the most words), and the banners of one source or of descriptions still trailing.
-- [x] On the same server: the leftover resolver with a constrained candidate list, and the check of "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)) with a count and estimate. Built against fakes: the contracts `LeftoverResolver` and `Matcher`, `ServerResolver` and `ServerMatcher` (the answer's schema an enum of the candidates and "none", a boolean per tag; `RunResolver`, `RunMatcher`); the candidates by shared words (`merge.Alike`, at most 8); resolve and match jobs in the describe lane on the description model's role, held, paused and waiting for the server with its codes; the resolver's `resolved` evidence counted while the name is still new ([0045](adr/0045-phase-3-merge-review-and-search.md) §10) and the matcher's `tag_scores`, stale when the description changes, both at rank 6 with trust 0.75; `SuggestAPI` (`Plan`, `Run`, `PlanForTag`, `RunForTag`, `Status`, `suggest.progress`) with the count, the checks and the seconds. The UI of three boards, agreed with the owner 2026-12-03 with every recommended answer, is built: board 91 on Tags and review, step 2 in Suggest tags (ask first only with checks to make, the pill "Checking tags 36 of 312", the toast at the end, step 1 alone without a description model) and "Check with the description model" in Find images for this tag; board 92 on Tags and review, the matcher's and the resolver's "Found from" words (the SourceChip's book icon, "Description model (short name)" with "checked" or "new name read", their Why lines, two Found from lines, the model's reading offered on a new name's panel); board 93 on Settings and system, the Queue cards "Tag checks" and "New names", and ADR 0036's whole-library switch in Settings › Background work, off at first. Go for them: a JobStatus line each for resolve and match (what asked, `not_asked` while the switch is off), failures under `match:<model>` and `resolve:<model>`, the switch's setting `suggest.library` with match jobs from a cursor and `SuggestAPI.PlanLibrary`, `ReviewAPI.NameRead`, and the resolver's piece naming the raw name and its source for its Why line.
-
-- [x] The Models tab by purpose (owner 2026-12-02), replacing board 9's roles side by side and folding in board 84: sections Finding pictures (image similarity, the text model), Tagging (the art and photo taggers), Describing pictures (the description model, with the model server in it); each section says what it gives and what waits without it; each model has a short description (what it is good at, speed, memory), the recommended mark, its licence and links, and "Get the files by hand"; files already in place are offered with Accept. Drawn as board 87 on Settings and system (DownloadRow's `mark` and LicenceBlock's `plain` added to the design system); agreed with the owner 2026-12-02 (sections always open, the about text in full, this order, Recommended always shown, files by hand noticed when the tab opens and on Check by size and hashed on Accept, one Accept when all files are in place, Licence opens the licence's page, a status at each section, Copy the addresses). Built: Finding pictures with image similarity and the text model, Tagging with the art and photo taggers, Describing pictures with the description model and the Model server block, always drawn and saying no description model is offered yet while the catalogue has none (`SECTIONS` in `frontend/src/modelrows.ts`); the GPU pack's own row while it is not installed.
-- [x] The catalogue says it all for each model (catalogue format 2, [0047](adr/0047-phase-4-fast-models.md) §11): `about` (the UI reads `models.about.<ID>` first, this text as the fallback), `homepage`, `manual`, and each licence's `licence_url`, validated for the built-in and the fetched catalogue; [models.md](models.md) written from `catalogue.json` by `cmd/modeldocs` (`wails3 task models:docs`, run by the build), a test keeping them in step. The API and the UI show them with the Models tab by purpose.
-- [x] Files got by hand are noticed ([models.md](models.md#getting-the-files-by-hand)): the screen looks at each entry's files by size when it is read (the tab opens, a model changes, Check for new models ends); a model whose files are all in place says "Files in place" with Accept, which shows the licence and installs without the network (each file hashed, nothing fetched, the row saying so); some in place count and fetch only the rest; a file of another size under a name is in the way, with Show in Explorer (`internal/models/byhand.go`, board 87).
-
-Boards first: the description in the viewer (board 83), the models' rows for the server (84), the Queue line (85), the search results with both scores (86), the Models tab by purpose (87), on the canvas's Browse and view and Settings and system pages; agreed with the owner 2026-12-02 with the recommended answers: 83 the description after Metadata, its fields under the text, no editing by the owner yet, Describe now during a full-screen program asks first and then runs; 84 your own server in the Models tab, the app's server stopped when the descriptions are done, the text model a role the owner picks, the owner's server held during a full-screen program too; 85 two Queue cards with those names; 86 a badge with two small source chips on tiles, the badge the better of the two estimates, no switch for one source yet, an excerpt in the details view. Built 2026-12-03 (boards 83 to 88 say "Agreed and built", with what differs).
-
-Done when a new file gets a description within minutes while the owner is not gaming, a sentence finds images by their descriptions that the image vectors alone rank low, and nothing is sent off the machine.
+- [ ] Phase 5's Done-when on the owner's machine: a new file gets a description within minutes while the owner is not gaming, a sentence finds images by their descriptions that the image vectors alone rank low, and nothing is sent off the machine.
 
 ### Phase 7: command line and MCP server
 
-After phase 5 ([ADR 0028](adr/0028-command-line-and-mcp-server.md)). Descriptions appear in `info` once phase 5 is built.
+After the owner's list of 2026-12-03 ([ADR 0028](adr/0028-command-line-and-mcp-server.md)). `rl info` shows the description of phase 5.
 
-- [ ] First, the app's own name and icon, given by the owner: window, tray, icons, interface text, documents, the program and command names, `REFLIB_*` variables, the user agent, and the default data folder with a safe move or fallback for the existing library. The name is public from here on.
-- [ ] `rl.exe`, a console program built from the same core: `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json` on every command.
-- [ ] Reads straight from `library.db`, read-only. Writes through the running app over a local named pipe; `rl` starts the app in the tray to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)).
-- [ ] `rl mcp`: an MCP server over stdin and stdout doing everything the app does on the library except delete: reading, tags, review answers, collections and views, moving and renaming inside the library through the gateway, with the file log and undo. `rl` and MCP reach library folders only.
-- [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, with their place in Settings and Privacy's screen. This is the first part of [0016](adr/0016-privacy-local-and-remote-producers.md) that is built.
-- [ ] MCP is off until switched on, honours the "never send" rules, returns thumbnails only, and records what it answers in the sent list (`sent_log`, [0028](adr/0028-command-line-and-mcp-server.md)).
+- [ ] The owner's answers to ADR 0028's questions and boards 105 and 106's decisions.
+- [ ] The app's local named pipe (`internal/platform`: current user only, no remote clients), beside the single-instance lock; `rl` starts the app in the tray when it is not running ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)). Nothing but the app opens the databases.
+- [ ] `rl mcp`: a relay between standard input and output and the pipe; the app serves the MCP session with the official Go SDK (a row in `THIRD-PARTY-NOTICES.md` and `docs/build.md`). The tools of ADR 0028 only: eight reads (`library_info`, `search`, `get_file`, `get_thumbnail`, `list_tags`, `get_tag`, `find_similar`, `list_suggestions`) and four writes (`add_tags`, `remove_tags`, `answer_suggestions`, `request_description`), each write one undo step. No tool touches a file; `internal/mcp` gets no `Files` or `Platform`, held by the linter.
+- [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, in Settings › Privacy (board 106). This is the first part of [0016](adr/0016-privacy-local-and-remote-producers.md) that is built.
+- [ ] Settings › Assistants (MCP) (board 105): off until switched on, Read only or Read and tag, each tool its own switch, the client's settings to copy, the latest calls; thumbnails only; paths relative to the library folder; every answer recorded in the sent list (`sent_log`), shown in the viewer's info panel, and every call in `logs/mcp.jsonl`.
+- [ ] `rl.exe`'s commands through the same pipe: `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json` on every command.
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
 - [ ] A check on the owner's real samples of what phase 4e could not verify for want of them ([0056](adr/0056-stand-in-images-for-more-formats.md)): a Photoshop file saved without maximum compatibility, zip-compressed merged images, a 16 or 32-bit document's transparency; `.clip` files with a large canvas, a WebP preview or no preview row, `.cmc` projects.
+- [ ] Last, the app's own name and icon, given by the owner: window, tray, icons, interface text, documents, the program and command names, `REFLIB_*` variables, the user agent, and the default data folder with a safe move or fallback for the existing library. The name is public from here on.
 
 Earlier phases must keep this possible: queries and DTOs in the core, the search filter syntax parsed in Go, no dependency of the core on a window.
 
-Done when `rl ls -r --tags` on a library folder matches what the browser shows, and an MCP client can search and read files without seeing an excluded one.
+Done when an MCP client can search, read and tag files without seeing an excluded, hidden or never-send one, has no tool that changes a file, and each answer is in the sent list; and `rl ls -r --tags` on a library folder matches what the browser shows.
 
 ### Phase 8: the release
 
@@ -447,13 +401,14 @@ Each is a proposal the owner can overturn.
 | The machine | GeForce RTX 3080 Ti (12 GB), Core i7-12700K, 128 GB, five SSDs and two hard disks. The data folder defaults to an SSD |
 | Where is the image folder? | Any folder can be marked as a library folder; measurements take a folder as an argument |
 | When are thumbnails made? | At once for a folder that is opened, library or not; pauses hold only the backlog |
-| How are images described? | By MiniCPM-V 4.6 or Qwen3.5-2B in a local `llama-server` the app starts and stops (phase 5); an own server's address stays possible as a setting ([0008](adr/0008-two-tier-image-description.md)) |
+| How are images described? | By Qwen3.5-2B (the default) or MiniCPM-V 4.6 in a local `llama-server` the app starts and stops (phase 5); an own server's address stays possible as a setting ([0008](adr/0008-two-tier-image-description.md)) |
 | How are images downloaded today? | Mostly "Save as" in the browser, so the recorded origin is what Windows attaches. A browser extension is acceptable (later) |
 | What are "tags from file"? | Metadata inside the image, and a file next to it with the same name (`.json`, `.txt`, `.yaml`) |
 | Will the app be shared? | Later; nothing may block it: no hard-coded paths, notices kept, settings and data outside the program folder |
 | Folder tiles | The count of files directly inside, once listed; no size |
 | When the window closes | The app keeps running in the tray ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)) |
 | Are MCP answers recorded in the sent list? | Yes, like anything else that leaves the app; phase 7 builds the sent list with MCP ([0028](adr/0028-command-line-and-mcp-server.md)) |
+| What may MCP do? | Only the app's own data: search, read tags, suggestions, descriptions, palettes, metadata and sources, find similar, add and take off tags, answer suggestions. Never move, copy, rename, delete or write a file, nor change settings or models ([0028](adr/0028-command-line-and-mcp-server.md)) |
 | The second interface language | Czech, in phase 8 ([0058](adr/0058-release-installer-updates-and-languages.md)) |
 
 ## Risks
