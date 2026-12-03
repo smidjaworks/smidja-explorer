@@ -64,6 +64,9 @@ type Describe struct {
 	// Held says whether background work is held: the owner's pause, the
 	// light hold, a failed write. nil holds never. Set it before Start.
 	Held func() bool
+	// Work is told of each file handed to a model and what came of it
+	// (board 95). nil tells no one.
+	Work *WorkLog
 	// Governor holds heavy work; nil never does. Set it with UseGovernor.
 	Governor c.Governor
 	// Emit sends describe.progress. nil sends nothing.

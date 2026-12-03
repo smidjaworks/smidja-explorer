@@ -8,7 +8,7 @@
 import * as api from "../api";
 import * as exchange from "../exchange";
 import { stoppedText } from "../holds";
-import { formatTime, t } from "../i18n";
+import { formatTime, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
 import * as lines from "../queuelines";
@@ -103,8 +103,21 @@ export function actionsOf(l: api.JobStatus, state: lines.CardState): UiAction[] 
   return [own, failed, opens ?? showThem(l)].filter((a): a is UiAction => a !== null);
 }
 
+/** A role no model holds (board 94, rule 4): idle, "Not in use", what the files get without it, and Open Models. */
+function unusedCard(l: api.JobStatus): JobCardProps {
+  return {
+    name: cardName(l),
+    detail: t("lines.unused.detail"),
+    state: "idle",
+    status: t("lines.state.notInUse"),
+    count: textFor(`lines.unused.${l.role}`) ?? "",
+    actions: [{ label: t("lines.openModels"), onClick: openModels }],
+  };
+}
+
 /** Everything one card shows. */
 export function cardOf(l: api.JobStatus): JobCardProps {
+  if (lines.notInUse(l)) return unusedCard(l);
   const state = lines.cardState(l, s.worker.value?.state);
   const bar = barOf(l);
   const now = nowText(l);

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"reflib/internal/api"
@@ -81,6 +82,9 @@ type Core struct {
 	// Jobs is every line of the Queue (board 6): each job reports to its
 	// line, and the board sends them with jobs.progress.
 	Jobs *JobBoard
+	// Work is the files each process has in hand and has processed in
+	// this run (board 95).
+	Work *WorkLog
 
 	// Backlog makes the thumbnails of the library folders in the background.
 	// nil means there is none: set it with UseBacklog.
@@ -118,6 +122,9 @@ type Core struct {
 	// Outside holds the images from outside the library searched with
 	// (ADR 0055); nil means none: set it with UseOutside.
 	Outside *Outside
+	// DragTaken is whether the place under the pointer takes the files
+	// dragged in from Explorer now, as the page last said (FileDragTaken).
+	DragTaken atomic.Bool
 	// DataDir is where the app keeps its databases. A library folder may not
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string
@@ -225,7 +232,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
 	k := &Core{
 		Lib: lib, Plat: plat, Files: files, Scan: scan, Scans: scans, Open: newOpenWatch(files, scan, scans),
 		Problems: problems, About: About{Started: time.Now()}, Jobs: NewJobBoard(lib),
-		Counts: NewCounts(lib),
+		Work: NewWorkLog(lib), Counts: NewCounts(lib),
 	}
 	k.Counts.hidden = k.showsHidden
 	scans.Line = k.Jobs.Line(api.JobScan, "")
@@ -254,6 +261,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.look.emit = emit
 	k.folderImport.state.use(api.EvFolderImport, emit, exchangeEvery)
 	k.Jobs.UseEmit(emit)
+	k.Work.UseEmit(emit)
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
 	}
@@ -268,6 +276,7 @@ func (k *Core) UseBacklog(b *Backlog) {
 	b.Emit = k.emit
 	b.Problems = k.Problems
 	b.Line = k.Jobs.Line(api.JobThumbnail, "")
+	b.Work = k.Work
 	b.Line.Fill(b.fillLine)
 	k.Jobs.UseState(b.Background)
 	b.Skip = func(name string) bool { return k.Scan.Rules().SkipsName(name) }

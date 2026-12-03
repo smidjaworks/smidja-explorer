@@ -296,7 +296,8 @@ describe("without the model", () => {
     await screen.findByText("Look-alike groups need the image similarity model");
     expect(screen.getByText(/groups appear once your images are read/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open Models" }));
-    expect(tabs.modelsShown()).toBe(true);
+    const set = await import("../settings");
+    expect(tabs.activeTab()?.kind === "settings" && set.section.value === "models").toBe(true);
   });
 
   it("shows a read that failed in danger with Try again, which reads again", async () => {

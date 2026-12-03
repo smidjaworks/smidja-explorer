@@ -260,7 +260,7 @@ The list users see is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), and `
 
 Indirect Go modules: go-humanize, inflection, go-isatty, go-strftime (MIT); msgpack, tagparser (BSD-2-Clause); xsync (Apache-2.0); bigfft, go-hex, modernc.org/libc, mathutil, memory (BSD-3-Clause). This is a planning summary, not legal advice.
 
-## Linux, phase 8
+## Linux, later
 
 | Piece | Change |
 |---|---|

@@ -1,4 +1,4 @@
-// The model server's block in the Models tab (board 84): who runs the
+// The model server's block in Settings › Models (board 84): who runs the
 // server the description and text models run in, the app (llama-server)
 // or the owner's own on this computer; its address and Check; each model
 // in a role on it and its live state (server.changed); Stop, Start, and

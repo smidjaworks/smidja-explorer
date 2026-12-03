@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The owner's feedback of 2026-12-03: "the models section could use design improvement, the top is good, but the sections are difficult to see sometimes". The top of board 87 kept; the purposes below it made into cards. Waits for the owner -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: the top is good, the sections are hard to tell apart. Waits for the owner" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: every recommendation agreed by the owner; built on feat/settings-one-pattern. The Models folder card keeps Show in Explorer beside Change" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: grid; grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.45fr) minmax(0, 0.7fr); gap: 8px; align-items: start">
 
@@ -78,7 +78,7 @@ body{margin:0}
 <sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -160,11 +160,11 @@ const rules = [
   { n: '8', text: 'The order of the purposes is fixed: Finding pictures, Tagging, Describing pictures, as the work runs.' },
 ];
 const decide = [
-  { n: 'D1', text: 'Each purpose a level 2 Card (drawn), with DownloadRows on the panel ground inside. Recommended. (Else: each purpose its own white panel on the window\'s grey, as the sidebar and the browser are; stronger, but the page would no longer be one panel.)' },
-  { n: 'D2', text: 'The glance strip under the top (drawn). Recommended: at 1440 by 900 the third purpose is below the fold.' },
-  { n: 'D3', text: 'Other choices folded under the active model, the fold kept per role. Recommended.' },
-  { n: 'D4', text: 'An installed model\'s about text and licence fold into its row ("About and licence", closed at first); a model not installed shows them, since they are what one reads before accepting. Recommended.' },
-  { n: 'D5', text: 'The model server as a role column inside Describing pictures, as today, and its fact in the top. Recommended: it belongs to the models that run in it.' },
+  { n: 'D1', text: 'Each purpose a level 2 Card (drawn), with DownloadRows on the panel ground inside. Agreed.' },
+  { n: 'D2', text: 'The glance strip under the top (drawn). Agreed: at 1440 by 900 the third purpose is below the fold.' },
+  { n: 'D3', text: 'Other choices folded under the active model, the fold kept per role. Agreed.' },
+  { n: 'D4', text: 'An installed model\'s about text and licence fold into its row ("About and licence", closed at first); a model not installed shows them, since they are what one reads before accepting. Agreed.' },
+  { n: 'D5', text: 'The model server as a role column inside Describing pictures, as today, and its fact in the top. Agreed: it belongs to the models that run in it.' },
 ];
 return { yes: true, packReady, serverStopped, changeButton, todaySections, why, glance, purposes, rules, decide };
 }

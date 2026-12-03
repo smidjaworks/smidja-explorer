@@ -13,7 +13,6 @@ import * as dv from "./descriptionsview";
 import * as dupes from "./duplicates";
 import type { Filter } from "./filter";
 import * as fv from "./filelogview";
-import * as models from "./models";
 import * as lookalikes from "./lookalikes";
 import * as review from "./review";
 import * as set from "./settings";
@@ -38,10 +37,7 @@ export type ToolKind =
   | "lookalikes"
   | "tagmatch"
   | "batches"
-  | "descriptions"
-  | ModelTool;
-/** The model tools (boards 9 and 47). */
-export type ModelTool = "models" | "compare";
+  | "descriptions";
 
 /** What is kept of a tab between runs. */
 export interface KeptTab {
@@ -106,12 +102,6 @@ export const historyShown = (): boolean => activeTab()?.kind === "history";
 /** The file log is on screen (board 62). */
 export const fileLogShown = (): boolean => activeTab()?.kind === "filelog";
 
-/** The Models tab is on screen (board 9). */
-export const modelsShown = (): boolean => activeTab()?.kind === "models";
-
-/** The comparison of the taggers is on screen (board 47). */
-export const compareShown = (): boolean => activeTab()?.kind === "compare";
-
 /** The look-alike groups are on screen (board 11). */
 export const lookalikesShown = (): boolean => activeTab()?.kind === "lookalikes";
 
@@ -164,7 +154,6 @@ function show(t: Tab): Promise<void> {
   else review.hide();
   if (t.kind === "history") void undo.load();
   if (t.kind === "filelog") void fv.load();
-  if (t.kind === "models" || t.kind === "compare") void models.load();
   if (t.kind === "batches") void batchlist.load();
   if (t.kind === "descriptions") void dv.open();
   if (t.kind === "lookalikes") void lookalikes.open();
@@ -216,8 +205,14 @@ function openTool(kind: ToolKind): void {
   void activate(t.id);
 }
 
-/** Shows the settings, in their own tab. */
+/** Shows the settings, in their own tab, at the section last shown. */
 export const openSettings = (): void => openTool("settings");
+
+/** Shows the settings at a section, or a sub-page of it (board 98): every way in names its section. */
+export function openSettingsAt(section: set.Section, sub: set.Subpage | null = null): void {
+  set.goTo(section, sub);
+  openTool("settings");
+}
 
 /** Shows the queue, in its own tab (design board 29); the tray then stops asking for attention for what failed (board 33). */
 export function openQueue(): void {
@@ -307,17 +302,11 @@ export function closeFileLog(): void {
   if (open) close(open.id);
 }
 
-/** Shows the Models tab (board 9): from Settings › Models, the status pill and About. */
-export const openModels = (): void => openTool("models");
+/** Shows Settings › Models (boards 98 and 99): from every Open Models, the status pill, About and the tag manager's Taggers. */
+export const openModels = (): void => openSettingsAt("models");
 
-/** Shows the comparison of the taggers in its own tab (board 47): from "Compare taggers" in Models. */
-export const openCompare = (): void => openTool("compare");
-
-/** Closes a model tool's tab. */
-export function closeModelTool(kind: ModelTool): void {
-  const open = tabs.value.find((t) => t.kind === kind);
-  if (open) close(open.id);
-}
+/** Shows the comparison of the taggers, a sub-page of Settings › Models (boards 47 and 98): from "Compare taggers" in Models. */
+export const openCompare = (): void => openSettingsAt("models", "compare");
 
 /** Shows the look-alike groups in their own tab (board 11). */
 export const openLookalikes = (): void => openTool("lookalikes");
@@ -530,8 +519,6 @@ const tabKinds: readonly TabKind[] = [
   "review",
   "history",
   "filelog",
-  "models",
-  "compare",
   "lookalikes",
   "batches",
   "descriptions",
@@ -547,9 +534,12 @@ function listOf(kind: TabKind): string | undefined {
   return kind === "descriptions" ? dv.kept() : undefined;
 }
 
+/** The tabs of runs before board 98, Models and Compare the taggers: now the settings' tab. */
+const settingsOf = (kind: unknown): unknown => (kind === "models" || kind === "compare" ? "settings" : kind);
+
 function keptTab(v: unknown): KeptTab | null {
   if (typeof v !== "object" || v === null) return null;
-  const kind: unknown = Reflect.get(v, "kind");
+  const kind: unknown = settingsOf(Reflect.get(v, "kind"));
   const path: unknown = Reflect.get(v, "path");
   const name: unknown = Reflect.get(v, "name");
   const list: unknown = Reflect.get(v, "list");
@@ -558,6 +548,10 @@ function keptTab(v: unknown): KeptTab | null {
   if (kind === "folder" && path === "") return null;
   return keepsList(kind) && typeof list === "string" ? { kind, path, name, list } : { kind, path, name };
 }
+
+/** The tabs with a tool kept once, at its first place: a run before board 98 may have kept Models and the settings both. */
+const onceEach = (list: readonly KeptTab[]): KeptTab[] =>
+  list.filter((t, i) => t.kind === "folder" || list.findIndex((o) => o.kind === t.kind) === i);
 
 /** Reads a stored record; null when there is none or it does not parse. A tab that does not read is left out. */
 export function parse(text: string): Stored | null {
@@ -571,10 +565,12 @@ export function parse(text: string): Stored | null {
   const list: unknown = Reflect.get(v, "tabs");
   const at: unknown = Reflect.get(v, "active");
   if (!Array.isArray(list)) return null;
-  const kept = list.map(keptTab).filter((t): t is KeptTab => t !== null);
+  const read = list.map(keptTab);
+  const wanted = typeof at === "number" && Number.isInteger(at) ? read[at] : undefined;
+  const kept = onceEach(read.filter((t): t is KeptTab => t !== null));
   if (kept.length === 0) return null;
-  const index = typeof at === "number" && Number.isInteger(at) && at >= 0 && at < kept.length ? at : 0;
-  return { active: index, tabs: kept };
+  const index = wanted ? kept.findIndex((t) => t === wanted || (t.kind !== "folder" && t.kind === wanted.kind)) : 0;
+  return { active: Math.max(0, index), tabs: kept };
 }
 
 /** What is stored: every tab's folder and order, and which one is shown. */

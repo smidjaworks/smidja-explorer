@@ -93,7 +93,8 @@ describe("ViewerDescription", () => {
     expect(part.queryByRole("button", { name: "Describe now" })).toBeNull();
     fireEvent.click(part.getByRole("button", { name: "Open Models" }));
     const tabs = await import("../tabs");
-    await vi.waitFor(() => expect(tabs.modelsShown()).toBe(true));
+    const set = await import("../settings");
+    await vi.waitFor(() => expect(tabs.activeTab()?.kind === "settings" && set.section.value === "models").toBe(true));
   });
 
   it("puts a picture not described yet first, and says how many went first", async () => {

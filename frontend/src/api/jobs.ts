@@ -66,6 +66,8 @@ export const JOB_WAIT_WATCHING = "watching";
 export const JOB_CHECK_PASSED = "passed";
 /** An idle Tag checks line has checked only what was asked: the whole-library switch is off (board 93, Q7). */
 export const JOB_NOT_ASKED = "not_asked";
+/** An idle model's line for a role no model holds (board 94, rule 4). */
+export const JOB_NOT_IN_USE = "not_in_use";
 /** The results of a pass. */
 export type ActivityResult = "done" | "stopped" | "failed";
 /** How many passes Recent activity keeps. */

@@ -130,8 +130,6 @@ const TOOL_TITLES: Readonly<Record<tabs.ToolKind, () => string>> = {
   batches: () => t("batches.title"),
   descriptions: () => t("descriptions.title"),
   tagmatch: () => t("tagmatch.tab", { name: tagName(tagmatch.tag.value) }),
-  models: () => t("models.title"),
-  compare: () => t("compare.tab"),
   lookalikes: () => t("lookalikes.tab"),
 };
 

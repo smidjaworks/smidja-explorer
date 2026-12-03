@@ -42,6 +42,8 @@ import type {
   FileMetadata,
   FileRow,
   Activity,
+  Lane,
+  WorkDone,
   JobFailure,
   JobStatus,
   LibraryDir,
@@ -66,6 +68,7 @@ import type {
   MediumInView,
   TagOnFile,
   ThumbCleanup,
+  FileDragStep,
   TrayText,
   Transfer,
   WalkStatus,
@@ -84,6 +87,7 @@ import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
 import { fakeQueue, PAUSABLE_KINDS, type LimitsData } from "./fakeQueue";
 import { fakePins } from "./fakePins";
 import { fakeStorage } from "./fakeStorage";
+import { fakeWork, type WorkData } from "./fakeWork";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
@@ -125,6 +129,7 @@ export const lineOf = (l: SentLine): JobStatus => ({
   lastMs: 0,
   nextMs: 0,
   sinceMs: 0,
+  fromMs: 0,
   paused: false,
   pausable: PAUSABLE_KINDS.includes(l.kind),
   refill: false,
@@ -143,6 +148,7 @@ export const activityOf = (a: Pick<Activity, "kind"> & Partial<Activity>): Activ
   later: 0,
   made: 0,
   path: "",
+  passes: 1,
   ...a,
 });
 
@@ -242,6 +248,8 @@ export interface Controls {
   cleanup: (status: Omit<ThumbCleanup, "rev">) => void;
   /** Sends app.request, as the Go side does to ask a question or show the queue. */
   ask: (kind: string) => void;
+  /** Sends window.filedrag, as the Go side does for each step of a drag of files from Explorer. */
+  drag: (d: FileDragStep) => void;
   /** What Boot hands over as asked before the UI listened. */
   askAtBoot: (kinds: string[]) => void;
   /** Marks a pin's folder or file as gone ("folder") or its drive as away ("drive"). */
@@ -274,6 +282,10 @@ export interface Controls {
   exchanged: (x: Exchange) => void;
   /** The file log, copying from subfolders and importing from a folder (boards 54 to 56): what the calls answer. */
   fileWork: FileWorkData;
+  /** The files in hand and processed (board 95): what the calls answer. */
+  work: WorkData;
+  /** Sends work.now with the lanes and the rows that ended, while the Queue watches. */
+  sendWork: (lanes: Lane[], ended?: WorkDone[]) => void;
   /** Sends filelog.state. */
   fileLogState: (state: FileLogState) => void;
   /** Sends filelog.reading. */
@@ -1177,6 +1189,7 @@ function fakeCleanup() {
 /** The tray, closing the window and quitting (board 33): what Go asks, and the answers. */
 function fakeTray() {
   const requests = listeners<[string]>();
+  const drags = listeners<[FileDragStep]>();
   const spies = {
     setTray: vi.fn(async (_text: TrayText): Promise<void> => undefined),
     answerClose: vi.fn(async (_keep: boolean, _dontAsk: boolean): Promise<void> => undefined),
@@ -1184,8 +1197,16 @@ function fakeTray() {
     quitNow: vi.fn(async (): Promise<void> => undefined),
     queueSeen: vi.fn(async (): Promise<void> => undefined),
     onAppRequest: vi.fn(requests.on),
+    onFileDrag: vi.fn(drags.on),
+    fileDragTaken: vi.fn(async (_taken: boolean): Promise<void> => undefined),
+    dropFilesAt: vi.fn((_paths: readonly string[], _x: number, _y: number): void => undefined),
+    endFileDrag: vi.fn((): void => undefined),
   };
-  return { spies, ask: requests.send, reset: requests.reset };
+  const reset = (): void => {
+    requests.reset();
+    drags.reset();
+  };
+  return { spies, ask: requests.send, drag: drags.send, reset };
 }
 
 /** The library folders. A path that starts with two backslashes is refused as a network drive. */
@@ -1806,10 +1827,12 @@ export function fakeApi() {
   const compareParts = fakeCompare(refused.act, rejection);
   const queueParts = fakeQueue(rejection, events.patchBackground);
   const storageParts = fakeStorage();
+  const workParts = fakeWork();
   const parts = [
     describing,
     suggesting,
     storageParts,
+    workParts,
     queueParts,
     modelParts,
     compareParts,
@@ -1868,6 +1891,7 @@ export function fakeApi() {
     ...compareParts.spies,
     ...queueParts.spies,
     ...storageParts.spies,
+    ...workParts.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1902,6 +1926,7 @@ export function fakeApi() {
     transfer: moves.send,
     cleanup: cleanup.send,
     ask: tray.ask,
+    drag: tray.drag,
     askAtBoot: settings.askAtBoot,
     libraryFolder: (dir) => libraryRoots.add(dir),
     pinAway: pins.pinAway,
@@ -1942,6 +1967,8 @@ export function fakeApi() {
     limits: queueParts.data,
     compared: compareParts.send,
     storageMeasured: storageParts.measured,
+    work: workParts.data,
+    sendWork: workParts.sendWork,
     descriptions: describing.data,
     descriptionsChanged: describing.changed,
     checks: suggesting.data,
@@ -2002,8 +2029,16 @@ export function fakeApi() {
     JOB_WAIT_WATCHING: "watching",
     JOB_CHECK_PASSED: "passed",
     JOB_NOT_ASKED: "not_asked",
+    JOB_NOT_IN_USE: "not_in_use",
+    LANE_THUMBNAIL: "thumbnail",
+    WORK_KEPT: 200,
+    WORK_ALL_MODELS: "",
     WORKER_FAILED: "failed",
     ASK_CLOSE: "ask_close",
+    DRAG_ENTER: "enter",
+    DRAG_OVER: "over",
+    DRAG_LEAVE: "leave",
+    DRAG_DROP: "drop",
     ASK_QUIT: "ask_quit",
     SHOW_QUEUE: "show_queue",
     CLOSE_TO_TRAY: "tray",

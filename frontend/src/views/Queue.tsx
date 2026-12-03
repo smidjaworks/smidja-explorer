@@ -1,7 +1,8 @@
-// The queue (design boards 6 and 61): the summary strip with the first
-// reason and four facts, one card per kind of background work, the files
-// that could not be processed, the passes that ended, and the worker. A tab
-// of its own, opened from the pill. The only markup written here is layout.
+// The queue (design boards 6, 61, 94 and 95): the summary strip with the
+// first reason and four facts, the files each process has in hand now, one
+// card per kind of background work, the files that could not be processed,
+// the passes that ended, the files processed, and the worker. A tab of its
+// own, opened from the pill. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
@@ -14,6 +15,7 @@ import * as queue from "../queue";
 import * as lines from "../queuelines";
 import * as s from "../state";
 import { queueShown } from "../tabs";
+import * as work from "../worknow";
 import {
   Button,
   Heading,
@@ -31,6 +33,8 @@ import { Problem } from "./Problem";
 import { TabFailed } from "./ToolTab";
 import { QueueActivity } from "./QueueActivity";
 import { QueueLines } from "./QueueLines";
+import { QueueNow } from "./QueueNow";
+import { QueueProcessed } from "./QueueProcessed";
 import { QueueServer } from "./QueueServer";
 import { QueueFacts } from "./QueueFacts";
 import {
@@ -58,15 +62,18 @@ function OpenQueue(): JSX.Element {
   useEffect(() => void lines.load(), []); // the whole state when opened (rule 16)
   useEffect(() => bg.watch(), []); // the card's reading, for why the models are held and its memory
   useEffect(() => queue.failList.restore(), []); // the failed files' sort, as kept
+  useEffect(() => work.watch(), []); // the files in hand and processed, only while shown (board 95)
   return (
     <div class="queue">
       <Problem />
       <QueueHeading />
+      <QueueNow />
       <QueueLines />
       <div class="queue__body">
         <Failures />
         <div class="queue__side">
           <QueueActivity />
+          <QueueProcessed />
           <Worker />
           <QueueServer />
         </div>

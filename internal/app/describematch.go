@@ -49,13 +49,23 @@ func (d *Describe) matchBatch(ctx context.Context, b modelBatch) error {
 		return nil
 	}
 	d.busy.Add(1)
+	ids := conv.Map(asked, func(f batchFile) c.FileID { return f.job.File })
+	asking, task := d.handed(ctx, b.role, c.JobMatch, ids, func(i int) c.FileID { return inputs[i].File })
 	start := time.Now()
-	res, err := b.role.Matcher.Match(ctx, inputs)
+	res, err := b.role.Matcher.Match(asking, inputs)
 	d.busy.Add(-1)
 	if err != nil {
+		d.batchLost(ctx, task.lane, ids, err)
 		d.batchFailed(ctx, b.role, asked, err)
 		return nil
 	}
+	tags := map[c.FileID]int{}
+	for _, in := range inputs {
+		tags[in.File] += len(in.Tags)
+	}
+	gaveResults(d.Work, task.lane, res, func(r c.MatchResult) (c.FileID, workOut, error) {
+		return r.File, matchOut(r, tags[r.File]), r.Err
+	})
 	d.pace.note(c.JobMatch, time.Since(start), len(asked))
 	d.setWait(b.role.Info().ID, "")
 	return d.writeChecks(ctx, b.role.Info().ID, asked, checks, res)

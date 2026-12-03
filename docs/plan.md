@@ -55,7 +55,7 @@ A file explorer for Windows that is also a reference library. It browses any fol
 | R22 | A tag can say in words what it entails; on request, images are matched to that description and the tag is suggested | [0036](adr/0036-tags-with-a-description-matched-on-demand.md) |
 | R23 | A file that lands in a library folder while the app runs appears without a restart | [0037](adr/0037-watching-library-folders.md) |
 
-A Linux build and a second interface language come with the release (phase 8). What is left for later or not done is under [Not doing, or later](#not-doing-or-later).
+A second interface language comes with the release (phase 8); a Linux build is later ([0011](adr/0011-windows-first-portable.md)). What is left for later or not done is under [Not doing, or later](#not-doing-or-later).
 
 ## Architecture in brief
 
@@ -293,24 +293,30 @@ Bugs (branch `fix/stop-and-select`):
 - [ ] Shift-selecting draws the outline of the container.
 - [ ] Selecting several items: what each screen does, listed and made alike.
 
-Work and descriptions (boards 94 to 97, branch `design/work-and-descriptions`):
+Work and descriptions (boards 94 to 97, agreed 2026-12-03, branch `design/work-and-descriptions`):
 
-- [ ] Upkeep and the Queue steady: the cause of their flicker found and fixed.
-- [ ] The worker's activity: the file it works on now and a history of what it processed.
+- [x] Upkeep and the Queue steady (board 94): a card shows Working once its pass has run 2 s and goes idle 5 s after its last, settled in Go (`internal/app/jobsettle.go`); Upkeep never folds; Recent activity joins passes of one line under a minute apart; the heading never names Upkeep; a role without a model keeps a Not in use card.
+- [x] The worker's activity (board 95): Now, a card per process with the files in hand, and Processed files, the last 200 per process in this run (`internal/app/worklog.go`, `WorkService`).
 - [x] A Descriptions view, with search over the descriptions (board 96): a tool tab, Words or Meaning, filters by model, date, folder and state, the description at the side with Open, Edit and Describe again; your own words in place of the model's, the model's kept under Earlier ([0059](adr/0059-model-contracts-and-search-by-meaning.md) §5, [0008](adr/0008-two-tier-image-description.md)).
 - [x] Descriptions on demand, for files, folders and tags; describing the whole library off by default (board 97): asks in order, kept across a restart, "Asked for" in the Queue with Cancel, the switch in Settings › Background work ([0047](adr/0047-phase-4-fast-models.md) §17).
 
-Settings and layout (boards 98, 99 and 102 to 104, branch `design/settings-and-layout`):
+Settings and layout (boards 98, 99 and 102 to 104, agreed 2026-12-03, branch `design/settings-and-layout`):
 
-- [ ] One pattern for every section of Settings.
-- [ ] The Models page's sections.
-- [ ] The viewer panel's parts: Source and Colours folded at first, which parts show set by the owner.
-- [ ] The sidebar's order, set in Settings.
+- [x] One pattern for every section of Settings (board 98, branch `feat/settings-one-pattern`): Settings is a tool tab with its sections in four groups (Library, Models and work, Data, App), one entry each in `settings.ts`; Models and Compare the taggers live in it, the Models tab gone; the Queue, the tag manager and the file log stay tabs, with a way to their section.
+- [x] The Models page's sections (board 99): the purposes at a glance, each a card with its status, each role's active model first and the other choices folded (the fold kept per role), an installed model's about and licence folded.
+- [x] The viewer panel's parts (board 102): Source and Colours folded at first, folded once in the settings kept before (the panel's version 2); Settings › Viewer orders, folds and hides the parts and turns the navigator.
+- [x] The sidebar's order (board 103): Settings › Sidebar and each heading's menu move, hide and show the sections, kept by `SaveSidebarOrder` and `SaveSidebarHidden`.
 - [ ] Drag and drop: what Wails and the webview allow, then its design.
 
 The design canvas:
 
-- [ ] Easier to navigate, by flow; after the design branches above are merged, so that `canvas.json` does not conflict.
+- [x] Easier to navigate, by flow: pages by flow, a Start here board, replaced boards on Earlier versions (branch `design/canvas-flows`).
+
+Selecting several items, more boards (the owner, 2026-12-03; not Batches nor the file log; boards 107 to 109, to be agreed, branch `design/multi-select`):
+
+- [ ] Duplicates: ticking several copies at once to keep or move to the recycle bin (board 107).
+- [ ] The Queue's files that could not be processed: ticking several, to retry or show them (board 108).
+- [ ] Review's files: Shift+click ticks the range, as in the browser (board 109).
 
 The MCP server's scope is in phase 7 below.
 
@@ -341,10 +347,7 @@ Done when an MCP client can search, read and tag files without seeing an exclude
 
 The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)).
 
-- [ ] The Linux build: the worker, libvips and ONNX Runtime with CUDA for Linux, through `cmd/fetchdeps` and `deps.lock.json`; whether Wails v3 on WebKitGTK is good enough, checked first.
-- [ ] `internal/platform` for Linux: the trash, folder watching, the tray, file icons, "Show in folder", the download origin from extended attributes, GPU use and game detection, the proxy, the single-instance lock, and for `rl`'s writes a Unix socket in place of the named pipe.
-- [ ] What assumes Windows outside `internal/platform`: stored paths and drive letters, case-insensitive names, the UI splitting paths on `\` (`frontend/src/actions.ts`), interface text naming Explorer and the recycle bin.
-- [ ] A signed Windows installer and a Linux package; uninstall keeps the data folder unless asked.
+- [ ] A signed Windows installer; uninstall keeps the data folder unless asked.
 - [ ] Automatic updates, with the owner's agreement per update.
 - [ ] Czech as the second interface language: the choice in Settings, the translation, the layouts checked with the longer text, the text outside the web UI (tray menu, system dialogs), and whether the shipped tag and category names (media, subjects) are translated.
 - [ ] The grid at 100, 150 and 200% scaling and on several monitors.
@@ -357,7 +360,7 @@ The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)).
   - **Restore from Settings:** the choice is written to the session and applied at the next start before opening, as the start-up window does (`sqlitedb.UseCopy`).
 - [ ] `rl restore` over that backup.
 
-Done when a clean Windows machine and a clean Linux machine install, update and uninstall the app, keeping the library.
+Done when a clean Windows machine installs, updates and uninstalls the app, keeping the library.
 
 ### Accepted limits
 
@@ -371,7 +374,14 @@ Agreed with the owner; no work planned.
 
 ### Not doing, or later
 
-Later, not designed: video (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; tuning the thumbnail store for hard disks, after measuring; an approximate vector index and tag bitmaps past a million files; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
+Later, not designed: video (frames, aggregation, per-frame search); documents and text; a browser extension for one-click save; HEIC thumbnails ([0056](adr/0056-stand-in-images-for-more-formats.md)).
+
+Linux, later (the owner, 2026-12-03; [0011](adr/0011-windows-first-portable.md)); the estimate is on the branch `docs/linux-port-plan`, kept for it:
+
+- The Linux build: the worker, libvips and ONNX Runtime with CUDA for Linux, through `cmd/fetchdeps` and `deps.lock.json`; whether Wails v3 on WebKitGTK is good enough, checked first.
+- `internal/platform` for Linux: the trash, folder watching, the tray, file icons, "Show in folder", the download origin from extended attributes, GPU use and game detection, the proxy, the single-instance lock, and for `rl`'s writes a Unix socket in place of the named pipe.
+- What assumes Windows outside `internal/platform`: stored paths and drive letters, case-insensitive names, the UI splitting paths on `\` (`frontend/src/actions.ts`), interface text naming Explorer and the recycle bin.
+- A Linux package beside the Windows installer.
 
 Not doing: gallery-dl or any downloader, and reverse image lookup ([0032](adr/0032-no-reverse-lookup.md)); macOS ([0011](adr/0011-windows-first-portable.md)); reusing results across identical files; a Dialog with three actions; animated thumbnails; several separate libraries; library folders on network or removable drives; dragging files out to other programs; screen-reader support; telemetry.
 

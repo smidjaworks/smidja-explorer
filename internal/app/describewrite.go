@@ -60,9 +60,11 @@ func (d *Describe) evidenceOf(ctx context.Context, info c.ModelInfo, files []bat
 	for _, f := range files {
 		got := byFile[f.job.File]
 		if err := firstError(got, len(f.views)); err != nil {
+			d.Work.Gave(info.ID, f.job.File, failedFor(retryReason(err)))
 			d.failed(ctx, f.job, err)
 			continue
 		}
+		d.Work.Gave(info.ID, f.job.File, tagsOut(got))
 		r, err := d.rows(ctx, info, labels, got)
 		if err != nil {
 			d.retryAll(ctx, append(done, f.job), retryReason(err))

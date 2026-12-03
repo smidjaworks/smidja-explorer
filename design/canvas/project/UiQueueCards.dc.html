@@ -239,7 +239,7 @@ const limitGroups = [
   ] },
 ];
 const rules = [
-  { n: '1', text: 'One JobCard per kind of work (one JobStatus), one per model under Models; always in the same place, in the order the work flows, under level 4 headings. A card never moves or hides for its state; Upkeep folds when all of it is up to date, as on board 6.' },
+  { n: '1', text: 'One JobCard per kind of work (one JobStatus), one per model under Models; always in the same place, in the order the work flows, under level 4 headings. A card never moves or hides for its state; Upkeep never folds (board 94).' },
   { n: '2', text: 'Each card says one state with one Status: Working (ok); Waiting for <what> (idle); Held: <the machine\'s reason> (warn); Paused by you (warn, pause icon); Stopped: <why> (danger, alert icon); Up to date or Passed (idle). The count, the bar and what it does now follow, as on board 6.' },
   { n: '3', text: 'Paused by you and Stopped carry a bar at the left, so what needs the owner stands out in a long list; held and waiting are the machine\'s own and do not.' },
   { n: '4', text: 'Pause on each card of a kind with a pause of its own: thumbnails, sources, fingerprints, tags from your examples, suggestions, counting names, look-alike groups, search index, clean-up, and the comparison of the taggers. On an up-to-date card Pause keeps new files from being processed; its tooltip says so, and the card still says Up to date until there is work it holds. The models are one kind: their pause is on the Models heading. Folder scans, the library check, clearing out records and what is started elsewhere have none (kind_not_pausable); their own screens stop them.' },
@@ -276,7 +276,7 @@ const asBuilt = [
   `Go counts crashes per model only inside the worker's supervisor, not in JobStatus: when the worker gives up, every model card says "Stopped: the models' worker crashed too often" with Start again. A failed write or a full drive stops the cards it holds, with Try again; a damaged library has no button.`,
   `Run now is the strip's primary button whenever work is held, also by the battery or a full-screen program; there it asks first and on yes runs past them.`,
   `The battery question names the kind pressed in quotes: not only "Look-alike groups". The override's heading, pill and fact name the hold it runs past now, from Go (OverriddenReason), in the words of holds.ts: "Running past the hold: the computer is on battery", "Running past the hold: a full-screen program is in front"; never battery words for another hold.`,
-  `Upkeep folded is its heading alone, its note "All up to date · Last finished 09:14"; a paused card unfolds it.`,
+  `Upkeep never folds: its four cards are always shown (board 94).`,
   `A limit that is not a whole number says "Type a whole number, such as 10." under its field. A value is stored on Enter or on leaving the field.`,
   `Run now on a held card says "Running the models now, until 14:31" with Stop; Resume on a paused card "<name> resumed".`,
   `Pause and Resume are one toggle (the owner, 2026-12-02): a paused card's button reads Resume with the new play icon, pressed, in Pause's place, size and look; each says in its tooltip what it does.`,

@@ -120,6 +120,8 @@ export function countText(l: api.JobStatus, now = Date.now()): string {
     return t(words, { done: l.done, total: l.total });
   }
   if (l.done === 0) return lastText(l.lastMs, now);
+  if (kind === "search" && l.fromMs > 0)
+    return t("lines.count.search.since", { count: l.done, time: formatTime(l.fromMs) });
   return kind === "scan" ? t("lines.count.found", { count: l.done }) : t("lines.did.files", { count: l.done });
 }
 
@@ -154,6 +156,7 @@ const nowSays: Readonly<Record<string, (l: api.JobStatus, now: Now) => string>> 
   file: (_, { path }) => t("lines.now.file", { path }),
   copying: (_, { path }) => t("lines.now.copying", { path }),
   moving: (_, { path }) => t("lines.now.moving", { path }),
+  remade: () => t("lines.now.remade"),
 };
 
 /** What Go says the line is doing now (rule 6); null for a code it does not know. */
@@ -172,6 +175,7 @@ const aboutRules = [
   [(l) => l.reason === api.JOB_WAIT_QUIET, "lines.about.quiet"],
   [(_, kind) => kind === "prune", "lines.about.prune"],
   [(l, kind) => kind === "palette" && l.state === "working", "lines.about.palette"],
+  [(l, kind) => kind === "search" && l.state === "working", "lines.about.search"],
 ] as const satisfies readonly (readonly [(l: api.JobStatus, kind: string) => boolean, string])[];
 
 /** What a line says of itself when Go has nothing at hand: how it works, or when it runs next. */
@@ -210,6 +214,7 @@ const blankLine: api.JobStatus = {
   lastMs: 0,
   nextMs: 0,
   sinceMs: 0,
+  fromMs: 0,
   paused: false,
   pausable: false,
   refill: false,
@@ -251,6 +256,7 @@ export function passText(a: api.Activity): string {
   let text = didWords(a);
   if (a.failed > 0) text = t("lines.did.withFailed", { text, count: a.failed });
   if (a.later > 0) text = t("lines.did.withLater", { text, count: a.later });
+  if (a.passes > 1) text = t("lines.did.inPasses", { text, count: a.passes, time: formatTime(a.startMs) });
   return text;
 }
 

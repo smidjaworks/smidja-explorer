@@ -341,6 +341,8 @@ export interface TableProps {
   defaultChosen?: string | number;
   /** A click, Space, or Up, Down, Page Up, Page Down, Home and End in the rows. extend is true for Ctrl and a click or Ctrl+Space: the screen picks the row beside the others, or unpicks it when it was picked. */
   onChoose?: (key, extend) => void;
+  /** A table that picks several (board 108): Shift and a click, or Shift with Up, Down, Page Up, Page Down, Home and End, hands over the rows from the row chosen to that one; Ctrl+A every row. The screen picks them in place of those picked before; the choice stays where it was. Without it Shift moves and chooses as without, and Ctrl+A is the window's. */
+  onPick?: (keys) => void;
   /** A double click or Enter on a row. */
   onOpen?: (key) => void;
   /** A right click on a row, or the menu key or Shift+F10 on the focused row: the screen opens the row's Menu at the pointer or under the row. Was onMenu: onMenu is a menu button's, as Chip's. */

@@ -50,7 +50,7 @@ export function AboutPage(): JSX.Element {
           {t("about.copy")}
         </Button>
         <Button onClick={() => void about.openLogFolder()}>{t("action.openLogFolder")}</Button>
-        <Button variant="quiet" onClick={() => (set.section.value = "storage")}>
+        <Button variant="quiet" onClick={() => set.goTo("storage")}>
           {t("about.storage")}
         </Button>
       </div>

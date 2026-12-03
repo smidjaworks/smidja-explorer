@@ -17,6 +17,7 @@ import (
 // it, and errStopped when a write failed and stopped the backlog.
 func (b *Backlog) one(ctx context.Context, j c.Job) error {
 	err := b.fill(ctx, j.File)
+	b.gave(ctx, j.File, err)
 	switch {
 	case err == nil:
 		err = b.lib.Complete(ctx, j.ID)
@@ -68,11 +69,32 @@ func (b *Backlog) fill(ctx context.Context, id c.FileID) error {
 	if awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
 		return errAway
 	}
+	b.Work.Took(workTask{lane: api.LaneThumbnail, kind: string(c.JobThumbnail)}, []api.LaneFile{laneFile(f, path)})
 	err = b.thumbs.Fill(ctx, f, path)
 	if errors.Is(err, errNoThumb) && awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
 		return errAway // its drive went while the worker read it
 	}
 	return err
+}
+
+// gave tells the work log what came of a thumbnail (board 95): done,
+// failed with its code, lost with the worker, or back to the line when the
+// drive went or the work stopped. A file never handed is not told.
+func (b *Backlog) gave(ctx context.Context, file c.FileID, err error) {
+	lane, files := api.LaneThumbnail, []c.FileID{file}
+	switch {
+	case err == nil:
+		b.Work.Gave(lane, file, done(0, 0))
+	case errors.Is(err, errAway) || ctx.Err() != nil:
+		b.Work.Dropped(lane, files)
+	case errors.Is(err, errNoThumb):
+		b.Work.Gave(lane, file, failedFor(failReason(err)))
+	default:
+		if errors.Is(err, worker.ErrStopped) || errors.Is(err, worker.ErrHung) {
+			b.Work.Lost(lane, files)
+		}
+		b.Work.Gave(lane, file, failedFor(retryReason(err)))
+	}
 }
 
 // errAway is a job whose library folder cannot be reached: an unplugged

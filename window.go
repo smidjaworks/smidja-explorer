@@ -69,12 +69,14 @@ func windowOptions() application.WebviewWindowOptions {
 		Windows:   application.WindowsWindow{WebView2CompositionHosting: true},
 		// Files dragged in from Explorer reach Go with the element they were
 		// dropped on (board 23); the page marks the folders that take them.
+		// The window takes the drag itself (filedrop.go): composition
+		// hosting leaves the web view without a drop target.
 		EnableFileDrop: true,
 	}
 }
 
 // hookWindow has the window start the clean-up, own the system's
-// questions, and take the files dropped on it.
+// questions, and take the files dragged in from Explorer (filedrop.go).
 func (sh *shell) hookWindow(win *appWindow) {
 	// The clean-up of the thumbnails looks a while after the first screen.
 	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { sh.startCleanup() })
@@ -83,6 +85,7 @@ func (sh *shell) hookWindow(win *appWindow) {
 		platform.SetOwnerWindow(uintptr(win.NativeWindow()))
 	})
 	win.OnWindowEvent(events.Common.WindowFilesDropped, sh.dropped)
+	sh.takeFileDrops(win)
 }
 
 // startCleanup starts the clean-up of the thumbnails and the embeddings,
@@ -273,31 +276,6 @@ func (k *placeKeeper) save(dataDir string) error {
 		return nil
 	}
 	return p.Save(dataDir)
-}
-
-// dropped starts the copy, or the move, of files dragged in from Explorer
-// onto a folder the page marked with data-drop-dir or data-drop-path, or
-// pins them where the page marked the pins with data-drop-pin, or searches
-// with them where it marked the search with data-drop-similar (board 72).
-func (sh *shell) dropped(e *application.WindowEvent) {
-	files := e.Context().DroppedFiles()
-	target := e.Context().DropTargetDetails()
-	if target == nil || len(files) == 0 || sh.core == nil {
-		return
-	}
-	if target.Attributes["data-drop-similar"] == "1" && sh.core.Outside != nil {
-		sh.core.Outside.Dropped(context.Background(), files) // search with them (board 72)
-		return
-	}
-	at := app.DropTarget{
-		Dir:  target.Attributes["data-drop-dir"],
-		Path: target.Attributes["data-drop-path"],
-		Move: target.Attributes["data-drop-move"] == "1",
-		Pin:  target.Attributes["data-drop-pin"],
-	}
-	if _, err := sh.core.Dropped(context.Background(), files, at); err != nil {
-		log.Printf("drop: %v", err)
-	}
 }
 
 // firstWindow opens the window at the start, where it was last. With the

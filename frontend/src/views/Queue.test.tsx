@@ -211,19 +211,20 @@ describe("every line of background work (board 6)", () => {
     { file: 302, name: "sheet.png", dirPath: pathOf(7), dir: 7, kind: "sources", code: "timeout", attempts: 1 },
   ];
 
-  it("folds Upkeep to one line while it is up to date, and unfolds it while a line of it runs", async () => {
+  it("shows Upkeep's cards whatever their state, and Started elsewhere with nothing running (board 94)", async () => {
     const { fake } = await drawn();
     await openFromPill(fake);
     fake.lines(2, [{ kind: "thumbnail", state: "working", done: 1, total: 2 }, ...upkeep]);
-    expect(await screen.findByText("Upkeep")).toBeTruthy();
-    expect(screen.queryByText("Search index")).toBeNull();
+    expect(await screen.findByText("Search index")).toBeTruthy();
+    expect(screen.getByText("Light work, on its own schedule")).toBeTruthy();
+    expect(screen.getByText("Nothing running now")).toBeTruthy();
     fake.lines(3, [
       { kind: "thumbnail", state: "working", done: 1, total: 2 },
       ...upkeep.slice(1),
       { kind: "search", state: "working" },
     ]);
-    expect(await screen.findByText("Search index")).toBeTruthy();
-    expect(screen.getByText("Light work, on its own schedule")).toBeTruthy();
+    expect(await screen.findByText("Keeps up with new descriptions and tags")).toBeTruthy();
+    expect(screen.getByText("Search index")).toBeTruthy();
   });
 
   it("opens the failures of one line from its N failed, with the choice of line above the list", async () => {

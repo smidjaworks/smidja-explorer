@@ -134,7 +134,7 @@ export function Badge({ variant = "count", children }: BadgeProps): JSX.Element 
 - **Every design is made in Claude Design first.** A new or changed screen or component is drawn as a board on the design canvas, from design-system components, and agreed with the owner before UI code is written. A component the system lacks is added to the design system first.
 - UI code follows the design: tokens and components from the design system, no values typed into a stylesheet. When the built UI has to differ, the design is changed in the same change.
 - After a design changes, bring its sources in `design/` in step ([design/README.md](design/README.md)).
-- **A link to an artifact names where to look**: with every link to the design canvas, the design system or the diagrams, say the page and the boards (or the component or diagram) the change is on, e.g. "Browse and view, boards 71 to 73".
+- **A link to an artifact names where to look**: with every link to the design canvas, the design system or the diagrams, say the page and the boards (or the component or diagram) the change is on, e.g. "Search, boards 71 to 73".
 - **Every element and page is consistent, and the design system is always up to date.**
   - One pattern has one component. The same thing looks and behaves the same everywhere: opening a picture, a state, a heading, a menu, a toast. A view never draws a one-off copy of something the system has.
   - A new pattern goes into the design system before any board uses it.
@@ -143,7 +143,7 @@ export function Badge({ variant = "count", children }: BadgeProps): JSX.Element 
 
 | Design | Artifact | Sources |
 |---|---|---|
-| Design canvas: every screen, boards 1 to 106 on seven pages: Exploration, then six by function (Browse and view, Tags and review, Library and sources, Duplicates and look-alikes, Settings and system, Components) | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
+| Design canvas: every screen, boards 1 to 109 and Start here (the index, first on Browse) on thirteen pages by flow: Browse, Viewer, Search, Tags and review, Library and sources, Duplicates and look-alikes, Queue and work, Models, Settings, App, Components, Earlier versions (boards a later one replaced), Exploration | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
 | Design system "Atelier Paper": tokens, 51 components and 55 icons | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
 | Architecture diagrams, ten on one page | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 | `design/diagram-page.html`, `docs/diagrams/` |
 

@@ -55,6 +55,29 @@ describe("ReorderList", () => {
     expect(press("zeronis").getAttribute("aria-describedby")).toBe(hint.id);
   });
 
+  it("draws a row's own control after its press and before its cross, outside the press", () => {
+    const onRemove = vi.fn();
+    const onPress = vi.fn();
+    const items: readonly ReorderItem<string>[] = [{ key: "src", label: "Source", end: <button>Folded</button> }];
+    render(
+      <ReorderList
+        items={items}
+        onPress={onPress}
+        onRemove={onRemove}
+        removeLabel={(n) => `Hide ${n}`}
+        aria-label="Parts"
+      />,
+    );
+    const end = screen.getByRole("button", { name: "Folded" });
+    expect(end.parentElement?.className).toBe("ap-reorder__end");
+    expect(end.parentElement?.previousElementSibling?.className).toContain("ap-reorder__press");
+    expect(end.parentElement?.nextElementSibling?.getAttribute("aria-label")).toBe("Hide Source");
+    fireEvent.click(end);
+    expect(onPress).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Hide Source" }));
+    expect(onRemove).toHaveBeenCalledWith("src");
+  });
+
   it("moves the focused row with Ctrl+Shift+Up and Down, the focus going with it, held at the ends", () => {
     const onMove = vi.fn();
     render(<Ordered onMove={onMove} />);

@@ -53,11 +53,14 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 	d.busy.Add(1)
 	line := d.batchStarts(b.role, len(files))
 	d.serverStarts(b.role)
+	ids := conv.Map(files, func(f batchFile) c.FileID { return f.job.File })
+	asking, task := d.handed(ctx, b.role, c.JobDescribe, ids, func(i int) c.FileID { return inputs[i].File })
 	start := time.Now()
-	answers, err := d.ask(ctx, b.role, inputs)
+	answers, err := d.ask(asking, b.role, inputs)
 	line.Doing("", "", 0)
 	d.busy.Add(-1)
 	if err != nil {
+		d.batchLost(ctx, task.lane, ids, err)
 		d.batchFailed(ctx, b.role, files, err)
 		return nil
 	}

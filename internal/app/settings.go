@@ -19,6 +19,8 @@ const (
 	keyTabs         = "tabs"
 	keyPanel        = "panel"
 	keyFolded       = "folded"
+	keySidebarOrder = "sidebarOrder"
+	keySidebarHide  = "sidebarHidden"
 	keyLists        = "lists"
 	keyDefaultOrder = "defaultOrder"
 	keyTheme        = "theme"
@@ -186,29 +188,43 @@ func (k *Core) backgroundOut(ctx context.Context, s *api.Settings) error {
 // headings of the sidebar and how each list is shown; then the size of the
 // tiles, the colours last searched by and which tags show where.
 func (k *Core) foldsOut(ctx context.Context, s *api.Settings) error {
-	var err error
-	if s.Panel, err = storedPanel(ctx, k.Lib); err != nil {
-		return err
+	return runSteps(
+		func() (err error) { s.Panel, err = storedPanel(ctx, k.Lib); return err },
+		func() (err error) { s.Folded, err = storedNames(ctx, k.Lib, keyFolded); return err },
+		func() (err error) { s.SidebarOrder, err = storedNames(ctx, k.Lib, keySidebarOrder); return err },
+		func() (err error) { s.SidebarHidden, err = storedNames(ctx, k.Lib, keySidebarHide); return err },
+		func() (err error) {
+			if s.Lists, err = readSettingOr(ctx, k.Lib, keyLists, map[string]api.ListView{}); s.Lists == nil {
+				s.Lists = map[string]api.ListView{}
+			}
+			return err
+		},
+		func() (err error) { s.TileSize, err = storedTileSize(ctx, k.Lib); return err },
+		func() (err error) { s.RecentColours, err = k.storedRecentColours(ctx); return err },
+		func() error { return k.tagDisplayOut(ctx, s) },
+	)
+}
+
+// storedNames is a stored list of the UI's names, such as the sidebar's
+// folded headings; none when nothing is stored.
+func storedNames(ctx context.Context, store c.SettingsStore, key string) ([]string, error) {
+	names, err := readSettingOr(ctx, store, key, []string{})
+	if names == nil {
+		names = []string{}
 	}
-	if s.Folded, err = readSettingOr(ctx, k.Lib, keyFolded, []string{}); s.Folded == nil {
-		s.Folded = []string{}
+	return names, err
+}
+
+// namesOf is a list of names as it is stored: never nil, each name once,
+// in the order first given.
+func namesOf(names []string) []string {
+	out := []string{}
+	for _, n := range names {
+		if !slices.Contains(out, n) {
+			out = append(out, n)
+		}
 	}
-	if err != nil {
-		return err
-	}
-	if s.Lists, err = readSettingOr(ctx, k.Lib, keyLists, map[string]api.ListView{}); s.Lists == nil {
-		s.Lists = map[string]api.ListView{}
-	}
-	if err != nil {
-		return err
-	}
-	if s.TileSize, err = storedTileSize(ctx, k.Lib); err != nil {
-		return err
-	}
-	if s.RecentColours, err = k.storedRecentColours(ctx); err != nil {
-		return err
-	}
-	return k.tagDisplayOut(ctx, s)
+	return out
 }
 
 // isOrder says whether an order names a key the app sorts by. Without one,
@@ -306,26 +322,36 @@ func (s *SettingsService) SaveTabs(tabs string) error {
 // DescriptionFolded) and the navigator as hidden (NavigatorOff), so a
 // value stored before the part was kept reads as open; the rest are kept
 // as open. The UI sees api.Panel, where every part is true when open.
+// Order and Hidden are the parts' order and those not drawn (board 102), as
+// the UI names them. Version is the last one-time step done on the record
+// (foldOnce); a record without it is from before the first.
 type keptPanel struct {
-	File              bool `json:"file"`
-	View              bool `json:"view"`
-	Metadata          bool `json:"metadata"`
-	SourceFolded      bool `json:"sourceFolded"`
-	TagsFolded        bool `json:"tagsFolded"`
-	Collections       bool `json:"collections"`
-	ColoursFolded     bool `json:"coloursFolded"`
-	DescriptionFolded bool `json:"descriptionFolded"`
-	NavigatorOff      bool `json:"navigatorOff"`
-	Why               bool `json:"why"`
-	MergeHelp         bool `json:"mergeHelp"`
-	Taggers           bool `json:"taggers"`
-	Note              bool `json:"note"`
+	File              bool     `json:"file"`
+	View              bool     `json:"view"`
+	Metadata          bool     `json:"metadata"`
+	SourceFolded      bool     `json:"sourceFolded"`
+	TagsFolded        bool     `json:"tagsFolded"`
+	Collections       bool     `json:"collections"`
+	ColoursFolded     bool     `json:"coloursFolded"`
+	DescriptionFolded bool     `json:"descriptionFolded"`
+	NavigatorOff      bool     `json:"navigatorOff"`
+	Why               bool     `json:"why"`
+	MergeHelp         bool     `json:"mergeHelp"`
+	Taggers           bool     `json:"taggers"`
+	Note              bool     `json:"note"`
+	Order             []string `json:"order,omitempty"`
+	Hidden            []string `json:"hidden,omitempty"`
+	Version           int      `json:"version,omitempty"`
 }
 
+// panelVersion is the record's version once every one-time step is done:
+// 2 folds Source and Colours once (board 102).
+const panelVersion = 2
+
 // defaultPanel is the viewer's panel until the owner folds or opens a part
-// (board 88): File open, and Source, Description, Tags and Colours, open
-// as their zero value says.
-var defaultPanel = keptPanel{File: true}
+// (boards 88 and 102): File, Description and Tags open as their values
+// say, every other part folded.
+var defaultPanel = keptPanel{File: true, SourceFolded: true, ColoursFolded: true, Version: panelVersion}
 
 // open is the kept panel as the UI sees it: every part true when open.
 func (p keptPanel) open() api.Panel {
@@ -333,22 +359,41 @@ func (p keptPanel) open() api.Panel {
 		File: p.File, View: p.View, Metadata: p.Metadata, Source: !p.SourceFolded, Tags: !p.TagsFolded,
 		Collections: p.Collections, Colours: !p.ColoursFolded, Description: !p.DescriptionFolded,
 		Navigator: !p.NavigatorOff, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
+		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden),
 	}
 }
 
-// keptOf is the panel as the setting keeps it.
+// keptOf is the panel as the setting keeps it, its one-time steps done.
 func keptOf(p api.Panel) keptPanel {
 	return keptPanel{
 		File: p.File, View: p.View, Metadata: p.Metadata, SourceFolded: !p.Source, TagsFolded: !p.Tags,
 		Collections: p.Collections, ColoursFolded: !p.Colours, DescriptionFolded: !p.Description,
 		NavigatorOff: !p.Navigator, Why: p.Why, MergeHelp: p.MergeHelp, Taggers: p.Taggers, Note: p.Note,
+		Order: namesOf(p.Order), Hidden: namesOf(p.Hidden), Version: panelVersion,
 	}
 }
 
-// storedPanel is which parts of the viewer's panel are open.
+// storedPanel is which parts of the viewer's panel are open, in which
+// order and which are hidden; a record from before a one-time step has it
+// done first.
 func storedPanel(ctx context.Context, store c.SettingsStore) (api.Panel, error) {
 	kept, err := readSettingOr(ctx, store, keyPanel, defaultPanel)
+	if err != nil {
+		return kept.open(), err
+	}
+	kept, err = foldOnce(ctx, store, kept)
 	return kept.open(), err
+}
+
+// foldOnce folds Source and Colours in a record kept before board 102, as
+// the owner asked, and marks it done; after that every fold is the owner's.
+// A fold kept since board 88 cannot tell a choice from the old default.
+func foldOnce(ctx context.Context, store c.SettingsStore, kept keptPanel) (keptPanel, error) {
+	if kept.Version >= panelVersion {
+		return kept, nil
+	}
+	kept.SourceFolded, kept.ColoursFolded, kept.Version = true, true, panelVersion
+	return kept, writeSetting(ctx, store, keyPanel, kept)
 }
 
 // SavePanel stores which parts of the viewer's panel are open. Like the
@@ -365,6 +410,19 @@ func (s *SettingsService) SaveFolded(folded []string) error {
 		folded = []string{}
 	}
 	return s.core.put(context.Background(), keyFolded, folded)
+}
+
+// SaveSidebarOrder stores the sidebar's sections in the owner's order
+// (board 103), with a call of its own like the folds; a name given twice
+// is kept once.
+func (s *SettingsService) SaveSidebarOrder(order []string) error {
+	return s.core.put(context.Background(), keySidebarOrder, namesOf(order))
+}
+
+// SaveSidebarHidden stores the sidebar's sections not drawn (board 103),
+// as SaveSidebarOrder stores their order.
+func (s *SettingsService) SaveSidebarHidden(hidden []string) error {
+	return s.core.put(context.Background(), keySidebarHide, namesOf(hidden))
 }
 
 // SaveList stores how one list is shown, with a call of its own like the
