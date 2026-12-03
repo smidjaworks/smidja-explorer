@@ -110,7 +110,7 @@ func standInCore(t *testing.T) (*Core, *fakeMaker, []api.FileRow, []byte) {
 func TestARawsThumbnailIsMadeFromItsStandIn(t *testing.T) {
 	core, maker, rows, raw := standInCore(t)
 	shot := rows[2]
-	if !strings.HasSuffix(shot.ThumbV, "-raw2") || !shot.Previewed {
+	if !strings.HasSuffix(shot.ThumbV, "-raw"+strconv.Itoa(standin.Raw{}.Version())) || !shot.Previewed {
 		t.Fatalf("the raw's row: %+v, want a thumbnail with the adapter's version, shown by a preview", shot)
 	}
 	if got := fetch(core.Routes(nil), thumbURL(shot, shot.ThumbV)); got.Code != 200 {
