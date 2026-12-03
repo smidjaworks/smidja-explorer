@@ -36,3 +36,4 @@ export * from "./tags";
 export * from "./types";
 export * from "./undo";
 export * from "./window";
+export * from "./work";

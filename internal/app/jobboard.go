@@ -82,6 +82,8 @@ type JobBoard struct {
 	last     map[string]int64 // keyJobsLast
 	since    map[string]since // by line key: the state each line was last read in, and since when
 	now      func() time.Time // the clock; tests replace it
+	settle   settleTimes      // how lines settle (jobsettle.go)
+	join     time.Duration    // how close the passes of a line Recent activity joins end; tests set 0
 	sentAt   time.Time        // the last jobs.progress
 	timer    *time.Timer      // the next jobs.progress, while one waits
 	closed   bool
@@ -92,7 +94,7 @@ type JobBoard struct {
 func NewJobBoard(store c.SettingsStore) *JobBoard {
 	b := &JobBoard{
 		store: store, Every: jobsEvery, byKey: map[string]*JobLine{}, last: map[string]int64{},
-		since: map[string]since{}, now: time.Now,
+		since: map[string]since{}, now: time.Now, settle: lineSettle, join: joinWithin,
 	}
 	for _, kind := range boardKinds {
 		if kind != api.JobDescribe && !startedElsewhere[kind] {
@@ -431,7 +433,7 @@ func (b *JobBoard) Activity(limit int) []api.Activity {
 func (b *JobBoard) ended(a api.Activity) {
 	finished := a.Result == api.ActivityDone
 	b.mu.Lock()
-	b.activity = append([]api.Activity{a}, b.activity[:min(len(b.activity), api.ActivityKept-1)]...)
+	a = b.keep(a)
 	if finished {
 		b.last[jobKey(a.Kind, a.Model)] = a.EndMs
 	}
@@ -445,6 +447,50 @@ func (b *JobBoard) ended(a api.Activity) {
 		emit(api.EvJobsActivity, a)
 	}
 	b.Changed()
+}
+
+// joinWithin is how close the passes of one line end for Recent activity
+// to join them into one row (board 94, F3).
+const joinWithin = time.Minute
+
+// keep puts a pass first in Recent activity, joined into the newest row
+// of its line when both were done and that ended less than joinWithin
+// before it; it returns the row as kept. The caller holds the lock.
+func (b *JobBoard) keep(a api.Activity) api.Activity {
+	a.Passes = max(a.Passes, 1)
+	rest := b.activity
+	if at := b.joinsAt(a); at >= 0 {
+		a = joined(rest[at], a)
+		rest = slices.Delete(slices.Clone(rest), at, at+1)
+	}
+	b.activity = append([]api.Activity{a}, rest[:min(len(rest), api.ActivityKept-1)]...)
+	return a
+}
+
+// joinsAt is where in Recent activity the row a pass joins is, -1 for
+// none: the newest of its line, when both were done and it ended less
+// than joinWithin before the pass.
+func (b *JobBoard) joinsAt(a api.Activity) int {
+	at := slices.IndexFunc(b.activity, func(o api.Activity) bool { return o.Kind == a.Kind && o.Model == a.Model })
+	if at < 0 || a.Result != api.ActivityDone || b.activity[at].Result != api.ActivityDone ||
+		a.EndMs-b.activity[at].EndMs >= b.join.Milliseconds() {
+		return -1
+	}
+	return at
+}
+
+// joined is a row with a pass added: its counts, its end and its passes.
+func joined(row, a api.Activity) api.Activity {
+	row.EndMs = a.EndMs
+	row.Files += a.Files
+	row.Failed += a.Failed
+	row.Made += a.Made
+	row.Later = a.Later
+	row.Passes += a.Passes
+	if a.Path != "" {
+		row.Path = a.Path
+	}
+	return row
 }
 
 // persist writes when each line last finished; a failure is logged.

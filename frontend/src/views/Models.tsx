@@ -1,20 +1,25 @@
-// The Models tab (boards 9, 46, 84 and 87): the graphics card, the GPU pack
-// and the models folder; then the models by purpose, each section with what
-// it gives, what waits without it and its status, and its roles with the
-// catalogue's models, their states and downloads; Describing pictures with
-// the model server's block; and what is missing before any can run. With no usable NVIDIA card the catalogue is not shown
-// at all. The only markup written here is layout.
+// Settings › Models (boards 9, 46, 84, 87, 98 and 99): the top kept as
+// built (the heading with how many are installed, Check for new models,
+// and four Cards: the graphics card, the GPU pack, the model server and the
+// models folder); under it the purposes at a glance, then each purpose a
+// level 2 Card with its status at the top right and its roles side by
+// side, each role's active model first and the other choices folded;
+// Describing pictures with the model server's block; and what is missing
+// before any can run. With no usable NVIDIA card the catalogue is not
+// shown at all. The only markup written here is layout.
 
 import type { JSX } from "preact";
+import { useEffect } from "preact/hooks";
 import type * as api from "../api";
 import type { ModelsState } from "../api";
 import { errorText, formatNumber, formatShortDateTime, formatSize, inside, t, textFor } from "../i18n";
 import { featureLook, packBusy, packOf } from "../gpupack";
 import { startDownload } from "../modelactions";
+import { othersOpen, setOthersOpen } from "../modelfolds";
 import {
   countOf,
-  modelsIn,
   pendingIn,
+  roleRows,
   rolesShown,
   sectionLook,
   sectionsOf,
@@ -25,45 +30,34 @@ import {
 import * as models from "../models";
 import * as folder from "../modelsfolder";
 import * as server from "../modelserver";
-import { closeModelTool, modelsShown } from "../tabs";
-import { Banner, Button, EmptyState, Heading, Progress, Status, TabState } from "../ui";
+import { Banner, Button, Card, EmptyState, Facts, Heading, Progress, Status, TabState, type FactItem } from "../ui";
 import { FeatureBanner, FolderBanner, FolderNotes, MoveDialog } from "./ModelBanners";
 import { ModelDialogs } from "./ModelDialogs";
 import { ModelRow } from "./ModelRow";
 import { ModelServer, servedLook } from "./ModelServer";
 import { RefusedBanner } from "./RefusedBanner";
 import { roleText, sectionStatus, sectionText } from "./modelText";
-import { escapeCloses } from "./takesKeys";
-import { TabFailed, ToolTab } from "./ToolTab";
+import { TabFailed } from "./ToolTab";
 
-/** Escape goes back. */
-const onKey = escapeCloses(() => closeModelTool("models"));
-
-/** The Models tab over the browser while it is shown, or nothing. */
-export function Models(): JSX.Element | null {
-  return modelsShown() ? <OpenModels /> : null;
-}
-
-/** The open screen. It takes the keyboard while it is open and gives it back after. */
-function OpenModels(): JSX.Element {
+/** The section of Settings: read when it opens, then the top, what failed, and the rest. */
+export function ModelsPage(): JSX.Element {
+  useEffect(() => void models.load(), []);
   const st = models.state.value;
   const failed = models.failed.value;
   return (
-    <ToolTab name="models" onKey={onKey}>
-      <section class="panel models__panel" aria-label={t("models.title")}>
-        <Top />
-        {failed ? (
-          <TabFailed
-            title={t(st ? "models.failedAgain" : "models.failed")}
-            error={failed}
-            onRetry={() => void models.load()}
-          />
-        ) : null}
-        {st ? <Body st={st} /> : failed ? null : <TabState title={t("models.loading")} />}
-      </section>
+    <section class="settings__section settings__section--wide models__page" aria-label={t("models.title")}>
+      <Top />
+      {failed ? (
+        <TabFailed
+          title={t(st ? "models.failedAgain" : "models.failed")}
+          error={failed}
+          onRetry={() => void models.load()}
+        />
+      ) : null}
+      {st ? <Body st={st} /> : failed ? null : <TabState title={t("models.loading")} />}
       <ModelDialogs />
       <MoveDialog />
-    </ToolTab>
+    </section>
   );
 }
 
@@ -73,7 +67,7 @@ function Top(): JSX.Element {
   return (
     <div class="models__top">
       <div class="models__heading">
-        <Heading title={t("models.title")} count={t("models.count", count)}>
+        <Heading level={1} title={t("models.title")} count={t("models.count", count)}>
           {t("models.lead")}
         </Heading>
       </div>
@@ -110,7 +104,7 @@ export interface BodyProps {
   st: ModelsState;
 }
 
-/** Everything under the heading: what is missing, the cards, the pack's download, and the roles. */
+/** Everything under the heading: what is missing, the cards, the glance, the pack's download, and a card per purpose. */
 function Body({ st }: BodyProps): JSX.Element {
   const look = featureLook(st.features);
   if (look === "noCard") {
@@ -128,9 +122,10 @@ function Body({ st }: BodyProps): JSX.Element {
       <FolderNotes />
       <PackBanner />
       <Cards st={st} />
+      <Glance st={st} />
       <PackRow />
       {sectionsOf(st.models).map((s) => (
-        <PurposeSection key={s.id} section={s} st={st} />
+        <PurposeCard key={s.id} section={s} st={st} />
       ))}
     </>
   );
@@ -157,15 +152,13 @@ function PackBanner(): JSX.Element | null {
   );
 }
 
-/** The graphics card, the GPU pack, the model server and the models folder. */
+/** The graphics card, the GPU pack, the model server and the models folder, each a Card (board 99). */
 function Cards({ st }: BodyProps): JSX.Element {
   const pack = packOf(st.models);
-  const f = st.folder;
   const held = server.memoryMB();
   return (
     <div class="models__cards">
-      <div class="models__card">
-        <Heading level={3} flush title={t("models.card.gpu")} />
+      <Card title={t("models.card.gpu")}>
         <span>{st.features.card || t("about.unknown")}</span>
         <span class="models__mono-mute">
           {st.features.driver ? t("models.card.driver", { driver: st.features.driver }) : ""}
@@ -175,30 +168,40 @@ function Cards({ st }: BodyProps): JSX.Element {
             {t("models.card.serverMemory", { size: formatSize(held * 1024 * 1024) })}
           </span>
         ) : null}
-      </div>
-      <div class="models__card">
-        <Heading
-          level={3}
-          flush
-          title={t("models.card.pack")}
-          end={pack?.state === "ready" ? <Status tone="ok">{t("models.status.ready")}</Status> : null}
-        />
+      </Card>
+      <Card
+        title={t("models.card.pack")}
+        end={pack?.state === "ready" ? <Status tone="ok">{t("models.status.ready")}</Status> : undefined}
+      >
         <span>{pack?.name ?? t("about.unknown")}</span>
         <span class="models__mono-mute">{pack ? formatSize(pack.sizeBytes) : ""}</span>
-      </div>
+      </Card>
       <ServerCard />
-      <div class="models__card">
-        <Heading
-          level={3}
-          flush
-          title={t("models.card.folder")}
-          action={t("models.folder.change")}
-          onAction={() => void folder.choose(t("models.folder.pick"))}
-        />
-        <span class="ap-mono">{f.path || t("models.folder.none")}</span>
-        <span class="models__mono-mute">{usageText(st)}</span>
-      </div>
+      <FolderCard st={st} />
     </div>
+  );
+}
+
+/** The models folder (board 45 folded into the top, board 98): where it is, what it takes, Change, and Show in Explorer. */
+function FolderCard({ st }: BodyProps): JSX.Element {
+  const f = st.folder;
+  const change = (
+    <Button size="xs" variant="plain" onClick={() => void folder.choose(t("models.folder.pick"))}>
+      {t("models.folder.change")}
+    </Button>
+  );
+  const reveal = (
+    <Button size="xs" variant="plain" onClick={() => void folder.reveal()}>
+      {t("models.folder.reveal")}
+    </Button>
+  );
+  return (
+    <Card title={t("models.card.folder")} end={change} actions={reveal}>
+      <span class="ap-mono">{f.path || t("models.folder.none")}</span>
+      <span class="models__mono-mute">
+        {f.default ? t("models.settings.default", { usage: usageText(st) }) : usageText(st)}
+      </span>
+    </Card>
   );
 }
 
@@ -207,14 +210,25 @@ function ServerCard(): JSX.Element {
   const st = server.status.value;
   const first = st?.kind === "app" ? (st.models.find((m) => m.state !== "stopped") ?? st.models[0]) : undefined;
   const look = first ? servedLook(first) : null;
-  const end = look ? <Status tone={look.tone}>{look.word}</Status> : null;
   return (
-    <div class="models__card">
-      <Heading level={3} flush title={t("models.card.server")} end={end} />
+    <Card title={t("models.card.server")} end={look ? <Status tone={look.tone}>{look.word}</Status> : undefined}>
       <span>{serverLine(st)}</span>
       <span class="models__mono-mute">{first ? serverFacts(first) : ""}</span>
-    </div>
+    </Card>
   );
+}
+
+/** A purpose's status as a fact of the glance: idle says no tone. */
+function glanceFact(section: Section, st: ModelsState): FactItem {
+  const status = sectionStatus(sectionLook(st.models, section));
+  const tone = status.tone === "idle" ? {} : { tone: status.tone };
+  return { label: sectionText(section).title, value: status.word, note: status.detail, ...tone };
+}
+
+/** The purposes at a glance (board 99, rule 2): a fact per purpose, the same words as each card's Status. */
+function Glance({ st }: BodyProps): JSX.Element {
+  const items = sectionsOf(st.models).map((s) => glanceFact(s, st));
+  return <Facts columns={items.length} items={items} />;
 }
 
 /** Who runs the server: llama-server and its version, by the app; or the owner's own at its address. */
@@ -250,33 +264,35 @@ function PackRow(): JSX.Element | null {
   );
 }
 
-export interface PurposeSectionProps extends BodyProps {
+export interface PurposeCardProps extends BodyProps {
   section: Section;
 }
 
-/** A purpose (board 87): what it gives and what waits without it, its status, and its roles side by side. */
-function PurposeSection({ section, st }: PurposeSectionProps): JSX.Element {
+/** A purpose (board 99): a level 2 Card with what it gives and what waits without it, its status at the top right, its roles side by side. */
+function PurposeCard({ section, st }: PurposeCardProps): JSX.Element {
   const text = sectionText(section);
   const status = sectionStatus(sectionLook(st.models, section));
+  const lead = (
+    <>
+      <span class="models__line">{text.lead}</span>
+      <span class="models__line">{text.waits}</span>
+    </>
+  );
+  const end = (
+    <Status tone={status.tone} detail={status.detail}>
+      {status.word}
+    </Status>
+  );
   return (
-    <section class="models__section" aria-label={text.title}>
-      <div class="models__section-head">
-        <div class="models__section-title">
-          <Heading title={text.title}>
-            <span class="models__line">{text.lead}</span>
-            <span class="models__line">{text.waits}</span>
-          </Heading>
+    <section aria-label={text.title}>
+      <Card level={2} title={text.title} lead={lead} end={end}>
+        <div class="models__roles">
+          {rolesShown(st.models, section).map((role) => (
+            <RoleColumn key={role} role={role} st={st} />
+          ))}
+          {section.id === "describing" ? <ModelServer /> : null}
         </div>
-        <Status tone={status.tone} detail={status.detail}>
-          {status.word}
-        </Status>
-      </div>
-      <div class="models__roles">
-        {rolesShown(st.models, section).map((role) => (
-          <RoleColumn key={role} role={role} st={st} />
-        ))}
-        {section.id === "describing" ? <ModelServer /> : null}
-      </div>
+      </Card>
     </section>
   );
 }
@@ -285,19 +301,46 @@ export interface RoleColumnProps extends BodyProps {
   role: Role;
 }
 
-/** One role: its name and use, its models, and a switch under way. */
+/** One role: its name and use, its active model and those under way, the other choices folded, and a switch under way. */
 function RoleColumn({ role, st }: RoleColumnProps): JSX.Element {
   const text = roleText(role);
-  const listed = modelsIn(st.models, role);
+  const rows = roleRows(st.models, role);
   return (
     <div class="models__role">
       <Heading level={4} oneLine title={text.name} note={text.note} />
-      {listed.map((m) => (
-        <ModelRow key={m.id} model={m} role={role} />
+      {rows.shown.map((m) => (
+        <ModelRow key={m.id} model={m} role={role} ground="panel" />
       ))}
-      {listed.length === 0 ? <span class="hint">{t("models.role.captioner.none")}</span> : null}
+      {rows.shown.length === 0 ? <span class="hint">{t("models.role.captioner.none")}</span> : null}
+      <OtherChoices role={role} others={rows.others} />
       <Switching role={role} />
     </div>
+  );
+}
+
+export interface OtherChoicesProps {
+  role: Role;
+  others: readonly api.Model[];
+}
+
+/** "Other choices" (rule 5): a level 3 fold, flush, closed at first with how many and the first name; kept per role. */
+function OtherChoices({ role, others }: OtherChoicesProps): JSX.Element | null {
+  const first = others[0];
+  if (!first) return null;
+  const open = othersOpen(role);
+  return (
+    <>
+      <Heading
+        level={3}
+        flush
+        title={t("models.others")}
+        open={open}
+        onToggle={(next) => setOthersOpen(role, next)}
+        toggleLabel={t(open ? "models.others.hide" : "models.others.show")}
+        summary={t("models.others.summary", { count: others.length, name: first.name })}
+      />
+      {open ? others.map((m) => <ModelRow key={m.id} model={m} role={role} ground="panel" />) : null}
+    </>
   );
 }
 

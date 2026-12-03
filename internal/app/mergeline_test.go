@@ -32,6 +32,7 @@ func suggestedIn(t *testing.T, r *mergeRig) int {
 // again over the same evidence adds none.
 func TestAMergePassCountsItsNewSuggestions(t *testing.T) {
 	r := newMergeRig(t)
+	r.core.Jobs.join = 0 // each pass a row of its own
 	r.run(t)
 	r.merge.Line.End(nil)
 	want := suggestedIn(t, r)

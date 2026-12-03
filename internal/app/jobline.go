@@ -22,6 +22,7 @@ type JobLine struct {
 	// Guarded by the board's lock.
 	st   api.JobStatus
 	pass *jobPass // the pass under way, or nil
+	run  *jobRun  // the passes shown as one steady Working, or nil
 }
 
 // jobPass is what a pass under way counts besides the line's Done.
@@ -54,6 +55,7 @@ func (l *JobLine) update(change func()) {
 func (l *JobLine) Start(total int) {
 	l.update(func() {
 		if l.pass == nil {
+			l.runs(l.b.now())
 			l.pass = &jobPass{start: time.Now()}
 			l.st.Done, l.st.Total, l.st.Later, l.st.Pending = 0, 0, 0, 0
 		}
@@ -155,6 +157,9 @@ func (l *JobLine) end(result, reason string) {
 	}
 	l.b.mu.Lock()
 	a, ok := l.passLocked(result, reason)
+	if ok {
+		l.passEnded(l.b.now())
+	}
 	same := !ok && l.st.State == api.JobIdle && l.st.Reason == "" && l.st.Now == (api.JobNow{}) && l.st.Pending == 0
 	l.pass = nil
 	l.st.State, l.st.Reason, l.st.Now, l.st.Pending = api.JobIdle, "", api.JobNow{}, 0
@@ -215,7 +220,7 @@ func (l *JobLine) snapshot() api.JobStatus {
 // fill.
 func (l *JobLine) read(ctx context.Context) (api.JobStatus, error) {
 	l.b.mu.Lock()
-	st, fill := l.st, l.fill
+	st, fill := l.settled(l.b.now()), l.fill
 	l.b.mu.Unlock()
 	if fill == nil {
 		return st, nil

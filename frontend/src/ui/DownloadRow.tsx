@@ -1,6 +1,6 @@
 import type { ComponentChildren, JSX } from "preact";
 import { Button } from "./Button";
-import { has } from "./cx";
+import { cx, has } from "./cx";
 import { Progress } from "./Progress";
 import { Status, type Tone } from "./Status";
 
@@ -35,6 +35,8 @@ export interface DownloadRowProps {
   /** Make that button primary, when it is the one thing to do. */
   primary?: boolean;
   onAction?: () => void;
+  /** The row's ground: raised (default), or panel for a row on a raised Card, as a Field's well. */
+  ground?: "raised" | "panel";
   /** A line under it: what failed, what happens next. */
   children?: ComponentChildren;
 }
@@ -108,9 +110,9 @@ function DownloadBar({ name, state = "waiting", value, max, progress }: Download
 
 /** One download in a list: its name and sizes, its state in words, a bar while it runs, and pause and resume. */
 export function DownloadRow(props: DownloadRowProps): JSX.Element {
-  const { name, mark, detail, state = "waiting", status, children } = props;
+  const { name, mark, detail, state = "waiting", status, ground = "raised", children } = props;
   return (
-    <div class={`ap-download ap-download--${state}`}>
+    <div class={cx("ap-download", `ap-download--${state}`, ground === "panel" && "ap-download--panel")}>
       <div class="ap-download__line">
         <span class="ap-download__name">{name}</span>
         {has(mark) ? <span class="ap-download__mark">{mark}</span> : null}

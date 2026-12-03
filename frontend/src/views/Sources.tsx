@@ -35,10 +35,10 @@ function SiteRow({ site }: SiteRowProps): JSX.Element {
   );
 }
 
-/** The sites files of the library came from; nothing while none is known. */
-function SitesGroup(): JSX.Element | null {
+/** The sites files of the library came from, while the open folder is in the library (ADR 0043); nothing while none is known. */
+export function SitesGroup(): JSX.Element | null {
   const list = src.sites.value;
-  if (list.length === 0) return null;
+  if (!src.applies() || list.length === 0) return null;
   return (
     <SidebarSection heading="sites" title={t("sources.sites")}>
       {list.map((site) => (
@@ -80,10 +80,10 @@ function AllBatches(): JSX.Element {
   );
 }
 
-/** The latest batches, newest first, then "All batches"; nothing while there is none. */
-function BatchesGroup(): JSX.Element | null {
+/** The latest batches, newest first, then "All batches", while the open folder is in the library; nothing while there is none. */
+export function BatchesGroup(): JSX.Element | null {
   const list = src.batches.value;
-  if (list.length === 0) return null;
+  if (!src.applies() || list.length === 0) return null;
   return (
     <SidebarSection heading="batches" title={t("sources.batches")}>
       {list.map((b) => (
@@ -91,16 +91,5 @@ function BatchesGroup(): JSX.Element | null {
       ))}
       <AllBatches />
     </SidebarSection>
-  );
-}
-
-/** Sites, then batches, while the open folder is in the library (ADR 0043); nothing outside it. */
-export function SourcesGroups(): JSX.Element | null {
-  if (!src.applies()) return null;
-  return (
-    <>
-      <SitesGroup />
-      <BatchesGroup />
-    </>
   );
 }

@@ -26,9 +26,7 @@ import { Lookalikes } from "./Lookalikes";
 import { Similar } from "./Similar";
 import { KeysHelp } from "./KeysHelp";
 import { Notice } from "./Notice";
-import { Models } from "./Models";
 import { PictureMenu } from "./PictureMenu";
-import { TaggerCompare } from "./TaggerCompare";
 import { Queue } from "./Queue";
 import { EndingDialog } from "./RenameNotices";
 import { Review } from "./Review";
@@ -60,8 +58,6 @@ export function App(): JSX.Element {
         <FileLog />
         <Batches />
         <TagMatch />
-        <Models />
-        <TaggerCompare />
         <Lookalikes />
         <Similar />
         <Viewer />

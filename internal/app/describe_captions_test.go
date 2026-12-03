@@ -439,5 +439,26 @@ func describeLines(t *testing.T, r *modelRig) []api.JobStatus {
 	t.Helper()
 	lines, err := r.describe.Lines(tctx)
 	must(t, err)
-	return slices.DeleteFunc(lines, func(l api.JobStatus) bool { return l.Kind != api.JobDescribe })
+	return slices.DeleteFunc(lines, func(l api.JobStatus) bool { return l.Kind != api.JobDescribe || l.Model == "" })
+}
+
+// A role no model holds keeps an idle line, "Not in use" (board 94).
+func TestARoleWithoutAModelHasALineNotInUse(t *testing.T) {
+	r := newModelRig(t, 1)
+	r.install(t, captionerInfo(), c.RoleCaptionerImage)
+	lines, err := r.describe.Lines(tctx)
+	must(t, err)
+	var unused []string
+	for _, l := range lines {
+		if l.Reason == api.JobNotInUse {
+			if l.Model != "" || l.State != api.JobIdle {
+				t.Errorf("a role not in use: %+v", l)
+			}
+			unused = append(unused, l.Role)
+		}
+	}
+	want := []string{string(c.RoleEmbedderImage), string(c.RoleTaggerImage), string(c.RoleTaggerImagePhoto), string(c.RoleEmbedderText)}
+	if !slices.Equal(unused, want) {
+		t.Errorf("roles not in use: %v, want %v", unused, want)
+	}
 }

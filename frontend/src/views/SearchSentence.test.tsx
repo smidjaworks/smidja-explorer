@@ -89,7 +89,8 @@ describe("the list's last line", () => {
     expect(s.ids.value).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Open Models" }));
     const tabs = await import("../tabs");
-    await vi.waitFor(() => expect(tabs.modelsShown()).toBe(true));
+    const set = await import("../settings");
+    await vi.waitFor(() => expect(tabs.activeTab()?.kind === "settings" && set.section.value === "models").toBe(true));
   });
 
   it("hints while the sentence searched is longer than the model reads", async () => {

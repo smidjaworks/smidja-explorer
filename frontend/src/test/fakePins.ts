@@ -86,6 +86,8 @@ export function fakePins({ dir, file, act, reject }: PinTargets) {
       return () => listeners.delete(fn);
     }),
     saveFolded: vi.fn(async (_folded: readonly string[]): Promise<void> => act()),
+    saveSidebarOrder: vi.fn(async (_order: readonly string[]): Promise<void> => act()),
+    saveSidebarHidden: vi.fn(async (_hidden: readonly string[]): Promise<void> => act()),
     saveList: vi.fn(async (_name: string, _view: ListView): Promise<void> => act()),
   };
 

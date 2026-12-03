@@ -470,6 +470,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewDescribeService(core)),
 		application.NewService(app.NewSuggestService(core)),
 		application.NewService(app.NewServerService(core)),
+		application.NewService(app.NewWorkService(core)),
 	}
 }
 

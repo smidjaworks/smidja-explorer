@@ -67,6 +67,9 @@ type Backlog struct {
 	// Line is the thumbnails' line of the Queue, which sends jobs.progress.
 	// nil reports to no one. Set it before Start.
 	Line *JobLine
+	// Work is told of each file handed to the worker and what came of it
+	// (board 95). nil tells no one.
+	Work *WorkLog
 	// Fault says whether an error of a store is a failed write that stops
 	// the backlog: api.ReasonDiskFull, api.ReasonWriteFailed, or "" for an
 	// error that may pass. nil stops for none.

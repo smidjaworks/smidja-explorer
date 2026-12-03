@@ -115,6 +115,23 @@ func short(b []byte) string {
 	return string(b)
 }
 
+// answeredKey keys the context's OnAnswer.
+type answeredKey struct{}
+
+// OnAnswer is ctx with fn told of each input a server runner answered, by
+// its place in the batch, and how long its own request took: the runners
+// answer a batch one input at a time (board 95).
+func OnAnswer(ctx context.Context, fn func(i int, took time.Duration)) context.Context {
+	return context.WithValue(ctx, answeredKey{}, fn)
+}
+
+// answered tells ctx's OnAnswer, if any, of an input answered.
+func answered(ctx context.Context, i int, took time.Duration) {
+	if fn, ok := ctx.Value(answeredKey{}).(func(int, time.Duration)); ok {
+		fn(i, took)
+	}
+}
+
 // runServer answers a batch on a server: the server started (a no-op when
 // it runs), then one request per input, in order, one at a time, as the
 // server's one slot takes them. An input's own error stays with it; any
@@ -128,7 +145,9 @@ func runServer[I, V any](ctx context.Context, srv c.ModelServer, in []I,
 	at := endpointOf(srv)
 	out, errs := make([]V, len(in)), make([]error, len(in))
 	for i, input := range in {
+		began := time.Now()
 		out[i], errs[i] = one(ctx, at, input)
+		answered(ctx, i, time.Since(began))
 		if errs[i] != nil && !ownError(errs[i]) {
 			if err := ctx.Err(); err != nil {
 				return nil, nil, err
