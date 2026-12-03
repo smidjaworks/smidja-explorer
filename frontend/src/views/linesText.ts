@@ -128,54 +128,53 @@ export function barOf(l: api.JobStatus): { value: number; max: number } | null {
   return l.total > 0 && l.state !== "idle" ? { value: Math.min(l.done, l.total), max: l.total } : null;
 }
 
-/** What Go says the line is doing now (rule 6). */
+type Now = api.JobStatus["now"];
+
+/** What each code Go sends says of the line's work now (rule 6). */
+const nowSays: Readonly<Record<string, (l: api.JobStatus, now: Now) => string>> = {
+  listing: (_, { path, count }) => t("lines.now.listing", { path, count }),
+  folder: (l, { path }) => textFor(`lines.now.folder.${l.kind}`, { path }) ?? t("lines.now.folder", { path }),
+  readLater: (_, { count }) => t("lines.now.readLater", { count }),
+  fromModel: (_, { model, path }) => t("lines.now.fromModel", { model: nameOf(model), path }),
+  fitting: (_, { count }) => t("lines.now.fitting", { count }),
+  batch: (_, { count }) => t("lines.now.batch", { count }),
+  picked: (l, { count, done }) =>
+    l.kind === "match"
+      ? t("lines.now.match.picked", { count })
+      : t("lines.now.picked", { count, done: done ?? 0 }),
+  tag: (_, { path, count }) => t("lines.now.tag", { path, count }),
+  library: (_, { count }) => t("lines.now.library", { count }),
+  compare: (_, { path, count }) =>
+    count === 0 ? t("lines.now.compare.active") : t("lines.now.compare.candidate", { model: nameOf(path) }),
+  file: (_, { path }) => t("lines.now.file", { path }),
+  copying: (_, { path }) => t("lines.now.copying", { path }),
+  moving: (_, { path }) => t("lines.now.moving", { path }),
+};
+
+/** What Go says the line is doing now (rule 6); null for a code it does not know. */
 function nowWords(l: api.JobStatus): string | null {
-  const { code, path, count } = l.now;
-  switch (code) {
-    case "listing":
-      return t("lines.now.listing", { path, count });
-    case "folder":
-      return textFor(`lines.now.folder.${l.kind}`, { path }) ?? t("lines.now.folder", { path });
-    case "readLater":
-      return t("lines.now.readLater", { count });
-    case "fromModel":
-      return t("lines.now.fromModel", { model: nameOf(l.now.model), path });
-    case "fitting":
-      return t("lines.now.fitting", { count });
-    case "batch":
-      return t("lines.now.batch", { count });
-    case "picked":
-      return l.kind === "match"
-        ? t("lines.now.match.picked", { count })
-        : t("lines.now.picked", { count, done: l.now.done ?? 0 });
-    case "tag":
-      return t("lines.now.tag", { path, count });
-    case "library":
-      return t("lines.now.library", { count });
-    case "compare":
-      return count === 0 ? t("lines.now.compare.active") : t("lines.now.compare.candidate", { model: nameOf(path) });
-    case "file":
-    case "copying":
-    case "moving":
-      return t(`lines.now.${code}`, { path });
-    default:
-      return null;
-  }
+  const say = Object.hasOwn(nowSays, l.now.code) ? nowSays[l.now.code] : undefined;
+  return say ? say(l, l.now) : null;
 }
+
+/** When a line says how it works, and with which text, in order; the first that holds wins. */
+const aboutRules = [
+  [(l) => l.role === "tagger:image:photo" && l.state !== "idle", "lines.about.photo"],
+  [(l, kind) => kind === "resolve" && l.state !== "idle", "lines.about.resolve"],
+  [(l, kind) => kind === "describe" && l.role === "captioner:image" && l.state !== "idle", "lines.about.captioner"],
+  [(l, kind) => kind === "classify" && l.state === "waiting", "lines.about.classify"],
+  [(l) => l.reason === api.JOB_WAIT_MORE_TAGS, "lines.about.census"],
+  [(l) => l.reason === api.JOB_WAIT_QUIET, "lines.about.quiet"],
+  [(_, kind) => kind === "prune", "lines.about.prune"],
+  [(l, kind) => kind === "palette" && l.state === "working", "lines.about.palette"],
+] as const satisfies readonly (readonly [(l: api.JobStatus, kind: string) => boolean, string])[];
 
 /** What a line says of itself when Go has nothing at hand: how it works, or when it runs next. */
 function aboutWords(l: api.JobStatus): string | null {
   const kind = kindOf(l);
-  if (l.role === "tagger:image:photo" && l.state !== "idle") return t("lines.about.photo");
-  if (kind === "resolve" && l.state !== "idle") return t("lines.about.resolve");
-  if (kind === "describe" && l.role === "captioner:image" && l.state !== "idle") return t("lines.about.captioner");
-  if (kind === "classify" && l.state === "waiting") return t("lines.about.classify");
-  if (l.reason === api.JOB_WAIT_MORE_TAGS) return t("lines.about.census");
-  if (l.reason === api.JOB_WAIT_QUIET) return t("lines.about.quiet");
-  if (kind === "prune") return t("lines.about.prune");
-  if (kind === "palette" && l.state === "working") return t("lines.about.palette");
-  if (l.nextMs > 0) return t("lines.about.next", { date: formatShortDateTime(l.nextMs) });
-  return null;
+  const rule = aboutRules.find(([holds]) => holds(l, kind));
+  if (rule) return t(rule[1]);
+  return l.nextMs > 0 ? t("lines.about.next", { date: formatShortDateTime(l.nextMs) }) : null;
 }
 
 /** The second line: what the work is doing now, or how it works; null for none. */

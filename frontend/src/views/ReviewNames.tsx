@@ -336,18 +336,8 @@ function Becomes({ group, tag }: ChosenProps): JSX.Element {
 
 /** What the description model read the name as, when it read it as a tag: one click makes it another name for that tag (board 92, Q4). */
 function NameRead({ group }: ReviewNameProps): JSX.Element | null {
-  const [read, setRead] = useState<api.NameRead | null>(null);
-  useEffect(() => {
-    let live = true;
-    setRead(null);
-    void api.nameRead(group.key).then(
-      (r) => live && setRead(r),
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [group.key]);
+  const got = useLatestRead(group.key, () => review.nameReadOf(group.key));
+  const read = got?.key === group.key ? got.value : null;
   const tag = read && read.tag !== 0 ? tagById(read.tag) : undefined;
   if (!read || !tag) return null;
   const values = { tag: tag.name, count: read.files, files: group.files, kind: kindWord(tag.type) };
