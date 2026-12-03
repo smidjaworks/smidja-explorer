@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Descriptions: every described picture, read and searched</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2240px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's feedback 2026-12-03: "we should have another view where we can view descriptions for the files we have already described and search in them" -->
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-03 from the owner's feedback; nothing built yet" style="display: flex">To be agreed</x-import></div>
+
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Descriptions,Queue" value="Descriptions" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Describing 36 of 1,242 asked</x-import>
+</div>
+
+<!-- 1. The tab -->
+<div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Descriptions" count="12,076" style="display: block">What the description model wrote of each picture: 12,076 of the 148,212 images. Search the words, or a sentence by its meaning.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" size="lg" aria-label="Search the descriptions" value="torn banner" key-hint="Ctrl F" style="flex: 1 1 360px; min-width: 240px; max-width: 640px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Words,Meaning" value="Words" aria-label="Search by"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Best match,Newest,Name" value="Best match" aria-label="Sort by"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Model" value="Qwen3.5-2B" items="{{modelItems}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Described" value="Any time" items="{{whenItems}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Folder" value="D:\Refs and below" mono="{{yes}}" items="{{folderItems}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Show" value="Described" items="{{stateItems}}" style="display: flex"></x-import>
+<span style="margin-left: auto; color: var(--mute)">214 descriptions with "torn" and "banner"</span>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 12px; align-items: start">
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Descriptions" columns="{{cols}}" rows="{{rows}}" chosen="r2" virtual="{{yes}}" max-height="{{tableHeight}}" style="display: flex"></x-import>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="#8c7767" title="knight_banner_dusk.png" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="knight_banner_dusk.png" meta="D:\Refs\Armor" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Description" end="{{descMenu}}" style="display: block"></x-import>
+<span><x-import component-from-global-scope="AtelierPaper.Marked" text="{{descText}}" marks="{{descMarks}}"></x-import></span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{fields}}"></x-import>
+<span style="font-size: 12px; color: var(--mute)">Made by Qwen3.5-2B · prompt 3 · 3 December 21:40</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Open</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Edit</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Describe again</x-import>
+</div>
+</div>
+</div>
+<span style="font-size: 12px; color: var(--mute)">The side is board 83's Description part with board 88's pattern, beside the list: the same Heading, Marked text, PropertyList and made-by line as in the viewer.</span>
+</div>
+
+<!-- 2. More -->
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="2. Edit: your words in place of the model's" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" value="{{editText}}" hint="Your words are shown and searched in place of the model's. The model's stay under Earlier." style="display: block"></x-import>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Save</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Cancel</x-import></div>
+<span style="font-size: 12px; color: var(--mute)">Saved, the made-by line reads "Edited by you · 3 December 22:05", and Describe again asks first (below). This turns board 83's Q3 around: D6.</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Describe again over your words?" confirm="Describe again" style="display: block">You edited this description. The model's new one is kept under Earlier; yours stays shown and searched until you remove it.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="3. Many picked" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="38 selected" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open as a tab</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Describe again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Copy the descriptions</x-import></x-import>
+<span style="color: var(--mute)">Ctrl and Shift pick rows as in Explorer (board 76). Open as a tab: the 38 in a browser tab, as a search's results. Describe again: board 97's ask, with the count.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Meaning: a sentence" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search the descriptions" value="someone waving a flag in the wind" style="display: block"></x-import>
+<span style="color: var(--mute)">Meaning reads the sentence with the text model against textvectors.db only, the descriptions' source of board 86, and sorts by its estimate; the Score column shows it. Words use the search index's caption column, with the matched words marked.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="4. The tab's states (board 75)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="needs" title="Descriptions need the description model" action="Open Models" style="display: block">Download it in Models; then describe a folder, a tag or the pictures you pick.</x-import>
+<x-import component-from-global-scope="AtelierPaper.TabState" state="empty" icon="book" title="Nothing is described yet" action="Describe a folder…" style="display: block">Pick pictures, a folder or a tag and choose Describe, or turn on the whole library in Settings › Background work.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Descriptions" columns="{{colsShort}}" rows="{{noRows}}" empty="{{noMatch}}" style="display: flex"></x-import>
+<span style="font-size: 12px; color: var(--mute)">Meaning without the text model: that choice is disabled, its tooltip "Needs the text model".</span>
+</div>
+</div>
+
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="5. Ways in" style="display: block">The tab opens from where descriptions already are; it is a tool tab as Batches and Review are.</x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The viewer's Description part, its menu</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{viewerMenu}}" aria-label="Description"></x-import></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The Queue's Descriptions card</span><x-import component-from-global-scope="AtelierPaper.JobCard" name="Descriptions" detail="Qwen3.5-2B" state="idle" status="Nothing asked" count="12,076 of 148,212 described" actions="{{cardActions}}" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The search field's menu of keys (board 37)</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{searchMenu}}" aria-label="Search"></x-import></div></div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2240}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const AP = window.AtelierPaper;
+const node = (f, alt) => (R && AP ? { text: f() } : alt);
+const mk = (C, props, kid) => (R && AP && AP[C] ? R.createElement(AP[C], props, kid) : null);
+const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80', '#7a7a6a', '#6a7f74'];
+const pic = (i) => node(() => R.createElement(AP.GridTile, { height: 24, tone: tones[i % tones.length] }), '');
+const marked = (text, words) => node(() => R.createElement(AP.Marked, { text, marks: words.map((w) => { const s = text.toLowerCase().indexOf(w); return { start: s, end: s + w.length }; }).filter((m) => m.start >= 0) }), text);
+const W = ['torn', 'banner'];
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const cols = [
+  col('pic', '', { width: '40px' }),
+  col('name', 'Name', { width: 'minmax(0, 1fr)' }),
+  col('desc', 'Description', { width: 'minmax(0, 2.6fr)' }),
+  col('folder', 'Folder', { width: 'minmax(0, 0.9fr)' }),
+  col('model', 'Model', { width: '110px' }),
+  col('made', 'Described', { width: '110px', align: 'end', mono: true }),
+];
+const r = (key, i, name, desc, folder, model, made, o = {}) => ({ key, muted: o.muted, cells: [pic(i), name, marked(desc, W), folder, model, { text: made, mono: true, align: 'end' }] });
+const rows = [
+  r('r1', 0, 'banner_wind.jpg', 'A torn banner flaps on a pole against a grey sky; the cloth is red with a gold edge.', 'D:\\Refs\\Cloth', 'Qwen3.5-2B', '3 Dec 21:44'),
+  r('r2', 1, 'knight_banner_dusk.png', 'A knight in red lacquered armour stands on a grassy hill at dusk, a torn banner behind him.', 'D:\\Refs\\Armor', 'Qwen3.5-2B', '3 Dec 21:40'),
+  r('r3', 2, 'siege_03.jpg', 'Soldiers climb a ladder to a wall under a torn banner, smoke rising behind the gate.', 'D:\\Refs\\Battle', 'Qwen3.5-2B', '3 Dec 20:02'),
+  r('r4', 3, 'rider_dusk.png', 'A rider on a grey horse carries a long torn banner across a field at sunset.', 'D:\\Refs\\Horses', 'Qwen3.5-2B', '2 Dec 18:11'),
+  r('r5', 4, 'castle_ruin_2.jpg', 'A ruined castle tower with a torn banner hanging from a broken window; ivy on the stones.', 'D:\\Refs\\Places', 'Qwen3.5-2B', '2 Dec 17:30'),
+  r('r6', 5, 'parade_old.tif', 'A black and white photo of a parade; a torn banner is carried by two men in front.', 'D:\\Refs\\Photos', 'Qwen3.5-2B', '1 Dec 09:12'),
+  r('r7', 6, 'flag_study.png', 'A study of a torn banner in three poses, drawn in pencil with grey wash.', 'D:\\Refs\\Cloth', 'Qwen3.5-2B', '1 Dec 08:50'),
+  r('r8', 7, 'ship_mast.jpg', 'A ship\'s mast with a torn banner and loose ropes in a storm, waves over the deck.', 'D:\\Refs\\Sea', 'Earlier: Qwen3-VL-2B', '28 Nov 14:03', { muted: true }),
+];
+const tableHeight = 420;
+const descText = 'A knight in red lacquered armour stands on a grassy hill at dusk, facing left, one hand on the hilt of a sword. The low sun lights the edges of the armour and a torn banner behind him. Painted loosely, with visible brush strokes and a warm orange sky.';
+const at = (w) => { const s = descText.indexOf(w); return { start: s, end: s + w.length }; };
+const descMarks = [at('torn'), at('banner')];
+const fields = [
+  { label: 'Subject', value: 'a knight in red armour' },
+  { label: 'Setting', value: 'a grassy hill at dusk' },
+  { label: 'Style', value: 'loose digital painting' },
+  { label: 'Text in it', value: 'None' },
+  { label: 'People', value: '1' },
+];
+const descMenu = mk('MenuButton', { variant: 'plain', size: 'xs', iconOnly: true, icon: 'chevron-down', 'aria-label': 'More for the description' });
+const editText = 'A knight in red lacquered armour on a hill at dusk, a torn banner of House Varn behind him. My study for the chapter 3 cover.';
+const modelItems = [{ label: 'All models' }, { label: 'Qwen3.5-2B', checked: true }, { label: 'Earlier: Qwen3-VL-2B' }, { label: 'Edited by you' }];
+const whenItems = [{ label: 'Any time', checked: true }, { label: 'Today' }, { label: 'The last 7 days' }, { label: 'The last 30 days' }];
+const folderItems = [{ label: 'All library folders' }, { label: 'D:\\Refs and below', checked: true }, { label: 'D:\\Refs\\Armor and below' }, '-', { label: 'Choose a folder…' }];
+const stateItems = [{ label: 'Described', checked: true }, { label: 'By an earlier model' }, { label: 'Could not be described' }, { label: 'Not described yet' }];
+const colsShort = [col('pic', '', { width: '40px' }), col('name', 'Name'), col('desc', 'Description', { width: 'minmax(0, 2fr)' })];
+const noRows = [];
+const noMatch = { title: 'No description has "torn banner"', body: 'Try fewer words, or Meaning for a sentence.', action: 'Clear the search' };
+const viewerMenu = [
+  { label: 'Copy the description', hint: 'Ctrl C' },
+  { label: 'Search with this description' },
+  { label: 'All descriptions', active: true },
+  '-',
+  { label: 'Edit' },
+  { label: 'Describe again' },
+];
+const cardActions = [{ label: 'Show them' }];
+const searchMenu = [
+  { label: 'tag:', hint: 'a tag' },
+  { label: 'site:', hint: 'a site' },
+  { label: 'batch:', hint: 'a batch' },
+  { label: 'kind:', hint: 'a kind of file' },
+  '-',
+  { label: 'Search in the descriptions', active: true },
+];
+const rules = [
+  { n: '1', text: 'A tool tab of its own, "Descriptions", as Batches and Review: one per window, kept with the tabs between runs.' },
+  { n: '2', text: 'A level 1 Heading with the count of described images, then the search Field (lg, the screen\'s one main search), Words or Meaning, the sort; under them the four filters as MenuButtons with values: Model, Described, Folder, Show.' },
+  { n: '3', text: 'The list is a virtual Table (board 68): the picture at thumb-xs, the name, the description on one line with the matched words marked (Marked), the folder, the model, when. A description by an earlier model is muted, its model "Earlier: …".' },
+  { n: '4', text: 'The chosen row\'s whole description at the right, at panel-side width: the picture, the name and folder, then board 83\'s part (text, fields, made-by line), with Open, Edit and Describe again.' },
+  { n: '5', text: 'Enter or a double click opens the file in the viewer in a new tab on its folder; the viewer walks the list\'s order.' },
+  { n: '6', text: 'Words search the search index\'s caption column only (the description and its fields); Meaning the descriptions\' vectors only. Best match sorts by the search; Newest by when described.' },
+  { n: '7', text: 'Show: Described (the default), By an earlier model, Could not be described (with the reason in the Description column, in danger), Not described yet (with Describe in the side).' },
+  { n: '8', text: 'Edit puts the owner\'s words in place of the model\'s, shown and searched; the model\'s stay under Earlier in the side and the viewer. Describe again on an edited one asks first.' },
+  { n: '9', text: 'Many picked: Open as a tab, Describe again, Copy the descriptions. Its right click menu is the file menu of the browser.' },
+  { n: '10', text: 'The tab\'s states are TabState\'s (board 75): needs the description model, nothing described yet, a search that matched nothing in the Table\'s empty state.' },
+];
+const goSide = [
+  { n: '1', text: 'DescriptionsAPI.List(query, by (words or meaning), filters {models, since, folder, state}, sort, page): rows {file, name, folder, excerpt, marks, model, current, edited, madeMs, state, reason}, and the total.' },
+  { n: '2', text: 'Words: internal/search with the match held to the caption column (FTS5 column filter "caption : …"), the excerpt and marks as search.Excerpt finds them. Meaning: internal/meaning with the descriptions\' Source only (textvectors.db).' },
+  { n: '3', text: 'The list without a search: the captioner\'s evidence (Producer captioner, Kind caption) by made time, with an index on (kind, producer, made) if the plan needs it; checked against REFLIB_PERF_DB when the owner asks.' },
+  { n: '4', text: 'Edit: DescriptionsAPI.Edit(file, text) writes the owner\'s caption as evidence of the owner (new kind owner_caption), searched in the caption column in place of the model\'s; Remove(file) takes it away. A new write method: libtest/changes.go with its areas. ADR 0059 and board 83\'s Q3 change with it.' },
+  { n: '5', text: 'The counts for the heading and the Show menu: CountDescriptions by state, read when the tab opens and on descriptions.changed.' },
+  { n: '6', text: 'ToolKind "descriptions" in tabs.ts; i18n keys under descriptions.*.' },
+];
+const decide = [
+  { n: 'D1', text: 'Where: a tool tab of its own, rather than a tab of Review or the tag manager, or a mode of the browser\'s search?', rec: 'its own tab: it is about pictures, not tags; the browser\'s search already finds descriptions by their words (board 86), but cannot show the text beside the picture, filter by model or state, or edit.' },
+  { n: 'D2', text: 'Ways in: the viewer\'s Description menu (All descriptions), the Queue\'s Descriptions card (Show them), the search field\'s menu (Search in the descriptions)?', rec: 'yes; no sidebar row and no key at first.' },
+  { n: 'D3', text: 'A list with the text and the whole description at the side, rather than a grid with captions?', rec: 'list: the text is what this tab is for; the grid is one click away with Open as a tab.' },
+  { n: 'D4', text: 'Words by default, Meaning a choice beside the field?', rec: 'yes: words are exact and need no model; Meaning disabled without the text model.' },
+  { n: 'D5', text: 'The four filters: model, when, folder, state?', rec: 'yes.' },
+  { n: 'D6', text: 'Can you edit a description? Board 83 agreed (Q3) it stays the model\'s, your words going in the note.', rec: 'yes now, since you ask for it: your words replace the model\'s in the viewer and in search, the model\'s kept under Earlier, and Describe again asks first. If you would rather keep Q3, Edit becomes "Add a note".' },
+  { n: 'D7', text: 'Describe again from this tab, on one or many, through board 97\'s ask?', rec: 'yes.' },
+  { n: 'D8', text: 'The tab\'s name, "Descriptions"?', rec: 'yes: the word the viewer and the Queue use.' },
+];
+return { yes: true, no: false, cols, rows, tableHeight, descText, descMarks, fields, descMenu, editText, modelItems, whenItems, folderItems, stateItems, colsShort, noRows, noMatch, viewerMenu, cardActions, searchMenu, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>
