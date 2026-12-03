@@ -237,7 +237,7 @@ func placeOf(path string, roots []c.Dir) string {
 func (k *Core) batchDTO(ctx context.Context, b c.Batch, p *places) api.BatchDTO {
 	path := k.pathOf(ctx, p, b.Dir)
 	return api.BatchDTO{
-		ID: int64(b.ID), Site: b.Site, SiteName: siteName(b.Site), DirID: int64(b.Dir), Dir: path,
+		ID: int64(b.ID), Site: b.Site, SiteName: siteName(b.Site), Dir: int64(b.Dir), DirPath: path,
 		Place: placeOf(path, p.roots), Label: b.Label, StartMs: ms(b.StartedAt), EndMs: ms(b.EndedAt),
 		Files: b.FileCount,
 	}

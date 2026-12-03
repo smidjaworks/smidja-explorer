@@ -529,7 +529,7 @@ export async function untag(tagId: number): Promise<void> {
 /** Backspace in the empty field: the last tag comes off. */
 export function untagLast(): void {
   const last = fileTags.value?.tags.at(-1);
-  if (last) void untag(last.tagId);
+  if (last) void untag(last.tag);
 }
 
 /** Runs a command of the viewer; in the look-only viewer, not one that changes the file. */

@@ -671,7 +671,7 @@ function tagStore() {
       idsOn(id)
         .map((tag) => vocabulary.get(tag))
         .filter((t): t is Tag => t !== undefined)
-        .map((t) => ({ tagId: t.id, name: t.name, type: t.type, state: "confirmed", score: 1, producers: ["manual"] }))
+        .map((t) => ({ tag: t.id, name: t.name, type: t.type, state: "confirmed", score: 1, producers: ["manual"] }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     /** Whether a file carries every tag a listing asks for: the fake has no suggestions, so a tag suggested too is one carried. */
     carriesAll: (id: number, listing: Listing): boolean =>

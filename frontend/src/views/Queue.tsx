@@ -313,7 +313,7 @@ const failRow = (f: JobFailure): TableRow => ({
   key: f.file,
   cells: [
     f.name,
-    f.dir,
+    f.dirPath,
     stepText(f.kind),
     textFor(`queue.reason.${f.code}`) ?? t("queue.reason.other"),
     queue.triesOf(f),

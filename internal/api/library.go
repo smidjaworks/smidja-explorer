@@ -129,7 +129,7 @@ type SourceDTO struct {
 
 // TagOnFile is one tag on one file, with why it is there.
 type TagOnFile struct {
-	TagID     int64    `json:"tagId"`
+	Tag       int64    `json:"tag"`
 	Name      string   `json:"name"`
 	Type      string   `json:"type"`
 	State     string   `json:"state"` // "suggested", "confirmed", "rejected"
@@ -227,7 +227,7 @@ type MetadataExposure struct {
 type MissingFile struct {
 	ID     int64  `json:"id"`
 	Name   string `json:"name"`
-	Dir    string `json:"dir"` // the folder it was in
+	DirPath string `json:"dirPath"` // the folder it was in
 	Size   int64  `json:"size"`
 	SeenMs int64  `json:"seenMs"` // when a listing last found it; 0 when not known
 	// MissingMs is when it was marked missing; SeenMs when that is not known

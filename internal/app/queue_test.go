@@ -26,8 +26,8 @@ func TestTheQueueListsWhatFailedAndPutsItBack(t *testing.T) {
 		t.Fatalf("failures: %+v, want the .tif", failed)
 	}
 	f := failed[0]
-	if f.Name != "b.tif" || f.Kind != "thumbnail" || f.Code == "" || f.DirID == 0 ||
-		filepath.Clean(f.Dir) != filepath.Clean(bt.root) {
+	if f.Name != "b.tif" || f.Kind != "thumbnail" || f.Code == "" || f.Dir == 0 ||
+		filepath.Clean(f.DirPath) != filepath.Clean(bt.root) {
 		t.Errorf("the row: %+v", f)
 	}
 

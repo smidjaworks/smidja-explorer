@@ -54,7 +54,7 @@ func (k *Core) transferOut(ctx context.Context, s transfer.State) api.Transfer {
 		t.Dest, t.DestName = int64(d.ID), d.Name
 	}
 	for _, f := range s.Failed {
-		t.Failed = append(t.Failed, api.TransferFailure{Name: filepath.Base(f.Path), Dir: filepath.Dir(f.Path), Code: f.Code})
+		t.Failed = append(t.Failed, api.TransferFailure{Name: filepath.Base(f.Path), DirPath: filepath.Dir(f.Path), Code: f.Code})
 	}
 	if cl := s.Clash; cl != nil {
 		t.Clash = &api.TransferClash{

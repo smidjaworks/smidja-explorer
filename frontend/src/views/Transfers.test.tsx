@@ -134,7 +134,7 @@ describe("what is kept of transfers", () => {
 
   it("keeps one with failures while its banner is open", async () => {
     const { fake, transfers } = await started();
-    const failed = [{ name: "scan.psd", dir: "C:", code: "in_use" }];
+    const failed = [{ name: "scan.psd", dirPath: "C:", code: "in_use" }];
     fake.transfer(transferOf({ id: 3, phase: "done", files: 3, filesDone: 3, done: 2, failed }));
     await vi.waitFor(() => expect(transfers.failed.value?.id).toBe(3));
     transfers.closeBanner();
@@ -218,7 +218,7 @@ describe("a name that is taken", () => {
 describe("files that failed", () => {
   it("names how many, lists why, and tries them again", async () => {
     const { fake, api } = await started();
-    const failed = [{ name: "scan.psd", dir: "C:\\Users\\me\\Pictures", code: "in_use" }];
+    const failed = [{ name: "scan.psd", dirPath: "C:\\Users\\me\\Pictures", code: "in_use" }];
     fake.transfer(transferOf({ id: 3, phase: "done", files: 3, filesDone: 3, done: 2, failed }));
     await screen.findByText("1 of 3 files could not be copied.");
     expect(screen.getByText("The other 2 are in Art.")).toBeDefined();

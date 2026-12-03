@@ -242,7 +242,7 @@ type TransferClash struct {
 // the Transfer codes.
 type TransferFailure struct {
 	Name string `json:"name"`
-	Dir  string `json:"dir"`
+	DirPath string `json:"dirPath"`
 	Code string `json:"code"`
 }
 

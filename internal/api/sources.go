@@ -21,8 +21,8 @@ type BatchDTO struct {
 	ID       int64  `json:"id"`
 	Site     string `json:"site"`     // the site's ID; empty when none is known
 	SiteName string `json:"siteName"` // the site's own name; empty when none is known
-	DirID    int64  `json:"dirId"`
-	Dir      string `json:"dir"` // the folder's path; empty when it is no longer known
+	Dir      int64  `json:"dir"`
+	DirPath  string `json:"dirPath"` // the folder's path; empty when it is no longer known
 	// Place is the folder inside its library folder: the library folder's
 	// name and the path below it (Refs\Armor). The whole path when it is in
 	// none; empty when the folder is no longer known.

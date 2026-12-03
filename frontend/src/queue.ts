@@ -37,7 +37,7 @@ export const triesOf = (f: api.JobFailure): number => Math.max(f.attempts, 1);
 export function sortedFailures(step: (kind: string) => string): readonly api.JobFailure[] {
   const columns: Columns<api.JobFailure, FailSort> = {
     file: (f) => f.name,
-    folder: (f) => f.dir,
+    folder: (f) => f.dirPath,
     step: (f) => step(f.kind),
     tries: triesOf,
   };
@@ -109,7 +109,7 @@ function lastPart(path: string): string {
 
 /** Opens the file's folder in a new tab with the file selected. */
 export async function showFile(f: api.JobFailure): Promise<void> {
-  await tabs.openFolder(f.dir, lastPart(f.dir));
+  await tabs.openFolder(f.dirPath, lastPart(f.dirPath));
   const at = s.ids.value.indexOf(f.file);
   if (at >= 0) s.selection.value = sel.only(at);
 }

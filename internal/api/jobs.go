@@ -205,8 +205,8 @@ const RunNowAtMostMinutes = 120
 type JobFailure struct {
 	File     int64  `json:"file"`
 	Name     string `json:"name"`
-	Dir      string `json:"dir"` // the folder's path
-	DirID    int64  `json:"dirId"`
+	Dir      int64  `json:"dir"`
+	DirPath  string `json:"dirPath"` // the folder's path
 	Kind     string `json:"kind"`
 	Code     string `json:"code"` // a worker error code, "no_preview" (a stand-in adapter's), or "timeout", "worker_crashed", "failed"
 	Attempts int    `json:"attempts"`

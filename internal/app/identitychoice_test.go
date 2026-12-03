@@ -55,8 +55,8 @@ func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 
 	got, err := lib.IdentityChoices()
 	must(t, err)
-	if len(got) != 1 || got[0].File.ID != int64(found) || got[0].File.Dir != filepath.Join(root, "2026", "Armor") ||
-		len(got[0].Candidates) != 2 || got[0].Candidates[0].Dir == "" {
+	if len(got) != 1 || got[0].File.ID != int64(found) || got[0].File.DirPath != filepath.Join(root, "2026", "Armor") ||
+		len(got[0].Candidates) != 2 || got[0].Candidates[0].DirPath == "" {
 		t.Fatalf("choices %+v", got)
 	}
 	if since := got[0].Candidates[0].MissingMs; since == 0 || got[0].Candidates[1].MissingMs != since {

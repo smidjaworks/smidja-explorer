@@ -36,7 +36,7 @@ export interface CandidatesProps {
 /** One missing file it could be, as a row: its name, folder and since when it is missing. */
 const drawCandidate = (file: MissingFile): TableRow => ({
   key: file.id,
-  cells: [file.name, file.dir, file.missingMs > 0 ? formatDate(file.missingMs) : ""],
+  cells: [file.name, file.dirPath, file.missingMs > 0 ? formatDate(file.missingMs) : ""],
 });
 
 /** Whether the focus has fallen to the page: the Choose button or the last candidate went. */
@@ -74,7 +74,7 @@ function Candidates({ choice, picked }: CandidatesProps): JSX.Element {
 /** The file that came back, the missing files it could be, and the two answers. */
 function Question({ choice }: QuestionProps): JSX.Element {
   const picked = identity.picked.value;
-  const path = `${choice.file.dir}\\${choice.file.name}`.replace(/\\\\+/g, "\\");
+  const path = `${choice.file.dirPath}\\${choice.file.name}`.replace(/\\\\+/g, "\\");
   return (
     <section class="identity" aria-label={t("identity.question")}>
       <div class="identity__file">

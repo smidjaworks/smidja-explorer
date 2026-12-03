@@ -178,7 +178,7 @@ export function FailureList({ now }: FailureListProps): JSX.Element {
     <div class="transfer-failures">
       {(now.failed ?? []).map((f) => (
         <ListRow
-          key={`${f.dir}/${f.name}`}
+          key={`${f.dirPath}/${f.name}`}
           columns="minmax(0, 1fr) minmax(0, 1fr)"
           cells={[f.name, t(`transfer.code.${tr.codeOf(f.code)}`)]}
         />
