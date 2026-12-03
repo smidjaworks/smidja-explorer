@@ -1,7 +1,7 @@
 // The GPU pack and whether the model features can run (board 46).
 
 import { describe, expect, it } from "vitest";
-import { featureLook, packBusy, packNeeded, packOf, packReady } from "./gpupack";
+import { featureLook, packBusy, packNeeded, packOf, packReady, serverNeeded, serverOf } from "./gpupack";
 import { modelOf, modelsStateOf, packOf as fakePack } from "./test/fakeModels";
 
 const features = modelsStateOf([]).features;
@@ -32,5 +32,14 @@ describe("the pack", () => {
     const offered = fakePack({ id: "new" });
     expect(packOf([offered, old])?.id).toBe("old");
     expect(packOf([offered])?.id).toBe("new");
+  });
+
+  it("is not llama-server, the other runtime, which is asked for while it is not installed", () => {
+    const llama = fakePack({ id: "llama", roles: ["runtime:llama-server"] });
+    const pack = fakePack({ state: "ready" });
+    expect(packOf([llama, pack])?.id).toBe("gpu-pack");
+    expect(serverOf([llama, pack])?.id).toBe("llama");
+    expect(serverNeeded([llama, pack])).toBe(true);
+    expect(serverNeeded([{ ...llama, state: "ready" }])).toBe(false);
   });
 });

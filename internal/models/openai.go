@@ -25,8 +25,29 @@ const requestLimit = 3 * time.Minute
 // serverClient is the HTTP client of the server runners.
 func serverClient() *http.Client { return &http.Client{Timeout: requestLimit} }
 
-// postJSON sends req to url as JSON and reads the answer into reply.
-func postJSON(ctx context.Context, hc *http.Client, url string, req, reply any) error {
+// endpoint is where a server's requests go: its API's address, and the
+// key they carry.
+type endpoint struct{ base, key string }
+
+// endpointOf is srv's endpoint now.
+func endpointOf(srv c.ModelServer) endpoint { return endpoint{base: srv.BaseURL(), key: srv.APIKey()} }
+
+// post sends req to the path under the endpoint as JSON and reads the
+// answer into reply.
+func (at endpoint) post(ctx context.Context, hc *http.Client, path string, req, reply any) error {
+	return postJSON(ctx, hc, at.base+path, at.key, req, reply)
+}
+
+// withKey puts the API key on a request as a bearer token; "" puts none.
+func withKey(hr *http.Request, key string) {
+	if key != "" {
+		hr.Header.Set("Authorization", "Bearer "+key)
+	}
+}
+
+// postJSON sends req to url as JSON with the key and reads the answer
+// into reply.
+func postJSON(ctx context.Context, hc *http.Client, url, key string, req, reply any) error {
 	body, err := json.Marshal(req)
 	if err != nil {
 		return err
@@ -36,6 +57,7 @@ func postJSON(ctx context.Context, hc *http.Client, url string, req, reply any) 
 		return err
 	}
 	hr.Header.Set("Content-Type", "application/json")
+	withKey(hr, key)
 	resp, err := hc.Do(hr)
 	if err != nil {
 		return err
@@ -57,12 +79,13 @@ func postJSON(ctx context.Context, hc *http.Client, url string, req, reply any) 
 	return nil
 }
 
-// getOK asks url and says whether it answered 200.
-func getOK(ctx context.Context, hc *http.Client, url string) error {
+// getOK asks url with the key and says whether it answered 200.
+func getOK(ctx context.Context, hc *http.Client, url, key string) error {
 	hr, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
 	}
+	withKey(hr, key)
 	resp, err := hc.Do(hr)
 	if err != nil {
 		return err
@@ -94,7 +117,7 @@ func short(b []byte) string {
 // server's one slot takes them. An input's own error stays with it; any
 // other ends the batch.
 func runServer[I, V any](ctx context.Context, srv c.ModelServer, in []I,
-	one func(ctx context.Context, base string, in I) (V, error),
+	one func(ctx context.Context, at endpoint, in I) (V, error),
 ) ([]V, []error, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
@@ -105,10 +128,10 @@ func runServer[I, V any](ctx context.Context, srv c.ModelServer, in []I,
 	if err := srv.Start(ctx); err != nil {
 		return nil, nil, err
 	}
-	base := srv.BaseURL()
+	at := endpointOf(srv)
 	out, errs := make([]V, len(in)), make([]error, len(in))
 	for i, input := range in {
-		out[i], errs[i] = one(ctx, base, input)
+		out[i], errs[i] = one(ctx, at, input)
 		if errs[i] != nil && !ownError(errs[i]) {
 			if err := ctx.Err(); err != nil {
 				return nil, nil, err

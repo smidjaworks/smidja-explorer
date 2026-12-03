@@ -42,13 +42,7 @@ The app downloads these onto the owner's machine when the owner asks, showing ea
 |---|---|---|---|
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.32.0, the GPU build | Running the models in the worker, part of the GPU pack | MIT | Notice, shown with the pack |
 | CUDA (cuBLAS, cuBLASLt) and cuDNN 9 | The GPU pack's maths, fetched from NVIDIA's archives | NVIDIA's licences | Downloaded onto the user's machine, not shipped or mirrored; to be read again before any release (phase 8) |
-| Models (SigLIP 2, PixAI, WD, JoyTag) | Embeddings and tags | Per model, in the catalogue | Shown before download and under About › Licences |
-
-## Planned, not in a build yet
-
-| Component | Phase | Licence | What it asks of us |
-|---|---|---|---|
-| `llama-server` (llama.cpp), CUDA build | 5 | MIT | Notice; downloaded at run time like the GPU pack |
-| The description models (MiniCPM-V 4.6, Qwen3.5-2B) and the text embedding model | 5 | Per model, checked on each model card | Shown in the catalogue before download |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-server`, release b12774, the CUDA 13.5 build for Windows | Running the description model and the text model on `127.0.0.1` ([ADR 0059](docs/adr/0059-model-contracts-and-search-by-meaning.md)); it loads cuBLAS from the GPU pack | MIT; with [nlohmann/json](https://github.com/nlohmann/json) built in (MIT) and LLVM's OpenMP runtime `libomp.dll` (Apache-2.0 WITH LLVM-exception) | Notices: the release carries none of llama.cpp's texts, so the app fetches `LICENSE` and `licenses/LICENSE-jsonhpp` from GitHub at the build's commit and keeps them with the program, beside the OpenMP text from the zip; shown before download and under About › Licences |
+| Models (SigLIP 2, PixAI, WD, JoyTag, Qwen3.5-2B, MiniCPM-V 4.6, Qwen3-Embedding-0.6B) | Embeddings, tags, descriptions and the descriptions' vectors | Per model, in the catalogue (all Apache-2.0) | Shown before download and under About › Licences |
 
 The MIT licence covers this repository's own code only. It does not change the terms of anything above, and a release that includes libvips has to meet the LGPL (2.1, and 3.0 for libheif) for that part.

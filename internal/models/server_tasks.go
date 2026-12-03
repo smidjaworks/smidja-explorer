@@ -77,7 +77,7 @@ func (r *ServerResolver) Resolve(ctx context.Context, in []c.ResolveInput) ([]c.
 	}), nil
 }
 
-func (r *ServerResolver) one(ctx context.Context, base string, in c.ResolveInput) ([]c.LeftoverAnswer, error) {
+func (r *ServerResolver) one(ctx context.Context, at endpoint, in c.ResolveInput) ([]c.LeftoverAnswer, error) {
 	out := make([]c.LeftoverAnswer, len(in.Leftovers))
 	var asked []int
 	for i, l := range in.Leftovers {
@@ -98,7 +98,7 @@ func (r *ServerResolver) one(ctx context.Context, base string, in c.ResolveInput
 		lines[n] = leftoverLine(strconv.Itoa(n+1), in.Leftovers[i], labels[n])
 	}
 	text := resolvePrompt + captionContext(in.Captions) + "\n\n" + strings.Join(lines, "\n")
-	got, err := askObject(ctx, r.client, base, r.request(text, props))
+	got, err := askObject(ctx, r.client, at, r.request(text, props))
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +150,7 @@ func (m *ServerMatcher) Match(ctx context.Context, in []c.MatchInput) ([]c.Match
 	}), nil
 }
 
-func (m *ServerMatcher) one(ctx context.Context, base string, in c.MatchInput) ([]c.TagID, error) {
+func (m *ServerMatcher) one(ctx context.Context, at endpoint, in c.MatchInput) ([]c.TagID, error) {
 	if in.View.Ref.Kind != c.ViewImage {
 		return nil, inputError(in.Input, "%s checks images only", m.entry.Info.ID)
 	}
@@ -171,7 +171,7 @@ func (m *ServerMatcher) one(ctx context.Context, base string, in c.MatchInput) (
 		{Type: partText, Text: matchPrompt + "\n\n" + strings.Join(lines, "\n")},
 		{Type: "image_url", ImageURL: &imageURL{URL: "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(pic.Data)}},
 	}
-	got, err := askObject(ctx, m.client, base, taskRequest(m.entry, parts, props))
+	got, err := askObject(ctx, m.client, at, taskRequest(m.entry, parts, props))
 	if err != nil {
 		return nil, err
 	}
@@ -215,9 +215,9 @@ func taskRequest(e ServerEntry, parts []chatPart, schemas []any) chatRequest {
 }
 
 // askObject sends a task's chat and reads its answer, a JSON object.
-func askObject(ctx context.Context, hc *http.Client, base string, req chatRequest) (map[string]json.RawMessage, error) {
+func askObject(ctx context.Context, hc *http.Client, at endpoint, req chatRequest) (map[string]json.RawMessage, error) {
 	var reply chatReply
-	if err := postJSON(ctx, hc, base+"/chat/completions", req, &reply); err != nil {
+	if err := at.post(ctx, hc, "/chat/completions", req, &reply); err != nil {
 		return nil, err
 	}
 	if len(reply.Choices) == 0 {

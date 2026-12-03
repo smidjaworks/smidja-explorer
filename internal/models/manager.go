@@ -66,6 +66,16 @@ type Manager struct {
 	// StateChanged is told after a model's state or a role changed: the
 	// registry is built again. nil tells nothing.
 	StateChanged func()
+	// ServerFor is the server a model llama-server runs is checked on at
+	// install (the app's, started for the check, or the owner's), or the
+	// detail the check waits with; nil checks none: they wait.
+	ServerFor func(e CatalogueEntry, dir string) (srv c.ModelServer, wait string)
+	// Imager makes the images a description model is checked with: the
+	// worker's thumbnail.
+	Imager Imager
+	// StopServers stops the app's model servers before llama-server's
+	// files or a model it runs are moved or removed. nil stops none.
+	StopServers  func(ctx context.Context) error
 	clock        func() time.Time
 	sameDrive    func(a, b string) bool // whether a rename moves a folder between a and b
 	saveEvery    time.Duration          // how often a download's progress is stored

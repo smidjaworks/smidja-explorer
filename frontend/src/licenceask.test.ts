@@ -57,4 +57,15 @@ describe("accepting the licences", () => {
     expect(api.licenceText).toHaveBeenCalledTimes(1);
     expect(ask.asking.value?.ids).toEqual(["a"]);
   });
+
+  it("asks for llama-server with the first model it runs, and not for a model the worker runs", async () => {
+    const llama = packOf({ id: "llama", roles: ["runtime:llama-server"], licences: [] });
+    const list = [packOf({ state: "ready" }), llama, modelOf({ id: "cap", served: true }), modelOf({ id: "a" })];
+    const { ask } = await fresh(list);
+    ask.ask("cap");
+    expect(ask.asking.value?.ids).toEqual(["llama", "cap"]);
+    ask.cancel();
+    ask.ask("a");
+    expect(ask.asking.value?.ids).toEqual(["a"]);
+  });
 });

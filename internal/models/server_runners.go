@@ -61,7 +61,7 @@ func (k *ServerCaptioner) Describe(ctx context.Context, in []c.Input) ([]c.Capti
 	}), nil
 }
 
-func (k *ServerCaptioner) one(ctx context.Context, base string, in c.Input) (c.Caption, error) {
+func (k *ServerCaptioner) one(ctx context.Context, at endpoint, in c.Input) (c.Caption, error) {
 	if in.View.Ref.Kind != c.ViewImage || !k.entry.Info.Reads(c.ViewImage) {
 		return c.Caption{}, inputError(in, "%s describes images only", k.entry.Info.ID)
 	}
@@ -71,7 +71,7 @@ func (k *ServerCaptioner) one(ctx context.Context, base string, in c.Input) (c.C
 		return c.Caption{}, err
 	}
 	var reply chatReply
-	if err := postJSON(ctx, k.client, base+"/chat/completions", k.request(pic.Data), &reply); err != nil {
+	if err := at.post(ctx, k.client, "/chat/completions", k.request(pic.Data), &reply); err != nil {
 		return c.Caption{}, err
 	}
 	cp, err := readCaption(reply, len(spec.Schema) > 0)
@@ -227,13 +227,13 @@ type embedReply struct {
 	} `json:"data"`
 }
 
-func (e *ServerEmbedder) one(ctx context.Context, base string, in c.Input) ([]float32, error) {
+func (e *ServerEmbedder) one(ctx context.Context, at endpoint, in c.Input) ([]float32, error) {
 	if in.View.Ref.Kind != c.ViewText || !e.entry.Info.Reads(c.ViewText) {
 		return nil, inputError(in, "%s reads text only", e.entry.Info.ID)
 	}
 	var reply embedReply
 	req := embedRequest{Model: e.entry.Model, Input: in.View.Text, EncodingFormat: "float"}
-	if err := postJSON(ctx, e.client, base+"/embeddings", req, &reply); err != nil {
+	if err := at.post(ctx, e.client, "/embeddings", req, &reply); err != nil {
 		return nil, err
 	}
 	if len(reply.Data) != 1 || len(reply.Data[0].Embedding) != e.entry.Info.Dim {
@@ -273,8 +273,9 @@ func (e *ServerEmbedder) TextFits(text string) bool {
 	case limit <= 0:
 		return true
 	}
-	base := strings.TrimSuffix(e.srv.BaseURL(), "/v1")
-	if base == "" {
+	at := endpointOf(e.srv)
+	at.base = strings.TrimSuffix(at.base, "/v1")
+	if at.base == "" {
 		return true
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), tokenizeLimit)
@@ -282,7 +283,7 @@ func (e *ServerEmbedder) TextFits(text string) bool {
 	var reply struct {
 		Tokens []json.RawMessage `json:"tokens"`
 	}
-	if err := postJSON(ctx, e.client, base+"/tokenize", map[string]string{"content": text}, &reply); err != nil {
+	if err := at.post(ctx, e.client, "/tokenize", map[string]string{"content": text}, &reply); err != nil {
 		return true
 	}
 	return len(reply.Tokens) <= limit

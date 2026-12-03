@@ -15,6 +15,15 @@ import (
 // acceptance and state are a model's (ADR 0047 §16).
 const RoleRuntime ModelRole = "runtime"
 
+// RoleServerRuntime is the role of llama-server's own download, the
+// program the description and text models run in (ADR 0059 §2): a runtime
+// like the GPU pack, never a model's role.
+const RoleServerRuntime ModelRole = "runtime:llama-server"
+
+// IsRuntime says whether a row's role is a runtime's: the GPU pack's or
+// llama-server's, not a model's.
+func IsRuntime(r ModelRole) bool { return r == RoleRuntime || r == RoleServerRuntime }
+
 // ModelState is where an installed model is (ADR 0047 §16).
 type ModelState string
 

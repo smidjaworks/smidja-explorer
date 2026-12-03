@@ -160,3 +160,54 @@ func TestAPackFileFoundRightIsRecordedAtOnce(t *testing.T) {
 		t.Errorf("remaining %d, want %d", remaining(e, dir), want)
 	}
 }
+
+// llama-server's download is a runtime of its own (ADR 0059 §2): its
+// archive's files taken out into llama-server\<version>, a licence's text
+// fetched into the download folder and copied beside them; its program is
+// used only with the GPU pack ready, whose folder its libraries come from.
+func TestLlamasDownloadIsARuntimeOfItsOwn(t *testing.T) {
+	d, gpu := packTest(t)
+	ctx := context.Background()
+	if exe, _ := d.m.LlamaProgram(ctx); exe != "" {
+		t.Fatalf("a program before its download: %s", exe)
+	}
+	program := []byte("the program")
+	var b bytes.Buffer
+	zw := zip.NewWriter(&b)
+	w, _ := zw.Create("llama-server.exe")
+	_, _ = w.Write(program)
+	must(t, zw.Close())
+	_, zipURL := serve(t, b.Bytes())
+	_, textURL := serve(t, testLicence)
+	e := CatalogueEntry{
+		ID: "test-llama", Kind: KindRuntime, Name: "Test llama-server", Roles: []c.ModelRole{c.RoleServerRuntime}, Version: "b1",
+		Files: []File{
+			{Name: "llama.zip", URL: zipURL + "/llama.zip", Size: int64(b.Len()), SHA256: sha(b.Bytes()), Extract: []Extract{
+				{From: "llama-server.exe", To: "llama-server.exe", Size: int64(len(program)), SHA256: sha(program)},
+			}},
+			{Name: "licences/MIT.txt", URL: textURL + "/LICENSE", Size: int64(len(testLicence)), SHA256: sha(testLicence)},
+		},
+		Licences: []LicencePart{{Part: "llama.cpp", SPDX: "MIT", Text: "licences/MIT.txt", SHA256: sha(testLicence)}},
+		Verified: "downloaded",
+	}
+	offer(d.m, e)
+	must(t, d.m.Download(ctx, e.ID, e.LicenceKey()))
+	settle(t, d.m)
+	dir := filepath.Join(d.m.rootPath(ctx), "llama-server", "b1")
+	exe, libs := d.m.LlamaProgram(ctx)
+	if exe != filepath.Join(dir, "llama-server.exe") || len(libs) != 1 || libs[0] != gpu.Dir {
+		t.Fatalf("program %q with %v; row %+v", exe, libs, rowOf(t, d.lib, e.ID))
+	}
+	for _, name := range []string{"licences/MIT.txt", "download/licences/MIT.txt"} {
+		if !fileExists(filepath.Join(dir, filepath.FromSlash(name))) {
+			t.Errorf("%s is missing", name)
+		}
+	}
+	if p, _ := d.m.RuntimeParams(ctx); p.Dir != gpu.Dir {
+		t.Errorf("the GPU pack is now %s", p.Dir)
+	}
+	must(t, os.WriteFile(exe, []byte("changed program"), 0o644))
+	if again, _ := d.m.LlamaProgram(ctx); again != "" || rowOf(t, d.lib, e.ID).State != c.ModelFailed {
+		t.Errorf("a changed program is used: %q", again)
+	}
+}

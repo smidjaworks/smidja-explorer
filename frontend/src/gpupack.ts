@@ -22,10 +22,26 @@ export function featureLook(f: Features): FeatureLook {
   return REASONS[f.reason] ?? "noReading";
 }
 
-/** The pack's entry: the one installed, else the one the catalogue offers. */
-export function packOf(list: readonly Model[]): Model | undefined {
-  const packs = list.filter((m) => m.kind === "runtime");
-  return packs.find((m) => m.state !== "") ?? packs.find((m) => m.supported);
+/** The GPU pack's role, and llama-server's: the two runtimes the catalogue offers (ADR 0047 §16, 0059 §2). */
+export const PACK_ROLE = "runtime";
+export const SERVER_ROLE = "runtime:llama-server";
+
+/** A runtime's entry: the one installed, else the one the catalogue offers. */
+function runtimeOf(list: readonly Model[], role: string): Model | undefined {
+  const runtimes = list.filter((m) => m.kind === "runtime" && m.roles.includes(role));
+  return runtimes.find((m) => m.state !== "") ?? runtimes.find((m) => m.supported);
+}
+
+/** The GPU pack's entry: the one installed, else the one the catalogue offers. */
+export const packOf = (list: readonly Model[]): Model | undefined => runtimeOf(list, PACK_ROLE);
+
+/** llama-server's entry, which the description and text models run in: the one installed, else the one offered. */
+export const serverOf = (list: readonly Model[]): Model | undefined => runtimeOf(list, SERVER_ROLE);
+
+/** Whether a served model's download asks for llama-server first: it is offered and not installed. */
+export function serverNeeded(list: readonly Model[]): boolean {
+  const llama = serverOf(list);
+  return llama !== undefined && llama.state === "";
 }
 
 /** Whether a ready pack is installed: models can be checked and run. */

@@ -30,6 +30,7 @@ var purposes = []purpose{
 		none: "None yet: the description model and the text embedder come with phase 5 ([ADR 0059](adr/0059-model-contracts-and-search-by-meaning.md)).",
 	},
 	{title: "Runtime: GPU pack", roles: []c.ModelRole{c.RoleRuntime}},
+	{title: "Runtime: llama-server", roles: []c.ModelRole{c.RoleServerRuntime}},
 }
 
 // roleNames are the roles as the page names them.
@@ -40,6 +41,7 @@ var roleNames = map[c.ModelRole]string{
 	c.RoleCaptionerImage:   "description",
 	c.RoleEmbedderText:     "text embedder",
 	c.RoleRuntime:          "runtime",
+	c.RoleServerRuntime:    "model server",
 }
 
 // page writes markdown.

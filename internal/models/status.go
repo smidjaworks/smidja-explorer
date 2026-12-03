@@ -93,7 +93,7 @@ func modelDTO(e CatalogueEntry, row c.InstalledModel, installed bool, roles []c.
 // the owner use a model for anything, with no terms passed on to what it
 // makes (ADR 0047 §11). NVIDIA's are the runtime's, shown and accepted.
 var permissive = []string{
-	"Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unlicense", "CC0-1.0",
+	"Apache-2.0", "Apache-2.0 WITH LLVM-exception", "MIT", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Unlicense", "CC0-1.0",
 	"LicenseRef-NVIDIA-CUDA-EULA", "LicenseRef-NVIDIA-cuDNN-SLA",
 }
 
@@ -171,7 +171,7 @@ func (m *Manager) Select(ctx context.Context, role c.ModelRole, id string) error
 	switch {
 	case err != nil:
 		return errUnknown(id)
-	case !slices.Contains(e.Roles, role) || role == c.RoleRuntime:
+	case !slices.Contains(e.Roles, role) || c.IsRuntime(role):
 		return errRole(id, string(role))
 	case row.State != c.ModelReady:
 		return errState(id, string(row.State))

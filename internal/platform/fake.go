@@ -185,7 +185,9 @@ func (f *Fake) GPUUsage(own []int) (contracts.GPUUsage, error) {
 		return u, f.Err
 	}
 	u.OthersPct, u.OthersEncPct, u.OthersMemMB = 0, 0, 0
+	u.ProcMemMB = make(map[int]int, len(f.GPUProcs))
 	for pid, p := range f.GPUProcs {
+		u.ProcMemMB[pid] = p.MemMB
 		if !slices.Contains(own, pid) {
 			u.OthersPct += p.Pct
 			u.OthersEncPct += p.EncPct
