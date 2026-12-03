@@ -77,6 +77,16 @@ function JobActions({ actions }: JobActionsProps): JSX.Element | null {
   );
 }
 
+/** How far, while the work moves or waits; null with nothing to count, idle or failed. */
+function barOf(
+  state: JobState,
+  value: number | undefined,
+  max: number | undefined,
+): { value: number; max: number } | null {
+  if (value === undefined || max === undefined || max <= 0) return null;
+  return state === "idle" || state === "failed" ? null : { value, max };
+}
+
 /** One kind of background work: its name, its state as a Status, how far, what it does now, and its own buttons. Paused by the owner and failed stand out with a bar at the left. */
 export function JobCard({
   name,
@@ -91,8 +101,7 @@ export function JobCard({
   actions = [],
   children,
 }: JobCardProps): JSX.Element {
-  const bar = value !== undefined && max !== undefined && max > 0 && state !== "idle" && state !== "failed";
-  const shown = bar ? { value, max } : null;
+  const shown = barOf(state, value, max);
   return (
     <section class={cx("ap-job", `ap-job--${state}`)} aria-label={name}>
       <div class="ap-job__line">

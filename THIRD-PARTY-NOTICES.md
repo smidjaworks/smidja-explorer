@@ -32,7 +32,7 @@ These bring further modules with them (listed as indirect in `go.mod` and in `fr
 
 ## Used to build, not shipped
 
-Vite with `@preact/preset-vite`, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's unit tests: Vitest, `@testing-library/preact` and happy-dom (all MIT). For the Go tests: [jsonschema](https://github.com/santhosh-tekuri/jsonschema) (`github.com/santhosh-tekuri/jsonschema/v6`, Apache-2.0), which checks the worker protocol's golden transcripts against its schema. For the worker's tests: the CPU build of [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.32.0 (the NuGet package `Microsoft.ML.OnnxRuntime`, MIT), fetched by `cmd/fetchdeps`; the worker is also compiled against its C header.
+Vite with `@preact/preset-vite`, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's linter: ESLint with `@eslint/js`, typescript-eslint (on TypeScript 6, whose compiler API it reads; the type check runs TypeScript 7) and `eslint-plugin-react-hooks` (MIT; their dependencies MIT, Apache-2.0, ISC and BSD, `minimatch` held at the ISC 9.0 line). For the UI's unit tests: Vitest, `@testing-library/preact` and happy-dom (all MIT). For the Go tests: [jsonschema](https://github.com/santhosh-tekuri/jsonschema) (`github.com/santhosh-tekuri/jsonschema/v6`, Apache-2.0), which checks the worker protocol's golden transcripts against its schema. For the worker's tests: the CPU build of [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.32.0 (the NuGet package `Microsoft.ML.OnnxRuntime`, MIT), fetched by `cmd/fetchdeps`; the worker is also compiled against its C header.
 
 ## Downloaded at run time, not shipped
 

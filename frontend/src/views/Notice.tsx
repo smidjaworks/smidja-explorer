@@ -29,12 +29,47 @@ const sentences = {
   describing: "toast.describing",
 } as const satisfies Record<Counted["kind"], string>;
 
+/** A test of whether a toast is of one of these kinds. */
+const kindIn =
+  <K extends Told["kind"]>(kinds: readonly K[]) =>
+  (told: Told): told is Extract<Told, { kind: K }> =>
+    kinds.some((k) => k === told.kind);
+
 /** The toasts of undo (board 42) and of adding to a collection (board 41). */
-type UndoTold = Extract<Told, { kind: "step" | "added" | "undone" | "redone" | "partly" | "refused" }>;
+const UNDO = ["step", "added", "undone", "redone", "partly", "refused"] as const;
+type UndoTold = Extract<Told, { kind: (typeof UNDO)[number] }>;
+const isUndo = kindIn(UNDO);
 
-const undoKinds: ReadonlySet<string> = new Set(["step", "added", "undone", "redone", "partly", "refused"]);
+/** The toasts of work on files: tags confirmed or rejected, copies and moves, imports and exports. */
+const FILE_WORK = [
+  "confirmedTag",
+  "rejectedTag",
+  "copiedTo",
+  "movedTo",
+  "copiedUp",
+  "imported",
+  "exported",
+  "exportImported",
+  "importUndone",
+] as const;
+type FileWork = Extract<Told, { kind: (typeof FILE_WORK)[number] }>;
+const isFileWork = kindIn(FILE_WORK);
 
-const isUndo = (told: Told): told is UndoTold => undoKinds.has(told.kind);
+/** The toasts of a count alone. */
+const isCounted = kindIn(["copied", "deleted", "skipped", "removed", "back", "duplicates", "describing"] as const);
+
+/** The toasts of what was put on the clipboard or saved, and of a picture not searched with. */
+const CLIP = ["imageSearch", "imageSaved", "colourCopied", "descriptionCopied", "addressesCopied"] as const;
+type ClipTold = Extract<Told, { kind: (typeof CLIP)[number] }>;
+const isClip = kindIn(CLIP);
+
+/** The toasts of the data folder and the models folder. */
+const DATA = ["dataMoved", "dataNotMoved", "restored", "thumbsRemade", "modelsMoved"] as const;
+type DataTold = Extract<Told, { kind: (typeof DATA)[number] }>;
+const isData = kindIn(DATA);
+
+/** Every other toast. */
+type OtherTold = Exclude<Told, UndoTold | FileWork | Counted | ClipTold | DataTold>;
 
 /** What a toast of undo says: a step made, undone, done again, undone in part, or refused. */
 function undoSentence(told: UndoTold): string {
@@ -76,30 +111,8 @@ const refusalKeys = {
   tooMany: "outside.tooMany",
 } as const satisfies Record<Extract<Told, { kind: "imageSearch" }>["refusal"], string>;
 
-/** What the toast says. */
-function sentence(told: Told): string {
-  if (told.kind === "imageSearch") return t(refusalKeys[told.refusal]);
-  if (told.kind === "imageSaved") return t("outside.saved", { name: told.name, folder: told.folder });
-  if (told.kind === "colourCopied") return t("toast.colourCopied", { hex: told.hex });
-  if (told.kind === "descriptionCopied") return t("toast.descriptionCopied");
-  if (told.kind === "addressesCopied") return t("toast.addressesCopied", { count: told.count });
-
-  if (isUndo(told)) return undoSentence(told);
-  if (told.kind === "similarOff") return offText(told.block);
-  if (told.kind === "photoRule") return photoRuleSentence(told);
-  if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
-  if (told.kind === "dataMoved") return t("toast.dataMoved");
-  if (told.kind === "unignored") return t("toast.unignored", { name: told.name });
-  if (told.kind === "dataNotMoved") return t("toast.dataNotMoved");
-  if (told.kind === "restored") return t("toast.restored", { date: formatDate(told.atMs) });
-  if (told.kind === "thumbsRemade") return t("toast.thumbsRemade");
-  if (told.kind === "modelsMoved") {
-    return t(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
-  }
-  if (told.kind === "lookalikes") return lookalikesText(told);
-  if (told.kind === "resumed") return t("toast.resumed", { name: told.name });
-  if (told.kind === "runningNow") return t("toast.runningNow", { time: formatTime(told.untilMs) });
-  if (told.kind === "taggerChosen") return t(told.made ? "toast.taggerMade" : "toast.taggerKept", { name: told.name });
+/** What a toast of work on files says. */
+function fileSentence(told: FileWork): string {
   if (told.kind === "confirmedTag" || told.kind === "rejectedTag") {
     const key = told.kind === "confirmedTag" ? "toast.confirmedTag" : "toast.rejectedTag";
     return t(key, { name: told.name, count: told.count });
@@ -111,8 +124,47 @@ function sentence(told: Told): string {
   if (told.kind === "imported") return t("toast.imported", { count: told.count, dest: told.dest });
   if (told.kind === "exported") return t("exchange.exported", { count: told.files, name: told.name });
   if (told.kind === "exportImported") return t("exchange.imported", { count: told.files });
-  if (told.kind === "importUndone") return t("exchange.importUndone");
-  return t(sentences[told.kind], { count: told.count });
+  return t("exchange.importUndone");
+}
+
+/** What a toast of the clipboard, a saved picture or a picture not searched with says. */
+function clipSentence(told: ClipTold): string {
+  if (told.kind === "imageSearch") return t(refusalKeys[told.refusal]);
+  if (told.kind === "imageSaved") return t("outside.saved", { name: told.name, folder: told.folder });
+  if (told.kind === "colourCopied") return t("toast.colourCopied", { hex: told.hex });
+  if (told.kind === "descriptionCopied") return t("toast.descriptionCopied");
+  return t("toast.addressesCopied", { count: told.count });
+}
+
+/** What a toast of the data folder or the models folder says. */
+function dataSentence(told: DataTold): string {
+  if (told.kind === "dataMoved") return t("toast.dataMoved");
+  if (told.kind === "dataNotMoved") return t("toast.dataNotMoved");
+  if (told.kind === "restored") return t("toast.restored", { date: formatDate(told.atMs) });
+  if (told.kind === "thumbsRemade") return t("toast.thumbsRemade");
+  return t(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
+}
+
+/** What any other toast says. */
+function otherSentence(told: OtherTold): string {
+  if (told.kind === "similarOff") return offText(told.block);
+  if (told.kind === "photoRule") return photoRuleSentence(told);
+  if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
+  if (told.kind === "unignored") return t("toast.unignored", { name: told.name });
+  if (told.kind === "lookalikes") return lookalikesText(told);
+  if (told.kind === "resumed") return t("toast.resumed", { name: told.name });
+  if (told.kind === "runningNow") return t("toast.runningNow", { time: formatTime(told.untilMs) });
+  return t(told.made ? "toast.taggerMade" : "toast.taggerKept", { name: told.name });
+}
+
+/** What the toast says. */
+function sentence(told: Told): string {
+  if (isUndo(told)) return undoSentence(told);
+  if (isFileWork(told)) return fileSentence(told);
+  if (isCounted(told)) return t(sentences[told.kind], { count: told.count });
+  if (isClip(told)) return clipSentence(told);
+  if (isData(told)) return dataSentence(told);
+  return otherSentence(told);
 }
 
 /** Files copied from subfolders: from how many. */

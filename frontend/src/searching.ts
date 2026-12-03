@@ -61,7 +61,7 @@ export function needMatches(ids: readonly number[]): void {
 
 /** Where a row matched the words or the sentence of the list on screen; undefined while not known or not matched. */
 export function matchOf(id: number): api.RowMatch | undefined {
-  matchesVersion.value;
+  void matchesVersion.value;
   const { search, text } = s.searched.value;
   if (!matching(search) || text !== heldFor) return undefined;
   return held.get(id) ?? undefined;
@@ -72,7 +72,7 @@ export const bothSources = (search: api.SearchState): boolean => search.sentence
 
 /** Whether Go has said where a row matched the list on screen, or that it did not. */
 export function matchKnown(id: number): boolean {
-  matchesVersion.value;
+  void matchesVersion.value;
   const { search, text } = s.searched.value;
   return matching(search) && text === heldFor && held.has(id);
 }

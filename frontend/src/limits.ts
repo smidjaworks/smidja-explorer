@@ -55,10 +55,8 @@ export function parse(text: string): number | null {
 
 /** Marks or clears a field's problem. */
 function mark(key: LimitKey, problem: Problem | null): void {
-  const next = { ...problems.value };
-  if (problem) next[key] = problem;
-  else delete next[key];
-  problems.value = next;
+  const { [key]: _was, ...others } = problems.value;
+  problems.value = problem ? { ...others, [key]: problem } : others;
 }
 
 /**

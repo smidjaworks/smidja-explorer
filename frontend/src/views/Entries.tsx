@@ -213,9 +213,9 @@ const isCut = (item: Item): boolean => (typeof item === "number" ? isCutFile(ite
 export function Entries(): JSX.Element {
   const mode = s.view.value;
   const selection = s.selection.value;
-  s.rowsVersion.value; // draw again when rows arrive
-  matchesVersion.value; // and when it is known where they matched a search
-  palettesVersion.value; // and when their palettes arrive while a colour is searched
+  void s.rowsVersion.value; // draw again when rows arrive
+  void matchesVersion.value; // and when it is known where they matched a search
+  void palettesVersion.value; // and when their palettes arrive while a colour is searched
   const table = mode === "details";
   const sections = sectionsFor(mode, s.dirs(), { ids: s.ids.value, groups: groups.value });
   const renaming = rn.target.value;

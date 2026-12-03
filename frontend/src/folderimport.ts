@@ -199,14 +199,14 @@ function change(patch: Partial<Choices>): void {
 export async function chooseFrom(title: string): Promise<void> {
   try {
     const from = await api.pickFolder(title);
-    if (from !== "") await useFrom(from);
+    if (from !== "") await takeFrom(from);
   } catch (err) {
     refused.value = api.toApiError(err);
   }
 }
 
 /** Sets From and reads its subfolders' names by level, with the kinds chosen last for it. */
-async function useFrom(from: string): Promise<void> {
+async function takeFrom(from: string): Promise<void> {
   change({ from, levels: [], kinds: [] });
   const got = await api.importLevels(from);
   change({ levels: got.levels, kinds: got.levels.map((l) => l.kind), byNames: got.byNames });
@@ -218,7 +218,7 @@ export async function dropped(drop: api.FolderImportDrop): Promise<void> {
   donePill.value = false;
   choices.value = empty(drop.into);
   try {
-    await useFrom(drop.from);
+    await takeFrom(drop.from);
   } catch (err) {
     refused.value = api.toApiError(err);
   }

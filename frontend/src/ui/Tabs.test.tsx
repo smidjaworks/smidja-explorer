@@ -110,7 +110,7 @@ describe("Tabs", () => {
 
   it("marks a tab that takes drops and hands it the drag", () => {
     const drop: TabDrop = {
-      attributes: { "data-file-drop-target": "", "data-drop-path": "C:\Art" },
+      attributes: { "data-file-drop-target": "", "data-drop-path": "C:\\Art" },
       onDragOver: vi.fn(),
       onDragLeave: vi.fn(),
       onDrop: vi.fn(),
@@ -125,7 +125,7 @@ describe("Tabs", () => {
       />,
     );
     const [art, settings] = screen.getAllByRole("presentation");
-    expect(art?.getAttribute("data-drop-path")).toBe("C:\Art");
+    expect(art?.getAttribute("data-drop-path")).toBe("C:\\Art");
     expect(settings?.hasAttribute("data-file-drop-target")).toBe(false);
     fireEvent.dragOver(art ?? document.body);
     fireEvent.drop(art ?? document.body);

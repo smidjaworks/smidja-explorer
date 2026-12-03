@@ -238,7 +238,7 @@ function LookKeys({ from }: LookKeysProps): JSX.Element {
 
 /** The panel of the file: the full viewer's, or the look-only one's. */
 export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
-  s.rowsVersion.value; // the facts come with the row
+  void s.rowsVersion.value; // the facts come with the row
   const row = v.row(id);
   const from = v.list.value.from;
   if (from !== undefined) return <LookInfo id={id} row={row} from={from} />;

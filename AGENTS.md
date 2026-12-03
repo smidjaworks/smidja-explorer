@@ -70,7 +70,7 @@ wails3 build          worker, bindings, UI and app into bin/
 wails3 dev            the same, with hot reload of the UI
 wails3 task test      go vet, go test, the worker's tests, the UI's unit tests (Vitest)
 wails3 task test:full the same with the long scale tests of the thumbnail and vector stores
-wails3 task lint      golangci-lint (.golangci.yml) and the UI type check
+wails3 task lint      golangci-lint (.golangci.yml), the UI type check and ESLint (frontend/eslint.config.js)
 wails3 task fmt       gofumpt, goimports, prettier
 wails3 task worker:deps                 fetch libvips into worker/deps (the build runs it when missing)
 wails3 task models:docs                 docs/models.md from the catalogue (the build runs it)
@@ -117,7 +117,7 @@ wails3 task db:status CLI_ARGS="-store thumbs"   the same for thumbs.db or vecto
 
 - **Preact components are strictly typed.** Every component has a named, exported props type (`ButtonProps`), an `interface`, with each prop typed exactly: unions of literals for variants, typed callbacks (`onSelect: (id: number) => void`), `ComponentChildren` for children, `readonly` arrays for lists. A component over a list is generic over its item type (`VirtualGrid<T>`). Props are destructured in the signature with their defaults (`{ variant = "count", children }: BadgeProps`); a prop whose name is not an identifier is renamed there (`"aria-label": ariaLabel`). Every component has an explicit return type, `JSX.Element` from `preact` (`| null` when it can draw nothing), and a one-line doc comment saying what it is. Only a component that hands all its props on to a part of itself takes `props`, destructuring what it reads in its first statement (`Field`, `GridTile`).
 - No `any`, no `as` casts to get past the checker, no `// @ts-ignore` (`// @ts-expect-error` only in a test of types), no non-null `!` except on a ref read inside an effect. A value of unknown shape is `unknown` and narrowed before use. Signals, hooks and handlers carry explicit types where not inferred exactly.
-- `strict` stays on in `frontend/tsconfig.json`; the type check is part of `wails3 task lint`.
+- `strict` stays on in `frontend/tsconfig.json`; the type check and ESLint (`frontend/eslint.config.js`: the typing rules, the rules of hooks, and the size limits above for every function and component outside the tests) are part of `wails3 task lint`.
 - A `ui/` component with behaviour (keyboard, selection, windowing) gets a test beside it (`Name.test.tsx`, Vitest) in the same change.
 - **No interface text in components or views.** Every string the app writes is in `frontend/src/i18n`, read with `t(key, values)`; `ui/` components take labels through props. Whole sentences with named values, never joined pieces; counts through plural forms; dates, numbers and sizes through the one formatting module. Go and the worker send codes and data, not sentences ([ADR 0030](docs/adr/0030-interface-languages.md)).
 

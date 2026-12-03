@@ -343,6 +343,6 @@ describe("dragging onto a folder", () => {
   it("marks a place that takes Explorer's files, by folder or by path", async () => {
     const drag = await import("../dragging");
     expect(drag.dropTarget({ id: 7 })).toEqual({ "data-file-drop-target": "", "data-drop-dir": "7" });
-    expect(drag.dropTarget({ path: "C:\Art" })).toEqual({ "data-file-drop-target": "", "data-drop-path": "C:\Art" });
+    expect(drag.dropTarget({ path: "C:\\Art" })).toEqual({ "data-file-drop-target": "", "data-drop-path": "C:\\Art" });
   });
 });
