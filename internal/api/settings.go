@@ -120,26 +120,32 @@ type ListViewDTO struct {
 	Filters map[string]string `json:"filters"`
 }
 
-// PanelDTO is which parts of the viewer's panel are open. Until the owner
-// changes them, the file's part is folded and the metadata open (board 31).
-// NavigatorOff is kept with them: the owner hid the navigator with N, which
-// is otherwise shown while the picture is larger than the stage (ADR 0042).
-// Why is the fold under the suggestions, closed at first (board 39).
-// MergeHelp is "Merge or other name?" in the tag manager and Review,
-// closed at first (board 49). Taggers is "Taggers on this file", closed at
-// first (boards 39 and 48). Note is the note's fold for a file without a
-// note, closed at first; a file with a note shows it open (board 20).
+// PanelDTO is which parts of the viewer's panel are open (board 88). Until
+// the owner changes them, File, Source, Tags and Colours are open and View,
+// Metadata, Collections and the note folded; after that each part keeps
+// the owner's fold. A part open at first is kept as folded (SourceFolded,
+// TagsFolded, ColoursFolded), so a value stored before it was kept reads
+// as open. NavigatorOff is kept with them: the owner hid the navigator
+// with N, which is otherwise shown while the picture is larger than the
+// stage (ADR 0042). Why is the fold under the suggestions, closed at first
+// (board 39). MergeHelp is "Merge or other name?" in the tag manager and
+// Review, closed at first (board 49). Taggers is "Taggers on this file", a
+// group of Tags closed at first (boards 39, 48 and 88). Note is the note's
+// fold for a file without a note, closed at first; a file with a note
+// shows it open (board 20).
 type PanelDTO struct {
-	File         bool `json:"file"`
-	Metadata     bool `json:"metadata"`
-	NavigatorOff bool `json:"navigatorOff"`
-	Why          bool `json:"why"`
-	MergeHelp    bool `json:"mergeHelp"`
-	Taggers      bool `json:"taggers"`
-	Note         bool `json:"note"`
-	// ColoursFolded is the viewer's Colours part folded (board 79); open
-	// until the owner folds it.
+	File          bool `json:"file"`
+	View          bool `json:"view"`
+	Metadata      bool `json:"metadata"`
+	SourceFolded  bool `json:"sourceFolded"`
+	TagsFolded    bool `json:"tagsFolded"`
+	Collections   bool `json:"collections"`
 	ColoursFolded bool `json:"coloursFolded"`
+	NavigatorOff  bool `json:"navigatorOff"`
+	Why           bool `json:"why"`
+	MergeHelp     bool `json:"mergeHelp"`
+	Taggers       bool `json:"taggers"`
+	Note          bool `json:"note"`
 }
 
 // When the models work on the graphics card (SettingsDTO.BackgroundMode).

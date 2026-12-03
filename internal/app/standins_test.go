@@ -129,6 +129,9 @@ func TestARawsThumbnailIsMadeFromItsStandIn(t *testing.T) {
 	if d.StandIn != (api.StandInDTO{Source: "embedded-jpeg", Width: 30, Height: 40}) {
 		t.Errorf("the viewer is told %+v", d.StandIn)
 	}
+	if d.Row.StandIn != "embedded-jpeg" {
+		t.Errorf("the tile is told %q, want the source for its format badge (board 81)", d.Row.StandIn)
+	}
 
 	core.Thumbs.StandIns.Close()
 	if _, err := os.Stat(p.Path); !errors.Is(err, os.ErrNotExist) {

@@ -40,6 +40,7 @@ import { NewTagDialog } from "./TagManagerNew";
 import { PairList, PairPanel } from "./TagManagerPairs";
 import { scoredText, TagPanel } from "./TagManagerPanel";
 import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManagerPicked";
+import { TagManagerTaggers } from "./TagManagerTaggers";
 import { escapeCloses } from "./takesKeys";
 
 const escapes = escapeCloses(closeTags);
@@ -191,6 +192,7 @@ function Kinds(): JSX.Element {
       />
       <KindRow attention which="ignored" label={t("tagman.ignored")} count={ignoring.names.value.length} />
       <KindRow attention which="empty" label={t("tagman.empty")} count={counts.empty} />
+      <TagManagerTaggers />
     </nav>
   );
 }

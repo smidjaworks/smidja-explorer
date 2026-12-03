@@ -47,59 +47,34 @@ describe("reading", () => {
 
   it("keeps which parts are open, from the last run on", async () => {
     const { api, m } = await started();
-    expect(m.panel.value).toEqual({
-      file: false,
-      metadata: true,
+    const first = {
+      file: true,
+      view: false,
+      metadata: false,
+      sourceFolded: false,
+      tagsFolded: false,
+      collections: false,
+      coloursFolded: false,
       navigatorOff: false,
       why: false,
       mergeHelp: false,
       taggers: false,
       note: false,
-      coloursFolded: false,
-    });
-    m.takePanel({
-      file: true,
-      metadata: false,
-      navigatorOff: true,
-      why: false,
-      mergeHelp: false,
-      taggers: false,
-      note: false,
-      coloursFolded: false,
-    });
+    };
+    expect(m.panel.value).toEqual(first);
+    expect(m.partOpen("source") && m.partOpen("tags") && m.partOpen("colours")).toBe(true);
+    const kept = { ...first, file: false, metadata: true, navigatorOff: true, tagsFolded: true };
+    m.takePanel(kept);
     m.takePanel(undefined); // a store from before the setting
-    expect(m.panel.value).toEqual({
-      file: true,
-      metadata: false,
-      navigatorOff: true,
-      why: false,
-      mergeHelp: false,
-      taggers: false,
-      note: false,
-      coloursFolded: false,
-    });
-    m.setOpen("metadata", true);
-    expect(api.savePanel).toHaveBeenCalledWith({
-      file: true,
-      metadata: true,
-      navigatorOff: true,
-      why: false,
-      mergeHelp: false,
-      taggers: false,
-      note: false,
-      coloursFolded: false,
-    });
+    expect(m.panel.value).toEqual(kept);
+    expect(m.partOpen("tags")).toBe(false);
+    m.setOpen("view", true);
+    expect(api.savePanel).toHaveBeenLastCalledWith({ ...kept, view: true });
+    m.setPartOpen("tags", true);
+    m.setPartOpen("source", false);
+    expect(api.savePanel).toHaveBeenLastCalledWith({ ...kept, view: true, tagsFolded: false, sourceFolded: true });
     m.setNavigatorOff(false);
-    expect(api.savePanel).toHaveBeenLastCalledWith({
-      file: true,
-      metadata: true,
-      navigatorOff: false,
-      why: false,
-      mergeHelp: false,
-      taggers: false,
-      note: false,
-      coloursFolded: false,
-    });
+    expect(m.panel.value.navigatorOff).toBe(false);
   });
 });
 

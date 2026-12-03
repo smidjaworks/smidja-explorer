@@ -128,16 +128,7 @@ describe("opening and walking", () => {
     v.open(260);
     v.run("navigator");
     expect(meta.panel.value.navigatorOff).toBe(true);
-    expect(api.savePanel).toHaveBeenLastCalledWith({
-      file: false,
-      metadata: true,
-      navigatorOff: true,
-      why: false,
-      mergeHelp: false,
-      taggers: false,
-      note: false,
-      coloursFolded: false,
-    });
+    expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ file: true, navigatorOff: true }));
     v.run("navigator");
     expect(meta.panel.value.navigatorOff).toBe(false);
   });

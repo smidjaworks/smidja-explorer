@@ -1,11 +1,12 @@
-// The viewer's Colours (design board 79): a part of the panel after the
-// tags and their suggestions, before the note, for images only. A level 3
-// heading that folds, kept with the panel's folds, with Like this palette
-// at its end; under it the palette as a strip and up to five swatches with
-// their code and share. A press on a colour searches the library by it in a
-// new tab; its menu searches or copies the code, as Ctrl+C does. While the
-// palette job has not reached the picture the part says so in the Queue's
-// words, and fills in by itself.
+// The viewer's Colours (design boards 79 and 88): a part of the panel after
+// the tags and their suggestions, before the note, for images only. A
+// Disclosure like every part, folded to its count of colours and kept with
+// the panel's folds; under it the one Palette: the strip, then each colour's
+// code and share in one wrapping line. A press on a colour searches the
+// library by it in a new tab; its menu searches or copies the code, as
+// Ctrl+C does. Like this palette is in the viewer's bar, after Find
+// similar. While the palette job has not reached the picture the part says
+// so in the Queue's words, and fills in by itself.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
@@ -16,8 +17,7 @@ import * as meta from "../metadata";
 import { copyColour, searchColourFrom } from "../palettelike";
 import * as palettes from "../palettes";
 import { openQueue } from "../tabs";
-import * as v from "../viewer";
-import { Button, Heading, LoadFailed, PaletteStrip, Status, Swatch, pointOf, type MenuEntry, type Point } from "../ui";
+import { Button, Disclosure, LoadFailed, Palette, Status, pointOf, type MenuEntry, type Point } from "../ui";
 import { MenuAt } from "./MenuAt";
 
 export interface ViewerColoursProps {
@@ -44,8 +44,8 @@ const colourItems = (hex: string): MenuEntry<ColourCommand>[] => [
   { value: "copy", label: t("palette.menu.copy", { hex }), hint: t("key.copy") },
 ];
 
-/** Ctrl+C on a focused swatch copies its code. */
-function onSwatchKey(e: KeyboardEvent, hex: string): void {
+/** Ctrl+C on a focused code copies it. */
+function onCodeKey(hex: string, e: KeyboardEvent): void {
   if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "c") {
     e.preventDefault();
     e.stopPropagation();
@@ -59,45 +59,28 @@ export interface PaletteShownProps {
   palette: FilePalette;
 }
 
-/** The palette: the strip, then each colour with its code and share; none, the dashed strip and why. */
+/** The palette: the strip, then each colour's code and share; none, the dashed strip and why. */
 function PaletteShown({ id, name, palette }: PaletteShownProps): JSX.Element {
   const [menu, setMenu] = useState<{ hex: string; at: Point } | null>(null);
   if (palette.swatches.length === 0) {
-    return (
-      <>
-        <PaletteStrip colors={[]} aria-label={t("palette.none.label")} />
-        <span class="viewer__colours-note">{t("palette.none")}</span>
-      </>
-    );
+    return <Palette colors={[]} aria-label={t("palette.none.label")} empty={t("palette.none")} />;
   }
   const search = (hex: string): void => void searchColourFrom(id, hex);
-  const bands = palette.swatches.map((sw) => ({
+  const colors = palette.swatches.map((sw) => ({
     hex: sw.hex,
     share: sw.share,
+    shareText: palettes.shareText(sw.share),
     title: t("palette.band.search", { hex: sw.hex, share: palettes.shareText(sw.share) }),
   }));
   return (
     <>
-      <PaletteStrip colors={bands} aria-label={t("palette.of", { name })} onPick={search} />
-      <div class="viewer__colours-list">
-        {palette.swatches.map((sw) => (
-          <span key={sw.hex} class="viewer__colour">
-            <Swatch
-              color={sw.hex}
-              size="sm"
-              label={sw.hex}
-              share={palettes.shareText(sw.share)}
-              title={t("palette.swatch.title", { hex: sw.hex })}
-              onClick={() => search(sw.hex)}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                setMenu({ hex: sw.hex, at: menuPoint(e) });
-              }}
-              onKeyDown={(e) => onSwatchKey(e, sw.hex)}
-            />
-          </span>
-        ))}
-      </div>
+      <Palette
+        colors={colors}
+        aria-label={t("palette.of", { name })}
+        onPick={search}
+        onMenu={(hex, e) => setMenu({ hex, at: menuPoint(e) })}
+        onCodeKey={onCodeKey}
+      />
       {menu ? (
         <MenuAt
           at={menu.at}
@@ -156,46 +139,27 @@ function ColoursBody({ id, name }: ViewerColoursProps): JSX.Element | null {
   return <PaletteShown id={id} name={name} palette={now.palette} />;
 }
 
-export interface LikeButtonProps {
-  /** The file shown. */
-  id: number;
-}
-
-/** Like this palette at the end of the heading; disabled until the colours are read. */
-function LikeButton({ id }: LikeButtonProps): JSX.Element {
+/** The folded part on one line: how many colours, or that they are not read yet. */
+function summary(id: number): string {
   const now = palettes.shown.value;
-  const ready = now?.file === id && now.palette?.made === true && now.palette.swatches.length > 0;
-  return (
-    <Button
-      size="xs"
-      variant="plain"
-      icon="palette"
-      disabled={!ready}
-      title={ready ? t("palette.like.title") : t("palette.like.off")}
-      onClick={v.likePalette}
-    >
-      {t("action.likePalette")}
-    </Button>
-  );
+  if (now?.file !== id || now.failed || !now.palette) return "";
+  if (!now.palette.made) return t("palette.notRead");
+  const count = now.palette.swatches.length;
+  return count === 0 ? t("palette.none.label") : t("palette.count", { count });
 }
 
-/** The Colours of the picture shown, folding, its heading the same in every state so the panel does not jump. */
+/** The Colours of the picture shown, a part that folds, the same in every state so the panel does not jump. */
 export function ViewerColours({ id, name }: ViewerColoursProps): JSX.Element {
   useEffect(() => palettes.read(id), [id]);
   useEffect(() => palettes.forget, []);
-  const open = !meta.panel.value.coloursFolded;
   return (
-    <section class="viewer__colours" aria-label={t("palette.title")}>
-      <Heading
-        level={3}
-        flush
-        title={t("palette.title")}
-        open={open}
-        onToggle={meta.setColoursOpen}
-        toggleLabel={t("palette.fold")}
-        end={<LikeButton id={id} />}
-      />
-      {open ? <ColoursBody id={id} name={name} /> : null}
-    </section>
+    <Disclosure
+      title={t("palette.title")}
+      open={meta.partOpen("colours")}
+      onToggle={(open) => meta.setPartOpen("colours", open)}
+      summary={summary(id)}
+    >
+      <ColoursBody id={id} name={name} />
+    </Disclosure>
   );
 }

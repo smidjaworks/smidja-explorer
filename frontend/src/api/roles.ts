@@ -82,6 +82,8 @@ export async function modelNames(): Promise<Map<string, ModelName>> {
   return new Map((state.models ?? []).map((m) => [m.id, { name: m.name, short: m.shortName || m.name }]));
 }
 
+/** The main tagger's role, which reads every image. */
+export const ROLE_TAGGER = "tagger:image";
 /** The photo tagger's role, which reads only photos (board 48). */
 export const ROLE_PHOTO = "tagger:image:photo";
 /** A folder's rule for a role; "" is as found (the nearest folder above counts). */

@@ -1,12 +1,15 @@
-// The part "Collections" of the viewer's panel, under Tags (board 41): a
-// chip per collection the file is in, whose cross takes it out of that one,
-// and "Add", which opens the list of collections.
+// The part "Collections" of the viewer's panel, under Tags (boards 41 and
+// 88): a Disclosure like every part, folded at first and kept with the
+// panel's folds, with "Add" at the end of its heading, which opens the list
+// of collections; inside, a chip per collection the file is in, whose cross
+// takes it out of that one.
 
 import type { JSX } from "preact";
 import type { Collection } from "../api";
 import * as coll from "../collections";
 import { t } from "../i18n";
-import { Chip, Heading } from "../ui";
+import * as meta from "../metadata";
+import { Chip, Disclosure } from "../ui";
 import { PickerButton } from "./CollectionPicker";
 import { nameOf } from "./Collections";
 
@@ -25,15 +28,15 @@ function holding(id: number): Collection[] {
 export function ViewerCollections({ id }: ViewerCollectionsProps): JSX.Element {
   const list = holding(id);
   return (
-    <section class="viewer__collections" aria-label={t("viewer.collections")}>
-      <Heading
-        level={3}
-        flush
-        title={t("viewer.collections")}
-        end={
-          <PickerButton label={t("viewer.collections.add")} files={() => [id]} size="xs" variant="plain" icon="plus" />
-        }
-      />
+    <Disclosure
+      title={t("viewer.collections")}
+      open={meta.panel.value.collections}
+      onToggle={(open) => meta.setOpen("collections", open)}
+      summary={list.length > 0 ? t("viewer.collections.count", { count: list.length }) : t("viewer.collections.none")}
+      end={
+        <PickerButton label={t("viewer.collections.add")} files={() => [id]} size="xs" variant="plain" icon="plus" />
+      }
+    >
       {list.length > 0 ? (
         <div class="tag-list">
           {list.map((c) => (
@@ -49,6 +52,6 @@ export function ViewerCollections({ id }: ViewerCollectionsProps): JSX.Element {
       ) : (
         <span class="hint">{t("viewer.collections.none")}</span>
       )}
-    </section>
+    </Disclosure>
   );
 }

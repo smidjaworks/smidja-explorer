@@ -26,7 +26,7 @@ import { NeedsModel, TabFailed, ToolTab } from "./ToolTab";
 import { OutsideHead, OutsideKept, OutsideState, outsideStops } from "./SimilarOutside";
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
 import { escapeCloses, notForTab } from "./takesKeys";
-import { PaletteBody, PaletteStripOf } from "./PaletteLike";
+import { PaletteBody, OwnPalette } from "./PaletteLike";
 
 /** A find similar tab over the browser while one is shown, or nothing. */
 export function Similar(): JSX.Element | null {
@@ -109,7 +109,7 @@ function Head({ search }: SearchProps): JSX.Element {
       >
         {similarBody(search)}
       </Heading>
-      {search.palette ? <PaletteStripOf name={search.name} look={search.palette} /> : null}
+      {search.palette ? <OwnPalette name={search.name} look={search.palette} /> : null}
     </>
   );
   const one = search.files.length === 1 ? search.rows[0] : undefined;

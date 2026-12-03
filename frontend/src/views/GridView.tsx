@@ -18,9 +18,9 @@ import { location, row, searched } from "../state";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import { cellWidth, size, wantsLargeAt } from "../tilesize";
-import { Button, Chip, FolderTile, GridTile, Marked, PaletteStrip, type GridSection, Heading } from "../ui";
+import { Button, Chip, FolderTile, GridTile, Marked, Palette, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
-import { tileType } from "./kind";
+import { standInTile, tileType } from "./kind";
 import { turnBadge, Turned } from "./look";
 import { tileAction } from "./TileFind";
 import { NameField } from "./NameField";
@@ -48,18 +48,13 @@ function matchLine(id: number): JSX.Element | null {
   return <Marked text={line.text} marks={line.marks} />;
 }
 
-/** A file's palette under its tile while a colour is searched (board 78), the band of the colour found marked; nothing while not known. */
+/** A file's palette under its tile while a colour is searched (board 78), the one Palette at sm, the band of the colour found marked; nothing while not known. */
 function stripLine(id: number, name: string): JSX.Element | null {
   const p = rowPalette(id);
   if (!p) return null;
   return (
     <span class="tile-strip">
-      <PaletteStrip
-        size="sm"
-        colors={stripOf(p.swatches)}
-        selected={p.matched}
-        aria-label={t("palette.of", { name })}
-      />
+      <Palette size="sm" colors={stripOf(p.swatches)} selected={p.matched} aria-label={t("palette.of", { name })} />
     </span>
   );
 }
@@ -298,6 +293,7 @@ function PictureTile({ row: r, heart, label, src, state, reason, height, named }
         title={r.name}
         onPictureError={() => pictureFailed(src)}
         {...heart}
+        {...standInTile(r)}
         {...turnBadge(turn)}
         {...fitBadge(r.id)}
         {...badgeProps(r)}

@@ -93,6 +93,11 @@ type FileRow struct {
 	// Turn is the quarter turns clockwise the owner gave the file in the
 	// viewer, 0 to 3; the viewer and the grid draw it turned (ADR 0042).
 	Turn int `json:"turn"`
+	// StandIn is where the picture of a file the worker does not decode
+	// came from, a StandInDTO.Source code ("embedded-jpeg"); empty for a
+	// file the worker read itself. The tile shows the format on its badge
+	// (board 81, ADR 0056).
+	StandIn string `json:"standIn"`
 }
 
 type SourceDTO struct {

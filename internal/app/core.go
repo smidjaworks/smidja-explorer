@@ -307,6 +307,7 @@ func (k *Core) fileRow(f c.File) api.FileRow {
 		ModifiedMs: ms(f.ModifiedAt),
 		Missing:    f.Missing,
 		Turn:       f.Turn,
+		StandIn:    f.StandIn.Source,
 		ThumbV:     k.Thumbs.Version(f),
 		Previewed:  f.Kind == c.KindImage && !shownByWebview[strings.ToLower(filepath.Ext(f.Name))],
 	}

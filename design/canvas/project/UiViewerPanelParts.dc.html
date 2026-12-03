@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- The owner's feedback of 2026-12-03, items 1 and 2: the panel's parts in one pattern; the photo tagger's card gone from the panel (board 48) -->
+<!-- The owner's feedback of 2026-12-03, items 1 and 2: the panel's parts in one pattern; the photo tagger's card gone from the panel (board 48). Agreed and built 2026-12-03 -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: the panel mixes four heading styles, and the photo tagger's card shows on every photo. Waits for the owner" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers (D1 to D4), and built: every part a Disclosure, groups a flush level 3 Heading, the folds kept in PanelDTO (ViewerInfo.tsx, ViewerTags.tsx, ViewerSource.tsx, ViewerCollections.tsx, ViewerColours.tsx, ViewerTaggers.tsx, ViewerSuggestions.tsx, ViewerMetadata.tsx, metadata.ts; internal/api/settings.go)" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 
@@ -46,11 +46,11 @@ body{margin:0}
 
 <!-- Proposed -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Proposed: every part a Disclosure" style="display: block">One look, one fold, one place for a part's one action. A group inside a part is a level 3 Heading, flush.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="As built: every part a Disclosure" style="display: block">One look, one fold, one place for a part's one action. A group inside a part is a level 3 Heading, flush.</x-import>
 <div style="box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 14px">
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPG image · 1.1 MB · 2,987 × 4,096" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}"></x-import><div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open with the default program</x-import></div></div></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="View" summary="As the file is" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="EXIF" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Camera (EXIF)" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="Twitter/X · 98%" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{source}}"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Batch" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{batch}}"></x-import></div></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" summary="3 tags · 1 not sure" default-open="{{yes}}" end="{{reviewButton}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Yae Miko</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Genshin Impact</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">long hair</x-import></div>
@@ -86,7 +86,7 @@ body{margin:0}
 <sc-for list="{{rules}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner 2026-12-03</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
@@ -136,10 +136,10 @@ const rules = [
   { n: '7', text: 'The keys hint is the panel\'s foot: one line in mute, no heading.' },
 ];
 const decide = [
-  { n: 'D1', text: 'Taggers on this file inside Tags, as a level 3 group that folds (drawn, recommended: it is about the tags), or a part of its own as today?' },
-  { n: 'D2', text: 'Source and Batch in one part, Batch a group in it (drawn, recommended), or two parts?' },
-  { n: 'D3', text: 'Which parts are open at first: File, Source, Tags and Colours open, the others folded (drawn, recommended); the owner\'s folds are kept after that.' },
-  { n: 'D4', text: 'View folded to its summary ("As the file is", "Turned right · flipped") with Reset inside (recommended), or always open as today?' },
+  { n: 'D1', text: 'Taggers on this file inside Tags, as a level 3 group that folds (drawn): it is about the tags.' },
+  { n: 'D2', text: 'Source and Batch in one part, Batch a level 3 group in it (drawn).' },
+  { n: 'D3', text: 'Open at first: File, Source, Tags and Colours; View, Metadata, Collections and Note folded (drawn). The owner\'s folds are kept after that, each part\'s in PanelDTO; a note shows open on a file that has one.' },
+  { n: 'D4', text: 'View folded to its summary ("As the file is", or the changes: "Turned 90° right · Flipped left to right") with Reset the view inside.' },
 ];
 return { yes: true, no: false, likeButton, reviewButton, addMenu, palette, facts, source, batch, taggers, rules, decide };
 }
