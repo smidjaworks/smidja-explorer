@@ -22,7 +22,7 @@ import { Banner, Button, GridTile, Heading, SelectionBar, TabState, VirtualGrid 
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { tagName } from "./reviewText";
-import { toolKeys } from "./takesKeys";
+import { toolKeys, unpickOrClose } from "./takesKeys";
 import { tileAction } from "./TileFind";
 import { TagCheck } from "./TagCheck";
 
@@ -39,8 +39,8 @@ function focusedRows(): FileRow[] {
   return row ? [row] : tm.pickedRows();
 }
 
-/** Escape closes the tab; Shift+S finds similar to the file in focus, or to those picked. */
-const onKey = toolKeys({ close: closeTagMatch, tiles: true, act: findFocused });
+/** Escape unpicks, then closes the tab; Shift+S finds similar to the file in focus, or to those picked. */
+const onKey = toolKeys({ close: unpickOrClose(tm.unpick, closeTagMatch), tiles: true, act: findFocused });
 
 /** Shift+S: finds similar to the file in focus, or to those picked. */
 function findFocused(event: KeyboardEvent): void {

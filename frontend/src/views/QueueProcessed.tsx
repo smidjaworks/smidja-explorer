@@ -3,6 +3,8 @@
 // it took; the Work picker, starting on All model work, and Only what
 // failed. A virtual Table: a double click or Enter opens the file in the
 // viewer in a new tab on its folder; a right click gives the row's menu.
+// Ctrl or Shift and a click pick several, with the bar under the table
+// from two picked (board 108).
 // The only markup written here is layout.
 
 import type { JSX } from "preact";
@@ -24,7 +26,11 @@ import {
   type TableRow,
 } from "../ui";
 import * as work from "../worknow";
+import { say } from "../notice";
+import * as qf from "../queuefiles";
+import * as picks from "../queuepicks";
 import { MenuAt } from "./MenuAt";
+import { pickedMenu, QueuePickedBar, rowMenu, type PickedCommand, type RetryLabel } from "./QueuePicked";
 import { resultText, tookText, workText } from "./nowText";
 import { roleWork } from "./workText";
 
@@ -65,6 +71,7 @@ const drawRow = (row: api.WorkDone): TableRow => {
       { text: formatClock(row.endMs), mono: true, align: "end" },
     ],
     ...(failed ? { tone: "danger" as const } : {}),
+    ...(picks.isPicked("done", row.id) ? { selected: true } : {}),
   };
 };
 
@@ -120,10 +127,28 @@ export interface ProcessedTableProps {
   rows: readonly api.WorkDone[];
 }
 
-/** The rows, virtual, in Go's order; the menu of a row at the pointer. */
+/** The key of a row. */
+const keyOf = (row: api.WorkDone): number => row.id;
+
+/** Try the N failed again: only the rows that failed count; with none it is greyed, saying why. */
+function retryOf(rows: readonly api.WorkDone[]): RetryLabel {
+  const count = rows.filter((r) => r.result === "failed").length;
+  if (count === 0) return { text: t("done.tryAgain"), why: t("queue.picked.noneFailed") };
+  return { text: rows.length > 1 ? t("queue.picked.tryFailed", { count }) : t("done.tryAgain"), why: "" };
+}
+
+/** Enter or a double click: the picked files when the row is one of several picked, else the file alone. */
+function open(row: api.WorkDone, rows: readonly api.WorkDone[]): void {
+  const picked = picks.pickedOf("done", rows, keyOf);
+  if (picked.length > 1 && picks.isPicked("done", row.id)) void qf.openPicked(picked);
+  else void work.openFile(row);
+}
+
+/** The rows, virtual, in Go's order, picked as the Table does; the menu at the pointer; the bar from two picked. */
 function ProcessedTable({ rows }: ProcessedTableProps): JSX.Element {
-  const [menu, setMenu] = useState<{ row: api.WorkDone; at: Point } | null>(null);
+  const [menu, setMenu] = useState<Point | null>(null);
   const sort = work.sort.value;
+  const picked = picks.pickedOf("done", rows, keyOf);
   return (
     <>
       <Table
@@ -137,16 +162,32 @@ function ProcessedTable({ rows }: ProcessedTableProps): JSX.Element {
         onSort={(key, dir) => {
           if (key === "took" || key === "ended") work.sortBy(key, dir);
         }}
-        onOpen={(row) => void work.openFile(row)}
-        onContextMenu={(row, at) => setMenu({ row, at })}
+        chosen={picks.chosenIn("done")}
+        onChoose={(row, extend) => picks.choose("done", row.id, extend)}
+        onPick={(run) => picks.pickRun("done", run.map(keyOf))}
+        onClear={() => picks.clear("done")}
+        onOpen={(row) => open(row, rows)}
+        onContextMenu={(row, at) => {
+          picks.forMenu("done", row.id);
+          setMenu(at);
+        }}
         empty={{ title: t("done.none") }}
       />
-      {menu ? (
+      <QueuePickedBar
+        list="done"
+        count={picked.length}
+        total={rows.length}
+        retry={retryOf(picked)}
+        onRetry={() => void retry(picked)}
+        onShow={() => void qf.showPicked(picked)}
+        onOpen={() => void qf.openPicked(picked)}
+      />
+      {menu && picked.length > 0 ? (
         <MenuAt
-          at={menu.at}
-          label={menu.row.name}
-          items={rowMenu(menu.row)}
-          onSelect={(c) => void runRow(c, menu.row)}
+          at={menu}
+          label={picked.length > 1 ? t("queue.picked.doneLabel") : (picked[0]?.name ?? "")}
+          items={picked.length > 1 ? pickedMenu(picked.length, retryOf(picked)) : oneMenu(picked[0])}
+          onSelect={(c) => void run(c, picked)}
           onClose={() => setMenu(null)}
         />
       ) : null}
@@ -157,28 +198,38 @@ function ProcessedTable({ rows }: ProcessedTableProps): JSX.Element {
 /** The height past which the rows scroll under their header. */
 const TABLE_HEIGHT = 380;
 
-type RowCommand = "open" | "folder" | "copy" | "again" | "retry";
-
-/** A row's menu: Open, Show in its folder, Copy path as every list of files; Describe again on a description, Try again on a failure. */
-function rowMenu(row: api.WorkDone): MenuEntry<RowCommand>[] {
-  const out: MenuEntry<RowCommand>[] = [
-    { value: "open", label: t("action.open"), hint: t("key.name.enter"), active: true },
-    { value: "folder", label: t("action.showInFolder") },
-    { value: "copy", label: t("action.copyPath") },
-  ];
+/** A row's menu: Open, Show in its folder, Copy path as every list of files; Try again on a failure, Describe again on a description. */
+function oneMenu(row: api.WorkDone | undefined): MenuEntry<PickedCommand>[] {
+  if (!row) return [];
+  const failed = row.result === "failed";
+  const out = rowMenu(failed);
   const description = row.kind === "describe" && row.role === "captioner:image";
-  if (row.result === "failed") out.push("-", { value: "retry", label: t("done.tryAgain") });
-  else if (description) out.push("-", { value: "again", label: t("description.menu.again") });
+  if (!failed && description) out.push("-", { value: "again", label: t("description.menu.again") });
   return out;
 }
 
-/** Runs a command of a row's menu. */
-async function runRow(c: RowCommand, row: api.WorkDone): Promise<void> {
-  if (c === "open") return work.openFile(row);
-  if (c === "folder") return act.showFileInFolder(row.file);
+/** Puts the failed rows back first in their lines; the picks go. */
+async function retry(rows: readonly api.WorkDone[]): Promise<void> {
+  if (await qf.retryDone(rows)) picks.reset("done");
+}
+
+/** Runs a command of the menu on the rows picked (or the one row). */
+async function run(c: PickedCommand, rows: readonly api.WorkDone[]): Promise<void> {
+  const [first] = rows;
+  if (!first) return;
+  if (c === "open") return rows.length > 1 ? qf.openPicked(rows) : work.openFile(first);
+  if (c === "folder") return act.showFileInFolder(first.file);
+  if (c === "show") return qf.showPicked(rows);
   if (c === "copy") {
-    await s.attempt(() => api.copyPaths([row.file], []));
+    if (
+      await s.copyPaths(
+        rows.map((r) => r.file),
+        [],
+      )
+    )
+      say({ kind: "copied", count: rows.length });
     return;
   }
-  return work.tryAgain(row);
+  if (c === "again") return work.tryAgain(first);
+  return retry(rows);
 }

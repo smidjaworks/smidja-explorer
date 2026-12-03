@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { open as helpOpen } from "../keyhelp";
 import * as tiles from "../tilesize";
-import { toolKeys } from "./takesKeys";
+import { toolKeys, unpickOrClose } from "./takesKeys";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -79,5 +79,21 @@ describe("toolKeys", () => {
     press("=", undefined, { ctrlKey: true });
     expect(tiles.size.value).not.toBe(before);
     expect(act).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Escape on a tab that picks several (ADR 0060)", () => {
+  it("unpicks first, then goes back", () => {
+    let picked = true;
+    const close = vi.fn();
+    const escape = unpickOrClose(() => {
+      const was = picked;
+      picked = false;
+      return was;
+    }, close);
+    escape();
+    expect(close).not.toHaveBeenCalled();
+    escape();
+    expect(close).toHaveBeenCalledTimes(1);
   });
 });

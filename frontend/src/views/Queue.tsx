@@ -6,34 +6,24 @@
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
-import type { JobFailure } from "../api";
 import * as bg from "../bgrules";
 import { heldText, stoppedText } from "../holds";
 import { formatList, formatNumber, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
+import * as picks from "../queuepicks";
 import * as lines from "../queuelines";
 import * as s from "../state";
 import { queueShown } from "../tabs";
 import * as work from "../worknow";
-import {
-  Button,
-  Heading,
-  PropertyList,
-  SegmentedControl,
-  Status,
-  Table,
-  type PropertyItem,
-  type TableColumn,
-  type TableRow,
-  type Tone,
-} from "../ui";
-import { cardName, lastText, lineName, stateText, stepText } from "./linesText";
+import { Button, Heading, PropertyList, SegmentedControl, Status, type PropertyItem, type Tone } from "../ui";
+import { cardName, lastText, lineName, stateText } from "./linesText";
 import { Problem } from "./Problem";
 import { TabFailed } from "./ToolTab";
 import { QueueActivity } from "./QueueActivity";
 import { QueueLines } from "./QueueLines";
 import { QueueNow } from "./QueueNow";
+import { FailureTable } from "./QueueFailures";
 import { QueueProcessed } from "./QueueProcessed";
 import { QueueServer } from "./QueueServer";
 import { QueueFacts } from "./QueueFacts";
@@ -63,6 +53,7 @@ function OpenQueue(): JSX.Element {
   useEffect(() => bg.watch(), []); // the card's reading, for why the models are held and its memory
   useEffect(() => queue.failList.restore(), []); // the failed files' sort, as kept
   useEffect(() => work.watch(), []); // the files in hand and processed, only while shown (board 95)
+  useEffect(() => picks.resetAll, []); // nothing stays picked once the Queue closes (board 108)
   return (
     <div class="queue">
       <Problem />
@@ -263,7 +254,7 @@ function failedShown(): number {
   return choice?.count ?? 0;
 }
 
-/** The files that could not be processed, with the choice of line, Retry all and the log. */
+/** The files that could not be processed, with the choice of line, Try all again and the log. */
 function Failures(): JSX.Element {
   const list = queue.failures.value ?? [];
   const count = Math.max(failedShown(), list.length);
@@ -295,57 +286,5 @@ function Failures(): JSX.Element {
       {count > list.length ? <p class="queue__mute">{t("queue.failed.more", { shown: list.length, count })}</p> : null}
       <p class="queue__hint">{t("queue.failed.hint")}</p>
     </section>
-  );
-}
-
-/** The failed files' columns (board 68): the file, its folder, the step, why, and the tries at the right. */
-const failColumns = (): readonly TableColumn<queue.FailSort | "reason">[] => [
-  { key: "file", label: t("queue.failed.file"), sortable: true },
-  { key: "folder", label: t("queue.failed.folder"), sortable: true },
-  { key: "step", label: t("queue.failed.step"), width: "140px", sortable: true },
-  { key: "reason", label: t("queue.failed.reason"), width: "minmax(0, 1.6fr)" },
-  {
-    key: "tries",
-    label: t("queue.failed.tries"),
-    width: "64px",
-    align: "end",
-    mono: true,
-    sortable: true,
-    first: "descending",
-  },
-];
-
-/** One failed file as a row: its reason in words. */
-const failRow = (f: JobFailure): TableRow => ({
-  key: f.file,
-  cells: [
-    f.name,
-    f.dirPath,
-    stepText(f.kind),
-    textFor(`queue.reason.${f.code}`) ?? t("queue.reason.other"),
-    queue.triesOf(f),
-  ],
-});
-
-/** The height past which the failed files scroll under their header (board 68). */
-const FAIL_HEIGHT = 296;
-
-/** The failed files, sorted by a press on a header; a double click or Enter on a row shows the file in its folder. */
-function FailureTable(): JSX.Element {
-  return (
-    <Table
-      aria-label={t("queue.failed")}
-      columns={failColumns()}
-      rows={queue.sortedFailures(stepText)}
-      draw={failRow}
-      sort={queue.failList.sort.value}
-      onSort={(key, dir) => {
-        if (key !== "reason") queue.failList.press(key, dir);
-      }}
-      onOpen={(f) => void queue.showFile(f)}
-      empty={{ title: t("queue.failed.none") }}
-      sticky
-      maxHeight={FAIL_HEIGHT}
-    />
   );
 }

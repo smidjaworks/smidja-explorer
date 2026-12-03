@@ -105,3 +105,33 @@ func (k *Core) retryFailed(ctx context.Context, kind string) (int, error) {
 	}
 	return n, nil
 }
+
+// retryFiles puts the failed jobs of the files picked back in the queue,
+// first in their lines, from nothing, in one call of the store; it says
+// how many. A file whose job no longer failed is left alone.
+func (k *Core) retryFiles(ctx context.Context, files []api.RetryFile) (int, error) {
+	byKind := map[string]map[c.FileID]bool{}
+	for _, f := range files {
+		if byKind[f.Kind] == nil {
+			byKind[f.Kind] = map[c.FileID]bool{}
+		}
+		byKind[f.Kind][c.FileID(f.File)] = true
+	}
+	var again []c.Job
+	for kind, picked := range byKind {
+		jobs, err := k.failedJobs(ctx, kind, -1)
+		if err != nil {
+			return 0, err
+		}
+		for _, j := range jobs {
+			if picked[j.File] && failureKind(j) == kind {
+				j.Priority = max(j.Priority, c.PrioritySelection)
+				again = append(again, j)
+			}
+		}
+	}
+	if len(again) == 0 {
+		return 0, nil
+	}
+	return len(again), k.Lib.Ensure(ctx, again, true)
+}

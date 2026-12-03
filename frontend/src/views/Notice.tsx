@@ -28,6 +28,8 @@ const sentences = {
   back: "toast.missingBack",
   duplicates: "toast.duplicates",
   describing: "toast.describing",
+  notThere: "toast.notThere",
+  retried: "toast.retried",
 } as const satisfies Record<Counted["kind"], string>;
 
 /** A test of whether a toast is of one of these kinds. */
@@ -57,7 +59,17 @@ type FileWork = Extract<Told, { kind: (typeof FILE_WORK)[number] }>;
 const isFileWork = kindIn(FILE_WORK);
 
 /** The toasts of a count alone. */
-const isCounted = kindIn(["copied", "deleted", "skipped", "removed", "back", "duplicates", "describing"] as const);
+const isCounted = kindIn([
+  "copied",
+  "deleted",
+  "skipped",
+  "removed",
+  "back",
+  "duplicates",
+  "describing",
+  "notThere",
+  "retried",
+] as const);
 
 /** The toasts of what was put on the clipboard or saved, and of a picture not searched with. */
 const CLIP = ["imageSearch", "imageSaved", "colourCopied", "descriptionCopied", "addressesCopied"] as const;

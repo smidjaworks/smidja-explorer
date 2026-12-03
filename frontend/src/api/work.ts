@@ -10,12 +10,13 @@ import type {
   WorkDone,
   WorkNow as WorkNowDTO,
   WorkPage as WorkPageDTO,
+  WorkAgain,
   WorkQuery,
 } from "../../bindings/reflib/internal/api/models";
 import * as WorkService from "../../bindings/reflib/internal/app/workservice";
 import { on } from "./internal";
 
-export type { LaneFile, WorkDone, WorkQuery };
+export type { LaneFile, WorkAgain, WorkDone, WorkQuery };
 
 /** A lane as the screens get it: no list is null. */
 export interface Lane extends Omit<LaneDTO, "files" | "lost"> {
@@ -60,5 +61,7 @@ export const watchWork = (on: boolean): Promise<void> => WorkService.Watch(on);
 /** Puts a file's work of the kind back first in its model's line. */
 export const tryWorkAgain = (file: number, kind: string, model: string): Promise<void> =>
   WorkService.TryAgain(file, kind, model);
+/** Puts the work of every file picked back first in its line (board 108). */
+export const retryWork = (files: readonly WorkAgain[]): Promise<void> => WorkService.Retry([...files]);
 /** Calls back with every work.now. Returns the function that stops it. */
 export const onWorkNow = (fn: (now: WorkNow) => void): (() => void) => on(WorkNowEvent, (n) => fn(nowOf(n)));

@@ -85,6 +85,12 @@ export interface TableProps<T, K extends string> {
    * screen picks them in place of the others; the choice stays.
    */
   onPick?: (rows: readonly T[]) => void;
+  /**
+   * Escape in the rows of a table that picks several: the screen unpicks
+   * every row, the choice staying, and says whether anything was picked; when
+   * it was, the key goes no further (a tab is not closed by it).
+   */
+  onClear?: () => boolean;
   /** A double click or Enter on a row. */
   onOpen?: (row: T) => void;
   /** A right click on a row, or the menu key or Shift+F10 on the focused row: its menu at `at`, the pointer or the row's middle. */
@@ -155,6 +161,8 @@ export interface Rows {
   range: (place: number) => boolean;
   /** With onPick: every row; false without. */
   all: () => boolean;
+  /** With onClear: nothing picked; false when nothing was, or without onClear. */
+  clear: () => boolean;
   open: (place: number) => void;
   menu: ((place: number, at: Point, event: MouseEvent | KeyboardEvent) => void) | undefined;
 }
@@ -163,6 +171,7 @@ export interface Rows {
 interface RowHandlers<T> {
   onChoose: ((row: T, extend: boolean) => void) | undefined;
   onPick: ((rows: readonly T[]) => void) | undefined;
+  onClear: (() => boolean) | undefined;
   onOpen: ((row: T) => void) | undefined;
   onContextMenu: ((row: T, at: Point, event: MouseEvent | KeyboardEvent) => void) | undefined;
 }
@@ -209,6 +218,7 @@ function useRows<T>(
     focus: (place) => setHeld(keyAt(place)),
     range: (place) => pick(between(rows, at < 0 ? place : at, place), place),
     all: () => pick(rows, heldAt >= 0 ? heldAt : Math.max(at, 0)),
+    clear: () => on.onClear?.() ?? false,
     open: (place) => {
       const row = rows[place];
       if (row !== undefined) on.onOpen?.(row);
@@ -277,7 +287,7 @@ function rowCommand(e: KeyboardEvent, on: number, r: Rows, opens: boolean): bool
     e.stopPropagation();
     return true;
   }
-  return false;
+  return e.key === "Escape" && !e.ctrlKey && !e.shiftKey && r.clear();
 }
 
 /** Up, Down, Page Up, Page Down, Home and End: the choice and the focus; with Ctrl the focus only; with Shift a range. */
@@ -460,9 +470,9 @@ function TableEmptyState({ empty, onAction }: TableEmptyStateProps): JSX.Element
  * or open it is a grid; without, a plain table.
  */
 export function Table<T, K extends string>(props: TableProps<T, K>): JSX.Element {
-  const { columns, rows, draw, chosen, onChoose, onPick, onOpen, onContextMenu, virtual = false } = props;
+  const { columns, rows, draw, chosen, onChoose, onPick, onClear, onOpen, onContextMenu, virtual = false } = props;
   const table = useRef<HTMLDivElement>(null);
-  const r = useRows(rows, draw, chosen, { onChoose, onPick, onOpen, onContextMenu });
+  const r = useRows(rows, draw, chosen, { onChoose, onPick, onClear, onOpen, onContextMenu });
   const runs = tableRuns(r.drawn);
   const on = virtual && r.drawn.length > 0;
   const win = useTableWindow({

@@ -7,6 +7,8 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { lastPart, type QueueFile } from "./queuefiles";
+import * as picks from "./queuepicks";
 import * as s from "./state";
 import * as tabs from "./tabs";
 import * as v from "./viewer";
@@ -72,18 +74,21 @@ export async function reload(): Promise<void> {
 /** Chooses the work shown. */
 export function choose(c: WorkChoice): void {
   choice.value = c;
+  picks.reset("done");
   void reload();
 }
 
 /** Narrows the rows to what failed, or not. */
 export function onlyFailed(on: boolean): void {
   failedOnly.value = on;
+  picks.reset("done");
   void reload();
 }
 
 /** Sorts by a column. */
 export function sortBy(key: api.WorkSort, dir: "ascending" | "descending"): void {
   sort.value = { key, dir };
+  picks.reset("done");
   void reload();
 }
 
@@ -107,14 +112,8 @@ export function watch(): () => void {
   };
 }
 
-/** The last part of a folder's path, for the tab's name until the folder is open. */
-function lastPart(path: string): string {
-  const parts = path.split(/[\\/]/).filter((p) => p !== "");
-  return parts[parts.length - 1] ?? path;
-}
-
 /** Opens a file in the viewer, in a new tab on its folder (board 95, rule 6); look only when the folder does not show it. */
-export async function openFile(f: api.LaneFile | api.WorkDone): Promise<void> {
+export async function openFile(f: QueueFile): Promise<void> {
   if (f.dirPath === "") return;
   await tabs.openFolder(f.dirPath, lastPart(f.dirPath));
   v.openInItsFolder(f.file);

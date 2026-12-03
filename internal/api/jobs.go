@@ -331,4 +331,15 @@ type JobAPI interface {
 	Failures(kind string, limit int) ([]JobFailure, error)
 	// RetryFailed puts every failed job of the kind back in the queue.
 	RetryFailed(kind string) error
+	// RetryFiles puts the failed jobs of the files picked first in their
+	// lines, their tries counted again from none, in one write (board 108).
+	// A file whose job of the kind failed no longer is left alone.
+	RetryFiles(files []RetryFile) error
+}
+
+// RetryFile is a failed file picked to try again: the file and its kind as
+// Failures names it ("thumbnail", "describe:<model>", ...).
+type RetryFile struct {
+	File int64  `json:"file"`
+	Kind string `json:"kind"`
 }

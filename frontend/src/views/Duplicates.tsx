@@ -24,22 +24,39 @@ import {
   type TableGroup,
   type TableRow,
 } from "../ui";
-import { BinDialog, GroupPanel, RemoveDialog } from "./DuplicatesGroup";
+import { BinDialog, GroupPanel, PickedDialog, RemoveDialog } from "./DuplicatesGroup";
 import { ListFind, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
 import { ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { ShowMore } from "./ShowMore";
 import { toolKeys } from "./takesKeys";
 
-/** What each key does to the group shown (board 51): Left and Right choose a copy, K keeps it, Delete moves it to the bin, N says not a duplicate, Up and Down show another group, Enter opens the copy in the look-only viewer (board 57). */
-const copyCommands: Readonly<Record<Exclude<DupesCommand, "similar">, () => void>> = {
-  previousCopy: () => dupes.moveCursor(-1),
-  nextCopy: () => dupes.moveCursor(1),
-  previousGroup: () => dupes.stepGroup(-1),
-  nextGroup: () => dupes.stepGroup(1),
-  keep: () => onCursor((id) => void dupes.keep(id)),
-  bin: () => onCursor(dupes.askBin),
-  notDuplicate: () => onCursor((id) => void dupes.notDuplicate(id)),
+/** How many cards a row of the group's cards holds as laid out now; 1 when it cannot be told. */
+function cardsPerRow(): number {
+  const cards = [...document.querySelectorAll<HTMLElement>(".dupes__cards > .dupes__copy")];
+  const top = cards[0]?.offsetTop;
+  const first = cards.findIndex((c) => c.offsetTop !== top);
+  return Math.max(1, first < 0 ? cards.length : first);
+}
+
+/** How far each arrow moves the keys among the copies: across, then down a row of cards (board 107). */
+const moves: Readonly<Record<"previousCopy" | "nextCopy" | "copyAbove" | "copyBelow", () => number>> = {
+  previousCopy: () => -1,
+  nextCopy: () => 1,
+  copyAbove: () => -cardsPerRow(),
+  copyBelow: cardsPerRow,
+};
+
+/** An arrow alone picks the copy, with Shift stretches the run, with Ctrl moves the keys only. */
+const moveOf = (e: KeyboardEvent): dupes.CopyMove => (e.shiftKey ? "stretch" : e.ctrlKey ? "keys" : "pick");
+
+/** What each other key does to the group shown (boards 51 and 107): K, Delete and N answer the copies picked (else the one under the keys), Enter opens the copy under the keys in the look-only viewer (board 57). */
+const copyCommands: Readonly<Record<Exclude<DupesCommand, "similar" | keyof typeof moves>, () => void>> = {
+  pickAll: dupes.pickAll,
+  togglePick: dupes.toggleUnder,
+  keep: () => void dupes.keepPicked(),
+  bin: dupes.binPicked,
+  notDuplicate: () => void dupes.notDuplicatesPicked(),
   open: () => onCursor(lookInDuplicates),
 };
 
@@ -58,17 +75,28 @@ function findCursor(event: KeyboardEvent): void {
   void findSimilarOf([copy.row]);
 }
 
-/** Escape goes back; Ctrl+ and Ctrl- step the size of the tiles; the keys of a copy act unless a question is open, a key is a field's, or a modifier is held. */
-const onKey = toolKeys({ close: closeDuplicates, tiles: true, act: onCopyKey });
+/** Escape unpicks the copies, or goes back when none is picked; Ctrl+ and Ctrl- step the size of the tiles; the keys of a copy act unless a question is open or a key is a field's. */
+const onKey = toolKeys({
+  close: () => {
+    if (!dupes.clearPicks()) closeDuplicates();
+  },
+  tiles: true,
+  act: onCopyKey,
+});
 
 /** A key of the copy under the cursor, or Shift+S. */
 function onCopyKey(event: KeyboardEvent): void {
   const command = dupesCommandFor(event);
   if (command === "similar") return findCursor(event);
-  if (command === undefined || (command === "open" && event.target instanceof HTMLButtonElement)) return;
+  const onButton = event.target instanceof HTMLButtonElement;
+  if (command === undefined || ((command === "open" || command === "togglePick") && onButton)) return;
   event.preventDefault();
-  copyCommands[command]();
+  if (isMove(command)) dupes.stepCopy(moves[command](), moveOf(event));
+  else copyCommands[command]();
 }
+
+/** Whether a command moves the keys among the copies. */
+const isMove = (c: DupesCommand): c is keyof typeof moves => Object.hasOwn(moves, c);
 
 /** The duplicates over the browser while their tab is shown, or nothing. */
 export function Duplicates(): JSX.Element | null {
@@ -85,6 +113,7 @@ function OpenDuplicates(): JSX.Element {
       <Body />
       <RemoveDialog />
       <BinDialog />
+      <PickedDialog />
     </ToolTab>
   );
 }
