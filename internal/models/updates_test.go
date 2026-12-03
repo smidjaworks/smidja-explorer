@@ -326,11 +326,14 @@ func TestAnEntryTheAppCannotHonourNeedsANewerVersion(t *testing.T) {
 		family["family"] = "florence"
 		licence := copyOf(t, entries, "joytag-v1", "own-licence")
 		licence["licences"].([]any)[0].(map[string]any)["embedded"] = "Some-Licence"
-		return append(entries, unknown, nested, server, family, licence)
+		// A text the app holds, but not of the bytes the entry names (review MW-27).
+		otherText := copyOf(t, entries, "joytag-v1", "other-text")
+		otherText["licences"].([]any)[0].(map[string]any)["sha256"] = strings.Repeat("ab", 32)
+		return append(entries, unknown, nested, server, family, licence, otherText)
 	}))
 	m, _ := updatingManager(t, srv, "")
 	check(t, m)
-	for _, id := range []string{"unknown-field", "unknown-nested", "on-a-server", "new-family", "own-licence"} {
+	for _, id := range []string{"unknown-field", "unknown-nested", "on-a-server", "new-family", "own-licence", "other-text"} {
 		e, ok := m.Catalogue().Entry(id)
 		if !ok || e.Supported() {
 			t.Errorf("%s: listed %v, supported %v", id, ok, e.Supported())

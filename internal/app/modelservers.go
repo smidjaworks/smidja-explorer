@@ -267,7 +267,7 @@ func (s *ModelServers) ForCheck(e models.CatalogueEntry, dir string) (c.ModelSer
 	}
 	if s.CanLoad != nil {
 		if ok, why := s.CanLoad(e.VRAMMB); !ok {
-			return nil, "waiting:" + why
+			return nil, models.DetailWaiting + why
 		}
 	}
 	cfg := s.llamaConfig(e, dir)

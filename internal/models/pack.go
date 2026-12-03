@@ -42,8 +42,6 @@ const (
 	minDriver          = 580 // CUDA 13 needs R580 or newer
 	minComputeMajor    = 7   // and a card of compute capability 7.5 (Turing) or more
 	minComputeMinor    = 5
-	detailPackFile     = "pack_file:"
-	detailOrtVersion   = "ort_version:" // the worker's ONNX Runtime is another version
 	licencesFolderName = "licences/"
 )
 
@@ -128,11 +126,11 @@ func (m *Manager) VerifyPack(p c.LoadRuntimeParams) error {
 	}
 	bad, err := verifyPackFiles(e, p.Dir)
 	if err != nil {
-		m.setState(ctx, row.ID, c.ModelFailed, detailPackFile+bad)
+		m.setState(ctx, row.ID, c.ModelFailed, DetailPackFile+bad)
 		return err
 	}
 	if built := m.workerOrt(); built != "" && e.OrtVersion != "" && !sameMinor(built, e.OrtVersion) {
-		m.setState(ctx, row.ID, c.ModelFailed, detailOrtVersion+built)
+		m.setState(ctx, row.ID, c.ModelFailed, DetailOrtVersion+built)
 		return fmt.Errorf("the pack has ONNX Runtime %s, the worker was built against %s", e.OrtVersion, built)
 	}
 	return nil
@@ -400,12 +398,9 @@ func writeLicences(e CatalogueEntry, dir string) error {
 		if l.Embedded == "" {
 			continue // it comes with an archive
 		}
-		text, err := licenceTexts.ReadFile(licencesFolderName + l.Embedded + ".txt")
+		text, err := heldText(l)
 		if err != nil {
-			return fmt.Errorf("the app holds no text of %s", l.Embedded)
-		}
-		if sum := sha256.Sum256(text); hex.EncodeToString(sum[:]) != l.SHA256 {
-			return fmt.Errorf("the app's text of %s is not the one the catalogue names", l.Embedded)
+			return err
 		}
 		target := filepath.Join(dir, filepath.FromSlash(l.Text))
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -419,14 +414,27 @@ func writeLicences(e CatalogueEntry, dir string) error {
 }
 
 // embeddedText is the app's own copy of a licence's text, "" when it has
-// none.
+// none, or none of the bytes the catalogue names.
 func embeddedText(l LicencePart) string {
-	if l.Embedded == "" {
-		return ""
-	}
-	text, err := licenceTexts.ReadFile(licencesFolderName + l.Embedded + ".txt")
+	text, err := heldText(l)
 	if err != nil {
 		return ""
 	}
 	return string(text)
+}
+
+// heldText is the app's own copy of a licence's text, when it holds one
+// whose SHA-256 is the catalogue's.
+func heldText(l LicencePart) ([]byte, error) {
+	if l.Embedded == "" {
+		return nil, fmt.Errorf("the app holds no text of %s", l.SPDX)
+	}
+	text, err := licenceTexts.ReadFile(licencesFolderName + l.Embedded + ".txt")
+	if err != nil {
+		return nil, fmt.Errorf("the app holds no text of %s", l.Embedded)
+	}
+	if sum := sha256.Sum256(text); hex.EncodeToString(sum[:]) != l.SHA256 {
+		return nil, fmt.Errorf("the app's text of %s is not the one the catalogue names", l.Embedded)
+	}
+	return text, nil
 }

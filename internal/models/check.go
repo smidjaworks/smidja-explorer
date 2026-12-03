@@ -32,14 +32,6 @@ var knownFS embed.FS
 
 const knownDir = "testdata/known-answer"
 
-// The details of a check, as the model's state_detail.
-const (
-	DetailUnreferenced   = "unreferenced"    // passed a sanity check only: there are no known answers for it yet
-	DetailWaitingWorker  = "waiting_worker"  // no worker runs yet
-	DetailWaitingRuntime = "waiting_runtime" // no runtime pack is ready
-	DetailWaitingServer  = "waiting_server"  // a model llama-server runs: llama-server is not ready
-)
-
 // knownAnswers is expected.json: the phrases and, per image, each
 // reference model's answer under its key.
 type knownAnswers struct {
@@ -102,7 +94,7 @@ func (m *Manager) checked(ctx context.Context, id, detail string, err error) err
 	case errors.Is(err, context.Canceled):
 		return err // checked again at the next start
 	case err != nil:
-		m.setState(ctx, id, c.ModelFailed, "load:"+errorCode(err))
+		m.setState(ctx, id, c.ModelFailed, DetailLoad+errorCode(err))
 		return err
 	case detail == "" || detail == DetailUnreferenced:
 		m.setState(ctx, id, c.ModelReady, detail)
@@ -125,7 +117,7 @@ func (m *Manager) checkReady(ctx context.Context, e CatalogueEntry) (Runtime, st
 	}
 	if m.CanLoad != nil {
 		if ok, why := m.CanLoad(e.VRAMMB); !ok {
-			return nil, "waiting:" + why
+			return nil, DetailWaiting + why
 		}
 	}
 	if rt.State().Runtime != worker.RuntimeLoaded {
@@ -232,11 +224,11 @@ func checkEmbedder(ctx context.Context, rt Runtime, e CatalogueEntry, runner Ent
 // or one that passes the sanity check when there is no reference.
 func vectorDiffers(r c.EmbedResult, img knownImage, e CatalogueEntry) string {
 	if failed(r.Err) {
-		return "error:" + img.name
+		return detailError + img.name
 	}
 	if e.Check.Kind == CheckSanity || len(img.answer) == 0 {
 		if len(r.Vector) != e.Dim || math.Abs(math.Sqrt(float64(vectors.Dot32(r.Vector, r.Vector)))-1) > 0.01 {
-			return "vector:" + img.name
+			return detailVector + img.name
 		}
 		return ""
 	}
@@ -244,10 +236,10 @@ func vectorDiffers(r c.EmbedResult, img knownImage, e CatalogueEntry) string {
 		Embedding []float32 `json:"embedding_l2"`
 	}
 	if err := json.Unmarshal(img.answer, &want); err != nil {
-		return "reference:" + img.name
+		return detailReference + img.name
 	}
 	if cos := vectors.Cosine(r.Vector, want.Embedding); cos < e.Check.MinCosine {
-		return "cosine:" + strconv.FormatFloat(cos, 'f', 4, 64) + ":" + img.name
+		return detailCosine + strconv.FormatFloat(cos, 'f', 4, 64) + ":" + img.name
 	}
 	return ""
 }
@@ -261,21 +253,21 @@ func checkPhrases(ctx context.Context, emb *WorkerEmbedder, tok *tokenize.Tokeni
 	texts := make([]string, len(known.Phrases))
 	for i, p := range known.Phrases {
 		if !slices.Equal(tok.Encode(p.Text), p.IDs) {
-			return "tokens:" + strconv.Itoa(i), nil
+			return detailTokens + strconv.Itoa(i), nil
 		}
 		texts[i] = p.Text
 	}
 	vecs, err := EmbedTexts(ctx, emb, texts)
 	var failedText *TextFailed
 	if errors.As(err, &failedText) {
-		return "error:phrase:" + strconv.Itoa(failedText.At), nil
+		return detailError + detailPhrase + strconv.Itoa(failedText.At), nil
 	}
 	if err != nil {
 		return "", err
 	}
 	for i, vec := range vecs {
 		if cos := vectors.Cosine(vec, known.Phrases[i].Embedding); cos < e.Check.MinCosine {
-			return "cosine:" + strconv.FormatFloat(cos, 'f', 4, 64) + ":phrase:" + strconv.Itoa(i), nil
+			return detailCosine + strconv.FormatFloat(cos, 'f', 4, 64) + ":" + detailPhrase + strconv.Itoa(i), nil
 		}
 	}
 	return "", nil
@@ -299,7 +291,7 @@ func checkTagger(ctx context.Context, rt Runtime, e CatalogueEntry, runner Entry
 	}
 	for i, r := range res {
 		if failed(r.Err) {
-			return "error:" + images[i].name, nil
+			return detailError + images[i].name, nil
 		}
 		if e.Check.Kind != CheckTags {
 			continue
@@ -318,7 +310,7 @@ func checkTagger(ctx context.Context, rt Runtime, e CatalogueEntry, runner Entry
 func tagsDiffer(got []c.RawTag, img knownImage, spec CheckSpec) string {
 	var want []knownTag
 	if err := json.Unmarshal(img.answer, &want); err != nil || len(want) == 0 {
-		return "reference:" + img.name
+		return detailReference + img.name
 	}
 	scores := map[string]float64{}
 	for _, t := range got {
@@ -329,12 +321,12 @@ func tagsDiffer(got []c.RawTag, img knownImage, spec CheckSpec) string {
 	for _, w := range want {
 		listed[w.Name] = true
 		if _, ok := scores[w.Name]; w.Score >= spec.MinScore && !ok {
-			return "tag:" + w.Name + ":" + img.name
+			return detailTag + w.Name + ":" + img.name
 		}
 	}
 	for name, score := range scores {
 		if !listed[name] && score > lowest+spec.ScoreTol {
-			return "extra:" + name + ":" + img.name
+			return detailExtra + name + ":" + img.name
 		}
 	}
 	return ""

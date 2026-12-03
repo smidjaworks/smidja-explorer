@@ -21,10 +21,6 @@ import (
 // known phrases, each a vector of its entry's size and of length one. A
 // model that passes is ready, marked unreferenced.
 
-// detailServer is a failed check's detail when the server would not
-// start or answer for it.
-const detailServer = "load:server"
-
 // serverStopWait is how long the check waits for its server to end.
 const serverStopWait = 30 * time.Second
 
@@ -51,7 +47,7 @@ func (m *Manager) checkOnServer(ctx context.Context, id string, e CatalogueEntry
 	defer stopChecked(ctx, srv)
 	detail, err := checkServed(ctx, srv, e, dir, m.Imager)
 	if err != nil && !errors.Is(err, context.Canceled) {
-		m.setState(ctx, id, c.ModelFailed, detailServer)
+		m.setState(ctx, id, c.ModelFailed, DetailLoadServer)
 		return err
 	}
 	return m.checked(ctx, id, detail, err)
@@ -88,9 +84,9 @@ func checkCaptioner(ctx context.Context, k *ServerCaptioner, checkDir, ref strin
 	for i, r := range res {
 		switch {
 		case failed(r.Err):
-			return "error:" + images[i].name, nil
+			return detailError + images[i].name, nil
 		case strings.TrimSpace(r.Caption.Text) == "":
-			return "caption:" + images[i].name, nil
+			return detailCaption + images[i].name, nil
 		}
 	}
 	return DetailUnreferenced, nil
@@ -111,13 +107,13 @@ func checkTextEmbedder(ctx context.Context, emb *ServerEmbedder, dim int) (strin
 	var failedText *TextFailed
 	switch {
 	case errors.As(err, &failedText):
-		return "error:phrase:" + strconv.Itoa(failedText.At), nil
+		return detailError + detailPhrase + strconv.Itoa(failedText.At), nil
 	case err != nil:
 		return "", err
 	}
 	for i, v := range vecs {
 		if len(v) != dim || math.Abs(math.Sqrt(float64(vectors.Dot32(v, v)))-1) > 0.01 {
-			return "vector:phrase:" + strconv.Itoa(i), nil
+			return detailVector + detailPhrase + strconv.Itoa(i), nil
 		}
 	}
 	return DetailUnreferenced, nil
