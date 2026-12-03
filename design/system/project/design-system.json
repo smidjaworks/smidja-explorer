@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-02T18:00:00Z",
+    "at": "2026-12-03T12:00:00Z",
     "via": "Claude Code",
-    "note": "Round 4: Heading flush; DropTarget, TabState and LoadFailed (42 components); Table keys as in Windows Explorer (Ctrl and an arrow moves the focus, Ctrl+Space picks, Page Up and Page Down) and onContextMenu for its right click; Picker cut with an ellipsis; Popover and MenuButton close on a right click outside; Disclosure and a tab take a drop; Toast and JobCard take UiActions. Tokens: space-half, rail, the layers, the elevations and the focus ring."
+    "note": "Snippet (43 components): text to copy as it is, mono on raised with one Copy button; first used by the MCP settings (boards 105 and 106)."
   }
 }
