@@ -46,7 +46,7 @@ func (l *Library) MarkAllMergeDue(_ context.Context) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, id := range l.sortedFiles() {
-		if l.mergedNow(id) {
+		if l.counted(id) {
 			l.markDue(false, id)
 		}
 	}
@@ -63,9 +63,9 @@ func (l *Library) sortedFiles() []c.FileID {
 	return ids
 }
 
-// mergedNow says whether the merge reads a file: on disk, not deleted, in
-// a library folder. The lock is held.
-func (l *Library) mergedNow(id c.FileID) bool {
+// counted says whether the counts and the merge take a file: on disk, not
+// deleted, in a library folder (sqlitelib's countedFile). The lock is held.
+func (l *Library) counted(id c.FileID) bool {
 	f := l.files[id]
 	return f != nil && !f.Missing && f.DeletedAt.IsZero() && l.inLibrary(id)
 }
@@ -111,7 +111,7 @@ func (l *Library) IsMergeDue(_ context.Context, file c.FileID) (bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	_, marked := l.due[file]
-	return marked && l.mergedNow(file), nil
+	return marked && l.counted(file), nil
 }
 
 func (l *Library) CountMergeDue(context.Context) (int, error) {
@@ -119,7 +119,7 @@ func (l *Library) CountMergeDue(context.Context) (int, error) {
 	defer l.mu.Unlock()
 	n := 0
 	for id := range l.due {
-		if l.mergedNow(id) {
+		if l.counted(id) {
 			n++
 		}
 	}
@@ -131,7 +131,7 @@ func (l *Library) MergeDue(_ context.Context, limit int) ([]c.MergeTicket, error
 	defer l.mu.Unlock()
 	all := make([]c.MergeTicket, 0, len(l.due))
 	for id, m := range l.due {
-		if !l.mergedNow(id) {
+		if !l.counted(id) {
 			delete(l.due, id)
 			continue
 		}
@@ -292,7 +292,7 @@ func (l *Library) ReviewCounts(_ context.Context) (c.ReviewCounts, error) {
 	var out c.ReviewCounts
 	waiting := map[c.FileID]bool{}
 	for f, on := range l.assigned {
-		if !l.mergedNow(f) {
+		if !l.counted(f) {
 			continue
 		}
 		for _, a := range on {
@@ -304,7 +304,7 @@ func (l *Library) ReviewCounts(_ context.Context) (c.ReviewCounts, error) {
 	}
 	names := map[string]bool{}
 	for _, item := range l.reviews {
-		if !l.mergedNow(item.File) || item.Kind == c.ReviewNewTag {
+		if !l.counted(item.File) || item.Kind == c.ReviewNewTag {
 			continue
 		}
 		waiting[item.File] = true
@@ -437,7 +437,7 @@ func (l *Library) entries(kind c.ReviewKind, key string) []keyedEntry {
 		for f, on := range l.assigned {
 			for _, a := range on {
 				k := c.ReviewKey([]c.TagID{a.Tag})
-				if a.State == c.TagSuggested && l.mergedNow(f) && (key == "" || key == k) {
+				if a.State == c.TagSuggested && l.counted(f) && (key == "" || key == k) {
 					e := c.ReviewEntry{File: f, Score: a.Confidence, Producers: sortedProducers(a.Producers)}
 					out = append(out, keyedEntry{e, k, []c.TagID{a.Tag}})
 				}
@@ -446,7 +446,7 @@ func (l *Library) entries(kind c.ReviewKind, key string) []keyedEntry {
 		return out
 	}
 	for _, item := range l.reviews {
-		if item.Kind == kind && l.mergedNow(item.File) && (key == "" || key == item.Key) {
+		if item.Kind == kind && l.counted(item.File) && (key == "" || key == item.Key) {
 			e := c.ReviewEntry{File: item.File, Item: item.ID, Score: item.Score, Producers: c.ItemProducers(item.Candidates)}
 			out = append(out, keyedEntry{e, item.Key, candidateTags(item.Candidates)})
 		}

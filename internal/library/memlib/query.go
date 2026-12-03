@@ -23,6 +23,13 @@ func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
 	return ids, nil
 }
 
+// matchingIDs lists the files a query matches in no set order: the query's
+// order is not read, so a count or a scope takes any order.
+func (l *Library) matchingIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
+	q.Order = nil
+	return l.QueryIDs(ctx, q)
+}
+
 // QueryDated is QueryIDs with the date of the order's first key beside
 // each file; zero when that key is not a date.
 func (l *Library) QueryDated(_ context.Context, q c.Query) ([]c.DatedFile, error) {

@@ -315,7 +315,7 @@ func (l *Library) DescribeDue(_ context.Context, s c.DescribeScan) ([]c.FileID, 
 // l.mu is held.
 func (l *Library) scanned(s c.DescribeScan, id c.FileID) bool {
 	f := l.files[id]
-	return id > s.After && l.mergedNow(id) && slices.Contains(s.Kinds, f.Kind) && slices.Contains(s.Exts, c.FileExt(f.Name)) && l.settled(id)
+	return id > s.After && l.counted(id) && slices.Contains(s.Kinds, f.Kind) && slices.Contains(s.Exts, c.FileExt(f.Name)) && l.settled(id)
 }
 
 // withNewNames are the files with a new name waiting. l.mu is held.

@@ -367,7 +367,6 @@ SELECT u.tag_id, SUM(u.confirmed) AS confirmed, SUM(u.suggested) AS suggested FR
 // CountTagUsesIn counts, per tag, the files a query matches that have it
 // confirmed, and those that have it only suggested or Not sure (board 53).
 func (l *Library) CountTagUsesIn(ctx context.Context, q c.Query) (map[c.TagID]c.TagUse, error) {
-	q.Order = nil
 	sel, err := l.matching(q)
 	if err != nil {
 		return nil, err

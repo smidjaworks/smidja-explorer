@@ -6,6 +6,7 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/sqlitedb"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -187,7 +188,7 @@ func (l *Library) AddToCollection(ctx context.Context, step c.StepID, id c.Colle
 			rows[i] = collectionFileRow{CollectionID: int64(id), FileID: f, AddedAt: now, Position: last + 1 + i}
 		}
 		added = len(rows)
-		for part := range slices.Chunk(rows, 1000) {
+		for part := range slices.Chunk(rows, sqlitedb.Chunk) {
 			if _, err := tx.NewInsert().Model(&part).Exec(ctx); err != nil {
 				return err
 			}

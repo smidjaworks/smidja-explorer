@@ -288,9 +288,8 @@ func (l *Library) DescribeDue(ctx context.Context, s c.DescribeScan) ([]c.FileID
 		return []c.FileID{}, nil
 	}
 	err := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").
-		Where("f.id > ?", int64(s.After)).Where("NOT f.missing").Where("f.deleted_at = 0").
+		Where("f.id > ?", int64(s.After)).Where(countedFile).
 		Where("f.kind IN (?)", bun.List(s.Kinds)).Where("f.ext IN (?)", bun.List(s.Exts)).Where(claimSettled).
-		Where("f.dir_id IN "+inLibraries).
 		Where("NOT EXISTS (SELECT 1 FROM evidence AS e WHERE e.file_id = f.id AND e.model = ? AND e.producer = ?)", s.Model, s.Producer).
 		Where("? = '' OR EXISTS (SELECT 1 FROM evidence AS n WHERE n.file_id = f.id AND n.producer = ?)", s.Needs, s.Needs).
 		Where("NOT ? OR EXISTS (SELECT 1 FROM review_items AS r WHERE r.file_id = f.id AND r.kind = ?)", s.NewNames, c.ReviewUnresolved).

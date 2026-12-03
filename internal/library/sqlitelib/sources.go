@@ -328,17 +328,6 @@ func (l *Library) SentFor(ctx context.Context, file c.FileID) ([]c.SentRecord, e
 	return rowsOfFile(ctx, l.db, file, "id", sentRow.record)
 }
 
-// storedFiles is those of the files that are stored, as raw IDs.
-func storedFiles(ctx context.Context, tx bun.Tx, files []c.FileID) ([]int64, error) {
-	var known []int64
-	if len(files) == 0 {
-		return known, nil
-	}
-	err := tx.NewSelect().Model((*fileRow)(nil)).Column("id").
-		Where("id IN (?)", bun.List(conv.Plain(files))).Scan(ctx, &known)
-	return known, err
-}
-
 // samePost keeps the stored post with the row's addresses. The term
 // post_url <> ” is what lets SQLite use the partial index sources_post
 // for a bound address; without it each lookup read every source, and

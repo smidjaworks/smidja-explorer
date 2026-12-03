@@ -13,6 +13,7 @@ import (
 
 	c "reflib/internal/contracts"
 	"reflib/internal/conv"
+	"reflib/internal/sqlitedb"
 )
 
 // The export's reads and the import's writes (ADR 0046 §4, §5). Each read
@@ -221,7 +222,7 @@ func (l *Library) FilesByContent(ctx context.Context, keys []c.ContentKey) ([]c.
 		want[k] = true
 	}
 	out := []c.FileAt{}
-	for part := range slices.Chunk(keys, idChunk) {
+	for part := range slices.Chunk(keys, sqlitedb.Chunk) {
 		var rows []fileAtRow
 		md5s := conv.Map(part, func(k c.ContentKey) string { return k.MD5 })
 		if err := l.filesOnDisk().Where("f.md5 IN (?)", bun.List(md5s)).Where("f.md5 <> ''").Scan(ctx, &rows); err != nil {
@@ -242,7 +243,7 @@ func (l *Library) FilesAt(ctx context.Context, paths []string) ([]c.FileAt, erro
 		want[c.PathKey(p)] = true
 	}
 	out := []c.FileAt{}
-	for part := range slices.Chunk(paths, idChunk) {
+	for part := range slices.Chunk(paths, sqlitedb.Chunk) {
 		dirs := conv.Map(part, func(p string) string { return c.PathKey(filepath.Dir(p)) })
 		names := conv.Map(part, func(p string) string { return c.NameKey(filepath.Base(p)) })
 		var rows []fileAtRow
@@ -395,7 +396,7 @@ func importTags(ctx context.Context, tx bun.Tx, files []c.ImportFile, now time.T
 			}))
 		}
 	}
-	for part := range slices.Chunk(rows, idChunk) {
+	for part := range slices.Chunk(rows, sqlitedb.Chunk) {
 		if _, err := tx.NewInsert().Model(&part).On("CONFLICT (file_id, tag_id) DO UPDATE").
 			Set("state = EXCLUDED.state").Set("producers = EXCLUDED.producers").
 			Set("updated_at = EXCLUDED.updated_at").Exec(ctx); err != nil {

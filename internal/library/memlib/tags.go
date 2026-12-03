@@ -251,8 +251,7 @@ func (l *Library) CountTags(_ context.Context, files []c.FileID) (map[c.TagID]in
 
 // CountTagsIn counts the confirmed tags over the files a query matches.
 func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, error) {
-	q.Order = nil
-	ids, err := l.QueryIDs(ctx, q)
+	ids, err := l.matchingIDs(ctx, q)
 	if err != nil {
 		return nil, err
 	}
@@ -264,8 +263,7 @@ func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, 
 // CountTagUsesIn counts, per tag, the files a query matches that have it
 // confirmed, and those that have it only suggested or Not sure.
 func (l *Library) CountTagUsesIn(ctx context.Context, q c.Query) (map[c.TagID]c.TagUse, error) {
-	q.Order = nil
-	ids, err := l.QueryIDs(ctx, q)
+	ids, err := l.matchingIDs(ctx, q)
 	if err != nil {
 		return nil, err
 	}

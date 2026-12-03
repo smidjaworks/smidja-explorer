@@ -210,7 +210,7 @@ func recount(ctx context.Context, tx bun.Tx, ids []int64) error {
 // batchOnDisk is the files of batch b that are on disk in a library
 // folder; the query that uses it joins batches as b.
 const batchOnDisk = `FROM batch_files AS bf JOIN files AS f ON f.id = bf.file_id
-	WHERE bf.batch_id = b.id AND f.missing = FALSE AND f.deleted_at = 0 AND f.dir_id IN ` + inLibraries
+	WHERE bf.batch_id = b.id AND ` + countedFile
 
 // libraryBatches selects the batches with the number of their files on
 // disk in a library folder; a batch with none is left out. Each batch is
@@ -377,7 +377,7 @@ func batchPicturesQuery(db bun.IDB, batches []int64, per int) *bun.SelectQuery {
 		ColumnExpr("ROW_NUMBER() OVER (PARTITION BY bf.batch_id ORDER BY f.created_at, f.id) AS n").
 		Where("bf.batch_id IN (?)", bun.List(batches)).
 		Where("f.kind = ?", string(c.KindImage)).
-		Where("f.missing = FALSE AND f.deleted_at = 0 AND f.dir_id IN " + inLibraries)
+		Where(countedFile)
 	return db.NewSelect().TableExpr("(?) AS r", ranked).ColumnExpr("r.batch_id, r.file_id").
 		Where("r.n <= ?", per).OrderExpr("r.batch_id, r.n")
 }

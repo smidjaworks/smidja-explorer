@@ -91,6 +91,13 @@ func testCountingTags(t *testing.T, l Store) {
 	if want := map[c.TagID]int{red: 3, blue: 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("in the library: got %v, want %v", got, want)
 	}
+	bySimilarity := c.Query{Order: []c.SortBy{{Key: c.SortSimilarity}}}
+	if got, err := l.CountTagsIn(ctx, bySimilarity); err != nil || !reflect.DeepEqual(got, map[c.TagID]int{red: 3, blue: 1}) {
+		t.Errorf("a count reads no order: got %v, %v", got, err)
+	}
+	if uses, err := l.CountTagUsesIn(ctx, bySimilarity); err != nil || uses[red].Confirmed != 3 {
+		t.Errorf("uses read no order: got %v, %v", uses, err)
+	}
 	aliases, err := l.Aliases(ctx)
 	must(t, err)
 	if want := []c.Alias{{Text: "crimson", Tag: red}}; !reflect.DeepEqual(aliases, want) {

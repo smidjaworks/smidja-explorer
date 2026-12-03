@@ -32,7 +32,7 @@ const markDueSQL = `INSERT OR REPLACE INTO merge_due (file_id, front)
 // markAllDueSQL marks every file of the library folders on disk due.
 const markAllDueSQL = `INSERT OR REPLACE INTO merge_due (file_id, front)
 	SELECT f.id, COALESCE((SELECT d.front FROM merge_due AS d WHERE d.file_id = f.id), 0)
-	FROM files AS f WHERE NOT f.missing AND f.deleted_at = 0 AND f.dir_id IN ` + inLibraries + ` ORDER BY f.id`
+	FROM files AS f WHERE ` + countedFile + ` ORDER BY f.id`
 
 // markDue marks the files due, in the caller's transaction.
 func markDue[T ~int64](ctx context.Context, db bun.IDB, files []T, front bool) error {
@@ -99,14 +99,14 @@ func (l *Library) IsMergeDue(ctx context.Context, file c.FileID) (bool, error) {
 	return l.db.NewSelect().Model((*mergeDueRow)(nil)).
 		Join("JOIN files AS f ON f.id = md.file_id").
 		Where("md.file_id = ?", int64(file)).
-		Where("NOT f.missing AND f.deleted_at = 0 AND f.dir_id IN " + inLibraries).
+		Where(countedFile).
 		Exists(ctx)
 }
 
 func (l *Library) CountMergeDue(ctx context.Context) (int, error) {
 	n, err := l.db.NewSelect().Model((*mergeDueRow)(nil)).
 		Join("JOIN files AS f ON f.id = md.file_id").
-		Where("NOT f.missing AND f.deleted_at = 0 AND f.dir_id IN " + inLibraries).
+		Where(countedFile).
 		Count(ctx)
 	return int(n), err
 }
@@ -152,7 +152,7 @@ func (l *Library) MergeDue(ctx context.Context, limit int) ([]c.MergeTicket, err
 func takenMarks(ctx context.Context, tx bun.Tx, limit int) ([]takenMark, error) {
 	var rows []takenMark
 	err := tx.NewSelect().Model((*mergeDueRow)(nil)).Column("md.seq", "md.file_id").
-		ColumnExpr("(NOT f.missing AND f.deleted_at = 0 AND f.dir_id IN "+inLibraries+") AS merged").
+		ColumnExpr("("+countedFile+") AS merged").
 		Join("JOIN files AS f ON f.id = md.file_id").
 		OrderExpr("md.front DESC, md.seq").Apply(sqlitedb.Limit(limit)).Scan(ctx, &rows)
 	return rows, err
