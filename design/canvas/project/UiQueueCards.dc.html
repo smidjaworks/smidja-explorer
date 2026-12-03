@@ -249,7 +249,7 @@ const rules = [
   { n: '8', text: 'One primary button in the strip: Run now while the models are held, Resume all while all work is paused, none while everything runs. Pause all is a menu: for an hour (PauseFor 60), until I resume (Pause "").' },
   { n: '9', text: 'Resume of one kind while all work is paused leaves the others paused (JobAPI.Resume); its card leaves Paused by you, the strip keeps "Paused".' },
   { n: '10', text: 'The pill keeps one reason. On battery it has Run now, which asks first. Kinds paused one by one show in the pill as "Working · 2 kinds paused".' },
-  { n: '11', text: 'Settings › Background work gains a Limits section after the hours: seven numbers from BackgroundLimitsDTO, each with its words, its default and its range in the hint, checked in Go; Back to the defaults is ResetBackgroundLimits.' },
+  { n: '11', text: 'Settings › Background work gains a Limits section after the hours: seven numbers from BackgroundLimitsState, each with its words, its default and its range in the hint, checked in Go; Back to the defaults is ResetBackgroundLimits.' },
   { n: '12', text: 'The 2 hours written in board 7 and on Run now become "the run-now limit" with its current value.' },
 ];
 const goCalls = [

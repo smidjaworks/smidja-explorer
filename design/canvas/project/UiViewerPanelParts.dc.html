@@ -19,7 +19,7 @@ body{margin:0}
 
 <!-- The owner's feedback of 2026-12-03, items 1 and 2: the panel's parts in one pattern; the photo tagger's card gone from the panel (board 48). Agreed and built 2026-12-03 -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers (D1 to D4), and built: every part a Disclosure, groups a flush level 3 Heading, the folds kept in PanelDTO (ViewerInfo.tsx, ViewerTags.tsx, ViewerSource.tsx, ViewerCollections.tsx, ViewerColours.tsx, ViewerTaggers.tsx, ViewerSuggestions.tsx, ViewerMetadata.tsx, metadata.ts; internal/api/settings.go)" style="display: flex">Agreed and built</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers (D1 to D4), and built: every part a Disclosure, groups a flush level 3 Heading, the folds kept in Panel (ViewerInfo.tsx, ViewerTags.tsx, ViewerSource.tsx, ViewerCollections.tsx, ViewerColours.tsx, ViewerTaggers.tsx, ViewerSuggestions.tsx, ViewerMetadata.tsx, metadata.ts; internal/api/settings.go)" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
 
@@ -139,7 +139,7 @@ const rules = [
 const decide = [
   { n: 'D1', text: 'Taggers on this file inside Tags, as a level 3 group that folds (drawn): it is about the tags.' },
   { n: 'D2', text: 'Source and Batch in one part, Batch a level 3 group in it (drawn).' },
-  { n: 'D3', text: 'Open at first: File, Description, Source, Tags and Colours; View, Metadata, Collections and Note folded (drawn). The owner\'s folds are kept after that, each part\'s in PanelDTO; a note shows open on a file that has one.' },
+  { n: 'D3', text: 'Open at first: File, Description, Source, Tags and Colours; View, Metadata, Collections and Note folded (drawn). The owner\'s folds are kept after that, each part\'s in Panel; a note shows open on a file that has one.' },
   { n: 'D4', text: 'View folded to its summary ("As the file is", or the changes: "Turned 90° right · Flipped left to right") with Reset the view inside.' },
 ];
 return { yes: true, no: false, likeButton, reviewButton, addMenu, palette, facts, source, batchLine, taggers, rules, decide };
