@@ -108,9 +108,9 @@ type ModelDTO struct {
 	// worker: the description and text models (ADR 0059 §2). One the app
 	// does not offer yet is not Supported; the screen says it waits for
 	// the model server rather than for a newer app (board 87).
-	Served bool `json:"served"`
-	SizeBytes int64    `json:"sizeBytes"`
-	VRAMMB    int      `json:"vramMb"`
+	Served    bool  `json:"served"`
+	SizeBytes int64 `json:"sizeBytes"`
+	VRAMMB    int   `json:"vramMb"`
 	// Licences are shown before the download; LicenceKey is what Download
 	// takes to say they were accepted. Accepted says the stored acceptance
 	// holds for these texts.

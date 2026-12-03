@@ -109,3 +109,58 @@ describe("the list's last line", () => {
     expect(s.searched.value.search.sentence.asked).toBe(true);
   });
 });
+
+describe("by the picture and by the description (board 86)", () => {
+  /** The sentence searched by both sources: 102 found by both, 101 by the picture alone, 103 by its description alone. */
+  async function both() {
+    const all = await drawn();
+    all.fake.search.sentence = {
+      ...all.fake.search.sentence,
+      sources: ["image", "caption"],
+      described: 2,
+      by: new Map([
+        [101, [{ source: "image", estimate: 0.64 }]],
+        [
+          102,
+          [
+            { source: "image", estimate: 0.97 },
+            { source: "caption", estimate: 0.71 },
+          ],
+        ],
+        [103, [{ source: "caption", estimate: 0.08 }]],
+      ]),
+    };
+    fireEvent.input(all.field, { target: { value: `like:"${SENTENCE}" ` } });
+    await vi.waitFor(() => expect(all.s.searched.value.fitBy.size).toBe(3));
+    return all;
+  }
+
+  it("shows the best estimate on each tile and the sources that found it under its name, each with its own", async () => {
+    await both();
+    await vi.waitFor(() => expect(screen.getAllByText("97%")).toHaveLength(2)); // the badge, the best of the two, and the picture's chip
+    expect(screen.getByTitle("By the picture: 97%")).toBeTruthy();
+    expect(screen.getByTitle("By the description: 71%")).toBeTruthy();
+    expect(screen.getByTitle("By the description: 8%")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /by one source/i })).toBeNull(); // no switch
+  });
+
+  it("says how many images have their description so far", async () => {
+    await both();
+    expect(
+      await screen.findByText(
+        "Descriptions are made for 2 of 3 images so far; the others are found by the picture alone.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("lists each source's estimate in the details view, a dash where it did not find the file", async () => {
+    const { s } = await both();
+    s.setView("details");
+    expect(await screen.findByText("From the description")).toBeTruthy();
+    expect(screen.getByText("By the picture")).toBeTruthy();
+    expect(screen.getByText("By the description")).toBeTruthy();
+    const row = (await screen.findByText("file_103.png")).closest("[role=row]");
+    expect(row?.textContent).toContain("—");
+    expect(row?.textContent).toContain("8%");
+  });
+});

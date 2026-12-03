@@ -51,6 +51,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPG image · 1.1 MB · 2,987 × 4,096" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}"></x-import><div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open with the default program</x-import></div></div></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="View" summary="As the file is" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Camera (EXIF)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Description" summary="A knight in silver armour stands in a misty forest." default-open="{{yes}}" style="display: block"><span style="color: var(--mute)">The description, its fields and who made it (board 83).</span></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="Twitter/X · 98%" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{source}}"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Batch" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{batch}}"></x-import></div></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" summary="3 tags · 1 not sure" default-open="{{yes}}" end="{{reviewButton}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Yae Miko</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Genshin Impact</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">long hair</x-import></div>
@@ -128,7 +129,7 @@ const taggers = [
 ];
 const rules = [
   { n: '1', text: 'Every part of the viewer\'s panel is a Disclosure: its title, its one-line summary while folded, at most one small control at its end. The panel keeps each part\'s fold, as it keeps File and Note today.' },
-  { n: '2', text: 'The parts, in order: File, View (images), Metadata, Source, Tags, Collections, Colours (images), Note. The look-only viewer (board 57) shows File, Metadata and Source the same way.' },
+  { n: '2', text: 'The parts, in order: File, View (images), Metadata, Description (images, board 83), Source, Tags, Collections, Colours (images), Note. The look-only viewer (board 57) shows File, Metadata and Source the same way.' },
   { n: '3', text: 'A group inside a part is a level 3 Heading, flush: Batch in Source, Not sure and Taggers on this file in Tags, EXIF and IPTC in Metadata. Level 4 (a line under it) is for groups of items in a grid or a list, never in the panel.' },
   { n: '4', text: 'What acts on the part goes in it: Copy path and Open with the default program inside File; Reset the view inside View; Review this file at the end of Tags; Add at the end of Collections.' },
   { n: '5', text: 'What acts on the whole picture is in the viewer\'s bar and the picture\'s menu: Find similar, then Like this palette (board 79).' },
@@ -138,7 +139,7 @@ const rules = [
 const decide = [
   { n: 'D1', text: 'Taggers on this file inside Tags, as a level 3 group that folds (drawn): it is about the tags.' },
   { n: 'D2', text: 'Source and Batch in one part, Batch a level 3 group in it (drawn).' },
-  { n: 'D3', text: 'Open at first: File, Source, Tags and Colours; View, Metadata, Collections and Note folded (drawn). The owner\'s folds are kept after that, each part\'s in PanelDTO; a note shows open on a file that has one.' },
+  { n: 'D3', text: 'Open at first: File, Description, Source, Tags and Colours; View, Metadata, Collections and Note folded (drawn). The owner\'s folds are kept after that, each part\'s in PanelDTO; a note shows open on a file that has one.' },
   { n: 'D4', text: 'View folded to its summary ("As the file is", or the changes: "Turned 90° right · Flipped left to right") with Reset the view inside.' },
 ];
 return { yes: true, no: false, likeButton, reviewButton, addMenu, palette, facts, source, batch, taggers, rules, decide };

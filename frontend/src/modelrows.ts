@@ -8,26 +8,36 @@
 import type { Model } from "./api";
 import type { DownloadState } from "./ui";
 
-/** The roles the tab lists, those of phase 4. Phase 5 adds "embedder:text" and "captioner:image" here, with their names in modelText.ts. */
-export const ROLES = ["embedder:image", "tagger:image", "tagger:image:photo"] as const;
+/** The roles the tab lists: phase 4's in the worker, and phase 5's text and description models in the model server (board 84). */
+export const ROLES = [
+  "embedder:image",
+  "embedder:text",
+  "tagger:image",
+  "tagger:image:photo",
+  "captioner:image",
+] as const;
 export type Role = (typeof ROLES)[number];
 
 /** A purpose the tab groups roles by (board 87): its roles, in two columns. */
 export interface Section {
-  id: "finding" | "tagging";
+  id: "finding" | "tagging" | "describing";
   roles: readonly Role[];
 }
 
 /**
- * The sections in the owner's order. Phase 5 adds the text model to Finding
- * pictures and a third section, Describing pictures, with the description
- * model and the model server (board 87); until its roles exist it is not
- * drawn, as it has nothing to offer.
+ * The sections in the owner's order (board 87): the text model in Finding
+ * pictures; Describing pictures with the description model and the model
+ * server, drawn even while the catalogue offers no description model, so
+ * the tab says so.
  */
 export const SECTIONS: readonly Section[] = [
-  { id: "finding", roles: ["embedder:image"] },
+  { id: "finding", roles: ["embedder:image", "embedder:text"] },
   { id: "tagging", roles: ["tagger:image", "tagger:image:photo"] },
+  { id: "describing", roles: ["captioner:image"] },
 ];
+
+/** The section drawn with no model to offer: it says none is offered yet. */
+const ALWAYS: Section["id"] = "describing";
 
 /** The role of the tagger the comparison is about (board 47). */
 export const TAGGER: Role = "tagger:image";
@@ -35,6 +45,7 @@ export const TAGGER: Role = "tagger:image";
 /** How a model's state reads. */
 export type Look =
   | "unsupported"
+  | "notOffered"
   | "notInstalled"
   | "filesInPlace"
   | "someInPlace"
@@ -111,7 +122,7 @@ function notInstalledLook(m: Model): Look {
 
 /** How a model reads in a role (null outside one); "queued" is a download waiting in Go's queue behind another. */
 export function lookOf(m: Model, role: string | null): Look {
-  if (!m.supported) return "unsupported";
+  if (!m.supported) return m.served ? "notOffered" : "unsupported";
   switch (m.state) {
     case "":
       return notInstalledLook(m);
@@ -136,6 +147,7 @@ export function lookOf(m: Model, role: string | null): Look {
 
 const STATES: Readonly<Record<Look, DownloadState>> = {
   unsupported: "waiting",
+  notOffered: "waiting",
   notInstalled: "waiting",
   filesInPlace: "waiting",
   someInPlace: "waiting",
@@ -239,9 +251,13 @@ export const pendingIn = (list: readonly Model[], role: string): Model | undefin
 const sectionModels = (list: readonly Model[], s: Section): Model[] =>
   list.filter((m) => m.kind === "model" && s.roles.some((r) => m.roles.includes(r)));
 
-/** The sections that have models to offer, in order. */
+/** The sections that have models to offer, in order, and Describing pictures always. */
 export const sectionsOf = (list: readonly Model[]): Section[] =>
-  SECTIONS.filter((s) => sectionModels(list, s).length > 0);
+  SECTIONS.filter((s) => s.id === ALWAYS || sectionModels(list, s).length > 0);
+
+/** The roles of a section that list a model, and the description model's always (it says none is offered). */
+export const rolesShown = (list: readonly Model[], s: Section): Role[] =>
+  s.roles.filter((r) => s.id === ALWAYS || modelsIn(list, r).length > 0);
 
 /** A section's status at its heading (board 87): a role whose active model fails, on, downloading, or off. */
 export type SectionLook =

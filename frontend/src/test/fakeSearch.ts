@@ -48,7 +48,16 @@ function sentenceStateOf(text: string, data: SearchData): SearchState["sentence"
   const { ready, tooLong, fit, sources = ["image"], described = 0 } = data.sentence;
   const reason = asked && !ready ? "no_embedder" : "";
   const images = asked ? fit.size : 0;
-  return { ready, asked, reason, tooLong: asked && tooLong, images, read: images, sources: asked && ready ? sources : [], described };
+  return {
+    ready,
+    asked,
+    reason,
+    tooLong: asked && tooLong,
+    images,
+    read: images,
+    sources: asked && ready ? sources : [],
+    described,
+  };
 }
 
 /** What Go says a listing searched for: a search at all, words, the scope, the tags of `tag:` that `known` lacks, and a sentence. */

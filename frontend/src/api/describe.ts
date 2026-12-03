@@ -14,7 +14,7 @@ import * as DescribeService from "../../bindings/reflib/internal/app/describeser
 import * as ServerService from "../../bindings/reflib/internal/app/serverservice";
 import { on } from "./internal";
 
-export type { DescribeNow, DescriptionField, ServedModel };
+export type { DescribeNow, DescriptionDTO, DescriptionField, ServedModel };
 
 /** The states of a file's description (board 83), in the Queue's words. */
 export const DESCRIPTION_STATES = [
@@ -58,6 +58,16 @@ export const onDescriptionsChanged = (fn: (files: number[], all: boolean) => voi
   on(DescriptionsChangedEvent, (d) => fn(d.ids ?? [], d.reset));
 
 // ---- the model server (board 84) ----
+
+/** Go refuses an address of the owner's server with these: not on this computer, or not a server's address. */
+export const REASON_NOT_LOOPBACK = "not_loopback";
+export const REASON_SERVER_ADDRESS = "server_address";
+
+/** The model server's codes a description or a model's line waits or stops on (board 85). */
+export const REASON_SERVER_DOWN = "server_down";
+export const REASON_SERVER_STARTS = "server_starts";
+export const REASON_ENDED_TWICE = "ended_twice";
+export const REASON_NO_PROGRAM = "no_program";
 
 /** Who runs the model server: the app (llama-server), or the owner's own. */
 export type ServerKind = "app" | "own";

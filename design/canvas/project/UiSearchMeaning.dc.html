@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1650px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Proposed 2026-12-02, phase 5: a sentence found by the picture and by the description, joined (ADR 0059 §4; board 73) -->
+<!-- Agreed with the owner and built 2026-12-03 (board 73's sentence), phase 5: a sentence found by the picture and by the description, joined (ADR 0059 §4; board 73) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Phase 5, 2026-12-02: waits for the owner. internal/meaning and its joiner are built with the image-space source (phase 4d); the descriptions' source and what a result shows follow this board" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built: the tiles' source chips (GridView.tsx, SourceChip without its label), the details view's columns (Details.tsx), the banners (SearchStrip.tsx) and the chips in the viewer (ViewerDescription.tsx); internal/meaning Fused.By, QueryResult.FitBy, SentenceState.Sources and Described, search.Fitting" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
 <div style="display: flex; gap: 2px">
@@ -94,9 +94,13 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
 <sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; ">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner 2026-12-03" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="As built 2026-12-03" style="display: block"></x-import>
+<sc-for list="{{built}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
 </div>
@@ -171,12 +175,18 @@ const goSide = [
   { n: '4', text: 'Reason codes for one source missing: no_caption_model, no_text_model, no_image_model.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'What a tile shows: the badge with the best estimate and the two small chips under the name (recommended), or the badge alone, the chips only in the details view and the viewer?' },
-  { n: 'Q2', text: 'The badge: the best of the two estimates (recommended: as board 73 agreed, one number), or the joined order\'s own score, which has no meaning as a percentage?' },
-  { n: 'Q3', text: 'A switch to search by one source only (pictures, descriptions, both)? Recommended: not now; both are joined, and the details view sorts by either.' },
-  { n: 'Q4', text: 'The excerpt "From the description" in the details view (recommended), or the whole description, cut to the column?' },
+  { n: 'Q1', text: 'Each tile shows the badge with the best estimate and the two small source chips under its name.' },
+  { n: 'Q2', text: 'The badge is the best of the two estimates, one number as board 73 agreed.' },
+  { n: 'Q3', text: 'No switch to search by one source: both are joined.' },
+  { n: 'Q4', text: 'The excerpt "From the description" shows in the details view: the description\'s sentence that shares the most words with the one searched, those words marked.' },
 ];
-return { yes: true, results, cases, cols, rows, sort, viewerText, viewerMarks, wordsMatch, rules, goSide, questions };
+const built = [
+  { n: '1', text: 'The source chips, the columns By the picture and By the description, and the chips in the viewer show only while both sources search; with one, the tiles keep the badge alone and a banner says which one searches.' },
+  { n: '2', text: 'The source chip on a tile is the icon and the estimate; its source in words is its tooltip.' },
+  { n: '3', text: 'The details view\'s sentence columns do not sort: Go has no sort key per source yet; the list stays in Best match order.' },
+  { n: '4', text: '"Descriptions are made for 12,040 of 148,212 images so far; the others are found by the picture alone" while the descriptions trail; a file not described yet reads "Not described yet" in From the description.' },
+];
+return { yes: true, results, cases, cols, rows, sort, viewerText, viewerMarks, wordsMatch, rules, goSide, questions, built };
 }
 }
 </script>

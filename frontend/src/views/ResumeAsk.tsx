@@ -2,7 +2,8 @@
 // while the battery or a full-screen program holds the work, saying yes
 // runs all background work past them until the run-now limit; "Resume now"
 // leaves the models their other holds, "Run now" lifts them too. The two
-// holds are worded apart (Q4). Mounted once, beside the pill, so the pill
+// holds are worded apart (Q4). "Describe now" asks it too, for the
+// pictures picked only (board 83, Q4). Mounted once, beside the pill, so the pill
 // and the Queue's cards share it. The only markup written here is layout.
 
 import type { JSX } from "preact";
@@ -20,10 +21,18 @@ const words = {
     battery: { title: "runNow.battery.title", confirm: "runNow.battery.confirm" },
     game: { title: "runNow.game.title", confirm: "runNow.game.confirm" },
   },
+  describe: {
+    battery: { title: "describeNow.battery.title", confirm: "describeNow.battery.confirm" },
+    game: { title: "describeNow.game.title", confirm: "describeNow.game.confirm" },
+  },
 } as const satisfies Record<resume.Action, Record<resume.Ask["hold"], { title: MessageKey; confirm: MessageKey }>>;
 
 /** The words of the question: naming the kind pressed, or all work, for its action and hold. */
 function askText(ask: resume.Ask, time: string): string {
+  if (ask.action === "describe") {
+    const count = ask.files.length;
+    return ask.hold === "game" ? t("describeNow.game.text", { count }) : t("describeNow.battery.text", { count });
+  }
   if (ask.action === "run")
     return ask.hold === "game" ? t("runNow.game.text", { time }) : t("runNow.battery.text", { time });
   if (ask.hold === "game") return t("resume.game.text", { time });

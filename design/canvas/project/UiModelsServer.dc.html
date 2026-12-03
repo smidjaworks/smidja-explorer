@@ -17,9 +17,9 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1750px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Proposed 2026-12-02, phase 5: the Models tab's rows for the description model, the text model and the server they run in (ADR 0059 §1, §2; boards 9, 46) -->
+<!-- Agreed with the owner and built 2026-12-03 (board 87's section), phase 5: the Models tab's rows for the description model, the text model and the server they run in (ADR 0059 §1, §2; boards 9, 46) -->
 <div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Phase 5, 2026-12-02: waits for the owner. ModelServer, LlamaServer, OwnServer and the server runners are built against fakes; the catalogue entries, the download of llama-server and the setting follow the spike and this board" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="2026-12-03: agreed with the owner with the recommended answers, and built in the Models tab's Describing pictures (ModelServer.tsx, modelserver.ts) and the Queue (QueueServer.tsx); internal/app ServerService (Server, SetServer, CheckServer, StartServerAgain)" style="display: flex">Agreed and built</x-import></div>
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Models" value="Models" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
@@ -132,9 +132,13 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
 <sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; ">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed with the owner 2026-12-03" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="As built 2026-12-03" style="display: block"></x-import>
+<sc-for list="{{built}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
 </div>
@@ -183,12 +187,19 @@ const goSide = [
   { n: '4', text: 'Reasons are codes: not_loopback, no_answer, no_model, ended_twice, gpu_memory.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Your own server in the Models tab (recommended: where the models are) or in Settings › Models?' },
-  { n: 'Q2', text: 'Stop the app\'s server when the descriptions are done (recommended: frees about 6 GB at once; the next batch waits a few seconds for it to load), or keep it running while the app runs?' },
-  { n: 'Q3', text: 'The text model as a role of its own the owner picks (recommended: shown like the others), or installed silently with the description model?' },
-  { n: 'Q4', text: 'With your own server, does the governor hold the app\'s requests to it while a full-screen program is in front? Recommended: yes, the requests wait (the server is not touched), as your server may share the card with the game.' },
+  { n: 'Q1', text: 'Your own server is set in the Models tab, where the models are.' },
+  { n: 'Q2', text: 'The app\'s server stops when the descriptions are done, which frees the card\'s memory at once.' },
+  { n: 'Q3', text: 'The text model is a role of its own the owner picks, shown like the others (Text model, in Finding pictures).' },
+  { n: 'Q4', text: 'With your own server, the app\'s requests to it wait while the work is held; the server is not touched.' },
 ];
-return { yes: true, appFacts, ownFacts, appStates, rules, goSide, questions };
+const built = [
+  { n: '1', text: 'The block sits in Describing pictures beside the description model (board 87), not as a card at the top: a level 4 heading, the SegmentedControl, then its state.' },
+  { n: '2', text: 'Run by the app: each model on the server with its Status (Running, Stopped, Stopped: it ended by itself twice with Start again) and its facts (model, address, restarts). Not installed, with no Download, while no model is on it: the catalogue has no llama-server or description model entry yet.' },
+  { n: '3', text: 'Your own server: the address with Check; an address not on this computer is refused under the field; the check says Answers with the models it lists, Does not answer, or lists no model.' },
+  { n: '4', text: 'Not built yet: the two model pickers for your own server (the API has no model per role there), Stop and Start of the app\'s server, Open the log folder, and the server\'s memory in the Graphics card card.' },
+  { n: '5', text: 'A model that runs in the server and is in the catalogue before the description model (the text model) reads Not offered yet.' },
+];
+return { yes: true, appFacts, ownFacts, appStates, rules, goSide, questions, built };
 }
 }
 </script>

@@ -232,7 +232,7 @@
       className: cx('ap-source', 'ap-source--' + source, p.onClick && 'is-pressable', p.className), title: p.title
     },
       h(Icon, { name: SOURCE_ICONS[source] || 'search', size: 12 }),
-      h('span', { className: 'ap-source__label' }, p.label || p.children),
+      has(p.label) || p.children ? h('span', { className: 'ap-source__label' }, p.label || p.children) : null,
       has(p.detail) ? h('span', { className: 'ap-source__detail' }, p.detail) : null,
       has(p.score) ? h('span', { className: 'ap-source__score' }, p.score) : null);
   }

@@ -144,7 +144,8 @@ type ListViewDTO struct {
 // Review, closed at first (board 49). Taggers is "Taggers on this file", a
 // group of Tags closed at first (boards 39, 48 and 88). Note is the note's
 // fold for a file without a note, closed at first; a file with a note
-// shows it open (board 20).
+// shows it open (board 20). DescriptionFolded is the description's part,
+// open at first (board 83).
 type PanelDTO struct {
 	File          bool `json:"file"`
 	View          bool `json:"view"`
@@ -153,11 +154,13 @@ type PanelDTO struct {
 	TagsFolded    bool `json:"tagsFolded"`
 	Collections   bool `json:"collections"`
 	ColoursFolded bool `json:"coloursFolded"`
-	NavigatorOff  bool `json:"navigatorOff"`
-	Why           bool `json:"why"`
-	MergeHelp     bool `json:"mergeHelp"`
-	Taggers       bool `json:"taggers"`
-	Note          bool `json:"note"`
+	// DescriptionFolded: the Description part, open at first (board 83).
+	DescriptionFolded bool `json:"descriptionFolded"`
+	NavigatorOff      bool `json:"navigatorOff"`
+	Why               bool `json:"why"`
+	MergeHelp         bool `json:"mergeHelp"`
+	Taggers           bool `json:"taggers"`
+	Note              bool `json:"note"`
 }
 
 // When the models work on the graphics card (SettingsDTO.BackgroundMode).

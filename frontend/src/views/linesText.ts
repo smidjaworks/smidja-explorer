@@ -43,6 +43,12 @@ export function sinceText(ms: number, now = Date.now()): string {
     : t("lines.since.date", { date: formatShortDateTime(ms) });
 }
 
+/** What a model's line waits for on its server (board 85): to start, or to answer; null for another reason. */
+function serverWaitWords(reason: string): string | null {
+  if (reason === api.REASON_SERVER_STARTS) return t("lines.state.serverStarts");
+  return reason === api.REASON_SERVER_DOWN ? t("lines.state.serverDown") : null;
+}
+
 /** What a waiting line waits for, in words (rule 7). */
 function waitingWords(l: api.JobStatus): string {
   const w = waitOf(l.reason);
@@ -56,7 +62,7 @@ function waitingWords(l: api.JobStatus): string {
     case "watching":
       return t("lines.state.watching", { count: l.now.count });
     default:
-      return t("lines.state.waiting");
+      return serverWaitWords(l.reason) ?? t("lines.state.waiting");
   }
 }
 
@@ -133,6 +139,8 @@ function nowWords(l: api.JobStatus): string | null {
       return t("lines.now.fitting", { count });
     case "batch":
       return t("lines.now.batch", { count });
+    case "picked":
+      return t("lines.now.picked", { count, done: l.now.done ?? 0 });
     case "compare":
       return count === 0 ? t("lines.now.compare.active") : t("lines.now.compare.candidate", { model: nameOf(path) });
     case "file":
@@ -148,6 +156,7 @@ function nowWords(l: api.JobStatus): string | null {
 function aboutWords(l: api.JobStatus): string | null {
   const kind = kindOf(l);
   if (l.role === "tagger:image:photo" && l.state !== "idle") return t("lines.about.photo");
+  if (l.role === "captioner:image" && l.state !== "idle") return t("lines.about.captioner");
   if (kind === "classify" && l.state === "waiting") return t("lines.about.classify");
   if (l.reason === api.JOB_WAIT_MORE_TAGS) return t("lines.about.census");
   if (l.reason === api.JOB_WAIT_QUIET) return t("lines.about.quiet");

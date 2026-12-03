@@ -55,6 +55,7 @@ describe("reading", () => {
       tagsFolded: false,
       collections: false,
       coloursFolded: false,
+      descriptionFolded: false,
       navigatorOff: false,
       why: false,
       mergeHelp: false,
