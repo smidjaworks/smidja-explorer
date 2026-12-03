@@ -335,6 +335,10 @@ Phases 5, 7 and 8 below, in that order. There is no phase 6: what is left for la
 - [x] The missing photo tagger said once, in a Taggers group of the tag manager (boards 48, 38); Review does not say it. Agreed 2026-12-03 and built.
 - [x] Tags in this view as one flat list with kind icons, the owner's tags first, then the 10 most used, one count; Medium only in its section, its counts taking a Not sure medium as Tags in this view does (boards 89, 53, 58, 59, 65; ADR 0054).
 - [x] Import a folder with tags: one name and six ways in, agreed and built; the dialog and its Settings row renamed (boards 90, 54, 13; ADR 0052 §3).
+- [ ] The Queue steady: every group and card always shown, Upkeep no longer folded, short passes settled in Go, Recent activity joining a run of passes, a "Not in use" card for a role without a model (board 94, Settings and system). The cause of the flicker is on the board: `queuelines.ts` folds Upkeep whenever its cards are idle, and the search index runs a pass every 3 seconds while other work writes.
+- [ ] Now and Processed files on the Queue: the files the worker and the model server have in hand, a card per process, and the last 200 files of each lane with their result and time, from a `WorkLog` in Go (board 95, Settings and system).
+- [ ] A Descriptions tab: every described picture with its text, searched by words or by meaning, filtered by model, date, folder and state, the owner's edit in place of the model's (board 96, Browse and view).
+- [ ] Describe on demand: pictures, a folder, a tag, with a dialog over 100 pictures, the asks listed in the Queue with Cancel; the whole-library switch in Settings › Background work, off at first (board 97, Browse and view; changes ADR 0059 and 0047 §17 when built).
 
 ### On request
 
