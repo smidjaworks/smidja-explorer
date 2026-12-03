@@ -456,6 +456,11 @@
 .ap-drop-line{height:2px;margin:0 8px;border-radius:1px;background:var(--accent, #151515)}
 .ap-tabstate{display:flex;flex-direction:column;align-items:center;min-width:0;padding:48px 24px}
 .ap-tabstate .ap-empty{max-width:440px;padding:0}
+.ap-snippet{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ap-snippet__label{font-size:12px;line-height:16px;font-weight:600;color:var(--mute, #5a5a5a)}
+.ap-snippet__well{display:flex;align-items:flex-start;gap:8px;padding:8px 8px 8px 12px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2)}
+.ap-snippet__text{flex:1;min-width:0;max-height:240px;margin:0;padding:2px 0;overflow:auto;font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text, #151515)}
+.ap-snippet__copy{flex:none}
 .ap-tabs--shrink{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none}
 .ap-tabs--shrink .ap-tab{flex:0 1 auto;min-width:var(--tab-min, 72px);max-width:var(--tab-max, 220px)}
 .ap-tabs--shrink .ap-tab__label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -1034,3 +1034,21 @@ export interface FactsProps {
   columns?: number;
 }
 export declare function Facts(props: FactsProps): JSX.Element;
+
+export interface SnippetProps {
+  /** The text, exactly as it is copied: a path, a command, a client's settings. */
+  children?: string;
+  /** Above the well in label type: Claude Desktop, Claude Code. */
+  label?: string;
+  /** Names the text when it has no label. */
+  'aria-label'?: string;
+  /** Default Copy. */
+  copyLabel?: string;
+  /** Shown for two seconds after a copy, with the check icon. Default Copied. */
+  copiedLabel?: string;
+  /** The copied state, for a still board; leave out to let it keep its own. */
+  copied?: boolean;
+  /** The screen copies the text (Go writes the clipboard) and the button says Copied. */
+  onCopy?: () => void;
+}
+export declare function Snippet(props: SnippetProps): JSX.Element;

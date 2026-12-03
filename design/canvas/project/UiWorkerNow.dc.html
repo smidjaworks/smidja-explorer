@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Queue: the files in hand now, and the files processed</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's feedback 2026-12-03: "would it be possible to see what file is being processed at the worker at this moment? and see which were processed?" -->
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-03 from the owner's feedback; nothing built yet" style="display: flex">To be agreed</x-import></div>
+
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Describing 36 of 1,242 asked</x-import>
+</div>
+
+<!-- 1. Now -->
+<div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 0 2px var(--text)">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="1. Now: the files in hand" meta="Under the summary strip, before the cards" style="display: block">One card for each process that reads files: the worker and the model server, a card per model. What each has in hand this second, the model and the work it is for. A picture opens in the viewer; a right click gives its menu.</x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<x-import component-from-global-scope="AtelierPaper.Card" title="Description model" note="Qwen3.5-2B · model server" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="a batch of 4 · for D:\Refs\Armor and below, which you asked for" style="display: flex">Describing</x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{descNow}}" as="t" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" name="{{t.name}}" label="{{t.label}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">Sent at 21:52:07. About a second a picture at today's pace.</span>
+</x-import>
+
+<x-import component-from-global-scope="AtelierPaper.Card" title="Thumbnails and embedded metadata" note="worker · processor" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="8 at a time · 41 a second" style="display: flex">Reading</x-import>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px"><sc-for list="{{thumbNow}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.tone}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">In D:\Refs\Armor\2024. Too fast to follow one by one: the eight in hand at the last second, shown again each second.</span>
+</x-import>
+
+<x-import component-from-global-scope="AtelierPaper.Card" title="Tags" note="PixAI tagger v0.9 · worker, graphics card" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="nothing in hand" style="display: flex">Up to date</x-import>
+<span style="color: var(--mute)">Last: plate_0412.jpg, at 21:31, in a batch of 16.</span>
+</x-import>
+
+<x-import component-from-global-scope="AtelierPaper.Card" title="Image similarity" note="SigLIP 2 so400m · worker, graphics card" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="nothing in hand" style="display: flex">Up to date</x-import>
+<span style="color: var(--mute)">Last: plate_0412.jpg, at 21:30.</span>
+</x-import>
+
+<x-import component-from-global-scope="AtelierPaper.Card" title="Text model" note="Qwen3 Embedding · model server" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="it reads each description once written" style="display: flex">Waiting for descriptions</x-import>
+<span style="color: var(--mute)">Last: knight_02.png's description, at 21:52:06.</span>
+</x-import>
+
+<x-import component-from-global-scope="AtelierPaper.Card" title="Photo tags" note="No model chosen" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="idle" style="display: flex">Not in use</x-import>
+<span style="color: var(--mute)">As board 94: a role without a model keeps its card, so the cards never move.</span>
+</x-import>
+
+</div>
+</div>
+
+<!-- 2. Processed files -->
+<div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 0 2px var(--text)">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="2. Processed files" meta="Since the app started" style="display: block">The last 200 files of each model and of the thumbnails, newest first, with what came of each and how long it took. Double click or Enter opens the file in the viewer.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Work" value="All model work" items="{{workItems}}" style="display: flex"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="Only what failed"></x-import>
+<span style="margin-left: auto; color: var(--mute)">1,204 files since 18:02 · 8 failed</span>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Processed files" columns="{{doneCols}}" rows="{{doneRows}}" sort="{{doneSort}}" chosen="r3" virtual="{{yes}}" max-height="{{tableHeight}}" style="display: flex"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A row's menu</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{rowMenu}}" aria-label="knight_03.png"></x-import></div>
+<span style="color: var(--mute)">Open, Show in its folder and Copy path as in every list of files. Describe again on a description; Try again on a row that failed, which puts the file first in its model's line.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Where it sits on the Queue</span>
+<sc-for list="{{layout}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Could not be processed stays as it is</span>
+<span style="color: var(--mute)">It lists every file that failed for good, from library.db, across restarts. Processed files is this run's log of what went through, done or not, from memory. A failed row here is also there.</span>
+</div>
+</div>
+</div>
+
+<!-- 3. States -->
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="3. A card's other states" style="display: block">The Status speaks the Queue's words (boards 61, 85); the pictures show only while there is something in hand.</x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Card" title="Tags" note="PixAI tagger v0.9 · worker, graphics card" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="a batch of 16 · 0.8 s so far" style="display: flex">Tagging</x-import>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px"><sc-for list="{{batch16}}" as="t" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.tone}}" title="{{t.tip}}" style="display: block"></x-import></sc-for></div>
+</x-import>
+<span style="font-size: 12px; color: var(--mute)">A model's batch: every picture in it, the time since it was sent.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Card" title="Description model" note="Qwen3.5-2B · model server" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="tag_cloak_red: is it on these 4?" style="display: flex">Checking tags</x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{checkNow}}" as="t" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" name="{{t.name}}" label="{{t.label}}" style="display: block"></x-import></sc-for></div>
+</x-import>
+<span style="font-size: 12px; color: var(--mute)">The same model on its other work (board 93): Checking tags, or New names.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Card" title="Description model" note="Qwen3.5-2B · model server" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="since 20:14" style="display: flex">Held: a full-screen program is in front</x-import>
+<span style="color: var(--mute)">Nothing in hand: the batch went back to the line. Last: knight_04.png, at 20:13.</span>
+</x-import>
+<span style="font-size: 12px; color: var(--mute)">Held or paused: no pictures, the last file instead.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Card" title="Image similarity" note="SigLIP 2 so400m · worker, graphics card" style="display: block">
+<x-import component-from-global-scope="AtelierPaper.Status" tone="danger" icon="alert" detail="the worker ended 3 times on this model" style="display: flex">Stopped</x-import>
+<span style="color: var(--mute)">In hand when it ended: crowd_market_11.jpg and 15 more. The Queue's card has Start again.</span>
+</x-import>
+<span style="font-size: 12px; color: var(--mute)">Stopped: what was in hand when the worker went away, from Go's Lost.</span>
+</div>
+
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side: what Go must keep" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const AP = window.AtelierPaper;
+const node = (f, alt) => (R && AP ? { text: f() } : alt);
+const tones = ['#6b7f93', '#8c7767', '#7d6a85', '#4f5d72', '#85665c', '#5f7c80', '#7a7a6a', '#6a7f74'];
+const tone = (i) => tones[i % tones.length];
+const pic = (i) => node(() => R.createElement(AP.GridTile, { height: 24, tone: tone(i) }), '');
+const descNow = [
+  { name: 'knight_03.png', label: '2.4 s', tone: tone(0), state: 'default', tip: 'D:\\Refs\\Armor\\knight_03.png' },
+  { name: 'knight_04.png', label: '2.4 s', tone: tone(1), state: 'default', tip: 'D:\\Refs\\Armor\\knight_04.png' },
+  { name: 'gauntlet_side.jpg', label: '2.4 s', tone: tone(2), state: 'hover', tip: 'D:\\Refs\\Armor\\gauntlet_side.jpg' },
+  { name: 'helm_ref_07.jpg', label: '2.4 s', tone: tone(3), state: 'default', tip: 'D:\\Refs\\Armor\\helm_ref_07.jpg' },
+];
+const checkNow = [
+  { name: 'cloak_01.jpg', label: '0.6 s', tone: tone(4) },
+  { name: 'cloak_02.jpg', label: '0.6 s', tone: tone(5) },
+  { name: 'rider_dusk.png', label: '0.6 s', tone: tone(6) },
+  { name: 'banner_wind.jpg', label: '0.6 s', tone: tone(7) },
+];
+const thumbNow = Array.from({ length: 8 }, (_, i) => ({ tone: tone(i + 2), tip: 'plate_04' + (20 + i) + '.jpg' }));
+const batch16 = Array.from({ length: 16 }, (_, i) => ({ tone: tone(i), tip: 'pose_' + (100 + i) + '.jpg' }));
+const workItems = [
+  { label: 'All model work', checked: true },
+  '-',
+  { label: 'Descriptions' }, { label: 'Tag checks' }, { label: 'New names' },
+  { label: 'Descriptions for search by meaning' }, { label: 'Tags' }, { label: 'Image similarity' },
+  '-',
+  { label: 'Thumbnails and embedded metadata' },
+];
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const doneCols = [
+  col('pic', '', { width: '40px' }),
+  col('file', 'File', { width: 'minmax(0, 1.3fr)' }),
+  col('folder', 'Folder', { width: 'minmax(0, 1fr)' }),
+  col('work', 'Work', { width: 'minmax(0, 1fr)' }),
+  col('result', 'Result', { width: 'minmax(0, 1.4fr)' }),
+  col('took', 'Took', { width: '72px', align: 'end', mono: true, sortable: true, first: 'descending' }),
+  col('ended', 'Ended', { width: '80px', align: 'end', mono: true, sortable: true, first: 'descending' }),
+];
+const doneSort = { key: 'ended', dir: 'descending' };
+const row = (key, i, file, folder, work, result, took, ended, t) => ({ key, cells: [pic(i), file, folder, work, t ? { text: result, tone: t } : result, { text: took, mono: true, align: 'end' }, { text: ended, mono: true, align: 'end' }], tone: t === 'danger' ? 'danger' : undefined });
+const doneRows = [
+  row('r1', 0, 'knight_02.png', 'D:\\Refs\\Armor', 'Descriptions for search by meaning', 'Done', '0.1 s', '21:52:06'),
+  row('r2', 1, 'knight_02.png', 'D:\\Refs\\Armor', 'Descriptions', 'Done', '1.1 s', '21:52:06'),
+  row('r3', 2, 'knight_01.png', 'D:\\Refs\\Armor', 'Descriptions', 'Done', '1.0 s', '21:52:06'),
+  row('r4', 3, 'breastplate_scan.tif', 'D:\\Refs\\Armor', 'Descriptions', 'Failed: the answer was cut at the token limit', '4.2 s', '21:52:06', 'danger'),
+  row('r5', 4, 'sabaton_pair.jpg', 'D:\\Refs\\Armor', 'Descriptions', 'Done', '0.9 s', '21:52:06'),
+  row('r6', 5, 'cloak_02.jpg', 'D:\\Refs\\Costume', 'Tag checks', 'Done: 1 of 3 tags fit', '0.6 s', '21:40:12'),
+  row('r7', 6, 'noise_test.png', 'D:\\Refs\\Misc', 'Tag checks', 'Failed: the answer could not be read', '0.7 s', '21:40:11', 'danger'),
+  row('r8', 7, 'plate_0412.jpg', 'D:\\Refs\\Armor\\2024', 'Tags', 'Done: 23 tags', '0.05 s · batch of 16', '21:31:40'),
+  row('r9', 0, 'plate_0412.jpg', 'D:\\Refs\\Armor\\2024', 'Image similarity', 'Done', '0.03 s · batch of 16', '21:30:58'),
+  row('r10', 1, 'huge_panorama.psb', 'D:\\Refs\\Land', 'Image similarity', 'Failed: the picture could not be decoded', '0.4 s', '21:30:57', 'danger'),
+];
+const tableHeight = 380;
+const rowMenu = [
+  { label: 'Open', hint: 'Enter', active: true },
+  { label: 'Show in its folder' },
+  { label: 'Copy path', hint: 'Ctrl Shift C' },
+  '-',
+  { label: 'Describe again' },
+];
+const layout = [
+  { n: '1', text: 'The summary strip (heading and facts), as built.' },
+  { n: '2', text: 'Now: the cards of the processes, new, one row of three on a wide window.' },
+  { n: '3', text: 'The cards of the kinds of work, board 94.' },
+  { n: '4', text: 'Could not be processed, as built, at the left.' },
+  { n: '5', text: 'At the right: Recent activity, then Processed files, then the Worker\'s and the Model server\'s facts.' },
+  { n: '6', text: 'Processed files is drawn here wider, to be read; on the Queue it takes the right column\'s width, its Folder column dropped first.' },
+];
+const rules = [
+  { n: '1', text: 'Now has one Card per process that reads files: Thumbnails (the worker on the processor), then a card per model in a role, in the Models group\'s order. The title is the role in words, the note the model and where it runs.' },
+  { n: '2', text: 'The Status says what the process is doing in one word (Reading, Tagging, Describing, Checking tags, New names) with the batch and what asked for it, or the card\'s state from board 61 when nothing is in hand.' },
+  { n: '3', text: 'The pictures in hand as GridTiles: a model\'s batch whole; a description\'s four with their names and the seconds since they were sent; the thumbnails\' eight, small, without names.' },
+  { n: '4', text: 'Nothing in hand: no pictures, the last file and when. The card stays; it never hides.' },
+  { n: '5', text: 'Updated at most once a second, only while the Queue is shown. The thumbnails\' strip shows a sample each second, never each file.' },
+  { n: '6', text: 'A picture: a click or Enter opens it in the viewer, in a new tab on its folder, as every tool opens a file; a right click gives the row menu.' },
+  { n: '7', text: 'Processed files is a Table (board 68), virtual: a picture at thumb-xs as Batches has, the file, its folder, the work, the result in words, how long it took and when it ended. Failed rows in danger, with the reason in the Queue\'s words.' },
+  { n: '8', text: 'The Work picker chooses one kind of work or All model work; the thumbnails only by their own choice. Only what failed narrows it. Sorted by Ended or by Took.' },
+  { n: '9', text: 'A file in a model\'s batch took the batch\'s time shared out: "0.05 s · batch of 16". A description took its own time from sending to answer.' },
+];
+const goSide = [
+  { n: '1', text: 'In hand: worker.Client already keeps every request in flight (pending map[int64]flight), but only its method and model. The jobs know the files: the describe lane (describejob.go) when it hands a batch to the runner, the thumbnail job when it asks for one. Each tells a new app.WorkLog: Took(lane, files, kind, model) before, Gave(lane, file, result, code) after.' },
+  { n: '2', text: 'WorkLog keeps, per lane, what is in hand now (file ID, path, kind, model, the time sent, what asked: picked, a folder, a tag, the backlog) and a ring of the last 200 that ended (file, kind, model, sent, ended, result, the failure\'s code, the batch size). In memory only, this run only.' },
+  { n: '3', text: 'api: WorkNow {Lanes []Lane{Key, Role, Model, Where (worker, server), Doing (a kind), Batch, Asked, Files []NowFile{ID, Name, Path, SentMs}, Last NowFile}}; WorkDone {File, Name, Folder, Kind, Model, SentMs, EndMs, Result, Code, Batch}.' },
+  { n: '4', text: 'WorkAPI.Now() and WorkAPI.Done(kind, failedOnly, sort, after, limit) for the table\'s pages; WorkAPI.Watch(on) while the Queue is shown. The event work.now at most once a second while watched, with the lanes and the rows ended since the last.' },
+  { n: '5', text: 'The thumbnails\' lane sends at most the 8 in hand at the moment of the event, not each file in between; its ring keeps the 200 last as any lane.' },
+  { n: '6', text: 'Stopped: the lane\'s files in hand when the worker went away come from Client.Lost, which names the models; WorkLog adds the files.' },
+  { n: '7', text: 'Costs nothing while the Queue is closed: the ring is filled always (a few kB), the event sent only while watched.' },
+];
+const decide = [
+  { n: 'D1', text: 'Now on the Queue, under the summary strip, before the cards of the kinds of work?', rec: 'yes: what happens now first, then how far each kind is. Not a tab of its own.' },
+  { n: 'D2', text: 'One card per process (the thumbnails, then each model), rather than one card per kind of work?', rec: 'yes: the description model\'s card says whether it describes, checks tags or answers new names; three cards for one server would show two of them idle while it works.' },
+  { n: 'D3', text: 'The thumbnails show a sample of the eight in hand, once a second, without names?', rec: 'yes: 40 a second cannot be read; names would flicker.' },
+  { n: 'D4', text: 'Processed files keeps the last 200 of each lane, this run only, in memory?', rec: 'yes: Could not be processed keeps the failures for good; the file log keeps the changes to files.' },
+  { n: 'D5', text: 'The Work picker\'s first choice is All model work, the thumbnails apart?', rec: 'yes: thumbnails would fill All in seconds.' },
+  { n: 'D6', text: 'A click on a picture or a row opens the file in the viewer in a new tab on its folder?', rec: 'yes, as Duplicates, Review and Batches open a file.' },
+  { n: 'D7', text: 'The time a file in a batch took is the batch\'s shared out, marked with the batch size?', rec: 'yes: the worker answers a batch at once; only descriptions have a time of their own.' },
+  { n: 'D8', text: 'The pill and the tray do not name the file in hand?', rec: 'yes: they would change every second; the pill opens the Queue, where Now is.' },
+];
+return { yes: true, no: false, descNow, checkNow, thumbNow, batch16, workItems, doneCols, doneRows, doneSort, tableHeight, rowMenu, layout, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

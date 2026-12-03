@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Assistants: never send, the sent list, undo</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- Settings › Privacy: never send -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" note="{{s.note}}" style="display: block"></x-import></sc-for>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 28px">
+
+<div style="max-width: 820px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Privacy" style="display: block">Nothing about your library leaves this computer unless you switch it on. Today only assistants can be switched on (Assistants (MCP)).</x-import>
+</div>
+
+<div style="max-width: 820px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Never send" style="display: block">Files under these folders, or carrying these tags, are not there for an assistant: never listed, counted, found or described. The tags themselves are never named.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Folders" count="3" action="Add a folder" flush="{{yes}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Folders never sent" columns="{{folderCols}}" rows="{{folders}}" chosen="f2" style="display: flex"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Remove from the list</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Tags" count="2" flush="{{yes}}"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" kind="person" removable="{{yes}}" count="214">family</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" count="37">private</x-import></div>
+<div style="max-width: 360px"><x-import component-from-global-scope="AtelierPaper.Field" placeholder="Add a tag never to send" icon="tag" style="display: block"></x-import></div>
+<span style="color: var(--mute)">2,081 files are never sent. A rule takes effect at the next call; what was sent before stays in each file's sent list.</span>
+</div>
+
+<div style="max-width: 820px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Sent list" style="display: block">What was sent, to which program and when, is kept with each file for 90 days and shown in the viewer's info panel.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{sentSummary}}" style="display: block"></x-import>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- Where it shows elsewhere, states, rules, decisions -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The viewer's info panel: sent to assistants</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Sent to assistants" summary="3 times" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{sent}}"></x-import></x-import>
+<span style="color: var(--mute)">Under the file's other parts (board 52), only when something was sent; folded by default, open here. One row per call, newest first.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">History names the program (board 42)</span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{hh}}" columns="{{hcols}}" style="display: block"></x-import>
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{s.cells}}" columns="{{hcols}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">An assistant's change is a step like the owner's, undone with Ctrl+Z; no toast, so an assistant at work does not cover the window.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">While assistants are on</span>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Assistants (MCP)" note="On" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{trayMenu}}" aria-label="reflib in the tray"></x-import>
+<span style="color: var(--mute)">ADR 0016's marker: the Settings row says On, and the tray menu (board 33) has one line saying who is connected, which opens the section. Nothing in the window's chrome.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A program tried to connect while off</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="info" action="Turn on read only" style="display: block">Claude Desktop tried to connect at 14:02 while assistants are off.</x-import>
+<span style="color: var(--mute)">At the top of Assistants (MCP) only, for the last attempt; gone once access is set or the banner is closed. The app never switches access on by itself.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0028, 0016)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions for the owner (D1 to D7 on board 105)</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const sections = [
+  { label: "Folders", current: false },
+  { label: "Files", current: false },
+  { label: "Data and thumbnails", current: false },
+  { label: "Models", current: false },
+  { label: "Background work", current: false },
+  { label: "Appearance", current: false },
+  { label: "Privacy", current: true },
+  { label: "Assistants (MCP)", current: false, note: "On" },
+  { label: "Keyboard", current: false },
+  { label: "About and diagnostics", current: false },
+];
+const folderCols = [
+  { key: "folder", label: "Folder", width: "minmax(0, 1fr)", mono: true },
+  { key: "files", label: "Files", width: "10ch", align: "end", mono: true },
+];
+const folders = [
+  { key: "f1", cells: ["Refs\\family", n("1,602")] },
+  { key: "f2", cells: ["Refs\\clients\\under NDA", n("231")] },
+  { key: "f3", cells: ["Photos\\2026\\home", n("212")] },
+];
+const sentSummary = [
+  { label: "Last 90 days", value: "1,284 files to Claude Desktop, 96 to Claude Code" },
+  { label: "Kept", value: "In library.db with each file; older rows go with the cleanup" },
+];
+const sent = [
+  { label: "Claude Desktop · today 14:08", value: "Thumbnail" },
+  { label: "Claude Desktop · today 14:03", value: "Tags, description, palette" },
+  { label: "Claude Code · 1 Dec 11:47", value: "Name, folder, tags" },
+];
+const hcols = "64px minmax(0, 1fr) 64px";
+const hh = ["When", "What", "Files"];
+const steps = [
+  { cells: [n("14:09"), "Claude Desktop added \"cat\" to 12 files", n("12")] },
+  { cells: [n("14:01"), "Claude Desktop accepted \"rim light\" on 40 files", n("40")] },
+  { cells: [n("13:52"), "Added \"portrait\" to 8 files", n("8")] },
+];
+const trayMenu = ["Open reflib", { label: "Assistants: Claude Desktop connected", value: "assistants" }, "-", "Pause background work", "-", "Quit"];
+const goCalls = [
+  { label: "Rules", value: "SettingsAPI gains neverSend: folder IDs and tag IDs; Go builds the filter into every MCP query and checks each answer again before it leaves" },
+  { label: "Count", value: "PrivacyAPI.NeverSentCount: the files the rules hide, recounted in the background as the other counts (ADR 0051)" },
+  { label: "Sent list", value: "LibraryAPI.Detail gains sent: the file's sent_log rows (producer mcp, host the program's name, what); SentLog.RecordSent per file per answer" },
+  { label: "Undo", value: "A step's Args gain by: mcp and client: the program's name; the screen writes \"{client} added …\"" },
+  { label: "Attempt", value: "assistant.refused with the program's name and the time, when a session is refused because access is Off" },
+];
+const rules = [
+  { n: "1", text: "Never send is in Privacy, not in Assistants: it is the rule for anything that may ever leave, MCP being the first (ADR 0016)." },
+  { n: "2", text: "Folders are library folders or folders inside them, picked from the library's tree; tags are picked with the tag field. A rule covers the folder's subfolders and every alias of the tag. A folder row is taken off with Remove from the list or Delete; a tag with its chip's cross." },
+  { n: "3", text: "A file under a never-send folder or with a never-send tag is not there for an assistant at all; get_file answers not_found, as for a file that does not exist. A never-send tag is not named anywhere, not even as a near name." },
+  { n: "4", text: "The sent list is per file, kept 90 days: the program, when, and what (facts, tags, suggestions, description, palette, metadata, sources, note, thumbnail)." },
+  { n: "5", text: "An assistant's change is one undo step naming the program; it marks its areas as any write (ADR 0051), so the window follows at once." },
+  { n: "6", text: "The marker while on: the Settings row's note and one tray menu line. No banner across the app." },
+  { n: "7", text: "A session refused while Off shows the last attempt as an info Banner in the section; nothing else." },
+];
+const questions = [
+  { n: "D8", text: "Never send in Settings › Privacy, folders and tags, with the count of files it hides. Proposed: yes." },
+  { n: "D9", text: "The sent list per file in the viewer's info panel, a Disclosure Sent to assistants shown only when something was sent, folded by default. Proposed: yes." },
+  { n: "D10", text: "History names the program (\"Claude Desktop added cat to 12 files\"); no toast for an assistant's change. Proposed: yes." },
+  { n: "D11", text: "The marker while assistants are on: the Settings row's note On and one tray menu line; nothing in the window's chrome. Proposed: yes." },
+  { n: "D12", text: "A refused attempt while Off: an info Banner in the section with Turn on read only. Proposed: yes; the alternative is nothing at all." },
+  { n: "D13", text: "The sent list kept 90 days, with no Clear button. Proposed: yes; clearing would hide what left." },
+];
+return { yes: true, no: false, sections, folderCols, folders, sentSummary, sent, hcols, hh, steps, trayMenu, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

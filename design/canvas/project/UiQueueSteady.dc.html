@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Queue: every kind of work always listed, nothing flickers</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- The owner's feedback 2026-12-03: "the Upkeep section keeps displaying stuff, then disappears then displays; it should constantly show what is working and not working". Boards 6, 61, 85 and 93's Queue with every card always in its place. -->
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-03 from the owner's feedback; nothing built yet" style="display: flex">To be agreed</x-import></div>
+
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause">Describing 36 of 1,242 asked</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Working: descriptions of what you asked for" style="display: block">36 of the 1,242 pictures you asked for. Thumbnails and the search index keep up with new files; nothing else waits.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Facts" columns="4" items="{{facts}}" style="display: block"></x-import>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.title}}" note="{{g.note}}" action="{{g.action}}" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start"><sc-for list="{{g.cards}}" as="c" hint-placeholder-count="4"><div style="border-radius: 10px; box-shadow: {{c.edge}}"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" detail="{{c.detail}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block"></x-import></div></sc-for></div>
+<span style="font-size: 12px; color: var(--mute)">{{g.empty}}</span>
+</div></sc-for>
+<span style="font-size: 12px; color: var(--mute)">Outlined here only: what changes from the Queue as built. Every card is drawn at every moment, in the same place, whatever its state; a card only changes its words, its colour and its bar.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Why Upkeep came and went: the Queue as built, three seconds apart" style="display: block">While descriptions, tags or scans write, the search index runs a pass every 3 seconds. Each pass is a moment of Working; Upkeep unfolds for it and folds again when it ends.</x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<sc-for list="{{frames}}" as="f" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: var(--raised)">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{f.at}}</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Upkeep" note="{{f.note}}" style="display: block"></x-import>
+<sc-for list="{{f.cards}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" state="{{c.state}}" status="{{c.status}}" count="{{c.count}}" style="display: block"></x-import></sc-for>
+<span style="font-size: 12px; color: var(--mute)">{{f.text}}</span>
+</div></sc-for>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Upkeep's cards, every state they show" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start"><sc-for list="{{upkeepStates}}" as="c" hint-placeholder-count="8"><div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">{{c.note}}</span></div></sc-for></div>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Off, in the cards' own words" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start"><sc-for list="{{offStates}}" as="c" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" detail="{{c.detail}}" state="{{c.state}}" status="{{c.status}}" count="{{c.count}}" actions="{{c.actions}}" style="display: block"></x-import><span style="font-size: 12px; color: var(--mute)">{{c.note}}</span></div></sc-for></div>
+<span style="color: var(--mute)">JobCard keeps its six states; "off" is the idle state with words that say why nothing runs, and the one button that changes it. No new state, no new component.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Recent activity: one row for a run of short passes" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built: a row every 3 seconds</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Recent activity as built" columns="{{actCols}}" rows="{{actBefore}}" style="display: flex"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Proposed: passes of one line less than a minute apart join</span>
+<x-import component-from-global-scope="AtelierPaper.Table" aria-label="Recent activity" columns="{{actCols}}" rows="{{actAfter}}" style="display: flex"></x-import>
+<span style="color: var(--mute)">The 20 rows kept then say 20 different things: the search index's passes no longer push the descriptions' out.</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules (replace board 61's fold, keep its states)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The cause in the code, and what the builder changes" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">For the owner to decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2300}}'>
+class Component extends DCLogic {
+renderVals() {
+const P = { label: 'Pause', icon: 'pause', pressed: false, title: 'Keeps new work of this kind from starting until you resume it' };
+const RES = { label: 'Resume', icon: 'play', pressed: true, title: 'Ends your pause: this kind of work starts again' };
+const F = (n) => ({ label: n + ' failed', variant: 'danger' });
+const OM = { label: 'Open Models' };
+const card = (name, state, status, o = {}) => ({
+  name, state, status, detail: o.detail || '', reason: o.reason || '', count: o.count || '',
+  value: o.max ? o.value : '', max: o.max || '', now: o.now || '', actions: o.actions || [], note: o.note || '',
+  edge: o.edge ? '0 0 0 2px var(--text)' : 'none',
+});
+const Q = 'Qwen3.5-2B';
+const facts = [
+  { label: 'Light work', value: 'Running', tone: 'ok', note: 'thumbnails, search index' },
+  { label: 'Models', value: 'Running', tone: 'ok', note: 'descriptions of what you asked for' },
+  { label: 'Paused by you', value: 'Nothing' },
+  { label: 'Your override', value: 'None', note: 'Run now or Pause all end on their own' },
+];
+const groups = [
+  { title: 'New and changed files', note: 'In this order for each file', action: '', empty: '', cards: [
+    card('Folder scans', 'idle', 'Watching 3 library folders', { count: '148,212 files found' }),
+    card('Thumbnails and embedded metadata', 'working', 'Working', { count: '40 of 212', value: 40, max: 212, now: 'Files found in D:\\Refs\\Armor; what is on screen comes first', actions: [P] }),
+    card('Download sources and sidecar files', 'idle', 'Up to date', { count: 'Last finished 21:48', actions: [P] }),
+    card('Fingerprints of videos and other files', 'idle', 'Up to date', { count: 'Last finished 21:48', actions: [P] }),
+    card('Colour palettes', 'idle', 'Up to date', { count: 'Last finished 21:49', actions: [P] }),
+  ] },
+  { title: 'Models', note: 'On the graphics card; one pause for all of them', action: 'Pause the models', empty: '', cards: [
+    card('Image similarity', 'idle', 'Up to date', { detail: 'SigLIP 2 so400m', count: 'Last finished 21:30' }),
+    card('Tags', 'idle', 'Up to date', { detail: 'PixAI tagger v0.9', count: 'Last finished 21:31', actions: [F(6)] }),
+    card('Photo tags', 'idle', 'Not in use', { detail: 'No model chosen', count: 'Photos get the general tags', actions: [OM], edge: true }),
+    card('Descriptions', 'working', 'Working', { detail: Q, count: '36 of 1,242 asked', value: 36, max: 1242, now: 'D:\\Refs\\Armor and below, then 2 more you asked for', actions: [F(2)] }),
+    card('Descriptions for search by meaning', 'waiting', 'Waiting for descriptions', { detail: 'Qwen3 Embedding', count: '12,076 of 12,076 described' }),
+    card('Tag checks', 'idle', 'Nothing asked', { detail: Q, count: 'Last finished 21:40' }),
+    card('New names', 'idle', 'Up to date', { detail: Q, count: 'Last finished 19:40' }),
+  ] },
+  { title: 'From what the models found', note: 'Starts when a model has written', action: '', empty: '', cards: [
+    card('Tags from your examples', 'idle', 'Up to date', { count: 'Last finished 21:32', actions: [P] }),
+    card('Suggestions for review', 'idle', 'Up to date', { count: 'Last finished 21:33', actions: [P] }),
+    card('Counting new tag names', 'waiting', 'Waiting for more files tagged', { count: '3,120 of 5,000', value: 3120, max: 5000, actions: [P] }),
+    card('Look-alike groups', 'idle', 'Up to date', { count: 'Last finished 21:36', actions: [P] }),
+  ] },
+  { title: 'Upkeep', note: 'Light work, on its own schedule', action: '', empty: '', cards: [
+    card('Search index', 'working', 'Working', { count: '212 files written since 21:50', now: 'Keeps up with new descriptions and tags', actions: [P], edge: true }),
+    card('Clean-up of thumbnails and image similarity', 'waiting', 'Waiting for its time', { reason: 'next on 6 December', count: 'Last finished 29 November', actions: [P], edge: true }),
+    card('Library check', 'idle', 'Passed', { count: 'Last finished 09:13', edge: true }),
+    card('Clearing out deleted files\' records', 'waiting', 'Waiting for its time', { reason: 'next tomorrow 09:14', count: 'Last finished 09:14', edge: true }),
+  ] },
+  { title: 'Started elsewhere', note: 'Nothing running now', action: '', empty: 'Export, import, downloads, copy and move and the comparison of the taggers show here while they run; their own screen starts and stops them.', cards: [] },
+];
+const frames = [
+  { at: '21:52:00', note: 'All up to date · 21:51', cards: [], text: 'Folded: the heading alone, every card hidden.' },
+  { at: '21:52:01', note: 'Light work, on its own schedule', cards: [
+    card('Search index', 'working', 'Working', { count: '12 files written' }),
+    card('Clean-up of thumbnails and image similarity', 'idle', 'Up to date', { count: 'Last finished 29 November' }),
+  ], text: 'A pass starts: four cards appear and push everything under them down.' },
+  { at: '21:52:03', note: 'All up to date · 21:52', cards: [], text: 'The pass ends after a moment: folded again. Three seconds later the next pass starts.' },
+];
+const upkeepStates = [
+  card('Search index', 'working', 'Working', { count: '212 files written since 21:50', now: 'Keeps up with new descriptions and tags', actions: [P], note: 'Short passes while other work writes are one steady Working: the count grows, the card does not blink.' }),
+  card('Search index', 'working', 'Working', { count: '41,000 of 148,212', value: 41000, max: 148212, now: 'Made again for a new search version', actions: [P], note: 'A long pass has a total and a bar.' }),
+  card('Search index', 'idle', 'Up to date', { count: 'Last finished 21:52', actions: [P], note: 'Idle only once no pass has run for 5 seconds.' }),
+  card('Search index', 'paused', 'Paused by you', { reason: 'since 11:02', count: '380 due', value: 0, max: 380, actions: [RES], note: 'Board 61, unchanged.' }),
+  card('Clean-up of thumbnails and image similarity', 'waiting', 'Waiting for its time', { reason: 'next on 6 December', count: 'Last finished 29 November', actions: [P], note: 'Its schedule (Settings › Data and thumbnails) says when.' }),
+  card('Clean-up of thumbnails and image similarity', 'working', 'Working', { count: '12,040 of 148,212 checked', value: 12040, max: 148212, now: 'thumbs.db, then vectors.db', actions: [P], note: 'A run sweeps both files.' }),
+  card('Library check', 'failed', 'Found a problem', { count: 'Last finished 09:13', actions: [{ label: 'Open About' }], note: 'The check at start (board 44) said something; About has the details.' }),
+  card('Clearing out deleted files\' records', 'waiting', 'Waiting for its time', { reason: 'next tomorrow 09:14', count: 'Last finished 09:14 · 12 files', note: 'Once a day; its line says what went.' }),
+];
+const offStates = [
+  card('Photo tags', 'idle', 'Not in use', { detail: 'No model chosen', count: 'Photos get the general tags', actions: [OM], note: 'A role without a model keeps its card, so the list never changes length.' }),
+  card('Descriptions', 'idle', 'Nothing asked', { detail: Q, count: '12,076 of 148,212 described', actions: [{ label: 'Describe the library…' }], note: 'The whole-library switch off and nothing asked (board 97).' }),
+  card('Tag checks', 'idle', 'Nothing asked', { detail: Q, count: 'Last finished 21:40', note: 'Board 93, Q7: the same words.' }),
+  card('Descriptions for search by meaning', 'idle', 'Not in use', { detail: 'No text model', count: 'Sentences search by the picture alone', actions: [OM], note: 'As Photo tags.' }),
+];
+const col = (key, label, o) => Object.assign({ key, label }, o || {});
+const actCols = [col('ended', 'Ended', { width: '72px', align: 'end', mono: true }), col('work', 'Work', { width: 'minmax(0, 1.2fr)' }), col('what', 'What happened', { width: 'minmax(0, 1.6fr)' })];
+const actBefore = [
+  { key: 'a', cells: ['21:52:09', 'Search index', '4 files written'] },
+  { key: 'b', cells: ['21:52:06', 'Search index', '4 files written'] },
+  { key: 'c', cells: ['21:52:03', 'Search index', '3 files written'] },
+  { key: 'd', cells: ['21:52:00', 'Search index', '4 files written'] },
+  { key: 'e', cells: ['21:51:57', 'Search index', '4 files written'] },
+];
+const actAfter = [
+  { key: 'a', cells: ['21:52', 'Search index', '212 files written in 41 passes since 21:50'] },
+  { key: 'b', cells: ['21:40', 'Tag checks', '312 pictures; 2 failed'] },
+  { key: 'c', cells: ['21:36', 'Look-alike groups', 'Made again: 1,204 groups'] },
+  { key: 'd', cells: ['21:33', 'Suggestions for review', '804 files; 120 new suggestions'] },
+  { key: 'e', cells: ['21:31', 'Tags with PixAI tagger v0.9', '2,410 files; 6 failed'] },
+];
+const rules = [
+  { n: '1', text: 'Every group and every card is drawn at every moment, in the order of board 61. No group folds; a card never hides or moves for its state.' },
+  { n: '2', text: 'Upkeep shows its four cards always, at the same size as the others. Its heading keeps its note, "Light work, on its own schedule".' },
+  { n: '3', text: 'Started elsewhere keeps its heading; with nothing running its note says "Nothing running now" and one mute line says what would show there.' },
+  { n: '4', text: 'A role without a model keeps its card in Models: "Not in use", with Open Models. A model line comes and goes only when a model is put in or taken out of a role.' },
+  { n: '5', text: 'A card says Working only for work that lasts: a pass under 2 seconds never shows as Working, and a card goes back to idle only 5 seconds after its last pass ended. Its count adds up the passes of the run.' },
+  { n: '6', text: 'The summary heading names the work that matters to the owner: what was asked for, then the models, then new files. An Upkeep card never takes the heading; it is in Facts as light work.' },
+  { n: '7', text: 'Recent activity joins passes of one line that end less than a minute apart into one row: the files added up, "in N passes", the time of the last.' },
+  { n: '8', text: 'The states and words are board 61\'s and 85\'s; "off" is idle with words that say why: Not in use, Nothing asked, Waiting for its time.' },
+];
+const goSide = [
+  { n: 'C1', text: 'The fold: frontend/src/queuelines.ts groups() sets folded for Upkeep whenever folds() finds all its cards idle with nothing failed, and views/QueueLines.tsx CardGroup then draws the heading alone. Any Upkeep card that works for a moment unfolds four cards; when it ends they vanish.' },
+  { n: 'C2', text: 'The moments: internal/app/searchindex.go pass() calls Line.Start for each chunk it writes, and jobLoop.polls (jobparts.go) ends the pass and polls again every indexPoll, 3 seconds. Every description, tag, palette or scan write marks files for the index, so while other work runs the search line goes Working then idle every 3 seconds.' },
+  { n: 'C3', text: 'The board sends jobs.progress at most once a second (jobboard.go, jobsEvery), so the UI sees each short Working, and the heading\'s busyLine() picks the first Working line in board order: "Working: Search index" comes and goes too.' },
+  { n: 'C4', text: 'Each pass that ends goes to Recent activity (JobBoard.ended, ActivityKept 20): the search index\'s passes fill it in a minute and push out the models\' rows.' },
+  { n: 'F1', text: 'UI: drop folds() and Group.folded; CardGroup always draws its cards; Started elsewhere drawn with its note when empty; the models\' lines list every role, with a Not in use line for a role without a model (JobBoard.Models).' },
+  { n: 'F2', text: 'Go: the board settles a line before sending it: Working only after its pass has run settleIn (2 s), idle only after settleOut (5 s) without a pass; Done keeps counting across the passes of one run (since the line went Working).' },
+  { n: 'F3', text: 'Go: JobBoard.ended joins a pass into the newest Activity of the same line when that ended less than joinWithin (1 minute) earlier: Files, Failed and Made added, EndMs moved, Passes counted (Activity gains Passes).' },
+  { n: 'F4', text: 'UI: the heading\'s busyLine() skips the Upkeep kinds and prefers a line with asked work (NowPicked, NowTag), then the models, then the files.' },
+];
+const decide = [
+  { n: 'D1', text: 'Upkeep never folds: its four cards always shown, as the other groups\' (this replaces board 61\'s "Upkeep folds when all of it is up to date")?', rec: 'yes: the owner wants to see at every moment what works and what does not; four cards are one row.' },
+  { n: 'D2', text: 'Started elsewhere keeps its heading with "Nothing running now" when empty, rather than appearing only while something runs?', rec: 'yes: nothing moves when an export starts.' },
+  { n: 'D3', text: 'A pass under 2 seconds is never shown as Working, and a card goes idle 5 seconds after its last pass?', rec: 'yes, settled in Go so every screen (the Queue, the pill, the tray) sees the same steady state.' },
+  { n: 'D4', text: 'The search index\'s short passes while other work writes read as one steady Working, "212 files written since 21:50", "Keeps up with new descriptions and tags"?', rec: 'yes.' },
+  { n: 'D5', text: 'Recent activity joins passes of one line that end less than a minute apart?', rec: 'yes: 20 rows that say 20 things.' },
+  { n: 'D6', text: 'The summary heading never names Upkeep: asked work first, then the models, then new files?', rec: 'yes.' },
+  { n: 'D7', text: 'A role without a model keeps a "Not in use" card with Open Models (Photo tags, Descriptions for search by meaning)?', rec: 'yes: the list shows what is off as well as what works, and keeps its length.' },
+  { n: 'D8', text: 'Off stays JobCard\'s idle state with its own words (Not in use, Nothing asked, Waiting for its time), with no seventh state?', rec: 'yes: colour and words already tell them apart; no change to the design system.' },
+];
+return { yes: true, no: false, facts, groups, frames, upkeepStates, offStates, actCols, actBefore, actAfter, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>
