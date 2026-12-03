@@ -88,7 +88,10 @@ export function footText(lane: api.Lane, stopped: boolean): string {
   if (first && lane.key === api.LANE_THUMBNAIL) return t("now.thumbs.in", { path: first.dirPath });
   if (first) return t("now.sent", { time: formatClock(first.sentMs) });
   const lost = lane.lost[0];
-  if (stopped && lost) return t("now.lost", { name: lost.name, count: lane.lost.length - 1 });
+  if (stopped && lost)
+    return lane.lost.length > 1
+      ? t("now.lostMore", { name: lost.name, count: lane.lost.length - 1 })
+      : t("now.lost", { name: lost.name });
   if (lane.model === "" && lane.key !== api.LANE_THUMBNAIL) return textFor(`lines.unused.${lane.role}`) ?? "";
   if (lane.last.file === 0) return t("now.none");
   return t("now.last", { name: lane.last.name, time: formatClock(lane.last.endMs) });

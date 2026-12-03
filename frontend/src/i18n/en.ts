@@ -4440,14 +4440,14 @@ export const en = defineMessages({
   "now.doing.embedder:text": "Reading descriptions",
   "now.doing.match": "Checking tags",
   "now.doing.resolve": "New names",
-  "now.batch": { one: "one file", other: "a batch of {count}" },
+  "now.batch": { one: "{count} file alone", other: "a batch of {count}" },
   "now.batch.picked": {
-    one: "one file · for what you asked for",
+    one: "{count} file alone · for what you asked for",
     other: "a batch of {count} · for what you asked for",
   },
-  "now.batch.tag": { one: "{tag}: is it on this one?", other: "{tag}: is it on these {count}?" },
+  "now.batch.tag": { one: "{tag}: is it on this {count}?", other: "{tag}: is it on these {count}?" },
   "now.batch.library": {
-    one: "one file · the whole library",
+    one: "{count} file alone · the whole library",
     other: "a batch of {count} · the whole library",
   },
   "now.thumbs.pace": "{count} at a time · {pace} a second",
@@ -4456,9 +4456,10 @@ export const en = defineMessages({
   "now.sent": "Sent at {time}.",
   "now.nothing": "nothing in hand",
   "now.stopped": "Stopped",
-  "now.lost": {
-    one: "In hand when it ended: {name}. The card above has Start again.",
-    other: "In hand when it ended: {name} and {count} more. The card above has Start again.",
+  "now.lost": "In hand when it ended: {name}. Its card below has Start again.",
+  "now.lostMore": {
+    one: "In hand when it ended: {name} and {count} more. Its card below has Start again.",
+    other: "In hand when it ended: {name} and {count} more. Its card below has Start again.",
   },
   "now.last": "Last: {name}, at {time}.",
   "now.none": "Nothing yet since the app started.",

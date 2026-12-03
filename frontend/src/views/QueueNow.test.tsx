@@ -59,7 +59,7 @@ describe("Now (board 95)", () => {
     expect(within(now).getByText("Reading")).toBeTruthy();
     expect(within(now).getByText("2 at a time · 41 a second")).toBeTruthy();
     expect(within(now).getByText("Describing")).toBeTruthy();
-    expect(within(now).getByText("one file · for what you asked for")).toBeTruthy();
+    expect(within(now).getByText("1 file alone · for what you asked for")).toBeTruthy();
     expect(within(now).getByText("knight_03.png")).toBeTruthy();
     expect(within(now).getByText("Not in use")).toBeTruthy(); // a role with no model keeps its card
     expect(within(now).getByText("Description model")).toBeTruthy();
