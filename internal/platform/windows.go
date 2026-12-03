@@ -339,4 +339,3 @@ func (native) DriveKind(path string) (string, error) {
 	}
 }
 
-func (native) BindLifetime(int) error { return ErrNotImplemented }

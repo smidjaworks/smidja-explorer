@@ -178,6 +178,7 @@ const (
 const (
 	LlamaServe = "serve" // answers as FakeServer, after a short while loading
 	LlamaDies  = "dies"  // exits with code 3 at once
+	LlamaLoads = "loads" // says it loads the model for good: never healthy
 )
 
 // LlamaLoading is how long the fake says 503 to /health after it starts,
@@ -205,7 +206,7 @@ func LlamaMain() bool {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /test/exit", func(http.ResponseWriter, *http.Request) { os.Exit(3) })
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/health" && time.Since(start) < LlamaLoading {
+		if r.URL.Path == "/health" && (mode == LlamaLoads || time.Since(start) < LlamaLoading) {
 			http.Error(w, `{"error":"Loading model"}`, http.StatusServiceUnavailable)
 			return
 		}

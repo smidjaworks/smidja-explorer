@@ -139,6 +139,27 @@ func TestTheAppsServerStopsWhenTheWorkIsDone(t *testing.T) {
 	}
 }
 
+// A server whose model left its role is stopped on a goroutine of its
+// own, and the app's end waits for it (review GA-2).
+func TestTheAppsEndWaitsForAServerBeingStopped(t *testing.T) {
+	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	s := NewModelServers(memlib.New())
+	s.Exe = func() string { return exe }
+	a := appServerOf(t, s, serverModel(t))
+	ctx, cancel := context.WithTimeout(tctx, 30*time.Second)
+	defer cancel()
+	must(t, a.Start(ctx))
+	pid := a.srv.PID()
+	s.Keep(models.NewRegistry(nil, nil, nil, models.Runners{}))
+	s.StopAll(ctx)
+	if a.BaseURL() != "" || a.srv.PID() != 0 || pid == 0 {
+		t.Errorf("still running after the app's end: %q, pid %d of %d", a.BaseURL(), a.srv.PID(), pid)
+	}
+	if len(s.appServers()) != 0 {
+		t.Error("the server is still kept")
+	}
+}
+
 func TestTheServerServiceRefusesARemoteAddressWithACode(t *testing.T) {
 	core, _, _ := newCore(t)
 	core.Servers = NewModelServers(core.Lib)

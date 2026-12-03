@@ -371,3 +371,32 @@ func TestAServerEntryIsValidatedWhole(t *testing.T) {
 		t.Error("a server's model offered before the description job is built")
 	}
 }
+
+// A server not healthy in its time to get ready is ended, not left to
+// hold the card, and the next Start launches a new one (review MW-4).
+func TestALlamaServerNeverReadyIsEnded(t *testing.T) {
+	s, _ := llama(t, modeltest.LlamaLoads)
+	s.cfg.Ready = 300 * time.Millisecond
+	if err := s.Start(ctxFor(t)); !errors.Is(err, ErrServerStopped) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("a server never ready: %v", err)
+	}
+	if s.PID() != 0 || s.BaseURL() != "" || s.Failed() != nil {
+		t.Errorf("left running: pid %d at %q, %v", s.PID(), s.BaseURL(), s.Failed())
+	}
+	if s.Ended() != 0 {
+		t.Errorf("counted as gone by itself: %d", s.Ended())
+	}
+}
+
+// The server is bound to the app once it starts, so it dies with it.
+func TestTheLlamaServerIsBoundToTheApp(t *testing.T) {
+	s, _ := llama(t, modeltest.LlamaServe)
+	var bound []int
+	s.cfg.Bind = func(pid int) error { bound = append(bound, pid); return nil }
+	if err := s.Start(ctxFor(t)); err != nil {
+		t.Fatal(err)
+	}
+	if len(bound) != 1 || bound[0] != s.PID() {
+		t.Errorf("bound %v, the server is %d", bound, s.PID())
+	}
+}
