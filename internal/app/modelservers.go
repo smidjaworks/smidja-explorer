@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"reflib/internal/api"
@@ -57,6 +58,12 @@ type ModelServers struct {
 	// CanLoad is the governor's word on the card's memory before a server
 	// loads its model; nil lets it load.
 	CanLoad func(needMB int) (bool, string)
+	// FreeCard frees the card of the app's own worker, once its batch in
+	// flight has ended: the models it keeps loaded while it waits for
+	// work leave room for a server's model that CanLoad found too little
+	// room for. The next look at the card, a moment later, lets the
+	// server start. nil frees nothing.
+	FreeCard func()
 	// Imager makes the image a captioner is sent: the worker's thumbnail.
 	Imager models.Imager
 	// Changed is told the owner's server changed: the registry is built
@@ -75,6 +82,8 @@ type ModelServers struct {
 	checks []*models.LlamaServer
 	clock func() time.Time
 	stops group // the servers stopped on their own goroutine; StopAll waits for them
+	// freeing says FreeCard runs, so a server that waits asks it once.
+	freeing atomic.Bool
 }
 
 // NewModelServers keeps the owner's address in lib.
@@ -231,7 +240,7 @@ func (s *ModelServers) serverOf(m models.ServerModel) c.ModelServer {
 // newAppServer is the app's server of a model, not started. s.mu is held.
 func (s *ModelServers) newAppServer(m models.ServerModel) *appServer {
 	return &appServer{
-		model: m.Entry.ID, dir: m.Dir, vramMB: m.Entry.VRAMMB, program: s.Program, canLoad: s.CanLoad, clock: s.clock,
+		model: m.Entry.ID, dir: m.Dir, vramMB: m.Entry.VRAMMB, program: s.Program, canLoad: s.canLoad, clock: s.clock,
 		cfg: s.llamaConfig(m.Entry, m.Dir),
 	}
 }
@@ -265,10 +274,8 @@ func (s *ModelServers) ForCheck(e models.CatalogueEntry, dir string) (c.ModelSer
 	if !models.ProgramThere(exe) {
 		return nil, models.DetailWaitingServer
 	}
-	if s.CanLoad != nil {
-		if ok, why := s.CanLoad(e.VRAMMB); !ok {
-			return nil, models.DetailWaiting + why
-		}
+	if ok, why := s.canLoad(e.VRAMMB); !ok {
+		return nil, models.DetailWaiting + why
 	}
 	cfg := s.llamaConfig(e, dir)
 	cfg.Exe, cfg.Libs = exe, libs
@@ -300,6 +307,35 @@ func (s *ModelServers) forCheck(srv *models.LlamaServer) checkServer {
 		s.checks = slices.DeleteFunc(s.checks, func(k *models.LlamaServer) bool { return k == srv })
 		s.mu.Unlock()
 	}}
+}
+
+// canLoad is CanLoad, the governor's word on the card's memory for a
+// model of the app's servers; while it is no, the app's own worker is
+// asked to free the card (FreeCard), so the models it keeps loaded do not
+// hold the server back for good.
+func (s *ModelServers) canLoad(needMB int) (bool, string) {
+	if s.CanLoad == nil {
+		return true, ""
+	}
+	ok, why := s.CanLoad(needMB)
+	if !ok {
+		s.freeCard()
+	}
+	return ok, why
+}
+
+// freeCard runs FreeCard on a goroutine StopAll waits for, unless it
+// runs already.
+func (s *ModelServers) freeCard() {
+	if s.FreeCard == nil || !s.freeing.CompareAndSwap(false, true) {
+		return
+	}
+	if !s.stops.Go(func(context.Context) {
+		defer s.freeing.Store(false)
+		s.FreeCard()
+	}) {
+		s.freeing.Store(false)
+	}
 }
 
 // program is llama-server's program and libraries now; "" for none.

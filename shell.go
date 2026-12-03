@@ -304,6 +304,7 @@ func (sh *shell) modelServers(plat contracts.Platform) *app.ModelServers {
 	s.Prepare = plat.HideConsole
 	s.Bind = plat.BindLifetime
 	s.Imager = sh.host
+	s.FreeCard = sh.host.FreeCard // the worker's idle models make room for a server's
 	if err := s.Load(context.Background()); err != nil {
 		log.Print("the model server's address: ", err)
 	}

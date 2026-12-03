@@ -313,3 +313,35 @@ func TestACheckServersProcessIsKnownAtOnce(t *testing.T) {
 		t.Errorf("processes after the check: %v", pids)
 	}
 }
+
+// A server the card has too little room for has the app's own worker free
+// the card, whose idle models would otherwise hold it back for good; the
+// check's server too.
+func TestAServerShortOfTheCardHasTheWorkerFreeIt(t *testing.T) {
+	exe, _ := modeltest.LlamaExe(t, modeltest.LlamaServe)
+	s := NewModelServers(memlib.New())
+	s.Program = func() (string, []string) { return exe, nil }
+	s.CanLoad = func(int) (bool, string) { return false, reasonModelMemory }
+	freed := make(chan struct{}, 4)
+	s.FreeCard = func() { freed <- struct{}{} }
+	t.Cleanup(func() { s.StopAll(context.Background()) })
+	a := appServerOf(t, s, serverModel(t))
+	if err := a.Start(tctx); !errors.Is(err, errServerMemory) {
+		t.Fatalf("too little memory: %v", err)
+	}
+	waitFreed(t, freed)
+	m := serverModel(t)
+	if _, wait := s.ForCheck(m.Entry, m.Dir); wait != models.DetailWaiting+reasonModelMemory {
+		t.Fatalf("the check waits with %q", wait)
+	}
+	waitFreed(t, freed)
+}
+
+func waitFreed(t *testing.T, freed <-chan struct{}) {
+	t.Helper()
+	select {
+	case <-freed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the worker was not asked to free the card")
+	}
+}

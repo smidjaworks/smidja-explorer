@@ -7,7 +7,9 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/vectors"
@@ -213,6 +215,34 @@ func TestACheckWaitsForTheWorkerAndThePack(t *testing.T) {
 	_ = d.m.check(ctx, e.ID)
 	if row := rowOf(t, d.lib, e.ID); row.State != c.ModelChecking || row.StateDetail != DetailWaitingRuntime {
 		t.Fatalf("without a pack: %s %q", row.State, row.StateDetail)
+	}
+}
+
+// A check that waits for the card's memory runs again by itself once the
+// memory is free, without a restart of the app.
+func TestACheckWaitingForTheCardRunsAgainByItself(t *testing.T) {
+	a := newAnswering(t)
+	tagRef(a, "joytag-v1", "joytag")
+	d, e := checkTest(t, "joytag-v1", a)
+	d.m.checkRetry = 20 * time.Millisecond
+	var free atomic.Bool
+	d.m.CanLoad = func(int) (bool, string) {
+		if free.Load() {
+			return true, ""
+		}
+		return false, "gpu_memory"
+	}
+	_ = d.m.check(context.Background(), e.ID)
+	if row := rowOf(t, d.lib, e.ID); row.State != c.ModelChecking || row.StateDetail != DetailWaiting+"gpu_memory" {
+		t.Fatalf("without the memory: %s %q", row.State, row.StateDetail)
+	}
+	free.Store(true)
+	deadline := time.Now().Add(10 * time.Second)
+	for rowOf(t, d.lib, e.ID).State == c.ModelChecking && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if row := rowOf(t, d.lib, e.ID); row.State != c.ModelReady {
+		t.Errorf("once the memory is free: %s %q", row.State, row.StateDetail)
 	}
 }
 

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"time"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/tokenize"
@@ -78,12 +79,38 @@ func (m *Manager) check(ctx context.Context, id string) error {
 	}
 	rt, wait := m.checkReady(ctx, e)
 	if wait != "" {
-		m.setState(ctx, id, c.ModelChecking, wait)
+		m.waitToCheck(ctx, id, wait)
 		return nil
 	}
 	dir := modelDir(m.rootPath(ctx), id)
 	detail, err := runCheck(ctx, rt, e, e.Runner(dir, row.Labels), dir, filepath.Join(dir, "check"))
 	return m.checked(ctx, id, detail, err)
+}
+
+// checkRetry is how long a check that waits (for the worker, a pack,
+// llama-server or the card's memory) waits before it looks again.
+const checkRetry = 30 * time.Second
+
+// waitToCheck stores what a check waits for, in the state checking, and
+// runs it again after checkRetry while the model still waits: the card's
+// memory frees, the worker starts, without a restart of the app.
+func (m *Manager) waitToCheck(ctx context.Context, id, detail string) {
+	m.setState(ctx, id, c.ModelChecking, detail)
+	after := m.checkRetry
+	if after <= 0 {
+		after = checkRetry
+	}
+	time.AfterFunc(after, func() { m.begin(id, m.checkWaiting) })
+}
+
+// checkWaiting runs the check of a model that still waits in the state
+// checking; one removed, paused or checked meanwhile is left as it is.
+func (m *Manager) checkWaiting(ctx context.Context, id string) error {
+	row, err := m.store.Model(ctx, id)
+	if err != nil || row.State != c.ModelChecking || row.StateDetail == "" {
+		return nil
+	}
+	return m.check(ctx, id)
 }
 
 // checked stores a check's outcome: ready (with unreferenced when it was

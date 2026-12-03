@@ -32,16 +32,16 @@ func (m *Manager) checkOnServer(ctx context.Context, id string, e CatalogueEntry
 	needsImages := e.Producer() == c.ProducerCaptioner
 	switch {
 	case needsImages && (m.runtime() == nil || m.Imager == nil):
-		m.setState(ctx, id, c.ModelChecking, DetailWaitingWorker)
+		m.waitToCheck(ctx, id, DetailWaitingWorker)
 		return nil
 	case m.ServerFor == nil:
-		m.setState(ctx, id, c.ModelChecking, DetailWaitingServer)
+		m.waitToCheck(ctx, id, DetailWaitingServer)
 		return nil
 	}
 	dir := modelDir(m.rootPath(ctx), id)
 	srv, wait := m.ServerFor(e, dir)
 	if wait != "" {
-		m.setState(ctx, id, c.ModelChecking, wait)
+		m.waitToCheck(ctx, id, wait)
 		return nil
 	}
 	defer stopChecked(ctx, srv)

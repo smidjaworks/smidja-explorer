@@ -82,6 +82,7 @@ type Manager struct {
 	emitEvery    time.Duration          // and sent
 	stallAfter   time.Duration          // a download's wait for its next bytes; zero for stallAfter
 	catalogueFor time.Duration          // the longest a fetch of the catalogue takes; zero for catalogueTime
+	checkRetry   time.Duration          // how long a check that waits waits; zero for checkRetry
 	mu           sync.Mutex
 	jobs         map[string]*job // downloads and checks running, by model ID
 	fetching     string          // the download from the queue that runs; "" for none
