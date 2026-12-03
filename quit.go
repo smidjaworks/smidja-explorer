@@ -5,6 +5,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"sync"
 	"time"
 )
 
@@ -162,8 +163,12 @@ func (sh *shell) closeLog() {
 	}
 }
 
-// stop ends what runs, each part before what it uses.
+// stop ends what runs, each part before what it uses. Every background
+// part is halted first, so their work winds down together and the waits
+// in order below find them ended; then the worker and the model servers go
+// together, once nothing asks them anything.
 func (sh *shell) stop() {
+	halt(sh.halters())
 	timed("the assistants", sh.stopAssistants) // no call reads the library while it closes
 	timed("the governor", sh.gov.Stop)
 	timed("the copies and moves", sh.core.Transfers.Close) // what it copies stops at a whole file
@@ -172,7 +177,7 @@ func (sh *shell) stop() {
 	sh.stopScans()
 	sh.stopModelWork()
 	timed("the hubs", sh.closeHubs)
-	timed("the worker", func() { sh.host.Stop(workerGrace) })
+	timed("the worker and the model servers", sh.stopChildren)
 	timed("the stand-ins", sh.core.Thumbs.StandIns.Close) // the stand-ins' files, once the worker has stopped (ADR 0056)
 	timed("the library check", sh.core.Integrity.Stop)    // a check on its read connection, before the library closes
 	timed("the queue's lines", sh.core.Jobs.Close)        // jobs.progress reads the library
@@ -208,15 +213,53 @@ func (sh *shell) stopScans() {
 // stopModelWork stops what runs on the worker or beside it, before the
 // worker stops, and the thumbnails being made.
 func (sh *shell) stopModelWork() {
-	timed("the descriptions", sh.core.Describe.Stop) // after its batch, before the worker and vectors.db
-	timed("the model servers", sh.stopServers)       // llama-server after the batch that used it
-	timed("the comparison", sh.core.Comparison.Stop) // after its batch, before the worker
+	timed("the descriptions", sh.core.Describe.Stop) // its batch dropped, before the worker, llama-server and vectors.db
+	timed("the comparison", sh.core.Comparison.Stop) // its batch dropped, before the worker
 	timed("the backlog", sh.backlog.Stop)            // before the worker, so the jobs with it end well
 	timed("the clean-up", sh.core.Cleanup.Stop)
 	timed("the vector repair", sh.repair.Stop)       // between two pages, before vectors.db closes
 	timed("the text vector repair", sh.textFix.Stop) // the same for textvectors.db
 	timed("the model manager", sh.manager.Stop)      // the downloads keep their parts; before the worker and the library
 	timed("the thumbnails", sh.core.Thumbs.Close)    // the thumbnails being made, before their store closes
+}
+
+// halter is a part whose work can be told to end without waiting for it.
+type halter interface{ Halt() }
+
+// halters are the background parts the app's end halts at once: those
+// that only read and write the databases and ask the worker or
+// llama-server, each putting back what it had not finished when its
+// context ends. Not the thumbnails, the copies and moves, the watches or
+// the worker: their stops come in order.
+func (sh *shell) halters() []halter {
+	k := sh.core
+	return []halter{
+		k.Sources, k.Merge, k.Census, k.Classifier, k.Lookalikes, sh.hash, k.Palettes, k.Index,
+		sh.prune, sh.purge, k.Counts, k.Describe, k.Comparison, sh.backlog, k.Cleanup, sh.repair, sh.textFix,
+		k.Integrity,
+	}
+}
+
+// halt halts each part, waiting for none.
+func halt(parts []halter) {
+	for _, p := range parts {
+		p.Halt()
+	}
+}
+
+// stopChildren stops the worker and the model servers together: each
+// exits or is killed on its own clock, the worker after workerGrace and
+// llama-server within serversLimit, and the app waits for the slower.
+func (sh *shell) stopChildren() {
+	both(func() { sh.host.Stop(workerGrace) }, sh.stopServers)
+}
+
+// both runs f and g at once and returns when both have.
+func both(f, g func()) {
+	var wg sync.WaitGroup
+	wg.Go(f)
+	g()
+	wg.Wait()
 }
 
 // stopServers stops the model servers, waiting at most serversLimit for

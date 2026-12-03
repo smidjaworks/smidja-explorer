@@ -289,7 +289,7 @@ In this order: the owner's list of 2026-12-03, then phases 7 and 8. Every item o
 
 Bugs (branch `fix/stop-and-select`):
 
-- [ ] Quitting while a batch runs takes too long.
+- [x] Quitting while a batch runs takes too long: every background part is halted at once, the backlog's thumbnail in hand ends with it, the worker and `llama-server` stop together ([wails.md](wails.md#shutdown-order), [failure paths](failure-paths.md)).
 - [ ] Shift-selecting draws the outline of the container.
 - [ ] Selecting several items: what each screen does, listed and made alike.
 

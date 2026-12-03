@@ -73,12 +73,19 @@ func (g *group) Wait() { g.wg.Wait() }
 // Stop cancels the context and waits for the goroutines. It may be called
 // more than once, and before anything ran.
 func (g *group) Stop() {
+	g.Halt()
+	g.wg.Wait()
+}
+
+// Halt cancels the context and starts nothing more, without waiting: the
+// app's end halts every part at once, so their work winds down together,
+// then waits for each in order with Stop. It may be called more than once.
+func (g *group) Halt() {
 	g.mu.Lock()
+	defer g.mu.Unlock()
 	g.stopped = true
 	g.init()
 	g.cancel()
-	g.mu.Unlock()
-	g.wg.Wait()
 }
 
 // periodic runs a task in the background on a schedule until Stop. The
@@ -101,6 +108,9 @@ func (p *periodic) Start(first, every time.Duration, wake <-chan struct{}, run f
 // Stop cancels the context run gets and waits for a run under way. It may
 // be called before Start and more than once.
 func (p *periodic) Stop() { p.g.Stop() }
+
+// Halt cancels the context run gets, without waiting.
+func (p *periodic) Halt() { p.g.Halt() }
 
 // repeat is the loop of periodic.
 func repeat(ctx context.Context, first, every time.Duration, wake <-chan struct{}, run func(ctx context.Context)) {
@@ -136,6 +146,9 @@ func (l *jobLoop) Kick() { kick(l.wake) }
 // Stop ends the loop and waits for it. It may be called before start and
 // more than once.
 func (l *jobLoop) Stop() { l.life.Stop() }
+
+// Halt ends the loop's context without waiting; Stop waits for it.
+func (l *jobLoop) Halt() { l.life.Halt() }
 
 // start runs the loop on a goroutine of its own, none after Stop.
 func (l *jobLoop) start(run func(ctx context.Context)) { l.life.Go(run) }
@@ -283,5 +296,15 @@ func sleep(ctx context.Context, d time.Duration) bool {
 		return false
 	case <-timer.C:
 		return true
+	}
+}
+
+// endsWith is ctx ended also when other ends; stop releases it.
+func endsWith(ctx, other context.Context) (context.Context, func()) {
+	both, cancel := context.WithCancel(ctx)
+	unhook := context.AfterFunc(other, cancel)
+	return both, func() {
+		unhook()
+		cancel()
 	}
 }
