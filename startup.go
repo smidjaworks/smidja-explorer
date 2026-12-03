@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/app"
+	"reflib/internal/instance"
 	"reflib/internal/library/sqlitelib"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -80,7 +81,7 @@ func runStartupSized(dataDir string, size windowSize, newService newStartup) {
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Services: []application.Service{application.NewService(svc)},
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: instanceID(dataDir) + "-startup",
+			UniqueID: instance.ID(dataDir) + "-startup",
 		},
 	}
 	backgroundApp(&opts, dataDir)

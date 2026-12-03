@@ -150,7 +150,19 @@ func (u *Cleanup) run(ctx context.Context) {
 	u.Line.Start(0)
 	u.sweepThumbs(ctx)
 	u.sweepVectors(ctx)
+	u.pruneSent(ctx)
 	u.Line.End(ctx.Err())
+}
+
+// pruneSent drops the sent list's rows older than api.SentDays (ADR 0028).
+func (u *Cleanup) pruneSent(ctx context.Context) {
+	n, err := u.lib.PruneSent(ctx, time.Now().AddDate(0, 0, -api.SentDays))
+	switch {
+	case err != nil && ctx.Err() == nil:
+		log.Printf("clean-up: the sent list: %v", err)
+	case n > 0:
+		log.Printf("clean-up: %d rows of the sent list older than %d days dropped", n, api.SentDays)
+	}
 }
 
 // sweepThumbs sweeps thumbs.db once and records the run.

@@ -1,0 +1,322 @@
+package mcp
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"io"
+	"net"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"reflib/internal/instance"
+)
+
+// fakeLib answers every tool with a little, and records what the server
+// asked of it.
+type fakeLib struct {
+	mu     sync.Mutex
+	access Access
+	sent   map[int64][]string
+	client string // the client the last write named
+	added  [][]string
+}
+
+func (f *fakeLib) Access(context.Context) (Access, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.access, nil
+}
+
+func (f *fakeLib) setAccess(a Access) {
+	f.mu.Lock()
+	f.access = a
+	f.mu.Unlock()
+}
+
+var refA = FileRef{Ref: 7, Path: "Refs/a.png", Name: "a.png", Folder: "Refs", Kind: "image", Tags: []string{"cat"}}
+
+func (f *fakeLib) Info(context.Context) (LibraryInfo, error) {
+	return LibraryInfo{App: "reflib", Folders: []FolderCount{{Name: "Refs", Files: 1}}}, nil
+}
+
+func (f *fakeLib) Search(context.Context, SearchArgs) (SearchAnswer, error) {
+	return SearchAnswer{Total: 1, Files: []FileRef{refA}}, nil
+}
+
+func (f *fakeLib) File(_ context.Context, a FileArgs) (FileAnswer, error) {
+	if a.File != refA.Path {
+		return FileAnswer{}, NotFound(a.File)
+	}
+	return FileAnswer{File: refA, Tags: []FileTag{{Name: "cat", Kind: "general", By: "hand"}}}, nil
+}
+
+func (f *fakeLib) Thumbnail(context.Context, ThumbnailArgs) (Picture, error) {
+	return Picture{File: refA, MIME: "image/webp", Data: []byte("RIFF")}, nil
+}
+
+func (f *fakeLib) Tags(context.Context, ListTagsArgs) (TagPage, error) {
+	return TagPage{Total: 1, Tags: []TagInfo{{Name: "cat", Kind: "general", Uses: 1}}}, nil
+}
+
+func (f *fakeLib) Tag(context.Context, TagArgs) (TagAnswer, error) { return TagAnswer{}, nil }
+
+func (f *fakeLib) Similar(context.Context, SimilarArgs) (SimilarAnswer, error) {
+	return SimilarAnswer{By: "look"}, nil
+}
+
+func (f *fakeLib) Suggestions(context.Context, SuggestionArgs) (SuggestionPage, error) {
+	return SuggestionPage{}, nil
+}
+
+func (f *fakeLib) AddTags(ctx context.Context, a TagWriteArgs) (WriteAnswer, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if slices.Contains(a.Tags, "kitty") {
+		return WriteAnswer{}, &Error{Code: CodeUnknownTag, Message: "no tag of that name", Name: "kitty", Closest: []string{"cat"}}
+	}
+	f.client, f.added = ClientOf(ctx), append(f.added, a.Tags)
+	return WriteAnswer{Files: len(a.Files), Tags: a.Tags, Changed: len(a.Files)}, nil
+}
+
+func (f *fakeLib) RemoveTags(context.Context, TagWriteArgs) (WriteAnswer, error) {
+	return WriteAnswer{}, nil
+}
+
+func (f *fakeLib) AnswerSuggestions(context.Context, AnswerArgs) (WriteAnswer, error) {
+	return WriteAnswer{}, nil
+}
+
+func (f *fakeLib) RequestDescription(context.Context, DescribeArgs) (DescribeAnswer, error) {
+	return DescribeAnswer{}, nil
+}
+
+func (f *fakeLib) RecordSent(_ context.Context, client string, files []int64, what []string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, id := range files {
+		f.sent[id] = append(f.sent[id], client+":"+strings.Join(what, ","))
+	}
+	return nil
+}
+
+// memLog keeps the calls.
+type memLog struct {
+	mu    sync.Mutex
+	calls []Call
+}
+
+func (m *memLog) Write(c Call) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.calls = append(m.calls, c)
+	return nil
+}
+
+func (m *memLog) all() []Call {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.Clone(m.calls)
+}
+
+// dial connects a client named name the way rl does: a hello, the app's
+// answer, then MCP over the same connection.
+func dial(t *testing.T, srv *Server, name string) (*sdk.ClientSession, instance.Answer) {
+	t.Helper()
+	client, server := net.Pipe()
+	go srv.handle(context.Background(), server)
+	if err := instance.WriteLine(client, instance.Hello{Mode: instance.ModeMCP, Client: name}); err != nil {
+		t.Fatal(err)
+	}
+	r := bufio.NewReader(client)
+	var ans instance.Answer
+	if err := instance.ReadLine(r, &ans); err != nil {
+		t.Fatal(err)
+	}
+	if !ans.OK {
+		_ = client.Close()
+		return nil, ans
+	}
+	c := sdk.NewClient(&sdk.Implementation{Name: name, Version: "1"}, nil)
+	cs, err := c.Connect(context.Background(), &sdk.IOTransport{Reader: io.NopCloser(r), Writer: client}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = cs.Close() })
+	return cs, ans
+}
+
+func newTestServer(level string) (*Server, *fakeLib, *memLog) {
+	lib := &fakeLib{access: Access{Level: level}, sent: map[int64][]string{}}
+	calls := &memLog{}
+	srv := NewServer(lib, calls, "test")
+	return srv, lib, calls
+}
+
+// call runs a tool and returns its result.
+func call(t *testing.T, cs *sdk.ClientSession, name string, args any) *sdk.CallToolResult {
+	t.Helper()
+	res, err := cs.CallTool(context.Background(), &sdk.CallToolParams{Name: name, Arguments: args})
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	return res
+}
+
+// refusal is the code of a tool's refusal, "" when it answered.
+func refusal(res *sdk.CallToolResult) string {
+	if !res.IsError || len(res.Content) == 0 {
+		return ""
+	}
+	text, _ := res.Content[0].(*sdk.TextContent)
+	var e Error
+	if text == nil || json.Unmarshal([]byte(text.Text), &e) != nil {
+		return "unreadable"
+	}
+	return e.Code
+}
+
+// While access is off the session is refused before MCP starts, the app
+// hears who tried, and the call log keeps the attempt.
+func TestOffRefusesTheSession(t *testing.T) {
+	srv, _, calls := newTestServer(AccessOff)
+	var who string
+	srv.Refused = func(client string, _ time.Time) { who = client }
+	_, ans := dial(t, srv, "Claude Desktop")
+	if ans.OK || ans.Code != CodeOff {
+		t.Fatalf("answer while off: %+v", ans)
+	}
+	if who != "Claude Desktop" {
+		t.Errorf("the attempt named %q", who)
+	}
+	if got := calls.all(); len(got) != 1 || got[0].Result != CodeOff {
+		t.Errorf("the call log: %+v", got)
+	}
+}
+
+// Exactly the twelve tools, each marked as reading or writing.
+func TestTheToolsAreTheTwelve(t *testing.T) {
+	srv, _, _ := newTestServer(AccessTag)
+	cs, _ := dial(t, srv, "test")
+	res, err := cs.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, tool := range res.Tools {
+		names = append(names, tool.Name)
+		want := !slices.ContainsFunc(Tools, func(x Tool) bool { return x.Name == tool.Name && x.Write })
+		if tool.Annotations == nil || tool.Annotations.ReadOnlyHint != want {
+			t.Errorf("%s: read-only hint %v", tool.Name, tool.Annotations)
+		}
+	}
+	slices.Sort(names)
+	want := []string{
+		"add_tags", "answer_suggestions", "find_similar", "get_file", "get_tag", "get_thumbnail",
+		"library_info", "list_suggestions", "list_tags", "remove_tags", "request_description", "search",
+	}
+	if !slices.Equal(names, want) {
+		t.Errorf("tools: %v", names)
+	}
+}
+
+// Read only refuses the writes; a tool switched off is refused; access
+// changed while connected counts at the next call.
+func TestAccessIsCheckedAtEveryCall(t *testing.T) {
+	srv, lib, calls := newTestServer(AccessRead)
+	cs, _ := dial(t, srv, "test")
+	args := map[string]any{"files": []string{"Refs/a.png"}, "tags": []string{"cat"}}
+	if code := refusal(call(t, cs, "add_tags", args)); code != CodeReadOnly {
+		t.Errorf("add_tags while read only: %q", code)
+	}
+	if code := refusal(call(t, cs, "search", map[string]any{})); code != "" {
+		t.Errorf("search while read only: %q", code)
+	}
+	lib.setAccess(Access{Level: AccessTag, Off: []string{"search"}})
+	if code := refusal(call(t, cs, "search", map[string]any{})); code != CodeToolOff {
+		t.Errorf("search switched off: %q", code)
+	}
+	if code := refusal(call(t, cs, "add_tags", args)); code != "" {
+		t.Errorf("add_tags allowed: %q", code)
+	}
+	lib.setAccess(Access{Level: AccessOff})
+	if code := refusal(call(t, cs, "library_info", map[string]any{})); code != CodeOff {
+		t.Errorf("a call after access went off: %q", code)
+	}
+	results := []string{}
+	for _, c := range calls.all() {
+		results = append(results, c.Tool+":"+c.Result)
+	}
+	want := []string{"add_tags:read_only", "search:ok", "search:tool_off", "add_tags:ok", "library_info:mcp_off"}
+	if !slices.Equal(results, want) {
+		t.Errorf("the log: %v", results)
+	}
+}
+
+// Every file an answer names goes into its sent list with the client's
+// name and what was sent; a write names its client; a refusal carries
+// the closest names.
+func TestAnswersAreRecordedAndWritesNamed(t *testing.T) {
+	srv, lib, calls := newTestServer(AccessTag)
+	cs, _ := dial(t, srv, "Claude Code")
+	call(t, cs, "search", map[string]any{"query": "cat"})
+	call(t, cs, "get_file", map[string]any{"file": "Refs/a.png", "parts": []string{"tags"}})
+	res := call(t, cs, "get_thumbnail", map[string]any{"file": "Refs/a.png"})
+	if len(res.Content) == 0 {
+		t.Fatal("no picture")
+	}
+	if img, ok := res.Content[0].(*sdk.ImageContent); !ok || img.MIMEType != "image/webp" {
+		t.Errorf("the thumbnail: %#v", res.Content[0])
+	}
+	want := []string{"Claude Code:facts,tags", "Claude Code:facts,tags", "Claude Code:thumbnail"}
+	if !slices.Equal(lib.sent[7], want) {
+		t.Errorf("sent list: %v", lib.sent[7])
+	}
+	if code := refusal(call(t, cs, "get_file", map[string]any{"file": "Refs/hidden.png"})); code != CodeNotFound {
+		t.Errorf("a file not there: %q", code)
+	}
+	call(t, cs, "add_tags", map[string]any{"files": []string{"Refs/a.png"}, "tags": []string{"cat"}})
+	if lib.client != "Claude Code" {
+		t.Errorf("the write named %q", lib.client)
+	}
+	res = call(t, cs, "add_tags", map[string]any{"files": []string{"Refs/a.png"}, "tags": []string{"kitty"}})
+	text, _ := res.Content[0].(*sdk.TextContent)
+	if refusal(res) != CodeUnknownTag || text == nil || !strings.Contains(text.Text, `"closest":["cat"]`) {
+		t.Errorf("an unknown tag: %+v", res.Content)
+	}
+	last := calls.all()[len(calls.all())-1]
+	if last.Values["name"] != "kitty" || last.Client != "Claude Code" {
+		t.Errorf("the refusal's line: %+v", last)
+	}
+}
+
+// Every tool has its row in ADR 0028's tables, and every row there is a
+// tool.
+func TestEveryToolHasItsADRRow(t *testing.T) {
+	text, err := os.ReadFile("../../docs/adr/0028-command-line-and-mcp-server.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := regexp.MustCompile("(?m)^\\| `([a-z_]+)` \\|").FindAllStringSubmatch(string(text), -1)
+	var named []string
+	for _, r := range rows {
+		named = append(named, r[1])
+	}
+	for _, tool := range Tools {
+		if !slices.Contains(named, tool.Name) {
+			t.Errorf("%s has no row in ADR 0028", tool.Name)
+		}
+	}
+	for _, name := range named {
+		if !slices.ContainsFunc(Tools, func(x Tool) bool { return x.Name == name }) {
+			t.Errorf("ADR 0028 lists %s, which is no tool", name)
+		}
+	}
+}

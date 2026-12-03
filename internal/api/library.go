@@ -153,6 +153,9 @@ type FileDetail struct {
 	// StandIn says the viewer shows a stand-in for a format the worker does
 	// not decode, and what it is (ADR 0056); its Source is empty otherwise.
 	StandIn StandIn `json:"standIn"`
+	// Sent is what assistants were sent of the file, newest first, kept
+	// SentDays days (board 106); empty when nothing was.
+	Sent []SentLine `json:"sent"`
 }
 
 // StandIn is the picture shown in place of a file the worker does not

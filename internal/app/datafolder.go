@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/instance"
 
 	c "reflib/internal/contracts"
 )
@@ -22,7 +23,7 @@ import (
 // there (design board "Start-up", plan: states every 1a screen must draw).
 
 // BootstrapName is the file in the default data folder that names the one in use.
-const BootstrapName = "data-folder.json"
+const BootstrapName = instance.BootstrapName
 
 // bootstrap is what the bootstrap file holds.
 type bootstrap struct {

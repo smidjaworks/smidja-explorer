@@ -5,11 +5,12 @@ import (
 	"log"
 
 	"reflib/internal/api"
+	"reflib/internal/instance"
 )
 
-// TrayArg is the argument the app starts with when Windows starts it: no
-// window, as if just closed (ADR 0040).
-const TrayArg = "--tray"
+// TrayArg is the argument the app starts with when Windows or rl starts
+// it: no window, as if just closed (ADR 0040, 0028).
+const TrayArg = instance.TrayArg
 
 // Autostart starts the app when the owner signs in, with TrayArg. main.go
 // sets it from Wails, whose value under the Run key of the current user

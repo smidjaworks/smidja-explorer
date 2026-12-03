@@ -1,0 +1,204 @@
+package app
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"reflib/internal/instance"
+	"reflib/internal/library/memlib"
+	"reflib/internal/mcp"
+	"reflib/internal/platform"
+
+	c "reflib/internal/contracts"
+)
+
+// calls keeps the calls in memory.
+type calls struct{ got []mcp.Call }
+
+func (l *calls) Write(call mcp.Call) error { l.got = append(l.got, call); return nil }
+
+// assistantRig is a library of three files, Refs/a.png with "cat",
+// Refs/b.png with "secret", Refs/private/c.png with "dog"; the folder
+// private and the tag secret are never sent; access is Read and tag.
+type assistantRig struct {
+	k    *Core
+	root string
+	ids  map[string]c.FileID
+	cs   *sdk.ClientSession
+}
+
+func newAssistantRig(t *testing.T) *assistantRig {
+	t.Helper()
+	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
+	r := &assistantRig{k: k, root: filepath.Join(t.TempDir(), "Refs"), ids: map[string]c.FileID{}}
+	r.scan(t, r.root, "a.png", "b.png")
+	r.scan(t, filepath.Join(r.root, "private"), "c.png")
+	tags := NewTagService(k)
+	for name, tag := range map[string]string{"a.png": "cat", "b.png": "secret", "c.png": "dog"} {
+		if _, err := tags.AddNew([]int64{int64(r.ids[name])}, tag); err != nil {
+			t.Fatal(err)
+		}
+	}
+	secret := r.tag(t, "secret")
+	privacy := NewPrivacyService(k)
+	must(t, privacy.AddNeverSendFolder(filepath.Join(r.root, "private")))
+	must(t, privacy.AddNeverSendTag(int64(secret)))
+	must(t, NewAssistantService(k).SetAccess(mcp.AccessTag))
+	r.cs = serveOverThePipe(t, k)
+	return r
+}
+
+// scan lists files of a folder in the library.
+func (r *assistantRig) scan(t *testing.T, dir string, names ...string) {
+	t.Helper()
+	d, err := r.k.Lib.EnsureDir(tctx, dir)
+	must(t, err)
+	if dir == r.root {
+		must(t, r.k.Lib.SetLibrary(tctx, d.ID, true))
+	}
+	var entries []c.ScanEntry
+	for _, n := range names {
+		entries = append(entries, c.ScanEntry{Name: n, Kind: c.KindImage, Size: 1})
+	}
+	must(t, r.k.Lib.UpsertScan(tctx, dir, entries))
+	got, err := r.k.Lib.FileNames(tctx, d.ID)
+	must(t, err)
+	for _, f := range got {
+		r.ids[f.Name] = f.ID
+	}
+}
+
+func (r *assistantRig) tag(t *testing.T, name string) c.TagID {
+	t.Helper()
+	vocab, err := r.k.vocabulary(tctx)
+	must(t, err)
+	for id, tag := range vocab {
+		if tag.Name == name {
+			return id
+		}
+	}
+	t.Fatalf("no tag %s", name)
+	return 0
+}
+
+// serveOverThePipe serves the assistant on a real local channel and
+// connects a client to it as rl does: the hello, then MCP.
+func serveOverThePipe(t *testing.T, k *Core) *sdk.ClientSession {
+	t.Helper()
+	plat := platform.New()
+	name := fmt.Sprintf("reflib-test-%d", time.Now().UnixNano())
+	l, err := plat.ListenLocal(name)
+	must(t, err)
+	srv := mcp.NewServer(NewAssistant(k), &calls{}, "test")
+	go func() { _ = srv.Serve(context.Background(), l) }()
+	t.Cleanup(func() { _ = l.Close(); srv.Close() })
+	conn, err := plat.DialLocal(name)
+	must(t, err)
+	r := bufio.NewReader(conn)
+	must(t, instance.WriteLine(conn, instance.Hello{Mode: instance.ModeMCP, Client: "test-client"}))
+	var a instance.Answer
+	if err := instance.ReadLine(r, &a); err != nil || !a.OK {
+		t.Fatalf("answer %+v, %v", a, err)
+	}
+	client := sdk.NewClient(&sdk.Implementation{Name: "test-client", Version: "1"}, nil)
+	cs, err := client.Connect(tctx, &sdk.IOTransport{Reader: readerCloser{r, conn}, Writer: conn}, nil)
+	must(t, err)
+	t.Cleanup(func() { _ = cs.Close() })
+	return cs
+}
+
+type readerCloser struct {
+	io.Reader
+	io.Closer
+}
+
+// call calls a tool and gives its answer's JSON, or the code of its error.
+func (r *assistantRig) call(t *testing.T, tool string, args map[string]any) (map[string]any, string) {
+	t.Helper()
+	res, err := r.cs.CallTool(tctx, &sdk.CallToolParams{Name: tool, Arguments: args})
+	must(t, err)
+	text := ""
+	for _, part := range res.Content {
+		if tc, ok := part.(*sdk.TextContent); ok {
+			text = tc.Text
+		}
+	}
+	var out map[string]any
+	if err := json.Unmarshal([]byte(text), &out); err != nil {
+		t.Fatalf("%s answered %q", tool, text)
+	}
+	if res.IsError {
+		code, _ := out["error"].(string)
+		return out, code
+	}
+	return out, ""
+}
+
+func TestAnAssistantSeesOnlyWhatTheRulesLetOut(t *testing.T) {
+	r := newAssistantRig(t)
+	out, code := r.call(t, "search", map[string]any{})
+	files, _ := out["files"].([]any)
+	if code != "" || len(files) != 1 || files[0].(map[string]any)["path"] != "Refs/a.png" {
+		t.Fatalf("search: %v %v", code, out)
+	}
+	for _, hidden := range []string{"Refs/b.png", "Refs/private/c.png", fmt.Sprint(r.ids["b.png"]), "Refs/../Refs/a.png"} {
+		if _, code := r.call(t, "get_file", map[string]any{"file": hidden}); code != mcp.CodeNotFound {
+			t.Errorf("get_file %s: %q, want not_found", hidden, code)
+		}
+	}
+	tags, _ := r.call(t, "list_tags", map[string]any{})
+	if s := fmt.Sprint(tags); strings.Contains(s, "secret") || !strings.Contains(s, "cat") {
+		t.Errorf("list_tags names %v", s)
+	}
+	if out, code := r.call(t, "add_tags", map[string]any{"files": []string{"Refs/a.png"}, "tags": []string{"secret"}}); code != mcp.CodeUnknownTag || strings.Contains(fmt.Sprint(out), "secret\"") {
+		t.Errorf("a never-send tag is unknown: %v %v", code, out)
+	}
+}
+
+func TestAnAssistantsTagIsAStepNamingItAndTheFileIsInTheSentList(t *testing.T) {
+	r := newAssistantRig(t)
+	out, code := r.call(t, "add_tags", map[string]any{"files": []string{"Refs/a.png"}, "tags": []string{"dogs"}})
+	if code != mcp.CodeUnknownTag || fmt.Sprint(out["closest"]) != "[dog]" {
+		t.Fatalf("an unknown name comes with the closest: %v %v", code, out)
+	}
+	if _, code := r.call(t, "add_tags", map[string]any{"files": []string{"Refs/a.png"}, "tags": []string{"dog"}}); code != "" {
+		t.Fatalf("add_tags: %v", code)
+	}
+	hist, err := NewUndoService(r.k).History(10)
+	if err != nil || hist.Undo.Args[StepBy] != StepByMCP || hist.Undo.Args[StepByClient] != "test-client" {
+		t.Fatalf("the step: %+v, %v", hist.Undo, err)
+	}
+	if _, code := r.call(t, "get_file", map[string]any{"file": "Refs/a.png", "parts": []string{"tags"}}); code != "" {
+		t.Fatal(code)
+	}
+	d, err := NewLibraryService(r.k).Detail(int64(r.ids["a.png"]))
+	if err != nil || len(d.Sent) == 0 || d.Sent[0].Host != "test-client" || fmt.Sprint(d.Sent[0].What) != "[facts tags]" {
+		t.Fatalf("sent list %+v, %v", d.Sent, err)
+	}
+}
+
+func TestAccessIsReadAtEveryCall(t *testing.T) {
+	r := newAssistantRig(t)
+	svc := NewAssistantService(r.k)
+	must(t, svc.SetAccess(mcp.AccessRead))
+	if _, code := r.call(t, "add_tags", map[string]any{"files": []string{"Refs/a.png"}, "tags": []string{"cat"}}); code != mcp.CodeReadOnly {
+		t.Errorf("read only: %q", code)
+	}
+	must(t, svc.SetTool("search", false))
+	if _, code := r.call(t, "search", map[string]any{}); code != mcp.CodeToolOff {
+		t.Errorf("tool off: %q", code)
+	}
+	must(t, svc.SetAccess(mcp.AccessOff))
+	if _, code := r.call(t, "library_info", map[string]any{}); code != mcp.CodeOff {
+		t.Errorf("off: %q", code)
+	}
+}

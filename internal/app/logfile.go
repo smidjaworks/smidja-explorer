@@ -1,10 +1,15 @@
 package app
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
+
+	"reflib/internal/mcp"
 )
 
 // The log files in the data folder's logs folder.
@@ -100,3 +105,149 @@ func (l *LogFile) Close() error {
 
 // LogDir is the folder of the log in the data folder.
 func LogDir(dataDir string) string { return filepath.Join(dataDir, "logs") }
+
+// The assistants' call log (ADR 0028): one JSON line per call, a new file
+// past callLimit, callsKept files in all (mcp.jsonl, mcp.1.jsonl, ...).
+const (
+	CallLogName = "mcp.jsonl"
+	callLimit   = 10 << 20
+	callsKept   = 10
+	callsShown  = 20       // the latest calls Settings shows
+	callTail    = 64 << 10 // what is read back of the log at the start
+)
+
+// CallFile is mcp.CallLog over the logs folder; it keeps the latest calls
+// in memory for Settings. Safe for concurrent use.
+type CallFile struct {
+	dir   string
+	limit int64
+
+	mu     sync.Mutex
+	f      *os.File
+	size   int64
+	latest []mcp.Call // oldest first, callsShown at most
+}
+
+// OpenCalls opens the call log in dir, creating dir when it is missing,
+// and reads back its latest calls.
+func OpenCalls(dir string) (*CallFile, error) {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, fmt.Errorf("make the logs folder: %w", err)
+	}
+	l := &CallFile{dir: dir, limit: callLimit}
+	l.latest = lastCalls(filepath.Join(dir, CallLogName))
+	return l, l.open()
+}
+
+func (l *CallFile) open() error {
+	f, err := os.OpenFile(l.nameOf(0), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return fmt.Errorf("open the call log: %w", err)
+	}
+	st, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return err
+	}
+	l.f, l.size = f, st.Size()
+	return nil
+}
+
+// Write adds a call, turning the files first when it would pass the limit.
+func (l *CallFile) Write(call mcp.Call) error {
+	line, err := json.Marshal(call)
+	if err != nil {
+		return err
+	}
+	line = append(line, '\n')
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.latest = append(l.latest, call)
+	l.latest = l.latest[max(len(l.latest)-callsShown, 0):]
+	if l.f == nil {
+		return os.ErrClosed
+	}
+	if l.size > 0 && l.size+int64(len(line)) > l.limit {
+		if err := l.turn(); err != nil {
+			return err
+		}
+	}
+	n, err := l.f.Write(line)
+	l.size += int64(n)
+	return err
+}
+
+// turn moves each file one place on, the oldest dropping off the end, and
+// starts a new one. When the current file cannot be moved, the log goes on
+// in it and tries again after another limit's worth.
+func (l *CallFile) turn() error {
+	_ = l.f.Close()
+	l.f = nil
+	for i := callsKept - 1; i >= 1; i-- {
+		_ = os.Rename(l.nameOf(i-1), l.nameOf(i)) // a missing one is fine
+	}
+	if err := l.open(); err != nil {
+		return err
+	}
+	l.size = 0
+	return nil
+}
+
+// nameOf is the i-th file: mcp.jsonl, then mcp.1.jsonl and on.
+func (l *CallFile) nameOf(i int) string {
+	if i == 0 {
+		return filepath.Join(l.dir, CallLogName)
+	}
+	return filepath.Join(l.dir, fmt.Sprintf("mcp.%d.jsonl", i))
+}
+
+// Latest are the latest calls, newest first.
+func (l *CallFile) Latest() []mcp.Call {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := slices.Clone(l.latest)
+	slices.Reverse(out)
+	return out
+}
+
+// Path is the current file of the log.
+func (l *CallFile) Path() string { return l.nameOf(0) }
+
+// Close closes the log; later calls are kept in memory only.
+func (l *CallFile) Close() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.f == nil {
+		return nil
+	}
+	err := l.f.Close()
+	l.f = nil
+	return err
+}
+
+// lastCalls are the latest calls at the end of a log file, oldest first;
+// none when it cannot be read.
+func lastCalls(path string) []mcp.Call {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = f.Close() }()
+	st, err := f.Stat()
+	if err != nil {
+		return nil
+	}
+	from := max(st.Size()-callTail, 0)
+	data := make([]byte, st.Size()-from)
+	if _, err := f.ReadAt(data, from); err != nil {
+		return nil
+	}
+	var out []mcp.Call
+	for _, line := range bytes.Split(data, []byte{'\n'}) {
+		var call mcp.Call
+		if json.Unmarshal(line, &call) == nil && !call.At.IsZero() {
+			out = append(out, call)
+		}
+	}
+	return out[max(len(out)-callsShown, 0):]
+}

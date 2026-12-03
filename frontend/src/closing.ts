@@ -5,6 +5,7 @@
 
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
+import { openAssistants } from "./assistants";
 import { heldText, stoppedText } from "./holds";
 import { formsFor, language, t, type MessageKey } from "./i18n";
 import * as tabs from "./tabs";
@@ -20,6 +21,7 @@ export function take(kind: string): void {
   if (kind === api.ASK_CLOSE) asking.value = "close";
   else if (kind === api.ASK_QUIT) asking.value = "quit";
   else if (kind === api.SHOW_QUEUE) tabs.openQueue();
+  else if (kind === api.SHOW_ASSISTANTS) openAssistants();
 }
 
 /** Listens to what Go asks. Call it before Boot, which hands over what was asked before. */
@@ -58,6 +60,8 @@ export function trayText(): api.TrayText {
     resume: t("tray.resume"),
     quit: t("tray.quit"),
     lines: lines(),
+    assistantsOn: t("tray.assistants.on"),
+    assistantsConnected: t("tray.assistants.connected", { client: "{client}" }),
   };
 }
 

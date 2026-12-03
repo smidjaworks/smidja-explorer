@@ -55,6 +55,7 @@ export { SegmentedControl, type SegmentedControlProps, type SegmentOption } from
 export { SelectionBar, type SelectionBarProps } from "./SelectionBar";
 export { SidebarRow, type SidebarRowProps } from "./SidebarRow";
 export { Slider, type SliderProps } from "./Slider";
+export { Snippet, type SnippetProps } from "./Snippet";
 export { SourceChip, type Source, type SourceChipProps } from "./SourceChip";
 export { Status, type StatusProps, type Tone } from "./Status";
 export { Swatch, type SwatchProps, type SwatchSize } from "./Swatch";

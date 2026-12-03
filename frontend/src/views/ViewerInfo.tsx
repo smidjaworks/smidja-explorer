@@ -25,6 +25,7 @@ import { ViewerSource } from "./ViewerSource";
 import { ViewerColours } from "./ViewerColours";
 import { ViewerTags } from "./ViewerTags";
 import { ViewerCollections } from "./ViewerCollections";
+import { ViewerSent } from "./ViewerSent";
 import { fromName } from "./ViewerBar";
 import { ViewerReview } from "./ViewerReview";
 
@@ -273,6 +274,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
       {parts.drawnParts().map((p) => (
         <PanelPart key={p} part={p} id={id} row={row} actions />
       ))}
+      <ViewerSent id={id} />
       <span class="viewer__keys">{t("viewer.keys.hint")}</span>
     </aside>
   );

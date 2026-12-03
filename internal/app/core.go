@@ -181,6 +181,9 @@ type Core struct {
 	Lifetime Lifetime
 	// Autostart starts the app with Windows, in the tray. main.go sets it.
 	Autostart Autostart
+	// Assistants is the MCP server's state for Settings › Assistants (ADR
+	// 0028); main.go sets its fields.
+	Assistants Assistants
 
 	pins  pinEvents   // pins.changed; UseEvents gives it the emitter
 	undo  changeEvent // undo.changed; UseEvents gives it the emitter

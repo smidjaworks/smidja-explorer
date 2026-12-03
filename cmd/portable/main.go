@@ -25,7 +25,7 @@ import (
 )
 
 // shipped are the files of the folder, from the checkout.
-var shipped = []string{"bin/reflib.exe", "bin/rlworker.exe", "bin/libvips-42.dll", "LICENSE", "THIRD-PARTY-NOTICES.md"}
+var shipped = []string{"bin/reflib.exe", "bin/rl.exe", "bin/rlworker.exe", "bin/libvips-42.dll", "LICENSE", "THIRD-PARTY-NOTICES.md"}
 
 func main() {
 	root := flag.String("root", ".", "the checkout")

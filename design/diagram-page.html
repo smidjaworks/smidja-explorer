@@ -30,7 +30,7 @@ svg .l{font-size:12px;fill:var(--link)}
 </style>
 <main>
 <h1>Reference library</h1>
-<p class="lede">Ten views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, and where every dependency comes from. Built: phases 1 to 5; the command line and the MCP server come in phase 7.</p>
+<p class="lede">Ten views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, and where every dependency comes from. Built: phases 1 to 5 and the MCP server of phase 7 (rl.exe relaying to the app's pipe); the rest of the command line comes later in phase 7.</p>
 
 <h2>Processes and data</h2>
 <figure>
@@ -52,6 +52,23 @@ svg .l{font-size:12px;fill:var(--link)}
 <rect x="440" y="70" width="440" height="70" rx="6" class="node inner"/>
 <text x="660" y="101" class="t" text-anchor="middle">Preact UI</text>
 <text x="660" y="119" class="s" text-anchor="middle">WebView2: tabs, grid, viewer, review</text>
+
+<!-- MCP (ADR 0028): the client starts rl.exe, which relays to the app's pipe -->
+<rect x="200" y="80" width="200" height="60" rx="6" class="node inner"/>
+<text x="300" y="106" class="t" text-anchor="middle">MCP server</text>
+<text x="300" y="124" class="s" text-anchor="middle">12 tools; never a file</text>
+<rect x="15" y="80" width="140" height="60" rx="6" class="node"/>
+<text x="85" y="106" class="t" text-anchor="middle">rl.exe mcp</text>
+<text x="85" y="124" class="s" text-anchor="middle">relay; starts the app</text>
+<rect x="15" y="200" width="140" height="50" rx="25" class="ext"/>
+<text x="85" y="221" class="t" text-anchor="middle">MCP client</text>
+<text x="85" y="239" class="s" text-anchor="middle">Claude Desktop, Code</text>
+<path d="M85 200 V140" class="edge" marker-end="url(#arr-architecture)"/>
+<text x="93" y="176" class="l">stdio</text>
+<path d="M155 110 H200" class="edge" marker-end="url(#arr-architecture)"/>
+<text x="177" y="160" class="l" text-anchor="middle">pipe, this user</text>
+<path d="M395 140 V230" class="edge" marker-end="url(#arr-architecture)"/>
+<text x="387" y="168" class="l" text-anchor="end">reads, tags</text>
 
 <!-- Go core nodes -->
 <rect x="200" y="230" width="160" height="70" rx="6" class="node inner"/>

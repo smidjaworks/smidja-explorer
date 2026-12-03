@@ -19,13 +19,13 @@ body{margin:0}
 
 <!-- Settings › Privacy: never send -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer; not built yet" style="display: flex">Agreed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed with the owner 2026-12-03, every recommended answer, and built (phase 7, branch feat/mcp): views/Privacy.tsx, views/ViewerSent.tsx, the tray line and the banner of a refused attempt; the section list in board 98's groups" style="display: flex">Agreed and built</x-import></div>
 <div style="padding: 8px 4px 0">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
 </div>
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
 <div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
-<sc-for list="{{sections}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" note="{{s.note}}" style="display: block"></x-import></sc-for>
+<sc-for list="{{sections}}" as="g" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{g.title}}" style="display: block"></x-import><sc-for list="{{g.rows}}" as="s" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" note="{{s.note}}" style="display: block"></x-import></sc-for></div></sc-for>
 </div>
 <div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 28px">
 
@@ -107,16 +107,10 @@ class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
 const sections = [
-  { label: "Folders", current: false },
-  { label: "Files", current: false },
-  { label: "Data and thumbnails", current: false },
-  { label: "Models", current: false },
-  { label: "Background work", current: false },
-  { label: "Appearance", current: false },
-  { label: "Privacy", current: true },
-  { label: "Assistants (MCP)", current: false, note: "On" },
-  { label: "Keyboard", current: false },
-  { label: "About and diagnostics", current: false },
+  { title: "Library", rows: [{ label: "Folders" }, { label: "Files" }, { label: "Tags" }, { label: "Sidebar" }, { label: "Viewer" }] },
+  { title: "Models and work", rows: [{ label: "Models" }, { label: "Background work" }] },
+  { title: "Data", rows: [{ label: "Data and thumbnails" }, { label: "Storage" }] },
+  { title: "App", rows: [{ label: "Appearance" }, { label: "Privacy", current: true }, { label: "Assistants (MCP)", note: "On" }, { label: "Keyboard" }, { label: "About and diagnostics" }] },
 ];
 const folderCols = [
   { key: "folder", label: "Folder", width: "minmax(0, 1fr)", mono: true },
@@ -145,15 +139,15 @@ const steps = [
 ];
 const trayMenu = ["Open reflib", { label: "Assistants: Claude Desktop connected", value: "assistants" }, "-", "Pause background work", "-", "Quit"];
 const goCalls = [
-  { label: "Rules", value: "SettingsAPI gains neverSend: folder IDs and tag IDs; Go builds the filter into every MCP query and checks each answer again before it leaves" },
-  { label: "Count", value: "PrivacyAPI.NeverSentCount: the files the rules hide, recounted in the background as the other counts (ADR 0051)" },
-  { label: "Sent list", value: "LibraryAPI.Detail gains sent: the file's sent_log rows (producer mcp, host the program's name, what); SentLog.RecordSent per file per answer" },
+  { label: "Rules", value: "PrivacyAPI: NeverSend, Add and RemoveNeverSendFolder (by path), Add and RemoveNeverSendTag (by ID), kept under privacy.neverSend; Go builds the filter into every MCP query and checks each answer again before it leaves" },
+  { label: "Count", value: "NeverSend.files: the files the rules keep back, counted when the section asks" },
+  { label: "Sent list", value: "LibraryAPI.Detail gains sent: the file's sent_log rows (producer mcp, host the program's name, what), newest first; PrivacyAPI.SentSummary for the last 90 days" },
   { label: "Undo", value: "A step's Args gain by: mcp and client: the program's name; the screen writes \"{client} added …\"" },
-  { label: "Attempt", value: "assistant.refused with the program's name and the time, when a session is refused because access is Off" },
+  { label: "Attempt", value: "AssistantState.refused, the program's name and the time, sent with assistant.changed when a session is refused because access is Off" },
 ];
 const rules = [
   { n: "1", text: "Never send is in Privacy, not in Assistants: it is the rule for anything that may ever leave, MCP being the first (ADR 0016)." },
-  { n: "2", text: "Folders are library folders or folders inside them, picked from the library's tree; tags are picked with the tag field. A rule covers the folder's subfolders and every alias of the tag. A folder row is taken off with Remove from the list or Delete; a tag with its chip's cross." },
+  { n: "2", text: "Folders are library folders or folders inside them, picked with the system's folder dialog (one outside the library is refused); tags are picked with the tag field. A rule covers the folder's subfolders and every alias of the tag. A folder row is taken off with Remove from the list; a tag with its chip's cross." },
   { n: "3", text: "A file under a never-send folder or with a never-send tag is not there for an assistant at all; get_file answers not_found, as for a file that does not exist. A never-send tag is not named anywhere, not even as a near name." },
   { n: "4", text: "The sent list is per file, kept 90 days: the program, when, and what (facts, tags, suggestions, description, palette, metadata, sources, note, thumbnail)." },
   { n: "5", text: "An assistant's change is one undo step naming the program; it marks its areas as any write (ADR 0051), so the window follows at once." },

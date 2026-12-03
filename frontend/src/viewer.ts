@@ -83,6 +83,8 @@ const browserList: ViewerList = {
 
 /** The position of the file shown, in the list walked; null while the viewer is closed. */
 export const at = signal<number | null>(null);
+/** What assistants were sent of the file shown, newest first (board 106); null until the detail has been read. */
+export const sentTo = signal<{ file: number; lines: api.SentLine[] } | null>(null);
 /** The list the viewer walks: the browser's unless a screen gave its own. */
 export const list = signal<ViewerList>(browserList);
 /** The rows a screen gave with its list, by file. */
@@ -162,6 +164,7 @@ function readDetail(id: number): void {
     fileTags.value = { file: id, tags: d.tags ?? [] };
     filePath.value = { file: id, path: d.path };
     standIn.value = { file: id, shown: d.standIn };
+    sentTo.value = { file: id, lines: d.sent ?? [] };
     describing.take(id, d.description);
     if (note.value?.file !== id) note.value = { file: id, text: d.note };
   };

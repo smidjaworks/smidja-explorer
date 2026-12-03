@@ -109,8 +109,12 @@ type Query struct {
 	// Only keeps, when not empty, only these of the files the rest
 	// matches: the files a search by a sentence shows, which the counts
 	// beside them are counted over (ADR 0059 §5).
-	Only  []FileID
-	Order []SortBy // the keys in turn, then the ID; empty = DefaultOrder
+	Only []FileID
+	// NotUnder leaves out the files of these folders and of every folder
+	// below them, hidden and excluded ones too: the folders an assistant
+	// is never sent (ADR 0028).
+	NotUnder []DirID
+	Order    []SortBy // the keys in turn, then the ID; empty = DefaultOrder
 }
 
 // Sorts reports whether a key of the order is this one.

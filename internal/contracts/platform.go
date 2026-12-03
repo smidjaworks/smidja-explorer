@@ -3,6 +3,7 @@ package contracts
 import (
 	"context"
 	"errors"
+	"io"
 	"net/url"
 	"os/exec"
 	"time"
@@ -37,7 +38,24 @@ type SentRecord struct {
 // SentLog is the per-file record of what was sent where.
 type SentLog interface {
 	RecordSent(ctx context.Context, r SentRecord) error
+	// RecordSents is RecordSent for many records in one transaction: every
+	// file one answer named (ADR 0028). A record of a file the library
+	// does not have is left out, not an error.
+	RecordSents(ctx context.Context, rs []SentRecord) error
 	SentFor(ctx context.Context, file FileID) ([]SentRecord, error)
+	// SentSummary counts, per host, the files a producer sent something
+	// of since a time, each file once per host; the most files first, then
+	// by host.
+	SentSummary(ctx context.Context, producer string, since time.Time) ([]SentCount, error)
+	// PruneSent removes the records older than a time (they are kept 90
+	// days, ADR 0028) and says how many went.
+	PruneSent(ctx context.Context, before time.Time) (int, error)
+}
+
+// SentCount is how many files went to one host.
+type SentCount struct {
+	Host  string
+	Files int
 }
 
 // Activity is what the governor reads to decide whether background work may
@@ -275,12 +293,37 @@ type Platform interface {
 	ProcessRunning(pid int) bool
 	// CheckName says whether name may name a file or folder on this system.
 	CheckName(name string) NameCheck
+	// ListenLocal serves the app's local channel under a name (ADR
+	// 0028): on Windows the named pipe \\.\pipe\<name>, which only the
+	// current user may open and no other machine may reach; elsewhere a
+	// Unix socket. Nothing listens on the network.
+	ListenLocal(name string) (LocalListener, error)
+	// DialLocal opens the channel ListenLocal serves under name;
+	// ErrNoListener when nothing serves it.
+	DialLocal(name string) (io.ReadWriteCloser, error)
+	// StartApart starts a program that goes on after this one ends, out
+	// of the job object this one may be in: rl starting the app in the
+	// tray (ADR 0028).
+	StartApart(program string, args ...string) error
 	// ClipboardImage is the picture on the system's clipboard, a bitmap
 	// such as a browser's "Copy image" or a screenshot puts there, as PNG;
 	// nil when the clipboard holds none. Files copied in the file manager
 	// are not a picture (ADR 0055).
 	ClipboardImage() ([]byte, error)
 }
+
+// LocalListener takes the connections to the app's local channel, one at
+// a time. Accept after Close is ErrListenerClosed.
+type LocalListener interface {
+	Accept() (io.ReadWriteCloser, error)
+	Close() error
+}
+
+// The local channel's errors.
+var (
+	ErrNoListener     = errors.New("nothing serves the local channel")
+	ErrListenerClosed = errors.New("the local channel is closed")
+)
 
 // DriveSpace is a drive by the root of its volume (C:\, or the folder
 // another volume is mounted at), with the bytes free for this user and its

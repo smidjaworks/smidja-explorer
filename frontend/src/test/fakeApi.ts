@@ -87,6 +87,7 @@ import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
 import { fakeQueue, PAUSABLE_KINDS, type LimitsData } from "./fakeQueue";
 import { fakePins } from "./fakePins";
 import { fakeStorage } from "./fakeStorage";
+import { fakeAssistants } from "./fakeAssistants";
 import { fakeWork, type WorkData } from "./fakeWork";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
@@ -156,6 +157,8 @@ export const activityOf = (a: Pick<Activity, "kind"> & Partial<Activity>): Activ
 export interface Controls {
   /** Puts the slow part of Settings › Storage in and sends storage.measured (board 70). */
   storageMeasured: () => void;
+  /** A program tried to connect while assistants are off (board 106). */
+  assistantRefused: (client: string, atMs: number) => void;
   /** Sends background.state with the models held, or an override in force (phase 4). */
   heavy: (state: HeavyState) => void;
   /** Sends worker.state ready with these models loaded. */
@@ -1609,6 +1612,7 @@ function fakeFiles(
       batch: 0,
       standIn: standIns.get(id) ?? { source: "", width: 0, height: 0, adapter: "" },
       description: describeOf(id),
+      sent: [],
     })),
     setVisible: vi.fn((_ids: readonly number[]): Promise<void> => Promise.resolve()),
     setNote: vi.fn(async (id: number, note: string): Promise<void> => {
@@ -1834,11 +1838,13 @@ export function fakeApi() {
   const compareParts = fakeCompare(refused.act, rejection);
   const queueParts = fakeQueue(rejection, events.patchBackground);
   const storageParts = fakeStorage();
+  const assistantParts = fakeAssistants();
   const workParts = fakeWork();
   const parts = [
     describing,
     suggesting,
     storageParts,
+    assistantParts,
     workParts,
     queueParts,
     modelParts,
@@ -1898,6 +1904,7 @@ export function fakeApi() {
     ...compareParts.spies,
     ...queueParts.spies,
     ...storageParts.spies,
+    ...assistantParts.spies,
     ...workParts.spies,
   };
   const controls: Controls = {
@@ -1974,6 +1981,7 @@ export function fakeApi() {
     limits: queueParts.data,
     compared: compareParts.send,
     storageMeasured: storageParts.measured,
+    assistantRefused: assistantParts.refusedAttempt,
     work: workParts.data,
     sendWork: workParts.sendWork,
     descriptions: describing.data,
@@ -2048,6 +2056,8 @@ export function fakeApi() {
     DRAG_DROP: "drop",
     ASK_QUIT: "ask_quit",
     SHOW_QUEUE: "show_queue",
+    SHOW_ASSISTANTS: "show_assistants",
+    ASSISTANT_ACCESS: ["off", "read", "tag"],
     CLOSE_TO_TRAY: "tray",
     CLOSE_QUITS: "quit",
     SIMILAR_SCOPES: ["library", "folder", "below"],

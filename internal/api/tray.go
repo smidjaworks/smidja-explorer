@@ -18,6 +18,11 @@ type TrayText struct {
 	// "few", "other", ...) of a sentence that may hold {count}. A line
 	// without a count has its sentence under "other" alone.
 	Lines map[string]map[string]string `json:"lines"`
+	// AssistantsOn is the menu's line while assistants are on and none is
+	// connected; AssistantsConnected the line while one is, holding
+	// {client} (board 106).
+	AssistantsOn        string `json:"assistantsOn"`
+	AssistantsConnected string `json:"assistantsConnected"`
 }
 
 // The state lines of the tray: the status pill in words.
@@ -46,9 +51,10 @@ const EvAppRequest = "app.request" // AppRequest
 
 // What the shell asks of the UI (AppRequest.Kind).
 const (
-	AskClose  = "ask_close"  // the first close: keep running in the tray, or quit
-	AskQuit   = "ask_quit"   // quit while a copy or move runs?
-	ShowQueue = "show_queue" // open the queue: "Show what failed" in the tray's menu
+	AskClose       = "ask_close"       // the first close: keep running in the tray, or quit
+	AskQuit        = "ask_quit"        // quit while a copy or move runs?
+	ShowQueue      = "show_queue"      // open the queue: "Show what failed" in the tray's menu
+	ShowAssistants = "show_assistants" // open Settings › Assistants: the tray's assistants line
 )
 
 // AppRequest is the app.request event.

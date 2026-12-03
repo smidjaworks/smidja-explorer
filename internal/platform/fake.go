@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"io"
 	"net/url"
 	"os"
 	"os/exec"
@@ -69,6 +70,7 @@ type Fake struct {
 	Lowered  []int
 	Icons    []string // the names FileIcon was asked for, with the size: ".psd 48"
 	Bound    []int
+	Started  [][]string  // the programs StartApart was asked to start, each with its arguments
 	Renamed  [][2]string // from, to
 	Copied   [][2]string
 	Moved    [][2]string
@@ -439,6 +441,26 @@ func (f *Fake) DriveKind(path string) (string, error) {
 
 // HideConsole leaves the command as it is.
 func (f *Fake) HideConsole(*exec.Cmd) {}
+
+// ListenLocal serves the system's real local channel: a test talks to it
+// as a client would.
+func (f *Fake) ListenLocal(name string) (contracts.LocalListener, error) {
+	return newNative().ListenLocal(name)
+}
+
+// DialLocal opens the system's real local channel.
+func (f *Fake) DialLocal(name string) (io.ReadWriteCloser, error) {
+	return newNative().DialLocal(name)
+}
+
+// StartApart records the program and its arguments in Started and starts
+// nothing; it returns Err.
+func (f *Fake) StartApart(program string, args ...string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.Started = append(f.Started, append([]string{program}, args...))
+	return f.Err
+}
 
 // BindLifetime records the process ID in Bound and returns Err.
 func (f *Fake) BindLifetime(pid int) error {

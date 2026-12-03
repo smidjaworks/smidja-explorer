@@ -33,7 +33,7 @@ Status: **Accepted** (the owner chose or agreed to it), **Accepted in principle*
 | [0025](0025-library-folder-rules-and-exclusions.md) | Where a library folder may be, and what it skips | Accepted |
 | [0026](0026-thumbnail-sizes-and-on-screen-priority.md) | Two thumbnail sizes, and what is on screen is never held back | Accepted |
 | [0027](0027-embeddings-in-their-own-file.md) | Embeddings in their own database file | Accepted |
-| [0028](0028-command-line-and-mcp-server.md) | A command line and an MCP server over the same core: `rl` inside the library only; MCP reads and tags the app's own data, never a file, through the running app over a named pipe | Proposed; questions for the owner |
+| [0028](0028-command-line-and-mcp-server.md) | A command line and an MCP server over the same core: `rl` inside the library only; MCP reads and tags the app's own data, never a file, through the running app over a named pipe | Accepted; MCP built, `rl`'s other commands later |
 | [0029](0029-bun-and-sql-migrations.md) | Bun over SQLite, with the schema as SQL migrations | Accepted |
 | [0030](0030-interface-languages.md) | The interface is ready for other languages; English only for now | Accepted |
 | [0031](0031-stores-for-thumbnails-and-vectors.md) | The stores of `thumbs.db` and `vectors.db`: one package opens every file, no copy of a file that can be made again, half-precision vectors | Accepted |

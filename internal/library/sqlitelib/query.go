@@ -94,6 +94,9 @@ func byPlace(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	default:
 		sel = sel.Where("f.dir_id IN (?)", bun.List(conv.Plain(q.Dirs)))
 	}
+	if len(q.NotUnder) > 0 {
+		sel = sel.Where("f.dir_id NOT IN "+inSubtree, bun.List(conv.Plain(q.NotUnder)), true)
+	}
 	if len(q.Kinds) > 0 {
 		sel = sel.Where("f.kind IN (?)", bun.List(q.Kinds))
 	}

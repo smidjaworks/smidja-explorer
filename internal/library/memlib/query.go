@@ -3,6 +3,7 @@ package memlib
 import (
 	"cmp"
 	"context"
+	"slices"
 	"sort"
 	"strings"
 
@@ -134,7 +135,7 @@ func (m *matcher) place(f *c.File) bool {
 	switch {
 	case f.Missing != m.q.Missing && m.q.Collection == 0, !f.DeletedAt.IsZero(), f.Hidden && !m.q.ShowHidden:
 	case m.q.Collection != 0 && !m.l.inCollectionNow(m.q.Collection, f.ID):
-	case m.q.Collection == 0 && m.dirs != nil && !m.dirs[f.Dir]:
+	case !m.inFolders(f.Dir):
 	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
 	case m.only != nil && !m.only[f.ID]:
 	case m.q.Unprobed && f.Probed:
@@ -142,6 +143,15 @@ func (m *matcher) place(f *c.File) bool {
 		return true
 	}
 	return false
+}
+
+// inFolders: in the folders asked for (outside a collection), and not
+// below one left out.
+func (m *matcher) inFolders(dir c.DirID) bool {
+	if m.q.Collection == 0 && m.dirs != nil && !m.dirs[dir] {
+		return false
+	}
+	return !m.l.under(dir, m.q.NotUnder)
 }
 
 func (m *matcher) tags(f c.FileID) bool {
@@ -252,6 +262,24 @@ func (l *Library) dirSet(q c.Query) map[c.DirID]bool {
 		set[id] = true
 	}
 	return set
+}
+
+// under says a folder is one of roots or below one of them.
+func (l *Library) under(id c.DirID, roots []c.DirID) bool {
+	if len(roots) == 0 {
+		return false
+	}
+	for up := id; up != 0; {
+		if slices.Contains(roots, up) {
+			return true
+		}
+		d := l.dirs[up]
+		if d == nil {
+			return false
+		}
+		up = d.Parent
+	}
+	return false
 }
 
 // cutOff reports whether a folder below the roots of a recursive query

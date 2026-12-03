@@ -2,8 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"io"
 	"log"
 	"log/slog"
@@ -11,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -59,8 +56,9 @@ type shell struct {
 	idle   *time.Timer
 	// quitting is set once the app ends: no window is shown or kept open.
 	quitting atomic.Bool
-	cleanup  sync.Once // the clean-up of the thumbnails starts once
-	tray     trayIcon  // the icon by the clock and its menu (ADR 0040)
+	cleanup  sync.Once  // the clean-up of the thumbnails starts once
+	tray     trayIcon   // the icon by the clock and its menu (ADR 0040)
+	mcp      assistants // the MCP server and its local channel (ADR 0028)
 
 	host    *app.WorkerHost
 	core    *app.Core
@@ -114,12 +112,6 @@ type logWriter struct{}
 
 func (logWriter) Write(p []byte) (int, error) { return log.Writer().Write(p) }
 
-// instanceID names the lock that keeps one copy of the app per data folder.
-func instanceID(dataDir string) string {
-	sum := sha256.Sum256([]byte(strings.ToLower(filepath.Clean(dataDir))))
-	return "reflib-" + hex.EncodeToString(sum[:8])
-}
-
 // emit sends an event to the UI once it has booted: through the gate,
 // which Boot opens (docs/wails.md). The tray reads the background work
 // from the same events, with or without a UI.
@@ -171,6 +163,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.hash = app.NewHasher(sh.lib, sh.gw.files)
 	core.UseHasher(sh.hash)
 	sh.useLifetime(core)
+	sh.useAssistants(plat, core)
 	sh.core = core
 	sh.registerServices(core)
 	return nil
@@ -471,6 +464,8 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewDescriptionsService(core)),
 		application.NewService(app.NewSuggestService(core)),
 		application.NewService(app.NewServerService(core)),
+		application.NewService(app.NewAssistantService(core)),
+		application.NewService(app.NewPrivacyService(core)),
 		application.NewService(app.NewWorkService(core)),
 	}
 }
@@ -512,6 +507,7 @@ func (sh *shell) start() {
 	sh.core.Index.Start()
 	sh.core.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
 	sh.startTray()
+	sh.startAssistants()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
 	}
@@ -535,4 +531,16 @@ func (sh *shell) useDataFolder(core *app.Core) {
 	core.StepLine = sh.gw.log.Step
 	core.UseFileLog(sh.gw.log, sh.gw.setReads, sh.emit)
 	app.DropStaleScratch(sh.dataDir)
+}
+
+// besideApp is the path of a program beside the running one, and whether
+// it is there.
+func besideApp(name string) (string, bool) {
+	exe, err := os.Executable()
+	if err != nil {
+		return name, false
+	}
+	path := filepath.Join(filepath.Dir(exe), name)
+	_, err = os.Stat(path)
+	return path, err == nil
 }
