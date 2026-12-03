@@ -6,13 +6,13 @@ A message that belongs to one panel and stays until dealt with.
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `tone` | `'info' \| 'warn' \| 'danger'` | Default `info`. |
-| `action` | `string` | Label of the one button. |
-| `title` | `string` | Optional bold lead-in. |
-| `primary` | `boolean` | Make the button primary, when it is the one thing to do. |
-| `onAction` | `() => void` |  |
-| `children` | `ReactNode` | What happened and what still works. |
+| Prop       | Type                           | Notes                                                    |
+|------------|--------------------------------|----------------------------------------------------------|
+| `tone`     | `'info' \| 'warn' \| 'danger'` | Default `info`.                                          |
+| `action`   | `string`                       | Label of the one button.                                 |
+| `title`    | `string`                       | Optional bold lead-in.                                   |
+| `primary`  | `boolean`                      | Make the button primary, when it is the one thing to do. |
+| `onAction` | `() => void`                   |                                                          |
+| `children` | `ReactNode`                    | What happened and what still works.                      |
 
 Mount it as `AtelierPaper.Banner`.

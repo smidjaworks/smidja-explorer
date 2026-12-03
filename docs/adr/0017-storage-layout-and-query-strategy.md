@@ -6,13 +6,13 @@ Status: Accepted
 
 Disk use should stay low and selects fast. At 150k files no special engine is needed:
 
-| Data | Size at 150k images |
-|---|---|
-| Thumbnails | 1.5 to 2 GB |
-| Embeddings | about 450 MB at full precision for 768 numbers; 690 MB for 1,152 |
-| Tag evidence | 100 to 150 MB |
-| Captions and full-text index | 100 to 150 MB |
-| File index | under 50 MB |
+| Data                         | Size at 150k images                                              |
+|------------------------------|------------------------------------------------------------------|
+| Thumbnails                   | 1.5 to 2 GB                                                      |
+| Embeddings                   | about 450 MB at full precision for 768 numbers; 690 MB for 1,152 |
+| Tag evidence                 | 100 to 150 MB                                                    |
+| Captions and full-text index | 100 to 150 MB                                                    |
+| File index                   | under 50 MB                                                      |
 
 ## Decision
 

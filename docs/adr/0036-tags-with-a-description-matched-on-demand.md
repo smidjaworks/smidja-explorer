@@ -12,10 +12,10 @@ Categories are scored by embedding their describing phrases ([0013](0013-categor
 
 **Matching is one more producer of evidence**, in two steps:
 
-| Step | What runs | Cost |
-|---|---|---|
-| 1. Shortlist | The description is embedded once and compared with the stored image vectors | Milliseconds for the library |
-| 2. Check | The phase 5 vision model gets the image and the tags step 1 found plausible, each with its description, and answers which apply | Seconds per image, one request per image |
+| Step         | What runs                                                                                                                       | Cost                                     |
+|--------------|---------------------------------------------------------------------------------------------------------------------------------|------------------------------------------|
+| 1. Shortlist | The description is embedded once and compared with the stored image vectors                                                     | Milliseconds for the library             |
+| 2. Check     | The phase 5 vision model gets the image and the tags step 1 found plausible, each with its description, and answers which apply | Seconds per image, one request per image |
 
 - The model chooses only from the list it is given; it cannot invent a tag.
 - Step 2's answers are evidence of the producer `matcher`, go through the merge ([0012](0012-evidence-and-merge-pipeline.md)) and become **suggestions**. Step 1 writes no evidence of its own: in phase 4 a described tag is scored in the background by the classifier's phrase rule, producer `classifier` ([0047](0047-phase-4-fast-models.md) §8), so a description never makes two kinds of evidence for the same thing. A model never confirms a tag; a tag set or taken off by hand is never touched ([0034](0034-tags-added-by-hand.md)).
@@ -31,10 +31,10 @@ Categories are scored by embedding their describing phrases ([0013](0013-categor
 
 **It runs when asked** ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 27):
 
-| Asked from | Action | What happens |
-|---|---|---|
-| A file, a selection, a folder | "Suggest tags" | The files go to the front of the queue; suggestions appear on them: in phase 4 from the classifier's rules, phrase and example; in phase 5 also from step 2 |
-| A tag with a description | "Find images for this tag" | Step 1 ranks the library into a tab, writing nothing; in phase 5, step 2 checks the best few hundred |
+| Asked from                    | Action                     | What happens                                                                                                                                                |
+|-------------------------------|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| A file, a selection, a folder | "Suggest tags"             | The files go to the front of the queue; suggestions appear on them: in phase 4 from the classifier's rules, phrase and example; in phase 5 also from step 2 |
+| A tag with a description      | "Find images for this tag" | Step 1 ranks the library into a tab, writing nothing; in phase 5, step 2 checks the best few hundred                                                        |
 
 - A run of more than 20 files with checks to make shows the count and a time estimate first (board 91); it pauses with the models' one pause. Find images for this tag offers the check of its best matches beside the count and the time, and starts it on the click. One pill and one toast follow the checks; the results are suggestions in Review, by the description model.
 - Running over the library while nothing else waits is a separate switch in Settings › Background work, off by default (board 93): while on, the library is walked from a cursor once the descriptions are done, a file with a described tag to check getting a match job at the backlog's priority, and walked again at most an hour after it reached the end. The Queue shows a card each for the checks ("Tag checks", saying what asked for them) and for the leftover resolver ("New names"), their failures under `match:<model>` and `resolve:<model>`.
@@ -45,11 +45,11 @@ Categories are scored by embedding their describing phrases ([0013](0013-categor
 
 **Not for characters**: a description cannot tell a model who a named character is; that stays with the tagger, examples and clusters ([0010](0010-typed-tags-and-character-identification.md)).
 
-| Part | Phase |
-|---|---|
-| `tags.description` and the field to edit it | 1c |
-| Step 1, "Find images for this tag", "Suggest tags" on embeddings alone | 4 (needs the text half of the embedding model, so the tokenizer decision of [0007](0007-ml-runtime-without-python.md)) |
-| Step 2 with the description model, and the estimate before a run | 5, with the local `llama-server` (built, with the UI of boards 91 to 93: the question, the pill and the toasts, the check in Find images for this tag, the Queue's cards and the whole-library switch) |
+| Part                                                                   | Phase                                                                                                                                                                                                  |
+|------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `tags.description` and the field to edit it                            | 1c                                                                                                                                                                                                     |
+| Step 1, "Find images for this tag", "Suggest tags" on embeddings alone | 4 (needs the text half of the embedding model, so the tokenizer decision of [0007](0007-ml-runtime-without-python.md))                                                                                 |
+| Step 2 with the description model, and the estimate before a run       | 5, with the local `llama-server` (built, with the UI of boards 91 to 93: the question, the pill and the toasts, the check in Find images for this tag, the Queue's cards and the whole-library switch) |
 
 ## Alternatives considered
 

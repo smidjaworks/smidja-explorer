@@ -22,13 +22,13 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
 
 - **What it stores**, as JSON in `saved_views.query` (`SavedQuery`, its own type, not `contracts.Query`):
 
-| Part | Holds |
-|---|---|
-| `text` | The search line in its syntax (0045 §8), chips included: `tag:portrait -tag:sketch site:pixiv armor*` |
-| `scope` | `library`, or `folder` / `below` with the folder |
-| `kinds` | The kinds the picker had on |
-| `order` | The sort keys ([0035](0035-sorting-by-several-keys.md)), "Best match" among them |
-| `view` | Grid, list or details, and the tile size |
+| Part    | Holds                                                                                                 |
+|---------|-------------------------------------------------------------------------------------------------------|
+| `text`  | The search line in its syntax (0045 §8), chips included: `tag:portrait -tag:sketch site:pixiv armor*` |
+| `scope` | `library`, or `folder` / `below` with the folder                                                      |
+| `kinds` | The kinds the picker had on                                                                           |
+| `order` | The sort keys ([0035](0035-sorting-by-several-keys.md)), "Best match" among them                      |
+| `view`  | Grid, list or details, and the tile size                                                              |
 
   Not stored: the selection, the scroll, the expanded view's state outside the scope.
 - **Tags are kept by name, in the text, not by ID.** A renamed tag is found by its old name, which became an alias; a merged one by its name, an alias of the tag kept. A deleted tag is named under the field as on board 37 ("No tag named …"), the view finds nothing for that term, and the view is not changed by the app. This answers 0034's note on a view naming a merged or deleted tag.
@@ -44,12 +44,12 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
 
 - **Pins, favourites and collections** do different things:
 
-| | Pin | Favourites | Collection |
-|---|---|---|---|
-| Holds | One place: a folder or a file | Files | Files |
-| Opens | The folder, or the file among its folder's files | A grid of its files, from every folder | The same |
-| Made by | The owner, one at a time | The owner, a key on any file | The owner, named |
-| A file in it | Stays where it is | Stays where it is, in any number of collections | The same |
+|              | Pin                                              | Favourites                                      | Collection       |
+|--------------|--------------------------------------------------|-------------------------------------------------|------------------|
+| Holds        | One place: a folder or a file                    | Files                                           | Files            |
+| Opens        | The folder, or the file among its folder's files | A grid of its files, from every folder          | The same         |
+| Made by      | The owner, one at a time                         | The owner, a key on any file                    | The owner, named |
+| A file in it | Stays where it is                                | Stays where it is, in any number of collections | The same         |
 
   A file can be pinned and a favourite at once; neither changes the other.
 - **Favourites** is a row of `collections` with `builtin = 'favourites'`: its name comes from the message catalogue, it cannot be renamed or deleted, and it sits first. Any other code a later phase needs is another value of `builtin`.
@@ -61,14 +61,14 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
 - **In the sidebar**: a section "Collections" under Pinned: Favourites, then the owner's collections in their order, each with its count. Its menu: Open, Open in a new tab, Rename (F2), Move up and Move down, Export this collection (section 4), Delete (the files are not touched; undone like an edit). "New collection" ends the section.
 - **What happens to a file that goes**, following the row:
 
-| Case | In the collection |
-|---|---|
-| Renamed or moved in the app | Stays, at its new path |
-| Moved outside the app | Missing until its MD5 brings it back to its row (0043), then stays where it was in the order |
-| Missing | Stays, its tile muted with "Missing"; "Look again" as in the missing files list ([0024](0024-deleted-and-missing-files.md)); counted apart ("64 · 2 missing") |
-| Deleted in the app | Hidden, as everywhere; back with the row when restored from the bin or undone (section 3) |
-| Purged after 30 days, or removed from the library by hand | Gone with the row (`ON DELETE CASCADE`) |
-| Outside the library, its row dropped when its folder is listed without it | Gone with the row |
+| Case                                                                      | In the collection                                                                                                                                             |
+|---------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Renamed or moved in the app                                               | Stays, at its new path                                                                                                                                        |
+| Moved outside the app                                                     | Missing until its MD5 brings it back to its row (0043), then stays where it was in the order                                                                  |
+| Missing                                                                   | Stays, its tile muted with "Missing"; "Look again" as in the missing files list ([0024](0024-deleted-and-missing-files.md)); counted apart ("64 · 2 missing") |
+| Deleted in the app                                                        | Hidden, as everywhere; back with the row when restored from the bin or undone (section 3)                                                                     |
+| Purged after 30 days, or removed from the library by hand                 | Gone with the row (`ON DELETE CASCADE`)                                                                                                                       |
+| Outside the library, its row dropped when its folder is listed without it | Gone with the row                                                                                                                                             |
 
 ### 3. Undo and redo
 
@@ -76,39 +76,39 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
 
 - **What it covers**:
 
-| Action | Undone by |
-|---|---|
-| Tags put on or taken off by hand, on one file or a selection ([0034](0034-tags-added-by-hand.md)) | The rows of `file_tags` as they were |
-| Answers in review and in the viewer: confirm, reject, pick, "Confirm all", bulk answers over "All N" | The rows as they were; the files are marked due for the merge, which writes their suggestions and items again |
-| New names: "Create the tag", "Another name for…" (the other name), "Not a tag", "Stop ignoring"; Check again | The tag, alias or ignored name removed or put back, and the files due |
-| Tag manager: rename, kind, series, other names, description, merge, "Change the kind and merge", delete, "Delete them all", "Not the same", "This is a different tag", "It is the same" | Every row the change wrote or deleted, with their IDs, put back |
-| Notes, a batch's label, a duplicate group's "Keep all", and one copy's "Keep" and "Not a duplicate" (board 51) | The value as it was |
-| Removing copies of a duplicate (0043): the whole group's move, or one copy's "To the bin" | Each copy put back from the bin (`Files.Restore`), then, once one is back, the rows its fold wrote put back; redo moves them again and folds again |
-| Collections and saved views: add, remove, reorder, rename, delete | The rows as they were |
-| Rename of a file or folder in the app | Renamed back, if the old name is free and the file is as the app left it |
-| Move in the app (board 23) | Each file moved back to where it was, by the same guards |
-| Copy in the app | Each copy sent to the recycle bin, through `Files.Trash` and only while deleting is allowed |
-| New folder | Removed, if it is still empty (`RemoveDirectory` refuses any other) |
-| Move to the recycle bin | Each file put back from the bin to its old path (`Files.Restore`, new); the row is shown again as it was |
-| Import of an export (section 4) | Every row it wrote, as one step |
+| Action                                                                                                                                                                                  | Undone by                                                                                                                                          |
+|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| Tags put on or taken off by hand, on one file or a selection ([0034](0034-tags-added-by-hand.md))                                                                                       | The rows of `file_tags` as they were                                                                                                               |
+| Answers in review and in the viewer: confirm, reject, pick, "Confirm all", bulk answers over "All N"                                                                                    | The rows as they were; the files are marked due for the merge, which writes their suggestions and items again                                      |
+| New names: "Create the tag", "Another name for…" (the other name), "Not a tag", "Stop ignoring"; Check again                                                                            | The tag, alias or ignored name removed or put back, and the files due                                                                              |
+| Tag manager: rename, kind, series, other names, description, merge, "Change the kind and merge", delete, "Delete them all", "Not the same", "This is a different tag", "It is the same" | Every row the change wrote or deleted, with their IDs, put back                                                                                    |
+| Notes, a batch's label, a duplicate group's "Keep all", and one copy's "Keep" and "Not a duplicate" (board 51)                                                                          | The value as it was                                                                                                                                |
+| Removing copies of a duplicate (0043): the whole group's move, or one copy's "To the bin"                                                                                               | Each copy put back from the bin (`Files.Restore`), then, once one is back, the rows its fold wrote put back; redo moves them again and folds again |
+| Collections and saved views: add, remove, reorder, rename, delete                                                                                                                       | The rows as they were                                                                                                                              |
+| Rename of a file or folder in the app                                                                                                                                                   | Renamed back, if the old name is free and the file is as the app left it                                                                           |
+| Move in the app (board 23)                                                                                                                                                              | Each file moved back to where it was, by the same guards                                                                                           |
+| Copy in the app                                                                                                                                                                         | Each copy sent to the recycle bin, through `Files.Trash` and only while deleting is allowed                                                        |
+| New folder                                                                                                                                                                              | Removed, if it is still empty (`RemoveDirectory` refuses any other)                                                                                |
+| Move to the recycle bin                                                                                                                                                                 | Each file put back from the bin to its old path (`Files.Restore`, new); the row is shown again as it was                                           |
+| Import of an export (section 4)                                                                                                                                                         | Every row it wrote, as one step                                                                                                                    |
 
 - **What cannot be undone**, and is asked first as now, the dialog saying "This can't be undone":
 
-| Action | Why |
-|---|---|
-| "Remove from the library" in the missing files list | The rows go with their evidence, by the owner's choice; nothing is left to put back |
-| A copy or move that replaced a file | The replaced file is in the bin; the arriving one would have to go first |
-| Settings, pins, folding, tabs | Not the owner's library; changed back the same way |
-| Background work: the merge, the scan, the hasher, file identity attaching a file | Not the owner's action; the owner's answers on top of it are undone |
+| Action                                                                           | Why                                                                                 |
+|----------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| "Remove from the library" in the missing files list                              | The rows go with their evidence, by the owner's choice; nothing is left to put back |
+| A copy or move that replaced a file                                              | The replaced file is in the bin; the arriving one would have to go first            |
+| Settings, pins, folding, tabs                                                    | Not the owner's library; changed back the same way                                  |
+| Background work: the merge, the scan, the hasher, file identity attaching a file | Not the owner's action; the owner's answers on top of it are undone                 |
 
   Their toast has no Undo, and the history (below) lists the owner's ones with "Can't be undone" and why. They do not block the steps before them: Ctrl+Z passes over them, and an earlier step undone after one of them leaves out the rows it removed and says how many.
 - **Linear, one line**: Ctrl+Z undoes the last step, Ctrl+Y (and Ctrl+Shift+Z) does it again. A new action after an undo drops the steps that could be done again. No step is undone out of order: "Undo to here" in the history undoes every step after it, newest first, and that step itself, one at a time; it stops at the first refused.
 - **How it is stored**: a migration adds two tables.
 
-| Table | Holds |
-|---|---|
+| Table        | Holds                                                                                                                                                                                                                                                                                                                                                |
+|--------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `undo_steps` | One row per action: `id` (the order), `action` (a code: `tags.add`, `review.confirm`, `tag.merge`, `file.move`, ...), `args` (JSON: the names and counts the label needs), `state` (`open` while its action runs, `done`, `undone`, `blocked`), `undoable` (0 with the reason code when it cannot be), `files` (how many), `created_at`, `undone_at` |
-| `undo_rows` | What one step changed, one row per row of a table it wrote: `step_id`, `ord`, `tbl`, `key` (JSON: the row's key), `before` and `after` (JSON: the row's columns, NULL for no row) |
+| `undo_rows`  | What one step changed, one row per row of a table it wrote: `step_id`, `ord`, `tbl`, `key` (JSON: the row's key), `before` and `after` (JSON: the row's columns, NULL for no row)                                                                                                                                                                    |
 
   The store writes the step and its rows **in the transaction of the change**, so no change is kept without its undo. The rows are written by triggers on the tracked tables, which log while a third table, `undo_now`, holds the step being written: a store method that is a step takes the step's ID, sets `undo_now` in its transaction and clears it before the commit, so a cascade of a foreign key is logged too and no method lists its own rows. The rows of one key in one step fold into one (the first before, the last after); a row that ends as it began is dropped. `NewStep` makes the step `open`; it becomes `done` with its first row, and one left empty is dropped by the next step, or after an hour. Undo checks each row is still `after` and writes `before`, in one transaction; redo the reverse. A tagging of 500 files is one step of 500 rows (about 50 KB). Rows are generic over tables (`file_tags`, `tags`, `aliases`, `character_series`, `ignored_names`, `files.note`, `batches`, `batch_files`, `duplicate_answers`, `tag_not_duplicates`, `collections`, `collection_files`, `saved_views`), written by one helper in `sqlitelib` and one in `memlib`, with the shared tests in `libtest`. A file operation's step holds, per file, the row ID with its path before and after, the size and changed time it left, and the time of the change (rows of `tbl` `path`); the app turns them on disk, not the store. A suggestion (`file_tags` with state `suggested`) is the merge's: an undo that finds one rewritten by the merge since does not count it as changed.
 - **When a row changed since**: a step of the library's rows is undone whole or not at all. The merge never writes a confirmed or rejected row, and every other writer of these tables is a step, so a conflict means a change outside the log (an import from an older build, a bug): the step is `blocked`, nothing changes, and the toast says "Couldn't undo: the tags changed since" with "Show the history". A file operation is undone file by file: one that changed on disk, was moved again outside the app or is no longer in the bin is left and counted: "Moved 480 of 500 files back. 20 had changed since" with "Show them". A step none of whose files could be turned stays as it was. A move back, and a move or copy done again, go through the transfer engine with its progress; a rename, a new folder, a copy undone and a move to the bin are turned at once. The folders a move made are left, empty, by its undo.
@@ -129,15 +129,15 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
 
 - **The shape**: `reflib-export-2026-11-30.jsonl`, UTF-8, one JSON value per line, so 150,000 files are read and written a line at a time:
 
-| Line | Holds |
-|---|---|
-| The first | `{"format": "reflib-export", "version": 2, "app": "0.3.0", "exportedAt": …, "roots": [{"id": 1, "path": "D:\\Refs", "library": true, "files": …}], "counts": {…}}`; a root is a library folder, or, with `library: false`, the drive of files tagged outside them; `collection` names the collection exported alone |
-| `tag` | An ID local to the file, kind, name, aliases, description, and a character's `series` as a list of IDs in the file (version 2); version 1's single `series` number and a `parent` are read as one series |
-| `ignored`, `notSame` | The owner's ignored names; "Not the same" pairs of tags |
-| `collection` | Name, or `builtin: "favourites"`; its order of files is in the file lines |
-| `view` | Name, the saved query (section 1), its folder as a root and a path below it |
-| `batch` | A local ID, site, label, folder as a root and a path |
-| `file` | Root and path below it (`/` between parts), size, MD5, created and modified times, note, turn ([0042](0042-viewer-transforms.md)), tags as `[tagID, "confirmed" or "rejected"]`, collections as `[collectionID, position]`, batch, sources (site, post URL, author, caption, hashtags), recorded origin, duplicate answers by the other file's MD5 |
+| Line                 | Holds                                                                                                                                                                                                                                                                                                                                              |
+|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| The first            | `{"format": "reflib-export", "version": 2, "app": "0.3.0", "exportedAt": …, "roots": [{"id": 1, "path": "D:\\Refs", "library": true, "files": …}], "counts": {…}}`; a root is a library folder, or, with `library: false`, the drive of files tagged outside them; `collection` names the collection exported alone                                |
+| `tag`                | An ID local to the file, kind, name, aliases, description, and a character's `series` as a list of IDs in the file (version 2); version 1's single `series` number and a `parent` are read as one series                                                                                                                                           |
+| `ignored`, `notSame` | The owner's ignored names; "Not the same" pairs of tags                                                                                                                                                                                                                                                                                            |
+| `collection`         | Name, or `builtin: "favourites"`; its order of files is in the file lines                                                                                                                                                                                                                                                                          |
+| `view`               | Name, the saved query (section 1), its folder as a root and a path below it                                                                                                                                                                                                                                                                        |
+| `batch`              | A local ID, site, label, folder as a root and a path                                                                                                                                                                                                                                                                                               |
+| `file`               | Root and path below it (`/` between parts), size, MD5, created and modified times, note, turn ([0042](0042-viewer-transforms.md)), tags as `[tagID, "confirmed" or "rejected"]`, collections as `[collectionID, position]`, batch, sources (site, post URL, author, caption, hashtags), recorded origin, duplicate answers by the other file's MD5 |
 
   Only files with something of the owner's are written: a tag confirmed or rejected, a note, a turn, a collection, a source, a batch label, an answer. At 150,000 files with tags, about 300 bytes a line: 45 MB.
 - **Not in it**: suggestions, review items and evidence (made again from the files on the other machine), thumbnails, vectors, jobs, the undo log, settings and pins (they name this machine's paths and choices).

@@ -2,14 +2,14 @@
 
 Generated images and what the three phase 4 models give for them, for the known-answer tests of [ADR 0047](../../../../docs/adr/0047-phase-4-fast-models.md). Made in the phase 4 spike ([docs/phase4-spike.md](../../../../docs/phase4-spike.md#6-reference-vectors)).
 
-| File | What |
-|---|---|
-| `red_circle.png` | A red disc on white, 512 × 512 |
-| `landscape.png` | Sky, sun, three mountain ridges, a lake, pine trees |
-| `anime_face.png` | A simply drawn girl's face: long black hair, blue eyes, a smile |
-| `checkerboard.png` | Black and white squares of 64 pixels |
-| `text_page.png` | Rows of black blocks on white, like a page of text |
-| `expected.json` | Per image: its SHA-256, the SigLIP 2 image embedding (L2-normalised, 1,152 numbers), its cosine to each of eight phrases, PixAI's and JoyTag's top 15 tags with scores; per phrase: its 64 token IDs and text embedding |
+| File               | What                                                                                                                                                                                                                    |
+|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `red_circle.png`   | A red disc on white, 512 × 512                                                                                                                                                                                          |
+| `landscape.png`    | Sky, sun, three mountain ridges, a lake, pine trees                                                                                                                                                                     |
+| `anime_face.png`   | A simply drawn girl's face: long black hair, blue eyes, a smile                                                                                                                                                         |
+| `checkerboard.png` | Black and white squares of 64 pixels                                                                                                                                                                                    |
+| `text_page.png`    | Rows of black blocks on white, like a page of text                                                                                                                                                                      |
+| `expected.json`    | Per image: its SHA-256, the SigLIP 2 image embedding (L2-normalised, 1,152 numbers), its cosine to each of eight phrases, PixAI's and JoyTag's top 15 tags with scores; per phrase: its 64 token IDs and text embedding |
 
 How they were made:
 

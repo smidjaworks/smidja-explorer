@@ -7,9 +7,9 @@ A number beside a name, a number that needs attention, or a key hint. Never a st
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `variant` | `'count' \| 'alert' \| 'key'` | Plain count, a count needing attention, or a key hint. Default `count`. |
-| `children` | `ReactNode` | The number or key name. |
+| Prop       | Type                          | Notes                                                                   |
+|------------|-------------------------------|-------------------------------------------------------------------------|
+| `variant`  | `'count' \| 'alert' \| 'key'` | Plain count, a count needing attention, or a key hint. Default `count`. |
+| `children` | `ReactNode`                   | The number or key name.                                                 |
 
 Mount it as `AtelierPaper.Badge`.

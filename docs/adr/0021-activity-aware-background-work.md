@@ -12,35 +12,35 @@ Tagging, embedding and captioning 150,000 files takes the GPU and CPU for hours.
 
 The scheduler asks the governor before handing out any background job. It answers **run**, **reduced** (fewer requests in flight) or **paused** per class of work.
 
-| Class | Examples | When it runs |
-|---|---|---|
-| Interactive | Every thumbnail and preview on screen, in a library folder or not ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)); anything asked for by hand | Always; no pause applies |
-| Light background | Folder listing, reading the download origin, thumbnail backlog | Unless the machine is busy; fewer threads while the user is active |
-| Heavy background | Tagger, embeddings, captions, re-embedding after a model change | Only when the machine is free, in the scheduled hours, or on "run now" |
+| Class            | Examples                                                                                                                                               | When it runs                                                           |
+|------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
+| Interactive      | Every thumbnail and preview on screen, in a library folder or not ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)); anything asked for by hand | Always; no pause applies                                               |
+| Light background | Folder listing, reading the download origin, thumbnail backlog                                                                                         | Unless the machine is busy; fewer threads while the user is active     |
+| Heavy background | Tagger, embeddings, captions, re-embedding after a model change                                                                                        | Only when the machine is free, in the scheduled hours, or on "run now" |
 
 ### Signals
 
 Read from Go through Windows system calls, without cgo, behind the platform interface ([0011](0011-windows-first-portable.md)).
 
-| Signal | Source on Windows | Used for |
-|---|---|---|
-| Full-screen game or presentation in front | The shell's notification-state query | Pause heavy and light background |
-| A listed program is running | Process list against user-added names | Pause heavy background |
-| GPU used by others | NVIDIA's management library per process; Windows' GPU Engine counters per process where NVML gives none; the whole card, read only while our worker is idle, as the last resort | Pause heavy background; whether a model fits |
-| CPU load from others | System time counters, less our own processes | Reduce light background |
-| User activity | Time since last keyboard or mouse input | Light background runs fuller when the user is away |
-| On battery | Power status | Pause all background work |
-| Time of day | The clock | Scheduled hours |
+| Signal                                    | Source on Windows                                                                                                                                                               | Used for                                           |
+|-------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------|
+| Full-screen game or presentation in front | The shell's notification-state query                                                                                                                                            | Pause heavy and light background                   |
+| A listed program is running               | Process list against user-added names                                                                                                                                           | Pause heavy background                             |
+| GPU used by others                        | NVIDIA's management library per process; Windows' GPU Engine counters per process where NVML gives none; the whole card, read only while our worker is idle, as the last resort | Pause heavy background; whether a model fits       |
+| CPU load from others                      | System time counters, less our own processes                                                                                                                                    | Reduce light background                            |
+| User activity                             | Time since last keyboard or mouse input                                                                                                                                         | Light background runs fuller when the user is away |
+| On battery                                | Power status                                                                                                                                                                    | Pause all background work                          |
+| Time of day                               | The clock                                                                                                                                                                       | Scheduled hours                                    |
 
 The app's own processes are always subtracted: the app, the worker, and the WebView2 processes of its window; resuming depends only on what other programs do. Each signal holds the classes the table names, not all background work at once: others' GPU use holds the models and leaves the thumbnail backlog running ([0047](0047-phase-4-fast-models.md) §12).
 
 ### Modes
 
-| Mode | Heavy background runs |
-|---|---|
+| Mode                | Heavy background runs                                             |
+|---------------------|-------------------------------------------------------------------|
 | Automatic (default) | No game or listed program, GPU free of other work, on mains power |
-| Scheduled | Only inside chosen hours, and not during a game |
-| Manual | Only on "run now" |
+| Scheduled           | Only inside chosen hours, and not during a game                   |
+| Manual              | Only on "run now"                                                 |
 
 The controls sit in the status pill at the right of the tab strip ([0022](0022-tabs-and-window-chrome.md)), which always says why work is paused. "Run now" and "pause for an hour" come in phase 4.
 
@@ -55,15 +55,15 @@ The controls sit in the status pill at the right of the tab strip ([0022](0022-t
 
 The governor's numbers are a setting, `backgroundLimits`, which the governor follows at once, without a restart. Go checks each against its bounds and refuses a value outside them; Reset goes back to the defaults. A stored value outside its bounds reads as its default.
 
-| Limit | Default | Bounds |
-|---|---|---|
-| Quiet period before resuming | 2 min | 10 s to 30 min |
-| Others' GPU use that holds the models | 15 % | 1 to 100 % |
-| Others' encoder use that holds them | 10 % | 1 to 100 % |
-| Use under which the card is quiet | 5 % | 0 to 100 % |
-| Window others' use is averaged over | 10 s | 4 s to 2 min |
-| Longest "Run now", and a run past a full-screen program and the battery | 2 h | 5 min to 24 h |
-| Card memory a model leaves free | 1,024 MB | 0 to 16,384 MB |
+| Limit                                                                   | Default  | Bounds         |
+|-------------------------------------------------------------------------|----------|----------------|
+| Quiet period before resuming                                            | 2 min    | 10 s to 30 min |
+| Others' GPU use that holds the models                                   | 15 %     | 1 to 100 %     |
+| Others' encoder use that holds them                                     | 10 %     | 1 to 100 %     |
+| Use under which the card is quiet                                       | 5 %      | 0 to 100 %     |
+| Window others' use is averaged over                                     | 10 s     | 4 s to 2 min   |
+| Longest "Run now", and a run past a full-screen program and the battery | 2 h      | 5 min to 24 h  |
+| Card memory a model leaves free                                         | 1,024 MB | 0 to 16,384 MB |
 
 Lowering the run-now limit shortens a "Run now" and a run past the holds in force.
 

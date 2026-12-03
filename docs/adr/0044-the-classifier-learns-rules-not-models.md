@@ -12,10 +12,10 @@ The owner wants the app to suggest characters and categories from the images it 
 
 **A small rule per tag, learned from the owner's examples.** For a tag of any type (a character, a series, a category of the medium or subject facet), the images the owner confirmed for it are its positives and those rejected for it are its negatives. From their stored embeddings Go computes a tiny model:
 
-| Examples | Rule | Score |
-|---|---|---|
-| Positives, few or no negatives | Centroid: the mean of the positives, normalised | Cosine similarity to the centroid |
-| Enough negatives as well | Linear classifier: logistic regression or a linear SVM over the embedding | The classifier's margin, mapped to a calibrated probability |
+| Examples                       | Rule                                                                      | Score                                                       |
+|--------------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------|
+| Positives, few or no negatives | Centroid: the mean of the positives, normalised                           | Cosine similarity to the centroid                           |
+| Enough negatives as well       | Linear classifier: logistic regression or a linear SVM over the embedding | The classifier's margin, mapped to a calibrated probability |
 
 - The linear classifier is fitted in Go on the CPU: a few hundred examples of 768 numbers take milliseconds.
 - **The rule is stored in `library.db`**, one row per tag and embedding model: its kind, its weights (the centroid or the classifier's weights and bias), its calibration, the counts of examples it was fitted on, and when. A rule is a few kilobytes; the model file never changes.
@@ -38,10 +38,10 @@ The owner wants the app to suggest characters and categories from the images it 
 
 **Where it lives:**
 
-| Part | Does |
-|---|---|
-| Go | Choosing the examples, fitting the rules, storing them, scoring every stored vector, calibration, writing evidence |
-| Worker | `embed` of images and tokens only; it never sees a tag or an example |
+| Part   | Does                                                                                                               |
+|--------|--------------------------------------------------------------------------------------------------------------------|
+| Go     | Choosing the examples, fitting the rules, storing them, scoring every stored vector, calibration, writing evidence |
+| Worker | `embed` of images and tokens only; it never sees a tag or an example                                               |
 
 ### Limits
 

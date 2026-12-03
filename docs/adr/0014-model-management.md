@@ -10,13 +10,13 @@ Model files are large, carry their own licences and improve often. The app does 
 
 **Roles.** A model fills one role, and every role is optional:
 
-| Role | Runs in | Source |
-|---|---|---|
-| Image embedding (`embedder:image`) | Worker, ONNX Runtime | ONNX files from Hugging Face |
-| Tagger (`tagger:image`, and `tagger:image:photo` for the files its condition names) | Worker, ONNX Runtime | ONNX file plus tag list from Hugging Face |
-| Description model (phase 5) | `llama-server`, started by the app on a loopback address | GGUF files from Hugging Face, through the catalogue |
-| Resolver (text model for merge leftovers, phase 5) | The same `llama-server` | Can be the same model as the description model |
-| Text embedding (later) | Worker, ONNX Runtime | ONNX files from Hugging Face |
+| Role                                                                                | Runs in                                                  | Source                                              |
+|-------------------------------------------------------------------------------------|----------------------------------------------------------|-----------------------------------------------------|
+| Image embedding (`embedder:image`)                                                  | Worker, ONNX Runtime                                     | ONNX files from Hugging Face                        |
+| Tagger (`tagger:image`, and `tagger:image:photo` for the files its condition names) | Worker, ONNX Runtime                                     | ONNX file plus tag list from Hugging Face           |
+| Description model (phase 5)                                                         | `llama-server`, started by the app on a loopback address | GGUF files from Hugging Face, through the catalogue |
+| Resolver (text model for merge leftovers, phase 5)                                  | The same `llama-server`                                  | Can be the same model as the description model      |
+| Text embedding (later)                                                              | Worker, ONNX Runtime                                     | ONNX files from Hugging Face                        |
 
 **Catalogue.** A manifest lists known models: an ID including the version, role, family, files with URL, size and SHA-256, approximate VRAM, licence, and the pre-processing values. A new model of a supported family is a manifest entry, not a code change. The catalogue is built into the app and updates without a release from the project's repository for now, and later from a separate repository or service; until the repository is published its address is empty and updates are off. A fetched catalogue adds or updates models only, never the runtime pack; an installed model keeps its manifest as installed ([0047](0047-phase-4-fast-models.md) §16).
 

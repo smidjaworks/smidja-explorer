@@ -9,16 +9,16 @@ What floats over the screen and is not a menu: a list to tick, a short form, a f
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `title` | `string` | A short heading at the top, with the close button. |
-| `children` | `ReactNode` | What it holds: a list to tick, a short form, a few facts. |
-| `footer` | `ReactNode` | Buttons at the bottom right. |
-| `width` | `number` | Width in px. Default: its content, at least 240. |
-| `onClose` | `() => void` | Escape, a press outside, or the close button. |
-| `closable` | `boolean` | Draws the close button without `onClose`, for a board only: in the app `onClose` is always given. |
-| `closeLabel` | `string` | Names the close button. Default `Close`. |
-| `autoFocus` | `boolean` | Move keyboard focus into it when it appears. |
-| `aria-label` | `string` | Names it when it has no title. |
+| Prop         | Type         | Notes                                                                                             |
+|--------------|--------------|---------------------------------------------------------------------------------------------------|
+| `title`      | `string`     | A short heading at the top, with the close button.                                                |
+| `children`   | `ReactNode`  | What it holds: a list to tick, a short form, a few facts.                                         |
+| `footer`     | `ReactNode`  | Buttons at the bottom right.                                                                      |
+| `width`      | `number`     | Width in px. Default: its content, at least 240.                                                  |
+| `onClose`    | `() => void` | Escape, a press outside, or the close button.                                                     |
+| `closable`   | `boolean`    | Draws the close button without `onClose`, for a board only: in the app `onClose` is always given. |
+| `closeLabel` | `string`     | Names the close button. Default `Close`.                                                          |
+| `autoFocus`  | `boolean`    | Move keyboard focus into it when it appears.                                                      |
+| `aria-label` | `string`     | Names it when it has no title.                                                                    |
 
 Mount it as `AtelierPaper.Popover`.

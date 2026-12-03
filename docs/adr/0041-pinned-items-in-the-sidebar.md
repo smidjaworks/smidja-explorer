@@ -27,16 +27,16 @@ The sidebar lists the library folders and This PC (drives and the usual folders)
 
 **A `pins` table in `library.db`**, added by the migration pair `20261125000009_pins` in `internal/library/sqlitelib/migrations`:
 
-| Column | Holds |
-|---|---|
-| `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` |
-| `kind` | `'dir'` or `'file'` |
-| `dir_id`, `file_id` | The target's row, one of the two; `ON DELETE SET NULL` |
-| `path` | The target's last known path, kept up to date by moves and renames in the app; what "Not found" shows and Look again tries |
-| `label` | `''` shows the target's name |
-| `icon`, `tint` | A design-system icon name, and `ink`, `cool` or `warm` |
-| `position` | The order, from 0 |
-| `created_at` | Unix nanoseconds, as the other tables of `library.db` |
+| Column              | Holds                                                                                                                      |
+|---------------------|----------------------------------------------------------------------------------------------------------------------------|
+| `id`                | `INTEGER PRIMARY KEY AUTOINCREMENT`                                                                                        |
+| `kind`              | `'dir'` or `'file'`                                                                                                        |
+| `dir_id`, `file_id` | The target's row, one of the two; `ON DELETE SET NULL`                                                                     |
+| `path`              | The target's last known path, kept up to date by moves and renames in the app; what "Not found" shows and Look again tries |
+| `label`             | `''` shows the target's name                                                                                               |
+| `icon`, `tint`      | A design-system icon name, and `ink`, `cool` or `warm`                                                                     |
+| `position`          | The order, from 0                                                                                                          |
+| `created_at`        | Unix nanoseconds, as the other tables of `library.db`                                                                      |
 
 - **The row ID, not the path, is what a pin follows**: a rename or move made in the app keeps the row of the folder or file, so the pin follows it, and the store brings the pin's `path` up to date in the same transaction. A move outside the app leaves the old row missing, and the pin shows "Not found" until Look again finds the path again or the owner points it elsewhere; phase 2's file identity can later find a moved file by size, time and MD5.
 - **Pruning keeps pinned folders**: the 30-day pruning of visited folders outside the library ([0020](0020-explorer-navigation.md)) skips a folder with a pin, a folder holding a pinned file, and their parents.

@@ -12,25 +12,25 @@ Decision record: [ADR 0018](adr/0018-build-and-dependencies.md). Diagram: [depen
 
 ## Which language for which part
 
-| Language | Part |
-|---|---|
-| Go | The app: UI bridge, routes, databases, scanner and watcher, jobs, worker supervision, sources, merge, classifier, model downloads, perceptual hash, tokenizer; the description client in phase 5. None of it needs native libraries |
-| TypeScript (Preact) | The UI, in the webview |
-| Zig | The worker: protocol loop, thread pool, MD5, model pre- and post-processing, batching. One toolchain compiles Zig and C |
-| C | A shim per C library, a few hundred lines |
+| Language            | Part                                                                                                                                                                                                                                |
+|---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Go                  | The app: UI bridge, routes, databases, scanner and watcher, jobs, worker supervision, sources, merge, classifier, model downloads, perceptual hash, tokenizer; the description client in phase 5. None of it needs native libraries |
+| TypeScript (Preact) | The UI, in the webview                                                                                                                                                                                                              |
+| Zig                 | The worker: protocol loop, thread pool, MD5, model pre- and post-processing, batching. One toolchain compiles Zig and C                                                                                                             |
+| C                   | A shim per C library, a few hundred lines                                                                                                                                                                                           |
 
 Zig 0.17 removed `@cImport`. libvips' API is variadic and macro-heavy on GObject (a wrong variadic call crashes rather than failing to compile), and ONNX Runtime's is one struct of several hundred function pointers that changes every release. So each library gets a C file that includes the real header and exposes a few plain functions, which Zig declares with `extern`. The `translate-c` package might replace the ONNX Runtime shim *(verify)*.
 
 ## Toolchains
 
-| Tool | Version | Used for | Notes |
-|---|---|---|---|
-| Go | 1.27 (`go.mod`; Wails needs 1.26+), **64-bit** | App | The vectors need more than a 32-bit address space. On the dev machine the 32-bit Go comes first on `PATH` and a 64-bit one is in `C:\Program Files\Go\bin`; the build tasks set `GOARCH=amd64` |
-| golangci-lint | v2.15.0, installed with the 64-bit Go | `wails3 task lint`, `wails3 task fmt` | Config in `.golangci.yml` |
-| Wails CLI (`wails3`) | 3.1.0, pinned exactly | Bindings, build tasks (Taskfiles), dev mode, installer | |
-| Node and npm | 22.12 or later (`.nvmrc`) | UI build (Vite 8) | Build time only |
-| Zig | 0.17.1, recorded as `zig` in `deps.lock.json` | Worker and shims | Pre-1.0; upgrading is a deliberate task. The build stops on another release (`go run ./cmd/fetchdeps -check-zig`) |
-| NSIS | Any recent | Installer | Phase 8 |
+| Tool                 | Version                                        | Used for                                               | Notes                                                                                                                                                                                          |
+|----------------------|------------------------------------------------|--------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Go                   | 1.27 (`go.mod`; Wails needs 1.26+), **64-bit** | App                                                    | The vectors need more than a 32-bit address space. On the dev machine the 32-bit Go comes first on `PATH` and a 64-bit one is in `C:\Program Files\Go\bin`; the build tasks set `GOARCH=amd64` |
+| golangci-lint        | v2.15.0, installed with the 64-bit Go          | `wails3 task lint`, `wails3 task fmt`                  | Config in `.golangci.yml`                                                                                                                                                                      |
+| Wails CLI (`wails3`) | 3.1.0, pinned exactly                          | Bindings, build tasks (Taskfiles), dev mode, installer |                                                                                                                                                                                                |
+| Node and npm         | 22.12 or later (`.nvmrc`)                      | UI build (Vite 8)                                      | Build time only                                                                                                                                                                                |
+| Zig                  | 0.17.1, recorded as `zig` in `deps.lock.json`  | Worker and shims                                       | Pre-1.0; upgrading is a deliberate task. The build stops on another release (`go run ./cmd/fetchdeps -check-zig`)                                                                              |
+| NSIS                 | Any recent                                     | Installer                                              | Phase 8                                                                                                                                                                                        |
 
 There is no CI; the checks run on the owner's machine.
 
@@ -38,42 +38,42 @@ There is no CI; the checks run on the owner's machine.
 
 ### Built here
 
-| Component | Language | Output |
-|---|---|---|
-| App | Go | `reflib.exe` |
-| UI | TypeScript | `frontend/dist`, embedded in `reflib.exe` |
-| Command line | Go, a console program, no database code (`cmd/rl`, [ADR 0028](adr/0028-command-line-and-mcp-server.md)) | `rl.exe` |
-| Worker | Zig and C | `rlworker.exe` |
+| Component    | Language                                                                                                | Output                                    |
+|--------------|---------------------------------------------------------------------------------------------------------|-------------------------------------------|
+| App          | Go                                                                                                      | `reflib.exe`                              |
+| UI           | TypeScript                                                                                              | `frontend/dist`, embedded in `reflib.exe` |
+| Command line | Go, a console program, no database code (`cmd/rl`, [ADR 0028](adr/0028-command-line-and-mcp-server.md)) | `rl.exe`                                  |
+| Worker       | Zig and C                                                                                               | `rlworker.exe`                            |
 
 ### Libraries compiled in or used by the tests
 
-| Library | Into | From | Licence |
-|---|---|---|---|
-| Wails v3 | App | Go module proxy | MIT |
-| `modernc.org/sqlite` (pure Go, FTS5) | App | Go module proxy | BSD-style |
-| Bun and its SQLite dialect ([ADR 0029](adr/0029-bun-and-sql-migrations.md)) | App | Go module proxy | BSD-2-Clause |
-| `golang.org/x/sys`, also for the file watcher ([ADR 0037](adr/0037-watching-library-folders.md)) | App | Go module proxy | BSD-3-Clause |
-| `github.com/go-ole/go-ole`, the shell's recycle bin for `Files.Restore` ([ADR 0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) | App | Go module proxy | MIT |
-| `golang.org/x/text`: the plural form and the digits of the count in the tray's state line ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)); NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](adr/0045-phase-3-merge-review-and-search.md)) | App | Go module proxy | BSD-3-Clause |
-| `golang.org/x/image` v0.45.0: its `webp` decoder reads the stored thumbnails for the colour palettes ([ADR 0057](adr/0057-colour-palette-and-search-by-colour.md)) | App | Go module proxy | BSD-3-Clause |
-| `github.com/eliben/go-sentencepiece` v0.7.0, with `google.golang.org/protobuf`: SigLIP 2's tokenizer in `internal/tokenize` ([ADR 0047](adr/0047-phase-4-fast-models.md) §2) | App | Go module proxy | Apache-2.0; BSD-3-Clause |
-| `github.com/modelcontextprotocol/go-sdk` v1.9.0, the official MCP SDK, tools only over standard input and output (`internal/mcp`, [ADR 0028](adr/0028-command-line-and-mcp-server.md)); with `github.com/google/jsonschema-go`, `github.com/segmentio/encoding` and `segmentio/asm`, `github.com/yosida95/uritemplate/v3`, `golang.org/x/oauth2`, `x/sync`, `x/time` | App | Go module proxy | Apache-2.0 (older parts MIT); MIT; MIT; BSD-3-Clause; BSD-3-Clause |
-| `AdobeCompat-v2.icc` of [Compact ICC Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles), a profile compatible with Adobe RGB (1998), 374 bytes, embedded by `internal/standin` for the stand-ins of Adobe RGB raw previews ([ADR 0056](adr/0056-stand-in-images-for-more-formats.md)) | App | The file in `internal/standin/profiles/`, with its licence | CC0-1.0 |
-| Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8, `@preact/preset-vite` | UI | npm | MIT |
-| Vitest 5, `@testing-library/preact`, happy-dom | UI tests only | npm | MIT |
-| ESLint 10 with `@eslint/js`, typescript-eslint 8 (on TypeScript 6, aliased beside TypeScript 7 as `typescript7` for the type check) and `eslint-plugin-react-hooks` | UI lint only (`wails3 task lint`), not shipped | npm | MIT; dependencies MIT, Apache-2.0, ISC, BSD; `minimatch` BlueOak-1.0.0 (permissive) |
-| `github.com/santhosh-tekuri/jsonschema/v6` | Go tests only: the protocol's golden transcripts against `schema.json` (`internal/worker/schema_test.go`) | Go module proxy | Apache-2.0 |
-| Zig standard library, mingw-w64 runtime | Worker | Come with Zig | MIT; ZPL-2.1 |
+| Library                                                                                                                                                                                                                                                                                                                                                              | Into                                                                                                      | From                                                       | Licence                                                                             |
+|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| Wails v3                                                                                                                                                                                                                                                                                                                                                             | App                                                                                                       | Go module proxy                                            | MIT                                                                                 |
+| `modernc.org/sqlite` (pure Go, FTS5)                                                                                                                                                                                                                                                                                                                                 | App                                                                                                       | Go module proxy                                            | BSD-style                                                                           |
+| Bun and its SQLite dialect ([ADR 0029](adr/0029-bun-and-sql-migrations.md))                                                                                                                                                                                                                                                                                          | App                                                                                                       | Go module proxy                                            | BSD-2-Clause                                                                        |
+| `golang.org/x/sys`, also for the file watcher ([ADR 0037](adr/0037-watching-library-folders.md))                                                                                                                                                                                                                                                                     | App                                                                                                       | Go module proxy                                            | BSD-3-Clause                                                                        |
+| `github.com/go-ole/go-ole`, the shell's recycle bin for `Files.Restore` ([ADR 0046](adr/0046-phase-3b-views-undo-export-and-update-path.md))                                                                                                                                                                                                                         | App                                                                                                       | Go module proxy                                            | MIT                                                                                 |
+| `golang.org/x/text`: the plural form and the digits of the count in the tray's state line ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)); NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](adr/0045-phase-3-merge-review-and-search.md))                                                                 | App                                                                                                       | Go module proxy                                            | BSD-3-Clause                                                                        |
+| `golang.org/x/image` v0.45.0: its `webp` decoder reads the stored thumbnails for the colour palettes ([ADR 0057](adr/0057-colour-palette-and-search-by-colour.md))                                                                                                                                                                                                   | App                                                                                                       | Go module proxy                                            | BSD-3-Clause                                                                        |
+| `github.com/eliben/go-sentencepiece` v0.7.0, with `google.golang.org/protobuf`: SigLIP 2's tokenizer in `internal/tokenize` ([ADR 0047](adr/0047-phase-4-fast-models.md) §2)                                                                                                                                                                                         | App                                                                                                       | Go module proxy                                            | Apache-2.0; BSD-3-Clause                                                            |
+| `github.com/modelcontextprotocol/go-sdk` v1.9.0, the official MCP SDK, tools only over standard input and output (`internal/mcp`, [ADR 0028](adr/0028-command-line-and-mcp-server.md)); with `github.com/google/jsonschema-go`, `github.com/segmentio/encoding` and `segmentio/asm`, `github.com/yosida95/uritemplate/v3`, `golang.org/x/oauth2`, `x/sync`, `x/time` | App                                                                                                       | Go module proxy                                            | Apache-2.0 (older parts MIT); MIT; MIT; BSD-3-Clause; BSD-3-Clause                  |
+| `AdobeCompat-v2.icc` of [Compact ICC Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles), a profile compatible with Adobe RGB (1998), 374 bytes, embedded by `internal/standin` for the stand-ins of Adobe RGB raw previews ([ADR 0056](adr/0056-stand-in-images-for-more-formats.md))                                                                   | App                                                                                                       | The file in `internal/standin/profiles/`, with its licence | CC0-1.0                                                                             |
+| Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8, `@preact/preset-vite`                                                                                                                                                                                                                                                                                      | UI                                                                                                        | npm                                                        | MIT                                                                                 |
+| Vitest 5, `@testing-library/preact`, happy-dom                                                                                                                                                                                                                                                                                                                       | UI tests only                                                                                             | npm                                                        | MIT                                                                                 |
+| ESLint 10 with `@eslint/js`, typescript-eslint 8 (on TypeScript 6, aliased beside TypeScript 7 as `typescript7` for the type check) and `eslint-plugin-react-hooks`                                                                                                                                                                                                  | UI lint only (`wails3 task lint`), not shipped                                                            | npm                                                        | MIT; dependencies MIT, Apache-2.0, ISC, BSD; `minimatch` BlueOak-1.0.0 (permissive) |
+| `github.com/santhosh-tekuri/jsonschema/v6`                                                                                                                                                                                                                                                                                                                           | Go tests only: the protocol's golden transcripts against `schema.json` (`internal/worker/schema_test.go`) | Go module proxy                                            | Apache-2.0                                                                          |
+| Zig standard library, mingw-w64 runtime                                                                                                                                                                                                                                                                                                                              | Worker                                                                                                    | Come with Zig                                              | MIT; ZPL-2.1                                                                        |
 
 ### Prebuilt native libraries
 
-| Library | Purpose | From | Fetched | Reaches the user |
-|---|---|---|---|---|
-| libvips and its decoders | Decode, resize, encode | `libvips/build-win64-mxe` releases on GitHub: `vips-dev-x64-web-<version>-static.zip` | Build, by `cmd/fetchdeps` | `libvips-42.dll` beside the worker |
-| ONNX Runtime C header and CPU build | Compile the ONNX Runtime shim; the worker's tests on the CPU | NuGet `Microsoft.ML.OnnxRuntime` 1.32.0 (headers, `runtimes/win-x64/native`, licence) | Build, by `cmd/fetchdeps` into `worker/deps/onnxruntime` | Not shipped |
-| ONNX Runtime with CUDA provider | Inference | Same package, GPU build | Run | GPU pack |
-| cuBLAS, cuBLASLt and cuDNN 9 | GPU maths | NVIDIA's redistributable archives | Run | GPU pack |
-| WebView2 runtime | Renders the UI | Preinstalled on Windows 11 | Never | Present; the Wails installer can bootstrap it |
+| Library                             | Purpose                                                      | From                                                                                  | Fetched                                                  | Reaches the user                              |
+|-------------------------------------|--------------------------------------------------------------|---------------------------------------------------------------------------------------|----------------------------------------------------------|-----------------------------------------------|
+| libvips and its decoders            | Decode, resize, encode                                       | `libvips/build-win64-mxe` releases on GitHub: `vips-dev-x64-web-<version>-static.zip` | Build, by `cmd/fetchdeps`                                | `libvips-42.dll` beside the worker            |
+| ONNX Runtime C header and CPU build | Compile the ONNX Runtime shim; the worker's tests on the CPU | NuGet `Microsoft.ML.OnnxRuntime` 1.32.0 (headers, `runtimes/win-x64/native`, licence) | Build, by `cmd/fetchdeps` into `worker/deps/onnxruntime` | Not shipped                                   |
+| ONNX Runtime with CUDA provider     | Inference                                                    | Same package, GPU build                                                               | Run                                                      | GPU pack                                      |
+| cuBLAS, cuBLASLt and cuDNN 9        | GPU maths                                                    | NVIDIA's redistributable archives                                                     | Run                                                      | GPU pack                                      |
+| WebView2 runtime                    | Renders the UI                                               | Preinstalled on Windows 11                                                            | Never                                                    | Present; the Wails installer can bootstrap it |
 
 - **libvips.** The `web` variant has no GPL components; `all` adds them. The `-static` flavour is used: every decoder in one 19 MB `libvips-42.dll`, with headers and the import library `lib/libvips.lib`. It reads JPEG, PNG, WebP, GIF, AVIF, TIFF and SVG, not PSD or HEIC. It is built with llvm-mingw, the GNU ABI of Zig's `x86_64-windows-gnu` target.
 - **ONNX Runtime.** The `microsoft/onnxruntime` GitHub repository answers 404 (checked 2026-11-30). The NuGet package `Microsoft.ML.OnnxRuntime.Gpu.Windows` (a zip) holds the DLLs and the C headers and is the source; 1.32.0 is checked ([phase 4 spike](phase4-spike.md#2-the-runtime-pack)). GPU builds since 1.27 target CUDA 13.0 with cuDNN 9.
@@ -81,9 +81,9 @@ There is no CI; the checks run on the owner's machine.
 
 ### Programs run as subprocesses
 
-| Program | Purpose | From | Fetched | Licence |
-|---|---|---|---|---|
-| ffmpeg | Video frames, later | A prebuilt Windows build | With video support | LGPL or GPL by build |
+| Program                           | Purpose                                                                                                                                                                                                        | From                                                                                                      | Fetched                                                                                    | Licence                                                             |
+|-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| ffmpeg                            | Video frames, later                                                                                                                                                                                            | A prebuilt Windows build                                                                                  | With video support                                                                         | LGPL or GPL by build                                                |
 | `llama-server` (llama.cpp) b12774 | The description model and the text model on a loopback address, started and stopped by the app ([ADR 0008](adr/0008-two-tier-image-description.md), [0059](adr/0059-model-contracts-and-search-by-meaning.md)) | llama.cpp's release zip for CUDA 13.5 on Windows; its two licence texts from GitHub at the build's commit | Run, like the GPU pack, after its licence is shown (catalogue entry `llama-server-b12774`) | MIT; nlohmann/json MIT; `libomp.dll` Apache-2.0 WITH LLVM-exception |
 
 ### Models
@@ -114,15 +114,15 @@ The worker's parts, threads and memory are in [worker.md](worker.md); the wire f
 
 The header is `worker/src/vips_shim.h`; `worker/src/shims.zig` declares the same functions for Zig, and the two are kept in step by hand. Every function returns 0 (`RL_OK`) on success, else `RL_UNSUPPORTED`, `RL_DECODE_FAILED` or `RL_INTERNAL`.
 
-| Function | Does |
-|---|---|
-| `rl_vips_init(threads, log)` | Starts libvips with that many threads of its own per image; `log` receives every libvips and GLib log line with its level |
-| `rl_exif_value_length(s)` | How much of an EXIF string as libvips writes it is the value, without libexif's repeated reading |
-| `rl_vips_formats()` | The loadable formats as a JSON array, for `hello` |
-| `rl_thumbnail(file, len, size, quality, format, ...)` | From bytes in memory: the encoded thumbnail (WebP or JPEG), the original's size after its orientation tag, the detected format, and optionally the 32 by 32 grey image and the metadata as zero-ended key and value strings |
-| `rl_vips_error()` | A copy of libvips' error text, cleared after |
-| `rl_vips_free(p)` | Frees whatever the shim returned |
-| `rl_prepare(file, len, specs, n, outs)` | Phase 4: from one decode (orientation applied, sRGB), a square RGB buffer per pre-processing spec: its size, the fit (0 squash, 1 crop to the centre square, 2 pad to a square on the padding colour), the interpolation (bilinear or bicubic) and the padding colour, which also replaces transparency |
+| Function                                              | Does                                                                                                                                                                                                                                                                                                    |
+|-------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `rl_vips_init(threads, log)`                          | Starts libvips with that many threads of its own per image; `log` receives every libvips and GLib log line with its level                                                                                                                                                                               |
+| `rl_exif_value_length(s)`                             | How much of an EXIF string as libvips writes it is the value, without libexif's repeated reading                                                                                                                                                                                                        |
+| `rl_vips_formats()`                                   | The loadable formats as a JSON array, for `hello`                                                                                                                                                                                                                                                       |
+| `rl_thumbnail(file, len, size, quality, format, ...)` | From bytes in memory: the encoded thumbnail (WebP or JPEG), the original's size after its orientation tag, the detected format, and optionally the 32 by 32 grey image and the metadata as zero-ended key and value strings                                                                             |
+| `rl_vips_error()`                                     | A copy of libvips' error text, cleared after                                                                                                                                                                                                                                                            |
+| `rl_vips_free(p)`                                     | Frees whatever the shim returned                                                                                                                                                                                                                                                                        |
+| `rl_prepare(file, len, specs, n, outs)`               | Phase 4: from one decode (orientation applied, sRGB), a square RGB buffer per pre-processing spec: its size, the fit (0 squash, 1 crop to the centre square, 2 pad to a square on the padding colour), the interpolation (bilinear or bicubic) and the padding colour, which also replaces transparency |
 
 File names never reach libvips: Zig opens the file with the wide-character API and passes bytes, read once for both the MD5 and the decode.
 
@@ -132,13 +132,13 @@ The whole C API is reached through one exported function, `OrtGetApiBase`, so no
 
 The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; the Windows loading is in `os.zig`. Every function returns `RL_ORT_OK` (0), else `RL_ORT_FAILED` with the runtime's text in `err`, `RL_ORT_NO_API` (the DLL is another release than the header's, 1.32.0) or `RL_ORT_NO_PROVIDER` (the CUDA provider could not be appended: no fall-back to the CPU).
 
-| Function | Does |
-|---|---|
-| `rl_ort_init(get_api_base, log, verbose, version, &has_cuda, err, len)` | Takes the API from `OrtGetApiBase`, makes the environment with a logger that hands every line to the worker's log, reports the DLL's version and whether it offers CUDA |
-| `rl_ort_open(path, opts, &session, err, len)` | A session on the file (UTF-16 path); with `cuda`, the CUDA provider on `device_id` with `use_tf32` 0, the `kSameAsRequested` arena, cuDNN's heuristic search and `gpu_mem_limit` |
-| `rl_ort_inputs`, `rl_ort_outputs` | Each input's or output's name, element type and shape, -1 for a dimension that varies |
-| `rl_ort_run(session, input, elem, data, bytes, dims, rank, output, &out, out_dims, &out_rank, err, len)` | One input tensor to one output, widened to float32 |
-| `rl_ort_close`, `rl_ort_free` | Close a session; free what `rl_ort_run` returned |
+| Function                                                                                                 | Does                                                                                                                                                                             |
+|----------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `rl_ort_init(get_api_base, log, verbose, version, &has_cuda, err, len)`                                  | Takes the API from `OrtGetApiBase`, makes the environment with a logger that hands every line to the worker's log, reports the DLL's version and whether it offers CUDA          |
+| `rl_ort_open(path, opts, &session, err, len)`                                                            | A session on the file (UTF-16 path); with `cuda`, the CUDA provider on `device_id` with `use_tf32` 0, the `kSameAsRequested` arena, cuDNN's heuristic search and `gpu_mem_limit` |
+| `rl_ort_inputs`, `rl_ort_outputs`                                                                        | Each input's or output's name, element type and shape, -1 for a dimension that varies                                                                                            |
+| `rl_ort_run(session, input, elem, data, bytes, dims, rank, output, &out, out_dims, &out_rank, err, len)` | One input tensor to one output, widened to float32                                                                                                                               |
+| `rl_ort_close`, `rl_ort_free`                                                                            | Close a session; free what `rl_ort_run` returned                                                                                                                                 |
 
 ## Build steps
 
@@ -166,12 +166,12 @@ The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; th
 
 ## Development loop
 
-| Change | Command | Turnaround |
-|---|---|---|
-| UI | `wails3 dev` (hot reload) | Instant |
-| Go | `wails3 dev` rebuilds and restarts | Seconds |
-| Zig worker | `wails3 task worker`, with the app closed (Windows locks a running program's file); `zig build test` in `worker/` | Seconds |
-| Worker alone | Pipe a JSON line into `rlworker.exe` and read the reply | Instant |
+| Change       | Command                                                                                                           | Turnaround |
+|--------------|-------------------------------------------------------------------------------------------------------------------|------------|
+| UI           | `wails3 dev` (hot reload)                                                                                         | Instant    |
+| Go           | `wails3 dev` rebuilds and restarts                                                                                | Seconds    |
+| Zig worker   | `wails3 task worker`, with the app closed (Windows locks a running program's file); `zig build test` in `worker/` | Seconds    |
+| Worker alone | Pipe a JSON line into `rlworker.exe` and read the reply                                                           | Instant    |
 
 The app finds the worker through `REFLIB_WORKER`, else beside its own program, else in `bin/` under the current folder, which is where `wails3 dev` finds it (`worker.Locate`). The image routes work in dev mode because Wails checks them before the Vite server ([wails.md](wails.md#constraints-that-shape-the-code)).
 
@@ -179,11 +179,11 @@ The app finds the worker through `REFLIB_WORKER`, else beside its own program, e
 
 Two environment variables keep a run away from the owner's own folders and data:
 
-| Variable | Does | Form |
-|---|---|---|
-| `REFLIB_DATA` | Replaces the default data folder: the databases and the log are kept there | A folder path; made on the first start |
-| `REFLIB_PLACES` | Replaces the standard folders and drives in the tree (`platform.WithPlaces`); the first is the start folder | `Name=Path;Name=Path`; an entry without `Name=` is named after its folder; every path is full |
-| `REFLIB_BACKGROUND` | Keeps the windows out of the owner's way during a check: off screen, off the taskbar, never taking the focus; the web view keeps its own data in `webview` under the data folder and goes on drawing off screen, so PrintWindow screenshots and UI Automation still work (`background.go`) | `1` |
+| Variable            | Does                                                                                                                                                                                                                                                                                       | Form                                                                                          |
+|---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------|
+| `REFLIB_DATA`       | Replaces the default data folder: the databases and the log are kept there                                                                                                                                                                                                                 | A folder path; made on the first start                                                        |
+| `REFLIB_PLACES`     | Replaces the standard folders and drives in the tree (`platform.WithPlaces`); the first is the start folder                                                                                                                                                                                | `Name=Path;Name=Path`; an entry without `Name=` is named after its folder; every path is full |
+| `REFLIB_BACKGROUND` | Keeps the windows out of the owner's way during a check: off screen, off the taskbar, never taking the focus; the web view keeps its own data in `webview` under the data folder and goes on drawing off screen, so PrintWindow screenshots and UI Automation still work (`background.go`) | `1`                                                                                           |
 
 With both set, a fresh data folder has no library folders and no saved tabs, so the app starts in the first place. The log says `places from REFLIB_PLACES only: ...`. A `REFLIB_PLACES` without a full path stops the app before it opens a window, rather than falling back to the owner's folders. In Git Bash:
 
@@ -197,14 +197,14 @@ A check that drives the app adds `REFLIB_BACKGROUND=1` and works through UI Auto
 
 `cmd/modelrig` sets up and checks the real pack and models on generated data, with nothing downloaded and nothing timed ([ADR 0039](adr/0039-measuring-performance-on-request.md)); then `bin/reflib.exe` runs with `REFLIB_DATA` and `REFLIB_PLACES` on the scratch folders.
 
-| Command | Does |
-|---|---|
-| `modelrig images -out <folder>` | 24 generated photo-like landscapes (`photo_NN.jpg`), each with a smaller re-encoded copy (`_small`) and a cropped one (`_crop`) |
+| Command                                             | Does                                                                                                                                                                                                                                                                                                               |
+|-----------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `modelrig images -out <folder>`                     | 24 generated photo-like landscapes (`photo_NN.jpg`), each with a smaller re-encoded copy (`_small`) and a cropped one (`_crop`)                                                                                                                                                                                    |
 | `modelrig install -data -lib -models -from [-hold]` | Marks `-lib` as a library folder, sets the models folder, puts `-hold` on the governor's program list, links the pack's archive and the model files in from a folder that holds them already, installs each through `models.Manager` with its licence accepted, so the known-answer checks run, and sets the roles |
-| `modelrig teach -data -names [-medium] [-state]` | Confirms or rejects a medium on files, as review does, while the app runs |
-| `modelrig answer -data [-n]` | Confirms each file's most confident suggestion and rejects its least confident one, for the comparison of the taggers |
-| `modelrig report -data` | Reads back what the app wrote and prints a verdict per check (the app stopped) |
-| `modelrig badpack -data -out` | Copies the data folder and the pack, damages one byte of one DLL in the copy, and asks a real worker for the runtime |
+| `modelrig teach -data -names [-medium] [-state]`    | Confirms or rejects a medium on files, as review does, while the app runs                                                                                                                                                                                                                                          |
+| `modelrig answer -data [-n]`                        | Confirms each file's most confident suggestion and rejects its least confident one, for the comparison of the taggers                                                                                                                                                                                              |
+| `modelrig report -data`                             | Reads back what the app wrote and prints a verdict per check (the app stopped)                                                                                                                                                                                                                                     |
+| `modelrig badpack -data -out`                       | Copies the data folder and the pack, damages one byte of one DLL in the copy, and asks a real worker for the runtime                                                                                                                                                                                               |
 
 ## What is on disk at run time
 
@@ -252,28 +252,28 @@ One versioned folder with ONNX Runtime's GPU build and the exact CUDA and cuDNN 
 
 The list users see is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), and `internal/notices/licences.json` holds every shipped component with its text; keep them in step with the tables above. What the licences ask of us:
 
-| Component | Licence | Requires |
-|---|---|---|
-| This repository | MIT ([LICENSE](../LICENSE)) | The notice with every copy |
-| libvips and the decoders in `libvips-42.dll` | LGPL-2.1+ (libheif LGPL-3.0+; FriBidi, GLib, libexif, librsvg LGPL-2.1+; Pango, proxy-libintl LGPL-2.0+); cairo MPL-1.1; FreeType FTL; the rest permissive | A separate, replaceable DLL; their licences shipped |
-| CUDA, cuDNN | NVIDIA licences | Downloaded from NVIDIA onto the user's machine after its licence is shown; not shipped, not mirrored |
-| `llama-server` (llama.cpp b12774), nlohmann/json, LLVM OpenMP | MIT, MIT, Apache-2.0 WITH LLVM-exception | Downloaded onto the user's machine after its licences are shown, their texts kept with it and listed under About › Licences; not shipped |
-| Geist and Geist Mono | SIL OFL 1.1 | `frontend/src/ui/fonts/OFL.txt` with the fonts; not sold on their own |
-| Go modules, npm packages, ONNX Runtime, mingw-w64 (`build/licenses/mingw-w64.txt`) | MIT, BSD, Apache-2.0, ZPL-2.1 | Notice |
-| Build and test tools (Vite, TypeScript, Prettier, Vitest, jsonschema and the like) | MIT, Apache-2.0, BSD | None: not shipped |
-| Models | Per model | Shown in the catalogue before download |
+| Component                                                                          | Licence                                                                                                                                                    | Requires                                                                                                                                 |
+|------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| This repository                                                                    | MIT ([LICENSE](../LICENSE))                                                                                                                                | The notice with every copy                                                                                                               |
+| libvips and the decoders in `libvips-42.dll`                                       | LGPL-2.1+ (libheif LGPL-3.0+; FriBidi, GLib, libexif, librsvg LGPL-2.1+; Pango, proxy-libintl LGPL-2.0+); cairo MPL-1.1; FreeType FTL; the rest permissive | A separate, replaceable DLL; their licences shipped                                                                                      |
+| CUDA, cuDNN                                                                        | NVIDIA licences                                                                                                                                            | Downloaded from NVIDIA onto the user's machine after its licence is shown; not shipped, not mirrored                                     |
+| `llama-server` (llama.cpp b12774), nlohmann/json, LLVM OpenMP                      | MIT, MIT, Apache-2.0 WITH LLVM-exception                                                                                                                   | Downloaded onto the user's machine after its licences are shown, their texts kept with it and listed under About › Licences; not shipped |
+| Geist and Geist Mono                                                               | SIL OFL 1.1                                                                                                                                                | `frontend/src/ui/fonts/OFL.txt` with the fonts; not sold on their own                                                                    |
+| Go modules, npm packages, ONNX Runtime, mingw-w64 (`build/licenses/mingw-w64.txt`) | MIT, BSD, Apache-2.0, ZPL-2.1                                                                                                                              | Notice                                                                                                                                   |
+| Build and test tools (Vite, TypeScript, Prettier, Vitest, jsonschema and the like) | MIT, Apache-2.0, BSD                                                                                                                                       | None: not shipped                                                                                                                        |
+| Models                                                                             | Per model                                                                                                                                                  | Shown in the catalogue before download                                                                                                   |
 
 Indirect Go modules: go-humanize, inflection, go-isatty, go-strftime (MIT); msgpack, tagparser (BSD-2-Clause); xsync (Apache-2.0); bigfft, go-hex, modernc.org/libc, mathutil, memory (BSD-3-Clause); the MCP SDK's jsonschema-go, segmentio/encoding, segmentio/asm (MIT), uritemplate, x/oauth2, x/sync, x/time (BSD-3-Clause). This is a planning summary, not legal advice.
 
 ## Linux, later
 
-| Piece | Change |
-|---|---|
-| Worker | `zig build -Dtarget=x86_64-linux-gnu` |
-| libvips | System package or a prebuilt archive |
-| ONNX Runtime | The Linux package, opened with `dlopen` |
-| CUDA, cuDNN | NVIDIA's Linux libraries |
-| App | `wails3 build` on Linux; WebKitGTK is the one build dependency |
+| Piece        | Change                                                         |
+|--------------|----------------------------------------------------------------|
+| Worker       | `zig build -Dtarget=x86_64-linux-gnu`                          |
+| libvips      | System package or a prebuilt archive                           |
+| ONNX Runtime | The Linux package, opened with `dlopen`                        |
+| CUDA, cuDNN  | NVIDIA's Linux libraries                                       |
+| App          | `wails3 build` on Linux; WebKitGTK is the one build dependency |
 
 ## The race detector
 

@@ -91,16 +91,16 @@ CREATE INDEX vectors_file ON vectors (file_id);
 
 i7-12700K, by `TestAWholeLibraryOfVectors` and `TestManyThumbnails`; write times vary up to threefold between runs.
 
-| What | Result |
-|---|---|
-| 150,000 vectors of 768 numbers, one `PutVector` each | 15 to 50 s (0.1 to 0.34 ms each) |
-| Reading them all with `EachVector` | 0.7 to 1.0 s, one row in memory |
-| `CountVectors`; `HasVectors` for 150,000 files | 12 ms; 0.22 s |
-| `vectors.db` with those rows | 303 MB |
-| 5,000 thumbnails of 30 KB, one `Put` each | 2.2 to 5.7 s (0.4 to 1.1 ms each) |
-| Reading them in written order; random order | 41 to 52 µs; 45 to 76 µs each (warm) |
-| A miss by version | 12 to 15 µs |
-| `thumbs.db` with those rows | 147 MB for 143 MB of bytes |
+| What                                                 | Result                               |
+|------------------------------------------------------|--------------------------------------|
+| 150,000 vectors of 768 numbers, one `PutVector` each | 15 to 50 s (0.1 to 0.34 ms each)     |
+| Reading them all with `EachVector`                   | 0.7 to 1.0 s, one row in memory      |
+| `CountVectors`; `HasVectors` for 150,000 files       | 12 ms; 0.22 s                        |
+| `vectors.db` with those rows                         | 303 MB                               |
+| 5,000 thumbnails of 30 KB, one `Put` each            | 2.2 to 5.7 s (0.4 to 1.1 ms each)    |
+| Reading them in written order; random order          | 41 to 52 µs; 45 to 76 µs each (warm) |
+| A miss by version                                    | 12 to 15 µs                          |
+| `thumbs.db` with those rows                          | 147 MB for 143 MB of bytes           |
 
 ## Alternatives considered
 

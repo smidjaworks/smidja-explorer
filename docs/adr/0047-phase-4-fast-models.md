@@ -27,15 +27,15 @@ The family is decided by the owner. The size and resolution are this note's reco
 
 **The candidates**, from the SigLIP 2 paper's table 1 (zero-shot ImageNet-1k top-1, COCO retrieval recall at 1) and the published configs. Speeds and memory are estimates from the compute per image (about 2 × parameters × patches), not measured:
 
-| Model | Dim | ImageNet | COCO text→image | Compute per image | Images per second, estimated | GPU memory in use, estimated | `vectors.db`, 150k |
-|---|---|---|---|---|---|---|---|
-| base/16, 224 | 768 | 78.2 | 52.1 | 0.03 TFLOP | Decoding is the limit | 0.5 GB | 246 MB |
-| base/16, 384 | 768 | 80.6 | 54.6 | 0.1 TFLOP | 200 to 300 | 0.7 GB | 246 MB |
-| base/16, 512 | 768 | 81.2 | 55.2 | 0.18 TFLOP | 150 | 0.9 GB | 246 MB |
-| large/16, 384 | 1,024 | 83.1 | 55.3 | 0.35 TFLOP | 80 to 120 | 1.3 GB | 328 MB |
-| **so400m/16, 384** | **1,152** | **84.1** | **56.0** | **0.5 TFLOP** | **50 to 80** | **1.8 GB** | **378 MB** |
-| so400m/16, 512 | 1,152 | 84.3 | 56.0 | 0.9 TFLOP | 30 to 40 | 2.3 GB | 378 MB |
-| so400m/16, NaFlex | 1,152 | not in table 1 | | varies by shape | | | 378 MB |
+| Model              | Dim       | ImageNet       | COCO text→image | Compute per image | Images per second, estimated | GPU memory in use, estimated | `vectors.db`, 150k |
+|--------------------|-----------|----------------|-----------------|-------------------|------------------------------|------------------------------|--------------------|
+| base/16, 224       | 768       | 78.2           | 52.1            | 0.03 TFLOP        | Decoding is the limit        | 0.5 GB                       | 246 MB             |
+| base/16, 384       | 768       | 80.6           | 54.6            | 0.1 TFLOP         | 200 to 300                   | 0.7 GB                       | 246 MB             |
+| base/16, 512       | 768       | 81.2           | 55.2            | 0.18 TFLOP        | 150                          | 0.9 GB                       | 246 MB             |
+| large/16, 384      | 1,024     | 83.1           | 55.3            | 0.35 TFLOP        | 80 to 120                    | 1.3 GB                       | 328 MB             |
+| **so400m/16, 384** | **1,152** | **84.1**       | **56.0**        | **0.5 TFLOP**     | **50 to 80**                 | **1.8 GB**                   | **378 MB**         |
+| so400m/16, 512     | 1,152     | 84.3           | 56.0            | 0.9 TFLOP         | 30 to 40                     | 2.3 GB                       | 378 MB             |
+| so400m/16, NaFlex  | 1,152     | not in table 1 |                 | varies by shape   |                              |                              | 378 MB             |
 
 (`vectors.db` sizes are with 32 KB pages, section 6.)
 
@@ -49,11 +49,11 @@ The family is decided by the owner. The size and resolution are this note's reco
 
 **The files.** The ONNX export of the onnx-community organisation, as a pinned revision: `onnx-community/siglip2-so400m-patch16-384-ONNX` at commit `29f74e673c298fd07482d8e20138179282001eb7`:
 
-| File | Size | Used for |
-|---|---|---|
-| `onnx/vision_model_fp16.onnx` | 857 MB | `embed` of an image |
-| `onnx/text_model_fp16.onnx` | 1.42 GB | `embed` of tokens |
-| `tokenizer.model` from `google/siglip2-so400m-patch16-384` | 4.2 MB | The tokenizer in Go (section 2) |
+| File                                                       | Size    | Used for                        |
+|------------------------------------------------------------|---------|---------------------------------|
+| `onnx/vision_model_fp16.onnx`                              | 857 MB  | `embed` of an image             |
+| `onnx/text_model_fp16.onnx`                                | 1.42 GB | `embed` of tokens               |
+| `tokenizer.model` from `google/siglip2-so400m-patch16-384` | 4.2 MB  | The tokenizer in Go (section 2) |
 
 - The repository has no licence of its own; it is a conversion of Google's weights, which are Apache-2.0, and the manifest names both.
 - Half precision halves the download and the GPU memory. If the known-answer check (below) fails on fp16, the manifest switches to `vision_model.onnx` and `text_model.onnx` (fp32, 1.71 GB and 2.83 GB with its data file).
@@ -77,13 +77,13 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 
 **The options:**
 
-| Option | Licence | Fit |
-|---|---|---|
+| Option                                                                             | Licence                                                       | Fit                                                                                                                                |
+|------------------------------------------------------------------------------------|---------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
 | [`github.com/eliben/go-sentencepiece`](https://github.com/eliben/go-sentencepiece) | Apache-2.0; needs `google.golang.org/protobuf` (BSD-3-Clause) | Pure Go, written to reproduce Gemma's tokenization, tested by its author against the SentencePiece Python bindings; active in 2026 |
-| `gomlx/go-huggingface` and `gomlx/tokenizers` | Apache-2.0 | For Gemma they point to `go-sentencepiece` |
-| `sunhailin-Leo/go-sentencepiece-encoder` | | Its own README reports results that differ from the Python library |
-| Our own reader of `tokenizer.model` | MIT, ours | `protowire` from the protobuf module to read the pieces and scores, then BPE merges by score with byte fallback: about 300 lines |
-| `tokenizer.json` (Hugging Face's form, 34 MB) | | A second format to parse for the same thing |
+| `gomlx/go-huggingface` and `gomlx/tokenizers`                                      | Apache-2.0                                                    | For Gemma they point to `go-sentencepiece`                                                                                         |
+| `sunhailin-Leo/go-sentencepiece-encoder`                                           |                                                               | Its own README reports results that differ from the Python library                                                                 |
+| Our own reader of `tokenizer.model`                                                | MIT, ours                                                     | `protowire` from the protobuf module to read the pieces and scores, then BPE merges by score with byte fallback: about 300 lines   |
+| `tokenizer.json` (Hugging Face's form, 34 MB)                                      |                                                               | A second format to parse for the same thing                                                                                        |
 
 **Recommended: `go-sentencepiece` v0.7.0, pinned, behind a small package of ours** (`internal/tokenize`) that adds what SigLIP 2 needs around it: no lower-casing, EOS appended and no BOS, pad with ID 0 or cut to 64 with EOS last. [the spike](../phase4-spike.md) §4: it matches 297 of the 301 golden lines; the other four are the control strings `<pad>`, `<eos>`, `<bos>` and `<unk>` typed as text, which the reference processor reads as the tokens themselves. **We spell them out as text** (what `go-sentencepiece` and SentencePiece's own library do): a description that says `<eos>` means those characters, and a typed string must never end or pad a sequence. The four lines carry `"control": true`; the test checks that they are spelled out, not that they match.
 
@@ -97,18 +97,18 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 
 **The candidates**, checked on each model card and its files (numbers of tags counted from the shipped tag lists):
 
-| Model | Licence | Tags | Characters, series | ONNX | Input | Size, memory, speed (estimated) |
-|---|---|---|---|---|---|---|
-| **PixAI tagger v0.9** (`pixai-labs/pixai-tagger-v0.9`) | Apache-2.0 (weights); the card notes that Danbooru content has its own licences | 13,461: 9,741 general, 3,720 character; Danbooru up to January 2025 | Characters as tags; no copyright namespace: series only through a character-to-series map (`ips` column) | Not official (a PyTorch `.pth`, behind an automatic access gate). The DeepGHS export `deepghs/pixai-tagger-v0.9-onnx`, Apache-2.0, not gated, 1.27 GB | 448, squash, bilinear, RGB, mean 0.5, std 0.5 | 318M parameters, 0.62 TFLOP an image; about 2.5 to 3 GB in use; 20 to 35 images a second in fp32 |
-| **WD EVA02-Large v3** (`SmilingWolf/wd-eva02-large-tagger-v3`) | Apache-2.0 | 10,861: 8,106 general, 2,751 character, 4 rating; Danbooru to early 2024 | Characters; no series and no artists | Official, 1.26 GB | 448, pad to a square on white, bicubic, BGR, 0 to 255 | The same encoder as PixAI: the same cost |
-| WD ViT-Large v3 | Apache-2.0 | As EVA02 | As EVA02 | Official, 1.26 GB | 448 | As EVA02, a little lower in its card's scores |
-| WD SwinV2 v3, ViT v3, ConvNeXt v3 | Apache-2.0 | As EVA02 | As EVA02 | Official, 0.4 to 0.47 GB | 448 | 3 to 4 times faster; weaker on characters (PixAI's card: character F1 0.61 for SwinV2 against 0.87 for PixAI) |
-| Camie tagger v2 | **GPL-3.0** | 70,527, with 26,968 characters, 7,007 artists, 5,364 series | Yes, the widest | Yes, 0.79 GB | 512 | 143M parameters |
-| **JoyTag** (`fancyfeast/joytag`) | Apache-2.0 (weights and code) | 5,813 Danbooru names in one list, with no namespaces; a few hundred known characters and media (`photo_(medium)`) among them | Not marked as such | Official, `model.onnx`, 0.37 GB | 448, pad to a square on white, bicubic, RGB, scaled to 0 to 1, CLIP's mean and std; outputs logits | ViT-B/16 with a CNN stem, 91.5M parameters, about 0.15 to 0.2 TFLOP an image; under 1 GB in use; 100 to 150 images a second (estimated). Trained on Danbooru 2021 and a hand-tagged set of photographs; F1 0.578 at 0.4 over both |
-| RAM++ (Recognize Anything) | Apache-2.0 | About 4,600 common English labels, open-set | None | No official export; ours would be needed | 384 | Swin-L, about 3 GB of weights; strong on photos and scenes |
-| DeepDanbooru | MIT (code); the releases' weights carry no separate terms | Several thousand, 2021 data | Some | Community exports only | 512 | ResNet, TensorFlow; the old baseline, behind every model above |
-| Z3D E621 ConvNeXt | **"other", with no terms written anywhere** | 9,525 e621 tags, with species | e621 characters | Yes, 0.39 GB | | Out of the owner's domain (furry art) |
-| Florence-2 (base, large) | MIT | No fixed list: it writes captions and finds objects | No | Community exports in parts (encoder, decoder) | 768 | 0.23B and 0.77B; needs a text generation loop in the worker; a captioner, not a tagger |
+| Model                                                          | Licence                                                                         | Tags                                                                                                                         | Characters, series                                                                                       | ONNX                                                                                                                                                  | Input                                                                                              | Size, memory, speed (estimated)                                                                                                                                                                                                   |
+|----------------------------------------------------------------|---------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **PixAI tagger v0.9** (`pixai-labs/pixai-tagger-v0.9`)         | Apache-2.0 (weights); the card notes that Danbooru content has its own licences | 13,461: 9,741 general, 3,720 character; Danbooru up to January 2025                                                          | Characters as tags; no copyright namespace: series only through a character-to-series map (`ips` column) | Not official (a PyTorch `.pth`, behind an automatic access gate). The DeepGHS export `deepghs/pixai-tagger-v0.9-onnx`, Apache-2.0, not gated, 1.27 GB | 448, squash, bilinear, RGB, mean 0.5, std 0.5                                                      | 318M parameters, 0.62 TFLOP an image; about 2.5 to 3 GB in use; 20 to 35 images a second in fp32                                                                                                                                  |
+| **WD EVA02-Large v3** (`SmilingWolf/wd-eva02-large-tagger-v3`) | Apache-2.0                                                                      | 10,861: 8,106 general, 2,751 character, 4 rating; Danbooru to early 2024                                                     | Characters; no series and no artists                                                                     | Official, 1.26 GB                                                                                                                                     | 448, pad to a square on white, bicubic, BGR, 0 to 255                                              | The same encoder as PixAI: the same cost                                                                                                                                                                                          |
+| WD ViT-Large v3                                                | Apache-2.0                                                                      | As EVA02                                                                                                                     | As EVA02                                                                                                 | Official, 1.26 GB                                                                                                                                     | 448                                                                                                | As EVA02, a little lower in its card's scores                                                                                                                                                                                     |
+| WD SwinV2 v3, ViT v3, ConvNeXt v3                              | Apache-2.0                                                                      | As EVA02                                                                                                                     | As EVA02                                                                                                 | Official, 0.4 to 0.47 GB                                                                                                                              | 448                                                                                                | 3 to 4 times faster; weaker on characters (PixAI's card: character F1 0.61 for SwinV2 against 0.87 for PixAI)                                                                                                                     |
+| Camie tagger v2                                                | **GPL-3.0**                                                                     | 70,527, with 26,968 characters, 7,007 artists, 5,364 series                                                                  | Yes, the widest                                                                                          | Yes, 0.79 GB                                                                                                                                          | 512                                                                                                | 143M parameters                                                                                                                                                                                                                   |
+| **JoyTag** (`fancyfeast/joytag`)                               | Apache-2.0 (weights and code)                                                   | 5,813 Danbooru names in one list, with no namespaces; a few hundred known characters and media (`photo_(medium)`) among them | Not marked as such                                                                                       | Official, `model.onnx`, 0.37 GB                                                                                                                       | 448, pad to a square on white, bicubic, RGB, scaled to 0 to 1, CLIP's mean and std; outputs logits | ViT-B/16 with a CNN stem, 91.5M parameters, about 0.15 to 0.2 TFLOP an image; under 1 GB in use; 100 to 150 images a second (estimated). Trained on Danbooru 2021 and a hand-tagged set of photographs; F1 0.578 at 0.4 over both |
+| RAM++ (Recognize Anything)                                     | Apache-2.0                                                                      | About 4,600 common English labels, open-set                                                                                  | None                                                                                                     | No official export; ours would be needed                                                                                                              | 384                                                                                                | Swin-L, about 3 GB of weights; strong on photos and scenes                                                                                                                                                                        |
+| DeepDanbooru                                                   | MIT (code); the releases' weights carry no separate terms                       | Several thousand, 2021 data                                                                                                  | Some                                                                                                     | Community exports only                                                                                                                                | 512                                                                                                | ResNet, TensorFlow; the old baseline, behind every model above                                                                                                                                                                    |
+| Z3D E621 ConvNeXt                                              | **"other", with no terms written anywhere**                                     | 9,525 e621 tags, with species                                                                                                | e621 characters                                                                                          | Yes, 0.39 GB                                                                                                                                          |                                                                                                    | Out of the owner's domain (furry art)                                                                                                                                                                                             |
+| Florence-2 (base, large)                                       | MIT                                                                             | No fixed list: it writes captions and finds objects                                                                          | No                                                                                                       | Community exports in parts (encoder, decoder)                                                                                                         | 768                                                                                                | 0.23B and 0.77B; needs a text generation loop in the worker; a captioner, not a tagger                                                                                                                                            |
 
 **Agreed: PixAI v0.9 as the default tagger, WD EVA02-Large v3 also in the catalogue, and JoyTag as a second tagger for photos.**
 
@@ -135,11 +135,11 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 
 **Thresholds the worker applies** (the floor of what becomes evidence; the merge decides the rest):
 
-| Kind | Stored from | PixAI's card | Why lower |
-|---|---|---|---|
-| General | 0.25 | 0.30 | So the merge's unsure band (0.3 × trust) has something to show |
-| Character | 0.5 | 0.75 to 0.85 | A score of 0.5 to 0.75 becomes "unsure", never a suggestion alone (below) |
-| Rating (WD) | not stored | | Not a tag of this library |
+| Kind        | Stored from | PixAI's card | Why lower                                                                 |
+|-------------|-------------|--------------|---------------------------------------------------------------------------|
+| General     | 0.25        | 0.30         | So the merge's unsure band (0.3 × trust) has something to show            |
+| Character   | 0.5         | 0.75 to 0.85 | A score of 0.5 to 0.75 becomes "unsure", never a suggestion alone (below) |
+| Rating (WD) | not stored  |              | Not a tag of this library                                                 |
 
 **How their names reach the library's tags**, through the existing merge (0045 §3) without new rules. Each tagger's namespaces, thresholds and trust below are in its catalogue entry (section 15), not in code:
 
@@ -199,12 +199,12 @@ A row of 1,152 halves is about 2,350 bytes with its key. At 4 KB pages only one 
 
 **What they are, against duplicates:**
 
-| | Duplicates (`internal/dupes`) | Look-alike groups |
-|---|---|---|
-| Finds | The same picture: the same bytes, or the same picture resized or recompressed | Different pictures alike in content: one character, one set, one scene, one style |
-| By | Size and MD5; the perceptual hash within 6 bits | The embedding's cosine similarity |
-| Action | Keep one, send the others to the bin (0033) | Look at them together, tag all at once ("name a cluster once", [0010](0010-typed-tags-and-character-identification.md)), select them, compare; never a delete |
-| Depends on | No model | The active embedding model |
+|            | Duplicates (`internal/dupes`)                                                 | Look-alike groups                                                                                                                                             |
+|------------|-------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Finds      | The same picture: the same bytes, or the same picture resized or recompressed | Different pictures alike in content: one character, one set, one scene, one style                                                                             |
+| By         | Size and MD5; the perceptual hash within 6 bits                               | The embedding's cosine similarity                                                                                                                             |
+| Action     | Keep one, send the others to the bin (0033)                                   | Look at them together, tag all at once ("name a cluster once", [0010](0010-typed-tags-and-character-identification.md)), select them, compare; never a delete |
+| Depends on | No model                                                                      | The active embedding model                                                                                                                                    |
 
 A duplicates group counts as one member when the groups are made (its kept copy), so the same picture twice does not make a group by itself. The other copies of a member's duplicates group are stored with its group (each copy in one group only), so a group's size counts files and "Tag all" reaches every copy. When a group is opened, the copies of one picture among its files show as one tile: the copy Duplicates suggests keeping (the largest, then one with tags or a note, then the oldest), badged "N copies" with the copy itself counted, its tooltip naming the others, and "Show the copies" in its menu opens their duplicates group (board 64, round C). `LookalikeGroupFiles` marks each member: the copy shown lists the others (`Copies`), each of them names it (`CopyOf`).
 
@@ -243,11 +243,11 @@ Each gives the same groups as grouping the same lists anew with the same τ and 
 
 **Starting values:**
 
-| Rule | Starts at | Score written as evidence |
-|---|---|---|
-| Phrase (zero-shot) | A description, or a category's phrases | SigLIP's own sigmoid of the cosine (`logit_scale`, `logit_bias` from the manifest); from 0.3 |
-| Centroid | 5 positives | Calibrated probability from 0.5 |
-| Linear | 5 negatives, and at least a fifth as many as the positives | Calibrated probability from 0.5 |
+| Rule               | Starts at                                                  | Score written as evidence                                                                    |
+|--------------------|------------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| Phrase (zero-shot) | A description, or a category's phrases                     | SigLIP's own sigmoid of the cosine (`logit_scale`, `logit_bias` from the manifest); from 0.3 |
+| Centroid           | 5 positives                                                | Calibrated probability from 0.5                                                              |
+| Linear             | 5 negatives, and at least a fifth as many as the positives | Calibrated probability from 0.5                                                              |
 
 - **Calibration without negatives**: the centroid's cosine is mapped to a probability by Platt scaling, with the positives' leave-one-out cosines as one class and 2,000 random library vectors not confirmed for the tag as the other, weighted by half (most are true negatives). With rejections, they join the negatives at full weight. A medium's background is split by its phrase instead (below).
 - **The linear rule**: L2-regularised logistic regression (penalty 0.003, the classes weighted to the same total) fitted by Nesterov's accelerated gradient descent in Go, the same background vectors as weak negatives, calibrated by Platt scaling on 5-fold cross-validated margins once there are 20 examples, on its own margins before.
@@ -414,11 +414,11 @@ All four are required: an entry without them, built in or fetched, is left out (
 
 **The runtime pack** is shown and accepted the same way, with three parts:
 
-| Part | Licence | Where it comes from |
-|---|---|---|
-| ONNX Runtime with its CUDA provider | MIT, with its `ThirdPartyNotices.txt` | Microsoft's NuGet package `Microsoft.ML.OnnxRuntime.Gpu.Windows`, as [build.md](../build.md) plans (section 16) |
-| CUDA runtime libraries (cudart, cuBLAS, cuFFT as ONNX Runtime needs them) | NVIDIA CUDA Toolkit EULA: proprietary; the files listed in its Attachment A may be shipped only in binary form with an application, with its terms passed on | NVIDIA's own redistributable archives, fetched by the owner's machine |
-| cuDNN 9 | NVIDIA cuDNN Software License Agreement: proprietary, with similar terms | The same |
+| Part                                                                      | Licence                                                                                                                                                      | Where it comes from                                                                                             |
+|---------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
+| ONNX Runtime with its CUDA provider                                       | MIT, with its `ThirdPartyNotices.txt`                                                                                                                        | Microsoft's NuGet package `Microsoft.ML.OnnxRuntime.Gpu.Windows`, as [build.md](../build.md) plans (section 16) |
+| CUDA runtime libraries (cudart, cuBLAS, cuFFT as ONNX Runtime needs them) | NVIDIA CUDA Toolkit EULA: proprietary; the files listed in its Attachment A may be shipped only in binary form with an application, with its terms passed on | NVIDIA's own redistributable archives, fetched by the owner's machine                                           |
+| cuDNN 9                                                                   | NVIDIA cuDNN Software License Agreement: proprietary, with similar terms                                                                                     | The same                                                                                                        |
 
 We do not host or ship NVIDIA's files: the app fetches them from NVIDIA onto the owner's machine, which is the use their licences allow. The texts come with the archives and are kept in the pack's folder. Attachment A of the CUDA 13 EULA is read again before any release, as `THIRD-PARTY-NOTICES.md` already says.
 
@@ -433,15 +433,15 @@ We do not host or ship NVIDIA's files: the app fetches them from NVIDIA onto the
 
 New downloads for the notices:
 
-| Download | Licence | Source |
-|---|---|---|
-| SigLIP 2 so400m/16-384, fp16 ONNX, `tokenizer.model` | Apache-2.0 | `google/siglip2-so400m-patch16-384`; ONNX by `onnx-community` |
-| SigLIP 2 base/16-384 (the light choice) | Apache-2.0 | `google/siglip2-base-patch16-384`; `onnx-community` |
-| PixAI tagger v0.9, ONNX | Apache-2.0 | `pixai-labs/pixai-tagger-v0.9`; ONNX by `deepghs` |
-| WD EVA02-Large tagger v3 | Apache-2.0 | `SmilingWolf/wd-eva02-large-tagger-v3` |
-| JoyTag, ONNX and its tag list | Apache-2.0 | `fancyfeast/joytag`; code `fpgaminer/joytag` |
-| ONNX Runtime GPU | MIT | `Microsoft.ML.OnnxRuntime.Gpu.Windows` on NuGet (`microsoft/onnxruntime`) |
-| CUDA runtime, cuDNN 9 | NVIDIA's licences | NVIDIA's redistributable archives |
+| Download                                             | Licence           | Source                                                                    |
+|------------------------------------------------------|-------------------|---------------------------------------------------------------------------|
+| SigLIP 2 so400m/16-384, fp16 ONNX, `tokenizer.model` | Apache-2.0        | `google/siglip2-so400m-patch16-384`; ONNX by `onnx-community`             |
+| SigLIP 2 base/16-384 (the light choice)              | Apache-2.0        | `google/siglip2-base-patch16-384`; `onnx-community`                       |
+| PixAI tagger v0.9, ONNX                              | Apache-2.0        | `pixai-labs/pixai-tagger-v0.9`; ONNX by `deepghs`                         |
+| WD EVA02-Large tagger v3                             | Apache-2.0        | `SmilingWolf/wd-eva02-large-tagger-v3`                                    |
+| JoyTag, ONNX and its tag list                        | Apache-2.0        | `fancyfeast/joytag`; code `fpgaminer/joytag`                              |
+| ONNX Runtime GPU                                     | MIT               | `Microsoft.ML.OnnxRuntime.Gpu.Windows` on NuGet (`microsoft/onnxruntime`) |
+| CUDA runtime, cuDNN 9                                | NVIDIA's licences | NVIDIA's redistributable archives                                         |
 
 NVML (section 12) is part of NVIDIA's driver, already on the machine; it is called, not shipped or downloaded.
 
@@ -449,22 +449,22 @@ NVML (section 12) is part of NVIDIA's driver, already on the machine; it is call
 
 **Per class of work, not one hold.** The governor of phase 1a holds all background work at once (`internal/app/governor.go`, one `hold` for the backlog). Phase 4 makes it answer per class, as 0021 already describes and `contracts.Governor.Allow(class)` already asks:
 
-| Signal | Light (thumbnail backlog, listing, origin) | Heavy (models: tag, embed, classify, groups) |
-|---|---|---|
-| A full-screen program, on battery (phase 1a) | Held | Held |
-| Others' GPU use, a listed program, outside set hours | Runs | Held |
-| "Pause for an hour" | Held | Held |
-| "Run now" | Runs | Runs, unless full screen or battery |
+| Signal                                               | Light (thumbnail backlog, listing, origin) | Heavy (models: tag, embed, classify, groups) |
+|------------------------------------------------------|--------------------------------------------|----------------------------------------------|
+| A full-screen program, on battery (phase 1a)         | Held                                       | Held                                         |
+| Others' GPU use, a listed program, outside set hours | Runs                                       | Held                                         |
+| "Pause for an hour"                                  | Held                                       | Held                                         |
+| "Run now"                                            | Runs                                       | Runs, unless full screen or battery          |
 
 So a game that uses the card but is not full screen holds the models and leaves the thumbnails alone; what is on screen always runs (0021).
 
 **One reading of the card.** `contracts.Activity` loses `GPUUtil` and `GPUMemFreeMB`, which nothing fills; `contracts.Platform` gains one method, `GPUUsage(own []int) (GPUUsage, error)`, in `internal/platform` with `other.go` and `fake.go` saying "not available". `GPUUsage` holds: `OthersPct` and `OthersEncPct` (use by every process not in `own`, or -1 when not known), `OthersMemMB` (others' dedicated memory, from the counters below, or -1), `WholePct` (the whole card), `MemFreeMB` and `MemTotalMB`, and `Source` (`nvml`, `counters` or `whole`: where the per-process numbers came from). It is read every 2 seconds, from these, in order:
 
-| Source | Calls | Used for |
-|---|---|---|
+| Source                                                                                                      | Calls                                                                                                                                                                                                                                             | Used for                                                                   |
+|-------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
 | NVML (`nvml.dll`, installed with the driver), loaded at run time with `golang.org/x/sys/windows` and no cgo | `nvmlDeviceGetProcessUtilization` (samples since the last read: `smUtil`, `encUtil`, `decUtil` per process; works on the GeForce card under WDDM, [the spike](../phase4-spike.md) §7); `nvmlDeviceGetMemoryInfo`; `nvmlDeviceGetUtilizationRates` | Others' use per process; memory free before a `load_model`; the whole card |
-| Windows' GPU counters, when NVML gives no per-process samples (common on consumer cards under WDDM) | The performance counters `\GPU Engine(*)\Utilization Percentage` through PDH; each instance name holds `pid_<n>` and the engine type (`3D`, `Compute`, `VideoEncode`) | Others' use per process, summed over engines per process |
-| The whole card, when neither gives per-process numbers | `nvmlDeviceGetUtilizationRates` | Below |
+| Windows' GPU counters, when NVML gives no per-process samples (common on consumer cards under WDDM)         | The performance counters `\GPU Engine(*)\Utilization Percentage` through PDH; each instance name holds `pid_<n>` and the engine type (`3D`, `Compute`, `VideoEncode`)                                                                             | Others' use per process, summed over engines per process                   |
+| The whole card, when neither gives per-process numbers                                                      | `nvmlDeviceGetUtilizationRates`                                                                                                                                                                                                                   | Below                                                                      |
 
 **Memory per process** is not given by NVML under WDDM ("not available" for every process, [the spike](../phase4-spike.md) §7), so it comes from Windows' counters only: `\GPU Process Memory(*)\Dedicated Usage`, read in the same PDH query as the engines through `pdh.dll` (`PdhOpenQuery`, `PdhAddEnglishCounterW`, `PdhCollectQueryData`, `PdhGetFormattedCounterArrayW`), a `LazyDLL` in `internal/platform` with no cgo, filling `OthersMemMB`. A sample made invalid by a process that ended between listing and reading is skipped. The engine counters also give the `cuda` engine apart from `3d`, which NVML does not; where both work, NVML's use and the counters' memory are read together.
 
@@ -654,12 +654,12 @@ func (r *Registry) Counted(producer, model string) bool     // whether the merge
 
 #### The implementations
 
-| Implementation | When | How it answers |
-|---|---|---|
-| **The worker runner**, `models.WorkerTagger` and `models.WorkerEmbedder` | Phase 4 | One `tag` or `embed` request per input, the whole batch at once (the worker batches them for the GPU), with `load_model`'s params from the entry. One type serves PixAI and WD: they differ only in their entries |
-| A model-server tagger | When one is wanted | Posts the view to the server's address with the HTTP client of [0008](0008-two-tier-image-description.md) and reads tags back |
-| `ServerEmbedder`, `ServerCaptioner` | Phase 5 | OpenAI-style `/embeddings` and chat on a `ModelServer`, `llama-server` the app runs or the owner's own ([0059](0059-model-contracts-and-search-by-meaning.md) §2) |
-| A Go tagger | When one is wanted | Reads the view in Go: keywords from a document's text, a format's own tags from its bytes |
+| Implementation                                                           | When               | How it answers                                                                                                                                                                                                    |
+|--------------------------------------------------------------------------|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **The worker runner**, `models.WorkerTagger` and `models.WorkerEmbedder` | Phase 4            | One `tag` or `embed` request per input, the whole batch at once (the worker batches them for the GPU), with `load_model`'s params from the entry. One type serves PixAI and WD: they differ only in their entries |
+| A model-server tagger                                                    | When one is wanted | Posts the view to the server's address with the HTTP client of [0008](0008-two-tier-image-description.md) and reads tags back                                                                                     |
+| `ServerEmbedder`, `ServerCaptioner`                                      | Phase 5            | OpenAI-style `/embeddings` and chat on a `ModelServer`, `llama-server` the app runs or the owner's own ([0059](0059-model-contracts-and-search-by-meaning.md) §2)                                                 |
+| A Go tagger                                                              | When one is wanted | Reads the view in Go: keywords from a document's text, a format's own tags from its bytes                                                                                                                         |
 
 A runner is one type per place a model runs (`runs_in`), never one per model.
 
@@ -685,15 +685,15 @@ No migration of existing data: evidence and vectors are keyed by view kind alrea
 
 **A model's states**, in `models.state` (section 10), shown on board 9:
 
-| State | Means | Next |
-|---|---|---|
-| `queued` | Accepted, waiting for the download before it: **one download runs at a time**, the runtime pack before any model, then in the order asked; `queued_at` holds when it was queued (Unix milliseconds), so the queue outlives a restart, and a download that was running goes on first | `downloading` when the one before it ends, however it ends; `paused` on Cancel |
-| `downloading`, `paused` | Its files are coming, with the bytes so far | `checking` when every file is whole and its hash right; `failed` on a second wrong hash |
-| `checking` | The known-answer check runs (section 1) | `ready` when it passes, `failed_check` when not |
-| `ready` | Installed and checked; it can take a role | `disabled` after three crashes (section 13) |
-| `failed_check` | Its outputs differ from the expected ones: a wrong file, a wrong pre-processing, a pack that computes differently | Never used. "Download again" or "Remove" |
-| `failed` | A download or a load that cannot succeed as things are (a hash that stays wrong, a file the runtime refuses) | "Try again" |
-| `disabled` | It crashed the worker three times | "Try again" resets the count |
+| State                   | Means                                                                                                                                                                                                                                                                               | Next                                                                                    |
+|-------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| `queued`                | Accepted, waiting for the download before it: **one download runs at a time**, the runtime pack before any model, then in the order asked; `queued_at` holds when it was queued (Unix milliseconds), so the queue outlives a restart, and a download that was running goes on first | `downloading` when the one before it ends, however it ends; `paused` on Cancel          |
+| `downloading`, `paused` | Its files are coming, with the bytes so far                                                                                                                                                                                                                                         | `checking` when every file is whole and its hash right; `failed` on a second wrong hash |
+| `checking`              | The known-answer check runs (section 1)                                                                                                                                                                                                                                             | `ready` when it passes, `failed_check` when not                                         |
+| `ready`                 | Installed and checked; it can take a role                                                                                                                                                                                                                                           | `disabled` after three crashes (section 13)                                             |
+| `failed_check`          | Its outputs differ from the expected ones: a wrong file, a wrong pre-processing, a pack that computes differently                                                                                                                                                                   | Never used. "Download again" or "Remove"                                                |
+| `failed`                | A download or a load that cannot succeed as things are (a hash that stays wrong, a file the runtime refuses)                                                                                                                                                                        | "Try again"                                                                             |
+| `disabled`              | It crashed the worker three times                                                                                                                                                                                                                                                   | "Try again" resets the count                                                            |
 
 The check runs again after a new runtime pack is installed, since another ONNX Runtime or CUDA could compute differently; a model that fails it then is `failed_check` until the owner downloads again or goes back to the old pack.
 

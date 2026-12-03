@@ -4,14 +4,14 @@ Six concepts for the icon of Reference library (`reflib.exe`). **`02-print-stack
 
 Published for review at https://claude.ai/artifact/93nNM5SHPpPZekSzARPe24. Or open `preview.html` to see every candidate at 256, 48, 32 and 16 px on a light and a dark ground.
 
-| File | Idea | Rationale |
-|---|---|---|
-| `01-folder-grid.svg` | Folder of tiles | A folder outline holding a two-by-two thumbnail grid: the app's main view inside the thing it browses. |
-| `02-print-stack.svg` | Stack of prints | A print on top of a receding stack on an ink plate: one image in front, a deep library behind it. |
-| `03-pinned-card.svg` | Pinned reference card | A tilted card pinned up with an image and a caption line: a reference on the studio wall, with its note. |
-| `04-monogram-r.svg` | Monogram R | A drawn R on an ink plate whose bowl is filled like a thumbnail: the name's initial with a picture in it. |
-| `05-folded-sheet.svg` | Sheet with a corner fold | A file with a folded corner that holds a small landscape: an image seen as a file on disk. |
-| `06-loupe-tiles.svg` | Loupe over tiles | A loupe picking one tile out of a grid on a paper plate: finding the one reference among many. |
+| File                  | Idea                     | Rationale                                                                                                 |
+|-----------------------|--------------------------|-----------------------------------------------------------------------------------------------------------|
+| `01-folder-grid.svg`  | Folder of tiles          | A folder outline holding a two-by-two thumbnail grid: the app's main view inside the thing it browses.    |
+| `02-print-stack.svg`  | Stack of prints          | A print on top of a receding stack on an ink plate: one image in front, a deep library behind it.         |
+| `03-pinned-card.svg`  | Pinned reference card    | A tilted card pinned up with an image and a caption line: a reference on the studio wall, with its note.  |
+| `04-monogram-r.svg`   | Monogram R               | A drawn R on an ink plate whose bowl is filled like a thumbnail: the name's initial with a picture in it. |
+| `05-folded-sheet.svg` | Sheet with a corner fold | A file with a folded corner that holds a small landscape: an image seen as a file on disk.                |
+| `06-loupe-tiles.svg`  | Loupe over tiles         | A loupe picking one tile out of a grid on a paper plate: finding the one reference among many.            |
 
 ## How they are drawn
 

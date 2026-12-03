@@ -17,9 +17,9 @@ The app works as a normal file explorer: any folder, its subfolders, and a folde
 
 ### Two ways to show a folder
 
-| View | Shows | Order |
-|---|---|---|
-| Folder ("This folder") | Subfolders as tiles, then files | Folders first, then the chosen sort |
+| View                         | Shows                                            | Order                                    |
+|------------------------------|--------------------------------------------------|------------------------------------------|
+| Folder ("This folder")       | Subfolders as tiles, then files                  | Folders first, then the chosen sort      |
 | Expanded ("With subfolders") | Every file below, one flat list, no folder tiles | The chosen sort; newest first by default |
 
 One toggle switches; the tree has the matching action. The order is up to three sort keys ([0035](0035-sorting-by-several-keys.md)).
@@ -33,16 +33,16 @@ One toggle switches; the tree has the matching action. The order is up to three 
 
 ### Two tiers of folder
 
-| | Visited folder | Library folder |
-|---|---|---|
-| How it gets there | The user opened it | Marked as library, itself or a parent |
-| Listing stored in `library.db` | Yes | Yes |
-| Thumbnails | For an opened folder at once ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)) | Everything, in the background |
-| Hashes, source, tagger, embeddings, captions | On request, or for files the user tags | Everything, in the background |
-| Watched | While open | Always |
-| Manual tags and notes | Allowed | Allowed |
-| Search and similarity | What has been processed | Everything |
-| Pruned when unused | After 30 days without a visit, unless kept | Never |
+|                                              | Visited folder                                                                        | Library folder                        |
+|----------------------------------------------|---------------------------------------------------------------------------------------|---------------------------------------|
+| How it gets there                            | The user opened it                                                                    | Marked as library, itself or a parent |
+| Listing stored in `library.db`               | Yes                                                                                   | Yes                                   |
+| Thumbnails                                   | For an opened folder at once ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)) | Everything, in the background         |
+| Hashes, source, tagger, embeddings, captions | On request, or for files the user tags                                                | Everything, in the background         |
+| Watched                                      | While open                                                                            | Always                                |
+| Manual tags and notes                        | Allowed                                                                               | Allowed                               |
+| Search and similarity                        | What has been processed                                                               | Everything                            |
+| Pruned when unused                           | After 30 days without a visit, unless kept                                            | Never                                 |
 
 One code path: a folder is listed into the same tables, and a flag decides whether background jobs and the watcher apply. The library mark covers subfolders; parts are excluded by a list or name patterns in settings, or a `.ignore` file. Where a library folder may be, and files dropped in from Explorer: [0025](0025-library-folder-rules-and-exclusions.md). Network and removable drives are browsable only, never library.
 

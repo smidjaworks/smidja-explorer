@@ -26,24 +26,24 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 
 [docs/phases.md](docs/phases.md) has the short version, [docs/plan.md](docs/plan.md) the full one.
 
-| Phase | You get |
-|---|---|
-| 1a to 4d | Built: see [What works today](#what-works-today) |
-| 4e | PSD, Clip Studio Paint and camera raw files; colour palettes and search by colour |
-| 5 | A description of every image by a local model, searchable by words and meaning |
-| 7 | The app's own name; a command line and an MCP server |
-| 8 | The release: an installer, updates, a Linux package, a second interface language |
+| Phase    | You get                                                                           |
+|----------|-----------------------------------------------------------------------------------|
+| 1a to 4d | Built: see [What works today](#what-works-today)                                  |
+| 4e       | PSD, Clip Studio Paint and camera raw files; colour palettes and search by colour |
+| 5        | A description of every image by a local model, searchable by words and meaning    |
+| 7        | The app's own name; a command line and an MCP server                              |
+| 8        | The release: an installer, updates, a Linux package, a second interface language  |
 
 ## Getting started
 
-| Tool | Version | Notes |
-|---|---|---|
-| Windows | 11 | The only supported system for now |
-| Go | 1.27, 64-bit | The 32-bit build is not enough |
-| Node and npm | 22.12 or later | Build time only |
-| Zig | 0.17.1 | Builds the worker |
-| `wails3` | 3.1.0 | `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0` |
-| WebView2 | Any current | Comes with Windows 11 |
+| Tool         | Version        | Notes                                                       |
+|--------------|----------------|-------------------------------------------------------------|
+| Windows      | 11             | The only supported system for now                           |
+| Go           | 1.27, 64-bit   | The 32-bit build is not enough                              |
+| Node and npm | 22.12 or later | Build time only                                             |
+| Zig          | 0.17.1         | Builds the worker                                           |
+| `wails3`     | 3.1.0          | `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0` |
+| WebView2     | Any current    | Comes with Windows 11                                       |
 
 ```powershell
 wails3 build        # worker, bindings, UI and app into bin/
@@ -51,14 +51,14 @@ wails3 build        # worker, bindings, UI and app into bin/
 wails3 dev          # development, with hot reload of the UI
 ```
 
-| Command | Does |
-|---|---|
-| `wails3 task test` | `go vet`, `go test`, the worker's tests and the UI's unit tests |
-| `wails3 task test:full` | The same with the long scale tests of the thumbnail and vector stores |
-| `wails3 task lint` | The Go linters, the UI format check and the type check |
-| `wails3 task fmt` | Formats Go and UI code |
-| `wails3 task portable` | Builds, then makes `bin/portable/reflib/` and its zip, with the licences |
-| `wails3 task db:status` | The library file's migrations, applied and pending; `CLI_ARGS="-store thumbs"` (or `vectors`) for the other two |
+| Command                                       | Does                                                                                                                                                                                   |
+|-----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `wails3 task test`                            | `go vet`, `go test`, the worker's tests and the UI's unit tests                                                                                                                        |
+| `wails3 task test:full`                       | The same with the long scale tests of the thumbnail and vector stores                                                                                                                  |
+| `wails3 task lint`                            | The Go linters, the UI format check and the type check                                                                                                                                 |
+| `wails3 task fmt`                             | Formats Go and UI code                                                                                                                                                                 |
+| `wails3 task portable`                        | Builds, then makes `bin/portable/reflib/` and its zip, with the licences                                                                                                               |
+| `wails3 task db:status`                       | The library file's migrations, applied and pending; `CLI_ARGS="-store thumbs"` (or `vectors`) for the other two                                                                        |
 | `wails3 task synthlib`, `wails3 task measure` | The synthetic library and the measured targets ([docs/measured-targets.md](docs/measured-targets.md)); on request only ([ADR 0039](docs/adr/0039-measuring-performance-on-request.md)) |
 
 [docs/build.md](docs/build.md) has the toolchains in detail. To run the app on test folders only, set `REFLIB_DATA` and `REFLIB_PLACES`: see [docs/build.md](docs/build.md#running-the-app-on-test-folders-only).
@@ -67,12 +67,12 @@ wails3 dev          # development, with hot reload of the UI
 
 ![Architecture: the UI in a webview, the Go app with its services and stores, and the worker process](docs/diagrams/architecture.svg)
 
-| Part | Made with | Does |
-|---|---|---|
-| App | Go, [Wails v3](https://v3.wails.io) | The window, the services the UI calls, the library, the job queue |
-| UI | [Preact](https://preactjs.com), signals, Vite | Everything you see; runs in the system webview |
+| Part    | Made with                                              | Does                                                               |
+|---------|--------------------------------------------------------|--------------------------------------------------------------------|
+| App     | Go, [Wails v3](https://v3.wails.io)                    | The window, the services the UI calls, the library, the job queue  |
+| UI      | [Preact](https://preactjs.com), signals, Vite          | Everything you see; runs in the system webview                     |
 | Library | SQLite through [Bun](https://bun.uptrace.dev), pure Go | Files, folders, tags, sources, jobs; schema kept as SQL migrations |
-| Worker | Zig | Image decoding and model inference with ONNX Runtime on CUDA |
+| Worker  | Zig                                                    | Image decoding and model inference with ONNX Runtime on CUDA       |
 
 - **Go first.** Anything that can be Go is Go; the app builds without a C compiler. Native work lives in the worker, a separate process the app can restart.
 - **Local only.** No image, and nothing about one, leaves the machine; the only connections are the downloads you start.
@@ -83,28 +83,28 @@ Each decision has a record with its reasons: [docs/adr](docs/adr/README.md).
 
 ## Where your data lives
 
-| What | Where |
-|---|---|
-| The library (`library.db`), the thumbnails (`thumbs.db`) and the image vectors (`vectors.db`) | `%LocalAppData%\reflib\` |
-| The copies made before a schema change, the last three | `library.db.before-migration-<time>.bak`, beside it |
-| The log, and the file log of every change to your files | `logs\reflib.log` and `logs\files.jsonl`, beside it |
-| The models and the GPU pack | `models\` beside the app, unless changed in Settings |
-| Your images | Where they already are |
+| What                                                                                          | Where                                                |
+|-----------------------------------------------------------------------------------------------|------------------------------------------------------|
+| The library (`library.db`), the thumbnails (`thumbs.db`) and the image vectors (`vectors.db`) | `%LocalAppData%\reflib\`                             |
+| The copies made before a schema change, the last three                                        | `library.db.before-migration-<time>.bak`, beside it  |
+| The log, and the file log of every change to your files                                       | `logs\reflib.log` and `logs\files.jsonl`, beside it  |
+| The models and the GPU pack                                                                   | `models\` beside the app, unless changed in Settings |
+| Your images                                                                                   | Where they already are                               |
 
 Settings › Data and thumbnails moves the data folder; `data-folder.json` in the default folder then says where it is. `REFLIB_DATA` replaces the default folder. Deleting the data folder removes everything the app knows; your files are untouched.
 
 ## Documentation
 
-| Document | Holds |
-|---|---|
-| [docs/plan.md](docs/plan.md), [docs/phases.md](docs/phases.md) | The full plan; the phases in brief |
-| [docs/adr](docs/adr/README.md) | Decision records |
-| [docs/build.md](docs/build.md) | Toolchains, dependencies, the build, what is on disk |
-| [docs/wails.md](docs/wails.md), [docs/worker.md](docs/worker.md) | The shell and the worker in detail |
+| Document                                                                                             | Holds                                                            |
+|------------------------------------------------------------------------------------------------------|------------------------------------------------------------------|
+| [docs/plan.md](docs/plan.md), [docs/phases.md](docs/phases.md)                                       | The full plan; the phases in brief                               |
+| [docs/adr](docs/adr/README.md)                                                                       | Decision records                                                 |
+| [docs/build.md](docs/build.md)                                                                       | Toolchains, dependencies, the build, what is on disk             |
+| [docs/wails.md](docs/wails.md), [docs/worker.md](docs/worker.md)                                     | The shell and the worker in detail                               |
 | [docs/measured-targets.md](docs/measured-targets.md), [docs/failure-paths.md](docs/failure-paths.md) | The targets as measured; what the code does when something fails |
-| [docs/diagrams](docs/diagrams) | Architecture, pipeline and dependency diagrams |
-| [design/README.md](design/README.md) | The design canvas and the design system "Atelier Paper" |
-| [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) | How a change gets in; the rules the code follows |
+| [docs/diagrams](docs/diagrams)                                                                       | Architecture, pipeline and dependency diagrams                   |
+| [design/README.md](design/README.md)                                                                 | The design canvas and the design system "Atelier Paper"          |
+| [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md)                                           | How a change gets in; the rules the code follows                 |
 
 ## Licence
 

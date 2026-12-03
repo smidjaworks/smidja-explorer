@@ -14,12 +14,12 @@ Three stages:
 2. **Taggers, embedders and captioners** look at views of the kinds they read and return tags, an embedding or a description. They never see the original file. Each is a Go interface taking a batch of views, `contracts.Tagger`, `contracts.Embedder` or, from phase 5, `contracts.Captioner` (`Describe(ctx, []Input) ([]CaptionResult, error)`, one result per input in order); one implementation per place a model runs, and what is particular to a model is its catalogue entry ([0047](0047-phase-4-fast-models.md) §15, [0059](0059-model-contracts-and-search-by-meaning.md)).
 3. **Aggregation** combines per-view results into per-file evidence: tags by vote, embeddings by average, with the per-view ones kept. It comes with the first kind of file that has more than one view (video or documents, later); an image has one.
 
-| File type | Extractor produces | Models used |
-|---|---|---|
-| Image | The image itself | Image embedding, tagger, captioner |
-| Video (later) | Frames at scene changes, a poster frame, optionally a transcript | The image models, per frame |
-| PDF (later) | Text per page; a rendered page image for scans | Text models; image models for scans |
-| Text (later) | Chunks of text | Text embedding, a local language model for summary and topics |
+| File type     | Extractor produces                                               | Models used                                                   |
+|---------------|------------------------------------------------------------------|---------------------------------------------------------------|
+| Image         | The image itself                                                 | Image embedding, tagger, captioner                            |
+| Video (later) | Frames at scene changes, a poster frame, optionally a transcript | The image models, per frame                                   |
+| PDF (later)   | Text per page; a rendered page image for scans                   | Text models; image models for scans                           |
+| Text (later)  | Chunks of text                                                   | Text embedding, a local language model for summary and topics |
 
 **Generic from the first version**, because these are painful to retrofit:
 

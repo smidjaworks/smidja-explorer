@@ -22,13 +22,13 @@ Paper (light) is the default; Graphite (dark) has the same token names with othe
 
 ### What is carried into the repository
 
-| Part | How |
-|---|---|
-| Tokens | Copied as `tokens.json`; a build step writes them as CSS variables for both themes. The repository copy is what the app builds from |
-| Stylesheet | The design system's component stylesheet, copied unchanged |
-| Components | Ported to Preact by hand, one file each, same names, props and class names, so the stylesheet applies unchanged |
-| Fonts | Geist and Geist Mono shipped as font files, licence in the notices. No font is loaded from the network |
-| Icons | The design system's stroke icons, as one module |
+| Part       | How                                                                                                                                 |
+|------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| Tokens     | Copied as `tokens.json`; a build step writes them as CSS variables for both themes. The repository copy is what the app builds from |
+| Stylesheet | The design system's component stylesheet, copied unchanged                                                                          |
+| Components | Ported to Preact by hand, one file each, same names, props and class names, so the stylesheet applies unchanged                     |
+| Fonts      | Geist and Geist Mono shipped as font files, licence in the notices. No font is loaded from the network                              |
+| Icons      | The design system's stroke icons, as one module                                                                                     |
 
 Porting a few dozen small components beats a React compatibility layer and keeps plain Preact and signals ([0002](0002-go-wails-preact.md)).
 
@@ -43,14 +43,14 @@ Porting a few dozen small components beats a React compatibility layer and keeps
 
 The same thing looks and behaves the same everywhere. Where the system had two components for one pattern, one is kept and the other is merged into it. The merged names are gone: `SectionLabel`, `GroupHeader` and `StatusPill` were removed from the system, the app and every board once the screens were moved off them (2026-12-02).
 
-| Pattern | Kept | Merged into it | How |
-|---|---|---|---|
-| A heading | `Heading`, four levels | `SectionLabel` (level 3), `GroupHeader` (level 4), raw `section-label` spans and `h2`s in views | Level 1: a tab's page title, 20 px. Level 2: what a panel shows, 15 px, with meta, count and a line under it. Level 3: the label over a group of a sidebar or a panel, 12 px in `mute`. Level 4: the header over a group of items, with a count and a line under it, sticky or a button |
-| Folding a section | The fold of `Heading` | `SectionLabel`'s own fold button; `Disclosure` is now a folding `Heading` plus its body | At every level the chevron and the title are one button with `aria-expanded`. A screen that draws the group itself uses the folding heading alone |
-| A state | `Status` | `StatusPill` (`shape: 'pill'`) | A dot, or an icon, in the tone and a word; an optional detail and one small button. The pill is the window's one summary of background work. A `Badge` only counts or names a key; it never shows a state |
-| Something that floats and is not a menu | `Popover` (new) | `views/Popover.tsx` | A panel with the menu's shadow, a title and close button, a footer; Escape or a press outside closes it; its keys stay in it |
-| A menu opened from a button | `MenuButton` (new) | `Picker` + `Menu` opened by hand | With a value it looks like a Picker, without like a Button or an icon button. `Picker` stays as the look of a button that opens something else |
-| A toast | `Toast` inside one `ToastHost` (new) | The app's two hosts, `Notice` and the export's toast | Bottom centre, at most three, newest at the bottom. A toast has at most two actions, Undo first, and a close button; a failure keeps its toast |
+| Pattern                                 | Kept                                 | Merged into it                                                                                  | How                                                                                                                                                                                                                                                                                     |
+|-----------------------------------------|--------------------------------------|-------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| A heading                               | `Heading`, four levels               | `SectionLabel` (level 3), `GroupHeader` (level 4), raw `section-label` spans and `h2`s in views | Level 1: a tab's page title, 20 px. Level 2: what a panel shows, 15 px, with meta, count and a line under it. Level 3: the label over a group of a sidebar or a panel, 12 px in `mute`. Level 4: the header over a group of items, with a count and a line under it, sticky or a button |
+| Folding a section                       | The fold of `Heading`                | `SectionLabel`'s own fold button; `Disclosure` is now a folding `Heading` plus its body         | At every level the chevron and the title are one button with `aria-expanded`. A screen that draws the group itself uses the folding heading alone                                                                                                                                       |
+| A state                                 | `Status`                             | `StatusPill` (`shape: 'pill'`)                                                                  | A dot, or an icon, in the tone and a word; an optional detail and one small button. The pill is the window's one summary of background work. A `Badge` only counts or names a key; it never shows a state                                                                               |
+| Something that floats and is not a menu | `Popover` (new)                      | `views/Popover.tsx`                                                                             | A panel with the menu's shadow, a title and close button, a footer; Escape or a press outside closes it; its keys stay in it                                                                                                                                                            |
+| A menu opened from a button             | `MenuButton` (new)                   | `Picker` + `Menu` opened by hand                                                                | With a value it looks like a Picker, without like a Button or an icon button. `Picker` stays as the look of a button that opens something else                                                                                                                                          |
+| A toast                                 | `Toast` inside one `ToastHost` (new) | The app's two hosts, `Notice` and the export's toast                                            | Bottom centre, at most three, newest at the bottom. A toast has at most two actions, Undo first, and a close button; a failure keeps its toast                                                                                                                                          |
 
 Two components were added for design round A: `MediumBadge` (Photo, Art, AI-generated, Screenshot; filled when confirmed, dashed when suggested; a `GridTile` shows it top right through its `medium` prop) and `SourceChip` (where a suggestion came from: the source in words, the model or format, its own score; never filled or dashed, so it never reads as a tag). Design round B added `JobCard` (one kind of background work on the Queue: its name, its state as a Status, a count and a bar, what it does now, at most three small buttons; paused by the owner and failed carry a 3px bar at the left) and a `tone` on `ListRow` (a row that must stand out, such as a failed entry of the file log, and a tone per cell for a result in words). Design round 4d added `action` on `GridTile` (the Find similar button left of the corner control, shown on hover and focus only) and the icon `find-similar`. The system has 41 components and 49 icons.
 

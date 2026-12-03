@@ -10,13 +10,13 @@ A file's row holds what cannot be rebuilt: confirmed tags, a note, its source. F
 
 Diagram: [the life of a file's row](../diagrams/lifecycle.svg).
 
-| Case | The file | The row |
-|---|---|---|
-| Deleted in the app | Moved to the recycle bin ([0033](0033-deleting-is-an-option-with-guards.md)) | Marked deleted (`files.deleted_at`), hidden everywhere, removed for good 30 days later |
-| Restored from the bin within 30 days | Back at its old path | A listing that finds it at its path clears `deleted_at`; tags, note and source are as they were |
-| Missing: gone without the app | Unknown | Marked missing; hidden by default, shown by a filter; never removed automatically |
-| Missing file reappears | Found by the scan | From phase 2 matched by file identity and re-attached; before that, only at the same path |
-| Missing rows no longer wanted | | Removed by hand from the missing-files list: one, a selection, or all |
+| Case                                 | The file                                                                     | The row                                                                                         |
+|--------------------------------------|------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
+| Deleted in the app                   | Moved to the recycle bin ([0033](0033-deleting-is-an-option-with-guards.md)) | Marked deleted (`files.deleted_at`), hidden everywhere, removed for good 30 days later          |
+| Restored from the bin within 30 days | Back at its old path                                                         | A listing that finds it at its path clears `deleted_at`; tags, note and source are as they were |
+| Missing: gone without the app        | Unknown                                                                      | Marked missing; hidden by default, shown by a filter; never removed automatically               |
+| Missing file reappears               | Found by the scan                                                            | From phase 2 matched by file identity and re-attached; before that, only at the same path       |
+| Missing rows no longer wanted        |                                                                              | Removed by hand from the missing-files list: one, a selection, or all                           |
 
 - Deleting is off until switched on in the settings, is only ever a move to the recycle bin, fails when the bin cannot take the file, and applies only to files ([0033](0033-deleting-is-an-option-with-guards.md)).
 - "Removed for good" deletes the row, its evidence, tags and thumbnail. The scheduled backup (phase 8) will hold it until rotated out.

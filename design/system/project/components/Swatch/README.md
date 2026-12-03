@@ -10,15 +10,15 @@ One colour: a square of it, and when given its hex code and how much of the imag
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `color` | `string` | The colour as `#rrggbb`. Leave out for no colour: a dashed empty square. |
-| `size` | `'xs' \| 'sm' \| 'md' \| 'lg'` | 12, 20, 28 or 40px. `xs` sits in a Chip, `sm` in a row of text, `md` in the viewer's panel, `lg` in the picker's grid. Default `md`. |
-| `label` | `string` | Beside it in mono: the hex code, as `#b3402a`. |
-| `share` | `string` | After the label in `mute`: how much of the image it covers, formatted by the screen: `34%`. |
-| `selected` | `boolean` | Picked: a check on the colour, in `panel` or `text`, whichever reads on it. Makes a pressable swatch a toggle (`aria-pressed`). |
-| `onClick` | `() => void` | Makes it a button: search by the colour, or pick it. |
-| `title` | `string` | Tooltip: what a press does, `Search by #b3402a`. |
-| `aria-label` | `string` | Names it when it has no label. |
+| Prop         | Type                           | Notes                                                                                                                                |
+|--------------|--------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| `color`      | `string`                       | The colour as `#rrggbb`. Leave out for no colour: a dashed empty square.                                                             |
+| `size`       | `'xs' \| 'sm' \| 'md' \| 'lg'` | 12, 20, 28 or 40px. `xs` sits in a Chip, `sm` in a row of text, `md` in the viewer's panel, `lg` in the picker's grid. Default `md`. |
+| `label`      | `string`                       | Beside it in mono: the hex code, as `#b3402a`.                                                                                       |
+| `share`      | `string`                       | After the label in `mute`: how much of the image it covers, formatted by the screen: `34%`.                                          |
+| `selected`   | `boolean`                      | Picked: a check on the colour, in `panel` or `text`, whichever reads on it. Makes a pressable swatch a toggle (`aria-pressed`).      |
+| `onClick`    | `() => void`                   | Makes it a button: search by the colour, or pick it.                                                                                 |
+| `title`      | `string`                       | Tooltip: what a press does, `Search by #b3402a`.                                                                                     |
+| `aria-label` | `string`                       | Names it when it has no label.                                                                                                       |
 
 Mount it as `AtelierPaper.Swatch`.

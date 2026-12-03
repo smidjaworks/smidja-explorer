@@ -87,22 +87,22 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 {"t":1764583323140,"seq":4183,"phase":"end","op":"move","area":"owner","root":3,"from":"a.png","to":"cats\\a.png","size":482113,"by":"job.transfer","action":"a1764583320001-7","job":"transfer","result":"ok","ms":17}
 ```
 
-| Field | Holds |
-|---|---|
-| `t` | Unix milliseconds |
-| `seq` | A number that only grows, across files and restarts: a gap shows a lost line |
-| `phase` | `begin` before a change, `end` after it; a read has one line, `read` |
-| `op` | `mkdir`, `rename`, `copy`, `move`, `rmdir`, `trash`, `restore`, `create`, `commit`, `abandon`, `open-with`, `reveal`, `list`, `stat`, `open`, `walk`, `origin`, `watch`, `hand-over`, `reads` (a count, §4) |
-| `area` | `owner`, the only one written for now (§6) |
-| `root` | The library folder a path is inside, by its ID; absent for a path outside every library folder |
+| Field                      | Holds                                                                                                                                                                                                                      |
+|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `t`                        | Unix milliseconds                                                                                                                                                                                                          |
+| `seq`                      | A number that only grows, across files and restarts: a gap shows a lost line                                                                                                                                               |
+| `phase`                    | `begin` before a change, `end` after it; a read has one line, `read`                                                                                                                                                       |
+| `op`                       | `mkdir`, `rename`, `copy`, `move`, `rmdir`, `trash`, `restore`, `create`, `commit`, `abandon`, `open-with`, `reveal`, `list`, `stat`, `open`, `walk`, `origin`, `watch`, `hand-over`, `reads` (a count, §4)                |
+| `area`                     | `owner`, the only one written for now (§6)                                                                                                                                                                                 |
+| `root`                     | The library folder a path is inside, by its ID; absent for a path outside every library folder                                                                                                                             |
 | `path`, or `from` and `to` | Relative to `root` when there is one, to keep the lines short; full paths otherwise; `paths` for a trash of several. A `{"op":"root"}` line with the folder's full path is written once per log file, before its first use |
-| `size` | Bytes moved, copied or written, when known |
-| `by`, `action`, `job` | The actor (§1); `by` is `unknown` when the context has none |
-| `begin` | On an `end` line, the `seq` of its `begin` line, so the two meet when other lines come between them |
-| `step` | The undo step (0046 §3), on a closing `{"op":"step"}` line written when the action's step is stored, and when an undo or redo turns a step of files, so the step's ID and the action's lines meet |
-| `result` | `ok`, `refused` (a guard said no: deleting off, name taken, no bin), `failed`, `stopped` |
-| `err` | The error's code (`name_taken`, `in_use`, `denied`, `no_recycle_bin`, …), never a sentence |
-| `ms` | How long it took |
+| `size`                     | Bytes moved, copied or written, when known                                                                                                                                                                                 |
+| `by`, `action`, `job`      | The actor (§1); `by` is `unknown` when the context has none                                                                                                                                                                |
+| `begin`                    | On an `end` line, the `seq` of its `begin` line, so the two meet when other lines come between them                                                                                                                        |
+| `step`                     | The undo step (0046 §3), on a closing `{"op":"step"}` line written when the action's step is stored, and when an undo or redo turns a step of files, so the step's ID and the action's lines meet                          |
+| `result`                   | `ok`, `refused` (a guard said no: deleting off, name taken, no bin), `failed`, `stopped`                                                                                                                                   |
+| `err`                      | The error's code (`name_taken`, `in_use`, `denied`, `no_recycle_bin`, …), never a sentence                                                                                                                                 |
+| `ms`                       | How long it took                                                                                                                                                                                                           |
 
 - **A change writes its `begin` line before it touches the disk.** If that line cannot be written, the change is refused (`ErrAuditUnwritten`) and nothing moves. A change that found the log full or the disk unwritable stops; the owner's files are never changed unrecorded.
 - **Each line is one write call** to a file opened for appending; the file is flushed to disk at once for `trash`, `restore` and the `step` line that ends an action, and for any other change at most a second after it. The log is opened at its first line and again after a failure, so a data folder that comes back is written to again; the last `seq` is read from the end of the newest log file then.
@@ -110,11 +110,11 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 
 ### 4. Levels
 
-| Class | Methods | Recorded |
-|---|---|---|
-| Changes | `MakeDir`, `Rename`, `CopyFile`, `MoveFile`, `RemoveEmptyDir`, `Trash`, `Restore`, `CreateNew` with `Commit` and `Abandon` | **Always.** Not a setting |
-| Hand-offs | `OpenWithSystem`, `Reveal` | Always (a program opened on a file may change it). `Icon` counts as a read |
-| Reads | `List`, `Stat`, `Walk`, `Open`, `ReadOrigin`, `Watch`, `HandOver`, `Icon` | A setting: **Off** (default), **Counted**, **Every read** |
+| Class     | Methods                                                                                                                    | Recorded                                                                   |
+|-----------|----------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
+| Changes   | `MakeDir`, `Rename`, `CopyFile`, `MoveFile`, `RemoveEmptyDir`, `Trash`, `Restore`, `CreateNew` with `Commit` and `Abandon` | **Always.** Not a setting                                                  |
+| Hand-offs | `OpenWithSystem`, `Reveal`                                                                                                 | Always (a program opened on a file may change it). `Icon` counts as a read |
+| Reads     | `List`, `Stat`, `Walk`, `Open`, `ReadOrigin`, `Watch`, `HandOver`, `Icon`                                                  | A setting: **Off** (default), **Counted**, **Every read**                  |
 
 - **Counted** writes one `reads` line a minute for each caller that read (its `by` and `job`, not each action: a screen makes an action of every call): how many of each op (`counts`), and the bytes of the files opened (`bytes`). A scan of 150,000 files is a handful of lines. A tally a minute old is written with the next read counted, and every tally when the log closes.
 - **Every read** is for finding a fault, and says so in the settings: a full walk writes some 150,000 lines.
@@ -132,16 +132,16 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 
 The gateway is for the owner's files. The app's own:
 
-| What | Through the gateway | Why |
-|---|---|---|
-| `library.db`, `thumbs.db`, `vectors.db`, journals, the copies before a migration | No | SQLite does its own I/O; `internal/sqlitedb` stays the only place that opens or copies them (as now) |
-| `reflib.log`, the crash log, the file log itself | No | A log cannot audit its own writes |
-| Small state in the data folder: session, window place, bootstrap, last export, comparison report, the import's unmatched lines, the update cache | No. The session, window place, bootstrap, last export and comparison report through one small writer, `internal/app`'s `writeReplace`, which refuses any path outside the data folder (the bootstrap's, the default folder) | Rewritten on every change of tabs; they are the app's, under names it chose, in a folder that may not be inside a library folder (0025) |
-| The models folder: downloads, the runtime pack, the manifest | No, written in `internal/models`, through its own part file (`part.go`) | The app's own files, checked by size and SHA-256 |
-| The export's scratch: its file lines, gathered before the header that counts them | No: a file made new in the data folder (`app/scratch.go`) and removed when the export ends; a scratch left by an export the app ended in the middle of is removed at the next start | The app's own, never in the owner's folder |
-| The stand-ins ([0056](0056-stand-in-images-for-more-formats.md)): the picture an adapter makes of a file the worker does not decode, for the worker to read | No: written to the data folder's `standins\` (`app/scratch.go`), removed a minute after their last use, at shutdown and at the next start. The original they are made from is read through the gateway's `Open` | The app's own, never in the owner's folder |
-| Moving the models folder (`models/move.go`), old model files to the bin (`models/files.go:100`), moving the data folder (`app/movedata.go`) | No, as now | The owner's choice: these are the app's own folders, moved or cleared at the owner's request, and are not recorded with the owner's files |
-| The export and "Save the list" | **Yes, area `owner`**, through `CreateNew` | They write into a folder the owner chose |
+| What                                                                                                                                                        | Through the gateway                                                                                                                                                                                                         | Why                                                                                                                                       |
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `library.db`, `thumbs.db`, `vectors.db`, journals, the copies before a migration                                                                            | No                                                                                                                                                                                                                          | SQLite does its own I/O; `internal/sqlitedb` stays the only place that opens or copies them (as now)                                      |
+| `reflib.log`, the crash log, the file log itself                                                                                                            | No                                                                                                                                                                                                                          | A log cannot audit its own writes                                                                                                         |
+| Small state in the data folder: session, window place, bootstrap, last export, comparison report, the import's unmatched lines, the update cache            | No. The session, window place, bootstrap, last export and comparison report through one small writer, `internal/app`'s `writeReplace`, which refuses any path outside the data folder (the bootstrap's, the default folder) | Rewritten on every change of tabs; they are the app's, under names it chose, in a folder that may not be inside a library folder (0025)   |
+| The models folder: downloads, the runtime pack, the manifest                                                                                                | No, written in `internal/models`, through its own part file (`part.go`)                                                                                                                                                     | The app's own files, checked by size and SHA-256                                                                                          |
+| The export's scratch: its file lines, gathered before the header that counts them                                                                           | No: a file made new in the data folder (`app/scratch.go`) and removed when the export ends; a scratch left by an export the app ended in the middle of is removed at the next start                                         | The app's own, never in the owner's folder                                                                                                |
+| The stand-ins ([0056](0056-stand-in-images-for-more-formats.md)): the picture an adapter makes of a file the worker does not decode, for the worker to read | No: written to the data folder's `standins\` (`app/scratch.go`), removed a minute after their last use, at shutdown and at the next start. The original they are made from is read through the gateway's `Open`             | The app's own, never in the owner's folder                                                                                                |
+| Moving the models folder (`models/move.go`), old model files to the bin (`models/files.go:100`), moving the data folder (`app/movedata.go`)                 | No, as now                                                                                                                                                                                                                  | The owner's choice: these are the app's own folders, moved or cleared at the owner's request, and are not recorded with the owner's files |
+| The export and "Save the list"                                                                                                                              | **Yes, area `owner`**, through `CreateNew`                                                                                                                                                                                  | They write into a folder the owner chose                                                                                                  |
 
 The gateway is told the data folder and the models folder (`audit.Options.Own`); a call whose every path is inside them is not recorded, and a path inside neither is `owner`. The models folder's own moves, copies and trash go through the same `Files`, unrecorded by this rule.
 

@@ -9,20 +9,20 @@ The terms of a download, shown before it starts and in About › Licences: the l
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `name` | `string` | What the licence covers: a model, the runtime, a part of the GPU pack. Left out inside a row that names it already, as a plain block in a model's DownloadRow. |
-| `licence` | `string` | The licence's short name or SPDX ID, such as `Apache-2.0`. |
-| `summary` | `string` | One plain line on what it allows. |
-| `source` | `string` | Where the files come from, in mono: repository and commit. |
-| `note` | `string` | A warning in `warn`, such as `Non-commercial licence` or `Licence not clear`. |
-| `accepted` | `string` | Shown in `ok` once accepted, such as `Accepted 30 Nov 2026`. |
-| `readLabel` | `string` | Label of the plain button that shows the text, such as `Read the licence`. |
-| `onRead` | `() => void` |  |
-| `cardLabel` | `string` | Label of the plain button that opens the model card. |
-| `onCard` | `() => void` |  |
-| `open` | `boolean` | Show the text under the block. |
-| `plain` | `boolean` | No ground and no padding, when it sits inside a raised row, such as a model's DownloadRow on the Models tab. |
-| `children` | `ReactNode` | The licence text, shown as written in a scrolling well while open. |
+| Prop        | Type         | Notes                                                                                                                                                          |
+|-------------|--------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `name`      | `string`     | What the licence covers: a model, the runtime, a part of the GPU pack. Left out inside a row that names it already, as a plain block in a model's DownloadRow. |
+| `licence`   | `string`     | The licence's short name or SPDX ID, such as `Apache-2.0`.                                                                                                     |
+| `summary`   | `string`     | One plain line on what it allows.                                                                                                                              |
+| `source`    | `string`     | Where the files come from, in mono: repository and commit.                                                                                                     |
+| `note`      | `string`     | A warning in `warn`, such as `Non-commercial licence` or `Licence not clear`.                                                                                  |
+| `accepted`  | `string`     | Shown in `ok` once accepted, such as `Accepted 30 Nov 2026`.                                                                                                   |
+| `readLabel` | `string`     | Label of the plain button that shows the text, such as `Read the licence`.                                                                                     |
+| `onRead`    | `() => void` |                                                                                                                                                                |
+| `cardLabel` | `string`     | Label of the plain button that opens the model card.                                                                                                           |
+| `onCard`    | `() => void` |                                                                                                                                                                |
+| `open`      | `boolean`    | Show the text under the block.                                                                                                                                 |
+| `plain`     | `boolean`    | No ground and no padding, when it sits inside a raised row, such as a model's DownloadRow on the Models tab.                                                   |
+| `children`  | `ReactNode`  | The licence text, shown as written in a scrolling well while open.                                                                                             |
 
 Mount it as `AtelierPaper.LicenceBlock`.

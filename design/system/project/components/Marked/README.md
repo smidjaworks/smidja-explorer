@@ -7,9 +7,9 @@ A line of text with the words a search matched marked: a tile's caption, a cell 
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `text` | `string` | The line of text, shown as it is. |
+| Prop    | Type             | Notes                                                                                                                                                                                            |
+|---------|------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `text`  | `string`         | The line of text, shown as it is.                                                                                                                                                                |
 | `marks` | `{start, end}[]` | The ranges to mark, as offsets into `text` (from `start` up to but not including `end`). Ranges that overlap or touch are joined; out of range they are cut to the text; empty ones are dropped. |
 
 Mount it as `AtelierPaper.Marked`.

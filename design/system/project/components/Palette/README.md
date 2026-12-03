@@ -9,14 +9,14 @@ A picture's palette: the one way the app shows one. The strip at a glance, and w
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `colors` | `{hex, share, shareText?, title?}[]` | The palette, largest share first, at most five. `share` sizes the band (any unit, the API's thousandths); `shareText` is the share as the screen formatted it (`34%`), shown beside the code; `title` is the band's and the swatch's tooltip. |
-| `size` | `'sm' \| 'md'` | `md` (default): the 24px strip and the codes under it, where the palette is the subject: the viewer's Colours, the head of Like this palette's tab. `sm`: the 8px strip alone, where it explains a result: under a tile. |
-| `selected` | `string` | The hex of the colour searched by: its band marked, as PaletteStrip's `selected`. |
-| `onPick` | `(hex: string) => void` | Makes each band and each code a button: search by that colour. |
-| `onMenu` | `(hex: string, event: MouseEvent) => void` | A right click, the menu key or Shift+F10 on a code: the colour's menu (search by it, copy its code). |
-| `empty` | `string` | No colours: the sentence under the dashed strip, such as why there are none. `md` only. |
-| `aria-label` | `string` | What the palette is: `Palette of dusk_patrol.png`. |
+| Prop         | Type                                       | Notes                                                                                                                                                                                                                                         |
+|--------------|--------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `colors`     | `{hex, share, shareText?, title?}[]`       | The palette, largest share first, at most five. `share` sizes the band (any unit, the API's thousandths); `shareText` is the share as the screen formatted it (`34%`), shown beside the code; `title` is the band's and the swatch's tooltip. |
+| `size`       | `'sm' \| 'md'`                             | `md` (default): the 24px strip and the codes under it, where the palette is the subject: the viewer's Colours, the head of Like this palette's tab. `sm`: the 8px strip alone, where it explains a result: under a tile.                      |
+| `selected`   | `string`                                   | The hex of the colour searched by: its band marked, as PaletteStrip's `selected`.                                                                                                                                                             |
+| `onPick`     | `(hex: string) => void`                    | Makes each band and each code a button: search by that colour.                                                                                                                                                                                |
+| `onMenu`     | `(hex: string, event: MouseEvent) => void` | A right click, the menu key or Shift+F10 on a code: the colour's menu (search by it, copy its code).                                                                                                                                          |
+| `empty`      | `string`                                   | No colours: the sentence under the dashed strip, such as why there are none. `md` only.                                                                                                                                                       |
+| `aria-label` | `string`                                   | What the palette is: `Palette of dusk_patrol.png`.                                                                                                                                                                                            |
 
 Mount it as `AtelierPaper.Palette`.

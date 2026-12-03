@@ -16,11 +16,11 @@ The screens are drawn in design round A. This decision is the data the screens w
 
 One entry per kind of `contracts.TagKinds`, keyed by the kind:
 
-| Field | Values | Default | What it says |
-|---|---|---|---|
-| `sidebar` | `all`, `off` | `all`, but `off` for meta | whether the kind's tags are among the most used of "Tags in this view" |
-| `tiles` | `none`, `confirmed`, `suggested` | `none` | the tags drawn on a file's tile: none, the confirmed ones, or the suggested ones too |
-| `viewer` | `confirmed`, `suggested` | `suggested` | the tags in the viewer's panel: the confirmed ones, or the suggested ones too |
+| Field     | Values                           | Default                   | What it says                                                                         |
+|-----------|----------------------------------|---------------------------|--------------------------------------------------------------------------------------|
+| `sidebar` | `all`, `off`                     | `all`, but `off` for meta | whether the kind's tags are among the most used of "Tags in this view"               |
+| `tiles`   | `none`, `confirmed`, `suggested` | `none`                    | the tags drawn on a file's tile: none, the confirmed ones, or the suggested ones too |
+| `viewer`  | `confirmed`, `suggested`         | `suggested`               | the tags in the viewer's panel: the confirmed ones, or the suggested ones too        |
 
 - `Get` always returns every kind, the defaults filling those never stored; a stored entry of a kind no longer known, or with a value no longer offered, reads as the default. `sidebar` was a switch, then three values: a stored `true` reads as `all`, a stored `false` and the old `pinned` (Pinned only) as `off`. No migration rewrites it; the next save stores the text.
 - `Set` stores it with the other settings. A key that is not a kind is refused with `tag_kind_unknown`, a value not offered (`pinned` included) with `tag_display_setting` (values: kind, sidebar, tiles, viewer), before anything is stored; a kind left out takes its default; a missing `tagDisplay` (null) leaves the stored one as it is.

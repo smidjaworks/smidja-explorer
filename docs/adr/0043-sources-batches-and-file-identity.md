@@ -33,19 +33,19 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
   - a test name for each pattern.
 - **First sites**:
 
-| Site | Hosts | From the name |
-|---|---|---|
-| Pixiv | `pixiv.net`, `i.pximg.net` | artwork ID (`<id>_p<n>`) |
-| Twitter/X | `x.com`, `twitter.com`, `twimg.com`, `t.co` | nothing: the names do not lead back to a tweet; the tweet and its author from a recorded `/<user>/status/<id>` page |
-| Danbooru | `danbooru.donmai.us`, `cdn.donmai.us` | MD5 names, and `__<tags>_drawn_by_<artist>__<md5>` |
-| ArtStation | `artstation.com`, `cdna.artstation.com` | nothing reliable |
-| DeviantArt | `deviantart.com`, `wixmp.com` | deviation ID (`<title>_by_<artist>_d<base36>`) |
-| Pinterest | `pinterest.com` and its country domains (`pinterest.de`, `pinterest.co.uk`, ...), `pin.it`, `pinimg.com` | nothing: hashed names; the pin from a recorded `/pin/<id>` page |
-| 35photo | `35photo.pro` | nothing reliable |
-| Zerochan | `zerochan.net` | post ID and one tag (`<Tag.With.Dots>.full.<id>`: `Yae.Miko.full.<id>` is post `<id>` and the tag "Yae Miko") |
-| pixivFANBOX | `fanbox.cc` | nothing: the media address holds the post ID, but a post's address needs its creator (`<creator>.fanbox.cc/posts/<id>`), which is not recorded |
-| Reddit | `reddit.com`, `redd.it` | nothing: media IDs |
-| Civitai | `civitai.com` | nothing: image IDs or prompt text |
+| Site        | Hosts                                                                                                    | From the name                                                                                                                                  |
+|-------------|----------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| Pixiv       | `pixiv.net`, `i.pximg.net`                                                                               | artwork ID (`<id>_p<n>`)                                                                                                                       |
+| Twitter/X   | `x.com`, `twitter.com`, `twimg.com`, `t.co`                                                              | nothing: the names do not lead back to a tweet; the tweet and its author from a recorded `/<user>/status/<id>` page                            |
+| Danbooru    | `danbooru.donmai.us`, `cdn.donmai.us`                                                                    | MD5 names, and `__<tags>_drawn_by_<artist>__<md5>`                                                                                             |
+| ArtStation  | `artstation.com`, `cdna.artstation.com`                                                                  | nothing reliable                                                                                                                               |
+| DeviantArt  | `deviantart.com`, `wixmp.com`                                                                            | deviation ID (`<title>_by_<artist>_d<base36>`)                                                                                                 |
+| Pinterest   | `pinterest.com` and its country domains (`pinterest.de`, `pinterest.co.uk`, ...), `pin.it`, `pinimg.com` | nothing: hashed names; the pin from a recorded `/pin/<id>` page                                                                                |
+| 35photo     | `35photo.pro`                                                                                            | nothing reliable                                                                                                                               |
+| Zerochan    | `zerochan.net`                                                                                           | post ID and one tag (`<Tag.With.Dots>.full.<id>`: `Yae.Miko.full.<id>` is post `<id>` and the tag "Yae Miko")                                  |
+| pixivFANBOX | `fanbox.cc`                                                                                              | nothing: the media address holds the post ID, but a post's address needs its creator (`<creator>.fanbox.cc/posts/<id>`), which is not recorded |
+| Reddit      | `reddit.com`, `redd.it`                                                                                  | nothing: media IDs                                                                                                                             |
+| Civitai     | `civitai.com`                                                                                            | nothing: image IDs or prompt text                                                                                                              |
 
 - A new site is a new entry with its test names; the next build knows it, and files already scanned are read again in the background: each file keeps the version of the list (a hash of the file) it was read with.
 - Each producer's claim carries its own confidence: a referrer 0.9, a host 0.8, a name pattern its weight in the list, a sidecar 0.8; agreeing claims combine as 1 − (1 − a)(1 − b). The site of a file is the one with the highest combined confidence. A name carrying an MD5 rises to 0.95 when the file's own MD5 is the same and loses half its weight when it differs; the file is read again once the worker gives its MD5.

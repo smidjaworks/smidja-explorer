@@ -5,13 +5,13 @@ A choice between two to four views of the same content.
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `options` | `string[] \| {value, label, disabled?, title?}[]` | Two to four choices. A comma-separated string also works. A choice that cannot be made now is `disabled`, greyed, with why in its `title` (Meaning without the text model, board 96). |
-| `value` | `string` | Chosen value. Leave out to let it keep its own state. |
-| `defaultValue` | `string` | First option if left out. |
-| `onChange` | `(value: string) => void` |  |
-| `fill` | `boolean` | Stretch to the width of the container, segments equal. |
-| `aria-label` | `string` | What is being chosen. |
+| Prop           | Type                                              | Notes                                                                                                                                                                                 |
+|----------------|---------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `options`      | `string[] \| {value, label, disabled?, title?}[]` | Two to four choices. A comma-separated string also works. A choice that cannot be made now is `disabled`, greyed, with why in its `title` (Meaning without the text model, board 96). |
+| `value`        | `string`                                          | Chosen value. Leave out to let it keep its own state.                                                                                                                                 |
+| `defaultValue` | `string`                                          | First option if left out.                                                                                                                                                             |
+| `onChange`     | `(value: string) => void`                         |                                                                                                                                                                                       |
+| `fill`         | `boolean`                                         | Stretch to the width of the container, segments equal.                                                                                                                                |
+| `aria-label`   | `string`                                          | What is being chosen.                                                                                                                                                                 |
 
 Mount it as `AtelierPaper.SegmentedControl`.

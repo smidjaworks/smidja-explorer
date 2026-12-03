@@ -10,12 +10,12 @@ Anything that can be Go is Go; the worker holds only what needs the C libraries 
 
 All native work runs in `rlworker.exe`, written in Zig, started and supervised by the app.
 
-| Zig part | What it does |
-|---|---|
-| Protocol loop | JSON lines from stdin, responses to stdout |
-| Scheduling | A thread pool for decoding; one inference thread per model with micro-batching |
-| Reading and hashing | Reads each file once; MD5; the grey image for the perceptual hash |
-| Model glue | Pre-processing per the manifest, L2 normalisation, tagger thresholds and tag names, batching |
+| Zig part            | What it does                                                                                 |
+|---------------------|----------------------------------------------------------------------------------------------|
+| Protocol loop       | JSON lines from stdin, responses to stdout                                                   |
+| Scheduling          | A thread pool for decoding; one inference thread per model with micro-batching               |
+| Reading and hashing | Reads each file once; MD5; the grey image for the perceptual hash                            |
+| Model glue          | Pre-processing per the manifest, L2 normalisation, tagger thresholds and tag names, batching |
 
 **Two C shims**, over libvips and ONNX Runtime (about 400 to 500 lines). Zig 0.17 has no `@cImport`, so the shims include the headers and expose plain functions Zig declares by hand ([build.md](../build.md#the-worker-in-detail)).
 

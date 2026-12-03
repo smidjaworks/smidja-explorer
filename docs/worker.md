@@ -6,15 +6,15 @@
 
 A small command-line program the app starts and feeds requests. It turns a file path into a thumbnail, hashes, an embedding or a list of tags.
 
-| The worker does | The worker does not |
-|---|---|
-| Read image files | Write any file |
-| Decode, resize and encode images | Touch a database |
-| Compute MD5 | Decide what to work on or in what order |
-| Reduce an image to 32 by 32 grey pixels | Compute the perceptual hash or tokenize text: both are Go |
-| Read embedded metadata | Retry, queue or remember anything |
-| Run ONNX models on the GPU | Download anything or open a network connection |
-| Answer on stdout | Talk to `llama-server`, the description model of phase 5: the app does |
+| The worker does                         | The worker does not                                                    |
+|-----------------------------------------|------------------------------------------------------------------------|
+| Read image files                        | Write any file                                                         |
+| Decode, resize and encode images        | Touch a database                                                       |
+| Compute MD5                             | Decide what to work on or in what order                                |
+| Reduce an image to 32 by 32 grey pixels | Compute the perceptual hash or tokenize text: both are Go              |
+| Read embedded metadata                  | Retry, queue or remember anything                                      |
+| Run ONNX models on the GPU              | Download anything or open a network connection                         |
+| Answer on stdout                        | Talk to `llama-server`, the description model of phase 5: the app does |
 
 It keeps no state between runs; after a crash the app starts a new one and repeats the set-up requests.
 
@@ -22,21 +22,21 @@ Why not Go: libvips and ONNX Runtime are C libraries, calling them from Go needs
 
 ## Parts
 
-| # | Part | File | Phase |
-|---|---|---|---|
-| 1 | Start-up, reader loop, one handler per method | `main.zig`, `handlers.zig` | 1 |
-| 2 | Protocol types, parser and writer | `protocol.zig` | 1 |
-| 3 | Thread pool and dispatch | `pool.zig` | 1 |
-| 4 | Image work | `image.zig` | 1 |
-| 5 | Perceptual hash | In the Go app | |
-| 6 | Windows specifics | `os.zig` | 1 |
-| 7 | libvips shim and its Zig declarations | `vips_shim.c`, `vips_shim.h`, `shims.zig` | 1 |
-| 8 | Inference | `infer.zig`, `prep.zig`, `cache.zig` | 4 |
-| 9 | Model families | `models.zig`, `labels.zig` | 4 |
-| 10 | ONNX Runtime shim | `ort.zig`, `ort_shim.c`, `ort_shim.h` | 4 |
-| 11 | Tokenizer | In the Go app | |
-| 12 | Tests | `test` blocks in each source file; `harness.zig`, `modeltest.zig`, `gputest.zig`, `testpng.zig` | 1 onwards |
-| 13 | Build script | `build.zig` (no `build.zig.zon`; libraries come from `cmd/fetchdeps`) | 0 |
+| #  | Part                                          | File                                                                                            | Phase     |
+|----|-----------------------------------------------|-------------------------------------------------------------------------------------------------|-----------|
+| 1  | Start-up, reader loop, one handler per method | `main.zig`, `handlers.zig`                                                                      | 1         |
+| 2  | Protocol types, parser and writer             | `protocol.zig`                                                                                  | 1         |
+| 3  | Thread pool and dispatch                      | `pool.zig`                                                                                      | 1         |
+| 4  | Image work                                    | `image.zig`                                                                                     | 1         |
+| 5  | Perceptual hash                               | In the Go app                                                                                   |           |
+| 6  | Windows specifics                             | `os.zig`                                                                                        | 1         |
+| 7  | libvips shim and its Zig declarations         | `vips_shim.c`, `vips_shim.h`, `shims.zig`                                                       | 1         |
+| 8  | Inference                                     | `infer.zig`, `prep.zig`, `cache.zig`                                                            | 4         |
+| 9  | Model families                                | `models.zig`, `labels.zig`                                                                      | 4         |
+| 10 | ONNX Runtime shim                             | `ort.zig`, `ort_shim.c`, `ort_shim.h`                                                           | 4         |
+| 11 | Tokenizer                                     | In the Go app                                                                                   |           |
+| 12 | Tests                                         | `test` blocks in each source file; `harness.zig`, `modeltest.zig`, `gputest.zig`, `testpng.zig` | 1 onwards |
+| 13 | Build script                                  | `build.zig` (no `build.zig.zon`; libraries come from `cmd/fetchdeps`)                           | 0         |
 
 The worker was planned at 1,000 to 2,000 lines of Zig and a few hundred of C; with the model path and its tests it is about 5,000 in all.
 
@@ -104,9 +104,9 @@ A metadata value is made valid UTF-8 first and cut to 64 KiB after, at a charact
 
 A new model of a known family needs only a manifest entry; a new family needs code here.
 
-| Family | Input | Output |
-|---|---|---|
-| `siglip`, `clip` | RGB, resized and normalised per the manifest, channel-first; tokens as given | The output named in `image_output` or `text_output`, L2-normalised |
+| Family                                   | Input                                                                                                                       | Output                                                                                                                  |
+|------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------|
+| `siglip`, `clip`                         | RGB, resized and normalised per the manifest, channel-first; tokens as given                                                | The output named in `image_output` or `text_output`, L2-normalised                                                      |
 | `danbooru-tagger` (`wd-tagger` the same) | Per the manifest: PixAI squashed RGB with mean 0.5, WD padded BGR channel-last 0 to 255, JoyTag padded RGB with CLIP's mean | Scores, after `activation`, at or above the namespace's threshold, with name and namespace from the labels file, sorted |
 
 Shared: turning RGB bytes into the expected float tensor (channel order, layout, mean and standard deviation); reading a labels file once at load; a known-answer test per family (fixed image, reference output, tolerance), the only thing that catches a quiet preprocessing mistake.
@@ -121,17 +121,17 @@ Tokenizing is plain computation, so it is Go ([ADR 0007](adr/0007-ml-runtime-wit
 
 ### 12. Tests
 
-| Test | Checks | Built |
-|---|---|---|
-| Unit tests (`zig build test`) | Parser, validation, the line reader and its 8 MiB limit, JSON strings (always valid UTF-8), base64, the thumbnail and metadata on PNGs made in the test (`testpng.zig`), the EXIF value cut, labels files, the cache, squash, crop and pad, transparency on the padding colour, tensors, score formatting | Yes |
-| Golden transcripts, shape | The parser accepts every request in the [golden folder](design/protocol/golden) | No |
-| Golden transcripts, replay | A real worker gives the listed `id` and error codes (`internal/worker/golden_test.go`) | Yes |
-| Model path on the CPU | The CPU build of ONNX Runtime (a test dependency fetched by `cmd/fetchdeps`) and a tiny ONNX model generated once into `worker/testdata` (a 16 by 16 input, a fixed linear layer and a sigmoid head, with its labels and reference outputs): `load_model` with `device` `cpu`, `embed`, `tag`, batching, both input element types, a fixed batch size; in `wails3 task test`, without a GPU ([ADR 0047](adr/0047-phase-4-fast-models.md) §16). Generated by `cmd/tinyonnx` (Go, protobuf written by hand), which a Go test keeps in step with the committed files | Yes (`modeltest.zig`) |
-| Damaged files of every format | A small JPEG, PNG, GIF, WebP, AVIF, TIFF and SVG in `worker/testdata/formats` (saved once by libvips' `vips.exe` from `tall.jpg`; the SVG by hand) each give a thumbnail whole, and cut short at five places or with bytes changed in the middle, a thumbnail with its probe and a model's input both end in a picture, `unsupported` or `decode_failed`, never `internal` or a crash (`image.zig`). libvips may read a file cut short, a JPEG most often, as a picture with its missing part grey | Yes |
-| Corpus run | Every corpus file gives a thumbnail or the expected error, never a crash or hang | No |
-| Parser fuzzing | Damaged lines never crash the reader | No |
-| Known-answer tests | SigLIP 2, PixAI and JoyTag on the graphics card match `internal/models/testdata/known-answer`: image cosine at least 0.99, text at least 0.999, the best phrase per image, strong tags within 0.2 (most within 0.01; the checkerboard's fine pattern resizes differently in libvips and Pillow) | Yes, when `REFLIB_TEST_MODELS` is set (`gputest.zig`) |
-| Soak run | Many thousands of requests with steady memory | No |
+| Test                          | Checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Built                                                 |
+|-------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------|
+| Unit tests (`zig build test`) | Parser, validation, the line reader and its 8 MiB limit, JSON strings (always valid UTF-8), base64, the thumbnail and metadata on PNGs made in the test (`testpng.zig`), the EXIF value cut, labels files, the cache, squash, crop and pad, transparency on the padding colour, tensors, score formatting                                                                                                                                                                                                                                                         | Yes                                                   |
+| Golden transcripts, shape     | The parser accepts every request in the [golden folder](design/protocol/golden)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | No                                                    |
+| Golden transcripts, replay    | A real worker gives the listed `id` and error codes (`internal/worker/golden_test.go`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Yes                                                   |
+| Model path on the CPU         | The CPU build of ONNX Runtime (a test dependency fetched by `cmd/fetchdeps`) and a tiny ONNX model generated once into `worker/testdata` (a 16 by 16 input, a fixed linear layer and a sigmoid head, with its labels and reference outputs): `load_model` with `device` `cpu`, `embed`, `tag`, batching, both input element types, a fixed batch size; in `wails3 task test`, without a GPU ([ADR 0047](adr/0047-phase-4-fast-models.md) §16). Generated by `cmd/tinyonnx` (Go, protobuf written by hand), which a Go test keeps in step with the committed files | Yes (`modeltest.zig`)                                 |
+| Damaged files of every format | A small JPEG, PNG, GIF, WebP, AVIF, TIFF and SVG in `worker/testdata/formats` (saved once by libvips' `vips.exe` from `tall.jpg`; the SVG by hand) each give a thumbnail whole, and cut short at five places or with bytes changed in the middle, a thumbnail with its probe and a model's input both end in a picture, `unsupported` or `decode_failed`, never `internal` or a crash (`image.zig`). libvips may read a file cut short, a JPEG most often, as a picture with its missing part grey                                                                | Yes                                                   |
+| Corpus run                    | Every corpus file gives a thumbnail or the expected error, never a crash or hang                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | No                                                    |
+| Parser fuzzing                | Damaged lines never crash the reader                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | No                                                    |
+| Known-answer tests            | SigLIP 2, PixAI and JoyTag on the graphics card match `internal/models/testdata/known-answer`: image cosine at least 0.99, text at least 0.999, the best phrase per image, strong tags within 0.2 (most within 0.01; the checkerboard's fine pattern resizes differently in libvips and Pillow)                                                                                                                                                                                                                                                                   | Yes, when `REFLIB_TEST_MODELS` is set (`gputest.zig`) |
+| Soak run                      | Many thousands of requests with steady memory                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | No                                                    |
 
 ### 13. Build script
 
@@ -139,12 +139,12 @@ See [build.md](build.md#build-steps).
 
 ## Threads
 
-| Thread | Count | Does |
-|---|---|---|
-| Reader | 1 | Reads stdin, parses, dispatches; never blocks on work |
-| Control | 1 | `hello`, `load_runtime`, `load_model`, `unload_model`, in order |
-| Decode pool | One per CPU core | A `thumbnail` whole (read, hash, shim, reply); the decodes of a model batch |
-| Inference | One per loaded model | Gathers a batch from its queue, runs one tensor, writes one reply per request |
+| Thread      | Count                | Does                                                                          |
+|-------------|----------------------|-------------------------------------------------------------------------------|
+| Reader      | 1                    | Reads stdin, parses, dispatches; never blocks on work                         |
+| Control     | 1                    | `hello`, `load_runtime`, `load_model`, `unload_model`, in order               |
+| Decode pool | One per CPU core     | A `thumbnail` whole (read, hash, shim, reply); the decodes of a model batch   |
+| Inference   | One per loaded model | Gathers a batch from its queue, runs one tensor, writes one reply per request |
 
 Shared: the reply writer (a mutex), the model table (a read-write lock) and the queues.
 

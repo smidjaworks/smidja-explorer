@@ -8,11 +8,11 @@ The label by the pointer while something is dragged: what the drop there does, a
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `what` | `string` | What the drop there does, in a whole sentence with the count: `Tag 14 files Yae Miko`, `Copy 3 items to Characters`; over a place that will not take the drag, why: `These files are not in the library`. |
-| `how` | `string` | A line under it in `mute`: the key that changes the drop (`Hold Shift to move them instead`), what is left out and why (`2 are not in the library and are left as they are`), or what to do (`Copy them into a library folder first`). |
-| `x` | `number` | Where the pointer is, in the window's pixels: the label follows it, 16px right of and below it, fixed over everything (`layer-drag`). Leave out with `y` for a still board: drawn in place. |
-| `y` | `number` |  |
+| Prop   | Type     | Notes                                                                                                                                                                                                                                  |
+|--------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `what` | `string` | What the drop there does, in a whole sentence with the count: `Tag 14 files Yae Miko`, `Copy 3 items to Characters`; over a place that will not take the drag, why: `These files are not in the library`.                              |
+| `how`  | `string` | A line under it in `mute`: the key that changes the drop (`Hold Shift to move them instead`), what is left out and why (`2 are not in the library and are left as they are`), or what to do (`Copy them into a library folder first`). |
+| `x`    | `number` | Where the pointer is, in the window's pixels: the label follows it, 16px right of and below it, fixed over everything (`layer-drag`). Leave out with `y` for a still board: drawn in place.                                            |
+| `y`    | `number` |                                                                                                                                                                                                                                        |
 
 Mount it as `AtelierPaper.DragHint`.

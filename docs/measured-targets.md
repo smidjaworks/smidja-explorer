@@ -36,22 +36,22 @@ Synthetic library of 150,000 images (seed 1), Core i7-12700K (20 threads), 128 G
 
 Eight requests with the worker and five for the backlog ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)); a stored library folder opens from its rows and is listed again in the background when its listing is over a minute old ([ADR 0020](adr/0020-explorer-navigation.md)).
 
-| Measure | Target | Measured | Verdict |
-|---|---|---|---|
-| Listing the library | 150,000 entries in 10 s | 3.3 s | Pass |
-| Thumbnail for an on-screen file that has none | 300 ms | p50 32 ms, p95 57 ms (worker idle); p50 31 ms, p95 41 ms with the backlog running | Pass |
-| First screen of 60 new thumbnails at once | (none) | all 60 in 388 ms; each p50 217 ms, p95 359 ms | Info |
-| Thumbnail backlog | 100 files a second on 8 cores | 141 files a second (150,000 in 17.8 min, two kills included) | Pass |
-| Killing the worker mid-backlog | no job lost | killed twice; after: 149,841 thumbnails and 159 failures (all `decode_failed`, the broken files), 0 without either, 0 pending | Pass |
-| Opening a stored folder, 12,576 images | 100 ms to first rows | p50 17 ms, p95 23 ms | Pass |
-| Opening a stored folder, 191 images | 100 ms to first rows | p50 3.0 ms, p95 3.6 ms | Pass |
-| ID list of a folder of 12,576, each sort | (none) | at most 20 ms | Info |
-| ID list of the whole library of 150,000, each sort | (none) | at most 195 ms | Info |
-| Newest images of the library on screen, thumbnails stored | 2 s | p50 180 ms, p95 184 ms | Pass |
-| Memory, browsing with no models loaded | under 500 MB, app and worker | 199 MB; at most 241 MB during the backlog | Pass |
-| Window visible after launch | 1 s | not measured: needs the window | — |
-| Scrolling the grid | no frame over 33 ms | not measured: needs the window | — |
-| Database sizes | thumbnails 1.5 to 2 GB at 150,000 (estimate) | `library.db` 53 MB, `thumbs.db` 389 MB (normal size only) | Info |
+| Measure                                                   | Target                                       | Measured                                                                                                                      | Verdict |
+|-----------------------------------------------------------|----------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|---------|
+| Listing the library                                       | 150,000 entries in 10 s                      | 3.3 s                                                                                                                         | Pass    |
+| Thumbnail for an on-screen file that has none             | 300 ms                                       | p50 32 ms, p95 57 ms (worker idle); p50 31 ms, p95 41 ms with the backlog running                                             | Pass    |
+| First screen of 60 new thumbnails at once                 | (none)                                       | all 60 in 388 ms; each p50 217 ms, p95 359 ms                                                                                 | Info    |
+| Thumbnail backlog                                         | 100 files a second on 8 cores                | 141 files a second (150,000 in 17.8 min, two kills included)                                                                  | Pass    |
+| Killing the worker mid-backlog                            | no job lost                                  | killed twice; after: 149,841 thumbnails and 159 failures (all `decode_failed`, the broken files), 0 without either, 0 pending | Pass    |
+| Opening a stored folder, 12,576 images                    | 100 ms to first rows                         | p50 17 ms, p95 23 ms                                                                                                          | Pass    |
+| Opening a stored folder, 191 images                       | 100 ms to first rows                         | p50 3.0 ms, p95 3.6 ms                                                                                                        | Pass    |
+| ID list of a folder of 12,576, each sort                  | (none)                                       | at most 20 ms                                                                                                                 | Info    |
+| ID list of the whole library of 150,000, each sort        | (none)                                       | at most 195 ms                                                                                                                | Info    |
+| Newest images of the library on screen, thumbnails stored | 2 s                                          | p50 180 ms, p95 184 ms                                                                                                        | Pass    |
+| Memory, browsing with no models loaded                    | under 500 MB, app and worker                 | 199 MB; at most 241 MB during the backlog                                                                                     | Pass    |
+| Window visible after launch                               | 1 s                                          | not measured: needs the window                                                                                                | —       |
+| Scrolling the grid                                        | no frame over 33 ms                          | not measured: needs the window                                                                                                | —       |
+| Database sizes                                            | thumbnails 1.5 to 2 GB at 150,000 (estimate) | `library.db` 53 MB, `thumbs.db` 389 MB (normal size only)                                                                     | Info    |
 
 Notes:
 
@@ -87,28 +87,28 @@ The test (`internal/library/sqlitelib/perf_test.go`) copies the file beside itse
 
 ### Before and after
 
-| Path | Before | After |
-|---|---|---|
-| A site's files, Pixiv (29,467) | five runs not done after 6 min, stopped | 51 ms |
-| A site's files, Civitai (about 1,500) | 82,015 ms | 4 ms |
-| The tags in the view of a site, Civitai | 81,415 ms | 8 ms |
-| The files with no site known (12,008) | 138 ms | 14 ms |
-| Sidebar: the newest 6 batches | 415 ms | 11 ms |
-| Sidebar: 500 batches | 390 ms | 16 ms |
-| Sidebar: the site counts | 161 ms | 160 ms |
-| Sidebar: the tag uses (tag list) | 300 ms | 231 ms |
-| Sidebar and review: the counts of what waits | 1,404 ms | 245 ms |
-| Review: groups of suggestions | 603 ms | 149 ms |
-| Review: groups of new names | 422 ms | 73 ms |
-| Review: groups of unsure items | 201 ms | 36 ms |
-| Review: confirm a group of 1,713 files (store) | 1,570 ms | 204 ms |
-| Review: merge inputs of those files | 12 ms | 7 ms |
-| Review: those files indexed again | 120 ms | 82 ms |
-| Reading one file's sources | 20 ms | 0.5 ms |
-| Grid: the whole library newest first (150,000 IDs) | 150 ms | 142 ms |
-| Grid: 200 rows with their tags | 1 ms | 1 ms |
-| Search: one word | 279 ms | 206 ms |
-| Search: a tag across the library | 122 ms | 99 ms |
+| Path                                               | Before                                  | After  |
+|----------------------------------------------------|-----------------------------------------|--------|
+| A site's files, Pixiv (29,467)                     | five runs not done after 6 min, stopped | 51 ms  |
+| A site's files, Civitai (about 1,500)              | 82,015 ms                               | 4 ms   |
+| The tags in the view of a site, Civitai            | 81,415 ms                               | 8 ms   |
+| The files with no site known (12,008)              | 138 ms                                  | 14 ms  |
+| Sidebar: the newest 6 batches                      | 415 ms                                  | 11 ms  |
+| Sidebar: 500 batches                               | 390 ms                                  | 16 ms  |
+| Sidebar: the site counts                           | 161 ms                                  | 160 ms |
+| Sidebar: the tag uses (tag list)                   | 300 ms                                  | 231 ms |
+| Sidebar and review: the counts of what waits       | 1,404 ms                                | 245 ms |
+| Review: groups of suggestions                      | 603 ms                                  | 149 ms |
+| Review: groups of new names                        | 422 ms                                  | 73 ms  |
+| Review: groups of unsure items                     | 201 ms                                  | 36 ms  |
+| Review: confirm a group of 1,713 files (store)     | 1,570 ms                                | 204 ms |
+| Review: merge inputs of those files                | 12 ms                                   | 7 ms   |
+| Review: those files indexed again                  | 120 ms                                  | 82 ms  |
+| Reading one file's sources                         | 20 ms                                   | 0.5 ms |
+| Grid: the whole library newest first (150,000 IDs) | 150 ms                                  | 142 ms |
+| Grid: 200 rows with their tags                     | 1 ms                                    | 1 ms   |
+| Search: one word                                   | 279 ms                                  | 206 ms |
+| Search: a tag across the library                   | 122 ms                                  | 99 ms  |
 
 An answer in the review screen was the store's write and then the counts it sent (`review.count`): about 3 s before, about 0.45 s after. Since ADR 0051 the counts are held and counted in the background: see below.
 
@@ -116,10 +116,10 @@ An answer in the review screen was the store's write and then the counts it sent
 
 On a copy of the same seeded `library.db`, medians of five runs; the machine was busier on the second run, so paths not changed came out 10 to 30% slower in it.
 
-| Path | Before | After |
-|---|---|---|
-| Sidebar: the tag uses (tag list, every tag change) | 266 ms | 72 ms |
-| Sidebar: tags in view of the whole library | 664 ms | 217 ms |
+| Path                                                | Before                   | After         |
+|-----------------------------------------------------|--------------------------|---------------|
+| Sidebar: the tag uses (tag list, every tag change)  | 266 ms                   | 72 ms         |
+| Sidebar: tags in view of the whole library          | 664 ms                   | 217 ms        |
 | Loading 20,000 vectors of 1,152 numbers (benchmark) | 122 ms, 378 MB allocated | 85 ms, 156 MB |
 
 - **The tag counts over everything**: the tag list (`CountTagsIn` with no place) and "Tags in this view" of the whole library (`CountTagUsesIn`) read each file's tags, 558,000 rows looked up file by file. A query that keeps every file but for its state (`broad`) is now counted from the tag index alone, less the counts of the files it leaves out (`files EXCEPT` the query), in one statement. Both ways give the same counts for any query; a test with missing files and files outside the library checks it on both stores.
@@ -134,11 +134,11 @@ Tried and left: a covering index of the files' state, `(dir_id, deleted_at, miss
 
 On a copy of the same seeded `library.db` in a scratch folder, medians of five runs (nine for the comparison), on a machine busier than for the tables above: the same paths came out 30 to 80% slower, so compare within this table. The perf test gained `tag manager: suggested uses` and `counts: a round of a merge`.
 
-| What the owner waits for | Before | After |
-|---|---|---|
-| The review count after confirming a group of 1,713 files | the write and then the counts: 231 + 401 = about 630 ms, then the event | the write: 231 ms; the screen lowers its own count when the call returns, and Go's count follows in the background 200 ms later (401 ms of query, nobody waits) |
-| The sidebar's counts read after an event (review counts, sites, tag list, Tags in this view of the whole library) | 401, 270, 72 and 288 ms, a read each | the value held, at once; counted again only when a write marked what it is read from |
-| The queries a merge pass causes each second | the review counts in the merge (401 ms), then the UI's reads on `tags.changed`: the tag list (72 ms) and Tags in this view (288 ms), plus the tag manager when shown (its list and the suggested uses, 131 ms); reads that came while others ran piled up | one round: the review counts, Tags in this view read last and the suggested uses, 656 ms, one round at a time; the merge marks suggestions and review only, so the tag list and the sites are not counted again |
+| What the owner waits for                                                                                          | Before                                                                                                                                                                                                                                                    | After                                                                                                                                                                                                           |
+|-------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| The review count after confirming a group of 1,713 files                                                          | the write and then the counts: 231 + 401 = about 630 ms, then the event                                                                                                                                                                                   | the write: 231 ms; the screen lowers its own count when the call returns, and Go's count follows in the background 200 ms later (401 ms of query, nobody waits)                                                 |
+| The sidebar's counts read after an event (review counts, sites, tag list, Tags in this view of the whole library) | 401, 270, 72 and 288 ms, a read each                                                                                                                                                                                                                      | the value held, at once; counted again only when a write marked what it is read from                                                                                                                            |
+| The queries a merge pass causes each second                                                                       | the review counts in the merge (401 ms), then the UI's reads on `tags.changed`: the tag list (72 ms) and Tags in this view (288 ms), plus the tag manager when shown (its list and the suggested uses, 131 ms); reads that came while others ran piled up | one round: the review counts, Tags in this view read last and the suggested uses, 656 ms, one round at a time; the merge marks suggestions and review only, so the tag list and the sites are not counted again |
 
 The review counts now read in one read transaction (two statements more, `BEGIN` and `COMMIT`): on main 597 ms and on the branch 491 ms in the same nine runs, so no cost that shows above the machine's noise.
 

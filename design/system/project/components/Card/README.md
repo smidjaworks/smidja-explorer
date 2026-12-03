@@ -8,15 +8,15 @@ A raised box inside a panel that holds one thing: a copy among duplicates, a par
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `title` | `string \| ReactNode` | A level 3 Heading, flush, at the top: what the card is about. |
-| `level` | `2 \| 3` | The title's Heading level. 3 (default) for a card among others in a section; 2 for a card that is itself a part of a page, with its own lead and state, such as a purpose on Models (board 99): the title in the panel type, `space-4` padding. |
-| `lead` | `ReactNode` | Level 2: one or two lines under the title, in `mute`: what the part gives, what waits without it. |
-| `note` | `string` | Short text at the right of the title, in `mute`. |
-| `end` | `ReactNode` | One control at the right of the title, such as a MenuButton. |
-| `actions` | `ReactNode` | Buttons at the foot, `space-2` apart: what can be done with this one thing. |
-| `aria-label` | `string` | Names the card when it has no title. |
-| `children` | `ReactNode` | What the card holds: a picture and its facts, a few settings, a check's result. |
+| Prop         | Type                  | Notes                                                                                                                                                                                                                                           |
+|--------------|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `title`      | `string \| ReactNode` | A level 3 Heading, flush, at the top: what the card is about.                                                                                                                                                                                   |
+| `level`      | `2 \| 3`              | The title's Heading level. 3 (default) for a card among others in a section; 2 for a card that is itself a part of a page, with its own lead and state, such as a purpose on Models (board 99): the title in the panel type, `space-4` padding. |
+| `lead`       | `ReactNode`           | Level 2: one or two lines under the title, in `mute`: what the part gives, what waits without it.                                                                                                                                               |
+| `note`       | `string`              | Short text at the right of the title, in `mute`.                                                                                                                                                                                                |
+| `end`        | `ReactNode`           | One control at the right of the title, such as a MenuButton.                                                                                                                                                                                    |
+| `actions`    | `ReactNode`           | Buttons at the foot, `space-2` apart: what can be done with this one thing.                                                                                                                                                                     |
+| `aria-label` | `string`              | Names the card when it has no title.                                                                                                                                                                                                            |
+| `children`   | `ReactNode`           | What the card holds: a picture and its facts, a few settings, a check's result.                                                                                                                                                                 |
 
 Mount it as `AtelierPaper.Card`.

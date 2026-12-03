@@ -304,7 +304,7 @@ func TestEveryToolHasItsADRRow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows := regexp.MustCompile("(?m)^\\| `([a-z_]+)` \\|").FindAllStringSubmatch(string(text), -1)
+	rows := regexp.MustCompile("(?m)^\\| `([a-z_]+)` +\\|").FindAllStringSubmatch(string(text), -1)
 	var named []string
 	for _, r := range rows {
 		named = append(named, r[1])

@@ -8,21 +8,21 @@ A section that folds: a folding Heading and its body. The one way to fold a sect
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `title` | `string` | The name of the section. |
-| `level` | `2 \| 3` | The Heading's level: 2 in a panel (default), 3 for a section of a sidebar, its rows indented under the heading's words. |
-| `meta` | `string` | As Heading. |
-| `count` | `string` | As Heading. |
-| `open` | `boolean` | Leave out to let it keep its own state. |
-| `defaultOpen` | `boolean` | Default closed. |
-| `onToggle` | `(open: boolean) => void` | Called with the new state when the heading is pressed. |
-| `summary` | `string` | One line shown at the right while it is closed, such as kind, size and dimensions. |
-| `action` | `string` | Label of one small button at the right, such as `Copy all`. |
-| `onAction` | `() => void` |  |
-| `end` | `ReactNode` | As Heading: one control at the right in place of `action`, such as a MenuButton. |
-| `toggleLabel` | `string` | As Heading: the fold's tooltip, such as `Hide pinned`. |
-| `drop` | `{over, onDragEnter?, onDragOver?, onDragLeave?, onDrop?}` | Makes the whole section a DropTarget (edge inside), with DropTarget's props: the dashed outline while `over`. The sidebar's Pinned takes a drag this way; the line where the drop goes between its rows is `ap-drop-line`. |
-| `children` | `ReactNode` | The body, drawn only while it is open. |
+| Prop          | Type                                                       | Notes                                                                                                                                                                                                                      |
+|---------------|------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `title`       | `string`                                                   | The name of the section.                                                                                                                                                                                                   |
+| `level`       | `2 \| 3`                                                   | The Heading's level: 2 in a panel (default), 3 for a section of a sidebar, its rows indented under the heading's words.                                                                                                    |
+| `meta`        | `string`                                                   | As Heading.                                                                                                                                                                                                                |
+| `count`       | `string`                                                   | As Heading.                                                                                                                                                                                                                |
+| `open`        | `boolean`                                                  | Leave out to let it keep its own state.                                                                                                                                                                                    |
+| `defaultOpen` | `boolean`                                                  | Default closed.                                                                                                                                                                                                            |
+| `onToggle`    | `(open: boolean) => void`                                  | Called with the new state when the heading is pressed.                                                                                                                                                                     |
+| `summary`     | `string`                                                   | One line shown at the right while it is closed, such as kind, size and dimensions.                                                                                                                                         |
+| `action`      | `string`                                                   | Label of one small button at the right, such as `Copy all`.                                                                                                                                                                |
+| `onAction`    | `() => void`                                               |                                                                                                                                                                                                                            |
+| `end`         | `ReactNode`                                                | As Heading: one control at the right in place of `action`, such as a MenuButton.                                                                                                                                           |
+| `toggleLabel` | `string`                                                   | As Heading: the fold's tooltip, such as `Hide pinned`.                                                                                                                                                                     |
+| `drop`        | `{over, onDragEnter?, onDragOver?, onDragLeave?, onDrop?}` | Makes the whole section a DropTarget (edge inside), with DropTarget's props: the dashed outline while `over`. The sidebar's Pinned takes a drag this way; the line where the drop goes between its rows is `ap-drop-line`. |
+| `children`    | `ReactNode`                                                | The body, drawn only while it is open.                                                                                                                                                                                     |
 
 Mount it as `AtelierPaper.Disclosure`.

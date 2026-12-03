@@ -7,11 +7,11 @@ A tab's content could not be loaded: one `danger` Banner with what, why and Try 
 
 ## Props
 
-| Prop | Type | Notes |
-|---|---|---|
-| `title` | `string` | What could not be loaded, as a lead-in: `The licences could not be loaded.` |
-| `children` | `ReactNode` | Why, in the error's words: `The data folder cannot be read.` |
-| `action` | `string` | The one button: `Try again`, where trying again can help. |
-| `onAction` | `() => void` |  |
+| Prop       | Type         | Notes                                                                       |
+|------------|--------------|-----------------------------------------------------------------------------|
+| `title`    | `string`     | What could not be loaded, as a lead-in: `The licences could not be loaded.` |
+| `children` | `ReactNode`  | Why, in the error's words: `The data folder cannot be read.`                |
+| `action`   | `string`     | The one button: `Try again`, where trying again can help.                   |
+| `onAction` | `() => void` |                                                                             |
 
 Mount it as `AtelierPaper.LoadFailed`.
