@@ -67,6 +67,8 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"PruneSparesLibraryAndOpenFolders":             testPruneSparesLibraryAndOpenFolders,
 		"Sources":                                      testSources,
 		"SentLog":                                      testSentLog,
+		"SentManySummaryAndPrune":                      testSentManySummaryAndPrune,
+		"QueryNotUnder":                                testQueryNotUnder,
 		"TakeOrder":                                    testTakeOrder,
 		"ReleaseAndCount":                              testReleaseAndCount,
 		"EnsureManyAtOnce":                             testEnsureManyAtOnce,

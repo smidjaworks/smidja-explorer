@@ -711,3 +711,64 @@ func testSentLog(t *testing.T, l Store) {
 		t.Errorf("sent for b: %+v", kept)
 	}
 }
+
+// Many records go in one call, an unknown file's left out; the summary
+// counts each file once per host since a time; the prune drops only the
+// older rows (ADR 0028).
+func testSentManySummaryAndPrune(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	day := 24 * time.Hour
+	must(t, l.RecordSents(ctx, []c.SentRecord{
+		{File: a, Producer: "mcp", Host: "Claude Desktop", What: "facts", At: t0},
+		{File: a, Producer: "mcp", Host: "Claude Desktop", What: "thumbnail", At: t0.Add(day)},
+		{File: b, Producer: "mcp", Host: "Claude Desktop", What: "facts", At: t0.Add(day)},
+		{File: cc, Producer: "mcp", Host: "Claude Code", What: "tags", At: t0.Add(2 * day)},
+		{File: b, Producer: "tagger", Host: "api.example.test", What: "image", At: t0.Add(day)},
+		{File: 999, Producer: "mcp", Host: "Claude Code", What: "facts", At: t0},
+	}))
+	if got, _ := l.SentFor(ctx, a); len(got) != 2 || got[1].What != "thumbnail" {
+		t.Errorf("sent for a: %+v", got)
+	}
+	sum, err := l.SentSummary(ctx, "mcp", t0)
+	must(t, err)
+	want := []c.SentCount{{Host: "Claude Desktop", Files: 2}, {Host: "Claude Code", Files: 1}}
+	if !slices.Equal(sum, want) {
+		t.Errorf("summary: %+v, want %+v", sum, want)
+	}
+	if later, _ := l.SentSummary(ctx, "mcp", t0.Add(2*day)); len(later) != 1 || later[0].Host != "Claude Code" {
+		t.Errorf("summary since the third day: %+v", later)
+	}
+	n, err := l.PruneSent(ctx, t0.Add(day))
+	must(t, err)
+	if n != 1 {
+		t.Errorf("pruned %d rows, want the one before the second day", n)
+	}
+	if got, _ := l.SentFor(ctx, a); len(got) != 1 || got[0].What != "thumbnail" {
+		t.Errorf("after the prune, sent for a: %+v", got)
+	}
+	must(t, l.RecordSents(ctx, nil))
+}
+
+// NotUnder leaves out a folder and everything below it, and nothing else.
+func testQueryNotUnder(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	top, err := l.DirByPath(ctx, p("/lib/a"))
+	must(t, err)
+	deep, err := l.DirByPath(ctx, p("/lib/a/deep"))
+	must(t, err)
+	all := c.Query{Dirs: []c.DirID{top.ID}, Recursive: true, InLibrary: true, Order: oldestFirst}
+	if got := query(t, l, all); !slices.Equal(got, []c.FileID{a, b, cc}) {
+		t.Fatalf("every file: %v", got)
+	}
+	all.NotUnder = []c.DirID{deep.ID}
+	if got := query(t, l, all); !slices.Equal(got, []c.FileID{a, b}) {
+		t.Errorf("without the deep folder: %v", got)
+	}
+	all.NotUnder = []c.DirID{top.ID}
+	if got := query(t, l, all); len(got) != 0 {
+		t.Errorf("without the top folder: %v", got)
+	}
+	if got := query(t, l, c.Query{Only: []c.FileID{a, cc}, NotUnder: []c.DirID{deep.ID}}); !slices.Equal(got, []c.FileID{a}) {
+		t.Errorf("only a and c, without the deep folder: %v", got)
+	}
+}

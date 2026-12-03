@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/uptrace/bun"
 
@@ -324,8 +325,60 @@ func (l *Library) RecordSent(ctx context.Context, r c.SentRecord) error {
 	return err
 }
 
+func (l *Library) RecordSents(ctx context.Context, rs []c.SentRecord) error {
+	if len(rs) == 0 {
+		return nil
+	}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		ids := conv.Map(rs, func(r c.SentRecord) int64 { return int64(r.File) })
+		known := []int64{}
+		if err := tx.NewSelect().Table("files").Column("id").Where("id IN (?)", bun.List(ids)).Scan(ctx, &known); err != nil {
+			return err
+		}
+		has := conv.Set(known)
+		rows := []sentRow{}
+		for _, r := range rs {
+			if !has[int64(r.File)] {
+				continue
+			}
+			if r.At.IsZero() {
+				r.At = l.clock()
+			}
+			rows = append(rows, sentRow{FileID: int64(r.File), Producer: r.Producer, Host: r.Host, What: r.What, At: nanos(r.At)})
+		}
+		if len(rows) == 0 {
+			return nil
+		}
+		_, err := tx.NewInsert().Model(&rows).Exec(ctx)
+		return err
+	})
+}
+
 func (l *Library) SentFor(ctx context.Context, file c.FileID) ([]c.SentRecord, error) {
 	return rowsOfFile(ctx, l.db, file, "id", sentRow.record)
+}
+
+// sentCountRow is one host's count as SentSummary reads it.
+type sentCountRow struct {
+	Host  string `bun:"host"`
+	Files int    `bun:"files"`
+}
+
+func (l *Library) SentSummary(ctx context.Context, producer string, since time.Time) ([]c.SentCount, error) {
+	rows := []sentCountRow{}
+	err := l.db.NewSelect().Table("sent_log").ColumnExpr("host, COUNT(DISTINCT file_id) AS files").
+		Where("producer = ?", producer).Where("at >= ?", nanos(since)).
+		Group("host").OrderExpr("files DESC, host").Scan(ctx, &rows)
+	return conv.Map(rows, func(r sentCountRow) c.SentCount { return c.SentCount{Host: r.Host, Files: r.Files} }), err
+}
+
+func (l *Library) PruneSent(ctx context.Context, before time.Time) (int, error) {
+	res, err := l.db.NewDelete().Table("sent_log").Where("at < ?", nanos(before)).Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+	n, err := res.RowsAffected()
+	return int(n), err
 }
 
 // samePost keeps the stored post with the row's addresses. The term

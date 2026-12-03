@@ -2,6 +2,7 @@ package memlib
 
 import (
 	"cmp"
+	"slices"
 	"context"
 	"sort"
 	"strings"
@@ -135,6 +136,7 @@ func (m *matcher) place(f *c.File) bool {
 	case f.Missing != m.q.Missing && m.q.Collection == 0, !f.DeletedAt.IsZero(), f.Hidden && !m.q.ShowHidden:
 	case m.q.Collection != 0 && !m.l.inCollectionNow(m.q.Collection, f.ID):
 	case m.q.Collection == 0 && m.dirs != nil && !m.dirs[f.Dir]:
+	case m.l.under(f.Dir, m.q.NotUnder):
 	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
 	case m.only != nil && !m.only[f.ID]:
 	case m.q.Unprobed && f.Probed:
@@ -252,6 +254,24 @@ func (l *Library) dirSet(q c.Query) map[c.DirID]bool {
 		set[id] = true
 	}
 	return set
+}
+
+// under says a folder is one of roots or below one of them.
+func (l *Library) under(id c.DirID, roots []c.DirID) bool {
+	if len(roots) == 0 {
+		return false
+	}
+	for up := id; up != 0; {
+		if slices.Contains(roots, up) {
+			return true
+		}
+		d := l.dirs[up]
+		if d == nil {
+			return false
+		}
+		up = d.Parent
+	}
+	return false
 }
 
 // cutOff reports whether a folder below the roots of a recursive query

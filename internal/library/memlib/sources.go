@@ -1,9 +1,12 @@
 package memlib
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"sort"
+	"strings"
+	"time"
 
 	c "reflib/internal/contracts"
 )
@@ -263,8 +266,54 @@ func (l *Library) RecordSent(_ context.Context, r c.SentRecord) error {
 	return nil
 }
 
+func (l *Library) RecordSents(_ context.Context, rs []c.SentRecord) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, r := range rs {
+		if l.files[r.File] == nil {
+			continue
+		}
+		if r.At.IsZero() {
+			r.At = l.Clock()
+		}
+		l.sent = append(l.sent, r)
+	}
+	return nil
+}
+
 func (l *Library) SentFor(_ context.Context, file c.FileID) ([]c.SentRecord, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return filter(l.sent, func(r c.SentRecord) bool { return r.File == file }), nil
+}
+
+func (l *Library) SentSummary(_ context.Context, producer string, since time.Time) ([]c.SentCount, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	files := map[string]map[c.FileID]bool{}
+	for _, r := range l.sent {
+		if r.Producer != producer || r.At.Before(since) {
+			continue
+		}
+		if files[r.Host] == nil {
+			files[r.Host] = map[c.FileID]bool{}
+		}
+		files[r.Host][r.File] = true
+	}
+	out := []c.SentCount{}
+	for host, set := range files {
+		out = append(out, c.SentCount{Host: host, Files: len(set)})
+	}
+	slices.SortFunc(out, func(a, b c.SentCount) int {
+		return cmp.Or(cmp.Compare(b.Files, a.Files), strings.Compare(a.Host, b.Host))
+	})
+	return out, nil
+}
+
+func (l *Library) PruneSent(_ context.Context, before time.Time) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := len(l.sent)
+	l.sent = slices.DeleteFunc(l.sent, func(r c.SentRecord) bool { return r.At.Before(before) })
+	return n - len(l.sent), nil
 }
