@@ -133,7 +133,7 @@ func (d *Describe) ensureTask(ctx context.Context, role models.Role, kind c.JobK
 func (d *Describe) resolveBatch(ctx context.Context, b modelBatch) error {
 	in, asked, direct, err := d.leftovers(ctx, b)
 	if err != nil {
-		d.retryAll(b.jobs, retryReason(err))
+		d.retryAll(ctx, b.jobs, retryReason(err))
 		return err
 	}
 	// When the batch fails, its jobs are put back or wait for the server,
@@ -272,7 +272,7 @@ func (d *Describe) writeResolved(ctx context.Context, model string, asked map[c.
 		done = append(done, a.job)
 	}
 	if err := d.lib.PutEvidence(ctx, rows); err != nil {
-		d.retryAll(done, retryReason(err))
+		d.retryAll(ctx, done, retryReason(err))
 		return err
 	}
 	for _, j := range done {

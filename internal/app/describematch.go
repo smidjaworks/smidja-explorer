@@ -40,7 +40,7 @@ func (d *Describe) matchBatch(ctx context.Context, b modelBatch) error {
 	}
 	checks, err := d.checksOf(ctx, files)
 	if err != nil {
-		d.retryAll(conv.Map(files, func(f batchFile) c.Job { return f.job }), retryReason(err))
+		d.retryAll(ctx, conv.Map(files, func(f batchFile) c.Job { return f.job }), retryReason(err))
 		return err
 	}
 	asked, inputs := d.matchInputs(ctx, files, checks)
@@ -95,7 +95,7 @@ func (d *Describe) matchInputs(ctx context.Context, files []batchFile, checks ma
 func (d *Describe) writeChecks(ctx context.Context, model string, asked []batchFile, checks map[c.JobID][]c.TagCheck, res []c.MatchResult) error {
 	have, err := d.lib.EvidenceOf(ctx, c.ProducerMatcher, conv.Map(asked, func(f batchFile) c.FileID { return f.job.File }))
 	if err != nil {
-		d.retryAll(conv.Map(asked, func(f batchFile) c.Job { return f.job }), retryReason(err))
+		d.retryAll(ctx, conv.Map(asked, func(f batchFile) c.Job { return f.job }), retryReason(err))
 		return err
 	}
 	byFile := map[c.FileID][]c.MatchResult{}
@@ -120,7 +120,7 @@ func (d *Describe) writeChecks(ctx context.Context, model string, asked []batchF
 		done = append(done, f.job)
 	}
 	if err := d.lib.PutEvidence(ctx, rows); err != nil {
-		d.retryAll(done, retryReason(err))
+		d.retryAll(ctx, done, retryReason(err))
 		return err
 	}
 	for _, j := range done {

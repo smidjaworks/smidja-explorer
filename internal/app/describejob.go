@@ -80,7 +80,7 @@ func (d *Describe) taskBatch(ctx context.Context, b modelBatch) error {
 	case b.kind == c.JobMatch && b.role.Matcher != nil:
 		return d.matchBatch(ctx, b)
 	}
-	d.retryAll(b.jobs, errNoRole)
+	d.retryAll(ctx, b.jobs, errNoRole)
 	return nil
 }
 
