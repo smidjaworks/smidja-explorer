@@ -360,17 +360,18 @@ Done when a new file gets a description within minutes while the owner is not ga
 
 After phase 5 ([ADR 0028](adr/0028-command-line-and-mcp-server.md)). Descriptions appear in `info` once phase 5 is built.
 
-- [ ] First, the app's own name and icon, given by the owner: window, tray, icons, interface text, documents, the program and command names, `REFLIB_*` variables, the user agent, and the default data folder with a safe move or fallback for the existing library. The name is public from here on.
-- [ ] `rl.exe`, a console program built from the same core: `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json` on every command.
-- [ ] Reads straight from `library.db`, read-only. Writes through the running app over a local named pipe; `rl` starts the app in the tray to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)).
-- [ ] `rl mcp`: an MCP server over stdin and stdout doing everything the app does on the library except delete: reading, tags, review answers, collections and views, moving and renaming inside the library through the gateway, with the file log and undo. `rl` and MCP reach library folders only.
-- [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, with their place in Settings and Privacy's screen. This is the first part of [0016](adr/0016-privacy-local-and-remote-producers.md) that is built.
-- [ ] MCP is off until switched on, honours the "never send" rules, returns thumbnails only, and records what it answers in the sent list (`sent_log`, [0028](adr/0028-command-line-and-mcp-server.md)).
+- [ ] The owner's answers to ADR 0028's questions and boards 105 and 106's decisions.
+- [ ] The app's local named pipe (`internal/platform`: current user only, no remote clients), beside the single-instance lock; `rl` starts the app in the tray when it is not running ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)). Nothing but the app opens the databases.
+- [ ] `rl mcp`: a relay between standard input and output and the pipe; the app serves the MCP session with the official Go SDK (a row in `THIRD-PARTY-NOTICES.md` and `docs/build.md`). The tools of ADR 0028 only: eight reads (`library_info`, `search`, `get_file`, `get_thumbnail`, `list_tags`, `get_tag`, `find_similar`, `list_suggestions`) and four writes (`add_tags`, `remove_tags`, `answer_suggestions`, `request_description`), each write one undo step. No tool touches a file; `internal/mcp` gets no `Files` or `Platform`, held by the linter.
+- [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, in Settings › Privacy (board 106). This is the first part of [0016](adr/0016-privacy-local-and-remote-producers.md) that is built.
+- [ ] Settings › Assistants (MCP) (board 105): off until switched on, Read only or Read and tag, each tool its own switch, the client's settings to copy, the latest calls; thumbnails only; paths relative to the library folder; every answer recorded in the sent list (`sent_log`), shown in the viewer's info panel, and every call in `logs/mcp.jsonl`.
+- [ ] `rl.exe`'s commands through the same pipe: `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json` on every command.
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
+- [ ] Last, the app's own name and icon, given by the owner: window, tray, icons, interface text, documents, the program and command names, `REFLIB_*` variables, the user agent, and the default data folder with a safe move or fallback for the existing library. The name is public from here on.
 
 Earlier phases must keep this possible: queries and DTOs in the core, the search filter syntax parsed in Go, no dependency of the core on a window.
 
-Done when `rl ls -r --tags` on a library folder matches what the browser shows, and an MCP client can search and read files without seeing an excluded one.
+Done when an MCP client can search, read and tag files without seeing an excluded, hidden or never-send one, has no tool that changes a file, and each answer is in the sent list; and `rl ls -r --tags` on a library folder matches what the browser shows.
 
 ### Phase 8: the release
 
@@ -443,6 +444,7 @@ Each is a proposal the owner can overturn.
 | Folder tiles | The count of files directly inside, once listed; no size |
 | When the window closes | The app keeps running in the tray ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)) |
 | Are MCP answers recorded in the sent list? | Yes, like anything else that leaves the app; phase 7 builds the sent list with MCP ([0028](adr/0028-command-line-and-mcp-server.md)) |
+| What may MCP do? | Only the app's own data: search, read tags, suggestions, descriptions, palettes, metadata and sources, find similar, add and take off tags, answer suggestions. Never move, copy, rename, delete or write a file, nor change settings or models ([0028](adr/0028-command-line-and-mcp-server.md)) |
 | The second interface language | Czech, in phase 8 ([0058](adr/0058-release-installer-updates-and-languages.md)) |
 
 ## Risks

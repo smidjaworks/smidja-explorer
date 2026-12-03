@@ -20,6 +20,7 @@ Describing text and PDF files means reading their content, a possible leak unles
 | Remote producer | Sends |
 |---|---|
 | Description or resolver model on a non-local address | The image or text |
+| An MCP client ([0028](0028-command-line-and-mcp-server.md)) | What its tools answer about library files: facts, tags, suggestions, descriptions, palettes, metadata, sources, notes, thumbnails; never an original |
 
 ## Alternatives considered
 
