@@ -11,11 +11,12 @@ One file in the list and details views, and one row of any table.
 
 | Prop | Type | Notes |
 |---|---|---|
-| `cells` | `(string \| {text, mono?, tone?, align?, onClick?, sort?})[]` | First cell is the name; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type; `tone` (`ok`, `warn`, `danger`) colours a cell that says a result in words; `align: 'end'` sets a number at the right edge of its column. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end. |
+| `cells` | `(string \| {text, mono?, tone?, align?, onClick?, pressLabel?, sort?})[]` | First cell is the name; in a body row `onClick` makes the cell's words a press of their own, such as a count that opens Review on that tag (the tag manager), named by `pressLabel`, its digits where the column's others are; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type; `tone` (`ok`, `warn`, `danger`) colours a cell that says a result in words; `align: 'end'` sets a number at the right edge of its column. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end. |
 | `columns` | `string` | CSS grid columns shared by every row of the table. |
 | `header` | `boolean` | The header row. |
 | `selected` | `boolean` |  |
 | `muted` | `boolean` | For files the library does not manage. |
 | `tone` | `'warn' \| 'danger'` | A row that must stand out, such as a failed or unfinished entry of a log: a 3px bar at the left in the tone. Its words still say why. |
+| `wrap` | `boolean` | Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top (the look-alikes' comparison). Default: one line, cut with an ellipsis. |
 
 Mount it as `AtelierPaper.ListRow`.

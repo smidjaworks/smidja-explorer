@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"reflib/internal/api"
+	"reflib/internal/conv"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -29,14 +30,26 @@ type importKinds struct {
 }
 
 // Levels reads the names of From's subfolders by level (board 54, panel
-// 1), with the kinds chosen last for it.
-func (s *FolderImportService) Levels(from string) (api.FolderImportLevels, error) {
+// 1), with the kinds chosen last for it. The walk ends when the call is
+// cancelled.
+func (s *FolderImportService) Levels(ctx context.Context, from string) (api.FolderImportLevels, error) {
 	k := s.core
-	ctx := c.Acting(context.Background(), c.ByImport, "")
+	ctx = c.Acting(ctx, c.ByImport, "")
 	from = c.CleanDirPath(from)
 	if !filepath.IsAbs(from) {
 		return api.FolderImportLevels{}, errPathNotFull()
 	}
+	levels, err := k.subfolderLevels(ctx, from)
+	if err != nil {
+		return api.FolderImportLevels{}, diskError(from, err)
+	}
+	return levelsOut(from, levels, k.kindsFor(ctx, from)), nil
+}
+
+// subfolderLevels are the names of the subfolders below from by level,
+// the first level first, each name once a level as it is first met; the
+// hidden ones only while they are shown.
+func (k *Core) subfolderLevels(ctx context.Context, from string) ([][]string, error) {
 	var levels [][]string
 	seen := map[string]bool{}
 	hidden := k.showsHidden()
@@ -45,7 +58,7 @@ func (s *FolderImportService) Levels(from string) (api.FolderImportLevels, error
 			return skipOf(e)
 		}
 		rel, _ := filepath.Rel(from, e.Path)
-		level := len(levelsOf(filepath.Join(rel, "x")))
+		level := depth(rel)
 		key := strconv.Itoa(level) + "/" + tagkey.Fold(e.Name)
 		for len(levels) < level {
 			levels = append(levels, []string{})
@@ -56,10 +69,12 @@ func (s *FolderImportService) Levels(from string) (api.FolderImportLevels, error
 		}
 		return nil
 	})
-	if err != nil {
-		return api.FolderImportLevels{}, diskError(from, err)
-	}
-	last := k.kindsFor(ctx, from)
+	return levels, err
+}
+
+// levelsOut is the levels as the dialog shows them, with the kinds chosen
+// last.
+func levelsOut(from string, levels [][]string, last importKinds) api.FolderImportLevels {
 	out := api.FolderImportLevels{From: from, Levels: make([]api.FolderLevel, len(levels)), ByNames: last.ByNames}
 	for i, names := range levels {
 		out.Levels[i] = api.FolderLevel{Names: names}
@@ -67,7 +82,7 @@ func (s *FolderImportService) Levels(from string) (api.FolderImportLevels, error
 			out.Levels[i].Kind = last.Kinds[i]
 		}
 	}
-	return out, nil
+	return out
 }
 
 // kindsFor is what was chosen last for From: nothing at first (Q6).
@@ -129,7 +144,7 @@ func (s *FolderImportService) TagSkipped() error {
 			if err := k.Lib.SetState(ctx, step, ids, tag, c.TagConfirmed); err != nil {
 				return tagError(err)
 			}
-			k.TagsChanged.Add(plainIDs(ids)...)
+			k.TagsChanged.Add(conv.Plain(ids)...)
 		}
 		return nil
 	})
@@ -142,15 +157,6 @@ func (s *FolderImportService) TagSkipped() error {
 		k.folderImport.keepAgain(ctx, k)
 	}
 	return err
-}
-
-// plainIDs are file IDs as the UI has them.
-func plainIDs(ids []c.FileID) []int64 {
-	out := make([]int64, len(ids))
-	for i, id := range ids {
-		out[i] = int64(id)
-	}
-	return out
 }
 
 // SaveSkipped writes the list of the files skipped as already there, as

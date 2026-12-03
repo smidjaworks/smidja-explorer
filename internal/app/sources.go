@@ -43,16 +43,13 @@ type Sources struct {
 	// Files lists the library's files to read: those directly in dirs, or
 	// every one when dirs is nil. Set it before Start.
 	Files func(ctx context.Context, dirs []c.DirID) ([]c.FileID, error)
-	// Held says whether background work is held; nil holds never. Set it before Start.
-	Held func() bool
 	// Fault says whether an error is a failed write; nil says none is.
 	Fault func(error) string
 	// changed is told after a pass that read files or grouped the whole
 	// library: the sites and batches may differ.
 	changed hooks[struct{}]
-	// Line is the sources' line of the Queue. nil reports to no one.
-	Line *JobLine
 
+	jobParts
 	jobLoop
 
 	mu    sync.Mutex
@@ -172,21 +169,10 @@ func (s *Sources) work() (whole bool, dirs []c.DirID, files []c.FileID) {
 	return whole, dirs, files
 }
 
+// loop reads after each kick; after a failure it looks at everything
+// again after a while, held or not.
 func (s *Sources) loop(ctx context.Context) {
-	for {
-		if !s.wait(ctx, 0) {
-			return
-		}
-		err := s.pass(ctx)
-		s.Line.End(err)
-		if err != nil && ctx.Err() == nil {
-			log.Printf("sources: %v", err)
-			if !sleep(ctx, backlogRetry) {
-				return
-			}
-			s.Found(nil) // look at everything again after a while
-		}
-	}
+	s.passes(ctx, "sources", s.Line, nil, s.pass, func() { s.Found(nil) })
 }
 
 // pass reads every file not read with this version among those to look
@@ -327,16 +313,13 @@ func (s *Sources) Reread(ctx context.Context, ids []c.FileID) {
 func (k *Core) UseSources(s *Sources) {
 	k.Sources = s
 	s.Files = k.sourceFiles
-	s.Line = k.sourcesLine()
+	k.useJob(api.JobSources, &s.jobParts, false)
 	s.changed.add(func(struct{}) {
 		k.SourcesChanged.Reset()
 		if k.Merge != nil {
 			k.Merge.Kick()
 		}
 	})
-	if k.Backlog != nil {
-		s.Held = k.Backlog.HeldFor(api.JobSources)
-	}
 	k.Scans.OnFound(func(_ context.Context, _ string, dirs []c.DirID) { s.Found(dirs) })
 }
 

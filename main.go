@@ -40,7 +40,8 @@ const appName = "Reference library"
 var assets embed.FS
 
 func init() {
-	// Registered events get typed bindings on the UI side.
+	// Registered events get typed bindings on the UI side. Each is its own
+	// call with its name written out: the binding generator reads them so.
 	application.RegisterEvent[api.WorkerState](api.EvWorkerState)
 	application.RegisterEvent[api.ScanStatus](api.EvLibraryScan)
 	application.RegisterEvent[api.IDsChanged](api.EvDirsChanged)
@@ -104,9 +105,33 @@ func main() {
 	if startupFirst(folder) || databasesFirst(folder, plat, gw.files, sessions) {
 		return
 	}
-	dataDir := folder.Path
-	sh := &shell{dataDir: dataDir, folder: folder, webView: webView, sessions: sessions, gw: gw}
-	opts := application.Options{
+	sh := &shell{dataDir: folder.Path, folder: folder, webView: webView, sessions: sessions, gw: gw}
+	if err := sh.run(plat, placed); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// run makes the Wails app, builds the parts, opens the first window and
+// runs until the app quits.
+func (sh *shell) run(plat contracts.Platform, placed string) error {
+	opts := sh.options()
+	backgroundApp(&opts, sh.dataDir)
+	sh.wails = application.New(opts)
+	sh.begin(placed)
+	if err := sh.build(plat); err != nil {
+		return err
+	}
+	sh.firstWindow(slices.Contains(os.Args[1:], app.TrayArg))
+	sh.start()
+	err := sh.wails.Run()
+	sh.shutdown() // once more, in case Run ended another way than Quit
+	return err
+}
+
+// options are the Wails app's: the UI, the routes, one copy per data
+// folder, and the tray once the window is closed.
+func (sh *shell) options() application.Options {
+	return application.Options{
 		Name:        appName,
 		Description: "File explorer and reference-image library",
 		Logger:      sh.wailsLogger(),
@@ -119,7 +144,7 @@ func main() {
 		// window and exits inside New, before it opens a database. One that
 		// Windows starts in the tray shows nothing.
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: instanceID(dataDir),
+			UniqueID: instanceID(sh.dataDir),
 			OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
 				if !slices.Contains(d.Args, app.TrayArg) {
 					go sh.showWindow()
@@ -129,19 +154,6 @@ func main() {
 		// The app goes on in the tray with no window (ADR 0040).
 		Windows:    application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
 		OnShutdown: sh.shutdown,
-	}
-	backgroundApp(&opts, dataDir)
-	sh.wails = application.New(opts)
-	sh.begin(placed)
-	if err := sh.build(plat); err != nil {
-		log.Fatal(err)
-	}
-	sh.firstWindow(slices.Contains(os.Args[1:], app.TrayArg))
-	sh.start()
-	err = sh.wails.Run()
-	sh.shutdown() // once more, in case Run ended another way than Quit
-	if err != nil {
-		log.Fatal(err)
 	}
 }
 

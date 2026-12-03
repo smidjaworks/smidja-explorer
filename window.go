@@ -30,7 +30,31 @@ type appWindow struct {
 // is still on one is checked when the page first runs: a window left on a
 // screen that is gone comes to the middle of one. The caller holds winMu.
 func (sh *shell) openWindow() {
-	opts := application.WebviewWindowOptions{
+	opts := windowOptions()
+	place, ok := sh.place.get()
+	if backgroundWindow(&opts) {
+		ok = false // the saved place is the owner's, not a check's
+	} else if ok {
+		b := place.Bounds
+		opts.InitialPosition, opts.X, opts.Y, opts.Width, opts.Height = application.WindowXY, b.X, b.Y, b.Width, b.Height
+	}
+	win := &appWindow{WebviewWindow: sh.wails.Window.NewWithOptions(opts)}
+	sh.window = win
+	sh.followWindow(win)
+	sh.guardClose(win)
+	sh.hookWindow(win)
+	if ok {
+		// When the page first runs, the window and the screens are known.
+		var once sync.Once
+		win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+			once.Do(func() { sh.settle(win, place) })
+		})
+	}
+}
+
+// windowOptions are the window's at its size of first use.
+func windowOptions() application.WebviewWindowOptions {
+	return application.WebviewWindowOptions{
 		Title:            appName,
 		Width:            1280,
 		Height:           800,
@@ -47,17 +71,11 @@ func (sh *shell) openWindow() {
 		// dropped on (board 23); the page marks the folders that take them.
 		EnableFileDrop: true,
 	}
-	place, ok := sh.place.get()
-	if backgroundWindow(&opts) {
-		ok = false // the saved place is the owner's, not a check's
-	} else if ok {
-		b := place.Bounds
-		opts.InitialPosition, opts.X, opts.Y, opts.Width, opts.Height = application.WindowXY, b.X, b.Y, b.Width, b.Height
-	}
-	win := &appWindow{WebviewWindow: sh.wails.Window.NewWithOptions(opts)}
-	sh.window = win
-	sh.followWindow(win)
-	sh.guardClose(win)
+}
+
+// hookWindow has the window start the clean-up, own the system's
+// questions, and take the files dropped on it.
+func (sh *shell) hookWindow(win *appWindow) {
 	// The clean-up of the thumbnails looks a while after the first screen.
 	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { sh.startCleanup() })
 	// The system's questions while files go to the recycle bin open in front of it.
@@ -65,13 +83,6 @@ func (sh *shell) openWindow() {
 		platform.SetOwnerWindow(uintptr(win.NativeWindow()))
 	})
 	win.OnWindowEvent(events.Common.WindowFilesDropped, sh.dropped)
-	if ok {
-		// When the page first runs, the window and the screens are known.
-		var once sync.Once
-		win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
-			once.Do(func() { sh.settle(win, place) })
-		})
-	}
 }
 
 // startCleanup starts the clean-up of the thumbnails and the embeddings,

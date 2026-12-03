@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Suggest tags: the description model's check</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1560px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px">
+
+<!-- Phase 5, ADR 0036 step 2: the wording of board 27's dialog and pill with the description model, and its check in "Find images for this tag" -->
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, phase 5: the description model's check (ADR 0036 step 2) in board 27's dialog and pill, and in Find images for this tag. The Go side is built (SuggestAPI); the UI waits for the owner" style="display: flex">Proposed</x-import></div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1. Suggest tags, over 20 files, with a description model</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="420 files"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Suggest tags for 420 files?" cancel="Cancel" confirm="Suggest tags" style="display: block"><span style="display: flex; flex-direction: column; gap: 6px"><span>Your tags' rules score them at once. Then the description model looks at 312 of them, each with the tags whose description may fit: about 25 minutes.</span><span>It runs in the background and can be paused. Nothing is added without you: the results are suggestions.</span></span></x-import>
+<span style="color: var(--mute)">312 is the plan's checks: the pictures with a described tag to check that the model has not checked against the same description. The time is the plan's seconds, with the model's loading when its server is stopped.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2. Without a description model: step 1 alone, at once</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{noModelActs}}" closable="{{yes}}">Tags suggested for 420 files by your tags' rules. No description model is in use to look at each picture.</x-import>
+<span style="color: var(--mute)">The plan says model false, reason no_description_model. Scoring by the rules takes a moment, so nothing is asked first. Models opens Settings › Models at Describing pictures.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 8px">3. With the model, nothing left to check</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{showActs}}" closable="{{yes}}">Tags suggested for 420 files. The description model has looked at them all already.</x-import>
+<span style="color: var(--mute)">Checks 0: every likely described tag was checked against its present description. Runs at once, as 2.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4. While it runs: the pill, from suggest.progress</span>
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="{{p.tone}}" action="{{p.action}}" detail="{{p.detail}}">{{p.text}}</x-import><span style="font-size: 12px; color: var(--mute)">{{p.note}}</span></div></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5. When the checks run out</span>
+<x-import component-from-global-scope="AtelierPaper.Toast" actions="{{showActs}}" closable="{{yes}}">The description model looked at 312 pictures for tags</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" tone="danger" actions="{{failActs}}" closable="{{yes}}">The description model looked at 312 pictures for tags; 2 could not be read</x-import>
+<span style="color: var(--mute)">When suggest.progress goes idle after a run: Done and Failed. Show them opens Review on Suggested, Found from the description model (board 92). Show failures opens the Queue's failures at Tag checks (board 93).</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 8px">The time, in words</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{times}}"></x-import>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6. Find images for this tag: Check with the description model</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Images for rim light" count="214 files" style="display: block">By the tag's description, most alike first. Files with the tag already, or where you rejected it, are left out.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)">
+<span style="flex: 1 1 320px; min-width: 0">The description model can look at each of these 214 with the description. <span style="color: var(--mute)">About 15 minutes; it runs in the background.</span></span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="book">Check with the description model</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px"><sc-for list="{{found}}" as="t" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t.tone}}" badge="{{t.badge}}" state="{{t.state}}" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="6 picked"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add "rim light"</x-import></x-import>
+<span style="color: var(--mute)">The strip sits under the heading of the tab (board 27, phase 4), on the raised ground, one line and one button. Its count is PlanForTag's files: the best matches up to 300 the model has not answered for this description. The tab stays the search's result; the check adds suggestions, it does not reorder the tiles.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. While it checks, and after</span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Progress" value="36" max="214" label="The description model is looking · 36 of 214 · about 13 minutes left" style="display: block"></x-import>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" icon="pause">Pause the models</x-import></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Progress" value="36" max="214" tone="warn" label="Held: a full-screen program is in front · 36 of 214" style="display: block"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Review them" style="display: block">The description model looked at 214 images. Where it saw rim light, the tag is suggested.</x-import>
+<span style="color: var(--mute)">The bar takes the strip's place while suggest.progress has Total; held, paused and waiting in the Queue's words (board 85), the bar in warn. After, the strip becomes the Banner; Review them opens Review on Suggested, the tag rim light, Found from the description model.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8. When the check cannot run</span>
+<sc-for list="{{cannot}}" as="c" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 4px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 200px; min-width: 0; color: var(--mute)">{{c.text}}</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">{{c.action}}</x-import></div><span style="font-size: 12px; color: var(--mute)">{{c.note}}</span></div></sc-for>
+<span style="color: var(--mute)">The strip says why in one muted line, never a warning: the search itself worked. Without an image similarity model neither Find images nor Suggest tags is offered (board 27).</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules (ADR 0036)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side" style="display: block"></x-import>
+<sc-for list="{{goSide}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1560}}'>
+class Component extends DCLogic {
+renderVals() {
+const fileMenu = [
+  { label: 'Open', hint: 'Enter' },
+  'Show in Explorer',
+  '-',
+  { label: 'Tags', hint: 'T' },
+  { label: 'Suggest tags', active: true },
+  { label: 'Describe now' },
+  '-',
+  { label: 'Move to the recycle bin', hint: 'Del', danger: true },
+];
+const showActs = [{ label: 'Show them' }];
+const noModelActs = [{ label: 'Show them' }, { label: 'Models' }];
+const failActs = [{ label: 'Show them' }, { label: 'Show failures' }];
+const pills = [
+  { tone: 'ok', action: 'Pause', detail: '', text: 'Checking tags 36 of 312', note: 'Working: Done of Total, pictures. Replaces board 27\'s "Suggesting tags 36 of 420": step 1 is over before the pill could show.' },
+  { tone: 'ok', action: '', detail: 'loading the model', text: 'Checking tags 0 of 312', note: 'Waiting for the model server to start.' },
+  { tone: 'warn', action: 'Run now', detail: 'since 20:14', text: 'Checking tags held: a full-screen program is in front', note: 'Held, the description model\'s words; Run now asks first, as the models\' Run now (board 61).' },
+  { tone: 'warn', action: 'Resume', detail: 'since 09:40', text: 'Checking tags paused by you', note: 'The models\' one pause; Resume resumes the models.' },
+  { tone: 'ok', action: '', detail: '', text: 'Up to date', note: 'Idle again: the pill goes back to the window\'s summary, and 5\'s toast says how it went.' },
+];
+const times = [
+  { label: 'Under 60 s', value: 'Under a minute' },
+  { label: '60 s to 59 min', value: 'About 4 minutes, about 25 minutes' },
+  { label: 'An hour or more', value: 'About 1 hour 20 minutes, about 6 hours' },
+  { label: 'Never', value: 'Seconds, or a time to the second: the pace is a moving mean' },
+];
+const tones = ['#6b7f93', '#7d6a85', '#8a7a5c', '#5f8272', '#93706b', '#6b6f93', '#7d8c6b', '#8c7767'];
+const found = [91, 89, 88, 86, 85, 84, 82, 81, 80, 79, 78, 77, 76, 75, 74, 73].map((v, i) => ({ tone: tones[i % 8], badge: v + '%', state: i < 6 ? 'selected' : 'default' }));
+const cannot = [
+  { text: 'With a description model, each of these could be looked at with the description too.', action: 'Models', note: 'PlanForTag refused with no_description_model.' },
+  { text: 'The description model looks at a tag by its description, and "hsin" has none: these were found by your examples.', action: 'Add a description', note: 'Refused with tag_not_described: found by examples alone (board 27, Q2).' },
+  { text: 'The description model has looked at all of these with this description.', action: 'Review them', note: 'Files 0: every best match answered already.' },
+];
+const rules = [
+  { n: '1', text: 'Suggest tags runs step 1 at once on every file asked for: the classifier\'s rules. Step 2, the description model looking at each picture with its likely described tags, runs only with a description model in use, and only for the plan\'s checks.' },
+  { n: '2', text: 'Over 20 files with checks to make, it asks first with the files, the checks and the time. With no checks to make it runs at once, and the toast says why nothing more comes.' },
+  { n: '3', text: 'The time is the plan\'s seconds in the formatting module\'s words: under a minute, about N minutes, about H hours M minutes. Never seconds.' },
+  { n: '4', text: 'suggest.progress drives the pill while checks run, and the bar in the Find images tab: Done of Total since the checks last ran out, so two runs in a row count as one.' },
+  { n: '5', text: 'Held, paused and waiting are the description model\'s states and words (board 85). The pause is the models\' one pause; there is no pause of the checks alone.' },
+  { n: '6', text: 'When the checks run out, one toast: how many were looked at and how many could not be read; Show them opens Review on Suggested, Found from the description model.' },
+  { n: '7', text: 'Find images for this tag offers the check only on a tag with a description, for its best matches up to 300 not answered; the click starts it.' },
+  { n: '8', text: 'Nothing is ever added: a yes is a suggestion at 60% alone (trust 0.75 at rank 6); a no is not evidence against the tag.' },
+];
+const goSide = [
+  { n: '1', text: 'Built: SuggestAPI Plan and Run, PlanForTag and RunForTag, Status, the event suggest.progress; SuggestAskOver 20, SuggestTagFiles 300. No new call for 1 to 8.' },
+  { n: '2', text: 'The plan\'s ask counts files; the UI asks when ask and checks are both true (Q1).' },
+  { n: '3', text: 'The end of a run: the UI keeps the last progress and sees State go idle with Total above 0.' },
+  { n: '4', text: 'A Stop of the checks alone (Q3, not recommended now) would need SuggestAPI.Stop, clearing the match jobs.' },
+];
+const decide = [
+  { n: 'Q1', text: 'Ask first only when there are checks to make, not for 21 files the rules score in a moment?', rec: 'yes: ask when over 20 files and checks above 0.' },
+  { n: 'Q2', text: 'The pill says "Checking tags 36 of 312", pictures looked at, in place of board 27\'s "Suggesting tags 36 of 420"?', rec: 'yes: step 1 is done before the pill could show it.' },
+  { n: 'Q3', text: 'Pause only, through the models\' one pause, with no Stop of the checks?', rec: 'yes for now; a Stop when you miss it (needs Go).' },
+  { n: 'Q4', text: 'Find images\' check starts on the click, without a dialog, since the count and the time are beside the button?', rec: 'yes: the dialog would repeat the strip.' },
+  { n: 'Q5', text: 'Without a description model, one muted line with Models, in the toast and in the strip, rather than a warning banner?', rec: 'yes: step 1 worked; it is a hint, not a fault.' },
+  { n: 'Q6', text: 'After the check, Review them opens Review on Suggested, filtered to the tag and Found from the description model; the tab is not reordered?', rec: 'yes.' },
+];
+return { yes: true, fileMenu, showActs, noModelActs, failActs, pills, times, found, cannot, rules, goSide, decide };
+}
+}
+</script>
+</body>
+</html>

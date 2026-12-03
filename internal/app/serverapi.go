@@ -76,14 +76,14 @@ func (s *ServerService) SetServer(address string) (api.ServerStatus, error) {
 }
 
 // CheckServer asks the owner's server its list of models; the app's are
-// only read.
-func (s *ServerService) CheckServer() (api.ServerStatus, error) {
+// only read. The question ends when the call is cancelled.
+func (s *ServerService) CheckServer(ctx context.Context) (api.ServerStatus, error) {
 	if s.core.Servers == nil {
 		return api.ServerStatus{}, errNoServers()
 	}
 	st := s.core.serverNow()
 	if own, ok := s.core.Servers.Own(); ok {
-		st.Listed, st.Reason = listModels(own.BaseURL(), own.APIKey())
+		st.Listed, st.Reason = listModels(ctx, own.BaseURL(), own.APIKey())
 	}
 	return st, nil
 }
@@ -231,8 +231,8 @@ func hostOf(base string) string {
 
 // listModels asks an OpenAI-style server's /models: the IDs it lists, or
 // why it could not tell.
-func listModels(base, key string) ([]string, string) {
-	ctx, cancel := context.WithTimeout(context.Background(), checkLimit)
+func listModels(ctx context.Context, base, key string) ([]string, string) {
+	ctx, cancel := context.WithTimeout(ctx, checkLimit)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/models", nil)
 	if err != nil {

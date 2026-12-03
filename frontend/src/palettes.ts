@@ -53,7 +53,7 @@ export function needPalettes(ids: readonly number[]): void {
 
 /** The palette of a row while a colour is searched; undefined while not known, or with no colour searched. */
 export function rowPalette(id: number): api.FilePalette | undefined {
-  palettesVersion.value;
+  void palettesVersion.value;
   const { search, text } = s.searched.value;
   if (!search.colours || text !== heldFor) return undefined;
   return held.get(id);

@@ -18,9 +18,6 @@ import (
 // checked again, the views made, the model asked once for all of them,
 // and each file's answer written or its error recorded on its job alone.
 
-// errNoRole is the reason of a job whose model holds no role that runs.
-const errNoRole = "model_not_running"
-
 // batchFile is one job's file with its views.
 type batchFile struct {
 	job   c.Job
@@ -35,7 +32,7 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 		return d.taskBatch(ctx, b)
 	}
 	if b.role.Tagger == nil && b.role.Embedder == nil && b.role.Captioner == nil {
-		d.retryAll(ctx, b.jobs, errNoRole)
+		d.retryAll(ctx, b.jobs, c.JobErrNoRole)
 		return nil
 	}
 	files, err := d.prepare(ctx, b)
@@ -80,7 +77,7 @@ func (d *Describe) taskBatch(ctx context.Context, b modelBatch) error {
 	case b.kind == c.JobMatch && b.role.Matcher != nil:
 		return d.matchBatch(ctx, b)
 	}
-	d.retryAll(ctx, b.jobs, errNoRole)
+	d.retryAll(ctx, b.jobs, c.JobErrNoRole)
 	return nil
 }
 
@@ -98,26 +95,21 @@ type answer struct {
 func (d *Describe) ask(ctx context.Context, role models.Role, in []c.Input) ([]answer, error) {
 	if role.Captioner != nil {
 		res, err := role.Captioner.Describe(ctx, in)
-		return conv.Map(res, func(r c.CaptionResult) answer {
-				return answer{file: r.File, ref: r.Ref, caption: r.Caption, err: r.Err}
-			}),
-
-			err
+		return answersOf(res, err, func(r c.CaptionResult) answer {
+			return answer{file: r.File, ref: r.Ref, caption: r.Caption, err: r.Err}
+		})
 	}
 	if role.Tagger != nil {
 		res, err := role.Tagger.Tag(ctx, in)
-		return conv.Map(res, func(r c.TagResult) answer {
-				return answer{file: r.File, ref: r.Ref, tags: r.Tags, err: r.Err}
-			}),
-
-			err
+		return answersOf(res, err, func(r c.TagResult) answer { return answer{file: r.File, ref: r.Ref, tags: r.Tags, err: r.Err} })
 	}
 	res, err := role.Embedder.Embed(ctx, in)
-	return conv.Map(res, func(r c.EmbedResult) answer {
-			return answer{file: r.File, ref: r.Ref, vector: r.Vector, err: r.Err}
-		}),
+	return answersOf(res, err, func(r c.EmbedResult) answer { return answer{file: r.File, ref: r.Ref, vector: r.Vector, err: r.Err} })
+}
 
-		err
+// answersOf is a model's results as answers, with the call's error.
+func answersOf[R any](res []R, err error, f func(R) answer) ([]answer, error) {
+	return conv.Map(res, f), err
 }
 
 // prepare reads the jobs' files and makes their views. A file gone, or
@@ -158,13 +150,10 @@ func (d *Describe) prepare(ctx context.Context, b modelBatch) ([]batchFile, erro
 // stillMatching says which files the role runs on now; a file of a
 // conditional role that no longer matches loses the model's evidence.
 func (d *Describe) stillMatching(ctx context.Context, role models.Role, ids []c.FileID) (map[c.FileID]bool, error) {
-	keep := map[c.FileID]bool{}
 	if role.When == nil {
-		for _, f := range ids {
-			keep[f] = true
-		}
-		return keep, nil
+		return conv.Set(ids), nil
 	}
+	keep := map[c.FileID]bool{}
 	cond := conditionModel(d.running())
 	answers, err := d.lib.FilesMatching(ctx, ids, role.Name, roleCondition(role.When, cond))
 	if err != nil {

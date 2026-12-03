@@ -75,23 +75,40 @@ function toggleButton(
   return null;
 }
 
+/** Pause or resume, and one more button, at the end of the line; nothing when it has neither. */
+function DownloadActions(props: DownloadRowProps): JSX.Element | null {
+  const { state = "waiting", action, primary = false, onAction } = props;
+  const toggle = toggleButton(state, props);
+  if (toggle === null && !has(action)) return null;
+  return (
+    <span class="ap-download__actions">
+      {toggle}
+      {has(action) ? (
+        <Button size="sm" variant={primary ? "primary" : "quiet"} onClick={() => onAction?.()}>
+          {action}
+        </Button>
+      ) : null}
+    </span>
+  );
+}
+
+/** The bar while bytes move, wait to move again, or are checked, with how far under it. */
+function DownloadBar({ name, state = "waiting", value, max, progress }: DownloadRowProps): JSX.Element | null {
+  if (value === undefined || !showsBar(state)) return null;
+  return (
+    <Progress
+      value={value}
+      max={max ?? 100}
+      tone={state === "paused" ? "warn" : "accent"}
+      label={progress ?? ""}
+      aria-label={progress ?? name}
+    />
+  );
+}
+
 /** One download in a list: its name and sizes, its state in words, a bar while it runs, and pause and resume. */
 export function DownloadRow(props: DownloadRowProps): JSX.Element {
-  const {
-    name,
-    mark,
-    detail,
-    state = "waiting",
-    status,
-    value,
-    max,
-    progress,
-    action,
-    primary = false,
-    onAction,
-    children,
-  } = props;
-  const toggle = toggleButton(state, props);
+  const { name, mark, detail, state = "waiting", status, children } = props;
   return (
     <div class={`ap-download ap-download--${state}`}>
       <div class="ap-download__line">
@@ -99,26 +116,9 @@ export function DownloadRow(props: DownloadRowProps): JSX.Element {
         {has(mark) ? <span class="ap-download__mark">{mark}</span> : null}
         {has(detail) ? <span class="ap-download__detail">{detail}</span> : null}
         {has(status) ? <Status tone={TONES[state]}>{status}</Status> : null}
-        {toggle !== null || has(action) ? (
-          <span class="ap-download__actions">
-            {toggle}
-            {has(action) ? (
-              <Button size="sm" variant={primary ? "primary" : "quiet"} onClick={() => onAction?.()}>
-                {action}
-              </Button>
-            ) : null}
-          </span>
-        ) : null}
+        <DownloadActions {...props} />
       </div>
-      {value !== undefined && showsBar(state) ? (
-        <Progress
-          value={value}
-          max={max ?? 100}
-          tone={state === "paused" ? "warn" : "accent"}
-          label={progress ?? ""}
-          aria-label={progress ?? name}
-        />
-      ) : null}
+      <DownloadBar {...props} />
       {children === undefined || children === null ? null : <div class="ap-download__body">{children}</div>}
     </div>
   );

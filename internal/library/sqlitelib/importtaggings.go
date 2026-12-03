@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"reflib/internal/conv"
+	"reflib/internal/sqlitedb"
 
 	"github.com/uptrace/bun"
 
@@ -19,9 +20,6 @@ type importTaggingRow struct {
 	Path  string `bun:"path,pk"`
 	TagID int64  `bun:"tag_id,pk"`
 }
-
-// taggingChunk is how many rows or paths one statement takes.
-const taggingChunk = 500
 
 // PutImportTaggings keeps the copies' tags; a tag that does not exist is
 // skipped, as it is when it goes later (the foreign key).
@@ -40,12 +38,10 @@ func (l *Library) PutImportTaggings(ctx context.Context, copies []c.ImportTaggin
 		if err != nil {
 			return err
 		}
-		for part := range slices.Chunk(rows, taggingChunk) {
-			if _, err := tx.NewInsert().Model(&part).On("CONFLICT DO NOTHING").Exec(ctx); err != nil {
-				return err
-			}
-		}
-		return nil
+		return sqlitedb.EachChunk(rows, func(part []importTaggingRow) error {
+			_, err := tx.NewInsert().Model(&part).On("CONFLICT DO NOTHING").Exec(ctx)
+			return err
+		})
 	})
 }
 
@@ -53,12 +49,14 @@ func (l *Library) PutImportTaggings(ctx context.Context, copies []c.ImportTaggin
 func withTags(ctx context.Context, tx bun.Tx, rows []importTaggingRow) ([]importTaggingRow, error) {
 	tags := slices.Compact(slices.Sorted(slices.Values(conv.Map(rows, func(r importTaggingRow) int64 { return r.TagID }))))
 	var found []int64
-	for part := range slices.Chunk(tags, taggingChunk) {
+	err := sqlitedb.EachChunk(tags, func(part []int64) error {
 		var ids []int64
-		if err := tx.NewSelect().Model((*tagRow)(nil)).Column("t.id").Where("t.id IN (?)", bun.List(part)).Scan(ctx, &ids); err != nil {
-			return nil, err
-		}
+		err := tx.NewSelect().Model((*tagRow)(nil)).Column("t.id").Where("t.id IN (?)", bun.List(part)).Scan(ctx, &ids)
 		found = append(found, ids...)
+		return err
+	})
+	if err != nil {
+		return nil, err
 	}
 	return slices.DeleteFunc(rows, func(r importTaggingRow) bool { return !slices.Contains(found, r.TagID) }), nil
 }
@@ -92,7 +90,7 @@ func (l *Library) DropImportTaggings(ctx context.Context, paths []string) error 
 		return nil
 	}
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		for part := range slices.Chunk(paths, taggingChunk) {
+		for part := range slices.Chunk(paths, sqlitedb.Chunk) {
 			_, err := tx.NewDelete().Model((*importTaggingRow)(nil)).Where("path IN (?)", bun.List(part)).Exec(ctx)
 			if err != nil {
 				return err

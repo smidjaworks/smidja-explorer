@@ -28,7 +28,7 @@ describe("the models on a file", () => {
     fake.models.onFile.set(201, [model("tagger:image", "read", { tags: 31 })]);
     const fm = await import("./filemodels");
     await fm.read(201);
-    expect(fm.shown.value).toEqual({ file: 201, models: [model("tagger:image", "read", { tags: 31 })] });
+    expect(fm.shown.value).toEqual({ file: 201, data: [model("tagger:image", "read", { tags: 31 })] });
     fm.tagsChanged([202], false);
     expect(api.fileModels).toHaveBeenCalledTimes(1);
     fm.tagsChanged([201], false);

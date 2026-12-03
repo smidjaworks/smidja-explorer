@@ -188,13 +188,13 @@ func TestCheckServerListsTheOwnersModels(t *testing.T) {
 	if st.Kind != api.ServerOwn {
 		t.Errorf("kind %q", st.Kind)
 	}
-	st, err = svc.CheckServer()
+	st, err = svc.CheckServer(tctx)
 	must(t, err)
 	if !slices.Equal(st.Listed, []string{"fake"}) || st.Reason != "" {
 		t.Errorf("listed %v, %q", st.Listed, st.Reason)
 	}
 	hs.Close()
-	if st, _ = svc.CheckServer(); st.Reason != api.ReasonNoAnswer {
+	if st, _ = svc.CheckServer(tctx); st.Reason != api.ReasonNoAnswer {
 		t.Errorf("a server that is gone: %q", st.Reason)
 	}
 }
@@ -218,7 +218,7 @@ func TestTheOwnersKeyIsKeptAndSent(t *testing.T) {
 	svc := NewServerService(core)
 	_, err := svc.SetServer(hs.URL + "/v1")
 	must(t, err)
-	if st, _ := svc.CheckServer(); st.Reason != api.ReasonNoAnswer || st.KeySet {
+	if st, _ := svc.CheckServer(t.Context()); st.Reason != api.ReasonNoAnswer || st.KeySet {
 		t.Errorf("without the key: %q, key set %v", st.Reason, st.KeySet)
 	}
 	st, err := svc.SetServerKey(" " + key + " ")
@@ -226,7 +226,7 @@ func TestTheOwnersKeyIsKeptAndSent(t *testing.T) {
 	if !st.KeySet {
 		t.Error("the key is not said to be set")
 	}
-	if st, _ = svc.CheckServer(); st.Reason != "" || len(st.Listed) != 1 {
+	if st, _ = svc.CheckServer(t.Context()); st.Reason != "" || len(st.Listed) != 1 {
 		t.Errorf("with the key: %q %v", st.Reason, st.Listed)
 	}
 	again := NewModelServers(core.Lib)

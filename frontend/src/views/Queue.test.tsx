@@ -5,6 +5,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { activityOf, controlsOf, pathOf } from "../test/fakeApi";
+import { rejection } from "../test/fakeApi";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -282,5 +283,17 @@ describe("every line of background work (board 6)", () => {
     fake.activity(activityOf({ kind: "check" }));
     expect((await screen.findByText("Passed")).className).toBe("ap-lrow__cell--ok");
     expect(screen.getByText("Look-alike groups")).toBeTruthy();
+  });
+});
+
+describe("a read of the failed files that failed", () => {
+  it("shows in place of their table with Try again, which reads again (board 75)", async () => {
+    const { api, fake } = await drawn();
+    api.failuresOf.mockRejectedValueOnce(rejection("internal", ""));
+    await openFromPill(fake);
+    expect((await screen.findByRole("alert")).textContent).toContain("The list of failed files could not be read.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Every file was processed.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

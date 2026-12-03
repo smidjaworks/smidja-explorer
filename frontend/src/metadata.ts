@@ -6,14 +6,11 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { formatCoordinate, formatDateTime, formatList, formatNumber, t, textFor } from "./i18n";
-import { latest } from "./latest";
+import { fileRead, type OfFile } from "./fileread";
 import * as s from "./state";
 
 /** The metadata of one file, as it was read. */
-export interface Shown {
-  file: number;
-  data: api.FileMetadata;
-}
+export type Shown = OfFile<api.FileMetadata>;
 
 /** A fold of the panel that is remembered, closed at first: "view", "metadata" and "collections" are parts of the viewer's panel (board 88); "why" is the fold under the suggestions (board 39), "mergeHelp" is "Merge or other name?" in the tag manager and Review (board 49), "taggers" is "Taggers on this file" in Tags (boards 39, 48 and 88), "note" is the note's fold for a file without a note (board 20). "file" is the one open at first kept as open. */
 export type PanelPart = "file" | "view" | "metadata" | "collections" | "why" | "mergeHelp" | "taggers" | "note";
@@ -28,8 +25,6 @@ const FOLDED = {
 /** A part of the viewer's panel open at first: Source, Description (board 83), Tags, Colours. */
 export type OpenPart = keyof typeof FOLDED;
 
-/** The metadata of the file shown; null until it has been read. */
-export const shown = signal<Shown | null>(null);
 /** Which parts of the panel are open. Until the owner changes them (board 88): File, Source, Tags and Colours open; View, Metadata, Collections, Why, "Merge or other name?", the taggers and the note closed. */
 export const panel = signal<api.Panel>({
   file: true,
@@ -52,40 +47,28 @@ export const otherOpen = signal(false);
 /** A value with a line break, or longer than this, gets its own Copy button. */
 export const LONG_CHARS = 80;
 
-/** The file whose metadata is wanted; an answer for another is dropped. */
-let wanted: number | undefined;
+const reader = fileRead(
+  (id) => api.fileMetadata(id),
+  (err) => s.complain(err),
+);
 
-const reads = latest();
+/** The metadata of the file shown; null until it has been read. */
+export const shown = reader.shown;
 
-/** Reads the metadata of a file; only the newest read is taken, and only while the file is wanted. */
-function fetchFor(id: number): void {
-  const take = (data: api.FileMetadata): void => {
-    if (wanted === id) shown.value = { file: id, data };
-  };
-  const fail = (err: unknown): void => {
-    if (wanted === id) s.complain(err);
-  };
-  void reads.read(() => api.fileMetadata(id), take, fail);
-}
-
-/** Reads the metadata of the file now shown. */
+/** Reads the metadata of the file now shown; only the newest read is taken, and only while the file is wanted. */
 export function read(id: number): void {
-  wanted = id;
-  shown.value = null;
-  fetchFor(id);
+  void reader.read(id);
 }
 
 /** The viewer closed: nothing is wanted. */
-export function forget(): void {
-  wanted = undefined;
-  shown.value = null;
-}
+export const forget = (): void => reader.forget();
 
 /** Thumbnails were made (thumbs.ready): a file shown before its probe is read again. */
 export function thumbsReady(files: readonly number[], all: boolean): void {
+  const wanted = reader.wanted();
   const now = shown.value;
   if (wanted === undefined || now?.file !== wanted || now.data.state !== "not_read") return;
-  if (all || files.includes(wanted)) fetchFor(wanted);
+  if (all || files.includes(wanted)) void reader.again();
 }
 
 // ---- the folds ----
@@ -204,5 +187,5 @@ export function copy(text: string): void {
 /** Copy all: every field of the file shown. */
 export function copyAll(): void {
   const now = shown.value;
-  if (now && now.file === wanted) copy(copyAllText(now.data));
+  if (now && now.file === reader.wanted()) copy(copyAllText(now.data));
 }

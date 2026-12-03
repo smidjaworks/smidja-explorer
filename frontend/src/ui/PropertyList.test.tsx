@@ -16,9 +16,9 @@ afterEach(() => {
 
 describe("PropertyList", () => {
   it("pairs each label with its value", () => {
-    render(<PropertyList items={[{ label: "Folder", value: "D:\Refs", mono: true }]} />);
+    render(<PropertyList items={[{ label: "Folder", value: "D:\\Refs", mono: true }]} />);
     expect(screen.getByText("Folder").tagName).toBe("DT");
-    const value = screen.getByText("D:\Refs");
+    const value = screen.getByText("D:\\Refs");
     expect(value.closest("dd")?.classList.contains("ap-mono")).toBe(true);
   });
 

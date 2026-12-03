@@ -93,15 +93,15 @@ func (s *PaletteService) PaletteLike(ctx context.Context, q api.PaletteQuery) (a
 	if err != nil {
 		return api.PaletteResult{}, storeError(err, errFolderUnknown())
 	}
-	distance := map[int64]int{}
-	ids := []int64{}
+	distance := map[c.FileID]int{}
+	ids := []c.FileID{}
 	for _, h := range hits {
 		if h.File != asked && len(ids) < limit {
-			ids = append(ids, int64(h.File))
-			distance[int64(h.File)] = h.Distance
+			ids = append(ids, h.File)
+			distance[h.File] = h.Distance
 		}
 	}
-	rows, err := NewLibraryService(s.core).Rows(ids)
+	rows, near, err := rowsWith(ctx, s.core, ids, distance)
 	if err != nil {
 		return api.PaletteResult{}, err
 	}
@@ -110,9 +110,8 @@ func (s *PaletteService) PaletteLike(ctx context.Context, q api.PaletteQuery) (a
 	if err != nil {
 		return api.PaletteResult{}, err
 	}
-	out := api.PaletteResult{Made: true, Files: rows, Palettes: palettes}
-	out.Distance = conv.Map(rows, func(r api.FileRow) int { return distance[r.ID] })
-	out.Closeness = conv.Map(out.Distance, closeness)
+	out := api.PaletteResult{Made: true, Files: rows, Palettes: palettes, Distance: near}
+	out.Closeness = conv.Map(near, closeness)
 	return out, nil
 }
 

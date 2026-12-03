@@ -65,8 +65,8 @@ func (l *Library) CountUnpaletted(ctx context.Context, version int, exts []strin
 // unpaletted says whether Unpaletted lists the file. The lock is held.
 func (l *Library) unpaletted(f *c.File, version int, exts []string) bool {
 	p, ok := l.palettes[f.ID]
-	return f.Kind == c.KindImage && slices.Contains(exts, c.FileExt(f.Name)) && f.Probed && !f.Missing &&
-		f.DeletedAt.IsZero() && l.isLibrary(f.Dir) && (!ok || p.Version != version)
+	return f.Kind == c.KindImage && slices.Contains(exts, c.FileExt(f.Name)) && f.Probed &&
+		l.counted(f.ID) && (!ok || p.Version != version)
 }
 
 // colours: every colour not negated, none of the negated ones. The lock
@@ -95,7 +95,7 @@ func (l *Library) PalettesLike(ctx context.Context, p c.Palette, q c.Query, limi
 	if !ok {
 		return []c.PaletteHit{}, nil
 	}
-	ids, err := l.QueryIDs(ctx, q)
+	ids, err := l.matchingIDs(ctx, q)
 	if err != nil {
 		return nil, err
 	}

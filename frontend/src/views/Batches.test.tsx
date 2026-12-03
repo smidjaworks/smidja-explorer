@@ -6,6 +6,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
+import { rejection } from "../test/fakeApi";
 import { batchOf } from "../test/fakeSources";
 import { layoutEachTest } from "../test/layout";
 
@@ -175,5 +176,20 @@ describe("a row's small pictures (board 57)", () => {
       expect(v.isOpen()).toBe(false);
     });
     expect(tabs.batchesShown()).toBe(true);
+  });
+});
+
+describe("a read of the batches that failed", () => {
+  it("shows in the tab with Try again, which reads again (board 75)", async () => {
+    const { api } = await started();
+    vi.mocked(api.batchSummary).mockRejectedValueOnce(rejection("internal", ""));
+    fireEvent.click(
+      within(await screen.findByRole("region", { name: "Batches" })).getByRole("button", { name: /All batches/ }),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("The batches could not be read.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByRole("table", { name: "Batches" });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

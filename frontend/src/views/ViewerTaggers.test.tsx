@@ -49,7 +49,7 @@ describe("the taggers on a file", () => {
     const { ViewerTaggers } = await import("./ViewerTaggers");
     sugg.inLibrary.value = true;
     const photo = model("tagger:image:photo", "not_present", { why: "score", score: 0.84, min: 0.5 });
-    fm.shown.value = { file: 7, models: [model("tagger:image", "failed"), photo] };
+    fm.shown.value = { file: 7, data: [model("tagger:image", "failed"), photo] };
     render(<ViewerTaggers id={7} />);
     expect(screen.queryByText("Could not read it")).toBeNull();
     expect(screen.queryByRole("button", { name: "Open Models" })).toBeNull(); // no card in the panel (board 88)
@@ -71,7 +71,7 @@ describe("the taggers on a file", () => {
     sugg.inLibrary.value = true;
     meta.takePanel({ ...meta.panel.value, taggers: true });
     const drawing = model("tagger:image:photo", "not_present", { why: "score", score: 0.12, min: 0.5 });
-    fm.shown.value = { file: 7, models: [drawing] };
+    fm.shown.value = { file: 7, data: [drawing] };
     render(<ViewerTaggers id={7} />);
     expect(screen.getByText("Photo tagger")).toBeTruthy();
     expect(screen.getByText("Not installed")).toBeTruthy();

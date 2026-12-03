@@ -268,6 +268,7 @@ export const en = defineMessages({
   "batches.col.name": "Label or where from",
   "batches.list": "Batches",
   "batches.reading": "Reading the batches",
+  "batches.failed": "The batches could not be read.",
   "batches.none.title": "No batches yet",
   "batches.none.body": "Files that come into a library folder together, from a download or a copy, make a batch.",
   "batches.nomatch.find": 'No batch matches "{find}"',
@@ -997,6 +998,7 @@ export const en = defineMessages({
 
   // The tag manager, first version (board 32)
   "tagman.title": "Tags",
+  "tagman.failed": "The tags could not be read.",
   "tagman.back": "Back",
   "tagman.search": "Find a tag or another name",
   "tagman.kinds": "Kind",
@@ -2312,6 +2314,7 @@ export const en = defineMessages({
   "queue.failed.reason": "Reason",
   "queue.failed.tries": "Tries",
   "queue.failed.none": "Every file was processed.",
+  "queue.failed.loadFailed": "The list of failed files could not be read.",
   "queue.failed.hint":
     "A damaged or unsupported file is listed at once; any other is tried three times first. Double-click a row to show the file in its folder.",
   "queue.failed.more": "Showing the latest {shown} of {count}.",
@@ -2326,6 +2329,8 @@ export const en = defineMessages({
   "queue.reason.cut": "The answer was cut at the token limit",
   "queue.reason.unreadable": "The answer could not be read",
   "queue.reason.refused": "The model server refused the image",
+  "queue.reason.model_not_running":
+    "The model for this work was not running; it is tried again once the model is in use",
 
   // "Check for new models", by the status and reason Go sends (api.CatalogueCheck)
   "models.catalogue.off": "Checking for new models is off in this version of the app",
@@ -2695,6 +2700,7 @@ export const en = defineMessages({
   "history.state": "State",
   "history.empty": "Nothing changed yet",
   "history.empty.hint": "Tags, answers, collections, views, renames and moves show here as you make them.",
+  "history.failed": "The history could not be read.",
   "history.left.title": {
     one: '{count} file of "{step}" was left as it was.',
     other: '{count} files of "{step}" were left as they were.',
@@ -2855,6 +2861,7 @@ export const en = defineMessages({
     other: "Changed nothing, or the filters leave nothing out of {count} entries.",
   },
   "filelog.empty.none": "The app changed none of your files then.",
+  "filelog.loadFailed": "The file log could not be read.",
   "filelog.entry.none": "Choose an entry to see all the log says of it.",
   "filelog.entry.label": "The chosen entry",
   "filelog.entry.done": "It was done.",

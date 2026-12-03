@@ -28,6 +28,7 @@ import {
 } from "../ui";
 import { cardName, lastText, lineName, stateText, stepText } from "./linesText";
 import { Problem } from "./Problem";
+import { TabFailed } from "./ToolTab";
 import { QueueActivity } from "./QueueActivity";
 import { QueueLines } from "./QueueLines";
 import { QueueServer } from "./QueueServer";
@@ -275,7 +276,15 @@ function Failures(): JSX.Element {
         </Button>
       </div>
       <FailChoice />
-      <FailureTable />
+      {queue.loadFailed.error.value ? (
+        <TabFailed
+          title={t("queue.failed.loadFailed")}
+          error={queue.loadFailed.error.value}
+          onRetry={() => void queue.load()}
+        />
+      ) : (
+        <FailureTable />
+      )}
       {count > list.length ? <p class="queue__mute">{t("queue.failed.more", { shown: list.length, count })}</p> : null}
       <p class="queue__hint">{t("queue.failed.hint")}</p>
     </section>

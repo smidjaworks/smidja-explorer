@@ -120,17 +120,6 @@ func (l *Library) Assignments(_ context.Context, file c.FileID) ([]c.TagAssignme
 	return out, nil
 }
 
-func (l *Library) ReplaceSuggestions(_ context.Context, file c.FileID, r c.MergeResult) (err error) {
-	defer l.changes.Told(c.AreaSuggestions, &err)
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.files[file] == nil {
-		return c.ErrNoRow
-	}
-	l.replaceMerge(file, r)
-	return nil
-}
-
 func (l *Library) setState(files []c.FileID, tag c.TagID, s c.TagState) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -262,8 +251,7 @@ func (l *Library) CountTags(_ context.Context, files []c.FileID) (map[c.TagID]in
 
 // CountTagsIn counts the confirmed tags over the files a query matches.
 func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, error) {
-	q.Order = nil
-	ids, err := l.QueryIDs(ctx, q)
+	ids, err := l.matchingIDs(ctx, q)
 	if err != nil {
 		return nil, err
 	}
@@ -275,8 +263,7 @@ func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, 
 // CountTagUsesIn counts, per tag, the files a query matches that have it
 // confirmed, and those that have it only suggested or Not sure.
 func (l *Library) CountTagUsesIn(ctx context.Context, q c.Query) (map[c.TagID]c.TagUse, error) {
-	q.Order = nil
-	ids, err := l.QueryIDs(ctx, q)
+	ids, err := l.matchingIDs(ctx, q)
 	if err != nil {
 		return nil, err
 	}

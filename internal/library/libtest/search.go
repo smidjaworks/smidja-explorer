@@ -135,7 +135,7 @@ func testSearchIndexFollowsTheTags(t *testing.T, l Store) {
 	a, b, _ := library(t, l)
 	rim, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
 	must(t, err)
-	must(t, l.ReplaceSuggestions(ctx, b, c.MergeResult{Assignments: []c.TagAssignment{{Tag: rim, Confidence: 0.9}}}))
+	must(t, saveMerge(l, b, c.MergeResult{Assignments: []c.TagAssignment{{Tag: rim, Confidence: 0.9}}}))
 	same(t, "a suggestion is not indexed", due(t, l), nil)
 
 	must(t, l.SetState(ctx, 0, []c.FileID{a}, rim, c.TagConfirmed))

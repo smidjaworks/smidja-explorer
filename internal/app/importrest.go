@@ -27,6 +27,17 @@ func (k *Core) openRest(w *importWriter) error {
 		return err
 	}
 	w.restOut, w.rest = f, exchange.NewWriter(f)
+	for _, line := range w.restHead() {
+		if err := w.rest.Write(line); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// restHeader is the header of the file of the rest: the import's, marked
+// as a rest, with the roots found here at their paths here.
+func (w *importWriter) restHeader() exchange.Header {
 	h := w.run.job.header
 	h.Rest, h.ExportedAt = true, time.Now().UnixMilli()
 	h.Counts = exchange.Counts{Files: len(w.run.missed)}
@@ -36,7 +47,13 @@ func (k *Core) openRest(w *importWriter) error {
 			h.Roots = append(h.Roots, exchange.Root{ID: r.ID, Path: here, Library: r.Library})
 		}
 	}
-	lines := []any{h}
+	return h
+}
+
+// restHead is the lines the file of the rest opens with: its header, then
+// the import's tags, collections and batches.
+func (w *importWriter) restHead() []any {
+	lines := []any{w.restHeader()}
 	for _, t := range w.run.vocab.tags {
 		lines = append(lines, t)
 	}
@@ -46,12 +63,7 @@ func (k *Core) openRest(w *importWriter) error {
 	for _, b := range w.run.vocab.batches {
 		lines = append(lines, b)
 	}
-	for _, line := range lines {
-		if err := w.rest.Write(line); err != nil {
-			return err
-		}
-	}
-	return nil
+	return lines
 }
 
 // keepRest keeps a line not matched, with why.

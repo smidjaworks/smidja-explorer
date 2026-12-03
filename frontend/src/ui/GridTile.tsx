@@ -135,6 +135,29 @@ function boxStyle(height: number | undefined, ratio: string, background: string 
   return background ? { ...shape, background } : shape;
 }
 
+export interface TileStandInProps {
+  state: GridTileProps["state"];
+  reason: string | undefined;
+  kind: string | undefined;
+  icon: string | undefined;
+  onIconError: GridTileProps["onIconError"];
+}
+
+/** What stands in for a picture: why it failed or went, the file type's icon, its type. */
+function TileStandIn({ state, reason, kind, icon, onIconError }: TileStandInProps): JSX.Element {
+  const shown = state !== "error";
+  return (
+    <>
+      {state === "error" && has(reason) ? <span>{reason}</span> : null}
+      {state === "gone" && has(reason) ? <span class="ap-tile__gone">{reason}</span> : null}
+      {shown && has(icon) ? (
+        <img class="ap-tile__icon" src={icon} alt="" draggable={false} onError={onIconError} />
+      ) : null}
+      {shown && has(kind) ? <span class="ap-mono">{kind}</span> : null}
+    </>
+  );
+}
+
 /** The image box of a tile: the picture, or what stands in for it. */
 function Picture({
   src,
@@ -165,12 +188,7 @@ function Picture({
         <img src={src} alt={alt} loading="lazy" decoding="async" draggable={false} onError={onPictureError} />
       ) : null}
       {flat ? null : children}
-      {state === "error" && has(reason) ? <span>{reason}</span> : null}
-      {state === "gone" && has(reason) ? <span class="ap-tile__gone">{reason}</span> : null}
-      {state !== "error" && has(icon) ? (
-        <img class="ap-tile__icon" src={icon} alt="" draggable={false} onError={onIconError} />
-      ) : null}
-      {state !== "error" && has(kind) ? <span class="ap-mono">{kind}</span> : null}
+      <TileStandIn state={state} reason={reason} kind={kind} icon={icon} onIconError={onIconError} />
       {badge ? <span class="ap-tile__badge">{badge}</span> : null}
       {flat ? null : (
         <TileMedium medium={medium} state={mediumState} stateLabel={mediumStateLabel} title={mediumTitle} />

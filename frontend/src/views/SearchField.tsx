@@ -5,7 +5,7 @@
 // colours and the way to the picker (board 78). Escape empties it and
 // leaves it.
 
-import type { ComponentChildren, JSX } from "preact";
+import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useRef, useState } from "preact/hooks";
 import { listsCollection } from "../filter";
 import { formatNumber, t } from "../i18n";
@@ -152,23 +152,46 @@ function placeholderKey(library: boolean): "collection.search" | "search.placeho
   return library ? "search.placeholder" : "toolbar.filter.placeholder";
 }
 
+export interface SuggestMenuProps {
+  box: RefObject<HTMLDivElement | null>;
+  /** Something is typed in the field now: the recent colours and the sentence line are offered only then. */
+  typing: boolean;
+  /** A line was chosen, or the list was left: typing is over. */
+  onDone: () => void;
+}
+
+/** The list under the field while a tag term, plain text or a colour is typed; a line chosen goes back to the field, the picker aside. */
+function SuggestMenu({ box, typing, onDone }: SuggestMenuProps): JSX.Element | null {
+  const foot = useFoot(box);
+  const found = field.suggestions();
+  const recent = typing ? field.colourSuggestions() : undefined;
+  const sentence = typing && field.offersSentence();
+  const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
+  if (recent === undefined && found.length === 0 && !sentence) return null;
+  const choose = (line: Line): void => {
+    chooseLine(line, found);
+    onDone();
+    if (line !== "pick") input()?.focus();
+  };
+  return (
+    <Floating at={foot.at} width={foot.width} onClose={onDone} passThrough>
+      <Menu
+        aria-label={t(recent === undefined ? "search.suggest.label" : "colour.suggest.label")}
+        items={recent === undefined ? lines(found, s.filter.value.text, sentence) : colourLines(recent)}
+        onSelect={choose}
+        onClose={() => input()?.focus()}
+      />
+    </Floating>
+  );
+}
+
 /** The search field: chips, the text, the error or hint under it, and the list while a tag term or plain text is typed. */
 export function SearchField({ children }: SearchFieldProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const drop = useDrop<HTMLDivElement>(searchDrop());
   const [typing, setTyping] = useState<boolean>(false);
-  const foot = useFoot(box);
   const f = s.filter.value;
   const library = field.inLibrary();
-  const found = field.suggestions();
-  const recent = typing ? field.colourSuggestions() : undefined;
-  const sentence = typing && field.offersSentence();
-  const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
-  const choose = (line: Line): void => {
-    chooseLine(line, found);
-    setTyping(false);
-    if (line !== "pick") input()?.focus();
-  };
   const type = (text: string): void => {
     setTyping(true);
     field.typeText(text);
@@ -208,16 +231,7 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
           <TermChip key={`${term.negated ? "-" : ""}${term.key}:${term.value}`} term={term} />
         ))}
       </Field>
-      {recent !== undefined || found.length > 0 || sentence ? (
-        <Floating at={foot.at} width={foot.width} onClose={() => setTyping(false)} passThrough>
-          <Menu
-            aria-label={t(recent === undefined ? "search.suggest.label" : "colour.suggest.label")}
-            items={recent === undefined ? lines(found, f.text, sentence) : colourLines(recent)}
-            onSelect={choose}
-            onClose={() => input()?.focus()}
-          />
-        </Floating>
-      ) : null}
+      <SuggestMenu box={box} typing={typing} onDone={() => setTyping(false)} />
     </div>
   );
 }

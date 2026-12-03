@@ -41,20 +41,17 @@ type Comparison struct {
 	dataDir string // the data folder the report is kept in
 	report  string // the report's file
 	extract c.Extractor
-	// Held says whether background work is held: the owner's pause, the
-	// light hold. nil holds never.
-	Held func() bool
+	// Held (in jobParts) is the owner's pause, the light hold; the
+	// governor's hold is read apart, for its reason.
+	jobParts
 	// Governor holds heavy work; nil never does.
 	Governor c.Governor
-	// Line is the comparison's line of the Queue; nil has none.
-	Line *JobLine
 	// Unload unloads a model from the worker: the candidate once the run
 	// ends, unless it holds a role. nil unloads nothing.
 	Unload func(ctx context.Context, model string) error
 
 	life  group
-	job   oneRun
-	state published[api.ComparisonProgress, *api.ComparisonProgress] // compare.progress
+	state runState[api.ComparisonProgress, *api.ComparisonProgress] // compare.progress
 	busy  atomic.Bool
 }
 
@@ -82,7 +79,7 @@ func (k *Comparison) Stop() { k.life.Stop() }
 func (k *Comparison) State() api.ComparisonProgress { return k.state.snapshot() }
 
 // Cancel stops the comparison running, if one does; the last report stays.
-func (k *Comparison) Cancel() { k.job.stop() }
+func (k *Comparison) Cancel() { k.state.run.stop() }
 
 // pair is the two taggers compared: the active one first.
 type pair [2]c.Tagger
@@ -91,7 +88,7 @@ type pair [2]c.Tagger
 // tagger, the candidate installed and ready, and a kind with enough
 // answers.
 func (k *Comparison) Start(ctx context.Context, candidate string) error {
-	if k.job.running() {
+	if k.state.run.running() {
 		return errCompareRunning()
 	}
 	taggers, err := k.taggers(ctx, candidate)
@@ -145,22 +142,20 @@ func (k *Comparison) kinds(ctx context.Context) ([]c.TagType, error) {
 
 // begin starts the run, unless one started meanwhile.
 func (k *Comparison) begin(taggers pair, kinds []c.TagType) error {
-	ctx, ok := k.job.begin(c.Acting(context.Background(), c.ByCompare, api.JobCompare))
-	if !ok {
-		return errCompareRunning()
-	}
-	k.state.set(api.ComparisonProgress{
-		State: api.ComparisonRunning, Active: taggers[0].Info().ID, Candidate: taggers[1].Info().ID,
-	})
-	k.Line.Start(0)
-	k.state.send(true)
-	started := k.job.in(ctx, &k.life, func(ctx context.Context) {
-		err := k.run(ctx, taggers, kinds)
-		k.unload(taggers[1].Info().ID)
-		k.finish(err)
+	started := k.state.start(c.Acting(context.Background(), c.ByCompare, api.JobCompare), &k.life, runStart[api.ComparisonProgress]{
+		reset: func(now *api.ComparisonProgress) {
+			*now = api.ComparisonProgress{State: api.ComparisonRunning, Active: taggers[0].Info().ID, Candidate: taggers[1].Info().ID}
+		},
+		begun: func(api.ComparisonProgress) { k.Line.Start(0) },
+		work: func(ctx context.Context) error {
+			err := k.run(ctx, taggers, kinds)
+			k.unload(taggers[1].Info().ID)
+			return err
+		},
+		ended: func(err error, _ bool) { k.finish(err) },
 	})
 	if !started {
-		k.finish(context.Canceled)
+		return errCompareRunning()
 	}
 	return nil
 }
@@ -174,7 +169,7 @@ func (k *Comparison) finish(err error) {
 	}
 	k.change(true, func(now *api.ComparisonProgress) { *now = st })
 	k.Line.End(err)
-	k.job.end()
+	k.state.run.end()
 }
 
 // unload takes the candidate out of the worker's memory, unless a role

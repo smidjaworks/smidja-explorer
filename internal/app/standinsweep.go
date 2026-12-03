@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"log"
-	"strconv"
 
 	"reflib/internal/standin"
 )
@@ -53,16 +52,11 @@ func (k *Core) sweepExt(ctx context.Context, ext string, version int) error {
 		return err
 	}
 	log.Printf("stand-ins: .%s files read again for adapter version %d, %d failed jobs back", ext, version, n)
-	return k.Lib.PutSetting(ctx, settingSwept+ext, strconv.Itoa(version))
+	return writeSetting(ctx, k.Lib, settingSwept+ext, version)
 }
 
 // sweptVersion is the adapter version an extension was last swept for, 0
-// for none.
+// for none; a setting that does not read is 0, swept again.
 func (k *Core) sweptVersion(ctx context.Context, ext string) (int, error) {
-	raw, ok, err := k.Lib.Setting(ctx, settingSwept+ext)
-	if err != nil || !ok {
-		return 0, err
-	}
-	v, _ := strconv.Atoi(raw) // a setting that does not read is 0: swept again
-	return v, nil
+	return readSetting[int](ctx, k.Lib, settingSwept+ext)
 }

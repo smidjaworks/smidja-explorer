@@ -2,18 +2,14 @@
 // 36): read when the file is shown, and again on sources.changed while it
 // is. The rows of the panel's Source and Batch parts.
 
-import { signal } from "@preact/signals";
 import * as api from "./api";
 import { formatList, formatPercent, t, textFor } from "./i18n";
-import { latest } from "./latest";
+import { fileRead, type OfFile } from "./fileread";
 import * as s from "./state";
 import { batchSpan } from "./sources";
 
 /** The source of one file, as it was read. */
-export interface Shown {
-  file: number;
-  data: api.FileSource;
-}
+export type Shown = OfFile<api.FileSource>;
 
 /** A label and its value, a row of the panel. */
 export interface SourceRow {
@@ -24,40 +20,25 @@ export interface SourceRow {
   link?: boolean;
 }
 
+const reader = fileRead(
+  (id) => api.fileSource(id),
+  (err) => s.complain(err),
+);
+
 /** The source of the file shown; null until it has been read. */
-export const shown = signal<Shown | null>(null);
-
-/** The file whose source is wanted; an answer for another is dropped. */
-let wanted: number | undefined;
-
-const reads = latest();
-
-function fetchFor(id: number): void {
-  const take = (data: api.FileSource): void => {
-    if (wanted === id) shown.value = { file: id, data };
-  };
-  const fail = (err: unknown): void => {
-    if (wanted === id) s.complain(err);
-  };
-  void reads.read(() => api.fileSource(id), take, fail);
-}
+export const shown = reader.shown;
 
 /** Reads the source of the file now shown. */
 export function read(id: number): void {
-  wanted = id;
-  shown.value = null;
-  fetchFor(id);
+  void reader.read(id);
 }
 
 /** The viewer closed: nothing is wanted. */
-export function forget(): void {
-  wanted = undefined;
-  shown.value = null;
-}
+export const forget = (): void => reader.forget();
 
 /** The sources changed (sources.changed): the file shown is read again, keeping what is drawn meanwhile. */
 export function changed(): void {
-  if (wanted !== undefined) fetchFor(wanted);
+  void reader.again();
 }
 
 /** What named the site, as a list: "Download record, File name". */

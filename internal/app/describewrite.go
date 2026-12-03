@@ -31,21 +31,9 @@ func (d *Describe) record(ctx context.Context, role models.Role, files []batchFi
 		byFile[a.file] = append(byFile[a.file], a)
 	}
 	info := role.Info()
-	labels := labelIndex(info.Vocabulary.Labels)
-	var done []c.Job
-	var rows []c.Evidence
-	for _, f := range files {
-		got := byFile[f.job.File]
-		if err := firstError(got, len(f.views)); err != nil {
-			d.failed(ctx, f.job, err)
-			continue
-		}
-		r, err := d.rows(ctx, info, labels, got)
-		if err != nil {
-			d.retryAll(ctx, append(done, f.job), retryReason(err))
-			return err
-		}
-		rows, done = append(rows, r...), append(done, f.job)
+	rows, done, err := d.evidenceOf(ctx, info, files, byFile)
+	if err != nil {
+		return err
 	}
 	// The answers are in hand: kept also when the app ends meanwhile.
 	if err := d.lib.PutEvidence(outcome(ctx), rows); err != nil {
@@ -60,6 +48,29 @@ func (d *Describe) record(ctx context.Context, role models.Role, files []batchFi
 	d.counted(info.ID, len(written))
 	d.tell(role, written)
 	return nil
+}
+
+// evidenceOf is the rows of the files answered and their jobs. A file whose
+// answer failed has its job failed; a row that cannot be made puts every
+// job back.
+func (d *Describe) evidenceOf(ctx context.Context, info c.ModelInfo, files []batchFile, byFile map[c.FileID][]answer) ([]c.Evidence, []c.Job, error) {
+	labels := labelIndex(info.Vocabulary.Labels)
+	var done []c.Job
+	var rows []c.Evidence
+	for _, f := range files {
+		got := byFile[f.job.File]
+		if err := firstError(got, len(f.views)); err != nil {
+			d.failed(ctx, f.job, err)
+			continue
+		}
+		r, err := d.rows(ctx, info, labels, got)
+		if err != nil {
+			d.retryAll(ctx, append(done, f.job), retryReason(err))
+			return nil, nil, err
+		}
+		rows, done = append(rows, r...), append(done, f.job)
+	}
+	return rows, done, nil
 }
 
 // descriptionsWritten tells of the files a captioner described, and

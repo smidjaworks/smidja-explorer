@@ -48,7 +48,7 @@ Categories are scored by embedding their describing phrases ([0013](0013-categor
 |---|---|
 | `tags.description` and the field to edit it | 1c |
 | Step 1, "Find images for this tag", "Suggest tags" on embeddings alone | 4 (needs the text half of the embedding model, so the tokenizer decision of [0007](0007-ml-runtime-without-python.md)) |
-| Step 2 with the description model, and the estimate before a run | 5, with the local `llama-server` (built; the UI's step 2 wording is not drawn yet) |
+| Step 2 with the description model, and the estimate before a run | 5, with the local `llama-server` (built; the UI's step 2 wording, the Queue's cards and the whole-library switch drawn as boards 91 to 93, awaiting the owner) |
 
 ## Alternatives considered
 

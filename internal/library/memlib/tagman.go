@@ -104,7 +104,7 @@ func (l *Library) SuggestedCounts(_ context.Context) (map[c.TagID]int, error) {
 	defer l.mu.Unlock()
 	out := map[c.TagID]int{}
 	for f, on := range l.assigned {
-		if !l.mergedNow(f) {
+		if !l.counted(f) {
 			continue
 		}
 		for id, a := range on {

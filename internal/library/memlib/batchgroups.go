@@ -100,7 +100,7 @@ func (l *Library) libraryBatch(id c.BatchID) c.Batch {
 	b := l.batches[id]
 	b.FileCount = 0
 	for f, in := range l.inBatch {
-		if fl := l.files[f]; in == id && l.inLibrary(f) && !fl.Missing && fl.DeletedAt.IsZero() {
+		if in == id && l.counted(f) {
 			b.FileCount++
 		}
 	}

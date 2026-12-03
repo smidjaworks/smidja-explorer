@@ -5,22 +5,10 @@ import (
 	"slices"
 	"sort"
 
-	"reflib/internal/conv"
-
 	c "reflib/internal/contracts"
 )
 
 // ---- origins, sources, batches ----
-
-func (l *Library) SetOrigin(_ context.Context, file c.FileID, o c.Origin) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.files[file] == nil {
-		return c.ErrNoRow
-	}
-	l.origins[file] = o
-	return nil
-}
 
 func (l *Library) OriginOf(_ context.Context, file c.FileID) (c.Origin, bool, error) {
 	l.mu.Lock()
@@ -93,22 +81,6 @@ func (l *Library) SourceAuthors(_ context.Context) ([]string, error) {
 	}
 	slices.Sort(out)
 	return slices.Compact(out), nil
-}
-
-// FilesToEnrich lists files with a recorded download page and no source yet,
-// lowest ID first.
-func (l *Library) FilesToEnrich(_ context.Context, limit int) ([]c.FileID, error) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	out := []c.FileID{}
-	for id, o := range l.origins {
-		if o.ReferrerURL != "" && len(l.links[id]) == 0 {
-			out = append(out, id)
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
-	out = conv.First(out, limit)
-	return out, nil
 }
 
 func (l *Library) CreateBatch(_ context.Context, b c.Batch, files []c.FileID) (_ c.BatchID, err error) {
@@ -281,6 +253,9 @@ func (l *Library) EvidenceFor(_ context.Context, file c.FileID) ([]c.Evidence, e
 func (l *Library) RecordSent(_ context.Context, r c.SentRecord) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.files[r.File] == nil {
+		return c.ErrNoRow
+	}
 	if r.At.IsZero() {
 		r.At = l.Clock()
 	}

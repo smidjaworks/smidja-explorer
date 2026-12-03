@@ -11,7 +11,6 @@ import type { JSX } from "preact";
 import type { FileRow } from "../api";
 import { findSimilarOf, isFindKey } from "../findsimilar";
 import { formatNumber, formatPercent, t } from "../i18n";
-import { isTyping } from "../keymap";
 import { pictureProps } from "../picture";
 import { showMenu } from "../picturemenu";
 import { pointOf } from "../ui";
@@ -22,15 +21,13 @@ import { Banner, Button, GridTile, Heading, SelectionBar, TabState, VirtualGrid 
 import { Problem } from "./Problem";
 import { NeedsModel, ToolFailed, ToolState, ToolTab } from "./ToolTab";
 import { tagName } from "./reviewText";
-import { escapeCloses, questionOpen } from "./takesKeys";
+import { toolKeys } from "./takesKeys";
 import { tileAction } from "./TileFind";
 
 /** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
 const TILE = 136;
 const CELL = 102 + 8;
 const ROW = TILE + 8;
-
-const escape = escapeCloses(closeTagMatch);
 
 /** The file whose tile holds the focus, else those picked: what Shift+S finds similar to (board 71). */
 function focusedRows(): FileRow[] {
@@ -41,9 +38,11 @@ function focusedRows(): FileRow[] {
 }
 
 /** Escape closes the tab; Shift+S finds similar to the file in focus, or to those picked. */
-function onKey(event: KeyboardEvent): void {
-  escape(event);
-  if (event.defaultPrevented || questionOpen() || isTyping(event.target) || !isFindKey(event)) return;
+const onKey = toolKeys({ close: closeTagMatch, tiles: true, act: findFocused });
+
+/** Shift+S: finds similar to the file in focus, or to those picked. */
+function findFocused(event: KeyboardEvent): void {
+  if (!isFindKey(event)) return;
   const rows = focusedRows();
   if (rows.length === 0) return;
   event.preventDefault();

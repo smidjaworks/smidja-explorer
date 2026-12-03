@@ -84,6 +84,8 @@ export interface CheckboxProps {
   disabled?: boolean;
   /** Called with the state a click asks for: a mixed box asks for true. */
   onChange?: (checked: boolean) => void;
+  /** The box sits on a picture (Review's tick on a tile): an unticked box gets the panel fill, so it shows on any picture. */
+  onPicture?: boolean;
 }
 export declare function Checkbox(props: CheckboxProps): JSX.Element;
 
@@ -161,6 +163,8 @@ export interface ChipProps {
   menuLabel?: string;
   /** The menu is open: aria-expanded on the button. */
   menuOpen?: boolean;
+  /** Cut the name with an ellipsis to the width the chip is given, as on a tile's tags; give the full name as title. */
+  truncate?: boolean;
   /** The tag name. */
   children?: ReactNode;
 }
@@ -196,6 +200,8 @@ export interface TabsProps {
   onNew?: () => void;
   /** Names the plus button. Default New tab. */
   newLabel?: string;
+  /** Past the width of the strip: wrap (default) puts the tabs on a second line; shrink narrows them to tab-min (each at most tab-max), cuts their labels with an ellipsis and the full label as the tooltip, then scrolls the strip; the plus button never shrinks. The window's strip is shrink (ADR 0022). */
+  fit?: 'wrap' | 'shrink';
   /** What the tabs are. */
   'aria-label'?: string;
 }
@@ -291,12 +297,14 @@ export interface GridTileProps {
   cornerShown?: boolean;
   /** The tile's own action, left of the corner control in the same corner: Find similar, the smallest plain icon Button with the find-similar icon. Shown only while the pointer is over the tile or the focus is in it, never by cornerShown; its presses stay in it, as the corner's do. */
   action?: ReactNode;
+  /** The owner's turn of the picture (ADR 0042), in degrees clockwise: the thumbnail is drawn turned, a quarter turn fitted to the tile's box; the thumbnail itself is not made again. */
+  turn?: 0 | 90 | 180 | 270;
 }
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
 export interface ListRowProps {
-  /** First cell is the name; text is a string or a node, such as a Marked for the words a search matched; mono sets numbers in count type; tone (ok, warn, danger) colours a cell that says a result in words; align: 'end' sets a number at the right edge of its column. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end. */
-  cells?: (string | {text, mono?, tone?, align?, onClick?, sort?})[];
+  /** First cell is the name; in a body row onClick makes the cell's words a press of their own, such as a count that opens Review on that tag (the tag manager), named by pressLabel, its digits where the column's others are; text is a string or a node, such as a Marked for the words a search matched; mono sets numbers in count type; tone (ok, warn, danger) colours a cell that says a result in words; align: 'end' sets a number at the right edge of its column. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by: the strong weight and an arrow, up for ascending, down for descending, before the words in a column set at the end. */
+  cells?: (string | {text, mono?, tone?, align?, onClick?, pressLabel?, sort?})[];
   /** CSS grid columns shared by every row of the table. */
   columns?: string;
   /** The header row. */
@@ -306,6 +314,8 @@ export interface ListRowProps {
   muted?: boolean;
   /** A row that must stand out, such as a failed or unfinished entry of a log: a 3px bar at the left in the tone. Its words still say why. */
   tone?: 'warn' | 'danger';
+  /** Cells whose words are sentences wrap onto more lines and the row grows, its cells set at the top (the look-alikes' comparison). Default: one line, cut with an ellipsis. */
+  wrap?: boolean;
 }
 export declare function ListRow(props: ListRowProps): JSX.Element;
 
@@ -348,6 +358,12 @@ export interface TableProps {
   focused?: string | number;
   /** The key of the header holding the keyboard focus, for a still board. */
   focusedColumn?: string;
+  /** A long list (Batches, the file log, Missing, the details view): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or maxHeight) and scrolls in itself, its header on top; aria-rowcount and aria-rowindex say where a row is. Not with group. */
+  virtual?: boolean;
+  /** With virtual: the height of every row, default the row token (32px). Rows that wrap are not virtual. */
+  rowHeight?: number;
+  /** Rows as ListRow wrap: cells that are sentences wrap and the row grows. Not with virtual. */
+  wrap?: boolean;
   /** Names the table. */
   'aria-label'?: string;
 }
@@ -492,6 +508,8 @@ export interface FolderTileProps {
   title?: string;
   /** Makes the tile a button of its own. */
   onClick?: () => void;
+  /** On the clipboard, waiting for paste: the opacity-cut token, as an image tile's cut. */
+  cut?: boolean;
 }
 export declare function FolderTile(props: FolderTileProps): JSX.Element;
 
@@ -610,6 +628,8 @@ export interface HeadingProps {
   onClick?: () => void;
   /** Tooltip of the heading. */
   tooltip?: string;
+  /** The title kept whole on one line; the meta, the note and the summary give way, cut with an ellipsis (a role's name on Models). */
+  oneLine?: boolean;
   /** One or two lines under the title, in mute: what it is, or what to do. Levels 1 and 2. */
   children?: ReactNode;
 }
@@ -827,7 +847,7 @@ export declare function MediumBadge(props: MediumBadgeProps): JSX.Element;
 export interface SourceChipProps {
   /** Where it came from; sets the icon. image and caption are the two sources of a search by meaning: the picture itself and its description. */
   source?: 'filename' | 'metadata' | 'sidecar' | 'origin' | 'tagger' | 'description' | 'examples' | 'image' | 'caption' | 'hand' | 'other';
-  /** The source in words: File name, Metadata, Sidecar .txt, Download record, Tagger, Image model (SigLIP). */
+  /** The source in words: File name, Metadata, Sidecar .txt, Download record, Tagger, Image model (SigLIP). Left out on a tile of a search by meaning: the icon and the score stand alone, and title says the words (board 86). */
   label?: string;
   /** What more it says, in mute: the model's name, description, your examples, the site. */
   detail?: string;
@@ -937,3 +957,70 @@ export interface PaletteProps {
   'aria-label'?: string;
 }
 export declare function Palette(props: PaletteProps): JSX.Element;
+
+export interface InlineErrorProps {
+  /** What failed and, when it helps, what still works, as the screen's text (errorText). Nothing is drawn without it. */
+  children?: ReactNode;
+  /** Label of one small plain button after the words, such as Try again. */
+  action?: string;
+  onAction?: () => void;
+}
+export declare function InlineError(props: InlineErrorProps): JSX.Element;
+
+export interface KeyHintsProps {
+  /** The keys, each with what it does. keys are the key names as the screen writes them (Ctrl, Shift, Up): one Badge each, side by side, for a chord or a choice of keys. */
+  items?: {keys: string[], text: string}[];
+  /** row (default): one wrapping line under a list or a review, space-4 between hints. column: one hint under another, at the foot of a panel (the viewer's). */
+  layout?: 'row' | 'column';
+  /** Names the list, such as Keys. */
+  'aria-label'?: string;
+}
+export declare function KeyHints(props: KeyHintsProps): JSX.Element;
+
+export interface ReorderListProps {
+  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind), a count after it, a tooltip. */
+  items?: {key, label, icon?, count?, title?}[];
+  /** A drop or Ctrl+Shift+Up or Down: the row key goes to position to. The screen stores the order; the list draws it. */
+  onMove?: (key, to: number) => void;
+  /** A click, Enter or Space on a row, such as opening a pin. */
+  onPress?: (key) => void;
+  /** Adds a small cross at the end of each row, such as Stop showing first. */
+  onRemove?: (key) => void;
+  /** Names a row's cross, with {name} in it. Default Remove {name}. */
+  removeLabel?: string;
+  /** How to move a row from the keyboard, in mute under the list and as each row's description, such as Drag, or Ctrl+Shift+Up and Down, to order. */
+  moveHint?: string;
+  /** One line in mute when there are no rows. */
+  empty?: string;
+  /** Where the drop line is, for a still board: before the row at that position; the length for after the last. */
+  dropAt?: number;
+  /** The key of the row being dragged, for a still board: drawn at opacity-cut. */
+  dragging?: string | number;
+  /** Names the list. */
+  'aria-label'?: string;
+}
+export declare function ReorderList(props: ReorderListProps): JSX.Element;
+
+export interface CardProps {
+  /** A level 3 Heading, flush, at the top: what the card is about. */
+  title?: string | ReactNode;
+  /** Short text at the right of the title, in mute. */
+  note?: string;
+  /** One control at the right of the title, such as a MenuButton. */
+  end?: ReactNode;
+  /** Buttons at the foot, space-2 apart: what can be done with this one thing. */
+  actions?: ReactNode;
+  /** Names the card when it has no title. */
+  'aria-label'?: string;
+  /** What the card holds: a picture and its facts, a few settings, a check's result. */
+  children?: ReactNode;
+}
+export declare function Card(props: CardProps): JSX.Element;
+
+export interface FactsProps {
+  /** The facts, in order: a label in the label style over the value; note a line under it in mute; mono for a number; tone (ok, warn, danger) for a value that is a result in words. */
+  items?: {label, value, note?, mono?, tone?}[];
+  /** A fixed number of columns, such as the Queue's four. Default: as many as fit at column-xs (160px) each. */
+  columns?: number;
+}
+export declare function Facts(props: FactsProps): JSX.Element;

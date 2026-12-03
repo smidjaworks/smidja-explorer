@@ -4,6 +4,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import * as jobs from "./jobs";
 import { listState, sortRows, type Columns, type ListState } from "./listview";
 import * as sel from "./selection";
@@ -67,13 +68,12 @@ export function heading(): Heading {
   return pill;
 }
 
+/** Why the last read of the failed files failed, drawn in place of their table with Try again (board 75); null once one works. */
+export const loadFailed = failure();
+
 /** Reads the failed files again. A failed read leaves the list as it was. */
 export async function load(): Promise<void> {
-  try {
-    failures.value = await api.failuresOf(failKind.value, LIST_LIMIT);
-  } catch (err: unknown) {
-    s.complain(err);
-  }
+  await loadFailed.read(failures, () => api.failuresOf(failKind.value, LIST_LIMIT));
 }
 
 /** Puts every failed file back in the queue, then reads the list again. */

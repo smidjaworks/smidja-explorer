@@ -115,8 +115,8 @@ func (l *Library) SearchCoverage(context.Context) (c.SearchCoverage, error) {
 	l.search.init()
 	prints := l.fingerprints()
 	var out c.SearchCoverage
-	for id, f := range l.files {
-		if f.Missing || !f.DeletedAt.IsZero() || !l.inLibrary(id) {
+	for id := range l.files {
+		if !l.counted(id) {
 			continue
 		}
 		out.Files++

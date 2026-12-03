@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The stylesheet: overrides to variants, raw values to tokens, one duration</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 3200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- Review round 4, 2026-12-03: UC-12, UC-13, UC-19, UC-20, UC-25 and UV-15. frontend/src/style.css on main at ddaf1a3. -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Review round 4, 2026-12-03: the variants and tokens are in the design system; style.css drops each override when its screen is ported, after the owner's answers below" style="display: flex">Proposed</x-import></div>
+
+<!-- The variants, live -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The variants that replace the overrides" meta="Each was a rule in style.css that changed a component's look on one screen" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 16px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tabs fit="shrink": the window's strip</span>
+<div style="width: 460px; padding: 8px 8px 0; border-radius: 8px 8px 0 0; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" fit="shrink" items="{{tabs}}" default-value="Review" aria-label="Tabs" style="display: block"></x-import></div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 8px">ListRow and Table wrap: the look-alikes' comparison</span>
+<x-import component-from-global-scope="AtelierPaper.Table" wrap="{{yes}}" columns="{{againstCols}}" rows="{{againstRows}}" aria-label="Against the group" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Chip truncate: a tile's tags</span>
+<div style="width: 140px; display: flex; flex-wrap: wrap; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Chip" truncate="{{yes}}" title="Jean (Genshin Impact)" style="display: block; max-width: 100%">Jean (Genshin Impact)</x-import><x-import component-from-global-scope="AtelierPaper.Chip" truncate="{{yes}}" title="long hair" style="display: block; max-width: 100%">long hair</x-import></div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 8px">A cell's press: the tag manager's suggested count</span>
+<x-import component-from-global-scope="AtelierPaper.Table" columns="{{tagCols}}" rows="{{tagRows}}" aria-label="Tags" style="display: block"></x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 8px">Checkbox onPicture: Review's tick</span>
+<div style="width: 120px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="var(--thumb-warm)" ratio="4 / 3" style="display: block"><div style="position: absolute; top: 8px; left: 8px"><x-import component-from-global-scope="AtelierPaper.Checkbox" on-picture="{{yes}}" aria-label="Pick this file" style="display: block"></x-import></div></x-import></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">GridTile turn and FolderTile cut</span>
+<div style="display: grid; grid-template-columns: 100px 100px; gap: 8px"><x-import component-from-global-scope="AtelierPaper.GridTile" tone="var(--thumb-cool)" turn="90" label="Turned 90°" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" tone="var(--thumb-cool)" state="cut" label="Cut" style="display: block"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.FolderTile" name="old poses" count="12 images" cut="{{yes}}" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Heading oneLine: a role on Models</span>
+<div style="width: 260px"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" one-line="{{yes}}" title="Image similarity" note="SigLIP 2 so400m, on the graphics card" style="display: block"></x-import></div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 8px">Level 3 headings in a page: 16px above, drawn by Heading</span>
+<div style="display: flex; flex-direction: column; padding: 8px 0; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="When the app starts" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="Open the last folders" style="display: block"></x-import>
+<!-- The canvas wraps each component in an element of its own, so the Heading's :not(:first-child) space is drawn here by the wrapper; in the app the Heading draws it. -->
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Window" style="display: block; margin-top: 16px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Keep in the tray when closed" style="display: block"></x-import>
+</div>
+<span style="color: var(--mute)">Settings, Licences and the tag manager each spaced it apart (16px, 12px and 4px, 12px); Limits and the file log took the padding away by hand (flush).</span>
+</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px; align-items: start">
+
+<!-- The 47 overrides -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The 47 rules in style.css that reach into the system's classes" count="{{overrideCount}}" style="display: block"></x-import>
+<span style="color: var(--mute)">{{overrideSummary}}</span>
+<x-import component-from-global-scope="AtelierPaper.Table" wrap="{{yes}}" columns="{{ovCols}}" rows="{{ovRows}}" aria-label="Overrides" style="display: block"></x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<!-- Raw values to tokens -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Raw values to tokens" count="111 lines" style="display: block">Every px, opacity and weight style.css types, by what it is for, and the token that names it. New tokens are in the system's tokens.json (version 2); a screen's own width that is not on the scale rounds to its step.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" wrap="{{yes}}" columns="{{pxCols}}" rows="{{pxRows}}" aria-label="Raw values" style="display: block"></x-import>
+</div>
+
+<!-- One duration -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="One duration format" meta="formatDuration(ms, kind) in i18n/format.ts" style="display: block">Four formatters write a span of time today, each with its own keys. One function writes them all with Intl.NumberFormat's short units, two largest units at most; kind says whether it is a time left (rounded up) or a time taken (to the nearest).</x-import>
+<x-import component-from-global-scope="AtelierPaper.Table" columns="{{durCols}}" rows="{{durRows}}" aria-label="Durations" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Replaces" style="display: block"></x-import>
+<sc-for list="{{durReplaces}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<!-- Layout classes -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What stays in the screens' stylesheets" style="display: block"></x-import>
+<sc-for list="{{stays}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="10"><div style="display: flex; flex-direction: column; gap: 2px"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span><span style="color: var(--mute)">Recommended: {{q.rec}}</span></div></sc-for>
+</div>
+</div>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3200}}'>
+class Component extends DCLogic {
+renderVals() {
+const tabs = ['characters', 'environments (all of them)', 'poses for the knight', 'Review', 'Queue', 'Batches'];
+const againstCols = [{ key: 'what', label: 'What', width: '100px' }, { key: 'this', label: 'This picture' }, { key: 'group', label: 'The group' }];
+const againstRows = [
+  { key: 'c', cells: ['Colours', 'Mostly teal and grey, the same three hues in the same order', 'Teal, grey and one warm accent'] },
+  { key: 's', cells: ['Shapes', 'A figure standing, seen from the left', 'Figures standing, most from the left'] },
+];
+const tagCols = [{ key: 'n', label: 'Tag' }, { key: 's', label: 'Suggested', width: '88px', align: 'end', mono: true }];
+const tagRows = [
+  { key: 'a', cells: ['hatsune miku', { text: '38', mono: true, align: 'end', onClick: () => {}, pressLabel: 'Review 38 suggestions of hatsune miku' }] },
+  { key: 'b', cells: ['zeronis', { text: '0', mono: true, align: 'end' }] },
+];
+const LOOK = 'Look, to a variant';
+const PLACE = 'Placement, stays';
+const TOKEN = 'Placement, to a token';
+const o = (line, rule, does, kind, by) => ({ line, rule, does, kind, by });
+const overrides = [
+  o('64', '.window-strip .ap-tabs', 'Tabs shrink, then the strip scrolls', LOOK, 'Tabs fit="shrink"'),
+  o('72', '.window-strip .ap-tab', 'A tab 72 to 220px wide', LOOK, 'Tabs fit="shrink" (tab-min, tab-max)'),
+  o('78', '.window-strip .ap-tab__label', 'The label cut with an ellipsis', LOOK, 'Tabs fit="shrink", the full label as tooltip'),
+  o('85', '.window-strip .ap-tabs__new', 'The plus never shrinks', LOOK, 'Tabs fit="shrink"'),
+  o('89', '.window-strip .ap-pill', 'The pill 2px off the strip\'s foot', PLACE, 'margin with space-half'),
+  o('219', '.toolbar__filter .ap-field__well', 'The well cuts the chips', LOOK, 'Field: a well cuts what does not fit'),
+  o('223', '.toolbar__filter .ap-chip', 'Chips in the well never shrink', LOOK, 'Field: chips in a well never shrink'),
+  o('243', '.search-field.is-over .ap-field--float > error, hint', 'The floating message hidden while files are over', LOOK, 'No rule: the view leaves error and hint out while a drop is held over'),
+  o('283', '.colour-search__hex > .ap-field', 'Field takes the row', PLACE, 'flex: 1'),
+  o('448', '.grid-fill > .ap-vgrid', 'The grid fills the tab', PLACE, 'flex: 1'),
+  o('455', '.grid-fill--ring > .ap-vgrid:focus-visible', 'The ring on the grid', LOOK, 'VirtualGrid (ui/) takes ap-ring itself'),
+  o('533', '.list-entry__picture > .ap-tile', 'Tile as wide as its cell', PLACE, 'width: 100%'),
+  o('622', '.sort-rows__item > .ap-menu', 'The menu under the row, 64px in', TOKEN, 'calc(2 * control-sm + space-2)'),
+  o('637', '.settings__section > .ap-heading--l3', '16px above a group heading', LOOK, 'Heading level 3 (space-heading)'),
+  o('768', '.viewer__frame > .ap-tile', 'A 240px picture beside the facts', TOKEN, 'thumb-lg'),
+  o('935', '.viewer__thumb .ap-tile', 'Tile as wide as its cell', PLACE, 'width: 100%'),
+  o('946', '.tile-turn .ap-tile__img > img', 'The thumbnail turned', LOOK, 'GridTile turn'),
+  o('950', '.tile-turn--side .ap-tile__img', 'A quarter turn measured', LOOK, 'GridTile turn'),
+  o('954', '.tile-turn--side .ap-tile__img > img', 'A quarter turn fitted to the box', LOOK, 'GridTile turn'),
+  o('1039', '.viewer__suggest-head > .ap-heading', 'Heading takes the row', PLACE, 'flex: 1'),
+  o('1158', '.settings__head > .ap-heading', 'Heading takes the row', PLACE, 'flex: 1'),
+  o('1195', '.ap-dialog__body > p', 'Paragraphs in a dialog 8px apart', LOOK, 'Dialog: its paragraphs spaced'),
+  o('1411', '.clash-more .ap-btn:last-child', 'The last button at the right', PLACE, 'margin-left: auto'),
+  o('1435', '.entry.is-cut .ap-folder, .list-entry__picture', 'A cut folder or row picture at 45%', LOOK, 'FolderTile cut; GridTile state cut (opacity-cut)'),
+  o('1494', '.batch-head__label > .ap-field', 'The name field 320px', TOKEN, 'column-md'),
+  o('1545', '.settings__chips > .ap-field', 'A field 200px, at least 160', TOKEN, 'column-sm, column-xs'),
+  o('1693', '.about__card > .ap-heading', 'Room under a card\'s heading', LOOK, 'Card (title and 8px gap)'),
+  o('1724', '.licences__group > .ap-heading--l3', '12px above, 4px under a group heading', LOOK, 'Heading level 3 (space-heading)'),
+  o('1815', '.keys-help__row > .ap-badge', 'A key never wraps or shrinks', LOOK, 'Badge key (never wraps), KeyHints'),
+  o('1907', '.tagman__kinds > .ap-heading', '12px above a kind in the rail', LOOK, 'Disclosure level 3 in the rail, as the sidebar (8px)'),
+  o('1952', '.tagman__choice > .ap-picker', 'Picker as wide as its words', PLACE, 'align-self'),
+  o('1981', '.tagman__counts > .ap-btn', 'The button at the right', PLACE, 'margin-left: auto'),
+  o('1986', '.tagman__list .ap-lrow .is-end > .ap-btn', 'A count as a button, its digits in line', LOOK, 'ListRow cell onClick (a press in count type)'),
+  o('2147', '.review__over .ap-check__box', 'A tick on a picture gets a panel fill', LOOK, 'Checkbox onPicture'),
+  o('2230', '.viewer__meta-long > .ap-btn', 'Show all at the left', PLACE, 'align-self'),
+  o('2321', '.exchange__chooser > .ap-picker', 'Picker 240px', TOKEN, 'column-sm'),
+  o('2403', '.models__role > .ap-seg', 'The choice as wide as its words', PLACE, 'align-self'),
+  o('2414', '.models__server-address > .ap-field', 'Field takes the row', PLACE, 'flex: 1'),
+  o('2520', '.models__role .ap-heading__line', 'Title and note on one line', LOOK, 'Heading oneLine'),
+  o('2524', '.models__role .ap-heading__title', 'The role\'s name kept whole', LOOK, 'Heading oneLine'),
+  o('2659', '.lookalikes__against .ap-lrow', 'Rows grow, cells at the top', LOOK, 'Table wrap (ListRow wrap)'),
+  o('2665', '.lookalikes__against .ap-lrow span', 'Cells wrap', LOOK, 'Table wrap (ListRow wrap)'),
+  o('2745', '.tagmatch__files > .ap-vgrid', 'The grid takes the row', PLACE, 'flex: 1'),
+  o('2773', '.limits__group > .ap-heading--l3', 'The padding taken away by hand', LOOK, 'Heading flush'),
+  o('2854', '.compare__run > .ap-progress', 'The bar as wide as the column', PLACE, 'align-self: stretch'),
+  o('3142', '.filelog__sum .ap-heading', 'The padding taken away by hand', LOOK, 'Heading flush'),
+  o('3295', '.tile-tags > .ap-chip', 'A chip cut to the tile', LOOK, 'Chip truncate'),
+];
+const looks = overrides.filter((r) => r.kind === LOOK).length;
+const tokened = overrides.filter((r) => r.kind === TOKEN).length;
+const ovCols = [
+  { key: 'line', label: 'Line', width: '56px', align: 'end', mono: true },
+  { key: 'rule', label: 'Rule', width: 'minmax(0, 1.4fr)', mono: true },
+  { key: 'does', label: 'What it does' },
+  { key: 'kind', label: 'Kind', width: '150px' },
+  { key: 'by', label: 'Replaced by', width: 'minmax(0, 1.2fr)' },
+];
+const ovRows = overrides.map((r, i) => ({
+  key: i,
+  cells: [{ text: r.line, mono: true, align: 'end' }, { text: r.rule, mono: true }, r.does, { text: r.kind, tone: r.kind === LOOK ? 'warn' : undefined }, r.by],
+}));
+const px = (values, where, lines, token) => ({ values, where, lines, token });
+const raw = [
+  px('72px, 220px', 'A window tab\'s least and most', '74, 75', 'tab-min, tab-max (in Tabs fit="shrink")'),
+  px('46px × 36px', 'The caption buttons', '103, 104', 'caption-w, caption-h'),
+  px('10px, 9px', 'The minimise and maximise glyphs drawn with borders', '133, 138, 139', 'Two icons in the set, drawn by Icon'),
+  px('1px', 'Lines, edges, the gap between a rail\'s rows', '134, 140, 386, 728, 817, 1729, 1901, 2489, 2764, 3218', 'stroke'),
+  px('3px', 'The accent bar of a row, a drop before an entry', '492, 496, 501, 506, 521', 'bar'),
+  px('-2px', 'outline-offset of a ring inside', '485', 'The class ap-ring-inset'),
+  px('2px dashed', 'The label by the pointer', '1447', 'stroke-strong, as DropTarget'),
+  px('font-weight 600, 400', 'A name or a question in the strong weight', '522, 1044, 1360, 1590, 1683, 2109', 'font: var(--type-body-strong), var(--type-body)'),
+  px('opacity 0.45', 'A cut list entry', '1437', 'opacity-cut'),
+  px('28px', 'A row\'s picture in the list view', '527', 'control-sm'),
+  px('22px', 'A batch\'s strip; the folder icon under the rename field', '2934, 1378', 'thumb-xs (24px)'),
+  px('54px', 'The film strip; the picture a find similar asked with', '926, 2557', 'thumb-sm'),
+  px('120px', 'The look-alikes\' thumbnails', '2635', 'thumb-md'),
+  px('240px', 'The viewer\'s frame', '769', 'thumb-lg'),
+  px('56px, 64px', 'Sort rows: the place column and the menu under it', '618, 623', 'calc(2 * control-sm), plus space-2'),
+  px('96px', 'An hour field', '2820', 'field-narrow'),
+  px('48px tracks', 'The colour picker\'s grid', '2579', 'Swatch lg (40px) and space-2'),
+  px('180, 200, 220px', 'A column of labels', '1629, 1699, 1734', 'label-col (200px)'),
+  px('120 to 200px', 'Least widths and bases of small fields', '174, 175, 215, 1546, 1547, 1676, 2095, 2959', 'column-xs (160px)'),
+  px('200 to 260px', 'Bases of fields and columns; grid tracks', '214, 1179, 1183, 1582, 1602, 1783, 1892, 2090, 2322, 2359, 2694, 2893, 2978, 3033, 3113', 'column-sm (240px)'),
+  px('300 to 380px', 'Lists and side columns that wrap; a box that scrolls', '1343, 1495, 1752, 1785, 1797, 1913, 1930, 2056, 2062, 2164, 2305, 2508, 2684', 'column-md (320px)'),
+  px('400 to 480px', 'Side columns with a form; floating editors', '216, 1089, 1097, 1283, 1652, 2067, 2259, 2346, 2832', 'column-lg (400px)'),
+  px('520 to 640px', 'The main column, which takes the rest', '1233, 1278, 2009, 2071, 2670, 2851, 3135, 3139', 'column-xl (560px)'),
+  px('340, 360, 440px', 'A side panel at a fixed width', '629, 965, 1998, 2593, 3180', 'panel-side (360px)'),
+  px('820px, 980px', 'How wide a settings section runs', '1144, 3198, 3204, 3208, 3216', 'measure, measure-wide'),
+  px('24px × 2', 'A tile\'s tags: two chips high', '3290', 'calc(2 * control-xs + space-1)'),
+  px('180px grid', 'The look-alikes\' facts', '2705', 'Facts (column-xs)'),
+  px('@media 640, 900, 1100px', 'Where columns stack', '1313, 1320, 2426, 2783', 'breakpoint narrow, medium, wide: written once'),
+  px('ui/extra.css 48px, 16px; ui/ui.css z-index 1', 'The ported components\' own sheets (UC-19)', 'extra.css 43, 44, 86; ui.css 42', '2 * space-6, 2 * space-2, layer-raised'),
+  px('+ 4px', 'A popover under its control, written seven ways (UV-15)', 'ChooseTags, ImportPreview, TagFilterChips, TagManagerIdentity', 'One under(el) in ui/, the gap space-1'),
+];
+const pxCols = [
+  { key: 'v', label: 'Values', width: '150px', mono: true },
+  { key: 'w', label: 'What they are for' },
+  { key: 'l', label: 'Lines', width: 'minmax(0, 0.9fr)', mono: true },
+  { key: 't', label: 'Token', width: 'minmax(0, 0.9fr)' },
+];
+const pxRows = raw.map((r, i) => ({ key: i, cells: [{ text: r.values, mono: true }, r.where, { text: r.lines, mono: true }, r.token] }));
+const durCols = [
+  { key: 'span', label: 'Span', width: '140px' },
+  { key: 'left', label: 'A time left (rounded up)', mono: true },
+  { key: 'taken', label: 'A time taken (to the nearest)', mono: true },
+];
+const durRows = [
+  { key: 1, cells: ['850 ms', { text: '1 s', mono: true }, { text: '850 ms', mono: true }] },
+  { key: 2, cells: ['1.42 s', { text: '2 s', mono: true }, { text: '1.4 s', mono: true }] },
+  { key: 3, cells: ['44.6 s', { text: '45 s', mono: true }, { text: '45 s', mono: true }] },
+  { key: 4, cells: ['51 min 20 s', { text: '52 min', mono: true }, { text: '51 min', mono: true }] },
+  { key: 5, cells: ['2 h exactly', { text: '2 h', mono: true }, { text: '2 h', mono: true }] },
+  { key: 6, cells: ['1 h 51 min 40 s', { text: '1 h 52 min', mono: true }, { text: '1 h 52 min', mono: true }] },
+  { key: 7, cells: ['26 h 5 min', { text: '1 d 3 h', mono: true }, { text: '1 d 2 h', mono: true }] },
+];
+const durReplaces = [
+  { n: 'about.ts', text: 'duration(ms) and about.duration.hours, about.duration.minutes: the app\'s uptime, a check\'s time.' },
+  { n: 'modelText.ts', text: 'leftText(seconds) and models.left.seconds, .minutes, .hours: a download\'s time left.' },
+  { n: 'workText.ts', text: 'leftText(minutes) and work.minutes, work.hours, work.hoursMinutes: the background work\'s time left.' },
+  { n: 'format.ts', text: 'durationIn(locale, ms) becomes formatDuration(ms, "taken"); the three key families go from en.ts. UC-25.' },
+];
+const stays = [
+  { n: '1', text: 'Placement only: flex, grid areas, align-self, margin-left auto, a width of 100% inside a cell. 20 of the 47 rules are that; five of them take a token for their width.' },
+  { n: '2', text: 'Layout classes written once in one layout stylesheet: .cluster (a wrapping row, gap space-2; 15 copies today), .cluster--loose (space-3; 5), .hint (mute text, no margin; 15 copies: .queue__hint, .pins__hint, .settings__hint ...). UC-21, UC-35, UC-37.' },
+  { n: '3', text: 'Each screen\'s block moves into its own sheet as the screen is ported (UC-30); the overrides of that screen go in the same branch.' },
+  { n: '4', text: 'A test beside the stylesheets fails on a selector that names an ap- class with anything but placement, and on a px value that is not 1px inside a token\'s calc.' },
+];
+const decide = [
+  { n: '1', text: 'A level 3 heading\'s space: 16px above it in a page or a panel, 8px in a sidebar section, drawn by Heading.', rec: 'Yes. The tag manager\'s kinds rail draws its kinds as Disclosure level 3, as the sidebar, so 8px there.' },
+  { n: '2', text: 'One column scale, 160, 240, 320, 400, 560px, for every flex basis and grid track; a width off the scale rounds to its step.', rec: 'Yes; panel-side (360px) for a side panel at a fixed width, label-col (200px) for labels.' },
+  { n: '3', text: 'Two measures (820px for forms, 980px for tables and tiles) or one.', rec: 'Two: Tags shown and the file log need the wider one.' },
+  { n: '4', text: 'Breakpoints: CSS variables do not work in @media. postcss-custom-media (a new dependency), or the three values written once in a comment at the top of the stylesheet.', rec: 'The comment; no new dependency for three numbers.' },
+  { n: '5', text: 'The caption buttons\' 46 by 36px and their glyphs: tokens and two icons, or left as Windows\' own metrics.', rec: 'Tokens and two icons: the rule is no value typed in a stylesheet.' },
+  { n: '6', text: 'One duration: the two largest units, short (45 s, 52 min, 1 h 52 min, 2 h, 1 d 2 h), through Intl.NumberFormat.', rec: 'Yes, one formatDuration in format.ts.' },
+  { n: '7', text: 'A time left rounds up (never "0 min"), a time taken to the nearest.', rec: 'Yes.' },
+  { n: '8', text: 'A time taken under 10 s keeps one decimal (1.4 s); milliseconds only under a second.', rec: 'Yes, as durationIn does today.' },
+  { n: '9', text: 'Days from 24 hours (1 d 2 h), or hours to any length (26 h).', rec: 'Days from 24 hours: the uptime and History read better.' },
+  { n: '10', text: 'The search field\'s floating message while files are over it: the view leaves it out, or Field gets a prop.', rec: 'The view leaves it out: a drop held over the field is the screen\'s state, not a look of Field.' },
+];
+return {
+  yes: true, tabs, againstCols, againstRows, tagCols, tagRows, ovCols, ovRows, pxCols, pxRows, durCols, durRows, durReplaces, stays, decide,
+  overrideCount: '47',
+  overrideSummary: looks + ' change a component\'s look: each is now a variant or the component\'s own rule, and the override goes. ' + (overrides.length - looks) + ' only place a component; ' + tokened + ' of them take a token for a width typed in px.',
+};
+}
+}
+</script>
+</body>
+</html>

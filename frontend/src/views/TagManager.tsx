@@ -31,7 +31,7 @@ import {
 } from "../ui";
 import { ListFind, type FilterOption, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
-import { ToolTab } from "./ToolTab";
+import { ToolFailed, ToolTab } from "./ToolTab";
 import { kindName } from "./kindText";
 import { IgnoredAbout, IgnoredList } from "./TagManagerIgnored";
 import { CheckAbout, CheckList } from "./TagManagerChecks";
@@ -41,9 +41,10 @@ import { PairList, PairPanel } from "./TagManagerPairs";
 import { scoredText, TagPanel } from "./TagManagerPanel";
 import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManagerPicked";
 import { TagManagerTaggers } from "./TagManagerTaggers";
-import { escapeCloses } from "./takesKeys";
+import { toolKeys } from "./takesKeys";
 
-const escapes = escapeCloses(closeTags);
+/** Escape clears the tags picked, else goes back. */
+const keys = toolKeys({ close: () => (picks.picked.value.size > 0 ? picks.clear() : closeTags()) });
 
 /** Escape clears the tags picked, else goes back, and Ctrl+N opens "New tag"; while a dialog of the manager is open, the keys are its own. */
 function onKey(event: KeyboardEvent): void {
@@ -51,10 +52,7 @@ function onKey(event: KeyboardEvent): void {
   if (tagManagerCommandFor(event) === "newTag") {
     event.preventDefault();
     tm.askNew();
-  } else if (event.key === "Escape" && !event.defaultPrevented && picks.picked.value.size > 0) {
-    event.preventDefault();
-    picks.clear();
-  } else escapes(event);
+  } else keys(event);
 }
 
 /** The tag manager over the browser while its tab is shown, or nothing. */
@@ -70,6 +68,7 @@ function OpenManager(): JSX.Element {
     <ToolTab onKey={onKey}>
       <Bar />
       <Problem />
+      <LoadFailed />
       <div class="tool__body">
         <Kinds />
         <Middle />
@@ -80,6 +79,13 @@ function OpenManager(): JSX.Element {
       <PickedMenu />
     </ToolTab>
   );
+}
+
+/** A read of the tags that failed, with Try again (board 75). */
+function LoadFailed(): JSX.Element | null {
+  const failed = tm.loadFailed.error.value;
+  if (!failed) return null;
+  return <ToolFailed title={t("tagman.failed")} error={failed} onRetry={() => void tm.load()} />;
 }
 
 /** Back, the title, and the find with the Kind and Files filters. */

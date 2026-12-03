@@ -7,6 +7,7 @@
 
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
+import { failure } from "./apiError";
 import { menuState } from "./menus";
 import * as s from "./state";
 
@@ -95,6 +96,9 @@ function chosenAfter(id: number | undefined, first: readonly api.Batch[]): numbe
   return Math.max(0, at);
 }
 
+/** Why the last read of the list failed, drawn in place of it with Try again (board 75); null once one works. */
+export const loadFailed = failure();
+
 /** Reads the list again: what it counts and its first page; the chosen batch stays chosen when it is still near the top. */
 export async function load(): Promise<void> {
   const mine = ++generation;
@@ -104,12 +108,13 @@ export async function load(): Promise<void> {
   try {
     const [sum, first] = await Promise.all([api.batchSummary(q), api.batchList(q, 0, PAGE)]);
     if (mine !== generation) return;
+    loadFailed.dismiss();
     summary.value = sum;
     rows.value = placed(new Map(), 0, first);
     cursor.value = chosenAfter(chosen, first);
     void readPictures(first);
   } catch (err) {
-    if (mine === generation) s.complain(err);
+    if (mine === generation) loadFailed.fail(err);
   }
 }
 

@@ -140,7 +140,7 @@ func (l *Library) Characters(ctx context.Context, series c.TagID) ([]c.TagID, er
 	var ids []int64
 	err := l.db.NewSelect().Model((*seriesRow)(nil)).Column("character_id").
 		Where("series_id = ?", int64(series)).Order("character_id").Scan(ctx, &ids)
-	return conv.Map(ids, func(id int64) c.TagID { return c.TagID(id) }), err
+	return conv.Typed[c.TagID](ids), err
 }
 
 // CheckAlias keeps the owner's "It is the same" on an alias.
