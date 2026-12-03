@@ -90,7 +90,7 @@ export function FoundTiles({
     onMenu(at, middleOf(e.currentTarget, `[data-file="${row.id}"]`) ?? pointOf(e));
   };
   return (
-    <div class="found__files grid-fill grid-fill--ring" onContextMenu={onGridMenu}>
+    <div class="found__files grid-fill" onContextMenu={onGridMenu}>
       <VirtualGrid
         sections={[
           {
@@ -106,6 +106,7 @@ export function FoundTiles({
         cursor={selection.cursor}
         onMove={(i, e) => onMove(i, e.shiftKey)}
         aria-label={ariaLabel}
+        ring
         renderItem={(r, i) => (
           <FoundTile
             row={r}

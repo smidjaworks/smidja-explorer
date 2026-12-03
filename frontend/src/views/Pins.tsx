@@ -3,7 +3,7 @@
 // level 3 Disclosure with `drop` (board 65), since the whole of it, heading
 // too, takes a drop, and opens under the drag. A drag onto the section pins
 // what is dragged where the drop line (ap-drop-line) is, and a pin dragged
-// within it moves; files from Explorer reach Go by the window's drop, which
+// within it moves (a ReorderList, board 100); files from Explorer reach Go by the window's drop, which
 // reads data-drop-pin. Its keys work while a pin has the focus.
 
 import type { JSX } from "preact";
@@ -13,7 +13,7 @@ import { t, textFor } from "../i18n";
 import * as pm from "../pinmenu";
 import * as pins from "../pins";
 import * as s from "../state";
-import { sideOfMiddle, pointOf, SidebarRow, type DropProps, type SidebarRowProps } from "../ui";
+import { sideOfMiddle, pointOf, ReorderList, type DropProps, type ReorderItem } from "../ui";
 import { SidebarSection } from "./SidebarHeading";
 import { SidebarNameField } from "./SidebarNameField";
 
@@ -21,32 +21,23 @@ export interface PinRowsProps {
   list: readonly Pin[];
 }
 
-export interface PinLineProps {
-  pin: Pin;
-  /** Its position, which a drop on it is worked out from. */
-  index: number;
-}
-
 export interface PinNameFieldProps {
   pin: Pin;
 }
 
-/** The type a pin dragged within the section travels under. */
-const PIN_TYPE = "application/x-reflib-pin";
-
 /** The position a drag over the section would drop at: by the row under the pointer, else the end. */
 function lineAt(event: DragEvent, count: number): number {
-  const row = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-pin-index]") : null;
+  const row = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-reorder-index]") : null;
   if (!row) return count;
-  const index = Number(row.dataset["pinIndex"]);
+  const index = Number(row.dataset["reorderIndex"]);
   return sideOfMiddle(row.getBoundingClientRect(), pointOf(event), "y") < 0 ? index : index + 1;
 }
 
-/** A drag over the section: a pin, items of the app or files from Explorer show the drop line, and a folded section opens. */
+/** A drag over the section: items of the app or files from Explorer show the drop line, and a folded section opens. A pin dragged within is the list's own. */
 function onOver(event: DragEvent, count: number): void {
-  const ours = pins.dragged.value !== null || drag.carriedItems() !== null;
+  const ours = drag.carriedItems() !== null;
   if (!ours && !(event.dataTransfer?.types.includes("Files") ?? false)) return;
-  drag.takeOver(event, pins.dragged.value !== null ? "move" : "copy");
+  drag.takeOver(event, "copy");
   pins.dropLine.value = lineAt(event, count);
 }
 
@@ -59,7 +50,7 @@ function onLeave(event: DragEvent): void {
 function onDrop(event: DragEvent, count: number): void {
   const items = drag.carriedItems();
   const line = pins.dropLine.value ?? count;
-  if (pins.dragged.value === null && items === null) {
+  if (items === null) {
     pins.endDrag();
     return;
   }
@@ -68,7 +59,7 @@ function onDrop(event: DragEvent, count: number): void {
   void pins.dropOn(line, items);
 }
 
-/** What the section takes: a pin moved, the app's items, Explorer's files where the drop line is; over while the line shows. */
+/** What the section takes: the app's items, Explorer's files where the drop line is; over while the line shows. */
 function sectionDrop(count: number): DropProps {
   const line = pins.dropLine.value;
   return {
@@ -91,92 +82,82 @@ export function Pins(): JSX.Element | null {
   );
 }
 
-/** The rows of the pins with the drop line where a drop would go, or the hint while there is no pin. */
+/** The pin of a row of the list, by its id. */
+const pinOf = (id: number): Pin | undefined => pins.list.value.find((p) => p.id === id);
+
+/** A pin as a row of the list: its icon and tint, its name, the place it is, a gone target in mute with its note. */
+function itemOf(pin: Pin): ReorderItem<number> {
+  return {
+    key: pin.id,
+    label: pins.labelOf(pin),
+    icon: pins.iconOf(pin),
+    title: pin.path,
+    current: pins.isHere(pin, s.location.value),
+    muted: pm.isAway(pin),
+    ...tinted(pin),
+    ...awayNote(pin),
+  };
+}
+
+/**
+ * The pins in their order, with the drop line where a drop would go, or the hint while there is no pin. A click
+ * opens a pin, a middle click opens it in a new tab, a right click its menu; a drag or Ctrl+Shift+Up and Down
+ * moves it.
+ */
 function PinRows({ list }: PinRowsProps): JSX.Element {
-  const line = pins.dropLine.value;
+  const renaming = list.find((p) => p.id === pins.renaming.value);
   return (
-    <div class="pins__rows">
-      {list.length === 0 ? <p class="pins__hint">{t("pins.hint")}</p> : null}
-      {list.map((pin, i) => (
-        <PinLine key={pin.id} pin={pin} index={i} />
-      ))}
-      {line === list.length ? <div class="ap-drop-line" /> : null}
-    </div>
+    <ReorderList
+      aria-label={t("pins.title")}
+      items={list.map(itemOf)}
+      empty={t("pins.hint")}
+      dropAt={pins.dropLine.value}
+      onMove={(id, to) => withPin(id, (pin) => void pins.moveTo(pin, to))}
+      onPress={(id) => withPin(id, (pin) => void pins.open(pin))}
+      onMiddleClick={(id) => withPin(id, (pin) => void pins.openInNewTab(pin))}
+      onContextMenu={(id, e) => {
+        e.preventDefault();
+        withPin(id, (pin) => pm.open({ pin }, pointOf(e)));
+      }}
+      onKeyDown={(id, e) => withPin(id, (pin) => onPinKey(e, pin))}
+      {...(renaming ? { editing: { key: renaming.id, field: <PinNameField pin={renaming} /> } } : {})}
+    />
   );
 }
 
-/** What a key does on a pin with the focus: rename, move, unpin, or the focus to the row above or below. */
+/** Runs `act` on the pin of a row, while it is still pinned. */
+function withPin(id: number, act: (pin: Pin) => void): void {
+  const pin = pinOf(id);
+  if (pin) act(pin);
+}
+
+/** What a key does on a pin with the focus: rename, unpin, or the focus to the row above or below. The list moves it. */
 function onPinKey(event: KeyboardEvent, pin: Pin): void {
   const key = pins.pinKeyFor(event);
-  if (key === undefined) return;
+  if (key === undefined || key === "up" || key === "down") return;
   event.preventDefault();
   if (key === "previous" || key === "next") focusBeside(event.currentTarget, key === "next" ? 1 : -1);
   else if (key === "rename") pins.renaming.value = pin.id;
-  else if (key === "unpin") void pins.unpin(pin);
-  else void pins.moveBy(pin, key === "up" ? -1 : 1);
+  else void pins.unpin(pin);
 }
 
 /** Moves the focus to the row of the pin above or below. */
-function focusBeside(line: EventTarget | null, by: -1 | 1): void {
-  if (!(line instanceof HTMLElement)) return;
-  const lines = Array.from(line.parentElement?.querySelectorAll<HTMLElement>(".pins__line") ?? []);
-  lines[lines.indexOf(line) + by]?.querySelector("button")?.focus();
+function focusBeside(press: EventTarget | null, by: -1 | 1): void {
+  if (!(press instanceof HTMLElement)) return;
+  const all = Array.from(press.closest(".ap-reorder")?.querySelectorAll<HTMLElement>(".ap-reorder__press") ?? []);
+  all[all.indexOf(press) + by]?.focus();
 }
 
 /** What the row of a pin whose target is gone says at its right: not connected, or not found. */
-function awayNote(pin: Pin): Pick<SidebarRowProps, "note"> {
+function awayNote(pin: Pin): Pick<ReorderItem<number>, "note"> {
   if (!pm.isAway(pin)) return {};
   return { note: textFor(`tree.away.${pin.away}`) ?? t("tree.away.folder") };
 }
 
 /** The tint of the row's icon, for a pin not in ink. */
-function tinted(pin: Pin): Pick<SidebarRowProps, "tint"> {
+function tinted(pin: Pin): Pick<ReorderItem<number>, "tint"> {
   const tint = pins.tintOf(pin);
   return tint === "ink" ? {} : { tint };
-}
-
-/** A pin dragged within the section starts. */
-function startDrag(event: DragEvent, pin: Pin): void {
-  pins.dragged.value = pin.id;
-  event.dataTransfer?.setData(PIN_TYPE, String(pin.id));
-  if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
-}
-
-/** One pin: a click opens it, a middle click opens it in a new tab, a right click its menu; the drop line above it while a drop would go there. */
-function PinLine({ pin, index }: PinLineProps): JSX.Element {
-  if (pins.renaming.value === pin.id) return <PinNameField pin={pin} />;
-  return (
-    <>
-      {pins.dropLine.value === index ? <div class="ap-drop-line" /> : null}
-      <div
-        class="pins__line"
-        data-pin-index={index}
-        draggable
-        onDragStart={(e) => startDrag(e, pin)}
-        onDragEnd={pins.endDrag}
-        onMouseDown={(e) => e.button === 1 && e.preventDefault()}
-        onAuxClick={(e) => {
-          if (e.button === 1) void pins.openInNewTab(pin);
-        }}
-        onKeyDown={(e) => onPinKey(e, pin)}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          pm.open({ pin }, pointOf(e));
-        }}
-      >
-        <SidebarRow
-          icon={pins.iconOf(pin)}
-          label={pins.labelOf(pin)}
-          title={pin.path}
-          current={pins.isHere(pin, s.location.value)}
-          muted={pm.isAway(pin)}
-          onClick={() => void pins.open(pin)}
-          {...tinted(pin)}
-          {...awayNote(pin)}
-        />
-      </div>
-    </>
-  );
 }
 
 /** The pin's name as a field, with what renaming it does under it. Leaving the field keeps the name. */

@@ -52,7 +52,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="View" summary="As the file is" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="Camera (EXIF)" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Description" summary="A knight in silver armour stands in a misty forest." default-open="{{yes}}" style="display: block"><span style="color: var(--mute)">The description, its fields and who made it (board 83).</span></x-import>
-<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="Twitter/X · 98%" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{source}}"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Batch" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{batch}}"></x-import></div></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="Twitter/X · 98%" default-open="{{yes}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{source}}"></x-import><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Batch" style="display: block"></x-import><span>{{batchLine}}</span></div></x-import>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Tags" summary="3 tags · 1 not sure" default-open="{{yes}}" end="{{reviewButton}}" style="display: block"><div style="display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Yae Miko</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Genshin Impact</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">long hair</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag, or kind:name" key-hint="T" style="display: block"></x-import>
@@ -122,7 +122,7 @@ const source = [
   { label: 'How sure', value: '98%' },
   { label: 'Found from', value: 'Download record' },
 ];
-const batch = [{ label: 'Batch', value: 'Nov 29, 2026, 3:05 – 3:16 PM · 39 files' }];
+const batchLine = 'Nov 29, 2026, 3:05 – 3:16 PM · 39 files';
 const taggers = [
   { label: 'PixAI tagger', value: 'Read today at 09:40 · 31 tags' },
   { label: 'Photo tagger', value: 'Not installed: this photo has the main tagger\'s tags only. Models offers it.' },
@@ -142,7 +142,7 @@ const decide = [
   { n: 'D3', text: 'Open at first: File, Description, Source, Tags and Colours; View, Metadata, Collections and Note folded (drawn). The owner\'s folds are kept after that, each part\'s in PanelDTO; a note shows open on a file that has one.' },
   { n: 'D4', text: 'View folded to its summary ("As the file is", or the changes: "Turned 90° right · Flipped left to right") with Reset the view inside.' },
 ];
-return { yes: true, no: false, likeButton, reviewButton, addMenu, palette, facts, source, batch, taggers, rules, decide };
+return { yes: true, no: false, likeButton, reviewButton, addMenu, palette, facts, source, batchLine, taggers, rules, decide };
 }
 }
 </script>

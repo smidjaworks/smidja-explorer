@@ -22,7 +22,7 @@ import { cellWidth, size, wantsLargeAt } from "../tilesize";
 import { Button, Chip, FolderTile, GridTile, Marked, Palette, SourceChip, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
 import { plainTitle, standInTile, tileType } from "./kind";
-import { turnBadge, Turned } from "./look";
+import { tileTurn, turnBadge } from "./look";
 import { tileAction } from "./TileFind";
 import { NameField } from "./NameField";
 import { groupSections } from "./DateHeader";
@@ -170,7 +170,7 @@ function TileTags({ tags }: TileTagsProps): JSX.Element {
   return (
     <div class="tile-tags" ref={box} title={title}>
       {tags.map((x) => (
-        <Chip key={`${x.id}-${x.suggested}`} variant={x.suggested ? "suggested" : "tag"}>
+        <Chip key={`${x.id}-${x.suggested}`} variant={x.suggested ? "suggested" : "tag"} truncate title={x.name}>
           {x.name}
         </Chip>
       ))}
@@ -196,7 +196,13 @@ export function GridCell({ item, selected, editing, cut = false, gone = false }:
     typeof item === "number" ? (
       withTags(<FileTile id={item} selected={selected} editing={editing} cut={cut} gone={gone} />, row(item))
     ) : (
-      <FolderTile name={editing ? "" : item.name} title={item.path} selected={selected} {...folderCount(item)} />
+      <FolderTile
+        name={editing ? "" : item.name}
+        title={item.path}
+        selected={selected}
+        cut={cut}
+        {...folderCount(item)}
+      />
     );
   if (!editing) return tile;
   return (
@@ -303,23 +309,22 @@ function fitBadge(id: number): { badge?: string } {
 function PictureTile({ row: r, heart, label, src, state, reason, height, named }: PictureTileProps): JSX.Element {
   const turn = asTurn(r.turn);
   return (
-    <Turned turn={turn}>
-      <GridTile
-        src={src}
-        state={state}
-        {...(reason === undefined ? {} : { reason })}
-        height={height}
-        title={r.name}
-        onPictureError={() => pictureFailed(src)}
-        {...heart}
-        {...standInTile(r)}
-        {...turnBadge(turn)}
-        {...fitBadge(r.id)}
-        {...badgeProps(r)}
-        {...(named ? { name: r.name } : {})}
-        {...(label ? { label } : {})}
-      />
-    </Turned>
+    <GridTile
+      src={src}
+      state={state}
+      {...(reason === undefined ? {} : { reason })}
+      height={height}
+      title={r.name}
+      onPictureError={() => pictureFailed(src)}
+      {...heart}
+      {...standInTile(r)}
+      {...turnBadge(turn)}
+      {...fitBadge(r.id)}
+      {...badgeProps(r)}
+      {...(named ? { name: r.name } : {})}
+      {...(label ? { label } : {})}
+      {...tileTurn(turn)}
+    />
   );
 }
 

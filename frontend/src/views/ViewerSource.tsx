@@ -52,7 +52,8 @@ function BatchPart({ batch }: BatchPartProps): JSX.Element {
   return (
     <>
       <Heading level={3} flush title={t("viewer.batch")} />
-      <PropertyList items={source.batchRows(batch)} />
+      <span>{source.batchLine(batch)}</span>
+      {batch.label !== "" ? <PropertyList items={source.batchRows(batch)} /> : null}
     </>
   );
 }

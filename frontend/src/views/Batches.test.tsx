@@ -1,6 +1,6 @@
 // The Batches tab as it is drawn (board 52), over a fake API: "All batches"
 // under the latest 8 in the sidebar opens it; month groups by date, a flat
-// list by files; a click opens a batch in the tab the list came from, Ctrl
+// list by files; a double click opens a batch in the tab the list came from, Ctrl
 // Enter in a new tab; a find that matches nothing says so.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
@@ -46,7 +46,7 @@ async function started() {
 async function open(): Promise<HTMLElement> {
   const side = within(await screen.findByRole("region", { name: "Batches" }));
   fireEvent.click(side.getByRole("button", { name: /All batches/ }));
-  return screen.findByRole("table", { name: "Batches" });
+  return screen.findByRole("grid", { name: "Batches" });
 }
 
 describe("the batches in the sidebar", () => {
@@ -74,17 +74,23 @@ describe("the Batches tab", () => {
     await started();
     const table = await open();
     fireEvent.click(within(table).getByRole("button", { name: "Files" }));
-    await vi.waitFor(() => expect(within(table).queryByText("December 2026")).toBeNull());
-    const files = within(table).getAllByRole("columnheader")[2];
+    // A new order starts the list again at the top: a new table.
+    await vi.waitFor(() => expect(screen.queryByText("December 2026")).toBeNull());
+    const files = within(screen.getByRole("grid", { name: "Batches" })).getAllByRole("columnheader")[2];
     expect(files?.getAttribute("aria-sort")).toBe("descending");
     expect(files?.className).toContain("is-end");
   });
 
-  it("opens a batch in the tab it came from on a click, and stays open behind it", async () => {
+  it("chooses a batch on a click and opens it in the tab it came from on a double click, staying open behind it", async () => {
     const { s, tabs } = await started();
     const from = tabs.active.value;
     const table = await open();
-    fireEvent.click(within(table).getByLabelText("Armor references"));
+    const row = within(table).getByText("Armor references").closest<HTMLElement>("[role='row']");
+    if (!row) throw new Error("no row");
+    fireEvent.click(row);
+    expect(row.getAttribute("aria-selected")).toBe("true");
+    expect(s.filter.value.batch).not.toBe(3);
+    fireEvent.dblClick(row);
     await vi.waitFor(() => expect(s.filter.value.batch).toBe(3));
     expect(tabs.active.value).toBe(from);
     expect(tabs.tabs.value.map((t) => t.kind)).toContain("batches");
@@ -122,7 +128,7 @@ describe("the Batches tab", () => {
     });
     expect(await screen.findByText('No batch matches "zzz"')).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Clear the find" }));
-    await screen.findByRole("table", { name: "Batches" });
+    await screen.findByRole("grid", { name: "Batches" });
   });
 });
 
@@ -148,7 +154,7 @@ describe("a row's small pictures (board 57)", () => {
     );
     tabs.openBatches();
     const v = await import("../viewer");
-    await screen.findByRole("table", { name: "Batches" });
+    await screen.findByRole("grid", { name: "Batches" });
     await vi.waitFor(() => expect(document.querySelectorAll(".batches__pictures img")).toHaveLength(4));
     return { ...app, tabs, v };
   }
@@ -189,7 +195,7 @@ describe("a read of the batches that failed", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("The batches could not be read.");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByRole("table", { name: "Batches" });
+    await screen.findByRole("grid", { name: "Batches" });
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

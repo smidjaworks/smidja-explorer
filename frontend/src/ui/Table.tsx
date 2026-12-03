@@ -1,5 +1,5 @@
 import type { JSX, RefObject } from "preact";
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { useControlled } from "./controlled";
 import { cx } from "./cx";
 import { EmptyState } from "./EmptyState";
@@ -418,7 +418,7 @@ export interface TableHeadProps<K extends string> {
   rowIndex?: number;
 }
 
-/** A Table's header: the same cells, widths, sort buttons and arrows; in a virtual table the first of its rows. */
+/** A Table's header: the same cells, widths, sort buttons and arrows; in a virtual table the first of its rows. Internal to the table. */
 export function TableHead<K extends string>({ columns, sort, onSort, rowIndex }: TableHeadProps<K>): JSX.Element {
   return (
     <ListRow
@@ -469,6 +469,7 @@ export function Table<T, K extends string>(props: TableProps<T, K>): JSX.Element
     box: table,
     onRange: props.onRange,
   });
+  useShowChosen(win, r.at);
   const boxes: Boxes = { table, body: useRef<HTMLDivElement>(null), win };
   const grid = chosen !== undefined || onChoose !== undefined || onPick !== undefined || onOpen !== undefined;
   const x: RowContext<K> = {
@@ -481,6 +482,15 @@ export function Table<T, K extends string>(props: TableProps<T, K>): JSX.Element
     win,
   };
   return <TableBox props={props} boxes={boxes} x={x} runs={runs} />;
+}
+
+/** In a virtual table, the row chosen from outside (the screen's keys) is scrolled into view when it changes. */
+function useShowChosen(win: TableWindow, at: number): void {
+  const show = useRef(win.show);
+  show.current = win.show;
+  useEffect(() => {
+    if (win.on && at >= 0) show.current(at);
+  }, [win.on, at]);
 }
 
 export interface TableBoxProps<T, K extends string> {
@@ -499,7 +509,12 @@ function TableBox<T, K extends string>({ props, boxes, x, runs }: TableBoxProps<
   return (
     <div
       ref={boxes.table}
-      class={cx("ap-table", sticky && "ap-table--sticky", scrolls && "ap-table--scroll", props.virtual && "ap-table--virtual")}
+      class={cx(
+        "ap-table",
+        sticky && "ap-table--sticky",
+        scrolls && "ap-table--scroll",
+        props.virtual && "ap-table--virtual",
+      )}
       role={x.grid ? "grid" : "table"}
       aria-label={ariaLabel}
       aria-rowcount={props.virtual ? r.drawn.length + 1 : undefined}

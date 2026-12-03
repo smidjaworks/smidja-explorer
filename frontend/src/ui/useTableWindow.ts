@@ -35,6 +35,8 @@ export interface TableWindow {
   /** The body's room and the space above the rows drawn. */
   room: CSSProperties | undefined;
   onScroll: ((event: Event) => void) | undefined;
+  /** Scrolls the row at `place` into view, as little as it can. */
+  show: (place: number) => void;
   /** Scrolls the row at `place` into view and focuses it once it is drawn. */
   reach: (place: number) => void;
 }
@@ -111,18 +113,21 @@ export function useTableWindow({ on, runs, rowHeight, maxHeight, box, onRange }:
   const range = on ? rowRange(layout, rowHeight, top, height) : { first: 0, last: count };
   useTellRange(on, range, onRange);
   const grouped = runs.some((run) => run.heading);
-  const reach = (place: number): void => {
+  const show = (place: number): void => {
     const el = box.current;
     if (!on || !el) return;
-    const view = { top: el.scrollTop, height: el.clientHeight || height, header: headerOf(el), inset: 0 };
+    const view = { top: el.scrollTop, height: el.clientHeight || height, header: headerOf(el) };
     const to = scrollToShow(layout, rowHeight, place, { ...view, inset: grouped ? headingHeight : 0 });
-    if (to !== undefined) {
-      el.scrollTop = to;
-      setTop(to);
-    }
-    want.current = place;
+    if (to === undefined) return;
+    el.scrollTop = to;
+    setTop(to);
   };
-  if (!on) return { on, range, layout, headingHeight, page: undefined, room: undefined, onScroll: undefined, reach };
+  const reach = (place: number): void => {
+    show(place);
+    if (on && (place < range.first || place >= range.last)) want.current = place;
+  };
+  if (!on)
+    return { on, range, layout, headingHeight, page: undefined, room: undefined, onScroll: undefined, show, reach };
   const carried = runs.find((run) => run.start <= range.first && range.first < run.start + run.length);
   const above = (layout.rowTop[range.first] ?? 0) - (carried?.heading ? headingHeight : 0);
   return {
@@ -135,6 +140,7 @@ export function useTableWindow({ on, runs, rowHeight, maxHeight, box, onRange }:
     onScroll: (event) => {
       if (event.currentTarget instanceof HTMLElement) setTop(event.currentTarget.scrollTop);
     },
+    show,
     reach,
   };
 }

@@ -1,43 +1,25 @@
 // "Choose tags" (board 89): a popover opened from the menu of the
 // sidebar's "Tags in this view" to find tags and add them to those shown
-// first, untick them or put them in order (a drag with its drop line, or
-// Ctrl+Shift+Up and Down as on a pin); to say what follows them
+// first, take them off with their cross or put them in order (a
+// ReorderList: a drag with its drop line, or Ctrl+Shift+Up and Down as on a
+// pin, board 100); to say what follows them
 // (the most used here, or nothing); and to tick the kinds among the most
 // used. The medium is not offered: it has its own section. The same
 // choices as Settings › Tags, nearer at hand; each takes effect at once and
 // is kept. "Add a tag" in Settings is its first part alone. The only markup
 // written here is layout.
 
-import type { JSX, RefObject } from "preact";
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { Tag, TagKind } from "../api";
+import type { JSX } from "preact";
+import { useState } from "preact/hooks";
+import type { TagKind } from "../api";
 import { t } from "../i18n";
 import { KIND_ICONS, KINDS, kindOf } from "../kinds";
 import * as set from "../settings";
-import { pinKeyFor } from "../pins";
 import { openSettings } from "../tabs";
 import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
-import {
-  Button,
-  Checkbox,
-  Field,
-  Heading,
-  Icon,
-  pointOf,
-  Popover,
-  SegmentedControl,
-  sideOfMiddle,
-  type Point,
-} from "../ui";
+import { Button, Checkbox, Field, Heading, Icon, Popover, ReorderList, SegmentedControl, type Point } from "../ui";
 import { kindName } from "./kindText";
-
-/** Where a popover opens: under the element, at its left edge; null without one. */
-export function under(el: Element | null): Point | null {
-  if (!el) return null;
-  const box = el.getBoundingClientRect();
-  return { x: box.left, y: box.bottom + 4 };
-}
 
 /** Opens Settings › Tags at a kind's row: the row is brought into sight and its first choice focused. */
 export function openKindSettings(kind: TagKind | null): void {
@@ -77,116 +59,39 @@ function TagFinder(): JSX.Element {
   );
 }
 
-export interface ChosenRowProps {
-  tag: Tag;
-  /** Its position among the chosen tags. */
-  index: number;
-  /** The drop line is drawn above it: a drop would put the tag dragged here. */
-  lineAbove: boolean;
-  drag: ChosenDrag;
-  onKey: (event: KeyboardEvent, tag: number) => void;
+export interface ShownFirstProps {
+  /** Shown with no tag chosen; leave out to draw nothing then. */
+  empty?: string;
 }
 
-/** A drag among the chosen tags: the tag dragged, the drop line, and what the rows hand it. */
-export interface ChosenDrag {
-  line: number | null;
-  start: (tag: number) => void;
-  over: (event: DragEvent, index: number) => void;
-  drop: (event: DragEvent) => void;
-  end: () => void;
-}
-
-/** The drop line a drag over the row at `index` shows: above it in its top half, under it in the bottom. */
-function lineAt(event: DragEvent, index: number): number {
-  const row = event.currentTarget instanceof Element ? event.currentTarget.getBoundingClientRect() : null;
-  return row && sideOfMiddle(row, pointOf(event), "y") > 0 ? index + 1 : index;
-}
-
-/** The drag among the chosen tags: the drop line follows the pointer, a drop moves the tag dragged to it. */
-function useChosenDrag(): ChosenDrag {
-  const [dragged, setDragged] = useState<number | null>(null);
-  const [line, setLine] = useState<number | null>(null);
-  const end = (): void => {
-    setDragged(null);
-    setLine(null);
-  };
-  return {
-    line,
-    start: setDragged,
-    over: (event, index) => {
-      if (dragged === null) return;
-      event.preventDefault();
-      setLine(lineAt(event, index));
-    },
-    drop: (event) => {
-      event.preventDefault();
-      if (dragged !== null && line !== null) void show.placePinned(dragged, line);
-      end();
-    },
-    end,
-  };
-}
-
-/** One chosen tag, ticked, with its kind's icon: unticking takes it off; a drag or Ctrl+Shift+Up and Down move it. */
-function ChosenRow({ tag, index, lineAbove, drag, onKey }: ChosenRowProps): JSX.Element {
+/**
+ * The tags shown first, in their order (board 100, Q5): a ReorderList under
+ * "Shown first", each tag with its kind's icon and its cross; a drag or
+ * Ctrl+Shift+Up and Down moves one. Settings › Tags shows the same.
+ */
+export function ShownFirst({ empty }: ShownFirstProps): JSX.Element | null {
+  const tags = show.pinned().flatMap((id) => tagging.tagById(id) ?? []);
+  if (tags.length === 0 && empty === undefined) return null;
   return (
-    <>
-      {lineAbove ? <div class="ap-drop-line" /> : null}
-      <div
-        class="choosetags__chosen"
-        data-tag={tag.id}
-        draggable
-        onDragStart={() => drag.start(tag.id)}
-        onDragEnd={drag.end}
-        onDragOver={(e) => drag.over(e, index)}
-        onDrop={drag.drop}
-        onKeyDown={(e) => onKey(e, tag.id)}
-      >
-        <Checkbox aria-label={tag.name} checked onChange={() => void show.togglePin(tag.id)} />
-        <Icon name={KIND_ICONS[kindOf(tag.type)]} />
-        <span class="choosetags__name">{tag.name}</span>
-      </div>
-    </>
+    <ReorderList
+      aria-label={t("tags.shownFirst")}
+      items={tags.map((tag) => ({ key: tag.id, label: tag.name, icon: KIND_ICONS[kindOf(tag.type)] }))}
+      onMove={(tag, to) => void show.movePinnedTo(tag, to)}
+      onRemove={(tag) => void show.togglePin(tag)}
+      removeLabel={(name) => t("settings.tags.unpin", { name })}
+      moveHint={t("tags.shownFirst.order")}
+      {...(empty !== undefined ? { empty } : {})}
+    />
   );
 }
 
-/** Ctrl+Shift+Up and Down on a chosen tag, as on a pin: the keys that move it, with the focus kept on it. */
-function useMoveByKey(): {
-  list: RefObject<HTMLDivElement | null>;
-  onKey: (event: KeyboardEvent, tag: number) => void;
-} {
-  const list = useRef<HTMLDivElement>(null);
-  const refocus = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    const tag = refocus.current;
-    if (tag !== null) list.current?.querySelector<HTMLElement>(`[data-tag="${tag}"] input`)?.focus();
-  });
-  const onKey = (event: KeyboardEvent, tag: number): void => {
-    const key = pinKeyFor(event);
-    if (key !== "up" && key !== "down") return;
-    event.preventDefault();
-    refocus.current = tag;
-    void show.movePinnedBy(tag, key === "up" ? -1 : 1).then(() => (refocus.current = null));
-  };
-  return { list, onKey };
-}
-
-/** The chosen tags, in their order: the order they come first in, changed by a drag or the keys. */
+/** The chosen tags under their heading; nothing while none is chosen. */
 function ChosenTags(): JSX.Element | null {
-  const drag = useChosenDrag();
-  const { list, onKey } = useMoveByKey();
-  const tags = show.pinned().flatMap((id) => tagging.tagById(id) ?? []);
-  if (tags.length === 0) return null;
+  if (show.pinned().length === 0) return null;
   return (
     <>
-      <Heading level={3} flush title={t("tags.choose.first")} />
-      <div class="choosetags__list" ref={list}>
-        {tags.map((tag, i) => (
-          <ChosenRow key={tag.id} tag={tag} index={i} lineAbove={drag.line === i} drag={drag} onKey={onKey} />
-        ))}
-        {drag.line === tags.length ? <div class="ap-drop-line" /> : null}
-      </div>
-      <span class="hint">{t("tags.choose.order")}</span>
+      <Heading level={3} flush title={t("tags.shownFirst")} />
+      <ShownFirst />
     </>
   );
 }

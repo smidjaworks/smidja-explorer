@@ -15,13 +15,20 @@ export interface FactItem {
 
 export interface FactsProps {
   items: readonly FactItem[];
-  /** A fixed number of columns, such as the Queue's four. Default: as many as fit at column-xs (160px) each. */
+  /**
+   * At most this many columns, such as the Queue's four: as many when they fit, fewer when a column would be
+   * narrower than column-xs (160px). Default: as many as fit at column-xs each.
+   */
   columns?: number;
 }
 
+/** The grid's tracks for at most `columns` columns, none narrower than column-xs. */
+export const factTracks = (columns: number): string =>
+  `repeat(auto-fit, minmax(max(var(--column-xs), calc((100% - ${columns - 1} * var(--space-2)) / ${columns})), 1fr))`;
+
 /** Facts side by side, each in a raised box: a label over its value, a note under it. */
 export function Facts({ items, columns }: FactsProps): JSX.Element {
-  const style = columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined;
+  const style = columns ? { gridTemplateColumns: factTracks(columns) } : undefined;
   return (
     <dl class="ap-facts" style={style}>
       {items.map((item) => (

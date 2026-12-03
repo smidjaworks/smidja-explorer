@@ -186,7 +186,9 @@ export function Chip({
   truncate = false,
   children,
 }: ChipProps): JSX.Element {
-  const body = <ChipBody {...{ kind, warning, warningLabel, swatch, count, confidence, truncate }}>{children}</ChipBody>;
+  const body = (
+    <ChipBody {...{ kind, warning, warningLabel, swatch, count, confidence, truncate }}>{children}</ChipBody>
+  );
   const pressable = onClick !== undefined;
   return (
     <span

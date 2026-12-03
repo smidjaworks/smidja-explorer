@@ -152,6 +152,9 @@ const ICONS = {
     ["circle", { cx: 8, cy: 8, r: 5.5 }],
     ["path", { d: "M8 7.5V11M8 5.2v.01" }],
   ],
+  // The window's own caption buttons (board 101): a line and a box, as Windows draws them.
+  minimise: [["path", { d: "M3 8h10" }]],
+  maximise: [["path", { d: "M3.5 3.5h9v9h-9z" }]],
 } satisfies Record<string, Shape[]>;
 
 export type IconName = keyof typeof ICONS;

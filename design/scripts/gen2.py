@@ -517,6 +517,11 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-reorder__label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-reorder__count{color:$mute}
 .ap-reorder__hint,.ap-reorder__empty{padding:0 10px;color:$mute}
+.ap-reorder__press.is-current{background:$chip;box-shadow:inset 3px 0 0 $accent;font-weight:600}
+.ap-reorder__press.is-muted,.ap-reorder__press.is-muted .ap-icon{color:$mute}
+.ap-reorder__press--cool .ap-icon{color:var(--thumb-cool, #6b7f93)}
+.ap-reorder__press--warm .ap-icon{color:var(--thumb-warm, #8c7767)}
+.ap-reorder__note{color:$mute;font-weight:400;white-space:nowrap}
 .ap-card{display:flex;flex-direction:column;gap:$stwo;min-width:0;padding:$sthree;border-radius:$rmd;background:$raised}
 .ap-card__actions{display:flex;flex-wrap:wrap;align-items:center;gap:$stwo}
 .ap-facts{display:grid;grid-template-columns:repeat(auto-fit, minmax($colxs, 1fr));gap:$stwo;margin:0}
@@ -527,6 +532,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-fact__value--warn{color:$warn}
 .ap-fact__value--danger{color:$danger;font-weight:600}
 .ap-fact__note{color:$mute}
+.ap-table--virtual .ap-table__group>.ap-heading--sticky{top:var(--row, 32px)}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -537,7 +543,7 @@ ICON_NAMES = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-rig
               'pin', 'star', 'heart', 'heart-filled', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
               'book', 'flag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers',
               'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen', 'alert', 'file',
-              'find-similar', 'mask', 'target', 'info']
+              'find-similar', 'mask', 'target', 'info', 'minimise', 'maximise']
 PIN_ICONS = ['folder', 'star', 'heart', 'bookmark', 'pin', 'image', 'images', 'palette', 'brush', 'pencil', 'user', 'users',
              'camera', 'film', 'book', 'flag', 'tag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers']
 assert all(n in ICON_NAMES for n in PIN_ICONS)
@@ -765,7 +771,7 @@ add("Table", "Content", 520, [
     ("hovered", "string | number", "The key of the row under the pointer, for a still board."),
     ("focused", "string | number", "The key of the row holding the keyboard focus, for a still board."),
     ("focusedColumn", "string", "The key of the header holding the keyboard focus, for a still board."),
-    ("virtual", "boolean", "A long list (Batches, the file log, Missing, the details view): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or `maxHeight`) and scrolls in itself, its header on top; `aria-rowcount` and `aria-rowindex` say where a row is. Not with `group`."),
+    ("virtual", "boolean", "A long list (Batches, the file log, Missing): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or `maxHeight`) and scrolls in itself, its header on top; `aria-rowcount` and `aria-rowindex` say where a row is. With `group` each group's heading stays on top of its rows under the header (Batches' months); a board draws a grouped table whole."),
     ("rowHeight", "number", "With `virtual`: the height of every row, default the `row` token (32px). Rows that wrap are not virtual."),
     ("wrap", "boolean", "Rows as ListRow `wrap`: cells that are sentences wrap and the row grows. Not with `virtual`."),
     ("aria-label", "string", "Names the table."),
@@ -1318,19 +1324,21 @@ add("KeyHints", "Content", 150, [
      "Replaces `KeyHint` in ReviewGroup, the inline Badge-and-text of Batches and the viewer's panel, and their containers `review__keys`, `batches__keys`, `viewer__keys` (board 100)."])
 
 add("ReorderList", "Content", 240, [
-    ("items", "{key, label, icon?, count?, title?}[]", "The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind), a count after it, a tooltip."),
+    ("items", "{key, label, icon?, tint?, count?, note?, title?, current?, muted?}[]", "The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind) in `mute`, or in the slate or clay the owner gave a pin (`tint`: `cool`, `warm`), a count after it, a short `note` at the right (Not found), a tooltip. `current`: the place the owner is in, drawn as a sidebar's current row with `aria-current`; `muted`: cannot be opened now."),
     ("onMove", "(key, to: number) => void", "A drop or Ctrl+Shift+Up or Down: the row `key` goes to position `to`. The screen stores the order; the list draws it."),
-    ("onPress", "(key) => void", "A click, Enter or Space on a row, such as opening a pin."),
+    ("onPress", "(key, event) => void", "A click, Enter or Space on a row, such as opening a pin."),
+    ("onContextMenu", "(key, event) => void", "A right click on a row, for its menu (a pin's)."),
+    ("onMiddleClick", "(key) => void", "A middle click on a row, such as opening a pin in a new tab."),
     ("onRemove", "(key) => void", "Adds a small cross at the end of each row, such as Stop showing first."),
     ("removeLabel", "string", "Names a row's cross, with `{name}` in it. Default `Remove {name}`."),
     ("moveHint", "string", "How to move a row from the keyboard, in `mute` under the list and as each row's description, such as `Drag, or Ctrl+Shift+Up and Down, to order`."),
     ("empty", "string", "One line in `mute` when there are no rows."),
-    ("dropAt", "number", "Where the drop line is, for a still board: before the row at that position; the length for after the last."),
+    ("dropAt", "number", "Where the drop line is when the screen says, for a drag from outside the list (the app's items or Explorer's files over the pins) or a still board: before the row at that position; the length for after the last. A drag of a row within the list draws its own."),
     ("dragging", "string | number", "The key of the row being dragged, for a still board: drawn at `opacity-cut`."),
     ("aria-label", "string", "Names the list."),
 ], """row(h('div',{style:{width:260}},h(A.ReorderList,{'aria-label':'Shown first',items:[{key:1,icon:'mask',label:'Yae Miko',count:'1,947'},{key:2,icon:'pencil',label:'zeronis',count:'83'},{key:3,icon:'pencil',label:'cutesexyrobutts',count:'79'},{key:4,icon:'target',label:'cosplay',count:'460'}],dropAt:1,dragging:3,onRemove:function(){},removeLabel:'Stop showing {name} first',moveHint:'Drag, or Ctrl+Shift+Up and Down, to order'})),h('div',{style:{width:260}},h(A.ReorderList,{'aria-label':'Pinned',items:[],empty:'Nothing chosen yet.'})))""",
     "A list the owner puts in order, by dragging or from the keyboard.",
-    ["Rows `row` tall, 1px apart as a rail's; `raised` under the pointer. Each row is one press: the Icon in `mute`, the label, the count in `count` type; the cross, when the row can go, a small plain icon Button at its end.",
+    ["Rows `row` tall, 1px apart as a rail's; `raised` under the pointer. Each row is one press: the Icon in `mute` (or the pin's tint), the label, a note, the count in `count` type; the cross, when the row can go, a small plain icon Button at its end. The current row as a sidebar's: `chip`, the `accent` bar, the strong weight.",
      "Drag a row: it stays in place at `opacity-cut` and the drop line (`ap-drop-line`, 2px `accent`) shows between the rows where it would go. Drop puts it there.",
      "From the keyboard: Ctrl+Shift+Up and Down move the focused row one place and the focus goes with it, as on the pins (board 34). `moveHint` says so under the list and is each row's description.",
      "One component for every ordered list: the pins, Choose tags' chosen tags and Settings › Tags' tags shown first (boards 34, 89, 59). A list with ticks beside it (Choose tags) puts the ReorderList of the chosen above the checkboxes of the rest.",
@@ -1353,11 +1361,11 @@ add("Card", "Content", 230, [
 
 add("Facts", "Content", 150, [
     ("items", "{label, value, note?, mono?, tone?}[]", "The facts, in order: a label in the `label` style over the value; `note` a line under it in `mute`; `mono` for a number; `tone` (`ok`, `warn`, `danger`) for a value that is a result in words."),
-    ("columns", "number", "A fixed number of columns, such as the Queue's four. Default: as many as fit at `column-xs` (160px) each."),
+    ("columns", "number", "At most this many columns, such as the Queue's four: as many when they fit, fewer where a column would be narrower than `column-xs`, so a narrow window needs no rule of its own. Default: as many as fit at `column-xs` (160px) each."),
 ], """col(h('div',{style:{width:680}},h(A.Facts,{columns:4,items:[{label:'Waiting',value:'12,480',mono:true},{label:'Done today',value:'3,212',mono:true},{label:'Could not be processed',value:'6',mono:true,tone:'danger'},{label:'Worker',value:'Ready',tone:'ok',note:'CUDA, 12 GB'}]})),h('div',{style:{width:520}},h(A.Facts,{items:[{label:'Files',value:'14',mono:true},{label:'Looks alike at',value:'0.91 and more'},{label:'Named after',value:'dusk_knight_04.jpg'}]})))""",
     "Facts side by side, each in a raised box: a label over its value.",
     ["Each fact: `raised` fill, `radius-md`, `space-2` by `space-3` padding, the label over the value `space-half` apart, an optional note under it in `mute`.",
-     "Laid out as a grid with `space-2` between the boxes: a fixed number of `columns`, or as many as fit at `column-xs`.",
+     "Laid out as a grid with `space-2` between the boxes: at most `columns` columns, none narrower than `column-xs`, or as many as fit at `column-xs`.",
      "It is a description list (`dl`): each label a `dt`, its value a `dd`.",
      "Replaces `queue__fact` and `lookalikes__fact`, which drew the same box twice, once with a flush heading and once without (board 100)."])
 

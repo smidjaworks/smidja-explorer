@@ -17,7 +17,7 @@ import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import { SHARP_ABOVE, type Size } from "../zoom";
 import { plainTitle, tileType } from "./kind";
-import { changesText, Turned } from "./look";
+import { changesText, tileTurn } from "./look";
 import { Navigator } from "./Navigator";
 import { usePointer } from "./stagePointer";
 import type { OpenViewerProps } from "./Viewer";
@@ -130,9 +130,14 @@ function StripPicture({ index, current }: StripTileProps): JSX.Element {
   const src = si.hasNoPreview(r) ? undefined : pictureUrl(r, failedPictures.value);
   if (src === undefined) return <GridTile kind={tileType(r)} state={state} height={STRIP} title={plainTitle(r)} />;
   return (
-    <Turned turn={asTurn(r.turn)}>
-      <GridTile src={src} state={state} height={STRIP} title={r.name} onPictureError={() => pictureFailed(src)} />
-    </Turned>
+    <GridTile
+      src={src}
+      state={state}
+      height={STRIP}
+      title={r.name}
+      onPictureError={() => pictureFailed(src)}
+      {...tileTurn(asTurn(r.turn))}
+    />
   );
 }
 

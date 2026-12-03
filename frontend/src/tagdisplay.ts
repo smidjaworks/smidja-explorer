@@ -126,21 +126,13 @@ export function togglePin(tag: number): Promise<void> {
   return setPinned(now.includes(tag) ? now.filter((t) => t !== tag) : [...now, tag]);
 }
 
-/** Moves a chosen tag to the drop line before position `line` (the count of them for the end), as a drag in Choose tags does. */
-export function placePinned(tag: number, line: number): Promise<void> {
+/** Moves a chosen tag to position `to`, as a drag or Ctrl+Shift+Up and Down in the list of the chosen do; nothing past the ends. */
+export function movePinnedTo(tag: number, to: number): Promise<void> {
   const now = pinned();
   const from = now.indexOf(tag);
-  const to = line > from ? line - 1 : line;
-  if (from < 0 || to === from || line < 0 || line > now.length) return Promise.resolve();
+  if (from < 0 || to === from || to < 0 || to >= now.length) return Promise.resolve();
   const rest = now.filter((t) => t !== tag);
   return setPinned([...rest.slice(0, to), tag, ...rest.slice(to)]);
-}
-
-/** Moves a chosen tag one place up (-1) or down (1), as Ctrl+Shift+Up and Down do in Choose tags; the ends stop it. */
-export function movePinnedBy(tag: number, by: -1 | 1): Promise<void> {
-  const from = pinned().indexOf(tag);
-  if (from < 0) return Promise.resolve();
-  return placePinned(tag, by < 0 ? from - 1 : from + 2);
 }
 
 // ---- what follows them, and the tags left out ----

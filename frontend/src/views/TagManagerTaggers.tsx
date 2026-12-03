@@ -9,7 +9,8 @@ import * as api from "../api";
 import { t } from "../i18n";
 import * as models from "../models";
 import { openModels } from "../tabs";
-import { Heading, SidebarRow, type IconName } from "../ui";
+import { SidebarRow, type IconName } from "../ui";
+import { RailSection } from "./TagManagerRail";
 
 /** A tagging role as the group shows it: its icon, its name while no model holds it, and the tooltips. */
 interface TaggerRole {
@@ -63,11 +64,10 @@ function TaggerRow({ tagger }: TaggerRowProps): JSX.Element {
 export function TagManagerTaggers(): JSX.Element | null {
   if (!models.state.value) return null;
   return (
-    <>
-      <Heading level={3} title={t("tagman.taggers")} />
+    <RailSection part="taggers">
       {ROLES.map((r) => (
         <TaggerRow key={r.role} tagger={r} />
       ))}
-    </>
+    </RailSection>
   );
 }

@@ -7,7 +7,7 @@ import { useEffect } from "preact/hooks";
 import type { LibraryHealth } from "../api";
 import { errorText, formatPercent, formatShortDateTime, t } from "../i18n";
 import * as integrity from "../integrity";
-import { Banner, Button, Progress, Status } from "../ui";
+import { Banner, Button, Card, Progress, Status } from "../ui";
 
 /** The card: what the check is, the last result, the button, and the bar while it runs. */
 export function LibraryCheckCard(): JSX.Element {
@@ -18,17 +18,16 @@ export function LibraryCheckCard(): JSX.Element {
   const h = integrity.health.value;
   const failed = integrity.failed.value;
   return (
-    <div class="about__card">
-      <div class="about__check">
-        <div class="about__check-text">
-          <span>{t("about.check.title")}</span>
-          <span class="hint">{t("about.check.hint")}</span>
-          {h ? <LastResult health={h} /> : null}
-        </div>
+    <Card
+      title={t("about.check.title")}
+      actions={
         <Button size="sm" disabled={!h || h.running} onClick={() => void integrity.checkNow()}>
           {t("about.check.now")}
         </Button>
-      </div>
+      }
+    >
+      <span class="hint">{t("about.check.hint")}</span>
+      {h ? <LastResult health={h} /> : null}
       {h?.running ? (
         <Progress
           value={integrity.share(h) * 100}
@@ -36,7 +35,7 @@ export function LibraryCheckCard(): JSX.Element {
         />
       ) : null}
       {failed ? <Banner tone="warn">{errorText(failed)}</Banner> : null}
-    </div>
+    </Card>
   );
 }
 

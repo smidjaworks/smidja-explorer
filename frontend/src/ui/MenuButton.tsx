@@ -7,7 +7,7 @@ import { Floating } from "./Floating";
 import { Icon, type IconName } from "./Icon";
 import { Menu, type MenuEntry } from "./Menu";
 import { pickerClass } from "./Picker";
-import type { Point } from "./place";
+import { under } from "./place";
 
 export interface MenuButtonProps<V extends string | number> {
   /** The button's words, or the Picker's label before the value. */
@@ -106,12 +106,6 @@ function Trigger({
 
 /** The menu's name, when there is one. */
 const nameOf = (name: string | undefined): { "aria-label"?: string } => (has(name) ? { "aria-label": name } : {});
-
-/** Where the menu goes: under the button, at its start or its end. */
-function under(el: HTMLElement | null, align: "start" | "end"): Point {
-  const r = el?.getBoundingClientRect();
-  return { x: (align === "end" ? r?.right : r?.left) ?? 0, y: (r?.bottom ?? 0) + 4 };
-}
 
 /** A button that opens a Menu under itself; a choice, Escape or a press or right click outside closes it and gives the focus back. */
 export function MenuButton<V extends string | number>(props: MenuButtonProps<V>): JSX.Element {

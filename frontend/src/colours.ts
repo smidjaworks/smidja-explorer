@@ -4,7 +4,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
-import type { Point } from "./ui";
+import { type Point, under } from "./ui";
 import * as terms from "./searchterms";
 import * as s from "./state";
 
@@ -53,8 +53,7 @@ export function setAnchor(el: Element | null): void {
 /** Opens the picker under its button; nothing while the button is not drawn. */
 export function open(): void {
   if (!anchor) return;
-  const box = anchor.getBoundingClientRect();
-  popover.value = { x: box.left, y: box.bottom + 4 };
+  popover.value = under(anchor);
 }
 
 /** The colours searched by most lately, newest first, as the settings keep them. */

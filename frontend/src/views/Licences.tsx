@@ -8,7 +8,7 @@ import { useEffect } from "preact/hooks";
 import type { LicensedPart, Licences } from "../api";
 import { t } from "../i18n";
 import * as lic from "../licences";
-import { Heading, TabState } from "../ui";
+import { Card, Heading, TabState } from "../ui";
 import { TabFailed } from "./ToolTab";
 import { DownloadedLicences } from "./DownloadedLicences";
 
@@ -18,8 +18,7 @@ export function LicencesCard(): JSX.Element {
   const list = lic.licences.value;
   const failed = lic.failed.value;
   return (
-    <div class="about__card">
-      <Heading title={t("about.licences")} />
+    <Card title={t("about.licences")}>
       <p class="hint">{t("about.licences.hint")}</p>
       {failed ? <TabFailed title={t("about.licences.failed")} error={failed} onRetry={() => void lic.load()} /> : null}
       {list ? (
@@ -28,7 +27,7 @@ export function LicencesCard(): JSX.Element {
         <TabState title={t("about.licences.loading")} />
       )}
       <DownloadedLicences />
-    </div>
+    </Card>
   );
 }
 

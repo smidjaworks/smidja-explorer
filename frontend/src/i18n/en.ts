@@ -282,9 +282,7 @@ export const en = defineMessages({
   "batches.keys.openTab": "Open it in a new tab",
   "batches.keys.rename": "Rename the label",
   "batches.keys.find": "Find",
-  "batches.key.up": "Up",
-  "batches.key.down": "Down",
-  "batches.key.openTab": "Ctrl Enter",
+  "batches.keys.label": "Keys of the list",
 
   // The pins at the top of the sidebar (board 34, ADR 0041)
   "pins.title": "Pinned",
@@ -458,7 +456,6 @@ export const en = defineMessages({
   "missing.col.where": "Where it was",
   "missing.col.seen": "Last seen",
   "missing.col.size": "Size",
-  "missing.choose": "Select {name}",
   "missing.chosen": { one: "{count} of {total} selected", other: "{count} of {total} selected" },
   "missing.chooseAll": { one: "Select all {count}", other: "Select all {count}" },
   "missing.lookAgain": "Look again",
@@ -884,12 +881,6 @@ export const en = defineMessages({
   // Asked first until undo (phase 3b): more than 100 files; Cancel is the default
   // The key hints under the files
   "review.keys": "Keys of the review",
-  "review.key.space": "Space",
-  "review.key.a": "A",
-  "review.key.r": "R",
-  "review.key.j": "J",
-  "review.key.k": "K",
-  "review.key.enter": "Enter",
   "review.keys.tick": "Tick or untick",
   "review.keys.confirm": "Confirm ticked",
   "review.keys.reject": "Reject ticked",
@@ -908,7 +899,6 @@ export const en = defineMessages({
   "identity.col.name": "Name",
   "identity.col.folder": "Folder",
   "identity.col.since": "Missing since",
-  "identity.pick": "Select the missing file {name} in {folder}",
   "identity.none": "None of these: keep it as a new file",
   "identity.chosen": "It is the selected one",
 
@@ -1029,6 +1019,7 @@ export const en = defineMessages({
   "tagman.attention": "Needs attention",
   "tagman.empty": "On no file",
   "tagman.taggers": "Taggers",
+  "tagman.rail.fold": "Show or hide {name}",
   "tagman.taggers.inUse": "In use",
   "tagman.taggers.missing": "Not installed",
   "tagman.taggers.main": "Main tagger",
@@ -1262,8 +1253,9 @@ export const en = defineMessages({
   "tags.choose.find": "Find a tag to add",
   "tags.choose.found": "Tags found",
   "tags.choose.none": "No tag has that name",
-  "tags.choose.first": "Shown first, in this order",
-  "tags.choose.order": "Drag a tag, or press Ctrl Shift Up or Down on it, to change the order.",
+  "tags.shownFirst": "Shown first",
+  "tags.shownFirst.order": "Drag, or Ctrl+Shift+Up and Down, to order",
+  "tags.shownFirst.none": "None chosen yet. Choose tags from a tag's menu.",
   "tags.choose.then": "Then",
   "tags.choose.then.label": "After your tags",
   "tags.choose.then.top": "The {count} most used here",
@@ -1331,6 +1323,14 @@ export const en = defineMessages({
   "tagman.ignored.none": "No names are ignored",
   "tagman.ignored.about":
     'The merge drops an ignored name: no file gets it suggested, and it does not wait in New names. Built-in names are site housekeeping and come with the app; "You" are the names answered "Not a tag" or added here. Stopping one merges the library again in the background.',
+
+  // A span of time (formatDuration, board 101): a unit with its number, and the two largest units side by side
+  "duration.ms": "{count} ms",
+  "duration.s": "{count} s",
+  "duration.min": "{count} min",
+  "duration.h": "{count} h",
+  "duration.d": "{count} d",
+  "duration.both": "{larger} {smaller}",
 
   // The names of the keys, as the keyboard help, the menus and the fields show them
   // The names of single keys, written once for every strip of KeyHints (board 100, rule 4).
@@ -1408,13 +1408,10 @@ export const en = defineMessages({
   "viewer.from.import": "Import result",
   "viewer.look": "Look only",
   "viewer.look.review": "tags are answered in Review",
+  "viewer.look.keys": "Keys of the look-only viewer",
   "viewer.look.keys.step": "Previous and next",
   "viewer.look.keys.tick": "Tick or untick",
   "viewer.openInFolder": "Open in its folder",
-  "viewer.key.left": "Left",
-  "viewer.key.right": "Right",
-  "viewer.key.space": "Space",
-  "viewer.key.esc": "Esc",
   "viewer.inReview": "In Review: {name}",
   "viewer.inReview.ticked": "Ticked in the group",
   "viewer.inReview.hint": "Read only. Space ticks or unticks the file in the group; Confirm and Reject stay in Review.",
@@ -1639,7 +1636,6 @@ export const en = defineMessages({
   "settings.tags.viewerOf": "{kind} in the viewer",
   "settings.tags.hint":
     'Most used in the sidebar: ticked, the kind\'s tags are among the most used of "Tags in this view"; a tag you chose shows first whatever its kind. The medium has its own section, Medium. Tiles: None draws no tags on the tiles; Confirmed draws the confirmed ones, filled; Suggested too adds the suggested ones, dashed. The medium shows as its badge, every other kind as small chips under the picture. Viewer: Suggested too shows the suggestions to answer; Confirmed hides them, and "Review this file" still finds them.',
-  "settings.tags.pinned": "Shown first in the sidebar",
   "settings.tags.pinned.count": { one: "{count} tag", other: "{count} tags" },
   "settings.tags.pinned.lead":
     'These tags come first in "Tags in this view", in this order, whenever a file here has them; then the most used here, or nothing.',
@@ -2527,8 +2523,6 @@ export const en = defineMessages({
   "about.app.webView": "WebView2",
   "about.app.started": "Started",
   "about.app.running": "{time}, running {running}",
-  "about.duration.hours": "{hours} h {minutes} min",
-  "about.duration.minutes": "{minutes} min",
   "about.worker": "Worker",
   "about.worker.state": "State",
   "about.worker.version": "Version",
@@ -3253,9 +3247,6 @@ export const en = defineMessages({
   "stop.library_damaged.export": "Export now",
   "stop.library_damaged.exportText": "Background work is paused. Export your work, then restart to choose what to do.",
   // ---- phase 4 screens, part 2 (WP11b): the models' work (boards 6 and 7) ----
-  "work.minutes": { one: "{count} min", other: "{count} min" },
-  "work.hours": { one: "{count} h", other: "{count} h" },
-  "work.hoursMinutes": "{hours} h {minutes} min",
   "work.runNow": "Run now",
   "work.stop": "Stop",
   "work.heading.models": "Reading the files with the models",
@@ -3744,9 +3735,6 @@ export const en = defineMessages({
   "models.action.changeFolder": "Change folder",
   "models.action.pause": "Pause",
   "models.action.resume": "Resume",
-  "models.left.seconds": "{count} s",
-  "models.left.minutes": "{count} min",
-  "models.left.hours": "{hours} h {minutes} min",
   "models.progress.bytes": "{done} of {total}",
   "models.progress.speed": "{done} of {total} · {speed}/s · about {left} left",
   "models.progress.paused": "{done} of {total} · paused by you",

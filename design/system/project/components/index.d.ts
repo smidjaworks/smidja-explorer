@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise';
 
 /** The one shape of an action handed to a component (Toast, JobCard). */
 export interface UiAction {
@@ -358,7 +358,7 @@ export interface TableProps {
   focused?: string | number;
   /** The key of the header holding the keyboard focus, for a still board. */
   focusedColumn?: string;
-  /** A long list (Batches, the file log, Missing, the details view): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or maxHeight) and scrolls in itself, its header on top; aria-rowcount and aria-rowindex say where a row is. Not with group. */
+  /** A long list (Batches, the file log, Missing): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or maxHeight) and scrolls in itself, its header on top; aria-rowcount and aria-rowindex say where a row is. With group each group's heading stays on top of its rows under the header (Batches' months); a board draws a grouped table whole. */
   virtual?: boolean;
   /** With virtual: the height of every row, default the row token (32px). Rows that wrap are not virtual. */
   rowHeight?: number;
@@ -384,7 +384,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -978,12 +978,16 @@ export interface KeyHintsProps {
 export declare function KeyHints(props: KeyHintsProps): JSX.Element;
 
 export interface ReorderListProps {
-  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind), a count after it, a tooltip. */
-  items?: {key, label, icon?, count?, title?}[];
+  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it, a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; muted: cannot be opened now. */
+  items?: {key, label, icon?, tint?, count?, note?, title?, current?, muted?}[];
   /** A drop or Ctrl+Shift+Up or Down: the row key goes to position to. The screen stores the order; the list draws it. */
   onMove?: (key, to: number) => void;
   /** A click, Enter or Space on a row, such as opening a pin. */
-  onPress?: (key) => void;
+  onPress?: (key, event) => void;
+  /** A right click on a row, for its menu (a pin's). */
+  onContextMenu?: (key, event) => void;
+  /** A middle click on a row, such as opening a pin in a new tab. */
+  onMiddleClick?: (key) => void;
   /** Adds a small cross at the end of each row, such as Stop showing first. */
   onRemove?: (key) => void;
   /** Names a row's cross, with {name} in it. Default Remove {name}. */
@@ -992,7 +996,7 @@ export interface ReorderListProps {
   moveHint?: string;
   /** One line in mute when there are no rows. */
   empty?: string;
-  /** Where the drop line is, for a still board: before the row at that position; the length for after the last. */
+  /** Where the drop line is when the screen says, for a drag from outside the list (the app's items or Explorer's files over the pins) or a still board: before the row at that position; the length for after the last. A drag of a row within the list draws its own. */
   dropAt?: number;
   /** The key of the row being dragged, for a still board: drawn at opacity-cut. */
   dragging?: string | number;
@@ -1020,7 +1024,7 @@ export declare function Card(props: CardProps): JSX.Element;
 export interface FactsProps {
   /** The facts, in order: a label in the label style over the value; note a line under it in mute; mono for a number; tone (ok, warn, danger) for a value that is a result in words. */
   items?: {label, value, note?, mono?, tone?}[];
-  /** A fixed number of columns, such as the Queue's four. Default: as many as fit at column-xs (160px) each. */
+  /** At most this many columns, such as the Queue's four: as many when they fit, fewer where a column would be narrower than column-xs, so a narrow window needs no rule of its own. Default: as many as fit at column-xs (160px) each. */
   columns?: number;
 }
 export declare function Facts(props: FactsProps): JSX.Element;

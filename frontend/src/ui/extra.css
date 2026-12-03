@@ -40,8 +40,8 @@ dialog.ap-dialog {
 
 /* A wide Dialog (width) is a modal over the whole window: never wider or taller than it, its body scrolling. */
 dialog.ap-dialog--wide {
-  max-width: calc(100vw - 48px);
-  max-height: calc(100vh - 48px);
+  max-width: calc(100vw - 2 * var(--space-6));
+  max-height: calc(100vh - 2 * var(--space-6));
   overflow: auto;
 }
 
@@ -83,7 +83,7 @@ dialog.ap-dialog--wide {
    rather than running past its edge; a menu with submenus does not, as they open beside it. */
 .overlay__box > .ap-menu:not(:has(.ap-menu__parent)) {
   box-sizing: border-box;
-  max-height: calc(100vh - 16px);
+  max-height: calc(100vh - 2 * var(--space-2));
   overflow-y: auto;
 }
 

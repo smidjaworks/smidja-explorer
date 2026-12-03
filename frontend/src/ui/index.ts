@@ -44,11 +44,12 @@ export { MenuButton, type MenuButtonProps } from "./MenuButton";
 export { Palette, type PaletteColour, type PaletteProps } from "./Palette";
 export { PaletteStrip, type PaletteStripProps, type StripColour } from "./PaletteStrip";
 export { Picker, pickerClass, type PickerLook, type PickerProps } from "./Picker";
-export { middleOf, sideOfMiddle, placeInside, pointOf, type Box, type Point, type Size } from "./place";
+export { middleOf, sideOfMiddle, placeInside, pointOf, under, type Box, type Point, type Size } from "./place";
 export { Popover, type PopoverProps } from "./Popover";
 export { Progress, type ProgressProps } from "./Progress";
 export { PropertyList, type PropertyItem, type PropertyListProps } from "./PropertyList";
 export { RelationList, type RelationItem, type RelationListProps } from "./RelationList";
+export { ReorderList, type ReorderEditing, type ReorderItem, type ReorderListProps } from "./ReorderList";
 export { SegmentedControl, type SegmentedControlProps, type SegmentOption } from "./SegmentedControl";
 export { SelectionBar, type SelectionBarProps } from "./SelectionBar";
 export { SidebarRow, type SidebarRowProps } from "./SidebarRow";
@@ -60,13 +61,9 @@ export { Switch, type SwitchProps } from "./Switch";
 export {
   pageRows,
   Table,
-  TableHead,
-  tableCells,
-  layoutRuns,
   type TableColumn,
   type TableEmpty,
   type TableGroup,
-  type TableHeadProps,
   type TableProps,
   type TableRow,
 } from "./Table";

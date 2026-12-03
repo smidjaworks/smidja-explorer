@@ -185,7 +185,11 @@ function SuggestMenu({ box, typing, onDone }: SuggestMenuProps): JSX.Element | n
   );
 }
 
-/** The search field: chips, the text, the error or hint under it, and the list while a tag term or plain text is typed. */
+/**
+ * The search field: chips, the text, the error or hint under it, and the list while a tag term or plain text is
+ * typed. While files are held over it the error or hint is left out (board 101, Q10): the label by the pointer says
+ * what the drop does, and the outline runs where the message would float.
+ */
 export function SearchField({ children }: SearchFieldProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const drop = useDrop<HTMLDivElement>(searchDrop());
@@ -223,7 +227,7 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
         spellcheck={false}
         value={f.text}
         below="float"
-        {...belowOf(library)}
+        {...(drop.over ? {} : belowOf(library))}
         onChange={type}
       >
         {children}

@@ -1,9 +1,10 @@
 // The missing files (design board 18, ADR 0024): in place of the open
 // folder's entries, the files a listing no longer found, with when each was
-// last seen. A click chooses a file; the bar under the list looks again or
-// removes the chosen files from the library. Above them, the files that came
-// back matching more than one (board 36). The header and the rows are the
-// Table's (board 68); the window of rows stays this list's own.
+// last seen, in a virtual Table (board 100). A click chooses a file, Ctrl
+// and a click or Ctrl+Space adds or lets one go, Shift a run, Ctrl+A all;
+// the bar under the list looks again or removes the chosen files from the
+// library. Above them, the files that came back matching more than one
+// (board 36).
 
 import type { JSX } from "preact";
 import { useRef } from "preact/hooks";
@@ -11,20 +12,7 @@ import type { MissingFile } from "../api";
 import { formatDate, formatSize, t } from "../i18n";
 import * as missing from "../missing";
 import { IdentityChoices } from "./IdentityChoice";
-import {
-  Banner,
-  Button,
-  Dialog,
-  ListRow,
-  SelectionBar,
-  Status,
-  TableHead,
-  VirtualGrid,
-  tableCells,
-  tableTracks,
-  type GridSection,
-  type TableColumn,
-} from "../ui";
+import { Banner, Button, Dialog, SelectionBar, Status, Table, type TableColumn, type TableRow } from "../ui";
 
 type Column = "tick" | "name" | "where" | "seen" | "size";
 
@@ -36,62 +24,34 @@ const columns = (): TableColumn<Column>[] => [
   { key: "seen", label: t("missing.col.seen"), width: "110px" },
   { key: "size", label: t("missing.col.size"), width: "90px", align: "end", mono: true },
 ];
-const ROW = 32 + 2; // the `row` token and the space under it
 
-export interface MissingRowProps {
-  file: MissingFile;
-  chosen: boolean;
-  columns: readonly TableColumn<Column>[];
-}
-
-/** One missing file: a click or Space chooses it, or lets it go. */
-function MissingRow({ file, chosen, columns: cols }: MissingRowProps): JSX.Element {
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key !== " " && e.key !== "Enter") return;
-    e.preventDefault();
-    missing.flip(file.id);
+/** One missing file as a row: the tick while chosen. */
+function drawFile(file: MissingFile, chosen: ReadonlySet<number>): TableRow {
+  const on = chosen.has(file.id);
+  return {
+    key: file.id,
+    selected: on,
+    cells: [on ? "✓" : "", file.name, file.dir, file.seenMs > 0 ? formatDate(file.seenMs) : "", formatSize(file.size)],
   };
-  const cells = [
-    chosen ? "✓" : "",
-    file.name,
-    file.dir,
-    file.seenMs > 0 ? formatDate(file.seenMs) : "",
-    formatSize(file.size),
-  ];
-  return (
-    <div
-      class="missing__row ap-ring-inset"
-      tabIndex={0}
-      aria-label={t("missing.choose", { name: file.name })}
-      onClick={() => missing.flip(file.id)}
-      onKeyDown={onKeyDown}
-    >
-      <ListRow columns={tableTracks(cols)} cells={tableCells(cells, cols)} selected={chosen} />
-    </div>
-  );
 }
 
 export interface MissingTableProps {
   files: readonly MissingFile[];
 }
 
-/** The table of missing files, drawn a screen at a time. */
+/** The table of missing files, drawn a screen at a time: a click chooses one, Ctrl and a click adds or lets it go. */
 function MissingTable({ files }: MissingTableProps): JSX.Element {
-  const cols = columns();
-  const sections: GridSection<MissingFile>[] = [{ key: "missing", items: files, cellWidth: Infinity, rowHeight: ROW }];
   const chosen = missing.chosen.value;
   return (
-    <div class="files grid-fill files--details" role="table" aria-label={t("missing.label")}>
-      <div class="details-head" role="rowgroup">
-        <TableHead columns={cols} />
-      </div>
-      <VirtualGrid
-        sections={sections}
-        itemKey={(f) => f.id}
-        renderItem={(f) => <MissingRow file={f} chosen={chosen.has(f.id)} columns={cols} />}
-        role="rowgroup"
-      />
-    </div>
+    <Table
+      aria-label={t("missing.label")}
+      virtual
+      columns={columns()}
+      rows={files}
+      draw={(f) => drawFile(f, chosen)}
+      onChoose={(f, extend) => (extend ? missing.flip(f.id) : missing.only(f.id))}
+      onPick={(picked) => missing.pick(picked.map((f) => f.id))}
+    />
   );
 }
 

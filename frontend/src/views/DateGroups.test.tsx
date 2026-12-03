@@ -95,7 +95,7 @@ describe("date groups", () => {
   it("stand as rows between the files in the details view", async () => {
     const { s } = await started();
     s.setView("details");
-    const table = await screen.findByRole("table");
+    const table = await screen.findByRole("grid");
     await vi.waitFor(() => expect(within(table).getAllByRole("row").length).toBeGreaterThan(2));
     const today = within(table).getByRole("button", { name: /^Today/ });
     expect(today.closest("[role=row]")?.classList.contains("group-row")).toBe(true);

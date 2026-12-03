@@ -12,7 +12,7 @@ import * as ask from "../licenceask";
 import { folderOf, openPage } from "../modelactions";
 import { activeIn, TAGGER } from "../modelrows";
 import * as models from "../models";
-import { Dialog, LicenceBlock } from "../ui";
+import { Dialog, InlineError, LicenceBlock } from "../ui";
 import { noteText, partText, spdxText, summaryText } from "./modelText";
 
 /** Every question of the model screens that is asked now. */
@@ -45,8 +45,8 @@ function LicenceDialog(): JSX.Element | null {
         {m.licences.map((l) => (
           <Licence key={l.part} model={m} licence={l} />
         ))}
-        {failed ? <span class="models__danger">{errorText(failed)}</span> : null}
         <span class="hint">{t("models.ask.stored")}</span>
+        <InlineError>{failed ? errorText(failed) : null}</InlineError>
       </span>
     </Dialog>
   );

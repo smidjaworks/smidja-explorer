@@ -13,6 +13,7 @@ import {
   Checkbox,
   Dialog,
   Heading,
+  InlineError,
   Picker,
   Progress,
   PropertyList,
@@ -91,7 +92,7 @@ function RootsDialog({ d }: RootsDialogProps): JSX.Element {
           <RootChooser key={r.id} path={r.path} choice={d.choices.find((c) => c.id === r.id)} />
         ))}
         <span class="exchange__hint">{t("exchange.roots.hint")}</span>
-        {d.error ? <span class="exchange__error">{errorText(d.error)}</span> : null}
+        <InlineError>{d.error ? errorText(d.error) : null}</InlineError>
       </div>
     </Dialog>
   );

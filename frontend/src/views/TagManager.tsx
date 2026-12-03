@@ -38,6 +38,7 @@ import { CheckAbout, CheckList } from "./TagManagerChecks";
 import { SplitDialog } from "./TagManagerIdentity";
 import { NewTagDialog } from "./TagManagerNew";
 import { PairList, PairPanel } from "./TagManagerPairs";
+import { RailSection } from "./TagManagerRail";
 import { scoredText, TagPanel } from "./TagManagerPanel";
 import { openPickedMenu, PickedMenu, PickedPanel, showsPicked } from "./TagManagerPicked";
 import { TagManagerTaggers } from "./TagManagerTaggers";
@@ -180,12 +181,29 @@ function Kinds(): JSX.Element {
   const sites = review.counts.value.newNamesFromSites;
   return (
     <nav class="panel tagman__kinds" aria-label={t("tagman.kinds")}>
-      <Heading level={3} title={t("tagman.kinds")} />
-      <KindRow which="all" label={t("tagman.all")} count={counts.all} />
-      {tm.KINDS.map((kind) => (
-        <KindRow key={kind} which={kind} label={kindName(kind)} count={counts[kind]} />
-      ))}
-      <Heading level={3} title={t("tagman.attention")} />
+      <RailSection part="kinds">
+        <KindRow which="all" label={t("tagman.all")} count={counts.all} />
+        {tm.KINDS.map((kind) => (
+          <KindRow key={kind} which={kind} label={kindName(kind)} count={counts[kind]} />
+        ))}
+      </RailSection>
+      <RailSection part="attention">
+        <Attention sites={sites} counts={counts} />
+      </RailSection>
+      <TagManagerTaggers />
+    </nav>
+  );
+}
+
+export interface AttentionProps {
+  sites: number;
+  counts: ReturnType<typeof tm.counts>;
+}
+
+/** What needs attention, with how many each has. */
+function Attention({ sites, counts }: AttentionProps): JSX.Element {
+  return (
+    <>
       <KindRow attention which="dupes" label={t("tagman.dupes")} count={pairing.pairs.value.length} />
       <KindRow attention which="checks" label={t("tagman.checks")} count={tm.checks.value.length} />
       <KindRow
@@ -198,8 +216,7 @@ function Kinds(): JSX.Element {
       />
       <KindRow attention which="ignored" label={t("tagman.ignored")} count={ignoring.names.value.length} />
       <KindRow attention which="empty" label={t("tagman.empty")} count={counts.empty} />
-      <TagManagerTaggers />
-    </nav>
+    </>
   );
 }
 
@@ -230,18 +247,14 @@ function SitesNone(): JSX.Element {
   );
 }
 
-/** A suggested count: a button that opens the review tab on the tag's group, or 0. */
+/** A suggested count: a press of the cell that opens the review tab on the tag's group (board 101), or 0. */
 function suggestedCell(tag: Tag): ListCell {
   if (tag.suggested === 0) return { text: formatNumber(0), mono: true };
-  const open = (): void => reviewTag(tag.id);
-  const label = t("tagman.reviewTag", { count: tag.suggested, name: tag.name });
   return {
-    text: (
-      <Button size="xs" variant="plain" aria-label={label} title={label} onClick={open}>
-        {formatNumber(tag.suggested)}
-      </Button>
-    ),
+    text: formatNumber(tag.suggested),
     mono: true,
+    onClick: () => reviewTag(tag.id),
+    pressLabel: t("tagman.reviewTag", { count: tag.suggested, name: tag.name }),
   };
 }
 

@@ -9,6 +9,7 @@ import {
   clockIn,
   dayRangeIn,
   durationIn,
+  type DurationKind,
   longDayIn,
   momentIn,
   weekdayIn,
@@ -109,4 +110,9 @@ export const formatMoment = (ms: number): string => momentIn(language.value, ms)
 export const formatLongDay = (ms: number): string => longDayIn(language.value, ms);
 export const formatWeekday = (ms: number): string => weekdayIn(language.value, ms);
 export const formatDayRange = (from: number, to: number): string => dayRangeIn(language.value, from, to);
-export const formatDuration = (ms: number): string => durationIn(language.value, ms);
+/** A span of time in its two largest units (board 101): a time left rounded up, a time taken to the nearest. */
+export const formatDuration = (ms: number, kind: DurationKind = "taken"): string =>
+  durationIn(ms, kind, {
+    unit: (unit, value) => t(`duration.${unit}`, { count: value }),
+    both: (larger, smaller) => t("duration.both", { larger, smaller }),
+  });

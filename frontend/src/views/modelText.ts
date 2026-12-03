@@ -7,7 +7,7 @@
 
 import type { Model } from "../api";
 import { bytesPerSecond, secondsLeft, type Sample } from "../downloadrate";
-import { formatList, formatSize, t, textFor, type MessageKey } from "../i18n";
+import { formatDuration, formatList, formatSize, t, textFor, type MessageKey } from "../i18n";
 import { detailValue, ROLES, type Look, type Role, type RowAction, type Section, type SectionLook } from "../modelrows";
 import type { Tone } from "../ui";
 
@@ -75,14 +75,6 @@ export function sizeText(m: Model): string {
   return t("models.size.vram", { size, memory: formatSize(m.vramMb * 1024 * 1024) });
 }
 
-/** A time left, in seconds, minutes, or hours and minutes. */
-export function leftText(seconds: number): string {
-  if (seconds < 60) return t("models.left.seconds", { count: seconds });
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return t("models.left.minutes", { count: minutes });
-  return t("models.left.hours", { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
-}
-
 /** How far it downloaded, with the speed and the time left once known (Q5). */
 function downloadingText(m: Model, samples: readonly Sample[]): string {
   const done = formatSize(m.done);
@@ -90,7 +82,12 @@ function downloadingText(m: Model, samples: readonly Sample[]): string {
   const speed = bytesPerSecond(samples);
   const left = secondsLeft(samples, m.total);
   if (speed === null || left === null) return t("models.progress.bytes", { done, total });
-  return t("models.progress.speed", { done, total, speed: formatSize(speed), left: leftText(left) });
+  return t("models.progress.speed", {
+    done,
+    total,
+    speed: formatSize(speed),
+    left: formatDuration(left * 1000, "left"),
+  });
 }
 
 const KEPT = {

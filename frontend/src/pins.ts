@@ -67,8 +67,6 @@ export const used = signal(false);
 export const renaming = signal<number | null>(null);
 /** Where the drop line is while something is dragged over the pins: before the pin at that position. */
 export const dropLine = signal<number | null>(null);
-/** The pin dragged within the section, which a drop moves; null for anything else. */
-export const dragged = signal<number | null>(null);
 
 // ---- pure ----
 
@@ -126,9 +124,6 @@ export function pinKeyFor({ key, ctrlKey, altKey, shiftKey }: KeyPress): PinKey 
   const name = `${ctrlKey ? "ctrl+" : ""}${shiftKey ? "shift+" : ""}${key.length === 1 ? key.toLowerCase() : key}`;
   return Object.hasOwn(pinKeys, name) ? pinKeys[name] : undefined;
 }
-
-/** The position a pin at `from` takes when it is dropped on the line before position `line`. */
-export const movedTo = (from: number, line: number): number => (line > from ? line - 1 : line);
 
 /** The last part of a path, or the path of a drive. */
 export function baseName(path: string): string {
@@ -225,20 +220,21 @@ export function moveBy(pin: api.Pin, by: -1 | 1): Promise<void> {
   return change(() => api.movePin(pin.id, to));
 }
 
-/** A drop on the section: a pin dragged within it is moved to the line, anything else pinned there. */
+/** A pin moved to position `to` by a drag or by the keys in the list; nothing past the ends or where it is. */
+export function moveTo(pin: api.Pin, to: number): Promise<void> {
+  const at = list.value.findIndex((p) => p.id === pin.id);
+  if (at < 0 || to === at || to < 0 || to >= list.value.length) return Promise.resolve();
+  return change(() => api.movePin(pin.id, to));
+}
+
+/** A drop of the app's items on the section: they are pinned where the line is. A pin moved within is moveTo. */
 export function dropOn(line: number, items: Items | null): Promise<void> {
-  const moving = dragged.value;
   endDrag();
-  if (moving !== null) {
-    const from = list.value.findIndex((p) => p.id === moving);
-    return from < 0 ? Promise.resolve() : change(() => api.movePin(moving, movedTo(from, line)));
-  }
   return items ? pinAll(targetsOf(items), line) : Promise.resolve();
 }
 
 /** The drag over the section ended, dropped or not. */
 export function endDrag(): void {
-  dragged.value = null;
   dropLine.value = null;
 }
 

@@ -10,7 +10,7 @@ import { useEffect } from "preact/hooks";
 import type { MoveProgress, StartupProblem } from "../api";
 import { errorText, formatSize, t } from "../i18n";
 import * as up from "../startup";
-import { Button, Dialog, Progress } from "../ui";
+import { Button, Dialog, InlineError, Progress, Status } from "../ui";
 import { Checking } from "./StartupCheck";
 import { Updating } from "./StartupUpdate";
 
@@ -80,7 +80,7 @@ function Newer({ path, version }: NewerProps): JSX.Element {
       <span class="startup__body">
         <span>{t("startup.newer.body", { version })}</span>
         <span class="startup__path">{path}</span>
-        {up.failed.value ? <span class="startup__note">{errorText(up.failed.value)}</span> : null}
+        <InlineError>{up.failed.value ? errorText(up.failed.value) : null}</InlineError>
       </span>
     </Dialog>
   );
@@ -105,8 +105,8 @@ function Unreachable({ path }: FolderProps): JSX.Element {
       <span class="startup__body">
         <span>{t("startup.unreachable.body")}</span>
         <span class="startup__path">{path}</span>
-        {up.stillAway.value ? <span class="startup__note">{t("startup.stillAway")}</span> : null}
-        {failed ? <span class="startup__note">{errorText(failed)}</span> : null}
+        {up.stillAway.value ? <Status tone="warn">{t("startup.stillAway")}</Status> : null}
+        <InlineError>{failed ? errorText(failed) : null}</InlineError>
         <span>
           <Button variant="plain" size="sm" onClick={() => void up.quit()}>
             {t("startup.quit")}
