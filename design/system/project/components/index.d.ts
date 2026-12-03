@@ -45,7 +45,7 @@ export interface ButtonProps {
 export declare function Button(props: ButtonProps): JSX.Element;
 
 export interface SegmentedControlProps {
-  /** Two to four choices. A comma-separated string also works. */
+  /** Two to four choices. A comma-separated string also works. A choice that cannot be made now is disabled, greyed, with why in its title (Meaning without the text model, board 96). */
   options?: string[] | {value, label, disabled?, title?}[];
   /** Chosen value. Leave out to let it keep its own state. */
   value?: string;
