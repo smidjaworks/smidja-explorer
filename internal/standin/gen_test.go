@@ -6,6 +6,8 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -81,6 +83,22 @@ func (f *tiffFile) longs(vs ...uint32) uint32 {
 	return f.blob(d)
 }
 
+// text is an ASCII entry of s and its NUL: in the entry when it fits,
+// else appended.
+func (f *tiffFile) text(tag uint16, s string) ent {
+	d := append([]byte(s), 0)
+	if len(d) <= 4 {
+		return ent{tag, 2, uint32(len(d)), f.bo.Uint32(append(d, make([]byte, 4-len(d))...))}
+	}
+	return ent{tag, 2, uint32(len(d)), f.blob(d)}
+}
+
+// rationals is a RATIONAL (typ 5) or SRATIONAL (typ 10) entry of the
+// numerator and denominator pairs, appended.
+func (f *tiffFile) rationals(tag, typ uint16, pairs ...uint32) ent {
+	return ent{tag, typ, uint32(len(pairs) / 2), f.longs(pairs...)}
+}
+
 // ifd appends an IFD and returns its offset.
 func (f *tiffFile) ifd(next uint32, es ...ent) uint32 {
 	d := make([]byte, 2+12*len(es)+4)
@@ -125,6 +143,42 @@ func cr2Like(t testing.TB, orient uint32) []byte {
 	return f.first(ifd0)
 }
 
+// exifRawLike is a big-endian raw-like file whose IFD0 holds a 32x24
+// preview and the camera, its EXIF IFD the exposure, the dates and the
+// lens, and its GPS IFD the place; IFD1 says another make, which is not
+// the file's.
+func exifRawLike(t testing.TB) []byte {
+	f := newTIFF(binary.BigEndian, 42)
+	pic := tinyJPEG(t, 32, 24)
+	picAt := f.blob(pic)
+	exif := f.ifd(0,
+		f.rationals(0x829A, 5, 1, 250), f.rationals(0x829D, 5, 28, 10), short(0x8827, 400),
+		f.text(0x9003, "2024:09:03 14:22:05"), f.text(0x9011, "+02:00"),
+		f.rationals(0x9204, 10, 0xFFFFFFFF, 3), short(0x9207, 5), f.rationals(0x920A, 5, 50, 1),
+		f.text(0xA434, "RF 50mm F1.8 STM"),
+	)
+	gps := f.ifd(0,
+		f.text(0x0001, "N"), f.rationals(0x0002, 5, 48, 1, 8, 1, 5496, 100),
+		f.text(0x0003, "E"), f.rationals(0x0004, 5, 17, 1, 6, 1, 2772, 100),
+	)
+	ifd1 := f.ifd(0, f.text(0x010F, "Other make"))
+	ifd0 := f.ifd(ifd1,
+		f.text(0x010F, "Canon"), f.text(0x0110, "Canon EOS R6"), long(tagJPEGOffset, picAt),
+		long(tagJPEGLength, uint32(len(pic))), f.text(0x013B, "    "),
+		f.text(0x8298, strings.Repeat("(c) M. Ilves. ", 10)), long(tagExifIFD, exif), long(tagGPSIFD, gps),
+	)
+	return f.first(ifd0)
+}
+
+// withExif is a JPEG with an EXIF APP1 holding the TIFF tiff after its
+// SOI.
+func withExif(pic, tiff []byte) []byte {
+	seg := []byte{0xFF, 0xE1, 0, 0}
+	seg = append(append(seg, exifTag...), tiff...)
+	binary.BigEndian.PutUint16(seg[2:], uint16(len(seg)-2))
+	return slices.Concat(pic[:2], seg, pic[2:])
+}
+
 // dngLike is a DNG-like file: IFD0 a 16x12 preview, and SubIFDs holding
 // the raw image (lossless, with its crop size) and a 48x32 preview in
 // Adobe RGB.
@@ -163,10 +217,12 @@ func nefLike(t testing.TB) []byte {
 	return f.first(ifd0)
 }
 
-// rafLike is a RAF-like file: the header, a 32x24 JPEG, and the records
-// that say the image is 300 by 200, height first.
+// rafLike is a RAF-like file: the header, a 32x24 JPEG whose own EXIF
+// names the make, and the records that say the image is 300 by 200,
+// height first.
 func rafLike(t testing.TB) []byte {
-	pic := tinyJPEG(t, 32, 24)
+	own := newTIFF(binary.LittleEndian, 42)
+	pic := withExif(tinyJPEG(t, 32, 24), own.first(own.ifd(0, own.text(0x010F, "FUJIFILM"))))
 	b := make([]byte, 100)
 	copy(b, rafMagic)
 	be := binary.BigEndian
@@ -186,13 +242,19 @@ func isoBox(typ string, parts ...[]byte) []byte {
 	return append(append(b, typ...), body...)
 }
 
-// cr3Like is a CR3-like file: CMT1 turned by orient 6, THMB 16x12, PRVW
-// 32x24 and the first track's sample 56x40, placed by co64.
+// cr3Like is a CR3-like file: CMT1 turned by orient 6 and naming the
+// make, CMT2 the ISO, CMT4 the latitude's side, THMB 16x12, PRVW 32x24 and the first track's sample 56x40, placed by co64.
 func cr3Like(t testing.TB) []byte {
 	cmt1 := newTIFF(binary.LittleEndian, 42)
-	cmt1Data := cmt1.first(cmt1.ifd(0, short(tagWidth, 5600), short(tagHeight, 4000), short(tagOrientation, 6)))
+	cmt1Data := cmt1.first(cmt1.ifd(0, short(tagWidth, 5600), short(tagHeight, 4000), short(tagOrientation, 6),
+		cmt1.text(0x010F, "Canon")))
+	cmt2 := newTIFF(binary.LittleEndian, 42)
+	cmt2Data := cmt2.first(cmt2.ifd(0, short(0x8827, 800)))
+	cmt4 := newTIFF(binary.LittleEndian, 42)
+	cmt4Data := cmt4.first(cmt4.ifd(0, cmt4.text(0x0001, "S")))
 	thmb := append(make([]byte, 16), tinyJPEG(t, 16, 12)...)
-	canon := isoBox("uuid", uuidCanon, isoBox("CMT1", cmt1Data), isoBox("THMB", thmb))
+	canon := isoBox("uuid", uuidCanon, isoBox("CMT1", cmt1Data), isoBox("CMT2", cmt2Data),
+		isoBox("CMT4", cmt4Data), isoBox("THMB", thmb))
 	full := tinyJPEG(t, 56, 40)
 	prvw := isoBox("uuid", uuidPRVW, make([]byte, 8), isoBox("PRVW", make([]byte, 16), tinyJPEG(t, 32, 24)))
 	ftyp := isoBox("ftyp", []byte("crx "), make([]byte, 4))
