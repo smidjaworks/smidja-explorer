@@ -42,6 +42,8 @@ import type {
   FileMetadata,
   FileRow,
   Activity,
+  Lane,
+  WorkDone,
   JobFailure,
   JobStatus,
   LibraryDir,
@@ -84,6 +86,7 @@ import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
 import { fakeQueue, PAUSABLE_KINDS, type LimitsData } from "./fakeQueue";
 import { fakePins } from "./fakePins";
 import { fakeStorage } from "./fakeStorage";
+import { fakeWork, type WorkData } from "./fakeWork";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
@@ -125,6 +128,7 @@ export const lineOf = (l: SentLine): JobStatus => ({
   lastMs: 0,
   nextMs: 0,
   sinceMs: 0,
+  fromMs: 0,
   paused: false,
   pausable: PAUSABLE_KINDS.includes(l.kind),
   refill: false,
@@ -143,6 +147,7 @@ export const activityOf = (a: Pick<Activity, "kind"> & Partial<Activity>): Activ
   later: 0,
   made: 0,
   path: "",
+  passes: 1,
   ...a,
 });
 
@@ -274,6 +279,10 @@ export interface Controls {
   exchanged: (x: Exchange) => void;
   /** The file log, copying from subfolders and importing from a folder (boards 54 to 56): what the calls answer. */
   fileWork: FileWorkData;
+  /** The files in hand and processed (board 95): what the calls answer. */
+  work: WorkData;
+  /** Sends work.now with the lanes and the rows that ended, while the Queue watches. */
+  sendWork: (lanes: Lane[], ended?: WorkDone[]) => void;
   /** Sends filelog.state. */
   fileLogState: (state: FileLogState) => void;
   /** Sends filelog.reading. */
@@ -1806,10 +1815,12 @@ export function fakeApi() {
   const compareParts = fakeCompare(refused.act, rejection);
   const queueParts = fakeQueue(rejection, events.patchBackground);
   const storageParts = fakeStorage();
+  const workParts = fakeWork();
   const parts = [
     describing,
     suggesting,
     storageParts,
+    workParts,
     queueParts,
     modelParts,
     compareParts,
@@ -1868,6 +1879,7 @@ export function fakeApi() {
     ...compareParts.spies,
     ...queueParts.spies,
     ...storageParts.spies,
+    ...workParts.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1942,6 +1954,8 @@ export function fakeApi() {
     limits: queueParts.data,
     compared: compareParts.send,
     storageMeasured: storageParts.measured,
+    work: workParts.data,
+    sendWork: workParts.sendWork,
     descriptions: describing.data,
     descriptionsChanged: describing.changed,
     checks: suggesting.data,
@@ -2001,6 +2015,10 @@ export function fakeApi() {
     JOB_WAIT_WATCHING: "watching",
     JOB_CHECK_PASSED: "passed",
     JOB_NOT_ASKED: "not_asked",
+    JOB_NOT_IN_USE: "not_in_use",
+    LANE_THUMBNAIL: "thumbnail",
+    WORK_KEPT: 200,
+    WORK_ALL_MODELS: "",
     WORKER_FAILED: "failed",
     ASK_CLOSE: "ask_close",
     ASK_QUIT: "ask_quit",

@@ -1166,6 +1166,41 @@ textarea {
   flex: 1.3 1 var(--column-xl);
 }
 
+/* Now (board 95): a card per process, under the summary strip. */
+.queue__now {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  padding: var(--space-4);
+}
+
+/* The pictures a model server has in hand, named; the thumbnails' and a batch's, small. */
+.queue__now-named {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.queue__now-small {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-half);
+}
+
+/* Processed files' Work picker, Only what failed, and the count at the right. */
+.queue__done-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.queue__done-count {
+  margin-left: auto;
+}
+
 .queue__side {
   display: flex;
   flex: 1 1 var(--column-lg);

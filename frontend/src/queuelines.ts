@@ -1,7 +1,8 @@
-// The Queue's lines (boards 6 and 61): every kind of background work, one
-// card each, in five groups in the order the work flows; Upkeep folded
-// while all of it is up to date; each card's state, the owner's pause of a
-// kind among them; the passes that ended in this run. Read whole when the
+// The Queue's lines (boards 6, 61 and 94): every kind of background work,
+// one card each, in five groups in the order the work flows, every group
+// and every card drawn at every moment; each card's state, the owner's
+// pause of a kind among them; the passes that ended in this run, the
+// passes of one line a moment apart joined into one. Read whole when the
 // app starts, then followed through jobs.progress and jobs.activity.
 
 import { signal } from "@preact/signals";
@@ -26,11 +27,10 @@ const KINDS: Readonly<Record<GroupId, readonly api.LineKind[]>> = {
   elsewhere: ["export", "import", "download", "transfer", "compare"],
 };
 
-/** A group with its lines; folded while it shows as one line (Upkeep, rule 2). */
+/** A group with its lines. */
 export interface Group {
   id: GroupId;
   lines: readonly api.JobStatus[];
-  folded: boolean;
 }
 
 let rev = 0;
@@ -46,12 +46,20 @@ export function start(): () => void {
       lines.value = jobs;
     }),
     api.onJobsActivity((a) => {
-      passes.value = [a, ...passes.value].slice(0, api.ACTIVITY_KEPT);
+      passes.value = joined(passes.value, a);
     }),
   ];
   void load();
   return () => stops.forEach((stop) => stop());
 }
+
+/** Whether two rows are one pass's: Go sends a row again with the same start as more passes join it (board 94, F3). */
+const samePass = (a: api.Activity, b: api.Activity): boolean =>
+  a.kind === b.kind && a.model === b.model && a.startMs === b.startMs;
+
+/** The passes with a row that ended first, in place of the one it joined. */
+export const joined = (all: readonly api.Activity[], a: api.Activity): api.Activity[] =>
+  [a, ...all.filter((p) => !samePass(p, a))].slice(0, api.ACTIVITY_KEPT);
 
 /** Reads the lines and the passes whole: when the Queue opens (rule 16), and after an event was missed. */
 export async function load(): Promise<void> {
@@ -93,10 +101,6 @@ export function kindOf(l: api.JobStatus): api.LineKind {
   return api.LINE_KINDS.find((k) => k === l.kind) ?? "transfer";
 }
 
-/** Upkeep folds while all of it is up to date: none of its cards works, waits, is paused or has failed (board 61, rule 1). */
-export const folds = (group: readonly api.JobStatus[]): boolean =>
-  group.length > 0 && group.every((l) => cardState(l) === "idle" && l.failed === 0);
-
 // ---- a card's state (board 61, rules 2 to 4) ----
 
 /** The state of a card: one of JobCard's six. */
@@ -127,6 +131,7 @@ export const serverStopped = (l: api.JobStatus): boolean => modelLine(l) && SERV
 
 /** A card's one state: stopped, paused by you, held by the machine, or the line's own. */
 export function cardState(l: api.JobStatus, workerState?: string): CardState {
+  if (notInUse(l)) return "idle";
   if (stopOf(l, workerState) || serverStopped(l)) return "failed";
   if (l.state === "paused" || pausedByYou(l)) return "paused";
   return api.LINE_STATES.find((s) => s === l.state) ?? "idle";
@@ -141,13 +146,13 @@ export const pausedLines = (): api.JobStatus[] => {
 /** Whether the models' one pause is on: their heading offers Resume in place of Pause (board 61, Q1). */
 export const modelsPaused = (): boolean => jobs.pausedKinds().includes("describe");
 
-/** The groups to show: every group with lines; Started elsewhere only while something in it runs. */
+/** The groups to show, every one at every moment (board 94, rules 1 to 3): Started elsewhere with its heading even while nothing in it runs. */
 export function groups(): Group[] {
-  return GROUPS.map((id) => {
-    const of = linesOf(id);
-    return { id, lines: of, folded: id === "upkeep" && folds(of) };
-  }).filter((g) => g.lines.length > 0);
+  return GROUPS.map((id) => ({ id, lines: linesOf(id) })).filter((g) => g.id === "elsewhere" || g.lines.length > 0);
 }
+
+/** Whether a line stands for a role no model holds: "Not in use" (board 94, rule 4). */
+export const notInUse = (l: api.JobStatus): boolean => l.reason === api.JOB_NOT_IN_USE;
 
 /** When any line of a group last finished, 0 for never. */
 export const lastOf = (group: readonly api.JobStatus[]): number => Math.max(0, ...group.map((l) => l.lastMs));
@@ -155,8 +160,36 @@ export const lastOf = (group: readonly api.JobStatus[]): number => Math.max(0, .
 /** The key Failures takes for a line: its kind, or "describe:<model>", "match:<model>" or "resolve:<model>" for a model's. */
 export const failKey = (l: api.JobStatus): string => (modelLine(l) ? `${l.kind}:${l.model}` : l.kind);
 
-/** The first line at work while the pill has nothing to say (work started elsewhere); null for none. */
-export const busyLine = (): api.JobStatus | null => lines.value.find((l) => l.state === "working") ?? null;
+/** The key of a card: its failures' key, a role's for a role not in use. */
+export const cardKey = (l: api.JobStatus): string => (notInUse(l) ? `role:${l.role}` : failKey(l));
+
+/** Whether a line works for what the owner asked: "Describe now", "Suggest tags", "Find images for this tag". */
+const asked = (l: api.JobStatus): boolean => l.now.code === "picked" || l.now.code === "tag";
+
+/** Whether a line is of one of the groups. */
+const inGroup =
+  (id: GroupId) =>
+  (l: api.JobStatus): boolean =>
+    KINDS[id].includes(kindOf(l));
+
+/** The order the heading names working lines in (board 94, rule 6): what was asked for, the models, new files, what the models found, work started elsewhere; Upkeep never. */
+const busyOrder: readonly ((l: api.JobStatus) => boolean)[] = [
+  asked,
+  modelLine,
+  inGroup("files"),
+  inGroup("found"),
+  inGroup("elsewhere"),
+];
+
+/** The line at work the heading names while the pill has nothing to say; null for none. */
+export function busyLine(): api.JobStatus | null {
+  const working = lines.value.filter((l) => l.state === "working");
+  for (const holds of busyOrder) {
+    const line = working.find(holds);
+    if (line) return line;
+  }
+  return null;
+}
 
 /** The first held line when no line works: the heading says it waits, not that it runs (rule 4); null for none. */
 export const heldLine = (): api.JobStatus | null =>
