@@ -160,7 +160,7 @@ Alibaba's Qwen3 Embedding in its 0.6B size, a text encoder that places a sentenc
 | Download | 639.2 MB (639,150,592 bytes) in 1 files |
 | Folder | `models/qwen3-embedding-0.6b-q8-v1` in the models folder |
 | Model card | [huggingface.co/Qwen/Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) |
-| Sizes and hashes | From the host's records. Size and SHA-256 from Hugging Face's LFS records, not downloaded; no known answers. The licence's page was not opened from here. |
+| Sizes and hashes | From the host's records. Size and SHA-256 from Hugging Face's LFS records, not downloaded; no known answers. The licence is stated in the model card (Apache-2.0); the repository holds no licence file. |
 
 | Put it at | Size | SHA-256 | Address |
 |---|---|---|---|
@@ -168,7 +168,7 @@ Alibaba's Qwen3 Embedding in its 0.6B size, a text encoder that places a sentenc
 
 | Part | Licence | What it allows | Licence | Source |
 |---|---|---|---|---|
-| model | `Apache-2.0` | Use, change and share it for anything, keeping its notices. | [huggingface.co/Qwen/Qwen3-Embedding-0.6B/blob/main/LICENSE](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B/blob/main/LICENSE) | [huggingface.co/Qwen/Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B): Qwen/Qwen3-Embedding-0.6B-GGUF at 370f27d7550e0def9b39c1f16d3fbaa13aa67728 |
+| model | `Apache-2.0` | Use, change and share it for anything, keeping its notices. | [www.apache.org/licenses/LICENSE-2.0](https://www.apache.org/licenses/LICENSE-2.0) | [huggingface.co/Qwen/Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B): Qwen/Qwen3-Embedding-0.6B-GGUF at 370f27d7550e0def9b39c1f16d3fbaa13aa67728 |
 
 **By hand.** The GGUF file is Qwen's own Q8_0 file; put it in the model's folder under its name.
 

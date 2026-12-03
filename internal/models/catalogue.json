@@ -348,7 +348,7 @@
           "spdx": "Apache-2.0",
           "summary": "models.licence.apache2",
           "card_url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B",
-          "licence_url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B/blob/main/LICENSE",
+          "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
           "source": "Qwen/Qwen3-Embedding-0.6B-GGUF at 370f27d7550e0def9b39c1f16d3fbaa13aa67728",
           "text": "licences/Apache-2.0.txt",
           "embedded": "Apache-2.0",
@@ -369,7 +369,7 @@
         "query_prefix": "Instruct: Given a search query, retrieve image descriptions that match it\nQuery: "
       },
       "verified": "published",
-      "unverified": "Size and SHA-256 from Hugging Face's LFS records, not downloaded; no known answers. The licence's page was not opened from here."
+      "unverified": "Size and SHA-256 from Hugging Face's LFS records, not downloaded; no known answers. The licence is stated in the model card (Apache-2.0); the repository holds no licence file."
     },
     {
       "id": "gpu-pack-1.32.0",
