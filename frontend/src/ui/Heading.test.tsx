@@ -139,4 +139,11 @@ describe("Heading", () => {
     fireEvent.click(fold);
     expect(fold.getAttribute("aria-expanded")).toBe("true");
   });
+
+  it("keeps its title whole on one line with oneLine", () => {
+    const { container } = render(
+      <Heading level={3} flush oneLine title="Image similarity" note="SigLIP 2 so400m, on the graphics card" />,
+    );
+    expect(container.querySelector(".ap-heading")?.className).toContain("ap-heading--oneline");
+  });
 });

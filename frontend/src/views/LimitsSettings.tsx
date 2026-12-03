@@ -24,7 +24,7 @@ export function LimitsPart(): JSX.Element {
       {now
         ? limits.LIMIT_GROUPS.map((g) => (
             <div class="limits__group" key={g.id}>
-              <Heading level={3} title={t(`limits.group.${g.id}`)} />
+              <Heading level={3} flush title={t(`limits.group.${g.id}`)} />
               <div class="limits__fields">
                 {g.keys.map((key) => (
                   <LimitField key={`${key}-${now.values[key]}-${limits.resets.value}`} name={key} now={now} />

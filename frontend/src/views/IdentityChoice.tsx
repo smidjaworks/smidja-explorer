@@ -1,15 +1,14 @@
 // Over the missing files (design boards 18 and 36): files that came back
 // matching more than one missing file wait for the owner. The banner counts
-// them; Choose asks about one at a time, its candidates a group of radio
-// buttons drawn as the Table's rows under its header (board 68): a question
-// with one answer, so the arrow keys go round the group as radio buttons do.
+// them; Choose asks about one at a time, its candidates a Table with one
+// row chosen (board 100): a click, Up and Down choose the one it is.
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import type { IdentityChoice, MissingFile } from "../api";
 import { formatDate, formatSize, t } from "../i18n";
 import * as identity from "../identity";
-import { Banner, Button, ListRow, TableHead, tableCells, tableTracks, type TableColumn } from "../ui";
+import { Banner, Button, Table, type TableColumn, type TableRow } from "../ui";
 
 type Column = "name" | "folder" | "since";
 
@@ -19,11 +18,6 @@ const columns = (): TableColumn<Column>[] => [
   { key: "folder", label: t("identity.col.folder"), width: "minmax(0, 3fr)", mono: true },
   { key: "since", label: t("identity.col.since"), width: "minmax(0, 1.4fr)" },
 ];
-
-export interface CandidateRowProps {
-  file: MissingFile;
-  selected: boolean;
-}
 
 export interface QuestionProps {
   choice: IdentityChoice;
@@ -39,29 +33,11 @@ export interface CandidatesProps {
   picked: number;
 }
 
-/** One missing file it could be, a radio button: a click or Space selects it; only the selected one is in the Tab order. */
-function CandidateRow({ file, selected }: CandidateRowProps): JSX.Element {
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key !== " " && e.key !== "Enter") return;
-    e.preventDefault();
-    identity.pick(file.id);
-  };
-  const cols = columns();
-  const cells = tableCells([file.name, file.dir, file.missingMs > 0 ? formatDate(file.missingMs) : ""], cols);
-  return (
-    <div
-      class="missing__row ap-ring-inset"
-      role="radio"
-      aria-checked={selected}
-      tabIndex={selected ? 0 : -1}
-      aria-label={t("identity.pick", { name: file.name, folder: file.dir })}
-      onClick={() => identity.pick(file.id)}
-      onKeyDown={onKeyDown}
-    >
-      <ListRow columns={tableTracks(cols)} cells={cells} selected={selected} />
-    </div>
-  );
-}
+/** One missing file it could be, as a row: its name, folder and since when it is missing. */
+const drawCandidate = (file: MissingFile): TableRow => ({
+  key: file.id,
+  cells: [file.name, file.dir, file.missingMs > 0 ? formatDate(file.missingMs) : ""],
+});
 
 /** Whether the focus has fallen to the page: the Choose button or the last candidate went. */
 function focusLost(): boolean {
@@ -74,41 +50,23 @@ function focusIsAround(el: HTMLElement): boolean {
   return focusLost() || el.closest(".identity")?.contains(document.activeElement) === true;
 }
 
-/** The candidate an arrow key moves to from the one selected, round the list; undefined for another key. */
-function stepped(e: KeyboardEvent, ids: readonly number[], picked: number): number | undefined {
-  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-  if (step === undefined || ids.length === 0) return undefined;
-  const at = Math.max(ids.indexOf(picked), 0);
-  return ids[(at + step + ids.length) % ids.length];
-}
-
-/** The missing files it could be: one radio group, the arrow keys move the selection and the focus with it. The header is drawn only; each radio names its file and folder. */
+/** The missing files it could be: one row chosen, a click or Up and Down choose another; the chosen row takes the focus when the question opens. */
 function Candidates({ choice, picked }: CandidatesProps): JSX.Element {
-  const group = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = group.current;
-    if (el && focusIsAround(el)) el.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+    const el = box.current;
+    if (el && focusIsAround(el)) el.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
   }, [picked, choice.file.id]);
-  const onKeyDown = (e: KeyboardEvent): void => {
-    const next = stepped(
-      e,
-      choice.candidates.map((c) => c.id),
-      picked,
-    );
-    if (next === undefined) return;
-    e.preventDefault();
-    identity.pick(next);
-  };
   return (
-    <div class="identity__candidates">
-      <div aria-hidden="true">
-        <TableHead columns={columns()} />
-      </div>
-      <div ref={group} role="radiogroup" aria-label={t("identity.question")} onKeyDown={onKeyDown}>
-        {choice.candidates.map((c) => (
-          <CandidateRow key={c.id} file={c} selected={c.id === picked} />
-        ))}
-      </div>
+    <div ref={box} class="identity__candidates">
+      <Table
+        aria-label={t("identity.question")}
+        columns={columns()}
+        rows={choice.candidates}
+        draw={drawCandidate}
+        chosen={picked}
+        onChoose={(c) => identity.pick(c.id)}
+      />
     </div>
   );
 }

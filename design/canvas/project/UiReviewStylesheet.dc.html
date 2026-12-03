@@ -19,7 +19,17 @@ body{margin:0}
 
 <!-- Review round 4, 2026-12-03: UC-12, UC-13, UC-19, UC-20, UC-25 and UV-15. frontend/src/style.css on main at ddaf1a3. -->
 <div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="Review round 4, 2026-12-03: the variants and tokens are in the design system; style.css drops each override when its screen is ported, after the owner's answers below" style="display: flex">Proposed</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Review round 4, 2026-12-03: every recommended answer agreed by the owner; built on refactor/review-ds-code" style="display: flex">Agreed and built</x-import></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built 2026-12-03</span>
+<span style="color: var(--mute)">Tabs fit shrink, Chip truncate, ListRow and Table wrap, the ListRow cell's press, GridTile turn, FolderTile cut, Checkbox onPicture and Heading oneLine are built as drawn; the four built-in rules are in the system's stylesheet and the screens set none.</span>
+<span style="color: var(--mute)">The window strip's caption buttons are two new icons, minimise and maximise (55 icons), in place of the glyphs.</span>
+<span style="color: var(--mute)">VirtualGrid's inset ring is opt-in (ring), for a grid in a panel (Found tiles, the review's files); the browser's grid keeps the ring outside.</span>
+<span style="color: var(--mute)">The tag manager's rail sections fold (Disclosure level 3); the suggested count is the row's own press.</span>
+<span style="color: var(--mute)">One formatDuration: the units' words come from the catalogue (1 h, 45 s, 1 d), since the language's short units read hr, sec and days. The Queue's minutes go through it by a small adapter (workText.leftText).</span>
+<span style="color: var(--mute)">Raw values: every px left in style.css is a token or a calc of tokens; the breakpoints are written once at the top (narrow 640, medium 900, wide 1100), each media query named. What opens under a control is space-1 below it through one helper (ui/place.ts, under).</span>
+<span style="color: var(--mute)">The overrides left in style.css only place a component: flex, a grid track, align-self, a margin.</span>
+</div>
 
 <!-- The variants, live -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">

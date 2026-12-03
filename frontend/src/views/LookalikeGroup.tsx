@@ -22,11 +22,13 @@ import { tagById } from "../tagging";
 import {
   Button,
   Chip,
+  Facts,
   Heading,
   Popover,
   PropertyList,
   SegmentedControl,
   Status,
+  type FactItem,
   type MenuEntry,
   type Point,
   type SegmentOption,
@@ -62,7 +64,7 @@ export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
           {t("lookalikes.notAlike")}
         </Button>
       </div>
-      <Facts group={group} />
+      <GroupFacts group={group} />
       <TagAll group={group} />
       <TagsOnSome />
       <FilesHead group={group} />
@@ -73,17 +75,16 @@ export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
   );
 }
 
-/** Made with, How alike and Joined at, side by side under the heading. */
-function Facts({ group }: GroupPanelProps): JSX.Element {
+/** Made with, How alike and Joined at, side by side under the heading, as many as fit. */
+function GroupFacts({ group }: GroupPanelProps): JSX.Element {
+  const items = facts(group, lk.members.value, lk.tau.value).map((f): FactItem => ({
+    label: f.label,
+    value: f.value,
+    ...(f.note === "" ? {} : { note: f.note }),
+  }));
   return (
-    <div class="lookalikes__facts" role="group" aria-label={t("lookalikes.facts")}>
-      {facts(group, lk.members.value, lk.tau.value).map((f) => (
-        <div key={f.label} class="lookalikes__fact">
-          <Heading level={3} title={f.label} />
-          <span>{f.value}</span>
-          {f.note === "" ? null : <span class="hint">{f.note}</span>}
-        </div>
-      ))}
+    <div role="group" aria-label={t("lookalikes.facts")}>
+      <Facts items={items} />
     </div>
   );
 }

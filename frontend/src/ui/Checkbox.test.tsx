@@ -95,4 +95,9 @@ describe("Checkbox", () => {
     fireEvent.click(box());
     expect(changed).not.toHaveBeenCalled();
   });
+
+  it("takes the panel fill on a picture", () => {
+    const { container } = render(<Checkbox checked={false} onPicture aria-label="Pick this file" />);
+    expect(container.querySelector(".ap-check")?.className).toBe("ap-check ap-check--picture");
+  });
 });

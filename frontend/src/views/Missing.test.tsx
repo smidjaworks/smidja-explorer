@@ -55,7 +55,7 @@ describe("missing files", () => {
     expect(await screen.findByText("2 files are no longer where they were.")).toBeTruthy();
     expect(screen.getByText("old.png")).toBeTruthy();
     expect(screen.getByText("2 missing files, 0 selected")).toBeTruthy();
-    const table = screen.getByRole("table", { name: "Missing files" });
+    const table = screen.getByRole("grid", { name: "Missing files" });
     const heads = within(table).getAllByRole("columnheader");
     expect(heads.map((h) => h.textContent)).toEqual(["", "Name", "Where it was", "Last seen", "Size"]);
     expect(heads[4]?.className).toContain("is-end");
@@ -78,7 +78,7 @@ describe("missing files", () => {
   it("are chosen and removed; one back on disk is kept and the toast says so", async () => {
     const { api, missing } = await started();
     fireEvent.click(await screen.findByRole("button", { name: /Missing files/ }));
-    fireEvent.click(await screen.findByLabelText("Select old.png"));
+    fireEvent.click(await screen.findByText("old.png"));
     expect(screen.getByText("2 missing files, 1 selected")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Remove from the library" }));
     await confirmRemove(1);

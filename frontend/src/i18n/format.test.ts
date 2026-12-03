@@ -4,6 +4,7 @@ import {
   clockIn,
   dayRangeIn,
   durationIn,
+  durationParts,
   longDayIn,
   momentIn,
   weekdayIn,
@@ -129,9 +130,35 @@ describe("the file log's times", () => {
     expect(dayRangeIn("en-GB", at, at)).toBe("1 December 2026");
   });
 
-  it("writes how long it took in milliseconds, seconds or minutes", () => {
-    expect(durationIn("en", 41)).toBe("41 ms");
-    expect(durationIn("en", 4100)).toBe("4.1 sec");
-    expect(durationIn("en", 150_000)).toBe("2.5 min");
+  // Board 101's table: a span, as a time left and as a time taken.
+  const SPANS: readonly (readonly [number, string, string])[] = [
+    [850, "1 s", "850 ms"],
+    [1420, "2 s", "1.4 s"],
+    [44_600, "45 s", "45 s"],
+    [(51 * 60 + 20) * 1000, "52 min", "51 min"],
+    [2 * 3600_000, "2 h", "2 h"],
+    [(111 * 60 + 40) * 1000, "1 h 52 min", "1 h 52 min"],
+    [(26 * 60 + 5) * 60_000, "1 d 3 h", "1 d 2 h"],
+  ];
+  const words = {
+    unit: (unit: string, value: number): string => `${value} ${unit}`,
+    both: (larger: string, smaller: string): string => `${larger} ${smaller}`,
+  };
+
+  it("writes a span in its two largest units, a time left rounded up and a time taken to the nearest", () => {
+    for (const [ms, left, taken] of SPANS) {
+      expect(durationIn(ms, "left", words)).toBe(left);
+      expect(durationIn(ms, "taken", words)).toBe(taken);
+    }
+  });
+
+  it("keeps a tenth only under ten seconds taken, and moves up a unit when rounding reaches the next", () => {
+    expect(durationParts(9960, "taken")).toEqual([{ unit: "s", value: 10 }]);
+    expect(durationParts(999.6, "taken")).toEqual([{ unit: "s", value: 1 }]);
+    expect(durationParts(59_600, "taken")).toEqual([{ unit: "min", value: 1 }]);
+    expect(durationParts(59_001, "left")).toEqual([{ unit: "min", value: 1 }]);
+    expect(durationParts(59.5 * 60_000, "taken")).toEqual([{ unit: "h", value: 1 }]);
+    expect(durationParts(23.99 * 3600_000, "left")).toEqual([{ unit: "d", value: 1 }]);
+    expect(durationParts(-5, "taken")).toEqual([{ unit: "ms", value: 0 }]);
   });
 });

@@ -63,6 +63,7 @@ describe("Settings › Tags", () => {
     await vi.waitFor(() => expect(show.pinned()).toEqual([1]));
     fireEvent.click(await screen.findByRole("button", { name: "Stop showing dusk first" }));
     await vi.waitFor(() => expect(show.pinned()).toEqual([]));
+    expect(await screen.findByText("None chosen yet. Choose tags from a tag's menu.")).toBeTruthy();
   });
 
   it("lists the tags left out of the most used, each taken back by its cross", async () => {
@@ -113,36 +114,37 @@ describe("the sidebar's tags in view", () => {
     fireEvent.input(pop.getByRole("textbox", { name: "Find a tag to add" }), { target: { value: "du" } });
     fireEvent.click(await pop.findByRole("checkbox", { name: "dusk" }));
     await vi.waitFor(() => expect(show.pinned()).toEqual([1]));
-    expect(await pop.findByText("Shown first, in this order")).toBeTruthy();
+    expect(await pop.findByRole("list", { name: "Shown first" })).toBeTruthy();
     fireEvent.click(pop.getByRole("button", { name: "Nothing else" }));
     await vi.waitFor(() => expect(show.fill()).toBe("none"));
   });
 
-  it("orders the chosen tags with Ctrl+Shift+Up and Down, the focus staying on the tag, or with a drag and its drop line", async () => {
+  it("orders the chosen tags with Ctrl+Shift+Up and Down, the focus staying on the tag, or with a drag and its drop line, and takes one off with its cross", async () => {
     const { show } = await drawn();
     await show.togglePin(1);
     await show.togglePin(2);
     fireEvent.click(screen.getByRole("button", { name: "More for tags in this view" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Choose tags…" }));
     const pop = within(await screen.findByRole("dialog", { name: "Choose tags" }));
-    expect(pop.getByText("Drag a tag, or press Ctrl Shift Up or Down on it, to change the order.")).toBeTruthy();
-    const xyz = pop.getByRole("checkbox", { name: "xyz" });
-    xyz.focus();
-    fireEvent.keyDown(xyz, { key: "ArrowUp", ctrlKey: true, shiftKey: true });
+    expect(pop.getByText("Drag, or Ctrl+Shift+Up and Down, to order")).toBeTruthy();
+    const press = (name: string): HTMLElement => pop.getByRole("button", { name });
+    press("xyz").focus();
+    fireEvent.keyDown(press("xyz"), { key: "ArrowUp", ctrlKey: true, shiftKey: true });
     await vi.waitFor(() => expect(show.pinned()).toEqual([2, 1]));
-    await vi.waitFor(() => expect(document.activeElement).toBe(pop.getByRole("checkbox", { name: "xyz" })));
-    fireEvent.keyDown(document.activeElement ?? xyz, { key: "ArrowUp", ctrlKey: true, shiftKey: true }); // the top stops it
-    fireEvent.keyDown(pop.getByRole("checkbox", { name: "dusk" }), { key: "ArrowDown", ctrlKey: true, shiftKey: true });
+    await vi.waitFor(() => expect(document.activeElement).toBe(press("xyz")));
+    fireEvent.keyDown(press("xyz"), { key: "ArrowUp", ctrlKey: true, shiftKey: true }); // the top stops it
+    fireEvent.keyDown(press("dusk"), { key: "ArrowDown", ctrlKey: true, shiftKey: true });
     expect(show.pinned()).toEqual([2, 1]);
 
-    const row = (name: string): HTMLElement =>
-      pop.getByRole("checkbox", { name }).closest("[data-tag]") ?? document.body;
+    const row = (name: string): HTMLElement => press(name).closest("li") ?? document.body;
     fireEvent.dragStart(row("dusk"));
     fireEvent.dragOver(row("xyz"));
-    expect(document.querySelectorAll(".choosetags__list .ap-drop-line")).toHaveLength(1);
+    expect(document.querySelectorAll(".ap-reorder .ap-drop-line")).toHaveLength(1);
     fireEvent.drop(row("xyz"));
     await vi.waitFor(() => expect(show.pinned()).toEqual([1, 2]));
-    expect(document.querySelectorAll(".choosetags__list .ap-drop-line")).toHaveLength(0);
+    expect(document.querySelectorAll(".ap-reorder .ap-drop-line")).toHaveLength(0);
+    fireEvent.click(pop.getByRole("button", { name: "Stop showing xyz first" }));
+    await vi.waitFor(() => expect(show.pinned()).toEqual([1]));
   });
 
   it("chooses a tag and leaves one out from the tag's menu", async () => {

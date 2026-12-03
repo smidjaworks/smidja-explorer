@@ -39,7 +39,7 @@
 .ap-vgrid__heading--sticky {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: var(--layer-raised);
   background: var(--panel);
 }
 

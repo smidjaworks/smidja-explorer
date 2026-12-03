@@ -74,9 +74,39 @@ describe("ListRow", () => {
     expect(screen.getByRole("row").className).not.toContain("ap-lrow--warn");
   });
 
-  it("does not make a button of a cell outside the header", () => {
-    render(<ListRow cells={[{ text: "a.png", onClick: () => undefined }]} />);
-    expect(screen.queryByRole("button")).toBeNull();
+  it("makes a body cell's words a press of their own, its clicks and keys kept from the row", () => {
+    const press = vi.fn();
+    const row = vi.fn();
+    const keys = vi.fn();
+    render(
+      <div onKeyDown={keys}>
+        <ListRow
+          cells={["miku", { text: "38", mono: true, align: "end", onClick: press, pressLabel: "Review 38" }]}
+          onClick={row}
+          onDblClick={row}
+        />
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "Review 38" });
+    expect(button.getAttribute("title")).toBe("Review 38");
+    fireEvent.click(button);
+    fireEvent.dblClick(button);
+    fireEvent.keyDown(button, { key: "Enter" });
+    expect(press).toHaveBeenCalledTimes(1);
+    expect(row).not.toHaveBeenCalled();
+    expect(keys).not.toHaveBeenCalled();
+  });
+
+  it("wraps a body row's sentences, never the header", () => {
+    render(
+      <>
+        <ListRow header wrap cells={["What"]} />
+        <ListRow wrap cells={["Colours"]} />
+      </>,
+    );
+    const [head, body] = screen.getAllByRole("row");
+    expect(head?.className).not.toContain("ap-lrow--wrap");
+    expect(body?.className).toContain("ap-lrow--wrap");
   });
 
   it("sets a cell at the end of its column, the header's arrow before its words there", () => {

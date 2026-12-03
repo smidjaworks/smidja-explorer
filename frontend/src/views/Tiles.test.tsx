@@ -44,11 +44,11 @@ describe("Grid tiles", () => {
     await api.setTurn(first, 1);
     await api.setTurn(second, 2);
     s.reread([first, second]);
-    await vi.waitFor(() => expect(view.container.querySelectorAll(".tile-turn")).toHaveLength(2));
-    const side = view.container.querySelector<HTMLElement>(".tile-turn--side");
+    await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--turn")).toHaveLength(2));
+    const side = view.container.querySelector<HTMLElement>(".ap-tile--side");
     expect(side?.style.getPropertyValue("--tile-turn")).toBe("90deg");
     expect(side?.querySelector(".ap-tile__badge")?.textContent).toBe("90°");
-    expect(view.container.querySelectorAll(".tile-turn--side")).toHaveLength(1);
+    expect(view.container.querySelectorAll(".ap-tile--side")).toHaveLength(1);
   });
 
   it("show the format on the badge of a file drawn from its embedded preview, and say so in the tooltip (board 81)", async () => {

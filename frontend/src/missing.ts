@@ -124,6 +124,16 @@ export function flip(id: number): void {
   chosen.value = toggled(chosen.value, id);
 }
 
+/** One file of the list chosen alone. */
+export function only(id: number): void {
+  chosen.value = new Set([id]);
+}
+
+/** These files of the list chosen in place of the others (Shift and a click, Ctrl+A). */
+export function pick(ids: readonly number[]): void {
+  chosen.value = new Set(ids);
+}
+
 export function chooseAll(): void {
   chosen.value = new Set((list.value ?? []).map((f) => f.id));
 }

@@ -33,7 +33,7 @@ One table: a header whose columns sort, rows to choose and open from the keyboar
 | `hovered` | `string \| number` | The key of the row under the pointer, for a still board. |
 | `focused` | `string \| number` | The key of the row holding the keyboard focus, for a still board. |
 | `focusedColumn` | `string` | The key of the header holding the keyboard focus, for a still board. |
-| `virtual` | `boolean` | A long list (Batches, the file log, Missing, the details view): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or `maxHeight`) and scrolls in itself, its header on top; `aria-rowcount` and `aria-rowindex` say where a row is. Not with `group`. |
+| `virtual` | `boolean` | A long list (Batches, the file log, Missing): only the rows that show are drawn, the rest stand as room, with the same rows, keys, roles and sorting. The table fills its box (or `maxHeight`) and scrolls in itself, its header on top; `aria-rowcount` and `aria-rowindex` say where a row is. With `group` each group's heading stays on top of its rows under the header (Batches' months); a board draws a grouped table whole. |
 | `rowHeight` | `number` | With `virtual`: the height of every row, default the `row` token (32px). Rows that wrap are not virtual. |
 | `wrap` | `boolean` | Rows as ListRow `wrap`: cells that are sentences wrap and the row grows. Not with `virtual`. |
 | `aria-label` | `string` | Names the table. |

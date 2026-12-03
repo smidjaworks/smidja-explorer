@@ -310,6 +310,7 @@ Round 4, the design system and CSS; each item on its boards or in the design sys
 - [x] Pins on a Disclosure with a `DropTarget`, not a Disclosure built by hand for the drop handlers.
 - [x] Picking rows of a Table with the keyboard, as Windows Explorer does: Ctrl+arrow moves the focus without choosing, Ctrl+Space picks or unpicks the focused row; the design system's Table first, then the port (the owner, 2026-12-02).
 - [x] After "Save it to a folder…", the outside image's tab switches to the saved file (board 72): Go lists the folder written to so the file has its row at once; the tab keeps searching with the image held until it closes, the saved file left out.
+- [x] Six patterns the views drew by hand, now in the system (Components, board 100): `Card`, `Facts`, `InlineError`, `KeyHints`, `ReorderList` and `Table` `virtual` (Batches, the file log, Missing files; the details view keeps its own grid); the stylesheet's 47 overrides to variants or placement, its raw values to tokens (version 2), the breakpoints written once, one `formatDuration` (board 101).
 
 Round 5, texts:
 

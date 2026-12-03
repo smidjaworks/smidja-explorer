@@ -17,6 +17,7 @@ import {
   Dialog,
   Field,
   ListRow,
+  InlineError,
   Picker,
   Progress,
   SegmentedControl,
@@ -126,11 +127,7 @@ function PlacePickers({ choices }: ChoicesDialogProps): JSX.Element {
           onClick={() => void fi.chooseInto(t("folderImport.pickInto"))}
         />
       </span>
-      {refused ? (
-        <p class="folder-import__error" role="alert">
-          {errorText(refused)}
-        </p>
-      ) : null}
+      <InlineError>{refused ? errorText(refused) : null}</InlineError>
     </>
   );
 }

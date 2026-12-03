@@ -405,3 +405,118 @@ describe("Table", () => {
     expect(document.activeElement).toBe(within(groups[1] ?? document.body).getByRole("row"));
   });
 });
+
+interface Line {
+  n: number;
+  month: string;
+}
+
+const lines: readonly Line[] = Array.from({ length: 500 }, (_, n) => ({ n, month: n < 250 ? "May" : "April" }));
+const lineColumns: readonly TableColumn<"n">[] = [{ key: "n", label: "N" }];
+const drawLine = (l: Line): { key: number; cells: string[] } => ({ key: l.n, cells: [`row ${l.n}`] });
+const drawGrouped = (l: Line): { key: number; cells: string[]; group: { key: string; title: string } } => ({
+  ...drawLine(l),
+  group: { key: l.month, title: l.month },
+});
+
+/** The body rows drawn now, by their words. */
+const drawn = (): string[] =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((r) => r.textContent ?? "");
+
+describe("Table, virtual", () => {
+  it("draws only the rows that show, keeping the room of the others", () => {
+    render(<Table aria-label="Lines" virtual maxHeight={160} columns={lineColumns} rows={lines} draw={drawLine} />);
+    const table = screen.getByRole("table", { name: "Lines" });
+    expect(table.className).toContain("ap-table--virtual");
+    expect(drawn()).toHaveLength(10);
+    expect(drawn()[0]).toBe("row 0");
+    const body = table.querySelector<HTMLElement>(".ap-table__body--virtual");
+    expect(body?.style.height).toBe(`${500 * 32}px`);
+    expect(body?.style.paddingTop).toBe("0px");
+  });
+
+  it("says how many rows there are and where each drawn one is", () => {
+    render(<Table aria-label="Lines" virtual maxHeight={160} columns={lineColumns} rows={lines} draw={drawLine} />);
+    expect(screen.getByRole("table").getAttribute("aria-rowcount")).toBe("501");
+    const rows = screen.getAllByRole("row");
+    expect(rows[0]?.getAttribute("aria-rowindex")).toBe("1");
+    expect(rows[1]?.getAttribute("aria-rowindex")).toBe("2");
+    expect(rows[3]?.getAttribute("aria-rowindex")).toBe("4");
+  });
+
+  it("draws the rows scrolled to, with the space above them kept", () => {
+    render(<Table aria-label="Lines" virtual maxHeight={160} columns={lineColumns} rows={lines} draw={drawLine} />);
+    const table = screen.getByRole("table");
+    fireEvent.scroll(table, { target: { scrollTop: 3200 } });
+    expect(drawn()[0]).toBe("row 96");
+    expect(table.querySelector<HTMLElement>(".ap-table__body")?.style.paddingTop).toBe(`${96 * 32}px`);
+  });
+
+  it("tells the screen which rows are drawn, to read what they need", () => {
+    const onRange = vi.fn();
+    render(
+      <Table
+        aria-label="Lines"
+        virtual
+        maxHeight={160}
+        columns={lineColumns}
+        rows={lines}
+        draw={drawLine}
+        onRange={onRange}
+      />,
+    );
+    expect(onRange).toHaveBeenLastCalledWith(0, 10);
+    fireEvent.scroll(screen.getByRole("table"), { target: { scrollTop: 3200 } });
+    expect(onRange).toHaveBeenLastCalledWith(96, 110);
+  });
+
+  it("moves with End and Page Down to rows not drawn yet: draws them, then gives them the focus", () => {
+    const onChoose = vi.fn();
+    render(
+      <Table
+        aria-label="Lines"
+        virtual
+        maxHeight={160}
+        columns={lineColumns}
+        rows={lines}
+        draw={drawLine}
+        onChoose={onChoose}
+      />,
+    );
+    const first = screen.getAllByRole("row")[1];
+    if (!first) throw new Error("no row");
+    first.focus();
+    fireEvent.keyDown(first, { key: "End" });
+    expect(onChoose).toHaveBeenLastCalledWith(lines[499], false);
+    expect(document.activeElement?.textContent).toBe("row 499");
+    expect(document.activeElement?.getAttribute("aria-selected")).toBe("true");
+    const last = document.activeElement;
+    if (!(last instanceof HTMLElement)) throw new Error("no focus");
+    fireEvent.keyDown(last, { key: "Home" });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "PageDown" });
+    expect(document.activeElement?.textContent).toBe("row 3");
+  });
+
+  it("keeps the heading of a group cut at the top over its rows", () => {
+    render(<Table aria-label="Lines" virtual maxHeight={160} columns={lineColumns} rows={lines} draw={drawGrouped} />);
+    const table = screen.getByRole("table");
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["May"]);
+    fireEvent.scroll(table, { target: { scrollTop: 36 + 100 * 32 } });
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["May"]);
+    expect(drawn()[0]).toBe("row 96");
+    const body = table.querySelector<HTMLElement>(".ap-table__body");
+    expect(body?.style.paddingTop).toBe(`${96 * 32}px`);
+    fireEvent.scroll(table, { target: { scrollTop: 36 + 248 * 32 } });
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["May", "April"]);
+  });
+
+  it("draws every row of a table that is not virtual, rows wrapping when asked", () => {
+    render(<Table aria-label="Lines" wrap columns={lineColumns} rows={lines.slice(0, 40)} draw={drawLine} />);
+    expect(drawn()).toHaveLength(40);
+    expect(screen.getByRole("table").hasAttribute("aria-rowcount")).toBe(false);
+    expect(screen.getAllByRole("row")[1]?.className).toContain("ap-lrow--wrap");
+  });
+});

@@ -244,7 +244,7 @@ function PackRow(): JSX.Element | null {
   if (!pack || (pack.state !== "" && !packBusy(models.list()) && !models.isWaiting(pack.id))) return null;
   return (
     <div class="models__role">
-      <Heading level={4} title={t("models.pack.title")} note={t("models.pack.note")} />
+      <Heading level={4} oneLine title={t("models.pack.title")} note={t("models.pack.note")} />
       <ModelRow model={pack} role={null} />
     </div>
   );
@@ -291,7 +291,7 @@ function RoleColumn({ role, st }: RoleColumnProps): JSX.Element {
   const listed = modelsIn(st.models, role);
   return (
     <div class="models__role">
-      <Heading level={4} title={text.name} note={text.note} />
+      <Heading level={4} oneLine title={text.name} note={text.note} />
       {listed.map((m) => (
         <ModelRow key={m.id} model={m} role={role} />
       ))}

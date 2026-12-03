@@ -11,7 +11,7 @@ import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
 import * as meta from "../metadata";
 import * as s from "../state";
-import { Badge, Banner, Button, Disclosure, Field, PropertyList, type PropertyItem } from "../ui";
+import { Banner, Button, Disclosure, Field, KeyHints, PropertyList, type KeyHint, type PropertyItem } from "../ui";
 import * as si from "../standin";
 import * as v from "../viewer";
 import { changes } from "../transform";
@@ -216,22 +216,14 @@ export interface LookKeysProps {
 
 /** The keys of the look-only viewer at the panel's foot, no heading: step, tick in Review, and back to the screen. */
 function LookKeys({ from }: LookKeysProps): JSX.Element {
+  const items: KeyHint[] = [
+    { keys: [t("key.name.left"), t("key.name.right")], text: t("viewer.look.keys.step") },
+    ...(v.list.value.tick ? [{ keys: [t("key.name.space")], text: t("viewer.look.keys.tick") }] : []),
+    { keys: [t("key.name.esc")], text: t("viewer.back", { name: fromName(from) }) },
+  ];
   return (
     <div class="viewer__keys">
-      <div class="viewer__look-keys">
-        <span>
-          <Badge variant="key">{t("viewer.key.left")}</Badge> <Badge variant="key">{t("viewer.key.right")}</Badge>{" "}
-          {t("viewer.look.keys.step")}
-        </span>
-        {v.list.value.tick ? (
-          <span>
-            <Badge variant="key">{t("viewer.key.space")}</Badge> {t("viewer.look.keys.tick")}
-          </span>
-        ) : null}
-        <span>
-          <Badge variant="key">{t("viewer.key.esc")}</Badge> {t("viewer.back", { name: fromName(from) })}
-        </span>
-      </div>
+      <KeyHints layout="column" items={items} aria-label={t("viewer.look.keys")} />
     </div>
   );
 }

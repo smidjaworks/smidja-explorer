@@ -61,7 +61,7 @@ describe("a file that came back", () => {
     const { api } = await shown();
     fireEvent.click(await screen.findByRole("button", { name: "Choose" }));
     const question = within(await screen.findByRole("region", { name: "Which missing file is this?" }));
-    fireEvent.click(question.getByRole("radio", { name: /D:\\Refs\\Old\\Armor/ }));
+    fireEvent.click(question.getByText("D:\\Refs\\Old\\Armor"));
     fireEvent.click(question.getByRole("button", { name: "It is the selected one" }));
     await vi.waitFor(() => expect(api.resolveIdentityChoice).toHaveBeenCalledWith(700, 502));
     expect(await screen.findByText("back.png")).toBeTruthy();
@@ -70,16 +70,16 @@ describe("a file that came back", () => {
   it("offers the candidates as one choice, moved with the arrow keys and holding the focus", async () => {
     await shown();
     fireEvent.click(await screen.findByRole("button", { name: "Choose" }));
-    const group = within(await screen.findByRole("radiogroup", { name: "Which missing file is this?" }));
-    const [first, second] = group.getAllByRole("radio");
+    const group = within(await screen.findByRole("grid", { name: "Which missing file is this?" }));
+    const [, first, second] = group.getAllByRole("row");
     if (!first || !second) throw new Error("no candidates");
-    expect(first.getAttribute("aria-checked")).toBe("true");
-    expect(second.getAttribute("aria-checked")).toBe("false");
+    expect(first.getAttribute("aria-selected")).toBe("true");
+    expect(second.getAttribute("aria-selected")).toBe("false");
     const head = document.querySelectorAll(".identity__candidates [role='columnheader']");
     expect([...head].map((h) => h.textContent)).toEqual(["Name", "Folder", "Missing since"]);
     await vi.waitFor(() => expect(document.activeElement).toBe(first));
     fireEvent.keyDown(first, { key: "ArrowDown" });
-    await vi.waitFor(() => expect(second.getAttribute("aria-checked")).toBe("true"));
+    await vi.waitFor(() => expect(second.getAttribute("aria-selected")).toBe("true"));
     expect(document.activeElement).toBe(second);
     expect(second.tabIndex).toBe(0);
     expect(first.tabIndex).toBe(-1);

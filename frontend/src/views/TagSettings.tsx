@@ -2,7 +2,8 @@
 // kind order, with whether it is among the most used of the sidebar's
 // "Tags in this view" (the medium never is: it has its own section), and
 // its choices for the tiles and the viewer; "Back to the defaults"; the
-// tags shown first in "Tags in this view", with "Add a tag", and what
+// tags shown first in "Tags in this view" in their order (a ReorderList,
+// as in Choose tags, board 100), with "Add a tag", and what
 // follows them; the tags left out of the most used. Every choice is saved
 // at once and is no step of undo. The only markup written here is layout.
 
@@ -23,8 +24,9 @@ import {
   type Point,
   type TableColumn,
   type TableRow,
+  under,
 } from "../ui";
-import { FillChoice, PinPopover, under } from "./ChooseTags";
+import { FillChoice, PinPopover, ShownFirst } from "./ChooseTags";
 import { kindName } from "./kindText";
 
 /** The section: the table of kinds and the pinned tags. */
@@ -138,32 +140,24 @@ function KindTable({ display }: KindTableProps): JSX.Element {
   );
 }
 
-/** The tags shown first as chips, each with its cross, "Add a tag", and what follows them. */
+/** The tags shown first in their order with their crosses (the same list as Choose tags), "Add a tag", and what follows them. */
 function PinnedTags(): JSX.Element {
   const [at, setAt] = useState<Point | null>(null);
   const anchor = useRef<HTMLSpanElement>(null);
-  const pins = show.pinned().flatMap((id) => tagging.tagById(id) ?? []);
+  const count = show.pinned().filter((id) => tagging.tagById(id) !== undefined).length;
   return (
     <div class="tagshow__pins">
-      <Heading title={t("settings.tags.pinned")} count={t("settings.tags.pinned.count", { count: pins.length })}>
+      <Heading title={t("tags.shownFirst")} count={t("settings.tags.pinned.count", { count })}>
         {t("settings.tags.pinned.lead")}
       </Heading>
-      <div class="settings__chips">
-        {pins.map((tag) => (
-          <Chip
-            key={tag.id}
-            onRemove={() => void show.togglePin(tag.id)}
-            removeLabel={t("settings.tags.unpin", { name: tag.name })}
-          >
-            {tag.name}
-          </Chip>
-        ))}
-        <span ref={anchor}>
-          <Button size="sm" variant="plain" icon="plus" onClick={() => setAt(under(anchor.current))}>
-            {t("settings.tags.pin")}
-          </Button>
-        </span>
+      <div class="tagshow__first">
+        <ShownFirst empty={t("tags.shownFirst.none")} />
       </div>
+      <span class="tagshow__add" ref={anchor}>
+        <Button size="sm" variant="plain" icon="plus" onClick={() => setAt(under(anchor.current))}>
+          {t("settings.tags.pin")}
+        </Button>
+      </span>
       <div class="tagshow__fill">
         <span>{t("tags.choose.then")}</span>
         <FillChoice />

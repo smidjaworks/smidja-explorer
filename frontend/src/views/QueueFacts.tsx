@@ -10,7 +10,7 @@ import { formatList, formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import * as lines from "../queuelines";
 import * as s from "../state";
-import { Heading, Status, type IconName, type Tone } from "../ui";
+import { Facts, Status, type FactItem, type IconName, type Tone } from "../ui";
 import { cardName, sinceText } from "./linesText";
 
 /** One fact: its state in a word or two, its tone and icon, and a few words after. */
@@ -103,30 +103,21 @@ const FACTS = [
   { key: "override", of: overrideFact },
 ] as const;
 
-/** The four facts, side by side. */
+/** One fact: its label over its state as a Status. */
+const factItem = (label: string, fact: Fact): FactItem => ({
+  label,
+  value: (
+    <Status tone={fact.tone} {...(fact.icon ? { icon: fact.icon } : {})} detail={fact.detail}>
+      {fact.state}
+    </Status>
+  ),
+});
+
+/** The four facts, side by side: four columns, fewer on a narrow window (Facts gives way at column-xs). */
 export function QueueFacts(): JSX.Element {
   return (
     <div class="queue__facts-row">
-      {FACTS.map(({ key, of }) => (
-        <FactBox key={key} label={t(`facts.label.${key}`)} fact={of()} />
-      ))}
-    </div>
-  );
-}
-
-export interface FactBoxProps {
-  label: string;
-  fact: Fact;
-}
-
-/** One fact: its label as a level 3 heading, its state as a Status. */
-function FactBox({ label, fact }: FactBoxProps): JSX.Element {
-  return (
-    <div class="queue__fact">
-      <Heading level={3} flush title={label} />
-      <Status tone={fact.tone} {...(fact.icon ? { icon: fact.icon } : {})} detail={fact.detail}>
-        {fact.state}
-      </Status>
+      <Facts columns={4} items={FACTS.map(({ key, of }) => factItem(t(`facts.label.${key}`), of()))} />
     </div>
   );
 }

@@ -29,6 +29,19 @@ export function placeInside(at: Point, size: Size, room: Size): Point {
   return { x: along(at.x, size.width, room.width), y: along(at.y, size.height, room.height) };
 }
 
+/** The gap between a control and what opens under it: the space-1 token. */
+export const UNDER_GAP = 4;
+
+/**
+ * Where something that opens under a control goes (a popover, a menu): under its box, at its start or its end
+ * edge, `UNDER_GAP` below (board 101); the top left of the window without one.
+ */
+export function under(el: Element | null | undefined, align: "start" | "end" = "start"): Point {
+  const r = el?.getBoundingClientRect();
+  if (!r) return { x: 0, y: 0 };
+  return { x: align === "end" ? r.right : r.left, y: r.bottom + UNDER_GAP };
+}
+
 /** Where a mouse event happened, such as the right click that asks for a menu. */
 export const pointOf = (e: Pick<MouseEvent, "clientX" | "clientY">): Point => ({ x: e.clientX, y: e.clientY });
 
