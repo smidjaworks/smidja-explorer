@@ -21,6 +21,18 @@ describe("KeysHelp", () => {
     expect(help.open.value).toBe(false);
   });
 
+  it("lists the drags in a group of their own, Mouse, found by what they do (board 104)", async () => {
+    help.hide();
+    render(<KeysHelp />);
+    fireEvent.keyDown(window, { key: "?", shiftKey: true });
+    expect(await screen.findByRole("heading", { name: "Mouse" })).toBeTruthy();
+    fireEvent.input(screen.getByRole("textbox", { name: "Find a shortcut" }), { target: { value: "onto a tag" } });
+    expect(await screen.findByText("Tag the files, or set their medium")).toBeTruthy();
+    expect(screen.getByText("Drag onto a tag")).toBeTruthy();
+    expect(screen.queryByText("Move to a folder")).toBeNull();
+    help.hide();
+  });
+
   it("leaves ? typed into a text alone", () => {
     help.hide();
     render(

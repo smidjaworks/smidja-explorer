@@ -1,7 +1,8 @@
 // The Medium section and badge as drawn (board 58), over a fake API: the
 // groups with their counts and the art tags one level in, a click that
 // puts a chip in the search field, Ctrl and a click that adds a second,
-// the note while nothing has a medium, and the badge on a tile.
+// the note while nothing has a medium, the badge on a tile, and files
+// dropped on a medium (board 104).
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -91,5 +92,49 @@ describe("the medium badge", () => {
     await vi.waitFor(() => expect(after.container.querySelector(".ap-medium")?.textContent).toBe("Art"));
     expect(after.container.querySelector(".ap-medium")?.getAttribute("title")).toBe("Art: sketch, confirmed");
     expect(after.container.querySelector(".tile-tags")).toBeNull();
+  });
+});
+
+describe("files dropped on a medium (board 104)", () => {
+  /** The element of a row that takes the drop: the row's own wrapper. */
+  const placeOf = (row: HTMLElement): HTMLElement => {
+    const place = row.parentElement;
+    if (!place) throw new Error("no place");
+    return place;
+  };
+
+  it("takes Explorer's files on Photo and on a kind of Art while the library has some; Art itself never", async () => {
+    const { section, tagging } = await drawn();
+    const tagdrop = await import("../tagdrop");
+    const photo = placeOf(await section.findByRole("button", { name: /^Photo/ }));
+    const sketch = placeOf(section.getByRole("button", { name: /^sketch/ }));
+    const art = placeOf(section.getByRole("button", { name: /^Art/ }));
+    expect(photo.hasAttribute("data-file-drop-target")).toBe(false);
+    tagdrop.fromExplorer([102]);
+    const id = (name: string): string => String(tagging.vocabulary.value.find((x) => x.name === name)?.id);
+    await vi.waitFor(() => expect(photo.getAttribute("data-drop-tag")).toBe(id("photo")));
+    expect(photo.getAttribute("data-drop-medium")).toBe("1");
+    expect(sketch.getAttribute("data-drop-tag")).toBe(id("sketch"));
+    expect(art.hasAttribute("data-file-drop-target")).toBe(false);
+    tagdrop.fromExplorer(null);
+    await vi.waitFor(() => expect(photo.hasAttribute("data-file-drop-target")).toBe(false));
+  });
+
+  it("marks the app's files dropped on Photo as photos, and outlines the row while over", async () => {
+    const { section, api, tagging } = await drawn();
+    const drag = await import("../dragging");
+    const photo = placeOf(await section.findByRole("button", { name: /^Photo/ }));
+    const start = { dataTransfer: null, ctrlKey: false, shiftKey: false, clientX: 0, clientY: 0 };
+    drag.begin(
+      { ...start, currentTarget: null, defaultPrevented: false, preventDefault: () => undefined },
+      { files: [101], dirs: [], from: 4 },
+    );
+    fireEvent.dragOver(photo);
+    await vi.waitFor(() => expect(photo.classList.contains("is-over")).toBe(true));
+    expect(drag.hint.value?.tag).toMatchObject({ name: "Photo", medium: true, count: 1 });
+    fireEvent.drop(photo);
+    const id = tagging.vocabulary.value.find((x) => x.name === "photo")?.id;
+    await vi.waitFor(() => expect(api.setMedium).toHaveBeenCalledWith([101], id));
+    await vi.waitFor(() => expect(photo.classList.contains("is-over")).toBe(false));
   });
 });

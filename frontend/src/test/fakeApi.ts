@@ -737,6 +737,13 @@ function fakeTags({ act }: Refusals) {
       known(tag);
       files.forEach((f) => carried.get(tag)?.delete(f));
     }),
+    /** The medium in place of the files' other media, as Go settles it. */
+    setMedium: vi.fn(async (files: readonly number[], tag: number): Promise<void> => {
+      await act();
+      if (known(tag).type !== "medium") throw rejection("invalid", "tag_not_medium");
+      for (const [id, on] of carried) if (vocabulary.get(id)?.type === "medium") files.forEach((f) => on.delete(f));
+      await add(files, tag);
+    }),
     tagsInView: vi.fn(async (dir: number, listing: Listing): Promise<TagInView[]> =>
       (await store.counts(await filesIn(dir, { ...listing, allTags: [], suggestedTags: [] }, () => undefined))).map(
         (c) => ({ ...c, kind: vocabulary.get(c.tag)?.type ?? "general", suggested: 0 }),

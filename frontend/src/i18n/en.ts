@@ -389,9 +389,10 @@ export const en = defineMessages({
   "folder.away.folder.text": "Thumbnails and tags are kept. Files open again when the folder is back.",
   "folder.away.lookAgain": "Look again",
   "folder.empty.title": "This folder is empty",
-  "folder.empty.text": "Files you add here appear by themselves.",
+  "folder.empty.text":
+    "Files you add here appear by themselves. Drop files here from Explorer to copy them in; hold Shift to move them.",
   "folder.empty.libraryText":
-    "Files you add here appear by themselves. Or copy in a folder of pictures, with tags you choose.",
+    "Files you add here appear by themselves. Drop files here from Explorer to copy them in; hold Shift to move them. Or copy in a folder of pictures, with tags you choose.",
   "folder.nomatch.title": "Nothing matches these filters",
   "folder.nomatch.clear": "Clear filters",
 
@@ -1390,6 +1391,11 @@ export const en = defineMessages({
   "key.size": "Ctrl +, Ctrl -",
   "key.settings": "Ctrl ,",
   "key.quit": "Ctrl Q",
+  "key.dragMove": "Drag",
+  "key.dragCopy": "Ctrl Drag",
+  "key.dragIn": "Drag from Explorer",
+  "key.dragInMove": "Shift Drag from Explorer",
+  "key.dragTag": "Drag onto a tag",
   "key.pin": "Ctrl D",
   "key.openPin": "Alt 1…9",
   "key.pinUp": "Ctrl Shift Up",
@@ -1562,6 +1568,7 @@ export const en = defineMessages({
   "help.group.files": "Files",
   "help.group.viewer": "Viewer",
   "help.group.view": "View",
+  "help.group.mouse": "Mouse",
   "help.open": "Open the folder or the image",
   "help.up": "Up one folder",
   "help.backForward": "Back, forward",
@@ -1603,6 +1610,11 @@ export const en = defineMessages({
   "help.size": "Bigger, smaller thumbnails",
   "help.settings": "Settings",
   "help.quit": "Quit the app",
+  "help.dragMove": "Move to a folder",
+  "help.dragCopy": "Copy to a folder",
+  "help.dragIn": "Copy in",
+  "help.dragInMove": "Move in",
+  "help.dragTag": "Tag the files, or set their medium",
 
   // The question before a delete (ADR 0033). {names} is the first few names;
   // {count} in "delete.more" is how many files come after them.
@@ -2171,6 +2183,34 @@ export const en = defineMessages({
   "drop.releaseShift": "Let go of Shift to copy instead",
   "drop.import": "Import a folder into {dest}, with tags",
   "drop.import.how": "The files are copied; you choose the tags first",
+  // Dropped onto a tag or a medium (board 104): the label by the pointer
+  "drop.tag": { one: "Tag {count} file {tag}", other: "Tag {count} files {tag}" },
+  "drop.tag.more": { one: "Tag {count} more file {tag}", other: "Tag {count} more files {tag}" },
+  "drop.tag.some": { one: "Tag {count} of {total} files {tag}", other: "Tag {count} of {total} files {tag}" },
+  "drop.tag.already": { one: "{count} has it already", other: "{count} have it already" },
+  "drop.tag.allHave": { one: "This file has {tag} already", other: "These files have {tag} already" },
+  "drop.tag.undo": "Ctrl+Z undoes it",
+  "drop.tag.confirms": "Confirmed, as a tag you add",
+  "drop.tag.left": {
+    one: "{count} is not in the library and is left as it is",
+    other: "{count} are not in the library and are left as they are",
+  },
+  "drop.tag.notInLibrary": { one: "This file is not in the library", other: "These files are not in the library" },
+  "drop.tag.notInLibrary.how": {
+    one: "Copy it into a library folder first",
+    other: "Copy them into a library folder first",
+  },
+  "drop.medium": { one: "Mark {count} file as {medium}", other: "Mark {count} files as {medium}" },
+  "drop.medium.some": {
+    one: "Mark {count} of {total} files as {medium}",
+    other: "Mark {count} of {total} files as {medium}",
+  },
+  "drop.medium.how": {
+    one: "In place of what it was; Ctrl+Z undoes it",
+    other: "In place of what they were; Ctrl+Z undoes it",
+  },
+  "drop.medium.group": "{group} has several kinds",
+  "drop.medium.group.how": "Drop them on one of the kinds under it",
 
   // Toasts
   "toast.renamed": 'Renamed to "{name}"',
@@ -2457,6 +2497,7 @@ export const en = defineMessages({
   "error.tag_media_unknown": "A tag is for any file, images or videos",
   "error.tag_not_character": "Only a character belongs to a series",
   "error.tag_not_series": '"{name}" is not a series',
+  "error.tag_not_medium": '"{name}" is not a medium',
   "error.tag_merge_self": "A tag cannot be merged into itself",
   "error.alias_empty": "Another name needs a letter or a digit",
   "error.alias_taken": '"{alias}" is already another name of "{name}"',
@@ -2980,6 +3021,7 @@ export const en = defineMessages({
 
   // What a step did, from its action code (board 42).
   "undo.step.tags.add": { one: 'Added "{tag}" to {count} file', other: 'Added "{tag}" to {count} files' },
+  "undo.step.tags.medium": { one: 'Marked {count} file as "{tag}"', other: 'Marked {count} files as "{tag}"' },
   "undo.step.tags.addMany": { one: "Added {tags} tags to {count} file", other: "Added {tags} tags to {count} files" },
   "undo.step.tags.addTwo": {
     one: 'Added "{tag}" and "{second}" to {count} file',

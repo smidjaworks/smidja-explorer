@@ -1,24 +1,28 @@
-// The label by the pointer while the selection is dragged onto a folder
-// (design board 23): what the drop would do, and the key that changes it.
-// Over the search field it says the files are searched with, not copied
-// (board 72).
+// The label by the pointer while something is dragged (design boards 23
+// and 104), the design system's DragHint: what the drop would do, and the
+// key that changes it. Over the search field it says the files are searched
+// with, not copied (board 72); over a tag or a medium, how many files would
+// get it, how many have it already and how many are left out, or why the
+// place takes nothing (board 104).
 
 import type { JSX } from "preact";
 import * as drag from "../dragging";
 import { t } from "../i18n";
+import { DragHint } from "../ui";
 import { outsideOffText } from "./similarText";
 
-/** Where the dragged items would go, by the pointer; nothing while no folder is under it. */
-export function DragHint(): JSX.Element | null {
+/** Where the dragged items would go, by the pointer; nothing while no place that says so is under it. */
+export function DragLabel(): JSX.Element | null {
   const now = drag.hint.value;
   if (!now || now.whole) return null;
-  const [what, how] = now.search ? searchLines(now.search) : dropLines(now);
-  return (
-    <div class="drag-hint" style={{ left: `${now.x + 16}px`, top: `${now.y + 16}px` }}>
-      <span class="drag-hint__what">{what}</span>
-      {how === "" ? null : <span class="drag-hint__how">{how}</span>}
-    </div>
-  );
+  const [what, how] = linesOf(now);
+  return <DragHint what={what} how={how} at={{ x: now.x, y: now.y }} />;
+}
+
+/** The two lines of the label for what is under the pointer. */
+function linesOf(now: drag.Hint): [string, string] {
+  if (now.tag) return tagLines(now.tag);
+  return now.search ? searchLines(now.search) : dropLines(now);
 }
 
 /** What a drop on a folder does, and the line under it: imported with tags (board 90), or copied or moved and the key that changes it. */
@@ -38,4 +42,34 @@ export function searchLines(search: drag.SearchDrop): [string, string] {
 export function howKey(now: drag.Hint): "drop.holdCtrl" | "drop.holdShift" | "drop.releaseCtrl" | "drop.releaseShift" {
   if (now.outside) return now.op === "copy" ? "drop.holdShift" : "drop.releaseShift";
   return now.op === "move" ? "drop.holdCtrl" : "drop.releaseCtrl";
+}
+
+/** What a drop on a tag or a medium does, and the line under it; or why it takes nothing (board 104). */
+export function tagLines(h: drag.TagHint): [string, string] {
+  const all = h.count + h.left;
+  if (h.refused === "notInLibrary")
+    return [t("drop.tag.notInLibrary", { count: all }), t("drop.tag.notInLibrary.how", { count: all })];
+  if (h.refused === "allHave") return [t("drop.tag.allHave", { count: h.already, tag: h.name }), ""];
+  if (h.refused === "group") return [t("drop.medium.group", { group: h.name }), t("drop.medium.group.how")];
+  return h.medium ? mediumLines(h) : ownTagLines(h);
+}
+
+/** Marked as a medium: all the files, or those the library has, in place of what they were. */
+function mediumLines(h: drag.TagHint): [string, string] {
+  if (h.left > 0) {
+    const what = t("drop.medium.some", { count: h.count, total: h.count + h.left, medium: h.name });
+    return [what, t("drop.tag.left", { count: h.left })];
+  }
+  return [t("drop.medium", { count: h.count, medium: h.name }), t("drop.medium.how", { count: h.count })];
+}
+
+/** Tagged: some of Explorer's left out, some of the app's having it already, or all of them; a tag only suggested is confirmed. */
+function ownTagLines(h: drag.TagHint): [string, string] {
+  if (h.left > 0) {
+    const what = t("drop.tag.some", { count: h.count, total: h.count + h.left, tag: h.name });
+    return [what, t("drop.tag.left", { count: h.left })];
+  }
+  if (h.already > 0)
+    return [t("drop.tag.more", { count: h.count, tag: h.name }), t("drop.tag.already", { count: h.already })];
+  return [t("drop.tag", { count: h.count, tag: h.name }), t(h.suggested ? "drop.tag.confirms" : "drop.tag.undo")];
 }

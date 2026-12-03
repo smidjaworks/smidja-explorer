@@ -7,7 +7,8 @@
 // unless the owner asked for only the chosen ones. Show all lists every tag
 // here; the media are never listed, having their own section, Medium. A
 // press shows only the files with the tag confirmed or suggested, a second
-// press all again; a right click opens the tag's menu. Choose tags, what
+// press all again; a right click opens the tag's menu; files dragged onto
+// a row get the tag (board 104, tagdrop.ts). Choose tags, what
 // follows the chosen tags, Manage tags and Settings › Tags are in the
 // section's menu. The only markup written here is layout.
 
@@ -20,8 +21,10 @@ import { KIND_ICONS, kindOf } from "../kinds";
 import * as s from "../state";
 import { openTags } from "../tabs";
 import * as show from "../tagdisplay";
+import * as tagdrop from "../tagdrop";
 import * as tagging from "../tagging";
-import { Button, MenuButton, SidebarRow, type MenuEntry, type Point, under } from "../ui";
+import { Button, MenuButton, SidebarRow, type MenuEntry, type Point, under, useDrop } from "../ui";
+import { cx } from "../ui/cx";
 import { ChooseTagsPopover, openKindSettings } from "./ChooseTags";
 import { kindName } from "./kindText";
 import { SidebarSection } from "./SidebarHeading";
@@ -46,13 +49,29 @@ export interface InViewRowProps {
   use: TagInView;
 }
 
-/** One tag: its kind's icon, its name and the files a press shows; a press filters on it or takes it off; a right click opens its menu. */
+/** The tag of a row as a place that takes files (board 104): a tag only suggested here is confirmed by a drop. */
+const placeOf = (use: TagInView, name: string): tagdrop.TagPlace => ({
+  key: `view:${use.tag}`,
+  tag: use.tag,
+  name,
+  medium: false,
+  suggested: use.count === 0,
+});
+
+/** One tag: its kind's icon, its name and the files a press shows; a press filters on it or takes it off; a right click opens its menu; files dropped on it get it. */
 function InViewRow({ use }: InViewRowProps): JSX.Element | null {
   const known = tagging.tagById(use.tag);
+  const drop = useDrop<HTMLDivElement>(known ? tagdrop.tagDrop(placeOf(use, known.name)) : undefined);
   if (!known) return null;
   const tip = tipOf(use);
   return (
-    <div class="sidebar__tagrow" onPointerEnter={(e) => titleRow(e.currentTarget, known.name, tip)}>
+    <div
+      ref={drop.ref}
+      {...drop.attributes}
+      {...drop.handlers}
+      class={cx("sidebar__tagrow", drop.classes)}
+      onPointerEnter={(e) => titleRow(e.currentTarget, known.name, tip)}
+    >
       <SidebarRow
         icon={KIND_ICONS[kindOf(use.kind)]}
         label={known.name}

@@ -1,6 +1,6 @@
 // The keyboard help (design board 13): ? opens it anywhere, Escape closes it.
-// Six groups of keys and a field that finds a shortcut by what it does or
-// by its key.
+// Six groups of keys, the drags of the mouse after them (board 104), and a
+// field that finds a shortcut by what it does or by its key.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";

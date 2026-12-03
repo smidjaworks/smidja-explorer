@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"strconv"
 	"sync"
 
 	"reflib/internal/api"
@@ -46,6 +47,9 @@ func (sh *shell) fileDrag() platform.FileDrag {
 	steps := make(chan api.FileDrag, dragSteps)
 	go func() {
 		for s := range steps {
+			if s.Phase == api.DragEnter && sh.core != nil {
+				s.Files = sh.core.LibraryFiles(context.Background(), s.Paths)
+			}
 			sh.send(api.EvFileDrag, s)
 		}
 	}()
@@ -91,13 +95,15 @@ func sameMove(s, last api.FileDrag) bool {
 }
 
 func dragStep(phase string, paths, types []string, at platform.DragPoint) api.FileDrag {
-	return api.FileDrag{Phase: phase, Paths: paths, Types: types, X: at.X, Y: at.Y, Shift: at.Shift, Ctrl: at.Ctrl}
+	return api.FileDrag{Phase: phase, Paths: paths, Types: types, Files: []int64{}, X: at.X, Y: at.Y, Shift: at.Shift, Ctrl: at.Ctrl}
 }
 
 // dropped starts the copy, or the move, of files dragged in from Explorer
 // onto a folder the page marked with data-drop-dir or data-drop-path, or
 // pins them where the page marked the pins with data-drop-pin, or searches
-// with them where it marked the search with data-drop-similar (board 72).
+// with them where it marked the search with data-drop-similar (board 72),
+// or tags those the library has where it marked a tag with data-drop-tag,
+// a medium with data-drop-medium too (board 104).
 func (sh *shell) dropped(e *application.WindowEvent) {
 	files := e.Context().DroppedFiles()
 	target := e.Context().DropTargetDetails()
@@ -108,6 +114,10 @@ func (sh *shell) dropped(e *application.WindowEvent) {
 		sh.searchWith(files)
 		return
 	}
+	if tag, medium, ok := droppedOnTag(target.Attributes); ok {
+		sh.tagWith(files, tag, medium)
+		return
+	}
 	at := app.DropTarget{
 		Dir:  target.Attributes["data-drop-dir"],
 		Path: target.Attributes["data-drop-path"],
@@ -116,6 +126,24 @@ func (sh *shell) dropped(e *application.WindowEvent) {
 	}
 	if _, err := sh.core.Dropped(context.Background(), files, at); err != nil {
 		log.Printf("drop: %v", err)
+	}
+}
+
+// droppedOnTag is the tag a drop target names with data-drop-tag, and
+// whether it is a medium (data-drop-medium); not ok for any other place.
+func droppedOnTag(attrs map[string]string) (tag int64, medium, ok bool) {
+	tag, err := strconv.ParseInt(attrs["data-drop-tag"], 10, 64)
+	if err != nil || tag <= 0 {
+		return 0, false, false
+	}
+	return tag, attrs["data-drop-medium"] == "1", true
+}
+
+// tagWith tags the files dropped on a tag, or makes it their medium; only
+// those the library has, the others left as they are.
+func (sh *shell) tagWith(files []string, tag int64, medium bool) {
+	if err := sh.core.DroppedOnTag(context.Background(), files, tag, medium); err != nil {
+		log.Printf("drop on a tag: %v", err)
 	}
 }
 

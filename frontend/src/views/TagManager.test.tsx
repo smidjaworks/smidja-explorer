@@ -1,6 +1,7 @@
 // The tag manager as it is drawn (board 32), over a fake API: opened in its
 // own tab, the kinds and the search, renaming onto a taken name, other names,
-// and the questions before a merge and a delete.
+// the questions before a merge and a delete, and the rows that take files
+// from Explorer (board 104).
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -262,5 +263,20 @@ describe("a read of the tags that failed", () => {
     if (real) tags.mockImplementation(real);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+});
+
+describe("files from Explorer dropped on a tag's row (board 104)", () => {
+  it("makes every row a place for them while the library has some, named by its tag for Go", async () => {
+    await opened();
+    const tagdrop = await import("../tagdrop");
+    await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "rim lite", "tmp"]));
+    expect(row("rim light").hasAttribute("data-file-drop-target")).toBe(false);
+    tagdrop.fromExplorer([101]);
+    await vi.waitFor(() => expect(row("rim light").getAttribute("data-drop-tag")).toBe("1"));
+    expect(row("rim light").hasAttribute("data-drop-medium")).toBe(false);
+    expect(row("tmp").getAttribute("data-drop-tag")).toBe("3");
+    tagdrop.fromExplorer(null);
+    await vi.waitFor(() => expect(row("rim light").hasAttribute("data-file-drop-target")).toBe(false));
   });
 });
