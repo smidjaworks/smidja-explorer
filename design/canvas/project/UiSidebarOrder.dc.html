@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar: the sections in the owner's order</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1600px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's feedback of 2026-12-03: "the order of items in the sidebar should be configurable in the settings too". Board 65's sections in Settings › Sidebar, and moved from the sidebar itself by a heading's menu. Waits for the owner -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: the sidebar's order set in Settings. Waits for the owner" style="display: flex">Proposed</x-import></div>
+
+<div style="display: grid; grid-template-columns: 300px 300px minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; align-items: start">
+
+<!-- Today -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">Today: the order is fixed (Sidebar.tsx)</span>
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="The sidebar today">
+<sc-for list="{{today}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="{{s.title}}" open="{{s.open}}" style="display: block"><sc-for list="{{s.rows}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" icon="{{r.icon}}" count="{{r.count}}" style="display: block"></x-import></sc-for></x-import></sc-for>
+</nav>
+</div>
+
+<!-- After -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 4px">After: the order at the right, This PC hidden</span>
+<nav style="box-sizing: border-box; padding: 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px" aria-label="The sidebar in the owner's order">
+<sc-for list="{{after}}" as="s" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="{{s.title}}" open="{{s.open}}" style="display: block"><sc-for list="{{s.rows}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{r.label}}" icon="{{r.icon}}" count="{{r.count}}" style="display: block"></x-import></sc-for></x-import></sc-for>
+</nav>
+</div>
+
+<!-- Settings › Sidebar, and the heading's menu -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Settings › Sidebar" style="display: block">A new section in the Library group (board 98), drawn as Settings › Viewer (board 102): one ReorderList, a section's fold at its row's end, its cross to hide it, the hidden ones ticked back under it.</x-import>
+<div style="box-sizing: border-box; padding: 20px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 20px; max-width: 720px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Sidebar" style="display: block">The sections of the sidebar, in the order they show. Each choice is saved at once.</x-import>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.ReorderList" aria-label="The sidebar's sections" items="{{sections}}" on-remove="{{noop}}" remove-label="Hide {name}" move-hint="Drag, or Ctrl+Shift+Up and Down, to order" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Hidden" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="This PC" style="display: block"></x-import>
+<span style="color: var(--mute)">Tick a section to show it again, at the end of the list. A hidden section's places still open from elsewhere: a folder from the address bar, the drives from This PC in a folder's path.</span>
+</div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Back to the defaults</x-import></div>
+</div>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">In the sidebar: a heading's menu, a right click or the menu key</span>
+<div style="display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line)"><x-import component-from-global-scope="AtelierPaper.Disclosure" level="3" title="Saved views" open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Warm palettes" icon="bookmark" style="display: block"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{headMenu}}" aria-label="Saved views" style="display: block; margin-left: 40px"></x-import></div>
+<span style="color: var(--mute)">Move up and Move down move the section one place among those shown; Hide hides it; Show a hidden section lists them; Sidebar settings opens Settings › Sidebar. The menu is the same on every heading; a heading with a menu of its own (Library folders, Tags in this view) puts these items after its own, under a divider.</span>
+</div>
+</div>
+</div>
+
+<!-- Rules, stored keys, decisions -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="For the builder: what is stored" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{stored}}" style="display: block"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1600}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
+const all = {
+  pins: { title: 'Pinned', rows: [{ label: 'Poses', icon: 'pin' }, { label: 'Hands', icon: 'pin' }] },
+  collections: { title: 'Collections', rows: [{ label: 'Favourites', icon: 'heart' }, { label: 'Colour studies', icon: 'images' }] },
+  views: { title: 'Saved views', rows: [{ label: 'Warm palettes', icon: 'bookmark' }] },
+  work: { title: 'To sort out', rows: [{ label: 'Review', icon: 'tag', count: '1,204' }, { label: 'Duplicates', icon: 'layers', count: '38' }] },
+  library: { title: 'Library folders', rows: [{ label: 'D:\\Refs', icon: 'folder', count: '148,212' }] },
+  medium: { title: 'Medium', rows: [{ label: 'Art', icon: 'brush', count: '96,410' }, { label: 'Photo', icon: 'camera', count: '31,022' }] },
+  sites: { title: 'Sites', rows: [{ label: 'Twitter/X', icon: 'cloud', count: '12,880' }] },
+  batches: { title: 'Batches', rows: [{ label: 'Nov 29, 3:05 PM · 39 files', icon: 'download' }] },
+  pc: { title: 'This PC', rows: [{ label: 'Desktop', icon: 'home' }, { label: 'C:', icon: 'box' }] },
+  tags: { title: 'Tags in this view', rows: [{ label: 'Yae Miko', icon: 'user', count: '1,947' }, { label: 'long hair', icon: 'tag', count: '804' }] },
+};
+const folded = { batches: true, sites: true };
+const draw = (keys) => keys.map((k) => Object.assign({ open: !folded[k] }, all[k]));
+const today = draw(['pins', 'collections', 'views', 'work', 'library', 'medium', 'sites', 'batches', 'pc', 'tags']);
+const order = ['library', 'tags', 'pins', 'work', 'collections', 'views', 'medium', 'sites', 'batches'];
+const after = draw(order);
+const fold = (open) => mk('MenuButton', { size: 'xs', variant: 'plain', label: open ? 'Open' : 'Folded', items: [{ label: 'Open', value: 'open', checked: open }, { label: 'Folded', value: 'folded', checked: !open }], 'aria-label': 'Open or folded' });
+const notes = { sites: 'While a library folder is open', batches: 'While a library folder is open', work: 'While something waits' };
+const sections = order.map((k) => ({ key: k, label: all[k].title, note: notes[k], end: fold(!folded[k]) }));
+const noop = () => {};
+const headMenu = [{ label: 'Move up', value: 'up' }, { label: 'Move down', value: 'down' }, { label: 'Hide Saved views', value: 'hide' }, '-', { label: 'Show a hidden section', items: [{ label: 'This PC', value: 'pc' }] }, { label: 'Sidebar settings…', value: 'settings' }];
+const rules = [
+  { n: '1', text: 'The sidebar\'s ten sections, as its folds name them: Pinned, Collections, Saved views, To sort out, Library folders, Medium, Sites, Batches, This PC, Tags in this view. Each is one row of Settings › Sidebar.' },
+  { n: '2', text: 'The order is the owner\'s; the default is today\'s. A section shown only at times (To sort out while something waits; Sites and Batches while a library folder is open) keeps its place and is simply not drawn the rest of the time; its row says when, in mute.' },
+  { n: '3', text: 'The fold at a row\'s end is the heading\'s fold: one value, as the viewer\'s parts (board 102).' },
+  { n: '4', text: 'A hidden section is not drawn. What it held stays reachable elsewhere: a folder by its path, a tag from the tag manager, Review and Duplicates from their tabs once open.' },
+  { n: '5', text: 'In the sidebar, a heading\'s menu (right click, the menu key, Shift+F10) moves the section up or down, hides it, shows a hidden one, and opens Settings › Sidebar. A drag of a heading moves nothing: drags in the sidebar are for files (pins, folders, collections, tags, board 104).' },
+  { n: '6', text: 'Back to the defaults puts today\'s order back, shows every section and opens every fold; without asking, no step of undo.' },
+  { n: '7', text: 'The rows inside a section keep their own orders: pins and collections by the owner (ReorderList), folders by name, tags by board 89\'s choice.' },
+];
+const stored = [
+  { label: 'Today', value: 'Settings.Folded: the folded headings by the UI\'s names (folds.ts Heading: pins, collections, views, work, library, medium, pc, tags, sites, batches); SaveFolded writes it.' },
+  { label: 'Add', value: 'Settings.SidebarOrder: those names in the owner\'s order, empty for the default; a name missing from it goes at its default place, an unknown one is dropped. Settings.SidebarHidden: names, none by default. Saved by calls of their own (SaveSidebarOrder, SaveSidebarHidden), as SaveFolded; Set leaves them as they are.' },
+  { label: 'Keep', value: 'Folded is read as it is: the owner\'s folds stay.' },
+];
+const decide = [
+  { n: 'D1', text: 'Settings › Sidebar as drawn: one ReorderList with the fold at each row\'s end and a cross that hides. Recommended.' },
+  { n: 'D2', text: 'In the sidebar, reorder by a heading\'s menu (Move up, Move down, Hide), not by dragging the heading. Recommended: a drag in the sidebar already means files.' },
+  { n: 'D3', text: 'Every section can be hidden, To sort out too. Recommended, with the row of To sort out in the hidden list saying in mute that its counts then show nowhere else at a glance.' },
+  { n: 'D4', text: 'Sites and Batches stay two sections, as their folds are today. Recommended. (Else: one section, Sources, with two groups.)' },
+];
+return { yes: true, today, after, sections, noop, headMenu, rules, stored, decide };
+}
+}
+</script>
+</body>
+</html>

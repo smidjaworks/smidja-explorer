@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Models: each purpose a card, its state at a glance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2200px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
+
+<!-- The owner's feedback of 2026-12-03: "the models section could use design improvement, the top is good, but the sections are difficult to see sometimes". The top of board 87 kept; the purposes below it made into cards. Waits for the owner -->
+<div style="flex: 1 1 2900px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle" detail="2026-12-03, the owner's feedback: the top is good, the sections are hard to tell apart. Waits for the owner" style="display: flex">Proposed</x-import></div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.45fr) minmax(0, 0.7fr); gap: 8px; align-items: start">
+
+<!-- Today -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Today: three purposes on one white page" style="display: block">As built from board 87 (Models.tsx). The purposes are told apart only by space and a 15px heading; every role and every model row looks the same in all three.</x-import>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 14px">
+<sc-for list="{{todaySections}}" as="s" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: flex-start; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Heading" title="{{s.title}}" style="flex: 1; display: block">{{s.lead}}</x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="{{s.tone}}" detail="{{s.detail}}">{{s.word}}</x-import></div>
+<sc-for list="{{s.roles}}" as="r" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{r.name}}" note="{{r.note}}" one-line="{{yes}}" style="display: block"></x-import><sc-for list="{{r.models}}" as="m" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.DownloadRow" name="{{m.name}}" detail="{{m.detail}}" state="{{m.state}}" status="{{m.status}}" action="{{m.action}}" style="display: block"><span>{{m.about}}</span></x-import></sc-for></div></sc-for>
+</div></sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Why the sections are hard to see" style="display: block"></x-import>
+<sc-for list="{{why}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<!-- Proposed -->
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Proposed: the top as it is, then a card per purpose" style="display: block">Settings › Models (board 98, D1). The heading, Check for new models and the four facts stay. Under them the three purposes at a glance; then each purpose a level 2 Card with its state at its top right, its roles inside, the active model first and the other choices folded.</x-import>
+
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 16px">
+<!-- The top, kept -->
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Models" count="3 of 9 installed" style="flex: 1 1 480px; display: block">Downloaded only when you ask, each after you accept its licence, and checked against the catalogue before it is used. One model is active for each role.</x-import>
+<span style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Check for new models</x-import><span style="color: var(--mute)">Looked today at 09:12; nothing new.</span></span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Card" title="Graphics card" style="display: flex"><span>NVIDIA GeForce RTX 3080 Ti</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">driver 581.29</span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" title="GPU pack" end="{{packReady}}" style="display: flex"><span>ONNX Runtime 1.32 with cuBLAS 13.1 and cuDNN 9.28</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1.35 GB</span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" title="Model server" end="{{serverStopped}}" style="display: flex"><span>llama-server b12774, run by the app</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)"></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Card" title="Models folder" end="{{changeButton}}" style="display: flex"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3.55 GB used · 204 GB free</span></x-import>
+</div>
+<!-- At a glance -->
+<x-import component-from-global-scope="AtelierPaper.Facts" columns="3" items="{{glance}}" style="display: block"></x-import>
+
+<!-- A card per purpose -->
+<sc-for list="{{purposes}}" as="p" hint-placeholder-count="3">
+<x-import component-from-global-scope="AtelierPaper.Card" level="2" title="{{p.title}}" lead="{{p.lead}}" end="{{p.status}}" style="display: flex">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+<sc-for list="{{p.roles}}" as="r" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{r.name}}" note="{{r.note}}" one-line="{{yes}}" style="display: block"></x-import>
+<sc-for list="{{r.shown}}" as="m" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.DownloadRow" ground="panel" name="{{m.name}}" mark="{{m.mark}}" detail="{{m.detail}}" state="{{m.state}}" status="{{m.status}}" value="{{m.value}}" progress="{{m.progress}}" pause-label="{{m.pause}}" action="{{m.action}}" primary="{{m.primary}}" style="display: block"><span>{{m.line}}</span></x-import></sc-for>
+<sc-for list="{{r.fold}}" as="f" hint-placeholder-count="1"><x-import component-from-global-scope="AtelierPaper.Heading" level="3" flush="{{yes}}" title="Other choices" open="{{f.open}}" summary="{{f.summary}}" toggle-label="Show the other choices" style="display: block"></x-import></sc-for>
+<sc-for list="{{r.others}}" as="m" hint-placeholder-count="0"><x-import component-from-global-scope="AtelierPaper.DownloadRow" ground="panel" name="{{m.name}}" mark="{{m.mark}}" detail="{{m.detail}}" state="{{m.state}}" status="{{m.status}}" action="{{m.action}}" primary="{{m.primary}}" style="display: block"><span>{{m.line}}</span></x-import></sc-for>
+</div></sc-for>
+</div>
+</x-import>
+</sc-for>
+</div>
+</div>
+
+<!-- Rules and decisions -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">To decide</span>
+<sc-for list="{{decide}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="In the design system" style="display: block"></x-import>
+<span style="color: var(--mute)">Card takes level 2 and a lead: a card that is a part of a page, its title a level 2 Heading, space-4 padding. DownloadRow takes ground panel, for a row on a raised Card, as a Field's well does. The top's four boxes, models__card today, become Cards (board 100's rule).</span>
+<span style="color: var(--mute)">Catalogue texts on this board are shortened to one line each; the built page keeps board 87's whole texts and licences inside each row.</span>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2200}}'>
+class Component extends DCLogic {
+renderVals() {
+const R = window.React;
+const A = window.AtelierPaper;
+const mk = (C, props, kid) => (R && A && A[C] ? R.createElement(A[C], props, kid) : null);
+const packReady = mk('Status', { tone: 'ok' }, 'Ready');
+const serverStopped = mk('Status', { tone: 'idle' }, 'Stopped');
+const changeButton = mk('Button', { size: 'xs', variant: 'plain' }, 'Change');
+const short = (name, detail, state, status, about, action) => ({ name, detail, state, status, about, action });
+const todaySections = [
+  { title: 'Finding pictures', lead: 'Reads what each picture shows, so pictures are found by other pictures and by words.', tone: 'ok', word: 'On', detail: 'SigLIP 2 is active', roles: [
+    { name: 'Image similarity', note: 'Find similar, look-alike groups, tags from examples', models: [short('SigLIP 2 so400m/16, 384 px', '2.28 GB', 'done', 'Active', 'Google\'s SigLIP 2 image and text encoder in its so400m size…'), short('SigLIP 2 base/16, 384 px', '755.7 MB', 'waiting', 'Not installed', 'Google\'s SigLIP 2 image and text encoder in its base size…', 'Accept and download')] },
+  ] },
+  { title: 'Tagging', lead: 'Suggests tags for each picture, for you to accept or reject in Review.', tone: 'ok', word: 'On', detail: 'JoyTag is downloading', roles: [
+    { name: 'Art tagger', note: 'Tags, characters and series', models: [short('PixAI tagger v0.9', '1.27 GB', 'done', 'Active', 'PixAI\'s Danbooru-style tagger for anime images and illustrations…'), short('WD EVA02-Large tagger v3', '1.26 GB', 'waiting', 'Files in place', 'SmilingWolf\'s Danbooru tagger…', 'Accept')] },
+  ] },
+  { title: 'Describing pictures', lead: 'Writes a few sentences about each picture.', tone: 'idle', word: 'Off', detail: 'no description model yet', roles: [] },
+];
+const why = [
+  { n: '1', text: 'Nothing encloses a purpose: its heading, its roles and its rows sit on the same white as the next purpose\'s, 20px apart.' },
+  { n: '2', text: 'A purpose\'s heading (level 2, 15px) is barely larger than a role\'s (level 4, 13px strong with a line), and the role\'s line reads as the stronger divider.' },
+  { n: '3', text: 'The state is at the far right of the heading, far from the rows it is about; at 1440px the third purpose is below the fold with no hint of its state.' },
+  { n: '4', text: 'Every model of a role is open with its whole about text and licence, so a role with three choices is taller than the window, and the active one is found by reading.' },
+  { n: '5', text: 'The four boxes of the top and the model rows are the same raised grey, so the top runs into the first purpose.' },
+];
+const glance = [
+  { label: 'Finding pictures', value: 'On', tone: 'ok', note: 'SigLIP 2 so400m is active' },
+  { label: 'Tagging', value: 'On', tone: 'ok', note: 'PixAI tagger is active · JoyTag is downloading' },
+  { label: 'Describing pictures', value: 'Off', note: 'No description model yet' },
+];
+const status = (tone, word, detail) => mk('Status', { tone, detail }, word);
+const m = (name, o) => Object.assign({ name }, o);
+const purposes = [
+  { title: 'Finding pictures', lead: 'Reads what each picture shows, so pictures are found by other pictures and by words. Waits without it: find similar, look-alike groups, tags from examples, search by a sentence.', status: status('ok', 'On', 'SigLIP 2 is active'), roles: [
+    { name: 'Image similarity', note: 'Find similar, look-alike groups, tags from examples, search by a sentence',
+      shown: [m('SigLIP 2 so400m/16, 384 px', { mark: 'Recommended', detail: '2.28 GB · about 1.8 GB of GPU memory', state: 'done', status: 'Active', line: 'The more accurate SigLIP 2, reading a picture at 384 px. About and licence inside.' })],
+      fold: [{ open: false, summary: '1 · SigLIP 2 base/16' }], others: [] },
+    { name: 'Text model', note: 'Search by meaning over the descriptions',
+      shown: [m('Qwen3 Embedding 0.6B, Q8_0', { mark: 'Recommended', detail: '639.2 MB', state: 'waiting', status: 'Not installed', action: 'Accept and download', primary: true, line: 'Of use once there are descriptions. About and licence inside.' })],
+      fold: [], others: [] },
+  ] },
+  { title: 'Tagging', lead: 'Suggests tags for each picture, with characters and their series, for you to accept or reject in Review. Waits without it: suggested tags in the viewer and in Review, and comparing the taggers.', status: status('ok', 'On', 'JoyTag is downloading'), roles: [
+    { name: 'Art tagger', note: 'Tags, characters and series',
+      shown: [m('PixAI tagger v0.9', { mark: 'Recommended', detail: '1.27 GB · about 4 GB of GPU memory', state: 'done', status: 'Active', line: 'Danbooru-style tags for anime images and illustrations. About and licence inside.' })],
+      fold: [{ open: true, summary: '' }], others: [m('WD EVA02-Large tagger v3', { detail: '1.26 GB · about 4 GB of GPU memory', state: 'waiting', status: 'Files in place', action: 'Accept', line: 'Its files are in the models folder: accept the licence to use it.' })] },
+    { name: 'Photo tagger', note: 'Runs on photos only',
+      shown: [m('JoyTag', { mark: 'Recommended', detail: '366.2 MB · about 2.2 GB of GPU memory', state: 'downloading', status: 'Downloading', value: 41, progress: '150 MB of 366.2 MB · 12.4 MB/s · about 17 s left', pause: 'Pause', line: '' })],
+      fold: [], others: [] },
+  ] },
+  { title: 'Describing pictures', lead: 'Writes a few sentences about each picture, kept with the file and found by search. Waits without it: descriptions in the viewer, search over them, and search by meaning over them.', status: status('idle', 'Off', 'no description model yet'), roles: [
+    { name: 'Description model', note: 'Describes each picture; runs in the model server',
+      shown: [m('Qwen3.5-2B, Q8_0', { mark: 'Recommended', detail: '2.68 GB', state: 'waiting', status: 'Not installed', action: 'Accept and download', primary: false, line: 'No model of this role is active, so every choice shows. About and licence inside.' }), m('MiniCPM-V 4.6, Q8_0', { detail: '1.92 GB', state: 'waiting', status: 'Not installed', action: 'Accept and download', line: 'About and licence inside.' })],
+      fold: [], others: [] },
+    { name: 'Model server', note: 'Runs the description and text models',
+      shown: [m('llama-server b12774 for CUDA', { detail: '227 MB · run by the app', state: 'waiting', status: 'Stopped', action: 'Use my own server', line: 'Starts when a description or text model has work; stops when it has none.' })],
+      fold: [], others: [] },
+  ] },
+];
+const rules = [
+  { n: '1', text: 'The top stays as built: the heading with how many are installed, Check for new models with when it last looked, and the four facts (graphics card, GPU pack, model server, models folder), now Cards.' },
+  { n: '2', text: 'Under the top, the purposes at a glance: one Facts strip, a fact per purpose, its state in a word and its tone, the active models or what is under way as the note. The same words as each card\'s Status.' },
+  { n: '3', text: 'Each purpose is a Card of level 2: its name, its lead (what it gives; what waits without it), its Status at the top right. Cards are space-4 apart; nothing else on the page is raised at that size, so a purpose reads as one block.' },
+  { n: '4', text: 'Inside, the roles side by side, each under a level 4 Heading with its use as the note; the model rows on the panel ground, so they stand out on the raised card.' },
+  { n: '5', text: 'A role shows its active model, and a model under way (downloading, checking, switching), first and open. The rest are under "Other choices", a level 3 fold, flush, closed at first with how many and the first name as its summary; the fold is kept per role.' },
+  { n: '6', text: 'A role with no active model shows all its choices: there is nothing to hide them behind, and choosing one is the thing to do.' },
+  { n: '7', text: 'A failed check or a refusal shows in its row (as today) and turns the card\'s Status to warn or danger, so the glance strip shows it too.' },
+  { n: '8', text: 'The order of the purposes is fixed: Finding pictures, Tagging, Describing pictures, as the work runs.' },
+];
+const decide = [
+  { n: 'D1', text: 'Each purpose a level 2 Card (drawn), with DownloadRows on the panel ground inside. Recommended. (Else: each purpose its own white panel on the window\'s grey, as the sidebar and the browser are; stronger, but the page would no longer be one panel.)' },
+  { n: 'D2', text: 'The glance strip under the top (drawn). Recommended: at 1440 by 900 the third purpose is below the fold.' },
+  { n: 'D3', text: 'Other choices folded under the active model, the fold kept per role. Recommended.' },
+  { n: 'D4', text: 'An installed model\'s about text and licence fold into its row ("About and licence", closed at first); a model not installed shows them, since they are what one reads before accepting. Recommended.' },
+  { n: 'D5', text: 'The model server as a role column inside Describing pictures, as today, and its fact in the top. Recommended: it belongs to the models that run in it.' },
+];
+return { yes: true, packReady, serverStopped, changeButton, todaySections, why, glance, purposes, rules, decide };
+}
+}
+</script>
+</body>
+</html>

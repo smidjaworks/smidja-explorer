@@ -561,6 +561,8 @@ export interface DownloadRowProps {
   /** Make that button primary, when it is the one thing to do. */
   primary?: boolean;
   onAction?: () => void;
+  /** Use on a raised surface, such as a purpose's Card on Models (board 99): the panel fill, so the row still stands out. */
+  ground?: 'panel';
   /** A line under it: what failed, what happens next. */
   children?: ReactNode;
 }
@@ -978,8 +980,8 @@ export interface KeyHintsProps {
 export declare function KeyHints(props: KeyHintsProps): JSX.Element;
 
 export interface ReorderListProps {
-  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it, a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; muted: cannot be opened now. */
-  items?: {key, label, icon?, tint?, count?, note?, title?, current?, muted?}[];
+  /** The rows in the owner's order: the label (a name the user owns, as it is), an Icon before it (a pin's icon, a tag's kind) in mute, or in the slate or clay the owner gave a pin (tint: cool, warm), a count after it, a short note at the right (Not found), a tooltip. current: the place the owner is in, drawn as a sidebar's current row with aria-current; muted: cannot be opened now. end: one small control of the row's own after the press and before the cross, such as a MenuButton (xs, plain) with how a part opens (Settings › Viewer panel and Settings › Sidebar, boards 102 and 103). */
+  items?: {key, label, icon?, tint?, count?, note?, title?, current?, muted?, end?}[];
   /** A drop or Ctrl+Shift+Up or Down: the row key goes to position to. The screen stores the order; the list draws it. */
   onMove?: (key, to: number) => void;
   /** A click, Enter or Space on a row, such as opening a pin. */
@@ -1008,6 +1010,10 @@ export declare function ReorderList(props: ReorderListProps): JSX.Element;
 export interface CardProps {
   /** A level 3 Heading, flush, at the top: what the card is about. */
   title?: string | ReactNode;
+  /** The title's Heading level. 3 (default) for a card among others in a section; 2 for a card that is itself a part of a page, with its own lead and state, such as a purpose on Models (board 99): the title in the panel type, space-4 padding. */
+  level?: 2 | 3;
+  /** Level 2: one or two lines under the title, in mute: what the part gives, what waits without it. */
+  lead?: ReactNode;
   /** Short text at the right of the title, in mute. */
   note?: string;
   /** One control at the right of the title, such as a MenuButton. */

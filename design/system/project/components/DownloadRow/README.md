@@ -5,6 +5,7 @@ One download in a list: its name and sizes, its state in words, a bar while it r
 - While it downloads the row has Pause; while paused, Resume. One more button may follow, such as `Try again` on a failed check.
 - A line under the row says what failed or what comes next; on a failed row it is in `danger`. On the Models tab the body holds the model's description, its licence as a plain LicenceBlock and a level 3 Disclosure for getting the files by hand.
 - A mark beside the name, such as `Recommended`, outlined in `line`: what sets the row apart, never its state.
+- Inside a raised Card (a purpose on Models, board 99) the row takes `ground: 'panel'`: the `panel` fill on the `raised` card, as a Field's well does.
 - The words are the screen's: the row writes no text of its own.
 
 ## Props
@@ -26,6 +27,7 @@ One download in a list: its name and sizes, its state in words, a bar while it r
 | `action` | `string` | Label of one more button, such as `Try again` or `Remove`. |
 | `primary` | `boolean` | Make that button primary, when it is the one thing to do. |
 | `onAction` | `() => void` |  |
+| `ground` | `'panel'` | Use on a `raised` surface, such as a purpose's Card on Models (board 99): the `panel` fill, so the row still stands out. |
 | `children` | `ReactNode` | A line under it: what failed, what happens next. |
 
 Mount it as `AtelierPaper.DownloadRow`.
