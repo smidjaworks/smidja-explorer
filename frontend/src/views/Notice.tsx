@@ -14,9 +14,11 @@ import * as outside from "../outside";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import * as suggesting from "../suggesting";
-import { openHistory, openModels, openQueue } from "../tabs";
+import { openHistory, openModels, openQueue, openSettingsAt } from "../tabs";
 import { Toast, type UiAction } from "../ui";
 import * as undo from "../undo";
+import * as updates from "../updates";
+import * as about from "../about";
 import { partlyText, refusedText, stepText } from "./stepText";
 import { offText } from "./similarText";
 
@@ -87,7 +89,7 @@ const SUGGEST = ["suggested", "checked"] as const;
 type SuggestTold = Extract<Told, { kind: (typeof SUGGEST)[number] }>;
 const isSuggest = kindIn(SUGGEST);
 
-type OtherTold = Exclude<Told, UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold>;
+type OtherTold = Exclude<Told, UndoTold | FileWork | Counted | ClipTold | DataTold | SuggestTold | UpdateTold>;
 
 /** What a toast of undo says: a step made, undone, done again, undone in part, or refused. */
 function undoSentence(told: UndoTold): string {
@@ -187,6 +189,26 @@ function askedSentence(told: Extract<Told, { kind: "asked" }>): string {
   return t("toast.asked", { count: told.count, name: told.name });
 }
 
+/** The toasts of the app's updates (board 120). */
+const UPDATES = ["updated", "updateNotInstalled", "updateCheckFailed"] as const;
+type UpdateTold = Extract<Told, { kind: (typeof UPDATES)[number] }>;
+const isUpdate = kindIn(UPDATES);
+
+/** What a toast of an update says. */
+function updateSentence(told: UpdateTold): string {
+  if (told.kind === "updated") return t("updates.toast.updated", { version: told.version });
+  if (told.kind === "updateNotInstalled") return t("updates.toast.notInstalled", { to: told.to, from: told.from });
+  return t("updates.toast.checkFailed", { version: told.version });
+}
+
+/** The button of a toast of an update: What's new, Open the log folder, Show the details. */
+function updateActions(told: UpdateTold): UiAction[] {
+  if (told.kind === "updated") return [{ label: t("updates.whatsNew"), onClick: () => updates.open("notes") }];
+  if (told.kind === "updateNotInstalled")
+    return [{ label: t("action.openLogFolder"), onClick: () => void about.openLogFolder() }];
+  return [{ label: t("updates.toast.details"), onClick: () => openSettingsAt("about") }];
+}
+
 /** What any other toast says. */
 function otherSentence(told: OtherTold): string {
   if (told.kind === "asked") return askedSentence(told);
@@ -202,6 +224,7 @@ function otherSentence(told: OtherTold): string {
 
 /** What the toast says. */
 export function sentence(told: Told): string {
+  if (isUpdate(told)) return updateSentence(told);
   if (isSuggest(told)) return suggestSentence(told);
   if (isUndo(told)) return undoSentence(told);
   if (isFileWork(told)) return fileSentence(told);
@@ -236,9 +259,17 @@ const undoable: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
 /** Undo, the first button of a step that can be undone. */
 const undoAction = (): UiAction => ({ label: t("toast.undo"), onClick: () => void undo.undo() });
 
+/** The buttons of the toasts that have their own: after Suggest tags and the checks, and of an update; null for the others. */
+function groupActions(told: Told): readonly UiAction[] | null {
+  if (isSuggest(told)) return suggestActions(told);
+  if (isUpdate(told)) return updateActions(told);
+  return null;
+}
+
 /** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
 export function actionsOf(told: Told): readonly UiAction[] {
-  if (isSuggest(told)) return suggestActions(told);
+  const own = groupActions(told);
+  if (own) return own;
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     const dir = told.dir;
     return [undoAction(), { label: t("toast.show"), onClick: () => void s.openDir(dir) }];
@@ -265,7 +296,12 @@ export function actionsOf(told: Told): readonly UiAction[] {
 }
 
 /** The toasts that say something failed: an undo refused, a move of the data folder that did not happen. */
-const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>(["refused", "dataNotMoved"]);
+const failures: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
+  "refused",
+  "dataNotMoved",
+  "updateNotInstalled",
+  "updateCheckFailed",
+]);
 
 /** Whether a toast says something failed: the checks with files that could not be read too (board 91, 5). */
 const failed = (told: Told): boolean => failures.has(told.kind) || (told.kind === "checked" && told.failed > 0);

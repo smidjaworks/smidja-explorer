@@ -165,6 +165,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.UseHasher(sh.hash)
 	sh.useLifetime(core)
 	sh.useAssistants(plat, core)
+	sh.useUpdates(plat, core)
 	sh.core = core
 	sh.registerServices(core)
 	return nil
@@ -479,6 +480,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewAssistantService(core)),
 		application.NewService(app.NewPrivacyService(core)),
 		application.NewService(app.NewWorkService(core)),
+		application.NewService(app.NewUpdatesService(core)),
 	}
 }
 
@@ -522,6 +524,7 @@ func (sh *shell) start() {
 	sh.core.TagLeftCopies() // of an import the app stopped in (ADR 0052 §3)
 	sh.startTray()
 	sh.startAssistants()
+	sh.core.Updates.Start() // the daily check, while the setting says so
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
 	}

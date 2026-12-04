@@ -110,6 +110,7 @@ func (sh *shell) shutdownOnce() {
 		sh.killChildren()
 	}
 	sh.startAgainIfAsked() // once the databases are closed, while the log is open
+	sh.installIfAsked()    // the update's installer, which waits for this process to end
 	sh.gw.close()
 	sh.closeLog()
 }
@@ -169,7 +170,8 @@ func (sh *shell) closeLog() {
 // together, once nothing asks them anything.
 func (sh *shell) stop() {
 	halt(sh.halters())
-	timed("the assistants", sh.stopAssistants) // no call reads the library while it closes
+	timed("the updates", sh.core.Updates.Close) // the daily check and a download, before the library closes
+	timed("the assistants", sh.stopAssistants)  // no call reads the library while it closes
 	timed("the governor", sh.gov.Stop)
 	timed("the copies and moves", sh.core.Transfers.Close) // what it copies stops at a whole file
 	timed("the open folder's watch", sh.core.Open.Stop)    // the watches before the library closes under them

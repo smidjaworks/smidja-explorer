@@ -24,6 +24,7 @@ import type {
   LookProgress,
   ModelProgress,
   ModelsChanged,
+  UpdateStatus,
 } from "../api";
 import type {
   Exchange,
@@ -2141,6 +2142,7 @@ export function fakeApi() {
       "export",
       "import",
       "download",
+      "update",
       "transfer",
       "compare",
     ],
@@ -2151,6 +2153,8 @@ export function fakeApi() {
     FILE_LOG_LEVELS: ["off", "counted", "every"],
     FILE_LOG_CHANGE: "change",
     FILE_LOG_READ: "read",
+    UPDATE_EVERY: ["ask", "day"],
+    ...fakeUpdates(),
     toApiError,
     failInto,
     [CONTROLS]: controls,
@@ -2166,4 +2170,46 @@ export function controlsOf(mocked: object): Controls {
   const controls: unknown = Reflect.get(mocked, CONTROLS);
   if (!isControls(controls)) throw new Error("this module is not the fake API");
   return controls;
+}
+
+/** The app's updates as a build without an address reports them: off, nothing found. */
+export function updateStatusOf(s: Partial<UpdateStatus> = {}): UpdateStatus {
+  return {
+    on: false,
+    portable: false,
+    version: "0.1.0",
+    every: "ask",
+    checking: false,
+    checkedMs: 0,
+    failed: "",
+    waitMs: 0,
+    found: null,
+    skipped: "",
+    download: { state: "", done: 0, total: 0, failed: "", drive: "", need: 0, expected: "", got: "" },
+    atQuit: false,
+    holds: [],
+    outcome: { state: "", reason: "", from: "", to: "", notes: "" },
+    ...s,
+  };
+}
+
+/** The calls of the updates: each answers at once and changes nothing. */
+function fakeUpdates() {
+  const none = vi.fn(async () => undefined);
+  return {
+    updateStatus: vi.fn(async (): Promise<UpdateStatus> => updateStatusOf()),
+    checkForUpdates: vi.fn(async (): Promise<UpdateStatus> => updateStatusOf()),
+    setUpdateEvery: none,
+    downloadUpdate: none,
+    pauseUpdate: none,
+    resumeUpdate: none,
+    stopUpdate: none,
+    installUpdate: none,
+    installUpdateAtQuit: none,
+    skipUpdate: none,
+    unskipUpdate: none,
+    openReleasePage: none,
+    updateSeen: none,
+    onUpdatesChanged: vi.fn(() => () => undefined),
+  };
 }

@@ -23,6 +23,7 @@ export function lineName(l: api.JobStatus): string {
     return role ? t("lines.name.describe", { work: roleWork(role), model: nameOf(l.model) }) : nameOf(l.model);
   }
   if (kind === "download") return t("lines.name.download", { model: nameOf(l.model) });
+  if (kind === "update") return t("lines.name.update", { version: l.model });
   return t(`lines.name.${kind}`);
 }
 

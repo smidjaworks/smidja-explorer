@@ -243,7 +243,29 @@ export interface Asked {
   name: string;
 }
 
+/** The app was updated, at the first start after it (board 120, 8): What's new opens its notes. */
+export interface Updated {
+  kind: "updated";
+  version: string;
+}
+
+/** An install that did not finish, at the next start of the old version (board 120, 16). */
+export interface UpdateNotInstalled {
+  kind: "updateNotInstalled";
+  from: string;
+  to: string;
+}
+
+/** A downloaded update that did not pass its check (board 120, 15): it was thrown away. */
+export interface UpdateCheckFailed {
+  kind: "updateCheckFailed";
+  version: string;
+}
+
 export type Notice =
+  | Updated
+  | UpdateNotInstalled
+  | UpdateCheckFailed
   | Asked
   | ColourCopied
   | DescriptionCopied

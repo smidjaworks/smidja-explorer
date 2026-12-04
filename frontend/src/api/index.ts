@@ -38,5 +38,6 @@ export * from "./suggest";
 export * from "./tags";
 export * from "./types";
 export * from "./undo";
+export * from "./updates";
 export * from "./window";
 export * from "./work";

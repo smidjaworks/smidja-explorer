@@ -26,19 +26,20 @@ var copyMarks = []string{".before-migration", ".damaged-", ".failed-update-"}
 // ownNames are the other files at the top of the data folder: the window's
 // place, the session, the last export, the taggers' comparison, the
 // models' catalogue as fetched, the bootstrap file, the crash log, the
-// installer's result. Each may have a ".new" beside it, a write that did
+// installer's result and the app's update.json before it. Each may have a ".new" beside it, a write that did
 // not finish.
 var ownNames = []string{
 	"window.json", "session.json", "last-export.json", "tagger-comparison.json",
-	"models-catalogue.json", instance.BootstrapName, "crash.log", ResultName,
+	"models-catalogue.json", instance.BootstrapName, "crash.log", ResultName, "update.json",
 }
 
 // ownPatterns are the scratch files at the top of the data folder.
 var ownPatterns = []string{"export-*.scratch", "pasted-*.png"}
 
 // ownTrees are folders of the data folder that are the app's with all
-// they hold: the stand-ins for the worker and a background run's web view.
-var ownTrees = []string{"standins", "webview"}
+// they hold: the stand-ins for the worker, a background run's web view and
+// an update's download.
+var ownTrees = []string{"standins", "webview", "updates"}
 
 // logsFolder holds the logs, which are taken by name.
 const logsFolder = "logs"

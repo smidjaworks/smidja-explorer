@@ -79,8 +79,16 @@ func init() {
 	application.RegisterEvent[api.FolderImportDrop](api.EvFolderImportDropped)
 	application.RegisterEvent[api.CountsChanged](api.EvCountsChanged)
 	application.RegisterEvent[api.SearchIndex](api.EvSearchIndex)
+	registerLaterEvents()
+}
+
+// registerLaterEvents registers the events of the models, the model
+// server, find similar and the app's updates, each with its name written
+// out as init's.
+func registerLaterEvents() {
 	application.RegisterEvent[api.ModelsChanged](api.EvModelsChanged)
 	application.RegisterEvent[api.ServerStatus](api.EvServerChanged)
+	application.RegisterEvent[api.UpdateStatus](api.EvUpdatesChanged)
 	// Find similar and the look-alike groups (WP11c)
 	application.RegisterEvent[api.Rev](api.EvLookalikesChanged)
 	application.RegisterEvent[api.OutsideDrop](api.EvOutsideImage)

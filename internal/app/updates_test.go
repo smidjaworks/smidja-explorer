@@ -1,0 +1,423 @@
+package app
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/models"
+	"reflib/internal/platform"
+	"reflib/internal/update"
+)
+
+// releaseServer is a fake GitHub: the newest release, its SHA256SUMS
+// signed with a test key, and its installer. Nothing reaches GitHub.
+type releaseServer struct {
+	srv       *httptest.Server
+	key       ed25519.PublicKey
+	priv      ed25519.PrivateKey
+	version   string
+	installer []byte
+	sums      []byte
+	sig       []byte
+	hold      chan struct{} // when set, the installer's bytes wait for it
+	mu        sync.Mutex
+	agents    []string
+	asked     []string
+}
+
+const testInstaller = "reflib-0.2.0-amd64-installer.exe"
+
+func newReleaseServer(t *testing.T) *releaseServer {
+	t.Helper()
+	pub, priv, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &releaseServer{key: pub, priv: priv, version: "v0.2.0", installer: []byte(strings.Repeat("installer ", 1000))}
+	r.signFor(r.installer)
+	r.srv = httptest.NewServer(http.HandlerFunc(r.serve))
+	t.Cleanup(r.srv.Close)
+	return r
+}
+
+// signFor writes SHA256SUMS for these installer bytes and signs it.
+func (r *releaseServer) signFor(installer []byte) {
+	sum := sha256.Sum256(installer)
+	r.sums = []byte(hex.EncodeToString(sum[:]) + "  " + testInstaller + "\n")
+	r.sig = ed25519.Sign(r.priv, r.sums)
+}
+
+func (r *releaseServer) serve(w http.ResponseWriter, req *http.Request) {
+	r.mu.Lock()
+	r.agents = append(r.agents, req.Header.Get("User-Agent"))
+	r.asked = append(r.asked, req.URL.Path)
+	hold := r.hold
+	r.mu.Unlock()
+	switch req.URL.Path {
+	case "/latest":
+		_, _ = fmt.Fprintf(w, `{"tag_name":%q,"name":"Big one","body":"## New\n- things","html_url":"https://example.invalid/r",`+
+			`"published_at":"2026-12-02T10:00:00Z","assets":[%s,%s,%s]}`, r.version,
+			r.asset(testInstaller, len(r.installer)), r.asset(update.SumsName, len(r.sums)), r.asset(update.SignatureName, len(r.sig)))
+	case "/files/" + update.SumsName:
+		_, _ = w.Write(r.sums)
+	case "/files/" + update.SignatureName:
+		_, _ = w.Write(r.sig)
+	case "/files/" + testInstaller:
+		if hold != nil {
+			w.Header().Set("Content-Length", fmt.Sprint(len(r.installer)))
+			_, _ = w.Write(r.installer[:10])
+			w.(http.Flusher).Flush()
+			<-hold
+			return
+		}
+		http.ServeContent(w, req, testInstaller, time.Time{}, strings.NewReader(string(r.installer)))
+	default:
+		http.NotFound(w, req)
+	}
+}
+
+func (r *releaseServer) asset(name string, size int) string {
+	return fmt.Sprintf(`{"name":%q,"browser_download_url":"%s/files/%s","size":%d}`, name, r.srv.URL, name, size)
+}
+
+// updatesCore is a core with updates from the fake server at version 0.1.0.
+func updatesCore(t *testing.T, r *releaseServer, change func(cfg *UpdatesConfig)) (*Core, *[]string) {
+	t.Helper()
+	k, _, _ := newCore(t)
+	k.DataDir = t.TempDir()
+	var busy []string
+	cfg := UpdatesConfig{Version: "0.1.0", Quit: func() {}}
+	if r != nil {
+		cfg.Source = &update.GitHub{Client: r.srv.Client(), Address: r.srv.URL + "/latest"}
+		cfg.Key, cfg.Address, cfg.Client = r.key, r.srv.URL+"/latest", update.Named(r.srv.Client())
+	}
+	if change != nil {
+		change(&cfg)
+	}
+	if err := k.UseUpdates(context.Background(), cfg); err != nil {
+		t.Fatal(err)
+	}
+	k.Updates.cfg.Busy = func() []string { return busy }
+	t.Cleanup(k.Updates.Close)
+	return k, &busy
+}
+
+// waitDownload waits for the download to reach a state.
+func waitDownload(t *testing.T, u *Updates, state string) api.UpdateStatus {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if st := u.Status(); st.Download.State == state {
+			return st
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("the download is %+v, not %s", u.Status().Download, state)
+	return api.UpdateStatus{}
+}
+
+func TestWithoutAnAddressUpdatesAreOffAndNothingIsAsked(t *testing.T) {
+	k, _ := updatesCore(t, nil, nil)
+	if st := k.Updates.Status(); st.On {
+		t.Fatal("on without an address")
+	}
+	if _, err := k.Updates.Check(context.Background(), true); reason(err) != api.ReasonUpdatesOff {
+		t.Fatalf("check: %v", err)
+	}
+	if err := k.Updates.SetEvery(context.Background(), api.UpdateDaily); reason(err) != api.ReasonUpdatesOff {
+		t.Fatalf("setting: %v", err)
+	}
+	var none *Updates
+	if st := none.Status(); st.On || st.Every != api.UpdateWhenAsked {
+		t.Fatalf("nil status = %+v", st)
+	}
+}
+
+func TestACheckFindsANewerReleaseAndRecordsTheRequest(t *testing.T) {
+	r := newReleaseServer(t)
+	k, _ := updatesCore(t, r, nil)
+	st, err := k.Updates.Check(context.Background(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Found == nil || st.Found.Version != "0.2.0" || st.Found.Size != int64(len(r.installer)) || st.CheckedMs == 0 {
+		t.Fatalf("status = %+v", st)
+	}
+	sent := k.Updates.Sent(time.Now().Add(-time.Hour))
+	if len(sent) != 1 || sent[0].What != api.SentUpdateCheck || sent[0].Got != "0.2.0" || !strings.HasPrefix(sent[0].Host, "127.0.0.1") {
+		t.Fatalf("sent = %+v", sent)
+	}
+	for _, a := range r.agents {
+		if a != update.UserAgent {
+			t.Fatalf("user agent %q", a)
+		}
+	}
+	r.version = "v0.1.0"
+	if st, _ := k.Updates.Check(context.Background(), true); st.Found != nil {
+		t.Fatalf("the same version offered: %+v", st.Found)
+	}
+}
+
+func TestAFailedCheckIsSaidOnlyWhenAsked(t *testing.T) {
+	r := newReleaseServer(t)
+	k, _ := updatesCore(t, r, nil)
+	r.srv.Close()
+	if st, _ := k.Updates.Check(context.Background(), false); st.Failed != "" {
+		t.Fatalf("daily failure shown: %q", st.Failed)
+	}
+	if st, _ := k.Updates.Check(context.Background(), true); st.Failed != api.UpdateUnreachable {
+		t.Fatalf("asked failure = %q", st.Failed)
+	}
+}
+
+func TestTheSettingTheSkippedVersionAndTheFindAreKept(t *testing.T) {
+	r := newReleaseServer(t)
+	k, _ := updatesCore(t, r, nil)
+	ctx := context.Background()
+	if err := k.Updates.SetEvery(ctx, "hourly"); err == nil {
+		t.Fatal("an unknown setting was taken")
+	}
+	if err := k.Updates.SetEvery(ctx, api.UpdateDaily); err != nil {
+		t.Fatal(err)
+	}
+	if err := k.Updates.Skip(ctx); err == nil {
+		t.Fatal("skipped with nothing found")
+	}
+	if _, err := k.Updates.Check(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := k.Updates.Skip(ctx); err != nil {
+		t.Fatal(err)
+	}
+	again := NewUpdates(k.Updates.cfg)
+	if err := again.Load(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if st := again.Status(); st.Every != api.UpdateDaily || st.Skipped != "0.2.0" || st.Found == nil || st.Found.Version != "0.2.0" {
+		t.Fatalf("after a restart: %+v", st)
+	}
+	if err := again.Unskip(ctx); err != nil || again.Status().Skipped != "" {
+		t.Fatalf("unskip: %v", err)
+	}
+}
+
+func TestADownloadIsCheckedThenInstalledOnlyAfterRestartAndInstall(t *testing.T) {
+	r := newReleaseServer(t)
+	quits := 0
+	k, busy := updatesCore(t, r, func(cfg *UpdatesConfig) { cfg.Quit = func() { quits++ } })
+	u := k.Updates
+	if _, err := u.Check(context.Background(), true); err != nil {
+		t.Fatal(err)
+	}
+	if err := u.Download(); err != nil {
+		t.Fatal(err)
+	}
+	waitDownload(t, u, api.UpdateReady)
+	if _, _, ok := u.AtEnd(); ok {
+		t.Fatal("installed without the second agreement")
+	}
+	*busy = []string{api.JobExport}
+	if err := u.Install(); reason(err) != api.ReasonUpdateHeld {
+		t.Fatalf("install during an export: %v", err)
+	}
+	*busy = nil
+	if err := u.Install(); err != nil {
+		t.Fatal(err)
+	}
+	program, args, ok := u.AtEnd()
+	if !ok || filepath.Base(program) != testInstaller || strings.Join(args, " ") != "/S /UPDATE" {
+		t.Fatalf("at the end: %q %q %v", program, args, ok)
+	}
+	if data, err := os.ReadFile(program); err != nil || string(data) != string(r.installer) {
+		t.Fatalf("the installer on disk: %v", err)
+	}
+	sent := u.Sent(time.Now().Add(-time.Hour))
+	if len(sent) != 2 || sent[0].What != api.SentUpdateDownload {
+		t.Fatalf("sent = %+v", sent)
+	}
+	for _, a := range r.agents {
+		if a != update.UserAgent {
+			t.Fatalf("a request said it was %q", a)
+		}
+	}
+	for version, want := range map[string]string{"0.2.0": api.UpdateInstalled, "0.1.0": api.UpdateNotInstall} {
+		if _, _, ok := u.AtEnd(); !ok {
+			t.Fatal("no update.json written")
+		}
+		if got := readOutcome(k.DataDir, version); got.State != want || got.From != "0.1.0" || got.To != "0.2.0" {
+			t.Fatalf("started at %s: %+v", version, got)
+		}
+	}
+	if got := readOutcome(k.DataDir, "0.2.0"); got.State != "" {
+		t.Fatalf("told twice: %+v", got)
+	}
+}
+
+func TestInstallAtQuitRunsTheInstallerAtAnyQuit(t *testing.T) {
+	r := newReleaseServer(t)
+	k, _ := updatesCore(t, r, nil)
+	u := k.Updates
+	if err := u.InstallAtQuit(true); err == nil {
+		t.Fatal("chosen with nothing ready")
+	}
+	_, _ = u.Check(context.Background(), true)
+	_ = u.Download()
+	waitDownload(t, u, api.UpdateReady)
+	if err := u.InstallAtQuit(true); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, ok := u.AtEnd(); !ok {
+		t.Fatal("not run at the quit")
+	}
+}
+
+func TestAListNotSignedWithTheKeyFailsAndNothingIsKept(t *testing.T) {
+	r := newReleaseServer(t)
+	_, other, _ := ed25519.GenerateKey(nil)
+	r.sig = ed25519.Sign(other, r.sums)
+	k, _ := updatesCore(t, r, nil)
+	_, _ = k.Updates.Check(context.Background(), true)
+	_ = k.Updates.Download()
+	st := waitDownload(t, k.Updates, api.UpdateFailedState)
+	if st.Download.Failed != api.UpdateCheckFailed || st.Download.Got != api.UpdateNotSigned {
+		t.Fatalf("download = %+v", st.Download)
+	}
+	for _, p := range r.asked {
+		if p == "/files/"+testInstaller {
+			t.Fatal("the installer was fetched after the list failed")
+		}
+	}
+}
+
+func TestAnInstallerWithOtherBytesFailsItsCheckAndIsThrownAway(t *testing.T) {
+	r := newReleaseServer(t)
+	r.signFor([]byte("other bytes of the same length....."))
+	k, _ := updatesCore(t, r, nil)
+	_, _ = k.Updates.Check(context.Background(), true)
+	_ = k.Updates.Download()
+	st := waitDownload(t, k.Updates, api.UpdateFailedState)
+	if st.Download.Failed != api.UpdateCheckFailed || st.Download.Expected == "" || st.Download.Got == "" {
+		t.Fatalf("download = %+v", st.Download)
+	}
+	path := updateFilePath(k.DataDir, testInstaller)
+	for _, p := range []string{path, models.PartName(path)} {
+		if _, err := os.Stat(p); err == nil {
+			t.Fatalf("%s was kept", p)
+		}
+	}
+}
+
+func TestADriveWithoutRoomStopsTheDownload(t *testing.T) {
+	r := newReleaseServer(t)
+	k, _ := updatesCore(t, r, nil)
+	k.Plat.(*platform.Fake).FreeBytes = 100
+	_, _ = k.Updates.Check(context.Background(), true)
+	_ = k.Updates.Download()
+	st := waitDownload(t, k.Updates, api.UpdateFailedState)
+	if st.Download.Failed != api.UpdateNoRoom || st.Download.Need != int64(len(r.installer)) {
+		t.Fatalf("download = %+v", st.Download)
+	}
+}
+
+func TestPauseKeepsThePartAndStopThrowsItAway(t *testing.T) {
+	r := newReleaseServer(t)
+	r.hold = make(chan struct{})
+	k, _ := updatesCore(t, r, nil)
+	u := k.Updates
+	_, _ = u.Check(context.Background(), true)
+	_ = u.Download()
+	waitDownload(t, u, api.UpdateDownloading)
+	path := updateFilePath(k.DataDir, testInstaller)
+	deadline := time.Now().Add(5 * time.Second)
+	for partSize(path) == 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	_ = u.Pause()
+	close(r.hold)
+	waitDownload(t, u, api.UpdatePaused)
+	if partSize(path) == 0 {
+		t.Fatal("the part was not kept")
+	}
+	if lines, _ := k.Jobs.linesOf(context.Background(), api.JobUpdate); len(lines) != 1 || lines[0].State != api.JobPaused {
+		t.Fatalf("the Queue's line = %+v", lines)
+	}
+	if err := u.Stop(); err != nil {
+		t.Fatal(err)
+	}
+	if partSize(path) != 0 || u.Status().Download.State != "" {
+		t.Fatal("Stop kept the part")
+	}
+}
+
+func TestAPortableCopyOnlyOpensTheReleasePage(t *testing.T) {
+	r := newReleaseServer(t)
+	k, _ := updatesCore(t, r, func(cfg *UpdatesConfig) { cfg.Portable = true })
+	_, _ = k.Updates.Check(context.Background(), true)
+	if err := k.Updates.Download(); err == nil {
+		t.Fatal("a portable copy downloaded")
+	}
+	if err := k.Updates.OpenReleasePage(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestOnlyAnInstalledCopyHasItsUninstaller(t *testing.T) {
+	dir := t.TempDir()
+	if InstalledCopy(dir) {
+		t.Fatal("installed without an uninstaller")
+	}
+	if err := os.WriteFile(filepath.Join(dir, uninstallerName), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !InstalledCopy(dir) {
+		t.Fatal("not installed with one")
+	}
+}
+
+func TestTheInstallersResultSaysWhyAnUpdateDidNotGoIn(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pending := `{"from":"0.1.0","to":"0.2.0","notes":"n"}`
+	cases := []struct {
+		result, running, state, reason string
+	}{
+		{`{"code":0,"version":"0.2.0","atMs":1}`, "0.2.0", api.UpdateInstalled, ""},
+		{`{"code":2,"version":"0.2.0","atMs":1}`, "0.1.0", api.UpdateNotInstall, api.UpdateAppOpen},
+		{`{"code":4,"version":"0.2.0","atMs":1}`, "0.1.0", api.UpdateNotInstall, api.UpdateNoFiles},
+		{`{"code":3,"version":"0.2.0","atMs":1}`, "0.3.0", api.UpdateNotInstall, api.UpdateNewerThere},
+		{"", "0.1.0", api.UpdateNotInstall, ""},
+	}
+	for _, c := range cases {
+		write(updatePendingName, pending)
+		if c.result != "" {
+			write(installerResultName, c.result)
+		}
+		got := readOutcome(dir, c.running)
+		if got.State != c.state || got.Reason != c.reason {
+			t.Errorf("%s at %s: %+v", c.result, c.running, got)
+		}
+		if _, err := os.Stat(filepath.Join(dir, installerResultName)); err == nil {
+			t.Fatal("the installer's result was kept")
+		}
+	}
+	write(installerResultName, `{"code":0,"version":"0.2.0","atMs":1}`)
+	if got := readOutcome(dir, "0.2.0"); got.State != "" {
+		t.Fatalf("an installer the owner ran was taken for an update: %+v", got)
+	}
+}

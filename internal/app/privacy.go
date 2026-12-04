@@ -172,7 +172,7 @@ func (s *PrivacyService) SentSummary() (api.SentSummary, error) {
 	since := time.Now().AddDate(0, 0, -api.SentDays)
 	counts, err := s.core.Lib.SentSummary(context.Background(), ProducerMCP, since)
 	hosts := conv.Map(counts, func(n c.SentCount) api.SentHost { return api.SentHost{Host: n.Host, Files: n.Files} })
-	return api.SentSummary{Days: api.SentDays, Hosts: hosts}, err
+	return api.SentSummary{Days: api.SentDays, Hosts: hosts, Requests: s.core.Updates.Sent(since)}, err
 }
 
 // sentLines are what assistants were sent of a file, newest first.

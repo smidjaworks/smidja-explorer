@@ -136,6 +136,9 @@ type SentHost struct {
 type SentSummary struct {
 	Days  int        `json:"days"`
 	Hosts []SentHost `json:"hosts"`
+	// Requests are the update checks and downloads of the last Days days,
+	// newest first (board 120, D14): they send nothing of the library.
+	Requests []SentRequest `json:"requests"`
 }
 
 // SentLine is one row of a file's sent list (the viewer's "Sent to

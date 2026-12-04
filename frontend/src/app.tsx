@@ -45,6 +45,7 @@ import * as tagman from "./tagmanager";
 import * as tiles from "./tilesize";
 import * as transfers from "./transfers";
 import * as undo from "./undo";
+import * as updates from "./updates";
 import * as viewer from "./viewer";
 
 export { App } from "./views/App";
@@ -72,6 +73,7 @@ export function start(): void {
 function listenToWork(): void {
   jobs.start();
   queuelines.start(); // every line of the Queue and the passes that ended (board 6)
+  updates.start(); // the app's updates, and how an install went (board 120)
   transfers.listen();
   missing.listen();
   dupes.listen(tabs.duplicatesShown);

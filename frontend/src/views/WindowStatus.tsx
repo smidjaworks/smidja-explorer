@@ -16,7 +16,10 @@ import { isOpen as viewerOpen } from "../viewer";
 import { segments, type Segment } from "./statusSegments";
 
 /** A segment as the bar draws it: a press opens the Queue at its section. */
-const itemOf = ({ section, ...seg }: Segment): StatusBarItem => ({ ...seg, onOpen: () => openQueueAt(section) });
+const itemOf = ({ section, open, ...seg }: Segment): StatusBarItem => ({
+  ...seg,
+  onOpen: open ?? (() => openQueueAt(section)),
+});
 
 /** The window's last line, under every tab. */
 export function WindowStatus(): JSX.Element {

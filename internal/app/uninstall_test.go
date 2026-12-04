@@ -31,6 +31,7 @@ func TestUninstallKnowsTheDataFolder(t *testing.T) {
 		filepath.Join(filepath.Base(LogDir(dir)), CrashName), filepath.Join(filepath.Base(LogDir(dir)), CallLogName),
 		filepath.Join(filepath.Base(LogDir(dir)), audit.FileName),
 		filepath.Join(standInsFolder, "a", "b.jpg"),
+		updatePendingName, installerResultName, filepath.Join(updateDirName, "reflib-0.2.0-amd64-installer.exe.part"),
 	}
 	for _, n := range names {
 		p := filepath.Join(dir, n)

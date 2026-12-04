@@ -31,6 +31,7 @@ export type LineKind =
   | "export"
   | "import"
   | "download"
+  | "update"
   | "transfer"
   | "compare";
 export const LINE_KINDS: readonly LineKind[] = [
@@ -55,6 +56,7 @@ export const LINE_KINDS: readonly LineKind[] = [
   "export",
   "import",
   "download",
+  "update",
   "transfer",
   "compare",
 ];

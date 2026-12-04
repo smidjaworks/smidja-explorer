@@ -18,8 +18,8 @@ body{margin:0}
 </helmet>
 <div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2800px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 8px">
 
-<!-- Phase 8 (ADR 0058): updates from GitHub Releases of this repository, the owner's decision of 2026-12-04: checked only when asked or at most once a day while a setting allows, what is new shown, installed only with the owner's agreement per update; the address empty (off) until the repository is public with the app's name. Nothing built -->
-<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn" detail="Drawn 2026-12-04 for phase 8 (ADR 0058): GitHub Releases, checked when asked or once a day, installed only when agreed; decisions D1 to D15 below; nothing built" style="display: flex">To be agreed</x-import></div>
+<!-- Phase 8 (ADR 0058): updates from GitHub Releases of this repository, the owner's decision of 2026-12-04: checked only when asked or at most once a day while a setting allows, what is new shown, installed only with the owner's agreement per update; the address empty (off) until the repository is public with the app's name. Agreed and built 2026-12-04 -->
+<div style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" detail="Agreed 2026-12-04 with every recommendation, D1 to D15, and built 2026-12-04 on feat/updates (ADR 0058): About's Updates part, the dialogs, the status bar segment, the Queue line, the sent list; the installer it runs is board 121" style="display: flex">Agreed and built</x-import></div>
 
 <!-- 1. Settings › About and diagnostics: the Updates part -->
 <div style="flex: 1 1 1400px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -38,7 +38,7 @@ body{margin:0}
 <span style="color: var(--mute)">The rest of the section is board 17 as built.</span>
 </div>
 </div>
-<span style="color: var(--mute)">A part of the section that already shows the version, not a section of its own: there is one button and one choice. The row's line says the last result in words: newest, found, skipped, or why the check failed.</span>
+<span style="color: var(--mute)">A part of the section that already shows the version, not a section of its own: there is one button and one choice. The row's line says the last result in words: newest, found, skipped, ready, or why the check failed. With a version found the row adds Show version 1.1.0, which opens the dialog of 2; with one ready, Restart and install, which opens the dialog of 7.</span>
 </div>
 
 <!-- 2. The found update -->
@@ -91,9 +91,9 @@ body{margin:0}
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">7. Ready: the second agreement, to restart (D10)</span>
 <div style="display: flex; justify-content: center; padding: 16px; border-radius: 8px; background: var(--bg)">
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Version 1.1.0 is ready to install" confirm="Restart and install" cancel="Not now" style="display: block; width: 520px"><span style="display: flex; flex-direction: column; gap: 10px"><span>The app closes, installs it and starts again, in about a minute. Background work goes on after the restart.</span><x-import component-from-global-scope="AtelierPaper.Banner" tone="info" title="An export is running." style="display: block">The update waits until it ends; then the app asks again.</x-import></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Version 1.1.0 is ready to install" confirm="Restart and install" cancel="Not now" style="display: block; width: 520px"><span style="display: flex; flex-direction: column; gap: 10px"><span>The app closes, installs it and starts again, in about a minute. Background work goes on after the restart.</span><x-import component-from-global-scope="AtelierPaper.Banner" tone="info" title="An export is running." style="display: block">The update waits until it ends; then you can restart and install.</x-import><span style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Install when the app quits</x-import></span></span></x-import>
 </div>
-<span style="color: var(--mute)">Without running work, the banner is not there. With an export, an import, a copy or move, or a backup running, Restart and install is greyed with that reason, as board 7 greys a choice. Not now keeps the file: the status bar segment says "Version 1.1.0 is ready" and installs from there; it is installed at the next quit only if you choose that (D10).</span>
+<span style="color: var(--mute)">Without running work, the banner is not there. With an export, an import, a copy or move, or a backup running, Restart and install is greyed with that reason, as board 7 greys a choice. Not now keeps the file: the status bar segment says "Version 1.1.0 is ready" and installs from there; it is installed at the next quit only if you choose that (D10): Install when the app quits, a plain toggle in this dialog's body, which the segment opens (a status bar segment has no menu of its own). The segment then says "installs when the app quits".</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -152,8 +152,8 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">16. Failed: the install did not finish</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open the log folder" title="The update to 1.1.0 did not install." style="display: block">This is still version 1.0.0, and the library is as it was. The installer's log is in the data folder.</x-import>
-<span style="color: var(--mute)">Seen at the next start of the old version: the installer leaves the old files in place when it fails, and the app reads the installer's result. Try again from About.</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Open the log folder" title="The update to 1.1.0 did not install." style="display: block">This is still version 1.0.0, and the library is as it was. The log in the data folder says what was started.</x-import>
+<span style="color: var(--mute)">Seen at the next start of the old version, in the Updates part of About and as a danger toast with Open the log folder: the installer leaves the old files in place when it fails, and the app compares the version it runs with the one update.json names. Try again from About.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -167,7 +167,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, to be agreed</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decisions, agreed 2026-12-04 (every recommendation)</span>
 <sc-for list="{{decide}}" as="q" hint-placeholder-count="15"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}} <span style="font-weight: 600">Recommended:</span> {{q.rec}}</span></sc-for>
 </div>
 
