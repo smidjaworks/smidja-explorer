@@ -13,6 +13,7 @@ import (
 	"io"
 	"log"
 	"maps"
+	"os"
 	"slices"
 	"sync"
 	"time"
@@ -40,6 +41,10 @@ type Server struct {
 	// terminal: the access, the never-send rules and the sent list are
 	// not its (ADR 0028).
 	Commands func(ctx context.Context, r *bufio.Reader, w io.Writer)
+	// Quit ends the app, as the tray's Quit does, when the installer's
+	// helper asks (instance.ModeQuit, ADR 0058); nil refuses it. It must
+	// not wait for the app to stop: the stop closes this server.
+	Quit func()
 
 	mu       sync.Mutex
 	sessions []*session
@@ -137,10 +142,7 @@ func (s *Server) handle(ctx context.Context, conn io.ReadWriteCloser) {
 	if err := instance.ReadLine(r, &hello); err != nil {
 		return
 	}
-	if hello.Mode == instance.ModeCLI && s.Commands != nil {
-		if instance.WriteLine(conn, instance.Answer{OK: true}) == nil {
-			s.Commands(ctx, r, conn)
-		}
+	if s.handleOwner(ctx, hello.Mode, r, conn) {
 		return
 	}
 	if hello.Mode != instance.ModeMCP {
@@ -156,6 +158,24 @@ func (s *Server) handle(ctx context.Context, conn io.ReadWriteCloser) {
 		return
 	}
 	s.serve(ctx, readCloser{r, conn}, conn, hello.Client)
+}
+
+// handleOwner serves the modes of the owner's own programs, the command
+// line and the installer's quit; false for any other mode.
+func (s *Server) handleOwner(ctx context.Context, mode string, r *bufio.Reader, conn io.Writer) bool {
+	switch {
+	case mode == instance.ModeCLI && s.Commands != nil:
+		if instance.WriteLine(conn, instance.Answer{OK: true}) == nil {
+			s.Commands(ctx, r, conn)
+		}
+	case mode == instance.ModeQuit && s.Quit != nil:
+		if instance.WriteLine(conn, instance.Answer{OK: true, PID: os.Getpid()}) == nil {
+			s.Quit()
+		}
+	default:
+		return false
+	}
+	return true
 }
 
 // refuse tells rl that access is off, and the app who tried.

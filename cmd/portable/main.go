@@ -8,6 +8,10 @@
 // this run wrote.
 //
 //	go run ./cmd/portable   bin/ into bin/portable/reflib and bin/portable/reflib-portable.zip
+//
+// It also writes bin/portable/installer-files.nsh, the same files for the
+// installer (build/windows/nsis, ADR 0058): the macros that put them in
+// the program folder and take them out by name.
 package main
 
 import (
@@ -59,6 +63,9 @@ func run(root, name string) error {
 	}
 	zipped := filepath.Join(out, name+"-portable.zip")
 	if err := zipFiles(dir, name, written, zipped); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(out, nsisName), []byte(nsisFiles(dir, written)), 0o644); err != nil {
 		return err
 	}
 	fmt.Printf("portable: %s with %d licence files, and %s\n", dir, len(licences), zipped)

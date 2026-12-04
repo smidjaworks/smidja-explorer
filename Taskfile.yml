@@ -57,6 +57,15 @@ tasks:
       - task: build
       - go run ./cmd/portable
 
+  installer:
+    summary: "Builds the portable folder, then the installer from it: bin/reflib-<version>-amd64-installer.exe (ADR 0058, board 121); needs makensis (NSIS 3) on PATH"
+    preconditions:
+      - sh: makensis -VERSION
+        msg: "makensis (NSIS 3) is not on PATH: install NSIS 3 (winget install NSIS.NSIS, or scoop install nsis from the extras bucket) and open a new shell; see docs/build.md"
+    cmds:
+      - task: portable
+      - task: windows:installer
+
   worker:
     summary: Builds the Zig worker into bin/rlworker.exe
     dir: worker
