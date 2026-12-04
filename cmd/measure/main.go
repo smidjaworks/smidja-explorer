@@ -1,4 +1,4 @@
-// Command measure runs the phase 0 targets (docs/plan.md) against a library
+// Command measure runs the phase 0 targets (docs/measured-targets.md) against a library
 // folder, headless: the app's own core, stores, scans, backlog, routes and
 // worker (bin/rlworker.exe), with no window, on a data folder of its own.
 //

@@ -427,7 +427,7 @@ func (t *Thumbs) wasProbed(key thumbKey) bool {
 
 // keepProbe stores what a probe read: the size, hashes and format on the
 // file's row, and the embedded metadata, when there is any, as evidence, so
-// phase 2 does not read the file again (docs/plan.md). The metadata goes
+// phase 2 does not read the file again (ADR 0043). The metadata goes
 // first: the row's probe marks the file read, so a write that fails or a
 // kill between the two leaves the file to be read again, never marked read
 // without its metadata. Putting the evidence again replaces it.

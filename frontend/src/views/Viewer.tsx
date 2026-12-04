@@ -1,4 +1,4 @@
-// The viewer (design boards 5 and 35): the bar, then the stage over the
+// The viewer (design boards 3 and 35): the bar, then the stage over the
 // strip beside the panel of the file. It lies over the browser, which stays
 // as it was underneath. In full screen only the stage is left, on black,
 // in the Graphite colours. The only markup written here is layout.

@@ -1,4 +1,4 @@
-// The queue screen (design board 29): what the background work is doing,
+// The queue screen (design boards 61, 94 and 110): what the background work is doing,
 // the worker, and the files it could not process. Phase 1a has one kind of
 // work, the thumbnails. It is a tab of its own (tabs.ts).
 
