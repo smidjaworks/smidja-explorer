@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'play' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file' | 'find-similar' | 'mask' | 'target' | 'info' | 'minimise' | 'maximise' | 'dimensions';
 
 /** The one shape of an action handed to a component (Toast, JobCard). */
 export interface UiAction {
@@ -390,7 +390,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, play, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file, find-similar, mask, target, info, minimise, maximise, dimensions. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -429,7 +429,7 @@ export interface DialogProps {
   onCancel?: () => void;
   /** Called on Escape. */
   onClose?: () => void;
-  /** Width in px, for a dialog that holds a reference rather than a question, such as the keyboard help: it may pass 440px, and its body takes text. */
+  /** Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in text; and for a form of several groups, such as the folder import (board 116), at measure (820px), its groups in two columns of at least column-md that stack under narrow. */
   width?: number;
 }
 export declare function Dialog(props: DialogProps): JSX.Element;

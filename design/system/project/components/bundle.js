@@ -89,7 +89,9 @@
     info: [['circle', { cx: 8, cy: 8, r: 5.5 }], ['path', { d: 'M8 7.5V11M8 5.2v.01' }]],
     // The window's own caption buttons (board 101): a line and a box, as Windows draws them.
     minimise: [['path', { d: 'M3 8h10' }]],
-    maximise: [['path', { d: 'M3.5 3.5h9v9h-9z' }]]
+    maximise: [['path', { d: 'M3.5 3.5h9v9h-9z' }]],
+    // A picture's size (board 114): a portrait frame and a landscape frame, overlapping.
+    dimensions: [['rect', { x: 2.5, y: 2.5, width: 6, height: 11, rx: 1 }], ['rect', { x: 5.5, y: 7.5, width: 8, height: 6, rx: 1 }]]
   };
 
   function Icon(p) {

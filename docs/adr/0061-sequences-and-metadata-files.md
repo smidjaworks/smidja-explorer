@@ -1,0 +1,193 @@
+# 0061: Sequences, and metadata files beside the pictures
+
+Status: Proposed (drawn 2026-12-04 from the owner's ideas; boards 117 and 118, to be agreed). Nothing built.
+
+## Context
+
+Two of the owner's ideas for 2026-12-04 ([plan](../plan.md#the-owners-ideas-and-what-is-left-for-2026-12-04)):
+
+- **Sequences.** Many references are the steps of one drawing: a sketch, the lines, flat colour, the render, the finished piece. Artists post them as one post of several pages (pixiv's `123_p0` to `123_p4`), or save them as `knight_01.png` to `knight_05.png`, `knight_wip.png` and `knight_final.png`. Today they are separate files; the viewer steps through the folder, not through the drawing. The owner wants them found by name pattern, time and likeness, stepped through in the viewer, and described in a metadata file other tools can read.
+- **Metadata files beside the pictures.** A sidecar of a picture's tags, description and source that other programs read, written only when asked, its format and versioning shared with the export ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4, `internal/exchange`) and phase 7's JSON shape. "XMP, later" in the plan (the owner, 2026-12-03) is the same wish for the photo tools' format.
+
+What is there to build on: the probe's dimensions, MD5 and times; the batches by a 10-minute gap in one folder ([0043](0043-sources-batches-and-file-identity.md)); the site list's post and page (`internal/sites`, pixiv's pattern already captures `page`); the perceptual hash and the near-duplicate distance of 6 bits (`internal/dupes`); the SigLIP 2 image vectors and the look-alike groups ([0047](0047-phase-4-fast-models.md) §7); the gateway's `Files.CreateNew` and the file log ([0050](0050-one-gateway-for-file-operations.md)); the export's versioning rule. ADR 0046's open question 7 left "a per-image sidecar, with a name the reader skips (`.reflib.json`)" to follow if asked: it is asked now.
+
+## Decision (proposed)
+
+### 1. What a sequence is
+
+- **An ordered list of two or more pictures that are steps of one piece of work**, with a name (the shared stem, or the owner's), each step a position and an optional role.
+- **Roles** are a short fixed list, in the order a drawing usually takes: Sketch, Lines, Flat colour, Shading, Final, and none. The list is the app's (codes in Go, words in the catalogue, [0030](0030-interface-languages.md)); a step with no role is shown by its number alone. (Q4)
+- **A picture is in one sequence at most.** Two sequences sharing a picture would make "the next step" ambiguous; a picture taken out of one may join another.
+- **Suggested or confirmed**, as tags are: the app suggests, the owner confirms, edits or answers "Not a sequence". Nothing found is ever confirmed silently, as a suggested tag is never put on by itself ([0034](0034-tags-added-by-hand.md), [0045](0045-phase-3-merge-review-and-search.md)). A sequence the owner made or confirmed is never changed by a later finding; a new picture that fits it is offered as a suggested step.
+- Pictures only (the images the worker draws and the stand-ins of [0056](0056-stand-in-images-for-more-formats.md)); not video, not documents.
+
+### 2. Finding them
+
+A background job on the `jobLoop`, a line of its own in the Queue ("Sequences"), held by the pause and the governor like other light work. It runs per folder of the library folders, after the folder's MD5s and, when there, its vectors; a folder is looked at again when a file is added, renamed or removed in it. Pure logic in a new package `internal/sequences`; the job and its service in `internal/app`.
+
+**Signals between two pictures of one folder:**
+
+| Signal | When | Weight |
+|---|---|---|
+| **Post** | The same site and post from `sites.Match`, with a page number (pixiv `_p<n>`) | strong: alone it makes a candidate |
+| **Name** | The same stem once a step token is taken off the end of the name: a number (`_01`, ` (2)`, `-v3`, `_step2`), or a role word (`sketch`, `rough`, `lines`, `lineart`, `inks`, `flats`, `colour`, `color`, `shading`, `render`, `wip`, `final`, `fin`, `done`); the token's number or role gives the order | medium |
+| **Time** | In the same batch ([0043](0043-sources-batches-and-file-identity.md)), or created within 10 minutes of each other where no batch was made | weak: most files are downloads, so the time is when the owner saved them, not when the artist drew them |
+| **Likeness** | The image vectors' cosine at or above 0.80 (a starting value, to be fitted on the owner's answers), and **not** an exact duplicate | medium |
+
+- **A candidate pair** needs Post, or Name with one more signal, or Likeness with Time. Name alone (`photo_01`, `photo_02` from a camera) and Likeness alone (look-alikes, [0047](0047-phase-4-fast-models.md) §7) are not sequences.
+- **A sequence** is a chain of candidate pairs in one folder, 2 to 50 pictures (more is a folder of variants, not a drawing). Its order: the post's page, else the name's number, else the role's order, else the creation time.
+- **Near duplicates.** A WIP and its final can be within 6 bits of perceptual hash when only small details changed. A pair that is a near duplicate stays a candidate; Duplicates still lists it, and an answer "Not duplicates" there does not touch the sequence. (Q3)
+- **Without vectors** (no embedder in its role, or not yet run) Post and Name with Time still find most of them; Likeness joins when the vectors arrive and the folder is looked at again.
+- Reading files: none. Every signal is in `library.db` and `vectors.db` already; the job reads no picture.
+
+### 3. Storage (schema sketch, not final)
+
+`library.db`, one migration pair:
+
+```sql
+CREATE TABLE sequences (
+  id         INTEGER PRIMARY KEY,
+  uid        TEXT    NOT NULL UNIQUE,          -- a UUID, stable across export and import; the metadata files name it
+  name       TEXT    NOT NULL,                 -- the shared stem, or the owner's
+  state      TEXT    NOT NULL CHECK (state IN ('suggested', 'confirmed')),
+  found_by   TEXT    NOT NULL DEFAULT '',      -- signals as codes: 'post,name', or 'owner'
+  created_at INTEGER NOT NULL,                 -- Unix milliseconds
+  changed_at INTEGER NOT NULL
+) STRICT;
+
+CREATE TABLE sequence_steps (
+  sequence_id INTEGER NOT NULL REFERENCES sequences (id) ON DELETE CASCADE,
+  position    INTEGER NOT NULL,                -- 0 first
+  file_id     INTEGER NOT NULL UNIQUE REFERENCES files (id) ON DELETE CASCADE,  -- one sequence per picture
+  role        TEXT    NOT NULL DEFAULT '',     -- '', 'sketch', 'lines', 'flats', 'shading', 'final'
+  PRIMARY KEY (sequence_id, position)
+) STRICT;
+
+CREATE TABLE sequence_not (                    -- the owner's "Not a step of this": never suggested together again
+  file_a INTEGER NOT NULL REFERENCES files (id) ON DELETE CASCADE,
+  file_b INTEGER NOT NULL REFERENCES files (id) ON DELETE CASCADE,
+  CHECK (file_a < file_b),
+  PRIMARY KEY (file_a, file_b)
+) STRICT;
+```
+
+- Undo triggers on the three tables as on `tags`, so a make, an edit, a confirm or an answer is one step of undo.
+- A sequence left with one step goes; a missing file keeps its step while its row is kept (a moved file is followed, [0043](0043-sources-batches-and-file-identity.md)).
+- `Library` gets the reads and writes with their SQLite, in-memory and shared tests, and a new area `sequences` in `libtest/changes.go` ([0051](0051-keep-the-last-count-recount-in-the-background.md)); the count of suggested sequences is one of the counts kept.
+- **The export** gets a line type `sequence` (its uid, name, state, steps as file positions and roles, the not-pairs by MD5): an added line type, so the format stays version 2 ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4).
+
+### 4. Browse and the viewer (board 117)
+
+- **On a tile**: the GridTile's badge, bottom left, says the step, "2 / 5" (as a page count), with the role as its tooltip; a suggested sequence's badge only once the owner turns "Show suggested sequences" on (Q5). No other change to the grid: each step stays a file of its folder. Folding a sequence into one tile is later (Q6).
+- **In the viewer**: a second strip, over the folder's strip as built, with the steps as GridTiles of the same 72 px (the role as the caption, the current one selected), shown only while the picture is in a sequence and hidden with the folder's in look-only mode and full screen (Q19). **Up and Down step through the sequence**; Left and Right still go through the folder, as today (Q7). Home and End are not taken.
+- **The panel's part Sequence** (a Disclosure like every part, board 88; in Settings › Viewer with the others, [board 102](../../design/canvas/project/UiViewerPanelParts.dc.html)): the steps as a ReorderList, each with its role as a note and a menu (Role, Not a step of this, Open); for a suggested one Confirm and Not a sequence; Write metadata files…
+- **Making one by hand**: two or more pictures picked in the browse grid, Make a sequence from the right-click menu and the SelectionBar's more menu; the order the grid's, then dragged in the panel. Adding a picture: Add to the sequence… from its menu.
+- **Where suggestions are answered**: in the viewer's part, and in a Sequences list beside the look-alike groups (Duplicates and look-alikes page), drawn when this ADR is agreed (Q8).
+- **Search**: `sequence:` (`sequence:any`, `sequence:suggested`, `sequence:"knight"`) is later; the keys of [0045](0045-phase-3-merge-review-and-search.md) take it without a change of syntax.
+
+### 5. Metadata files (board 118)
+
+Written **only when the owner asks**, for the pictures picked, a folder (with or without its subfolders), or a sequence; from the browse grid's menu, a folder's menu, the viewer's Sequence part. A job in the Queue like the export, with a Progress and Stop. Any folder the owner can write to (Q18); every file through the gateway and the file log.
+
+#### 5.1 What other tools read, checked
+
+From what is known of the standards (to be checked against their texts before building; marked where not sure):
+
+- **XMP sidecars** (`.xmp`, an RDF/XML packet in `<x:xmpmeta xmlns:x="adobe:ns:meta/">`) are the one format the photo tools share. Namespaces and properties used here, all published:
+  - Dublin Core, `http://purl.org/dc/elements/1.1/` (prefix `dc`): `dc:subject` (a bag of keywords), `dc:description` (a language alternative, `x-default`), `dc:source` (text), `dc:relation` (a bag of text: related resources), `dc:title`.
+  - Lightroom, `http://ns.adobe.com/lightroom/1.0/` (`lr`): `lr:hierarchicalSubject`, a bag of paths with `|` between levels (`Character|Shen He`). Read by Lightroom, Bridge, digiKam, darktable and exiftool.
+  - XMP Media Management, `http://ns.adobe.com/xap/1.0/mm/` (`xmpMM`): `xmpMM:DocumentID`, `xmpMM:DerivedFrom` (one `stRef` ResourceRef: "the resource this one is derived from"), `xmpMM:Ingredients` (a bag of ResourceRefs); ResourceRef is `http://ns.adobe.com/xap/1.0/sType/ResourceRef#` (`stRef`) with `stRef:documentID`, `stRef:instanceID`, `stRef:filePath`. `xmpMM:Ingredients` is in the 2010 and later specification (fairly sure; to check).
+  - Not used: the MWG keyword schema (`mwg-kw`) and digiKam's `digiKam:TagsList`; `lr:hierarchicalSubject` is read more widely. (Q11)
+- **Which tools read a sidecar for which pictures (not sure; to check on each tool):** digiKam reads and writes `picture.jpg.xmp` (with an option for `picture.xmp`); darktable reads and writes `picture.jpg.xmp` and imports `dc:subject` and `lr:hierarchicalSubject`; exiftool reads either. Lightroom Classic and Bridge read `picture.xmp` beside **raw** files; for JPEG, PNG, TIFF and PSD they read the XMP inside the file, not a sidecar, as far as known. So a sidecar beside a JPEG serves digiKam, darktable and exiftool, not Lightroom. The app never writes into a picture: the owner's pictures are not changed, and their MD5 is their identity ([0043](0043-sources-batches-and-file-identity.md)).
+- **IIIF Presentation 3** (`@context` `http://iiif.io/api/presentation/3/context.json`): a Manifest (`id`, `type`, `label` as a language map, `metadata`, `summary`, `behavior`, `navDate`) with `items`, one Canvas per picture (`width`, `height`), each with an AnnotationPage holding a `painting` Annotation whose body is the Image. It is the standard for an ordered list of images that viewers (Mirador, Universal Viewer) open. **The catch**: the specification requires `id` to be an HTTP(S) URI (sure for Manifest and Canvas; the exact wording of 3.0 §3.2 to check), and those viewers fetch the manifest and images over HTTP: a manifest naming `file:///D:/Refs/…` is not conforming and a browser-based viewer will not open it from disk. `navDate` is defined for Collection, Manifest and Range (not sure whether Canvas is allowed; per-step dates go in each Canvas's `metadata`). (Q10)
+- **Nothing standard** names roles of steps in a drawing. They go in the app's own namespace.
+
+#### 5.2 The files
+
+| File | Name | What it holds | When |
+|---|---|---|---|
+| **JSON sidecar** | `picture.png.reflib.json` | The app's own format (5.3): tags with kinds, the description, the note, the sources and origin, the sequence and step | When asked, the first built (Q12) |
+| **XMP sidecar** | `picture.png.xmp` (Q13) | `dc:subject` (confirmed tags), `lr:hierarchicalSubject` (`Kind|Name`), `dc:description` (the owner's words, else the model's, Q14), `dc:source` (the post's address), and for a step: `dc:relation` (the other steps' file names), `xmpMM:DerivedFrom` (the step before: `stRef:filePath` its file name, `stRef:documentID` only when that picture has one), and the app's namespace: `reflib:sequence` (uid), `reflib:sequenceName`, `reflib:step` (1-based), `reflib:steps`, `reflib:role` | When asked; after the JSON sidecar |
+| **Sequence file** | `<name>.sequence.reflib.json`, in the folder of the first step | The sequence in the app's format: uid, name, state, each step's file name, MD5, dimensions, role, created and modified times | Written with the steps' sidecars when a sequence is chosen |
+| **IIIF manifest** | `<name>.iiif.json` | A Manifest, a Canvas per step in order, `behavior: ["individuals"]`, the role as each Canvas's `label`, dates in `metadata` | Later, only if the owner uses an IIIF tool (Q10) |
+
+- **The app's own namespace** for XMP: a URI the app owns for good, `reflib` as prefix. Which URI waits for the app's name (phase 7's last item); until then a URN, `urn:reflib:xmp:1.0/`, is stable and needs no domain (Q15).
+- **Never `dc:creator` or `xmpMM:DocumentID` invented**: the app writes what it knows; a step without a DocumentID is referred to by its file name.
+- **The app's own JSON sidecar is not read back as a sidecar.** `internal/sources` reads `picture.json` and `picture.png.json` (gallery-dl's); `picture.png.reflib.json` matches neither, and the reader skips names ending in `.reflib.json` explicitly, with a test. The app's own `.xmp` is not read either (reading other tools' `.xmp` is later, the plan's "XMP, later").
+- **In the grid**: the app's own sidecars are files of the folder like any other; a setting "Show the app's metadata files" (off) hides `*.reflib.json` and the `.xmp` the app wrote, as hidden files are hidden ([0020](0020-explorer-navigation.md)). (Q16)
+
+#### 5.3 Format and versioning, shared with the export
+
+```json
+{"format": "reflib-sidecar", "version": 1, "app": "0.4.0", "writtenAt": 1796342400000,
+ "file": {"name": "knight_03.png", "size": 1884210, "md5": "9b2f…c41e", "width": 2480, "height": 3508},
+ "tags": [{"name": "rim light", "kind": "general"}, {"name": "Shen He", "kind": "character", "series": ["Genshin Impact"]}],
+ "description": {"text": "A knight lit from behind at dusk…", "by": "owner"},
+ "note": "Fold direction for the back panel.",
+ "sources": [{"site": "pixiv", "post": "https://www.pixiv.net/artworks/123", "author": "painter"}],
+ "origin": {"url": "https://i.pximg.net/…", "referrer": "https://www.pixiv.net/artworks/123"},
+ "sequence": {"uid": "5f0c…", "name": "knight", "step": 3, "steps": 5, "role": "shading",
+              "previous": "knight_02.png", "next": "knight_04.png"}}
+```
+
+- **One JSON object** per sidecar (not JSON Lines): it describes one picture.
+- **Versioning by the export's rule** ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §4): `format` names the kind of file, `version` is a whole number, a reader ignores fields it does not know, a field added keeps the version, a change of meaning raises it, and the app refuses a newer one by naming it. Each format has its own number: `reflib-export` stays 2, `reflib-sidecar` and `reflib-sequence` start at 1. (Q9)
+- **One definition of the shared parts**: `exchange.Source` and `exchange.Origin` as the export has them; a tag by name and kind (a sidecar has no vocabulary of IDs), the same shape as phase 7's tag in `rl --json` and MCP's `get_file`. These types live in `internal/exchange`, and phase 7's documented JSON shape takes them from there, so a change to one is a change to all, and raises every format that carries it.
+- Only confirmed tags; a rejected tag, suggestions, evidence and vectors are not written (the export's rule).
+
+#### 5.4 Writing through the gateway
+
+- **A new file** is written with `Files.CreateNew` (a part file, given its name only when whole and only if free), logged in `logs/files.jsonl` as the export is.
+- **A file the app wrote before**, unchanged since (its MD5 is what the app recorded at the write, in a table `written_files (path, md5, written_at)` of `library.db`): written again only when the owner chose "Write again", the old one to the recycle bin through `Files.Trash`, as every file of the owner's leaves ([0033](0033-deleting-is-an-option-with-guards.md)), and only while deleting is allowed; otherwise it is skipped and said so. (Q17)
+- **An `.xmp` another program wrote** (or one the app wrote and someone changed): never replaced. With "Add ours, keep theirs" the app reads it, keeps every property it does not own, sets its own (`dc:subject` gets the app's tags added to the bag, never removed; `lr:hierarchicalSubject` the same; `dc:description` only when it has none; the `reflib:` properties replaced), writes the result as a new file, and the old one goes to the recycle bin as above; else skipped. A `.reflib.json` the app did not write is skipped. (Q17)
+- **Undo**: writing new files is one step of undo, which sends them to the recycle bin while deleting is allowed, as undoing a copy does ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §3, question 10). A replaced file comes back from the bin through `Files.Restore`.
+- A read-only folder, a full disk, a name too long: the file is skipped, counted, and listed in the result as the export's failures are.
+
+### 6. What is built now and what later
+
+| Now (once agreed) | Later |
+|---|---|
+| Sequences found by post, name, time and likeness; stored, confirmed, made by hand, answered | Search by `sequence:`; a sequence folded into one tile; side by side and onion skin in the viewer |
+| The viewer's strip, Up and Down, the panel's part, the tile badge | The Sequences list beside the look-alikes (its board first) |
+| The JSON sidecar and the sequence file, through `CreateNew` and the file log | The XMP sidecar with merge into another tool's `.xmp` (needs an XMP reader and writer in Go: a dependency, its licence checked, or a small writer of our own) |
+| `exchange` holds the shared parts; the export's `sequence` line | The IIIF manifest, if an IIIF tool is used; reading other tools' `.xmp` as evidence; keeping both in step |
+
+The XMP sidecar is the more useful file for other tools, but it is the one with the hard part (merging into a file another tool owns); the JSON sidecar has none and fixes the shared shape first.
+
+## Open questions, for the owner (with the recommendation)
+
+1. **Is a sequence its own thing, or a collection with an order?** Recommended: its own, because it is found and suggested, has roles, and a picture is in one at most; collections stay the owner's free lists ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §2).
+2. **Which signals make a candidate** (§2's table and rule). Recommended as in §2: Post alone, Name plus one, Likeness plus Time; the 0.80 cosine a starting value fitted later on the owner's answers.
+3. **A near duplicate can be a step.** Recommended: yes; Duplicates keeps listing the pair, and answers in either place do not touch the other.
+4. **The roles**: Sketch, Lines, Flat colour, Shading, Final, and none; the owner cannot add one. Recommended: a fixed short list now (it orders and names the strip), an owner's own role later if missed.
+5. **Suggested sequences on tiles**: only confirmed ones get the badge unless "Show suggested sequences" is on. Recommended: yes, so the grid does not fill with guesses; the viewer shows a suggested one, marked Suggested.
+6. **A sequence folded into one tile** in the grid. Recommended: later; first the badge, then fold if the owner finds the grid crowded.
+7. **The keys**: Up and Down step through the sequence. Alternatives: `[` and `]`, or Page Up and Page Down. Recommended: Up and Down, free in the viewer today and the second axis of the strip.
+8. **Where suggestions are answered**: the viewer's part and a Sequences list beside Look-alikes. Recommended: yes, the list drawn as its own board on the Duplicates and look-alikes page once this is agreed.
+9. **One version number per format** (`reflib-export` 2, `reflib-sidecar` 1, `reflib-sequence` 1), the shared parts defined once in `internal/exchange`. Alternative: one number for all. Recommended: one per format, one rule, one definition of the parts.
+10. **IIIF**: later, and only if the owner uses an IIIF viewer, as local `file:` addresses are not conforming and browser viewers will not open them from disk. Recommended: later.
+11. **Keywords with kinds**: `lr:hierarchicalSubject` (`Kind|Name`) beside plain `dc:subject`. Alternatives: MWG's `mwg-kw`, digiKam's `TagsList`. Recommended: `lr:hierarchicalSubject`, the most widely read.
+12. **The JSON sidecar first, XMP after.** Recommended: yes (§6).
+13. **The XMP sidecar's name**: `picture.png.xmp` (digiKam's and darktable's default, no clash between `a.jpg` and `a.png`) or `picture.xmp` (Lightroom's and Bridge's, for raw files). Recommended: `picture.png.xmp`, with `picture.xmp` as a choice in the dialog for raw files only.
+14. **Which description**: the owner's words when there are any, else the model's, marked by `by`. Recommended: yes; the model's description can be left out by a tick in the dialog.
+15. **The XMP namespace's URI**: `urn:reflib:xmp:1.0/` now, or wait for the app's name and a domain. Recommended: decide with the name; nothing XMP is built before it, so no file names a URI that changes.
+16. **The app's own sidecars hidden in the grid** by default. Recommended: yes, a setting to show them.
+17. **Writing again over a file the app wrote, and merging into another tool's `.xmp`**: only when chosen, the old file to the recycle bin through `Files.Trash`, only while deleting is allowed. Alternative: a new gateway operation that replaces a file the app wrote without the bin (thousands of sidecars in the bin). Recommended: the bin, as [0033](0033-deleting-is-an-option-with-guards.md) says; "Write again" is rare, and the dialog says how many go to the bin.
+18. **Sidecars only for library folders' pictures**, or any folder the owner browses. Recommended: any folder the owner can write to, since it is asked for picture by picture; Go refuses a folder the system marks read-only.
+19. **Where the sequence's strip goes**: a second row over the folder's strip; or the folder's strip marking the steps; or the sequence's strip in place of the folder's while in a sequence. Recommended: a second row, so both ways of stepping stay in sight.
+
+## Alternatives considered
+
+- **Sequences as collections with "Your order"**: no roles, no finding, a picture in several; the strip and Up and Down would have to pick one.
+- **Sequences from look-alike groups**: a look-alike group is pictures that look alike, not steps; a sketch and its render are often far apart in the vectors while the post and the name say plainly they belong together.
+- **One metadata file per folder** in place of one per picture: fewer files, but no other tool reads it; the export already is the one file.
+- **Writing into the pictures' own XMP**: changes the owner's files and their MD5, which the library's identity rests on ([0043](0043-sources-batches-and-file-identity.md)). Never.
+- **Inventing a sequence format**: the steps' order and roles are the app's, so they are in its own namespace and format; everything a standard has (keywords, description, source, relation, derivation) uses the standard.
+- **IIIF first**: the one standard for an ordered set of images, but it wants web addresses and a server; nothing local opens it.
+
+## Consequences
+
+- A new package `internal/sequences` (pure), a job and a service, a migration pair, a line in the Queue, the export's `sequence` line, a part in the viewer's panel, Up and Down in the viewer's keys, the tile badge.
+- `internal/exchange` grows from the export's file into the app's JSON formats; phase 7's JSON shape takes its parts from there.
+- New files in the owner's folders, only when asked, each in the file log, each undoable while deleting is allowed.
+- The XMP part needs an XMP reader and writer in Go (a dependency with a licence MIT can ship, in `THIRD-PARTY-NOTICES.md` and `docs/build.md`, or a small one of our own over `encoding/xml`), decided when XMP is built.

@@ -573,7 +573,7 @@ ICON_NAMES = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-rig
               'pin', 'star', 'heart', 'heart-filled', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
               'book', 'flag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers',
               'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen', 'alert', 'file',
-              'find-similar', 'mask', 'target', 'info', 'minimise', 'maximise']
+              'find-similar', 'mask', 'target', 'info', 'minimise', 'maximise', 'dimensions']
 PIN_ICONS = ['folder', 'star', 'heart', 'bookmark', 'pin', 'image', 'images', 'palette', 'brush', 'pencil', 'user', 'users',
              'camera', 'film', 'book', 'flag', 'tag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers']
 assert all(n in ICON_NAMES for n in PIN_ICONS)
@@ -869,7 +869,7 @@ add("Dialog", "Feedback", 190, [
     ("onConfirm", "() => void", ""),
     ("onCancel", "() => void", ""),
     ("onClose", "() => void", "Called on Escape."),
-    ("width", "number", "Width in px, for a dialog that holds a reference rather than a question, such as the keyboard help: it may pass 440px, and its body takes `text`."),
+    ("width", "number", "Width in px, past 440px: for a dialog that holds a reference rather than a question, such as the keyboard help, its body in `text`; and for a form of several groups, such as the folder import (board 116), at `measure` (820px), its groups in two columns of at least `column-md` that stack under `narrow`."),
 ], """h(A.Dialog,{title:'Move 128 files to the recycle bin?',confirm:'Move 128 files'},'Their tags and notes are kept for 30 days in case you restore them.')""")
 
 add("EmptyState", "Feedback", 160, [
